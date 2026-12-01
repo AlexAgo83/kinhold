@@ -1,3 +1,90 @@
+<img src="docs/media/icon.png" alt="Kinfall icon" width="64" align="left" />
+
 # Kinfall
 
-Code name of an open-world squad sandbox RPG in 3D for 1 to 4 players. The product brief is `logics/product/prod_001_kinfall.md`.
+<br clear="left"/>
+
+![Status](https://img.shields.io/badge/status-pre--production-D9A55B)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Babylon.js](https://img.shields.io/badge/Babylon.js-9-BB464B)
+![Players](https://img.shields.io/badge/players-1%20to%204%20co--op-3E8C8A)
+
+**Nobody remembers why the ancestors shut themselves in. Everyone has an opinion about opening the door.**
+
+Kinfall is an open-world squad sandbox RPG in 3D that runs in the browser, alone or with up to three friends. You start with nothing, in a huge world that does not wait for you. Your people remember what you put them through.
+
+![Kinfall title art: a small squad on a ridge looks toward a sealed city](docs/media/title.jpg)
+
+> Kinfall is a code name and the game is in pre-production: the world, the systems and the art direction are designed, and the first technical prototypes are being built. There is nothing to play yet.
+
+---
+
+## The Sealed Inheritance
+
+The Saalmun built cities that look like they were poured in a single gesture: pale domes without a joint, arches taller than a hill, and a hair-thin seam of teal light running down their sides. Then they closed them, from the inside or the outside, nobody agrees.
+
+Outside live the Lowkin, descendants of their servants. They build with wood, canvas, rope and rust, and with whatever they can pry off the ruins. Their lintels are broken Saalmun arches. Their shields are plates torn from the machines that still guard the Closes.
+
+Every faction of the Broad is defined by one question that has no answer: what is behind the Seals, and should they be opened?
+
+![A sealed Close in the Thistlewake valley, with a Lowkin hamlet and a Watcher on the hill](docs/media/close-thistlewake.jpg)
+
+## A squad that remembers
+
+There is no chosen hero. You lead a handful of survivors, and each of them keeps their own account of what happened: who carried them out of a fight, who left them at the ford, who sold their spill lens without asking. Those memories become bonds and grudges, and they change what people are willing to do for you, up to the day someone refuses an order, or leaves in the night.
+
+Failure is part of the story. A lost fight means a knockout, a capture, a missing arm and a new prosthesis long before it means a game over, and there is always a way back: an escape, a rescue, a debt, a grudge.
+
+![Life in a Lowkin hamlet built from salvaged Saalmun pieces](docs/media/lowkin-hamlet.jpg)
+
+## From a squad to a company
+
+Grow from a few survivors into a company that weighs on living factions. The world keeps moving whether you are there or not: caravans travel, cities starve, wars start, leaders die and their factions fall apart.
+
+| | |
+|---|---|
+| **The Latch** | Keep the Closes shut. |
+| **Prisers** | Open them at any cost. |
+| **Gleaners** | Take whatever leaks out. |
+| **The Furrow** | Farm, endure, and hope everyone else leaves them alone. |
+
+![The four factions: the Latch, Prisers, Gleaners and the Furrow](docs/media/factions.jpg)
+
+## Tenders
+
+The Closes are still guarded. Tenders are made of the same pale ceramic as the cities they watch: Watchers that see the whole valley, Wardens that block the passes, Shepherds that guide and repair the others. They move slowly and never hesitate. Their single teal sensor always tells you what they think, if you learn to read it.
+
+![A Watcher sweeps a valley at dawn while a scout hides behind a rock](docs/media/watcher.jpg)
+
+## The Broad
+
+An immense world, generated from a seed and shaped by hand where it matters, built to grow over time without breaking your saves. Grasslands and fords in Thistlewake, terraced canyons in the Ochre Steps, the blinding salt flats of Saltmeadow, the lantern town of Lanternfell. Each biome has its own light from dawn to night, and the weather changes how you play: dust hides an ambush, a mirage doubles a caravan, fog leaves you only the lanterns.
+
+![Ochre Steps, Saltmeadow and Lanternfell](docs/media/biomes.jpg)
+
+## Play together
+
+Kinfall is built for one to four players from the first line of code: everyone shares the same world and the same clock. Time speeds up only when everyone agrees, everyone gets a few tactical pauses, and each player commands their own people while the camp and its stores belong to the whole company.
+
+## Status
+
+| Step | State |
+|---|---|
+| Vision, systems, lore and art direction | Designed |
+| Interface design system | Designed, being implemented |
+| Repository foundation (tooling, CI, agent rules) | In progress |
+| Simulation prototype: 1,000 agents, 5 factions | Queued |
+| Rendering prototype: streamed terrain, 300 characters | Queued |
+| First playable slice | Not started |
+
+## Documentation
+
+Everything about the project is written down: start with the [documentation index](docs/README.md). It lists the product brief, the technical foundations, the art direction, the work in progress, and the documents still to come.
+
+## How it is made
+
+Kinfall is built in TypeScript with Babylon.js and coded by AI agents under the rules in the [technical foundations](logics/architecture/adr_001_technical_foundations.md). The concept art on this page was generated with an image model from the project's own art direction and selected by hand; it shows the intended look, not in-game footage.
+
+## License
+
+The license will be added with the repository foundation.

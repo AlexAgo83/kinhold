@@ -11,7 +11,7 @@ Approved by the operator on 2026-12-02. A faction is recognised from afar by thr
 
 ## Sensitivity rule
 
-No costume may evoke a real hate group or a real religious order. The Latch was first drawn with a pointed white hood on an all-white robe, which reads as Ku Klux Klan: its cowl is always rounded, never pointed or conical, and its costume is never all white (the rust-red stole is mandatory). Generated images are checked against this rule before use.
+No costume may evoke a real hate group, or copy the habit of a specific real-world religious order. The Latch was first drawn with a pointed white hood on an all-white robe, which reads as Ku Klux Klan: its cowl is always rounded, never pointed or conical, and its costume is never all white (the rust-red stole is mandatory). Generated images are checked against this rule before use.
 
 ## The 50 metre test
 

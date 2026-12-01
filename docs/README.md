@@ -1,0 +1,45 @@
+# Kinfall documentation index
+
+One place to find every document of the project. Each kind of knowledge has one home (see the Documentation section of the [technical foundations](../logics/architecture/adr_001_technical_foundations.md)). Documents marked *planned* do not exist yet: they are written with the first change that needs them, and this index is updated in the same change.
+
+## Product and decisions
+
+| Document | What it holds | State |
+|---|---|---|
+| [Product brief](../logics/product/prod_001_kinfall.md) | Vision, pillars, core systems, lore, vocabulary, art direction, open questions | Current |
+| [Technical foundations](../logics/architecture/adr_001_technical_foundations.md) | Stack, repository layout, agent rules, tests, CI budget, localization, assets, deployment | Current |
+
+## Art direction
+
+| Document | What it holds | State |
+|---|---|---|
+| [Interface design system](design/kinfall-ui/README.md) | Tokens, motion language, first six components | Current |
+| [Shape language](design/shape-language.md) | Saalmun and Lowkin grammars, Tenders, objects | Current |
+| [Faction costumes](design/faction-costumes.md) | Silhouette, colour, tool and mark per faction, sensitivity rule | Current |
+| [Biomes and colour script](design/biomes.md) | Four biomes, times of day, weather | Current |
+| [README illustrations](media/) | Compressed concept art used on the project page | Current |
+
+## Work in progress
+
+| Document | What it holds | State |
+|---|---|---|
+| [Feasibility request](../logics/request/req_000_prove_the_technical_feasibility_of_kinfall.md) | Why the two prototypes, and what they must prove | Current |
+| [Repository foundation](../logics/backlog/item_001_lay_the_repository_foundation.md) | Tooling, CI and agent rules | In progress |
+| [Simulation prototype](../logics/backlog/item_002_measure_the_simulation_at_target_scale.md) | 1,000 agents, factions, long routes | Queued |
+| [Rendering prototype](../logics/backlog/item_003_measure_the_rendering_at_target_scale.md) | Streamed terrain, 300 characters | Queued |
+| [Design system request](../logics/request/req_001_give_kinfall_an_interface_design_system.md) and [backlog](../logics/backlog/item_004_build_the_interface_design_system.md) | Turning the design system into code | Queued |
+| [Logics index](../logics/INDEX.md) | Every request, backlog item and task | Generated |
+
+## Reference (planned)
+
+| Document | What it will hold |
+|---|---|
+| `docs/map.md` | Generated map of the code, one line per module |
+| `docs/performance/` | Measurements of the prototypes and the bench history |
+| `docs/assets.md` | Asset pipeline, manifest, licences and generation records |
+| `docs/content.md` | How to edit the game's data tables |
+| `docs/protocol.md` | Network protocol between client and server |
+| `docs/save-format.md` | Save file format and its versions |
+| `docs/lore/` | World vocabulary and glossary per language |
+| `logics/runbook/` | One runbook per operation: release, deploy, game server, restore a save |
+| `changelogs/` | One curated file per release |
