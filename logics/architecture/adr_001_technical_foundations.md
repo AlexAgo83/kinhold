@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
-> Indicators reviewed: 2026-12-01 22:05:06
+> Indicators reviewed: 2026-12-01 22:20:15
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -101,6 +101,16 @@
 - Browser checks are few: a console-error gate and a small number of captures, run where a GPU or SwiftShader is available.
 - Performance: a bench mode in the URL reports median and p95 frame times; results are appended to `perf/history.jsonl` with commit and label. Mesh and agent counts are trusted over raw frame rates, and a bench refuses an empty or paused world.
 - Quality presets (low, default, high) with automatic selection and dynamic resolution.
+
+## CI speed budget
+- Written budgets: the local validation command stays under 60 s and the full CI run under 5 minutes. Every job records its duration; a run taking more than twice its usual time is an incident to fix at once, not a wait.
+- A per-test budget enforced by a Vitest reporter: a unit test over about 100 ms or a simulation scenario over about 2 s fails, so slow tests cannot enter silently.
+- The test pyramid follows the architecture: most tests target the pure simulation in Node and run in milliseconds. Browser tests are few and their number is capped. Performance benches never gate a merge; they run on demand and before a release.
+- No sleeps and no real clock in tests: fake time, fixed tick counts and short scenarios in CI. Long simulation runs (thousands of ticks) run on demand.
+- Parallel jobs (quality, tests, browser, build); tests are sharded as soon as a job exceeds its budget; a run made obsolete by a newer commit is cancelled.
+- Caches for npm, Playwright browsers and incremental TypeScript builds.
+- Locally, agents run only the tests affected by their change (`vitest --changed`); CI always runs everything.
+- The budgets are starting values, recalibrated on the first real pipeline.
 
 ## Deployment and server
 - Front end: Render static site, deployed only from a published GitHub release `vX.Y.Z` on main, after green CI on that commit, with a curated changelog. Strict CSP and HSTS; a local server reproduces the production headers for tests.
