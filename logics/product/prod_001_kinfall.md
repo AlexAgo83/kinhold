@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-01 22:18:47
+> Indicators reviewed: 2026-12-01 22:29:56
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -37,6 +37,34 @@ flowchart TD
 - Faction stances, which can shift during a game: Keepers (keep it closed), Openers (open at any cost), Plunderers (exploit what leaks), and the Indifferent, often crushed between the others.
 - Players can investigate, change sides or try to open a Seal. A partial opening changes a region without ever revealing the ultimate answer. Co-op players may disagree.
 - Giant migrating creatures ("colossi") are kept as an idea for one biome.
+
+# Origin of the Seals
+- The game never confirms an origin. Every lore source has an author with a motive (a faction, a trader, a child), every clue supports at least two readings, and factions disagree even on the calendar. The ancestors are shown through what they did, never through their thoughts.
+- Three hypotheses circulate, each with evidence for and against:
+  - **The Refuge** (the Latch's creed): the ancestors shut themselves in to escape something from outside (a sickness, a fire from the sky, or the people outside). For: the Tenders face outward and spill causes sickness. Against: a mural shows the doors being locked from the outside, and some Tenders guard the inside of the gates.
+  - **The Abandonment** (the Prisers' creed): the ancestors sleep or left, and what lies inside belongs to their servants' heirs. For: servant ledgers name families still alive, and some Seals answer to certain bloodlines. Against: the same ledgers list those families as punished, and some Seals violently reject their "heirs".
+  - **The Prison** (the Gleaners' and the Furrow's rumor): the servants rose and walled their masters in. For: the gate mechanisms are cruder and later than the walls, and songs celebrate a "shutting day". Against: Tender logs record the ancestors calmly ordering the seal, and other songs mourn the same day.
+
+# Vocabulary
+- Two registers. Outside speech uses plain, earthy English words of one or two syllables. Ancestor speech is a small root language seen only on inscriptions near the Seals: sounds s, l, m, n, k, th and long vowels (aa, u, e); roots *saal* (whole, shut), *mun* (within), *keth* (to tend), *vaar* (to go away), plural *-en*; no apostrophes. Outsiders bend ancestor words into familiar English, and that bending is itself a clue.
+- Working terms (all subject to a trademark and collision check before any public use):
+  - Ancestors: *Saalmun* on inscriptions, "Sallows" outside.
+  - Sealed cities: **Closes** ("the Close of Ammer").
+  - People outside: **Lowkin**.
+  - Factions: **the Latch** (keep it shut), **Prisers** (open it), **Gleaners** (exploit what leaks), **the Furrow** (the indifferent).
+  - Artifacts: **spill**. Automatic guardians: **Tenders**. Phenomena: **Sighs** ("a Sigh came off the Close").
+  - Colossi: **Wanderhills**. The world: **the Broad**. Calendar: **Shut-years**, which the Prisers count from a different event. Currency: **tallies** (notched tokens).
+  - Places: Ochre Steps, Lanternfell, Saltmeadow, Thistlewake.
+- Words to avoid because other works own them: Vault, Guardian, Zone, Anomaly, Forerunner, Hollow, Tarnished.
+
+# Art direction: Sunlit Ruin
+- Painterly stylized realism: warm, airy countryside under huge skies, with pale Closes and rusted Tenders standing in it like megaliths. Realistic proportions, simplified surfaces; light does the work.
+- Base palette: sky #9CC8E0, meadow #8DB255, ochre #D9A55B, terracotta #B5603F, spill teal #3E8C8A (spill and Sighs are the only saturated teal in the world). Each biome shifts it through its own color grading.
+- Lighting: gradient sky, strong distance fog tinted by the sky, one color lookup table per biome blended at borders, warm sun against cool shadows.
+- Characters: shared-skeleton bases with simple PBR; gear in one texture atlas with faction tint masks; wounds, bandages and dirt as decals; fatigue shown through posture and slower animation; a light outline fading with distance keeps silhouettes readable far away.
+- Terrain and vegetation: planar-projected terrain, vertex-colored grass cards, impostors for distant forests. Full-screen effects (outlines, light shafts) are quality options for capable machines.
+- Interface: parchment and ink, teal reserved for spill.
+- Generated 3D is limited to props and ruins, produced on paid tiers whose terms allow commercial use, with the terms archived on each generation date and the output retopologized to the shared texel density. Characters stay on CC0 or MIT bases. Player-visible generated content is declared where stores require it.
 
 # World
 - Hybrid generation: relief, biomes and resources come from a seed; landmarks (towns, ruins, lairs, sealed cities) are handmade modules placed by rules. Each game has its own map.
@@ -129,8 +157,7 @@ flowchart TD
 
 # Open questions
 - The minute-by-minute, hour-by-hour and ten-hour game loop.
-- Art direction details: palette per region, lighting, UI style.
-- Origin of the Seals, names and vocabulary of the world.
+- Art direction details: per-biome grading, UI layout.
 - Browser versus native once the spikes are measured.
 - Server hosting for co-op games.
 
