@@ -1,0 +1,128 @@
+{
+  "title": "Prove the technical feasibility of Kinfall",
+  "references": [
+    "logics/product/prod_001_kinfall.md",
+    "logics/architecture/adr_001_technical_foundations.md"
+  ],
+  "request": {
+    "complexity": "High",
+    "theme": "Feasibility",
+    "needs": [
+      "Know early whether the simulation can run about 1,000 agents and 5 factions with near and far levels of detail, and long routes that never get stuck.",
+      "Know early whether the browser can render streamed terrain and about 300 animated modular characters at a playable frame rate.",
+      "Give every later change a repository foundation that enforces the technical foundations by tests, so agents get fast, terse feedback."
+    ],
+    "context": [
+      "Kinfall is coded by AI agents end to end; the repository must stay token-economical and its CI fast (local validation under 60 s, CI under 5 minutes).",
+      "The repository will become public: no host name, account, personal path or private repository name may enter files, commits or history.",
+      "Both spikes are throwaway measurements: their code may be kept only if it already meets the foundations.",
+      "Every figure in the product brief is a target; this request turns the two most uncertain ones into measurements."
+    ],
+    "acceptance_criteria": [
+      "AC1: The repository foundation exists and one command runs the full local validation, identical to CI, under 60 s on an empty project.",
+      "AC2: Spike A reports measured per-tick cost (median and p95), stuck-agent count and serialized snapshot size for 1,000 agents and 5 factions, with a determinism check.",
+      "AC3: Spike B reports measured frame times (median and p95), draw calls and mesh counts for streamed terrain and 300 animated characters.",
+      "AC4: The measurements are recorded in docs/performance.md with a go, adjust or no-go conclusion for each target of the product brief."
+    ]
+  },
+  "backlog_items": [
+    {
+      "title": "Lay the repository foundation",
+      "priority": "High",
+      "complexity": "High",
+      "theme": "Foundation",
+      "request_acs": ["AC1"],
+      "problem": [
+        "No code, tooling, CI or agent instructions exist yet, so missions have nothing to validate against.",
+        "The rules of adr_001 only hold if tests enforce them from the first commit."
+      ],
+      "scope_in": [
+        "Node 22 (.nvmrc, engines), ESM, npm lockfile; TypeScript 7 strict with noUncheckedIndexedAccess and verbatimModuleSyntax; Vite 8; Vitest 4; Biome 2 with a schema matching the installed version; Babylon.js 9 as ESM packages.",
+        "Folders src/sim, src/net, src/render, src/ui, src/app, src/main.ts, server/, content/, tools/, with a minimal app that boots an empty Babylon scene.",
+        "npm run ci: version check, Biome, typecheck, tests, architecture tests, privacy test, knip, Logics validation, with one line per passing step.",
+        "Architecture tests: layer import directions, no Math.random, Date, performance or DOM in src/sim, main.ts only bootstraps, no file over 500 lines without a written reason.",
+        "A Vitest reporter that fails a unit test over 100 ms or a scenario over 2 s.",
+        "Privacy test on tracked files: absolute home paths, private network names and addresses, plus an optional untracked term list read from a gitignored file.",
+        "Localization skeleton: typed en and fr catalogs where fr is typed against en keys, an Intl-based formatter, and a test that fails on literal strings rendered by src/ui or src/render.",
+        "A seeded random generator and a fixed-timestep loop in src/sim with a determinism test (same seed, same state hash).",
+        "AGENTS.md under 200 lines with the exact commands and layer rules, CLAUDE.md containing only @AGENTS.md, nested AGENTS.md in src/sim, a generated docs/map.md refreshed by the validation command.",
+        ".claude/settings.json with a Stop hook running the typecheck and Read deny rules on assets, dist and generated folders.",
+        "GitHub Actions on GitHub-hosted runners, pinned by SHA: parallel jobs, npm and TypeScript caches, cancel-in-progress, gitleaks secret scan; weekly grouped Dependabot updates.",
+        "MIT LICENSE, THIRD_PARTY.md with a test that fails on an asset file missing from it, changelogs/CHANGELOGS_0_1_0.md, version check across package.json, lockfile, changelog and the in-app version label.",
+        "README explaining how to run, test and contribute."
+      ],
+      "scope_out": [
+        "Gameplay, networking, asset generation scripts, Render deployment and release workflow.",
+        "Self-hosted runners."
+      ],
+      "acceptance_criteria": [
+        "AC1: npm run ci passes locally and in GitHub Actions, and completes under 60 s locally on this foundation.",
+        "AC2: Each architecture, privacy, localization and per-test budget rule has a test proven to fail on a deliberate violation (recorded in the task notes, not committed).",
+        "AC3: AGENTS.md is under 200 lines and docs/map.md is regenerated by the validation command."
+      ]
+    },
+    {
+      "title": "Measure the simulation at target scale",
+      "priority": "High",
+      "complexity": "High",
+      "theme": "Spike A",
+      "request_acs": ["AC2", "AC4"],
+      "problem": [
+        "The product depends on hundreds of fully simulated agents near the players and a living world far from them; nobody knows the cost per tick in TypeScript.",
+        "Long-distance pathfinding is the genre's most criticized flaw and must be proven early."
+      ],
+      "scope_in": [
+        "A headless world in src/sim generated from a seed: regions on a grid with a region graph, terrain cost per cell, 5 factions with food needs and simple decisions (raid, trade, settle) taken every few in-game hours.",
+        "About 1,000 agents: full simulation inside bubbles around 1 to 4 player positions, abstract statistical resolution elsewhere, with promotion and demotion when bubbles move.",
+        "Hierarchical pathfinding: route on the region graph, then local A* inside regions; routes across the whole map.",
+        "npm run bench:sim printing per-tick cost median and p95, stuck-agent count, longest route time, and the serialized size of one bubble snapshot per tick; results appended to perf/history.jsonl with commit and label.",
+        "Short seeded scenario tests in CI (no agent stuck after N ticks, factions still fed, same seed same hash); the long run stays in the bench.",
+        "docs/performance.md section with the measurements, the machine description in generic terms, and a recommendation between plain ws and Colyseus based on snapshot sizes."
+      ],
+      "scope_out": [
+        "Rendering, networking code, memory and bond systems, combat."
+      ],
+      "acceptance_criteria": [
+        "AC1: bench:sim runs 1,000 agents for 10,000 ticks and reports the listed numbers.",
+        "AC2: No agent stays stuck more than 60 in-game seconds in the bench run.",
+        "AC3: CI scenario tests stay within the per-test budget.",
+        "AC4: docs/performance.md states go, adjust or no-go for the 1,000-agent target with the measured numbers."
+      ]
+    },
+    {
+      "title": "Measure the rendering at target scale",
+      "priority": "High",
+      "complexity": "High",
+      "theme": "Spike B",
+      "request_acs": ["AC3", "AC4"],
+      "problem": [
+        "The browser must show a huge streamed world and many animated characters; the frame budget is unknown.",
+        "Character modularity and crowd animation choices depend on measured costs."
+      ],
+      "scope_in": [
+        "A 2 km by 2 km procedural terrain from a seed, cut in streamed chunks with levels of detail and a floating origin, using the Sunlit Ruin lighting rules (gradient sky, sky-tinted distance fog, one color grading).",
+        "300 animated humanoids sharing one skeleton: skinned meshes near the camera, baked vertex-animation instances farther away, thin instances for vegetation.",
+        "Characters from a CC0 or MIT humanoid with animations, fetched by a script from its source URL with a pinned checksum into a gitignored folder and listed in THIRD_PARTY.md; if no direct download exists, a procedurally generated skinned humanoid instead.",
+        "A bench mode in the URL (?bench=1) that runs a scripted camera path and reports median and p95 frame time, draw calls, active meshes and characters; npm run bench:render running it headless, appending to perf/history.jsonl.",
+        "Quality presets low, default and high.",
+        "docs/performance.md section with the measurements, the GPU class used in generic terms, and the recommended character level-of-detail split."
+      ],
+      "scope_out": [
+        "Gameplay, simulation coupling, networking, final art, asset generation."
+      ],
+      "acceptance_criteria": [
+        "AC1: The bench reports the listed numbers for 300 characters on the streamed terrain, refusing to report on an empty or paused scene.",
+        "AC2: No asset binary is committed; the fetch script verifies checksums.",
+        "AC3: docs/performance.md states go, adjust or no-go for the 300-character target with the measured numbers."
+      ]
+    }
+  ],
+  "orchestration_task": {
+    "title": "Orchestrate the Kinfall feasibility spikes",
+    "plan": [
+      "Deliver the repository foundation first and get npm run ci green in GitHub Actions.",
+      "Then run spike A and spike B in parallel, each in its own mission.",
+      "Record both measurements in docs/performance.md and update the product brief targets with go, adjust or no-go."
+    ]
+  }
+}
