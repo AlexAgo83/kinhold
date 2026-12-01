@@ -1,0 +1,60 @@
+# Biomes and colour script
+
+Approved by the operator on 2026-12-02. Each biome has its geography, vegetation, weather and above all its light. The colour script shows one view per biome at four times of day; the engine's colour grading tables follow it. Days stay bright everywhere; nights are blue and readable, never black.
+
+## Biomes
+
+### Thistlewake: grassland and river, the temperate heart of the Broad
+- Relief: gentle hills, a wide river with fords, groves.
+- Vegetation: tall grass, thistles, willows, lone oaks.
+- Weather: short showers, west wind, river mist at dawn.
+- Wildlife: herds, birds; Wanderhills cross in spring.
+- In play: starting area, water, game, Furrow villages.
+- Palette: far #9fb7a3, mid #8db255, near #6f9a3e, accent #5a7d33.
+
+### Ochre Steps: terraced canyons, dry heat
+- Relief: stepped mesas, gorges, rope bridges.
+- Vegetation: thorny shrubs, short grass, rare acacias.
+- Weather: heat, afternoon dust wind.
+- Wildlife: lizards, vultures, wild goats.
+- In play: scarce water, ore, Priser hideouts.
+- Palette: far #e0b58a, mid #d9a55b, near #b5603f, accent #8c4a2f.
+
+### Saltmeadow: salt flats, glare and mirages
+- Relief: white expanses with almost no relief, crusts and pools.
+- Vegetation: red glasswort, grey tufts at the edges.
+- Weather: glare, mirages; Sighs visible from very far.
+- Wildlife: sparse, insects, waders near the pools.
+- In play: salt and trade, a Close in sight, nowhere to hide.
+- Palette: far #dfe3df, mid #ecebe3, near #f4f1ea, accent #b45a4a.
+
+### Lanternfell: cool highlands, a town of lanterns
+- Relief: plateaus and ridges, cold lakes, a terraced town.
+- Vegetation: pines, heather, lichen on rock.
+- Weather: fog, drizzle, first snows.
+- Wildlife: wolves, deer, raptors.
+- In play: timber, shelter, spill trade; long nights.
+- Palette: far #8c96a6, mid #6e7a6c, near #4f5a4a, accent #2f3634.
+
+## Times of day
+
+| Time | Sky top | Horizon | Sun or moon | Grading tint (strength) |
+|---|---|---|---|---|
+| Dawn | #e7b9a1 | #f6dcc0 | #ffd9b0 | #f0c9a8 (0.25) |
+| Noon | #7fb6d6 | #eae4cc | #fff6dc | none |
+| Dusk | #6f6f9a | #efa874 | #ffc483 | #e89a6a (0.30) |
+| Night | #1f2a44 | #43557a | #e9eef5 (moon) | #3a4a6e (0.62) |
+
+## Weather and its effect on play
+
+- **Shower**: reduced view and covering noise; the squad is heard less, bows lose range.
+- **Dust wind**: ochre and opaque, about 30 m of view; good for ambushes, bad for navigation.
+- **Mirage**: the salt lies; distant silhouettes double and float, so a troop can look bigger than it is.
+- **Fog**: Lanternfell disappears and only the lanterns guide; Tenders see through it.
+
+## Production rules
+
+- **One grading table per biome and time.** Four gradings per biome (dawn, noon, dusk, night), interpolated by the hour and blended across biome borders.
+- **Fog takes the sky colour.** Distance pales and blues far planes; this creates immensity far more than draw distance does.
+- **Night stays readable.** A strong cold moon, crisp silhouettes, warm fires and lanterns. Teal from Sighs and spill is the only cold light that glows.
+- **Vegetation is planted by rules.** Each biome declares its species, densities by slope and altitude, and tints; everything is instanced, never placed by hand.
