@@ -86,7 +86,7 @@ flowchart TD
 - One skeleton for every humanoid so that all animations are shared. Characters are modular patchworks (body, head, clothes, armor, limbs), which also enables limb loss and prostheses.
 - Candidate sources: Quaternius Universal Base Characters and Universal Animation Library (CC0) as the skeleton and animation standard; Microsoft Rocketbox (MIT) and Blender Studio Human Base Meshes (CC0) as material for realism. Licenses must be read in full before any asset is committed.
 - Characters need levels of detail (about 8k triangles close, about 1k far) and baked vertex-animation textures for crowds.
-- Candidate stack: TypeScript and Babylon.js, like strainworks and city-jump, in the browser first. To confirm by the feasibility spikes.
+- Candidate stack: TypeScript and Babylon.js, in the browser first. To confirm by the feasibility spikes.
 
 # Core systems
 ## Character memory and bonds

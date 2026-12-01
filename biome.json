@@ -1,0 +1,24 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+	"files": {
+		"includes": [
+			"**/*.ts",
+			"**/*.js",
+			"**/*.mjs",
+			"**/*.css",
+			"**/*.json",
+			"index.html",
+			"!!**/node_modules",
+			"!!**/.cache",
+			"!!**/.jarvis-input",
+			"!!**/.jarvis-artifacts",
+			"!!**/dist",
+			"!!**/coverage",
+			"!!**/test-results",
+			"!!**/playwright-report",
+			"!!docs/design",
+			"!!logics",
+			"!package-lock.json"
+		]
+	}
+}

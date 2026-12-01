@@ -1,9 +1,9 @@
 ## adr_001_technical_foundations - Technical foundations
 > Date: 2026-12-01
 > Status: Proposed
-> Related request: (none yet)
-> Related backlog: (none yet)
-> Related task: (none yet)
+> Related request: req_000_prove_the_technical_feasibility_of_kinfall
+> Related backlog: item_001_lay_the_repository_foundation
+> Related task: task_001_orchestrate_the_kinfall_feasibility_spikes
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
 > Indicators reviewed: 2026-12-01 22:39:35
@@ -13,8 +13,8 @@
 
 # Context
 - Kinfall will be coded almost entirely by AI agents (Claude Code, Codex). Every rule below aims at fewer tokens read per task, fewer wasted turns and cheap, trustworthy validation.
-- The stack and practices come from two earlier Babylon.js browser games, strainworks and city-jump, and from what went wrong in them:
-  - strainworks started as one 9,500-line page; its simulation still calls `Math.random` and its tests patch it globally.
+- The stack and practices build on lessons from two earlier Babylon.js browser games.
+  - One prototype started as one 9,500-line page; its simulation still calls `Math.random` and its tests patch it globally.
   - Composition roots grew to 1,300 to 2,800 lines in several projects and needed ceiling tests afterwards.
   - Typing was loosened (`strict: false`, rules turned off) to get a port through.
   - A hand-written CDN pin for Babylon broke every 3D test on a dependency bump.

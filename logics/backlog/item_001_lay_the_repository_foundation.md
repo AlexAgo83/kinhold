@@ -1,19 +1,21 @@
 ## item_001_lay_the_repository_foundation - Lay the repository foundation
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: High
 > Theme: Foundation
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Repository maintainers
+> Indicators reviewed: 2026-12-01 22:14:08
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Establish the minimal app, deterministic simulation primitives, and validation required before the feasibility spikes.
 - Keywords: lay, repository, foundation
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Changing repository tooling, composition boundaries, or the validation entry point.
+- Skip when: Implementing gameplay or measuring simulation and rendering at target scale.
 
 # Problem
 - No code, tooling, CI or agent instructions exist yet, so missions have nothing to validate against.
@@ -63,4 +65,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-

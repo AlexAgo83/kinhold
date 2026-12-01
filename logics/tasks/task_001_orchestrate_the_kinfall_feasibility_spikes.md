@@ -1,19 +1,21 @@
 ## task_001_orchestrate_the_kinfall_feasibility_spikes - Orchestrate the Kinfall feasibility spikes
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: Implementation delivery
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
+> Owner: Repository maintainers
+> Indicators reviewed: 2026-12-01 22:14:08
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Verify the repository foundation before measuring simulation and rendering feasibility.
 - Keywords: orchestrate, kinfall, feasibility, spikes
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Recording foundation gate evidence or coordinating the two feasibility spikes.
+- Skip when: Implementing gameplay features or the interface design system.
 
 # Context
 - Orchestrate the scaffolded request chain and keep sibling implementation slices linked.
@@ -45,10 +47,13 @@
 - request-AC4 -> `item_003_measure_the_rendering_at_target_scale`. Proof deferred to slice closeout.
 
 # Validation
-- (no validation recorded yet)
+- Deliberate architecture violations failed for imports across layers, runtime simulation imports from rendering, Math.random, Date, performance, DOM and network globals in simulation, extra bootstrap code, and a 501-line file without a written reason.
+- Deliberate privacy violations failed for a fake absolute home path, private network name and address, email address, and a gitignored search term. Localization rejected literal UI, scene and CSS text and a mismatched catalog placeholder. The asset license check rejected a file absent from THIRD_PARTY.md.
+- The Vitest reporter rejected a 130.6 ms unit test and a 2111.2 ms scenario against hard limits of 100 ms and 2000 ms. All deliberate violations were removed after the expected failures.
+- Actionlint validated the hosted workflow locally. Gitleaks reported no leaks in Git patches or commit messages. A GitHub Actions run on the published candidate remains the hosted acceptance gate.
 
 # Report
-- Not started.
+- The foundation candidate closes the repository slice through Logics flow. The orchestration task stays open for the hosted CI gate and the simulation and rendering spikes.
 
 # Links
 - Request: `req_000_prove_the_technical_feasibility_of_kinfall`
@@ -58,4 +63,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
