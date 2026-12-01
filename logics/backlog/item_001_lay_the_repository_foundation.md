@@ -1,13 +1,14 @@
 ## item_001_lay_the_repository_foundation - Lay the repository foundation
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: High
 > Theme: Foundation
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-01 22:54:13
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -63,4 +64,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-01T21:54:13.420291+00:00 | jarvis | b40e35bebb | Kinfall : poser le socle du dépôt | queued |  |  |
