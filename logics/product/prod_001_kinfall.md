@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-01 22:29:56
+> Indicators reviewed: 2026-12-02 00:24:11
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -64,6 +64,8 @@ flowchart TD
 - Characters: shared-skeleton bases with simple PBR; gear in one texture atlas with faction tint masks; wounds, bandages and dirt as decals; fatigue shown through posture and slower animation; a light outline fading with distance keeps silhouettes readable far away.
 - Terrain and vegetation: planar-projected terrain, vertex-colored grass cards, impostors for distant forests. Full-screen effects (outlines, light shafts) are quality options for capable machines.
 - Interface: parchment and ink, teal reserved for spill.
+- Shape language (detail in `docs/design/shape-language.md`): Saalmun works are single gestures (monolithic, perfect curves, one moon-arch module, inhuman scale, pale and silent, a hair-thin spill seam); Lowkin works are a thousand pieces (lashed wood, canvas, rope and rust, angular, human scale, reusing Saalmun fragments). Teal belongs to the Saalmun; no screens, neon or chrome anywhere.
+- Tenders share the Saalmun ceramic and arc joints, move slowly and strike fast, and show their state through one teal sensor (idle pulse, alert sweep, hostile steady light). Three first kinds: Watcher (tripod lookout), Warden (low shell that blocks passages), Shepherd (rolling ring that guides and repairs).
 - Generated 3D is limited to props and ruins, produced on paid tiers whose terms allow commercial use, with the terms archived on each generation date and the output retopologized to the shared texel density. Characters stay on CC0 or MIT bases. Player-visible generated content is declared where stores require it.
 
 # World
