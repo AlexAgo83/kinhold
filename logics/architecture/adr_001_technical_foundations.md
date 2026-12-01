@@ -6,6 +6,7 @@
 > Related task: (none yet)
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
+> Indicators reviewed: 2026-12-01 22:05:06
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -47,7 +48,24 @@
 - A privacy test fails on host names, accounts, private repository names, personal paths or tenant identifiers in tracked files.
 - A version check keeps `package.json`, the lockfile, the changelog and the in-game version label in agreement.
 
+## Public-readiness, security and licensing
+- Secret scanning with gitleaks runs in `npm run ci` and before every push. Green CI and the secret scan are the merge gates.
+- No self-hosted runner ever runs this repository's workflows once it is public: a pull request from a fork would execute its code on that machine. Standard GitHub-hosted runners are used.
+- Code is MIT. Every third-party asset is listed in `THIRD_PARTY.md` with its source URL and license (CC0, MIT and the like), and a test fails on an asset file missing from that list. A license is read in full before its asset is committed.
+- `SECURITY.md` and branch protection on `main` (required CI) are added when the repository goes public.
+
+## Agent tooling
+- A versioned `.claude/settings.json`: a Stop hook that runs the typecheck and sends the agent back until it passes, and Read deny rules on `assets/`, `dist/` and other generated folders. `AGENTS.md` states the same limits for Codex.
+- knip reports unused files, exports and dependencies in `npm run ci`: dead code is context read for nothing.
+- Dependency updates are grouped and weekly (Dependabot or Renovate), always behind CI. A lone Babylon bump once broke every 3D test of an earlier project.
+
+## Game-specific tooling
+- Schema validation (valibot) only at trust boundaries: network messages, save files and content tables. Inside the code, TypeScript types are enough.
+- Babylon Inspector and Spector.js are loaded in development builds only.
+- Binary assets stay out of Git history: proposed storage is an object store without egress fees (Cloudflare R2) behind a versioned manifest committed in the repository. To be confirmed before the first 3D model is added.
+
 ## Determinism
+- Scope: the server is authoritative, so bit-exact determinism across machines (lockstep) is not a goal and its cost is not paid. Determinism serves tests and replays on one machine and one runtime.
 - Fixed simulation timestep, decoupled from rendering.
 - One seeded random generator passed into the simulation; every system draws from it.
 - The world state is serializable at any tick. Save files carry a format version, and fixtures prove that old saves still load.
