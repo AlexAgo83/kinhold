@@ -1,0 +1,6 @@
+<!-- @dsCard group="Status" height=170 -->
+<div class="kf-stage"><div style="display:grid;gap:12px;width:320px">
+  <div class="kf-gauge"><span>Hunger</span><div class="kf-gauge__track"><div class="kf-gauge__fill" id="g1" style="--v:74%"></div></div><span class="kf-gauge__value" id="v1">74</span></div>
+  <div class="kf-gauge"><span>Blood</span><div class="kf-gauge__track"><div class="kf-gauge__fill kf-gauge__fill--low" style="--v:22%"></div></div><span class="kf-gauge__value">22</span></div>
+  <div class="kf-gauge"><span>Spill charge</span><div class="kf-gauge__track"><div class="kf-gauge__fill kf-gauge__fill--spill" style="--v:48%"></div></div><span class="kf-gauge__value">48</span></div>
+</div></div><script>{const R=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!R){const f=document.getElementById("g1"),v=document.getElementById("v1");let cur=74;setInterval(()=>{const t=20+Math.round(Math.random()*75),s=cur,t0=performance.now();f.style.setProperty("--v",t+"%");f.classList.toggle("kf-gauge__fill--low",t<30);const k=n=>{const p=Math.min(1,(n-t0)/420);v.textContent=Math.round(s+(t-s)*p);p<1&&requestAnimationFrame(k)};requestAnimationFrame(k);cur=t},2200)}}</script>

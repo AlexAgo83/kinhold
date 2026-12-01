@@ -1,0 +1,6 @@
+<!-- @dsCard group="Actions" height=150 -->
+<div class="kf-stage"><div class="kf-row">
+  <button class="kf-btn kf-btn--primary" id="p">Open the gate <span class="kf-key">E</span></button>
+  <button class="kf-btn" id="s">Wait for dusk</button>
+  <button class="kf-btn" disabled>Bribe the Latch</button>
+</div></div><script>{const R=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!R){const p=document.getElementById("p"),s=document.getElementById("s");let i=0;setInterval(()=>{const b=i++%2?p:s;b.classList.add("is-hover");setTimeout(()=>b.classList.add("is-press"),700);setTimeout(()=>b.classList.remove("is-press"),860);setTimeout(()=>b.classList.remove("is-hover"),1500)},2000)}}</script>
