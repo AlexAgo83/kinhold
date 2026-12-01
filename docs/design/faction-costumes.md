@@ -4,10 +4,14 @@ Approved by the operator on 2026-12-02. A faction is recognised from afar by thr
 
 | Faction | Silhouette | Colour | Tool | Mark |
 |---|---|---|---|---|
-| The Latch (keep the Closes shut) | Tall and closed: pointed hood, floor-length robe, vertical and symmetric | Undyed linen (#e6dccb), rusted iron bands (#8c4a2f) | The "latch": a pole with an iron hook | A bar across a circle, embroidered on the chest |
+| The Latch (keep the Closes shut) | Tall and closed: deep rounded cowl falling on the shoulders, iron circlet with a bar across the brow, floor-length robe, vertical and symmetric | Undyed oatmeal linen (#e6dccb) with a broad rust-red stole (#9a4a32), rusted iron bands (#8c4a2f) | The "latch": a pole with an iron hook | A bar across a circle, embroidered on the chest |
 | Prisers (open at any cost) | Wide and diagonal: shoulders loaded with tools, harness, leather apron, rolled cap | Ochre and terracotta (#c8783f, #b5603f), soot on the sleeves | A large iron pry bar carried on the shoulder | A circle split by a wedge |
 | Gleaners (exploit what leaks) | Low and irregular: hunched back, sacks, cloth mask, Tender plates sewn on the shoulder | Mismatched dust grey (#8f8a80), pale ceramic shards with a teal seam | A salvage hook and sacks | A hook painted on a plate |
 | The Furrow (farm and endure) | Round and settled: wide-brimmed hat, rolled sleeves, cloth sash | Faded meadow green (#9bb25e), straw (#d9b56b), brown canvas | A hoe or a scythe, blade down | Three furrows drawn on the hat |
+
+## Sensitivity rule
+
+No costume may evoke a real hate group or a real religious order. The Latch was first drawn with a pointed white hood on an all-white robe, which reads as Ku Klux Klan: its cowl is always rounded, never pointed or conical, and its costume is never all white (the rust-red stole is mandatory). Generated images are checked against this rule before use.
 
 ## The 50 metre test
 
