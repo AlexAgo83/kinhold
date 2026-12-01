@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
-> Indicators reviewed: 2026-12-01 22:20:15
+> Indicators reviewed: 2026-12-01 22:37:05
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -82,6 +82,16 @@
 - Screenshots are rare, small and taken at the end of a task.
 - Instruction files change rarely so that cached prompt prefixes stay valid; changing state lives in Logics docs.
 - Token use is measured on real tasks before adding more instructions: published studies disagree on their benefit.
+
+## Localization
+- English is the default and source language; French ships alongside it from the first playable build. Other languages can be added without code changes.
+- No player-visible string is written in code: UI text, content tables and lore reference keys. A test fails on a literal string rendered by `src/ui` or `src/render`.
+- Catalogs are plain typed modules: `en` is the source of truth and every other locale is typed against its keys, so a missing or stale key fails the typecheck. No i18n library until a need appears.
+- Plurals, numbers and dates go through the platform `Intl` APIs, never string concatenation. Messages take named parameters so word order can change per language.
+- Layouts allow about 30% longer text than English (French runs longer), and fonts cover accented Latin characters.
+- The simulation never handles text: it emits event codes with parameters, and the client turns them into sentences. Saves and network messages carry keys, never translated text.
+- A glossary in `docs/lore/` fixes how each world term is handled per language: invented names (Saalmun, Closes, Tenders) stay as they are, common words are translated.
+- The language follows the browser on first launch and can be changed in the settings.
 
 ## Documentation
 - Each kind of knowledge has one home, so an agent knows where to look and reads one file:
