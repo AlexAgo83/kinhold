@@ -6,7 +6,7 @@
 > Related task: task_001_orchestrate_the_kinfall_feasibility_spikes
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
-> Indicators reviewed: 2026-12-01 22:39:35
+> Indicators reviewed: 2026-12-02 00:55:54
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -89,6 +89,7 @@
 - Images: concept art, UI illustrations, skyboxes and texture sources generated with the OpenAI image API, then selected and edited by hand; textures are reworked into the shared atlases and texel density.
 - 3D: models are built by coding agents as headless Blender scripts (procedural geometry, then hand-tuned parameters), so a model is reproducible from its script. Free CC0 sources (for example Poly Haven, ambientCG, Quaternius, Kenney) serve as references to learn from and as bases to rework. Image-to-3D output stays limited to props and ruins, as stated in the product brief.
 - Generation scripts read API keys from environment variables only, support a dry run that prints the request and its estimated cost, and record the spend of each run. No key, account name or generation log with private data is committed.
+- Exception: `docs/media/` holds a handful of compressed web images for the README and documentation (JPEG or PNG, each under 400 KB), listed in the documentation index. Game assets never go there.
 - Generated binaries are stored outside Git history (object storage behind the versioned manifest, see Game-specific tooling); a repository holding audio and textures in Git grows by hundreds of megabytes.
 
 ## Localization
