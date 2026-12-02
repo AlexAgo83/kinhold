@@ -14,10 +14,23 @@ function riverCenter(z: number) {
 	);
 }
 
+const metres = ({ x, y }: CombatPoint) => ({
+	x: Math.round(x * cell),
+	y: Math.round(y * cell),
+});
+const ferry = { x: river - 9, y: crossing - 1 };
+
+export const ferrySites = {
+	ferry,
+	village: metres(fordContent.village.position),
+	toll: metres(fordContent.tollPost.position),
+};
+
 export const fordField = {
 	side,
 	crossing,
 	riverCenter,
+	ferry,
 	landmarks: [
 		{ ...fordContent.village.position, kind: "village" },
 		{ ...fordContent.tollPost.position, kind: "post" },
@@ -37,11 +50,13 @@ export function fordFieldEncounter() {
 		width: side,
 		height: side,
 		rise: encounter.rise.map(position),
-		fighters: encounter.fighters.map((fighter) => ({
-			...fighter,
-			...position(fighter),
-			x: position(fighter).x + (fighter.side === "raiders" ? 13 : 0),
-		})),
+		openField: true,
+		fighters: encounter.fighters
+			.filter(({ side, id }) => side === "company" && id <= 3)
+			.map((fighter) => ({
+				...fighter,
+				...position(fighter),
+			})),
 		canWalk: ({ x, y }: CombatPoint) =>
 			Math.abs(y - crossing) <= 4 || Math.abs(x - riverCenter(y)) >= 3,
 		waypoint(from: CombatPoint, to: CombatPoint) {

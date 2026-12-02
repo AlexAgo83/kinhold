@@ -9,12 +9,13 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Indicators reviewed: 2026-12-02 14:31:37
+> Owner: Codex
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: The Ford opens with the Ferry Survivors, directed threats, and a valley-local toll decision.
 - Keywords: run, ferry, survivors, scenario, minimal, director
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Reviewing the opening sequence, threat pacing, or toll outcomes.
+- Skip when: Changing other starting scenarios or director presets.
 
 # Problem
 - The session needs a shape: the default start, a raid or wolf attack, the toll post choice, and pacing with relief.
@@ -48,6 +49,13 @@
 # Priority
 - Priority: High
 - Rationale: Set by scaffold input or defaulted for grooming.
+
+# Verification
+- Ten seeded Ford sessions exercise the playable scenario engine from the wreck to the toll and through both threat families. The suite checks the opening pack, the three-day raid protection, 12 to 24 hours of raid warning, two days of relief, both local reputation outcomes, and deterministic replay.
+
+# Open follow-ups
+- Play the opening in the browser at normal speed to assess the timing of the first thirty minutes, the readability of the first-night fight and the toll choice, and the English and French narration in context.
+- Confirm GitHub Actions on the published revision. Close this item with `logics-manager flow close backlog item_010` after the playtest and merge-gate checks.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |

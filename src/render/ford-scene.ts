@@ -82,7 +82,7 @@ export function startFordScene(
 		dirty = true;
 	});
 
-	function createPawn(side: Fighter["side"]) {
+	function createPawn({ side, kind }: Fighter) {
 		const root = new TransformNode("pawn", scene);
 		const pose = new TransformNode("pose", scene);
 		pose.parent = root;
@@ -108,6 +108,13 @@ export function startFordScene(
 		band.position.y = 1.13;
 		band.parent = pose;
 		band.material = colors[side];
+		if (kind === "wolf") {
+			pose.scaling.set(0.8, 0.63, 1);
+			shape.rotation.x = Math.PI / 2;
+			shape.position.y = 0.52;
+			band.scaling.set(0.8, 0.65, 1.2);
+			band.position.y = 0.87;
+		}
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
@@ -191,11 +198,23 @@ export function startFordScene(
 			selection: ReadonlySet<number>,
 			direct: number | undefined,
 			queue: readonly [number, FordOrder][],
+			fire: boolean,
+			hour: number,
 		) {
+			landscape.light(fire, hour);
+			const company = fighters.filter(({ side }) => side === "company");
+			const leader =
+				company.find(({ phase }) => phase !== "down") ?? company[0];
+			if (leader) landscape.followCart(leader);
+			for (const [id, pawn] of units) {
+				if (fighters.some((fighter) => fighter.id === id)) continue;
+				pawn.root.dispose();
+				units.delete(id);
+			}
 			for (const fighter of fighters) {
 				let pawn = units.get(fighter.id);
 				if (!pawn) {
-					pawn = createPawn(fighter.side);
+					pawn = createPawn(fighter);
 					pawn.root.position.copyFrom(point(fighter.x, fighter.y, 0));
 					units.set(fighter.id, pawn);
 				}

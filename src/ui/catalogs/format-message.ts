@@ -17,10 +17,26 @@ export type SquadMemoryMessage = Extract<
 	Message,
 	`squadMemory_${string}` | "squadWitnessedLeave"
 >;
+type FerryEventParameters = Record<
+	| "food"
+	| "eaten"
+	| "needed"
+	| "wolves"
+	| "stock"
+	| "hunger"
+	| "distance"
+	| "site"
+	| "hours"
+	| "threat"
+	| "patient"
+	| "helper",
+	string
+>;
 type MessageParameters = Record<
-	SquadMemoryMessage,
-	{ other: string; subject: string }
+	Extract<Message, `ferryLine_${string}` | `ferryCause_${string}`>,
+	FerryEventParameters
 > &
+	Record<SquadMemoryMessage, { other: string; subject: string }> &
 	Record<
 		Extract<Message, `squadCause_${string}` | "squadCauseWitnessedLeave">,
 		{ other: string; subject: string }
@@ -55,6 +71,8 @@ type MessageParameters = Record<
 		combatBreakForecast: { count: string; limb: string };
 		version: { version: string };
 		fordPace: { speed: string };
+		ferryRations: { food: string; day: string };
+		ferryReputation: { standing: string };
 		fordQueued: { count: string };
 		panelMeta: { day: string; shut: string };
 		shortcutHint: { key: string };

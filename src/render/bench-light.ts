@@ -83,4 +83,5 @@ export function lightScene(scene: Scene, fogEnd: number) {
 	lut.wrapR = Texture.CLAMP_ADDRESSMODE;
 	scene.imageProcessingConfiguration.colorGradingTexture = lut;
 	scene.imageProcessingConfiguration.colorGradingEnabled = true;
+	return { sun, ambient };
 }
