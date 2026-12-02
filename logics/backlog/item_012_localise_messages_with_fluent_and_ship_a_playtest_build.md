@@ -1,0 +1,55 @@
+## item_012_localise_messages_with_fluent_and_ship_a_playtest_build - Localise messages with Fluent and ship a playtest build
+> From version: 0.1.0
+> Schema version: 1.0
+> Status: Ready
+> Understanding: 90%
+> Confidence: 85%
+> Progress: 0%
+> Complexity: Medium
+> Theme: The Ford
+> Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+
+# AI Context
+- Summary: (unfilled: replace before this doc is used)
+- Keywords: localise, messages, fluent, ship, playtest, build
+- Use when: (unfilled: replace before this doc is used)
+- Skip when: (unfilled: replace before this doc is used)
+
+# Problem
+- Event messages need gender and plural rules in French, and playtesters need a build and consented telemetry.
+
+# Scope
+- In:
+  - Fluent files for English and French for every message built from simulation events, with a parity test.
+  - Consent screen with three equal choices; the playtest event list from the technical foundations; nothing sent before consent; EU hosting configured by environment variables only.
+  - A private playtest build deployed on Render from a release, reachable by link, with the version shown in game.
+  - A short playtest protocol in docs: three rounds of five to eight people, a recorded retelling right after the session, a message 48 hours later.
+- Out:
+  - Steam build, public demo.
+
+# Acceptance criteria
+- AC4: A network trace before consent shows no analytics request, and the build opens from its link.
+
+# AC Traceability
+- request-AC3 -> This backlog slice. Proof: AC4: A network trace before consent shows no analytics request, and the build opens from its link.
+- request-AC4 -> This backlog slice. Proof: AC4: A network trace before consent shows no analytics request, and the build opens from its link.
+- request-AC5 -> This backlog slice. Proof: AC4: A network trace before consent shows no analytics request, and the build opens from its link.
+
+# Decision framing
+- Product framing: Not needed
+- Architecture framing: Not needed
+
+# Links
+- Product brief(s): `prod_003_build_the_ford_playable_slice`
+- Architecture decision(s): (none yet)
+- Request: `req_002_build_the_ford_playable_slice`
+- Primary task(s): `task_003_orchestrate_the_ford_playable_slice`
+
+# Priority
+- Priority: Medium
+- Rationale: Set by scaffold input or defaulted for grooming.
+
+# Executions
+| When | Runner | Run id | Title | State | PR | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+

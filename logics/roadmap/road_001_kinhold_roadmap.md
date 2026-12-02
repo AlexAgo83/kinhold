@@ -1,0 +1,72 @@
+## road_001_kinhold_roadmap - Kinhold roadmap
+> Date: 2026-12-02
+> Status: Proposed
+> Related product: `prod_001_kinfall`
+> Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
+> Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
+
+# AI Context
+- Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
+- Keywords: roadmap, milestones, the ford, co-op, company, world, demo, early access
+- Use when: Choosing what to build next or scoping a milestone's request.
+- Skip when: You need execution details for a single backlog item or task.
+
+# Summary
+Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There are no dates: a milestone opens when the previous one meets its exit signal. Version labels are planning targets, not release promises.
+
+# Milestones
+## 0.1 - Foundations
+- Goal: A repository agents can work in safely, an interface design system in code, and measured feasibility of the simulation and rendering targets.
+- Scope: repository foundation (`item_001`, done), interface design system (`item_004`), simulation prototype (`item_002`), rendering prototype (`item_003`), the rename to Kinhold.
+- Exit signal: both prototypes report measured numbers with a go, adjust or no-go conclusion; the design system gallery runs in both themes and languages.
+
+## 0.2 - The Ford playable slice
+- Goal: Prove the game is fun before scaling it: a small valley where systems collide and testers retell stories.
+- Scope: one 500 m valley with a village, a ford and toll post, a raider camp and a ruin; three squad members and about 25 people; villagers who need food, raiders who want loot, wolves; combat v1; reduced memory with a chronicle; failure ladder v1 (knockout, capture, one maiming, death); direct and group control with the Field and Command camera; a minimal event director; the Ferry Survivors start; slice interface from the design system; Fluent localisation in English and French; playtest telemetry; a private playtest build.
+- Request: `req_002_build_the_ford_playable_slice` (items 005 to 012, task 003).
+- Exit signal: three rounds of private playtests; at least 60% of testers retell an unprompted story with a named character and a cause; at least 70% can explain a bond or grudge; median voluntary session of 25 minutes or more.
+
+## 0.3 - Co-op
+- Goal: Two to four players in The Ford on one authoritative server.
+- Scope: Node game server behind the tunnel, shared clock and pause budget, ownership of characters, reconnection, absent players' characters following standing rules.
+- Exit signal: a four-player session with no desync and under 2 KB/s per client for combat events.
+
+## 0.4 - The company
+- Goal: Grow from a squad to a company in all of Thistlewake.
+- Scope: camp then outpost, economy, wages, caravans, recruitment, reputation, minor factions, items, medicine and prosthetics.
+- Exit signal: the first-version targets of the economy and items designs are met in simulation and playtests.
+
+## 0.5 - The world
+- Goal: The immense, living world.
+- Scope: streamed world at scale, far simulation of factions, the Ochre Steps, Tenders, Sighs, spill, the Sighborn, minimal stealth.
+- Exit signal: 1,000 agents within the tick budget and long routes without stuck agents in the live game.
+
+## 0.6 - Public demo
+- Goal: A free demo and a Steam page that build an audience.
+- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; trademark clearance for Kinhold, a legal entity for Steamworks, an EU privacy review.
+- Exit signal: the demo is ready for a Steam Next Fest.
+
+## 0.7 - Early Access
+- Goal: A paid Early Access on Steam.
+- Scope: Saltmeadow and the first partial opening of a Close, Lanternfell, data mods, director presets, legacy.
+- Exit signal: refunds under 8% after the first month.
+
+## 1.0 - Release
+- Goal: The complete game.
+- Scope: Steam Deck verification, the remaining biomes and content, Steam Workshop.
+- Exit signal: decided at the end of Early Access.
+
+# Sequencing
+- Deliver milestones in ascending order. Fun first (0.2), co-op early (0.3) before many systems depend on single-player assumptions, scale after.
+- 0.2 starts as soon as 0.1 is conclusive; an "adjust" result from a prototype adjusts the scope of 0.2 instead of blocking it, a "no-go" stops and returns to design.
+
+# Risks
+- Scope drift: every milestone keeps a measurable exit signal.
+- The rendering prototype measures software rendering in missions; its go or no-go needs a run on a real GPU.
+- The title Kinhold still needs legal clearance before 0.6.
+
+# References
+- Product brief(s): `prod_001_kinfall`
+- Request(s): `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
+- Backlog item(s): `item_001_lay_the_repository_foundation`, `item_002_measure_the_simulation_at_target_scale`, `item_003_measure_the_rendering_at_target_scale`, `item_004_build_the_interface_design_system`
+- Task(s): `task_001_orchestrate_the_kinfall_feasibility_spikes`, `task_002_build_the_interface_design_system`

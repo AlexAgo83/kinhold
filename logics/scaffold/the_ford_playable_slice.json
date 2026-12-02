@@ -1,0 +1,170 @@
+{
+  "title": "Build The Ford playable slice",
+  "references": [
+    "logics/roadmap/road_001_kinhold_roadmap.md",
+    "logics/product/prod_001_kinfall.md",
+    "logics/architecture/adr_001_technical_foundations.md",
+    "docs/design/event-director.md",
+    "docs/design/camera-and-controls.md",
+    "docs/design/creatures-and-peoples.md",
+    "docs/design/items-and-medicine.md",
+    "docs/design/kinfall-ui/README.md"
+  ],
+  "request": {
+    "complexity": "High",
+    "theme": "The Ford",
+    "needs": [
+      "Prove that the core loop is fun before scaling the world: a small valley where squad memory, combat, capture and a minimal director collide and produce stories testers retell.",
+      "Give private playtesters a build they can open by link, in English or French, with consented telemetry."
+    ],
+    "context": [
+      "Milestone 0.2 of road_001_kinhold_roadmap. It starts when milestone 0.1 (foundations, design system, both prototypes) is conclusive; an 'adjust' result from a prototype narrows this scope rather than blocking it.",
+      "Kinhold is the working title; Kinfall stays the code name in the repository and its documents.",
+      "Placeholder art only: capsule-like characters with faction colour bands, primitive props, heightmap terrain. Readability is the only art goal for this slice.",
+      "Out of the slice: economy depth, outposts, co-op, world generation at scale, Closes, the 1,000-agent simulation, the third control layer, dialogue beyond the verbs needed here."
+    ],
+    "acceptance_criteria": [
+      "AC1: A 20 to 40 minute session runs end to end in the browser: arrival at the ford, a choice between helping the village and robbing the toll post, a raid or wolf attack, a capture with a rescue-or-leave choice, and memory consequences.",
+      "AC2: The chronicle records bonds, grudges and the first story moment, and every event shows its cause.",
+      "AC3: The slice is fully playable in English and French, with no player-visible string outside the localisation files.",
+      "AC4: A private playtest build is reachable by link, with telemetry sent only after consent.",
+      "AC5: npm run ci stays green and within its time budget."
+    ]
+  },
+  "backlog_items": [
+    {
+      "title": "Simulate The Ford valley and its people",
+      "priority": "High",
+      "complexity": "High",
+      "theme": "The Ford",
+      "request_acs": ["AC1"],
+      "problem": ["The slice needs a small living world: a valley, two factions with needs, wolves, and a day cycle, built on the deterministic simulation core."],
+      "scope_in": [
+        "A 500 m by 500 m seeded valley with a river and ford, a village, a toll post, a raider camp and a ruin, as content tables.",
+        "About 25 people: villagers who need food, Dust Teeth raiders who want loot, and a wolf pack; needs, daily routines and simple decisions.",
+        "A day of about eight real minutes; travel and pathfinding inside the valley, reusing the simulation prototype where it is kept.",
+        "Seeded scenario tests: villagers eat, raiders raid when hungry and stock is visible, no agent stuck."
+      ],
+      "scope_out": ["Far simulation, other biomes, economy depth."],
+      "acceptance_criteria": ["AC1: A seeded 3-day run produces at least one raid decision and no stuck agent, within the per-test budget."]
+    },
+    {
+      "title": "Implement combat version one",
+      "priority": "High",
+      "complexity": "High",
+      "theme": "The Ford",
+      "request_acs": ["AC1"],
+      "problem": ["Fights must be readable and decided by preparation and a few interventions, as described in the Combat section of the product brief."],
+      "scope_in": [
+        "Agent combat state machine (idle, approach, wind-up, strike, recover, stagger, down) resolved on strikes only, integer maths and a seeded per-fight stream.",
+        "Cut, blunt and pierce with no conversion; per-limb values with bruised, broken and destroyed thresholds; armour reducing one value.",
+        "Resolve with shaken, breaking, rout and yield; stances per group; focus target with predicted outcome; hatchet, cudgel, spear and sling classes with their signature actions.",
+        "Readability: stance poses, wind-up arcs, struck limb and damage type shown, short hit-stop on breaks and knockouts, automatic slow-down with a pause prompt on key events, a story-style combat log.",
+        "Seeded tests: a well-positioned squad beats a frontal charge by at least 30 points of win rate in the same encounter."
+      ],
+      "scope_out": ["Spill weapons, Tenders, formations beyond line and loose."],
+      "acceptance_criteria": ["AC1: The win-rate gap test passes, and every hit in the log names a limb and a damage type."]
+    },
+    {
+      "title": "Give the squad memory and a chronicle",
+      "priority": "High",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC1", "AC2"],
+      "problem": ["The differentiating pillar: squad members remember, form bonds and grudges, and their behaviour changes with visible reasons."],
+      "scope_in": [
+        "About eight memory event types (saved me, abandoned me, took my share, saw a friend die, and similar) with short-term decay and promotion to long-term memory.",
+        "Opinion between characters; courage, obedience, loyalty and protectiveness values; refusals with a reason; desertion after two recorded warnings.",
+        "A chronicle panel listing promoted memories and story patterns in the character's voice, with the cause of each.",
+        "Hints delivered by a squad member's voice the first time a concept appears, never pausing, easy to turn off."
+      ],
+      "scope_out": ["Memory for every person in the world, the full director story sifting."],
+      "acceptance_criteria": ["AC2: In a seeded run where one member rescues another, the chronicle records the bond and both portraits show it."]
+    },
+    {
+      "title": "Implement the failure ladder version one",
+      "priority": "High",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC1"],
+      "problem": ["Losing must tell a story: knockout, capture, a rescue or leave choice, one maiming type and death, with first aid."],
+      "scope_in": [
+        "Knockout from blood loss and head blows; capture by raiders with a camp to raid; escape or rescue; one maiming (a lost hand) with a wooden hook prosthesis.",
+        "Bandage and splint in the field, treatment at the camp fire; death only when nobody intervenes.",
+        "A world setting that turns death off for the first ten days (the first-time preset)."
+      ],
+      "scope_out": ["Forced-labour terms, ransom economy, prosthesis tiers above one."],
+      "acceptance_criteria": ["AC1: A seeded run where a member is captured offers both rescue and leave, and each choice records a memory."]
+    },
+    {
+      "title": "Build the slice controls and camera",
+      "priority": "High",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC1"],
+      "problem": ["Players must control one character directly and the squad by group orders, with a camera that never fights them."],
+      "scope_in": [
+        "Field and Command camera ranges on one zoom axis, soft follow, no edge panning, framing in combat only when the camera is idle, an option to turn automatic moves off.",
+        "Mouse and keyboard scheme from docs/design/camera-and-controls.md for selection, groups, F1 to F5 orders, pause and speed; one input-action layer that a gamepad can use later.",
+        "Real time with pause, queued orders shown as ghost lines while paused."
+      ],
+      "scope_out": ["Overview range and map, gamepad scheme, photo mode."],
+      "acceptance_criteria": ["AC1: A playtester can give a group order and pause with queued orders without help, checked in the first playtest round."]
+    },
+    {
+      "title": "Run the Ferry Survivors scenario with a minimal director",
+      "priority": "High",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC1", "AC2"],
+      "problem": ["The session needs a shape: the default start, a raid or wolf attack, the toll post choice, and pacing with relief."],
+      "scope_in": [
+        "The Ferry Survivors start (three Lowkin, a cart, two days of food) and its first thirty minutes as designed.",
+        "A minimal director: timing of raids and pack attacks chosen from simulation candidates, build-up, peak and relief of at least two in-game days, cause lines on every event.",
+        "The toll post choice (help the village or rob the toll) with reputation effects in the valley only.",
+        "Property tests: no raid in the first three days, a warning before every raid, relief after every peak."
+      ],
+      "scope_out": ["Director presets, personal events from long-term grudges, minor factions other than the Dust Teeth."],
+      "acceptance_criteria": ["AC1: Ten seeded sessions each reach the toll choice and at least one threat, with zero broken invariants."]
+    },
+    {
+      "title": "Assemble the slice interface",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC1", "AC3"],
+      "problem": ["Players need to read the squad, their needs, orders and the chronicle, built only from the design system."],
+      "scope_in": [
+        "Squad panel with portraits (mind state, bonds), needs gauges, order bar, chronicle panel, event cause toasts, the hint voice, pause and settings (language, hints, automatic camera, reduced motion).",
+        "Every component from src/ui and the design system, both themes, text at 12 px or more at 1280x800."
+      ],
+      "scope_out": ["Map, trade screens, inventory beyond equipped items."],
+      "acceptance_criteria": ["AC3: Every screen renders in English and French with no overflow at 1280x800, checked by captures."]
+    },
+    {
+      "title": "Localise messages with Fluent and ship a playtest build",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "theme": "The Ford",
+      "request_acs": ["AC3", "AC4", "AC5"],
+      "problem": ["Event messages need gender and plural rules in French, and playtesters need a build and consented telemetry."],
+      "scope_in": [
+        "Fluent files for English and French for every message built from simulation events, with a parity test.",
+        "Consent screen with three equal choices; the playtest event list from the technical foundations; nothing sent before consent; EU hosting configured by environment variables only.",
+        "A private playtest build deployed on Render from a release, reachable by link, with the version shown in game.",
+        "A short playtest protocol in docs: three rounds of five to eight people, a recorded retelling right after the session, a message 48 hours later."
+      ],
+      "scope_out": ["Steam build, public demo."],
+      "acceptance_criteria": ["AC4: A network trace before consent shows no analytics request, and the build opens from its link."]
+    }
+  ],
+  "orchestration_task": {
+    "title": "Orchestrate The Ford playable slice",
+    "plan": [
+      "Start when milestone 0.1 is conclusive; narrow scope if a prototype says 'adjust'.",
+      "Valley simulation first; then combat, memory and the failure ladder; controls and camera alongside.",
+      "Then the scenario and director, the interface, and Fluent with the playtest build.",
+      "Run three rounds of private playtests and record results against the milestone exit signal."
+    ]
+  }
+}

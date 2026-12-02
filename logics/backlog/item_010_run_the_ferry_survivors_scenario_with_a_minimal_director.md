@@ -1,0 +1,54 @@
+## item_010_run_the_ferry_survivors_scenario_with_a_minimal_director - Run the Ferry Survivors scenario with a minimal director
+> From version: 0.1.0
+> Schema version: 1.0
+> Status: Ready
+> Understanding: 90%
+> Confidence: 85%
+> Progress: 0%
+> Complexity: Medium
+> Theme: The Ford
+> Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+
+# AI Context
+- Summary: (unfilled: replace before this doc is used)
+- Keywords: run, ferry, survivors, scenario, minimal, director
+- Use when: (unfilled: replace before this doc is used)
+- Skip when: (unfilled: replace before this doc is used)
+
+# Problem
+- The session needs a shape: the default start, a raid or wolf attack, the toll post choice, and pacing with relief.
+
+# Scope
+- In:
+  - The Ferry Survivors start (three Lowkin, a cart, two days of food) and its first thirty minutes as designed.
+  - A minimal director: timing of raids and pack attacks chosen from simulation candidates, build-up, peak and relief of at least two in-game days, cause lines on every event.
+  - The toll post choice (help the village or rob the toll) with reputation effects in the valley only.
+  - Property tests: no raid in the first three days, a warning before every raid, relief after every peak.
+- Out:
+  - Director presets, personal events from long-term grudges, minor factions other than the Dust Teeth.
+
+# Acceptance criteria
+- AC1: Ten seeded sessions each reach the toll choice and at least one threat, with zero broken invariants.
+
+# AC Traceability
+- request-AC1 -> This backlog slice. Proof: AC1: Ten seeded sessions each reach the toll choice and at least one threat, with zero broken invariants.
+- request-AC2 -> This backlog slice. Proof: AC1: Ten seeded sessions each reach the toll choice and at least one threat, with zero broken invariants.
+
+# Decision framing
+- Product framing: Not needed
+- Architecture framing: Not needed
+
+# Links
+- Product brief(s): `prod_003_build_the_ford_playable_slice`
+- Architecture decision(s): (none yet)
+- Request: `req_002_build_the_ford_playable_slice`
+- Primary task(s): `task_003_orchestrate_the_ford_playable_slice`
+
+# Priority
+- Priority: High
+- Rationale: Set by scaffold input or defaulted for grooming.
+
+# Executions
+| When | Runner | Run id | Title | State | PR | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+
