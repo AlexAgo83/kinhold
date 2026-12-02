@@ -16,11 +16,14 @@
 		"test:browser": "playwright test",
 		"ci": "node tools/ci.mjs",
 		"lint": "biome check",
-		"check:dependencies": "knip"
+		"check:dependencies": "knip",
+		"playtest:serve": "node --experimental-strip-types server/playtest.ts",
+		"playtest:export": "node --experimental-strip-types tools/export-retellings.ts"
 	},
 	"dependencies": {
 		"@babylonjs/core": "^9.38.0",
-		"@babylonjs/loaders": "^9.38.0"
+		"@babylonjs/loaders": "^9.38.0",
+		"@fluent/bundle": "^0.19.1"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",

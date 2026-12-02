@@ -5,7 +5,7 @@ const modules = repositoryFiles().filter(
 	(path) =>
 		(/^(src|server|content|tools)\//.test(path) ||
 			/\.config\.ts$/.test(path)) &&
-		/\.(?:[cm]?ts|mjs|css|json|sh)$/.test(path),
+		/\.(?:[cm]?ts|[cm]?js|css|json|ftl|sh)$/.test(path),
 );
 const lines = modules.map((path) => `- [${path}](../${path})`);
 const path = "docs/map.md";

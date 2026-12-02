@@ -43,7 +43,10 @@ function allowsImport(
 			return true;
 		}
 		return (
-			from === "render" && /^@babylonjs\/(core|loaders)(\/|$)/.test(specifier)
+			(from === "render" &&
+				/^@babylonjs\/(core|loaders)(\/|$)/.test(specifier)) ||
+			(from === "ui" && specifier === "@fluent/bundle") ||
+			(from === "server" && specifier.startsWith("node:"))
 		);
 	}
 	const target = posix.normalize(posix.join(posix.dirname(path), specifier));

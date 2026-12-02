@@ -5,6 +5,18 @@ import { startCombatSession } from "./combat-session";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
+	const playtest = document.querySelector<HTMLMetaElement>(
+		'meta[name="kinfall-playtest"]',
+	);
+	if (playtest) {
+		const build =
+			document.querySelector<HTMLMetaElement>('meta[name="kinfall-build"]')
+				?.content ?? APP_VERSION;
+		void import("./playtest").then(({ startPlaytest }) =>
+			startPlaytest(playtest.content, build),
+		);
+		return;
+	}
 	if (import.meta.env.DEV && location.pathname === "/ui-gallery") {
 		void import("../ui/gallery").then(({ mountGallery }) => mountGallery());
 		return;

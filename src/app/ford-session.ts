@@ -21,19 +21,22 @@ import { mountFordHud } from "../ui/ford-hud";
 import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
 import { ferryView } from "./ferry-view";
+import { fordCombatCamera } from "./ford-combat-camera";
 import { bindFordInput, type FordAction } from "./ford-input";
+import type { FordPlaytest } from "./playtest-session";
 import { squadPortraitView } from "./squad-view";
 
 const speeds = [0.5, 1, 1.5, 2];
 type Fighter = CombatSnapshot["fighters"][number];
-
 export function startFordSession(
 	canvas: HTMLCanvasElement,
 	initialTranslator: Translator,
+	playtest?: FordPlaytest,
 ) {
 	const setup = fordFieldEncounter();
 	const roster = setup.fighters.filter(({ side }) => side === "company");
-	const preferences = fordPreferences(initialTranslator.locale);
+	const preferences =
+		playtest?.preferences ?? fordPreferences(initialTranslator.locale);
 	const seedSource = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 	const nextSeed = createSeededUint32(seedSource);
 	let seed = nextSeed();
@@ -49,11 +52,13 @@ export function startFordSession(
 	let controlled: number | undefined = roster[0]?.id;
 	let movement: CombatPoint | undefined;
 	let paused = true;
+	let ended = false;
+	let wipeReported = false;
 	let speedIndex = 1;
 	let order: FordOrder["kind"] = "move";
 	let aiming = false;
 	let rules = false;
-	let engaged = false;
+	const combatCamera = fordCombatCamera();
 	let rallyPending = false;
 	let stancePending: CombatSnapshot["groups"]["company"]["stance"] | undefined;
 	let formationPending:
@@ -66,7 +71,9 @@ export function startFordSession(
 	function mountInterface(previousRoot?: HTMLElement) {
 		const localized = createTranslator([preferences.values.language]);
 		document.documentElement.lang = localized.locale;
-		document.title = localized.formatMessage("title");
+		document.title = localized.formatMessage(
+			playtest ? "playtestTitle" : "title",
+		);
 		const scenarioPanel = mountFerryPanel(localized, {
 			objective() {
 				scenario.objective();
@@ -115,6 +122,16 @@ export function startFordSession(
 			scenarioPanel,
 			preferences,
 			previousRoot,
+			playtest && {
+				build: playtest.build,
+				privacy: () => playtest.privacy(localized),
+				finish() {
+					if (ended) return;
+					ended = true;
+					paused = true;
+					playtest.retell(localized);
+				},
+			},
 		);
 		return { localized, scenarioPanel, hudPanel };
 	}
@@ -128,6 +145,7 @@ export function startFordSession(
 		view = startFordScene(canvas, fordField, origin, isMotionReduced);
 		view.rig.setAutomatic(preferences.values.automatic);
 	} catch (error) {
+		playtest?.session.graphicsError();
 		console.error(error);
 		hud.fail();
 		return;
@@ -136,7 +154,6 @@ export function startFordSession(
 	function ready(fighter: Fighter) {
 		return active(fighter) && fighter.morale !== "breaking";
 	}
-
 	function lookup(id: number | undefined) {
 		return snapshot.fighters.find((fighter) => fighter.id === id);
 	}
@@ -150,7 +167,6 @@ export function startFordSession(
 				fighters.reduce((sum, fighter) => sum + fighter.y, 0) / fighters.length,
 		};
 	}
-
 	function squadCentre() {
 		return centreOf(eligible.filter(({ id }) => selected.has(id)));
 	}
@@ -219,7 +235,7 @@ export function startFordSession(
 	}
 
 	function dispatch(action: FordAction) {
-		if (!view) return;
+		if (!view || ended) return;
 		switch (action.type) {
 			case "move":
 				movement = action.direction;
@@ -330,18 +346,19 @@ export function startFordSession(
 					});
 				break;
 			case "restart":
+				wipeReported = false;
+				playtest?.session.companyCreated();
 				seed = nextSeed();
 				fieldNotes.clear();
 				ferryPanel.reset();
 				scenario = newScenario();
 				combat = scenario.combat;
-				previousTelegraph.clear();
+				combatCamera.reset();
 				controlled = roster[0]?.id;
 				selected = new Set(roster.map(({ id }) => id));
 				groups.clear();
 				groups.set(1, [...selected]);
 				paused = true;
-				engaged = false;
 				rallyPending = false;
 				stancePending = undefined;
 				formationPending = undefined;
@@ -356,6 +373,19 @@ export function startFordSession(
 
 	function paint(events: readonly CombatEvent[] = []) {
 		snapshot = combat.snapshot();
+		if (
+			playtest &&
+			!wipeReported &&
+			roster.every(({ id }) => {
+				const fighter = snapshot.fighters.find(
+					(candidate) => candidate.id === id,
+				);
+				return !fighter || !active(fighter);
+			})
+		) {
+			wipeReported = true;
+			playtest.session.squadWiped();
+		}
 		eligible = snapshot.fighters.filter(
 			(fighter) => fighter.side === "company" && ready(fighter),
 		);
@@ -419,33 +449,19 @@ export function startFordSession(
 			ferry.fire,
 			ferry.hour,
 		);
-		if (!ferry.threat) engaged = false;
-		const windups = snapshot.fighters.filter(({ phase }) => phase === "windUp");
-		if (!engaged && windups.length) {
-			engaged = true;
-			const involved = new Set(
-				windups.flatMap(({ id, target }) => [id, target]),
-			);
-			view.rig.frameFight(
-				snapshot.fighters.filter(({ id }) => involved.has(id) || ids.has(id)),
-			);
-		}
-		const impact = events.findLast(
-			(event) =>
-				(event.type === "down" && lookup(event.target)?.side === "company") ||
-				(event.type === "hit" &&
-					(event.injury === "broken" || event.injury === "destroyed")),
+		combatCamera.update(
+			view.rig,
+			snapshot.fighters,
+			ids,
+			Boolean(ferry.threat),
+			events,
 		);
-		const cue =
-			lookup(impact?.target) ??
-			windups.find(({ weapon }) => weapon === "spear");
-		if (cue && (impact || !previousTelegraph.has(cue.id))) view.rig.nudge(cue);
-		previousTelegraph = new Set(windups.map(({ id }) => id));
 		hud.range(view.rig.command);
 	}
 
-	let previousTelegraph = new Set<number>();
 	function frame(now: number) {
+		if (ended) return;
+		playtest?.session.frame(now);
 		const elapsed = Math.min(50, Math.max(0, now - (previous ?? now)));
 		previous = now;
 		if (!paused && elapsed) {

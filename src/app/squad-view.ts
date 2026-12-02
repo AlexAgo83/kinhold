@@ -2,7 +2,12 @@ import type { CombatSnapshot } from "../sim/combat";
 import type { SquadSnapshot } from "../sim/combat-squad";
 import type { Translator } from "../ui/catalogs/format-message";
 import type { SquadView } from "../ui/squad-panel";
-import { memoryMessage, squadName, squadNarration } from "./squad-narration";
+import {
+	memoryMessage,
+	squadGender,
+	squadName,
+	squadNarration,
+} from "./squad-narration";
 
 const identities = {
 	1: { role: "scout", homeKey: "lanternfell", color: "#5b6b3a" },
@@ -154,6 +159,8 @@ export function squadPortraitView(
 							message: memoryMessage(memory),
 							values: {
 								other: name(other),
+								otherGender: squadGender(other),
+								otherKey: squadName(other),
 								subject:
 									memory.leftBehind === undefined
 										? ""

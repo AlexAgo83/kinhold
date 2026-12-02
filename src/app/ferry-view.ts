@@ -19,26 +19,22 @@ export function ferryView(
 	{ formatMessage, locale }: Translator,
 	view: FerrySnapshot,
 ) {
-	const number = new Intl.NumberFormat(locale);
-	const value = (amount: number) => number.format(amount);
 	const displayEvent = (event: FerryEvent) => {
 		const raid = "raid" in event ? event.raid : undefined;
 		const target =
 			raid?.target ?? ("target" in event ? event.target : undefined);
 		const values = {
-			food: "food" in event ? value(event.food) : "",
-			eaten: "eaten" in event ? value(event.eaten) : "",
-			needed: "needed" in event ? value(event.needed) : "",
-			wolves: "wolves" in event ? value(event.wolves) : "",
-			stock: raid ? value(raid.visibleFood) : "",
-			hunger: raid ? value(Math.round((raid.hunger / 24) * 100)) : "",
-			distance: raid ? value(raid.distance) : "",
-			site: target
-				? formatMessage(target === "village" ? "ferryVillage" : "ferryTollPost")
-				: "",
+			food: "food" in event ? event.food : "",
+			eaten: "eaten" in event ? event.eaten : "",
+			needed: "needed" in event ? event.needed : "",
+			wolves: "wolves" in event ? event.wolves : "",
+			stock: raid ? raid.visibleFood : "",
+			hunger: raid ? Math.round((raid.hunger / 24) * 100) : "",
+			distance: raid ? raid.distance : "",
+			site: target ?? "",
 			hours:
 				event.kind === "raidWarning"
-					? value((event.starts - event.tick) / TICKS_PER_HOUR)
+					? (event.starts - event.tick) / TICKS_PER_HOUR
 					: "",
 			threat:
 				event.kind === "relief"
@@ -77,8 +73,8 @@ export function ferryView(
 				? undefined
 				: (`ferryGuide_${view.stage}` as const),
 		rations: formatMessage("ferryRations", {
-			food: value(view.food),
-			day: value(view.day),
+			food: view.food,
+			day: view.day,
 		}),
 		reputation: formatMessage("ferryReputation", {
 			standing: formatMessage(

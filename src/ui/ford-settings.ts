@@ -12,6 +12,7 @@ export function fordSettings(
 	onAutomatic: (value: boolean) => void,
 	onHints: (value: boolean) => void,
 	onOpen: () => void,
+	onPrivacy?: () => void,
 ) {
 	const { formatMessage, locale } = translator;
 	const { values } = preferences;
@@ -83,7 +84,18 @@ export function fordSettings(
 			}),
 			motionSetting(translator),
 		],
-		actions: [close],
+		actions: onPrivacy
+			? [
+					button(translator, {
+						label: "playtestNotice",
+						onPress() {
+							dialog.close();
+							onPrivacy();
+						},
+					}),
+					close,
+				]
+			: [close],
 	});
 	dialog.setAttribute(
 		"aria-labelledby",
@@ -104,8 +116,11 @@ export function fordSettings(
 		dialog.showModal();
 		language.querySelector("select")?.focus();
 	}
-	dialog.addEventListener("close", () =>
-		trigger.control.focus({ preventScroll: true }),
+	dialog.addEventListener(
+		"close",
+		() =>
+			!document.querySelector("dialog[open]") &&
+			trigger.control.focus({ preventScroll: true }),
 	);
 	dialog.addEventListener(
 		"keydown",
