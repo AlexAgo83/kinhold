@@ -1,6 +1,6 @@
 # Sound direction
 
-Proposed on 2026-12-02, to be confirmed by a first Suno test. The sound of Kinfall follows the same split as its shapes: the Lowkin are human, warm and handmade; the Saalmun are pure, cold and continuous. Most of the time the world is heard, not scored.
+Validated by the operator on 2026-12-02 after a first Suno test (reference tracks below). The sound of Kinfall follows the same split as its shapes: the Lowkin are human, warm and handmade; the Saalmun are pure, cold and continuous. Most of the time the world is heard, not scored.
 
 ## Two voices
 
@@ -38,3 +38,13 @@ One short motif of five notes, the "kin motif", sung or played by Lowkin instrum
 - Several variants per biome and layer; one is chosen at runtime and only that one is downloaded. Shipped compressed (AAC or Opus), never as WAV, and stored outside Git history.
 - Gameplay signals (Tenders, alerts, captures) are designed sounds with fixed meanings, never generated music.
 - Generated audio that players hear is declared where stores require it.
+
+## Reference tracks
+
+The first Suno test (2026-12-02, model V6, specs in `tools/music/specs/`) produced two versions of three subjects. The operator kept these as references for the tone of each voice:
+
+- Main theme: `01-main-theme-2` (Lowkin voice, the kin motif).
+- Thistlewake exploration: `02-thistlewake-explore-2`.
+- Close ambience: both `03-close-ambient-1` and `03-close-ambient-2` (Saalmun voice).
+
+The audio files are not stored in Git; they stay with the generation records until the asset store exists.
