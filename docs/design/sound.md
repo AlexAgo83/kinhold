@@ -38,6 +38,9 @@ One short motif of five notes, the "kin motif", sung or played by Lowkin instrum
 - Several variants per biome and layer; one is chosen at runtime and only that one is downloaded. Shipped compressed (AAC or Opus), never as WAV, and stored outside Git history.
 - Gameplay signals (Tenders, alerts, captures) are designed sounds with fixed meanings, never generated music.
 - Generated audio that players hear is declared where stores require it.
+- Sound effects (operator decision, 2026-12-02) come, in this order, from the royalty-free sound libraries Sonniss publishes each year for GDC (commercial use, no attribution required), from Freesound CC0 sounds only, then from generated effects on a paid plan that allows commercial use to fill gaps. Every effect is recorded in a manifest with its source, licence and date.
+- Combat effects follow the damage types (cut, blunt, pierce) so a hit sounds like what it did; music ducks under important events.
+- Placeholder effects ship with the end of milestone 0.2 for playtests; the real library comes with the art production track and is reviewed in the sound viewer.
 
 ## Reference tracks
 

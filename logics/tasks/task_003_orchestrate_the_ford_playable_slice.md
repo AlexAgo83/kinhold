@@ -8,7 +8,7 @@
 > Complexity: Medium
 > Theme: Implementation delivery
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:21:09
+> Indicators reviewed: 2026-12-02 12:16:58
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -37,6 +37,7 @@
 - `item_010_run_the_ferry_survivors_scenario_with_a_minimal_director`
 - `item_011_assemble_the_slice_interface`
 - `item_012_localise_messages_with_fluent_and_ship_a_playtest_build`
+- `item_013_build_a_headless_balancing_tool`
 
 # Definition of Done (DoD)
 - [ ] Generated request, product, backlog, and task docs are present.
