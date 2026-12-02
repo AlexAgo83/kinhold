@@ -9,7 +9,7 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 07:54:30
+> Indicators reviewed: 2026-12-02 10:15:17
 
 # AI Context
 - Summary: The Ford skirmish now leads to field aid, captivity, a camp raid or escape, campfire care, and possible death from untreated critical wounds.
@@ -51,3 +51,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:08:01.361933+00:00 | jarvis | 4f6ef72fd5 | Kinhold M1 : échelle de l'échec version 1 | running |  | Profile: work6 |

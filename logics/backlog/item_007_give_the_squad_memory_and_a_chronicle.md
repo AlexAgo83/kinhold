@@ -9,7 +9,7 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 07:32:36
+> Indicators reviewed: 2026-12-02 09:08:01
 
 # AI Context
 - Summary: Deterministic squad memories change relationships and orders in the Ford skirmish.
@@ -57,3 +57,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:08:00.947294+00:00 | jarvis | 4b5d494960 | Kinhold M1 : mémoire de l'escouade et chronique | merged | https://github.com/AlexAgo83/kinhold/pull/13 | Merge SHA: f4be40d85bd9337fcd4cb20813035002322b8242 |

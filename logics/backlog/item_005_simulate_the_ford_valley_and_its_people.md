@@ -9,7 +9,7 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 06:49:48
+> Indicators reviewed: 2026-12-02 09:08:00
 
 # AI Context
 - Summary: Seeded valley terrain, local travel, and daily food routines for the Ford population.
@@ -52,3 +52,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:08:00.132397+00:00 | jarvis | e83bf93f5e | Kinhold M1 : simuler la vallée du Gué et ses habitants | merged | https://github.com/AlexAgo83/kinhold/pull/10 | Merge SHA: 6442461b88e355e52b7e5f5faa6ccd0a45b5b7ea |

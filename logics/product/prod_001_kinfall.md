@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 02:14:28
+> Indicators reviewed: 2026-12-02 10:10:57
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -33,6 +33,7 @@ flowchart TD
 # Lore and tone
 - Rustic post-collapse with a light science-fiction layer: a world that was advanced and fell. Technology is rare, half understood and valuable; no laser guns everywhere.
 - Bright and varied landscapes. Not marine, not orbital or futuristic, not dark and grey.
+- Writing tone (operator decision, 2026-12-02): warm and melancholic with a touch of dry humour. People stick together in the ruins; the writing never mocks misfortune, but characters have wit. Example: "Brann carried Iva for two leagues. He says it was for the pack."
 - Sealed cities are geographic and political poles. Around them patrol automatic defenses; from them leak artifacts (a prosthesis, a tool, an imperfect weapon) and unexplained phenomena that feed cults.
 - Faction stances, which can shift during a game: Keepers (keep it closed), Openers (open at any cost), Plunderers (exploit what leaks), and the Indifferent, often crushed between the others.
 - Players can investigate, change sides or try to open a Seal. A partial opening changes a region without ever revealing the ultimate answer. Co-op players may disagree.
@@ -103,6 +104,11 @@ flowchart TD
 - No arbitrary loss of control: a refusal always gives its reason and an alternative, and the player can overrule it at a cost in opinion. Desertion is announced one or two scenes ahead. After a breakdown, a relief period prevents spirals, and positive breakthroughs mirror negative ones.
 - Shown as bond icons on portraits with the top three memories in plain words, a chronicle per character, and campfire lines that recall shared memories. Levels (calm, shaken, breaking) are shown, never formulas.
 
+## The name-bearer
+- No imposed hero (operator decision, 2026-12-02). At creation the player picks a name-bearer: the company takes that name and the chronicle tells the story from that character's point of view.
+- The name-bearer's death does not end the game: another member takes up the name, and the handover becomes a highlighted chronicle moment.
+- In co-op each player has a name-bearer for their own people; the company is named after the host's.
+
 ## Squad control
 - Three layers on one set of controls: direct control of a selected character; groups (Ctrl+number) with orders on function keys; standing if-then rules per group, plus roles and work priorities outside combat. Past about 50 units, the group is what the player commands.
 - Real time with pause. During a pause, players queue one main action per character; all queued actions run together on resume.
@@ -121,6 +127,7 @@ flowchart TD
 - Skills above expert decay slowly when unused, with a floor; low levels never decay.
 - Scars and milestones (a lost limb, a near death, a hundred fights) grant traits that change how a character plays, not percentages.
 - A harsh but short early game: a meaningful gain every one or two in-game days during the first ten days.
+- Ageing (operator decision, 2026-12-02): characters age slowly; a year lasts about 20 hours of real play (about 150 in-game days of eight minutes). With age they gain wisdom traits and lose some vigour, then retire around 60 to 70 and become camp mentors or veterans other companies can recruit. No children and no romance: new blood comes from recruitment and apprenticeship, which feeds the legacy without family management.
 
 ## Failure and death
 - Failure ladder: knocked out, looted or left behind, captured (prison or forced labor), maimed (a specific limb, with an upgradeable prosthesis), dead. Death mostly comes when nobody intervenes or after a second defeat.
@@ -128,7 +135,7 @@ flowchart TD
 - No death spiral: event pressure follows wealth and recent losses and eases after a defeat; freed captives and the poor are cheap recruits; a short protective window follows a defeat.
 - Game over only when nobody is left alive or captive; the same world can then continue with a new character, keeping graves and enemies.
 - Co-op: a captured player plays the escape, never a blank screen; a player with no squad left takes over a recruit near the others; a player who falls behind learns faster until caught up.
-- Free saves by default, an Ironman modifier, and separate settings for limb loss, captivity and death on downing, locked by the host in co-op and shown in the lobby.
+- Saves (operator decision, 2026-12-02): chosen at world creation. The default is one continuous autosave with no rollback, so stories keep their weight; free saving and reloading is a world setting for players who want to experiment. Separate settings cover limb loss, captivity and death on downing; in co-op the host locks them all and the lobby shows them.
 - Content framing: forced labor, never slavery tied to a people; no sexual content; captives are never a currency; systems are shown, not gore; a content notice at world creation and accurate content declarations for stores and ratings.
 
 ## Combat
@@ -164,6 +171,7 @@ flowchart TD
 - World creation uses separate sliders (hostility, economy, raid warning, the lowest step of the failure ladder, learning budget, free saves or Ironman) with three presets; the first-time preset turns death off for the first ten days. A content notice precedes world creation.
 - The free browser demo lasts 45 to 60 minutes and stops at the bridge toll choice, with a save that carries over to Steam.
 - First-version targets: Steam refunds below 8%; at least 60% of demo players reach the bridge choice and 10% of those wishlist; the first bond or grudge arrives within 30 minutes (median); fewer than 15% of players turn hints off in the first hour; at least one meaningful gain every 1.5 in-game days over the first ten days.
+- Starts (operator decision, 2026-12-02), each with its own way to play: the Ferry Survivors (default: three Lowkin, a cart, two days of food); the Deserter (alone, hunted by a former faction, well armed and friendless); the Debtors (a band of five owing a Tally Gang, with a deadline to pay); the Awakened (a lone Sighborn who glows during Sighs and that every faction covets). More starts can come from mods.
 
 ## Economy and the company
 - Eight resources: food, wood, canvas and fibre, scrap, rope, tools, medicine, spill. Ammunition and armour are items, not resources.
@@ -218,7 +226,7 @@ flowchart TD
 
 # Key product decisions
 - Code name Kinfall, kept for the repository and internal documents. "Kinfall" is already used by another game on Steam (an idle dungeon crawler releasing in early 2027), so it cannot be the release title.
-- Working release title: **Kinhold** (to hold one's own; a hold is also a stronghold), chosen by the operator on 2026-12-02. No game or trademark named Kinhold was found, but the name is used outside games (a family management app, a community project, a photo archive service), so search results are crowded and a lawyer must clear classes 9, 28 and 41 before any announcement. A subtitle from the lore will separate it. Fallback title if clearance fails: Closefall. The README and the title art use Kinhold from 2026-12-02; the repository and its documents keep the code name.
+- Working release title: **Kinhold** (to hold one's own; a hold is also a stronghold), chosen by the operator on 2026-12-02. No game or trademark named Kinhold was found, but the name is used outside games (a family management app, a community project, a photo archive service), so search results are crowded; a subtitle from the lore will separate it. The operator confirmed the legal clearance of the title on 2026-12-02. The README and the title art use Kinhold from 2026-12-02; the repository and its documents keep the code name.
 - Pillars 1 and 2 are the base; the Sealed Inheritance is the lore.
 - Co-op for up to 4 players with shared, controllable time; simulation server always present.
 - Hybrid, seed-based world, immense and extensible.

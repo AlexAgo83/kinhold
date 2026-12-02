@@ -37,7 +37,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Feasibility request](../logics/request/req_000_prove_the_technical_feasibility_of_kinfall.md) | Why the two prototypes, and what they must prove | Current |
 | [Repository foundation](../logics/backlog/item_001_lay_the_repository_foundation.md) | Tooling, CI and agent rules | Done |
 | [Simulation prototype](../logics/backlog/item_002_measure_the_simulation_at_target_scale.md) | 1,000 agents, factions, long routes; result in [the simulation report](performance/simulation.md) | Done: go |
-| [Rendering prototype](../logics/backlog/item_003_measure_the_rendering_at_target_scale.md) | Streamed terrain, 300 characters; result in [the rendering report](performance/rendering.md) | Waiting for a real-GPU run |
+| [Rendering prototype](../logics/backlog/item_003_measure_the_rendering_at_target_scale.md) | Streamed terrain, 300 characters; result in [the rendering report](performance/rendering.md) | Done: go |
 | [Design system request](../logics/request/req_001_give_kinfall_an_interface_design_system.md) and [backlog](../logics/backlog/item_004_build_the_interface_design_system.md) | Turning the design system into code | Done |
 | [Roadmap](../logics/roadmap/road_001_kinhold_roadmap.md) | Milestones 0.1 to 1.0 with scope and exit signals | Current |
 | [The Ford playable slice](../logics/request/req_002_build_the_ford_playable_slice.md) | Milestone 0.2: request, eight backlog items, orchestration task | In development |

@@ -74,7 +74,7 @@ Kinhold is built for one to four players from the first line of code: everyone s
 | Repository foundation (tooling, CI, agent rules) | Done |
 | Interface design system | Done: six components with motion, two themes, two languages |
 | Simulation prototype: 1,000 agents | Done: go, 1.1 ms per tick at p95 ([report](docs/performance/simulation.md)) |
-| Rendering prototype: streamed terrain, 300 characters | Built; waiting for a run on a real GPU ([report](docs/performance/rendering.md)) |
+| Rendering prototype: streamed terrain, 300 characters | Done: go, 9 ms per frame at p95 on an integrated GPU ([report](docs/performance/rendering.md)) |
 | The Ford, the first playable slice | In development ([roadmap](logics/roadmap/road_001_kinhold_roadmap.md)) |
 
 ## Develop

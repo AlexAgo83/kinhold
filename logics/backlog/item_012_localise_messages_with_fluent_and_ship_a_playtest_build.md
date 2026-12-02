@@ -1,13 +1,14 @@
 ## item_012_localise_messages_with_fluent_and_ship_a_playtest_build - Localise messages with Fluent and ship a playtest build
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:51:35
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -24,6 +25,8 @@
   - Consent screen with three equal choices; the playtest event list from the technical foundations; nothing sent before consent; EU hosting configured by environment variables only.
   - A private playtest build deployed on Render from a release, reachable by link, with the version shown in game.
   - A short playtest protocol in docs: three rounds of five to eight people, a recorded retelling right after the session, a message 48 hours later.
+  - Recruitment (operator decision, 2026-12-02): round 1 from the operator's circle (two thirds genre fans, one third not, English and French), round 2 from communities that allow playtest requests, round 3 new strangers plus two or three round-1 testers; two observed screen-share sessions per round; credits and a key at release as thanks.
+  - An end-of-session retelling screen (text or a voice note of up to two minutes) and a 48-hour follow-up link, stored by the build's own server in the EU for 90 days, sent only after consent, with an export script per round.
 - Out:
   - Steam build, public demo.
 
@@ -52,4 +55,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:08:03.016766+00:00 | jarvis | 33bc5764fe | Kinhold M1 : Fluent et build de test privé | queued |  |  |

@@ -1,12 +1,13 @@
 ## req_000_prove_the_technical_feasibility_of_kinfall - Prove the technical feasibility of Kinfall
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Draft
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
 > Complexity: High
 > Theme: Feasibility
 > Reminder: Update status/understanding/confidence and linked backlog/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:23:03
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -53,4 +54,7 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:22:49.095114+00:00 | operator | gpu-run | Record the integrated GPU run | merged | https://github.com/AlexAgo83/kinhold/pull/14 |  |
+| 2026-12-02T08:22:48.541088+00:00 | jarvis | M-1232 | Measure the rendering at target scale | merged | https://github.com/AlexAgo83/kinhold/pull/8 |  |
+| 2026-12-02T08:22:47.956529+00:00 | jarvis | M-1231 | Measure the simulation at target scale | merged | https://github.com/AlexAgo83/kinhold/pull/7 |  |
+| 2026-12-02T08:22:47.440310+00:00 | jarvis | M-1229 | Lay the repository foundation | merged | https://github.com/AlexAgo83/kinhold/pull/2 |  |

@@ -9,7 +9,7 @@
 > Theme: Spike A
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 05:02:03
+> Indicators reviewed: 2026-12-02 09:21:07
 
 # AI Context
 - Summary: Measure a deterministic 1,000-agent simulation, route latency, and bubble snapshot size.
@@ -60,3 +60,7 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:07:58.899785+00:00 | jarvis | 9a6ac7de42 | Kinfall : prototype A, mesurer la simulation | merged | https://github.com/AlexAgo83/kinhold/pull/7 | Merge SHA: 9a74158989736ea45d269147b22b57e12b546608 |
+
+# Notes
+- Task `task_001_orchestrate_the_kinfall_feasibility_spikes` was finished via `logics-manager flow finish task` on 2026-12-02.
