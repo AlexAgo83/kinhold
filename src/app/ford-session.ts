@@ -296,7 +296,7 @@ export function startFordSession(
 		for (const id of selected) if (!ids.has(id)) selected.delete(id);
 		if (controlled === undefined || !ids.has(controlled))
 			controlled = eligible[0]?.id;
-		const queue = paused ? combat.queued() : [];
+		const queue = combat.queued();
 		const company = snapshot.groups.company;
 		const direct = lookup(controlled);
 		hud.update({
@@ -318,7 +318,7 @@ export function startFordSession(
 			stance: stancePending ?? company.stance,
 			formation: formationPending ?? company.formation,
 		});
-		view.paint(snapshot.fighters, selected, controlled, queue);
+		view.paint(snapshot.fighters, selected, controlled, paused ? queue : []);
 		const windups = snapshot.fighters.filter(({ phase }) => phase === "windUp");
 		if (!engaged && windups.length) {
 			engaged = true;

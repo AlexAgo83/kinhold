@@ -6,21 +6,29 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 800, height: 650 });
-	await page.clock.install();
 	await page.goto("/");
 	await page.getByRole("link", { name: "The Ford", exact: true }).click();
 	const canvas = page.locator("canvas[data-ready=true]");
 	await expect(canvas).toBeVisible();
 	const status = page.getByRole("status");
+	const resume = page.getByRole("button", { name: "Resume", exact: true });
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+	await expect(resume).toBeEnabled();
+	await expect(status).toContainText("The company catches its breath");
 	await page.getByRole("button", { name: "Company (1)", exact: true }).click();
 	await page.keyboard.press("F1");
+	await expect(
+		page.getByText("Choose where the company should go."),
+	).toBeVisible();
 	await canvas.click({ button: "right", position: { x: 190, y: 310 } });
 	await expect(status).toContainText("Orders waiting: 4");
 	await canvas.focus();
 	await page.keyboard.press("Space");
+	await expect(pause).toBeEnabled();
 	await expect(status).toContainText("Back on our feet");
-	await page.clock.runFor(250);
+	await expect(status).toHaveAttribute("data-queued-orders", "0");
 	await page.keyboard.press("Space");
+	await expect(resume).toBeEnabled();
 	await expect(status).toContainText("The company catches its breath");
 
 	await page.getByRole("button", { name: "Ilse", exact: true }).click();
