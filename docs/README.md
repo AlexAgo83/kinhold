@@ -17,6 +17,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Shape language](design/shape-language.md) | Saalmun and Lowkin grammars, Tenders, objects | Current |
 | [Faction costumes](design/faction-costumes.md) | Silhouette, colour, tool and mark per faction, sensitivity rule | Current |
 | [Biomes and colour script](design/biomes.md) | Four biomes, times of day, weather | Current |
+| [Sound direction](design/sound.md) | Lowkin and Saalmun voices, main motif, adaptive music, ambience, Tender signals, interface sounds | Proposed |
 | [Art direction boards](design/boards/README.md) | Standalone visual boards: mood, shape language, faction costumes, biomes | Current |
 | [Concept art pipeline](../tools/concept-art/README.md) | Prompts, generation script and manifest; full-resolution images in the `art-2026-12-02` pre-release | Current |
 | [README illustrations](media/) | Compressed concept art used on the project page; `icon.png` is the full icon, `icon-small.png` the simplified version for favicons and sizes under 64 px | Current |
