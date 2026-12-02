@@ -55,3 +55,14 @@ Dialogue trees, voice acting, free-text input, romance, exact reputation numbers
 3. Every refusal and desertion carries a reason code.
 4. Over 100 seeds, every faction can be won over and turned hostile by at least two different routes.
 5. A new verb or faction can be added with data and localisation files only, passing validation the first time in 90% of cases.
+
+## Contracts
+
+Operator decision, 2026-12-02. The company can hire itself out. Contracts come from the simulation, never from written quests: a faction posts one only when it has a real need.
+
+- **Sources.** An escort for a caravan, a guard over a harvest, a wolf hunt, the recovery of a captive, a bounty on a raid leader; each comes from a need the far simulation already tracks (a threatened route, a pack near the fields, a captive held by a camp).
+- **Where.** On a town's board, or by a messenger who finds the company on the road.
+- **Terms shown.** Pay, deadline and an estimated risk, with its reasons in plain words, like every other offer in the game.
+- **Outcome.** Success pays in the faction's tallies and raises standing; failure costs standing; betrayal (taking the pay and switching sides, selling the caravan) is remembered by the faction and by the company's own members.
+- **Taking sides.** Contracts in a war close doors with the other side: verbs, prices, recruits and entry to its towns, through the usual standing rules.
+- **Economy.** Contracts are the most direct income early in a campaign, before production takes over; the balancing tool checks that they do not outpay a working outpost later on.
