@@ -1,5 +1,6 @@
 const strengths = {
 	savedMe: 48,
+	dressedWreckWound: 48,
 	savedAlly: 40,
 	abandonedMe: -48,
 	leftAlly: -36,

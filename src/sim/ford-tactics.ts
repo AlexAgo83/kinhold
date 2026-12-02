@@ -1,5 +1,5 @@
 import { applyFieldAid, canGiveAid, fieldAidOptions } from "./combat-aid.ts";
-import { active, moveToward } from "./combat-movement.ts";
+import { active, face, moveToward } from "./combat-movement.ts";
 import type { CombatPoint, CombatSetup, Fighter } from "./combat-types.ts";
 
 export type FordOrder = {
@@ -117,10 +117,7 @@ export function createFordTactics() {
 					x: Math.max(0, Math.min(setup.width - 1, destination.x)),
 					y: Math.max(0, Math.min(setup.height - 1, destination.y)),
 				};
-				fighter.facing = {
-					x: Math.sign(point.x - fighter.x),
-					y: Math.sign(point.y - fighter.y),
-				};
+				face(fighter, point);
 				fighter.phase = "approach";
 				moveToward(fighter, point, fighters, setup, tick, stopWithin, direct);
 				return { handled: true };

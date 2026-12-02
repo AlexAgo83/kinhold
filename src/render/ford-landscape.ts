@@ -1,5 +1,7 @@
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
@@ -11,13 +13,14 @@ import { createTerrain } from "./terrain";
 
 export type FordLandscape = {
 	side: number;
+	ferry: { x: number; y: number };
 	crossing: number;
 	riverCenter(z: number): number;
 	landmarks: readonly { x: number; z: number; kind: string }[];
 };
 
 export function buildFordLandscape(scene: Scene, field: FordLandscape) {
-	lightScene(scene, 335);
+	const { sun, ambient } = lightScene(scene, 335);
 	const distance = (x: number, z: number) => Math.abs(x - field.riverCenter(z));
 	const height = (x: number, z: number) => {
 		const bank = distance(x, z);
@@ -67,6 +70,54 @@ export function buildFordLandscape(scene: Scene, field: FordLandscape) {
 
 	const stone = material("stone", "#817d71");
 	const wood = material("wood", "#755648");
+	const { x: ferryX, y: ferryZ } = field.ferry;
+	const timber = (
+		name: string,
+		x: number,
+		z: number,
+		width: number,
+		depth: number,
+	) => {
+		const mesh = CreateBox(name, { width, depth, height: 0.55 }, scene);
+		mesh.position.set(x, height(x, z) + 0.27, z);
+		mesh.material = wood;
+		return mesh;
+	};
+	const hull = timber("ferry-wreck", ferryX + 4, ferryZ + 4, 2.4, 4.5);
+	hull.rotation.y = Math.PI / 3;
+	hull.rotation.z = Math.PI / 6;
+	const cart = timber("cart", ferryX - 2, ferryZ + 1, 1.4, 2.2);
+	cart.position.y += 0.45;
+	for (const offset of [-0.8, 0.8]) {
+		const wheel = CreateCylinder(
+			"cart-wheel",
+			{ height: 0.15, diameter: 1, tessellation: 8 },
+			scene,
+		);
+		wheel.rotation.z = Math.PI / 2;
+		wheel.parent = cart;
+		wheel.position.set(offset, -0.2, 0);
+		wheel.material = wood;
+	}
+	const fire = CreateCylinder(
+		"ferry-fire",
+		{ height: 0.8, diameterBottom: 0.9, diameterTop: 0, tessellation: 5 },
+		scene,
+	);
+	fire.position.set(ferryX, height(ferryX, ferryZ - 2) + 0.4, ferryZ - 2);
+	const ember = material("ember", "#e3843b");
+	ember.emissiveColor.set(0.65, 0.22, 0.04);
+	fire.material = ember;
+	fire.setEnabled(false);
+	const glow = new PointLight(
+		"ferry-glow",
+		new Vector3(ferryX, fire.position.y + 0.6, ferryZ - 2),
+		scene,
+	);
+	glow.diffuse.set(1, 0.56, 0.25);
+	glow.intensity = 0.7;
+	glow.range = 9;
+	glow.setEnabled(false);
 	for (const { x, z, kind } of field.landmarks) {
 		const camp = kind === "camp";
 		const village = kind === "village";
@@ -116,6 +167,20 @@ export function buildFordLandscape(scene: Scene, field: FordLandscape) {
 		}
 	}
 	return {
+		followCart(leader: { x: number; y: number }) {
+			const nearFerry = Math.hypot(leader.x - ferryX, leader.y - ferryZ) < 7;
+			const x = nearFerry ? ferryX - 2 : leader.x - 2;
+			const z = nearFerry ? ferryZ + 1 : leader.y + 1;
+			cart.position.set(x, height(x, z) + 0.72, z);
+		},
+		light(lit: boolean, hour: number) {
+			fire.setEnabled(lit);
+			glow.setEnabled(lit);
+			const daylight = hour >= 6 && hour < 18;
+			const twilight = hour === 0 || hour === 5 || hour === 18;
+			sun.intensity = daylight ? 1.5 : twilight ? 0.78 : 0.23;
+			ambient.intensity = daylight ? 0.85 : twilight ? 0.64 : 0.46;
+		},
 		ground: (name: string) => name === resources.ground,
 		height: (x: number, z: number) =>
 			Math.abs(z - field.crossing) <= 4 && distance(x, z) < 5

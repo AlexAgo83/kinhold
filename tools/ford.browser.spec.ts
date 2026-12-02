@@ -20,8 +20,8 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(
 		page.getByText("Choose where the company should go."),
 	).toBeVisible();
-	await canvas.click({ button: "right", position: { x: 190, y: 310 } });
-	await expect(status).toContainText("Orders waiting: 4");
+	await page.keyboard.press("F3");
+	await expect(status).toContainText("Orders waiting: 3");
 	await canvas.focus();
 	await page.keyboard.press("Space");
 	await expect(pause).toBeEnabled();
@@ -52,5 +52,26 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	for (let i = 0; i < 4; i++)
 		await page.getByRole("button", { name: "Zoom out" }).click();
 	await expect(page.getByText("Command", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Return to the crossing" }).click();
+	await expect(
+		page.getByText("Day 1 · Cart rations: 6", { exact: false }),
+	).toBeVisible();
+	await page
+		.getByRole("button", { name: "Gather wood and light the fire" })
+		.click();
+	await page
+		.getByRole("button", { name: "Have Ilse dress Varn’s wound" })
+		.click();
+	await expect(
+		page.getByText("Ilse stopped the bleeding.", { exact: false }).first(),
+	).toBeVisible();
+	await page.getByRole("checkbox", { name: "Companions’ hints" }).uncheck();
+	await expect(
+		page.getByText("Odo: Stay near the light.", { exact: false }).first(),
+	).toBeHidden();
+	await page.getByText("Field notes", { exact: true }).click();
+	await expect(
+		page.getByText("Odo: Stay near the light.", { exact: false }).last(),
+	).toBeVisible();
 	expect(errors).toEqual([]);
 });

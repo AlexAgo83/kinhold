@@ -1,12 +1,20 @@
-import { fordField, fordFieldEncounter } from "../../content/ford-field";
+import { fordContent } from "../../content/ford";
+import {
+	ferrySites,
+	fordField,
+	fordFieldEncounter,
+} from "../../content/ford-field";
 import { startFordScene } from "../render/ford-scene";
-import { type CombatSnapshot, createCombat } from "../sim/combat";
+import type { CombatSnapshot } from "../sim/combat";
 import { fieldAidOptions } from "../sim/combat-aid";
 import { active } from "../sim/combat-movement";
 import type { CombatEvent, CombatPoint } from "../sim/combat-types";
+import { createFerrySurvivors } from "../sim/ferry-survivors";
 import type { FordOrder } from "../sim/ford-tactics";
 import type { Translator } from "../ui/catalogs/format-message";
+import { mountFerryPanel } from "../ui/ferry-panel";
 import { mountFordHud } from "../ui/ford-hud";
+import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { squadName } from "./squad-narration";
 
@@ -21,7 +29,10 @@ export function startFordSession(
 	const roster = setup.fighters
 		.filter(({ side }) => side === "company")
 		.map(({ id }) => ({ id, name: squadName(id) }));
-	let combat = createCombat(setup, 42);
+	const newScenario = () =>
+		createFerrySurvivors(fordContent, setup, ferrySites, 42);
+	let scenario = newScenario();
+	let combat = scenario.combat;
 	let snapshot = combat.snapshot();
 	const origin = setup.fighters[0] ?? { x: 250, y: fordField.crossing };
 	let eligible: Fighter[] = [];
@@ -41,6 +52,17 @@ export function startFordSession(
 		| CombatSnapshot["groups"]["company"]["formation"]
 		| undefined;
 	let previous: number | undefined;
+	const ferryPanel = mountFerryPanel(translator, {
+		objective() {
+			scenario.objective();
+			stancePending = undefined;
+			paint();
+		},
+		choose(value) {
+			scenario.choose(value);
+			paint();
+		},
+	});
 	const hud = mountFordHud(
 		canvas,
 		translator,
@@ -61,6 +83,7 @@ export function startFordSession(
 			aid: () => dispatch({ type: "aid" }),
 		},
 		roster,
+		ferryPanel.root,
 	);
 	let view: ReturnType<typeof startFordScene>;
 	try {
@@ -107,6 +130,7 @@ export function startFordSession(
 		ids = [...selected],
 	) {
 		if (!ids.length || snapshot.winner) return;
+		if (kind === "work" && scenario.openingAid) return;
 		combat.queue(ids, { kind, point, target });
 		aiming = false;
 	}
@@ -207,7 +231,6 @@ export function startFordSession(
 				break;
 			}
 			case "pause":
-				if (snapshot.winner) return;
 				paused = !paused;
 				previous = undefined;
 				if (action.centre && view.rig.command) view.rig.centre(squadCentre());
@@ -268,7 +291,9 @@ export function startFordSession(
 					});
 				break;
 			case "restart":
-				combat = createCombat(setup, 42);
+				scenario = newScenario();
+				combat = scenario.combat;
+				previousTelegraph.clear();
 				controlled = roster[0]?.id;
 				selected = new Set(roster.map(({ id }) => id));
 				groups.clear();
@@ -309,7 +334,9 @@ export function startFordSession(
 			controlled,
 			eligible: ids,
 			finished: snapshot.winner,
-			canAid: Boolean(direct && fieldAidOptions(direct).length),
+			canAid: Boolean(
+				!scenario.openingAid && direct && fieldAidOptions(direct).length,
+			),
 			canRally:
 				eligible.some(({ leader }) => leader) &&
 				snapshot.fighters.some(
@@ -318,7 +345,17 @@ export function startFordSession(
 			stance: stancePending ?? company.stance,
 			formation: formationPending ?? company.formation,
 		});
-		view.paint(snapshot.fighters, selected, controlled, paused ? queue : []);
+		const ferry = scenario.snapshot();
+		ferryPanel.update(ferryView(translator, ferry));
+		view.paint(
+			snapshot.fighters,
+			selected,
+			controlled,
+			paused ? queue : [],
+			ferry.fire,
+			ferry.hour,
+		);
+		if (!ferry.threat) engaged = false;
 		const windups = snapshot.fighters.filter(({ phase }) => phase === "windUp");
 		if (!engaged && windups.length) {
 			engaged = true;
@@ -347,7 +384,7 @@ export function startFordSession(
 	function frame(now: number) {
 		const elapsed = Math.min(50, Math.max(0, now - (previous ?? now)));
 		previous = now;
-		if (!paused && !snapshot.winner && elapsed) {
+		if (!paused && elapsed) {
 			combat.control(
 				controlled,
 				movement && view.rig.direction(movement.x, movement.y),
@@ -358,7 +395,7 @@ export function startFordSession(
 			formationPending = undefined;
 			const rallied = rallyPending ? combat.rally("company") : [];
 			rallyPending = false;
-			const events = combat.advance(
+			const events = scenario.advance(
 				Math.floor(elapsed * (speeds[speedIndex] ?? 1) * 1000),
 			);
 			if (combat.tick !== snapshot.tick || rallied.length)

@@ -7,7 +7,14 @@ import {
 	resolveBand,
 } from "./combat-fighter.ts";
 import { combatForecast } from "./combat-forecast.ts";
-import { active, move, stepChoices } from "./combat-movement.ts";
+import {
+	active,
+	face,
+	move,
+	rallyFighters,
+	regroup,
+	stepChoices,
+} from "./combat-movement.ts";
 import {
 	chance,
 	damageAmount,
@@ -26,6 +33,7 @@ import type {
 	DownCause,
 	FieldAid,
 	Fighter,
+	FighterSetup,
 	Formation,
 	Impact,
 	ResolveCause,
@@ -62,6 +70,7 @@ export function createCombat(
 	const byId = new Map(fighters.map((fighter) => [fighter.id, fighter]));
 	let tick = 0;
 	let retreatUntil = 0;
+	let encounterStart = 0;
 	let winner: Side | "draw" | undefined;
 	let events: CombatEvent[] = [];
 	const tactics = createFordTactics();
@@ -89,13 +98,6 @@ export function createCombat(
 				undefined,
 			)
 		);
-	}
-
-	function face(fighter: Fighter, target: CombatPoint) {
-		fighter.facing = {
-			x: Math.sign(target.x - fighter.x),
-			y: Math.sign(target.y - fighter.y),
-		};
 	}
 
 	function changeResolve(fighter: Fighter, delta: number, cause: ResolveCause) {
@@ -309,7 +311,13 @@ export function createCombat(
 		const intent = tactics.intent(fighter, fighters, setup, tick);
 		if (intent?.handled) return;
 		const target = intent?.target ?? targetFor(fighter);
-		if (!target) {
+		if (
+			!target ||
+			(setup.openField &&
+				fighter.side === "company" &&
+				!intent?.target &&
+				range(fighter, target) > 8)
+		) {
 			fighter.phase = "idle";
 			return;
 		}
@@ -353,26 +361,26 @@ export function createCombat(
 		if (winner) return;
 		tick = currentTick;
 		tactics.commit();
+		const quiet =
+			setup.openField && fighters.every(({ side }) => side === "company");
 		for (let offset = 0; offset < fighters.length; offset++) {
 			const fighter = fighters[(offset + tick) % fighters.length];
 			if (!fighter) continue;
-			if (active(fighter) && loseBlood(fighter, tick))
+			if (!quiet && active(fighter) && loseBlood(fighter, tick))
 				knockDown(fighter, "bloodLoss");
 			act(fighter);
 		}
+		if (quiet) return;
 		const counts = sides.map(
 			(side) =>
-				fighters.filter((fighter) => fighter.side === side && active(fighter))
-					.length,
+				fighters.filter(
+					(fighter) =>
+						fighter.side === side &&
+						active(fighter) &&
+						(!setup.openField || fighter.morale !== "breaking"),
+				).length,
 		);
 		const [company = 0, raiders = 0] = counts;
-		const contesting = (side: Side) =>
-			fighters.some(
-				(fighter) =>
-					fighter.side === side &&
-					active(fighter) &&
-					fighter.morale !== "breaking",
-			);
 		if (company === 0 || raiders === 0) {
 			if (retreatUntil === 0) retreatUntil = tick + 20;
 			if (tick < retreatUntil) return;
@@ -380,8 +388,10 @@ export function createCombat(
 		if (
 			company === 0 ||
 			raiders === 0 ||
-			!sides.some(contesting) ||
-			tick >= LIMIT_TICKS
+			!fighters.some(
+				(fighter) => active(fighter) && fighter.morale !== "breaking",
+			) ||
+			tick - encounterStart >= LIMIT_TICKS
 		) {
 			winner =
 				company === raiders
@@ -427,30 +437,27 @@ export function createCombat(
 					? target
 					: undefined;
 		},
-		rally(side: Side) {
-			const leader = fighters.find(
-				(fighter) => fighter.side === side && fighter.leader && active(fighter),
-			);
-			const rallies: CombatEvent[] = [];
-			if (!leader || winner) return rallies;
-			for (const fighter of fighters) {
-				if (
-					fighter.side !== side ||
-					fighter.morale !== "breaking" ||
-					range(leader, fighter) > 3
-				)
-					continue;
-				fighter.resolve = 45;
-				fighter.morale = "shaken";
-				rallies.push({
-					type: "resolve",
-					target: fighter.id,
-					tick,
-					morale: "shaken",
-					cause: "leaderNearby",
-				});
+		rally: (side: Side) => (winner ? [] : rallyFighters(fighters, side, tick)),
+		encounter(opponents: readonly FighterSetup[]) {
+			if (!setup.openField) return;
+			for (let index = fighters.length - 1; index >= 0; index--) {
+				const fighter = fighters[index];
+				if (!fighter) continue;
+				if (fighter.side === "raiders") {
+					byId.delete(fighter.id);
+					fighters.splice(index, 1);
+				} else if (winner) regroup(fighter);
 			}
-			return rallies;
+			for (const entry of opponents) {
+				const fighter = createFighter(entry);
+				fighters.push(fighter);
+				byId.set(fighter.id, fighter);
+			}
+			groups.raiders.focus = undefined;
+			groups.company.focus = undefined;
+			winner = undefined;
+			retreatUntil = 0;
+			encounterStart = tick;
 		},
 		forecast: (side: Side, id: number) =>
 			combatForecast(

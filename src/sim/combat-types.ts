@@ -36,6 +36,7 @@ export type CombatPoint = { x: number; y: number };
 export type FighterSetup = CombatPoint & {
 	id: number;
 	side: Side;
+	kind?: "wolf";
 	weapon: Weapon;
 	skill: number;
 	resolve: number;
@@ -94,6 +95,7 @@ export type CombatSetup = {
 	groups: Record<Side, { stance: Stance; formation: Formation }>;
 	rise: readonly CombatPoint[];
 	camp?: CombatPoint;
+	openField?: boolean;
 	canWalk?(point: CombatPoint): boolean;
 	waypoint?(from: CombatPoint, to: CombatPoint): CombatPoint;
 	width: number;

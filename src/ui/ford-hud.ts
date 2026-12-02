@@ -26,6 +26,7 @@ export function mountFordHud(
 		aid(): void;
 	},
 	roster: readonly { id: number; name: PlainMessage }[],
+	scenario: HTMLElement,
 ) {
 	const { formatMessage } = translator;
 	const root = element("main", "kf-ford");
@@ -150,7 +151,7 @@ export function mountFordHud(
 		element("p", "", formatMessage("fordControlsCamera")),
 	);
 	controls.append(top, rules, ordersRow, status, guidance, help);
-	root.append(header, field, controls);
+	root.append(header, field, scenario, controls);
 	document.body.prepend(root);
 
 	function button(key: PlainMessage, action: () => void) {
@@ -208,7 +209,7 @@ export function mountFordHud(
 			const queueSize = String(queued);
 			if (status.dataset.queuedOrders !== queueSize)
 				status.dataset.queuedOrders = queueSize;
-			toggle.disabled = Boolean(finished);
+
 			aid.disabled = !view.canAid;
 			rally.disabled = !view.canRally;
 			stance.value = view.stance;

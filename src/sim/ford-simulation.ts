@@ -4,16 +4,16 @@ import { findRoute } from "./pathfinding.ts";
 import { distance, type Position, randomIndex } from "./world-map.ts";
 
 export const FORD_TICK_MICROSECONDS = 500_000;
-const TICKS_PER_HOUR = 40;
+export const TICKS_PER_HOUR = 40;
 const HOURS_PER_DAY = 24;
-const DAY_TICKS = TICKS_PER_HOUR * HOURS_PER_DAY;
+export const DAY_TICKS = TICKS_PER_HOUR * HOURS_PER_DAY;
 const MEAL_HUNGER = 8;
 const RAID_HUNGER = 16;
 const SCOUT_RANGE = 24;
 
 type Faction = "village" | "dustTeeth" | "wolves";
 type Activity = "rest" | "work" | "scout" | "raid" | "return" | "hunt";
-type RaidSite = "village" | "tollPost";
+export type RaidSite = "village" | "tollPost";
 
 type Agent = {
 	id: number;
@@ -26,21 +26,34 @@ type Agent = {
 	nextStep: number;
 };
 
+export type RaidCandidate = {
+	type: "raidDecided";
+	tick: number;
+	target: RaidSite;
+	hunger: number;
+	visibleFood: number;
+	distance: number;
+};
+
 type FordEvent =
 	| { type: "ate"; tick: number; agentId: number; faction: Faction }
-	| {
-			type: "raidDecided";
-			tick: number;
-			target: RaidSite;
-			hunger: number;
-			visibleFood: number;
-			distance: number;
-	  }
+	| RaidCandidate
 	| { type: "lootReturned"; tick: number; target: RaidSite; food: number };
+
+type DirectedFord = {
+	readonly awaitingRaid: boolean;
+	wolfTrail(): Position | undefined;
+	raidCanLoot(): boolean | undefined;
+	raid(
+		tick: number,
+		candidate: () => RaidCandidate | undefined,
+	): RaidCandidate | undefined;
+};
 
 export function createFordSimulation(
 	content: FordContent,
 	random: () => number,
+	director: DirectedFord,
 ) {
 	const world = createFordWorld(content, random);
 	const paths = new Map<string, readonly Position[]>();
@@ -123,38 +136,37 @@ export function createFordSimulation(
 		events.push({ type: "ate", tick, agentId: agent.id, faction });
 	}
 
-	function decideRaid() {
+	function raidCandidate() {
 		const scout = raiders[0];
-		if (scout?.activity !== "scout" || raid) return;
+		if (tick < 3 * DAY_TICKS || scout?.activity !== "scout" || raid) return;
 		const hunger =
 			raiders.reduce((sum, agent) => sum + agent.hunger, 0) / raiders.length;
-		let best: (FordEvent & { type: "raidDecided" }) | undefined;
+		let best: RaidCandidate | undefined;
 		let bestScore = 0;
-		if (hunger >= RAID_HUNGER) {
-			for (const target of ["village", "tollPost"] as const) {
-				const range = distance(scout.position, content[target].position);
-				const stock = stores[target];
-				if (!stock.visible || range > SCOUT_RANGE) continue;
-				const score = (stock.food * hunger) / Math.max(1, range);
-				if (score <= bestScore) continue;
-				bestScore = score;
-				best = {
-					type: "raidDecided",
-					tick,
-					target,
-					hunger,
-					visibleFood: stock.food,
-					distance: range,
-				};
-			}
+		if (hunger < RAID_HUNGER) return;
+		for (const target of ["village", "tollPost"] as const) {
+			const range = distance(scout.position, content[target].position);
+			const stock = stores[target];
+			if (!stock.visible || range > SCOUT_RANGE) continue;
+			const score = (stock.food * hunger) / Math.max(1, range);
+			if (score <= bestScore) continue;
+			bestScore = score;
+			best = {
+				type: "raidDecided",
+				tick,
+				target,
+				hunger,
+				visibleFood: stock.food,
+				distance: range,
+			};
 		}
-		if (best) {
-			raid = { target: best.target, food: 0 };
-			events.push(best);
-			send(raiders, content[best.target].position, "raid");
-		} else {
-			send(raiders, content.raiderCamp.position, "rest");
-		}
+		return best;
+	}
+
+	function launchRaid(candidate: RaidCandidate) {
+		raid = { target: candidate.target, food: 0 };
+		events.push(candidate);
+		send(raiders, content[candidate.target].position, "raid");
 	}
 
 	function finishRaidLeg() {
@@ -162,7 +174,9 @@ export function createFordSimulation(
 		if (!raid || !leader || leader.nextStep < leader.route.length) return;
 		if (leader.activity === "raid") {
 			const stock = stores[raid.target];
-			raid.food = Math.min(stock.food, raiders.length);
+			const canLoot = director.raidCanLoot();
+			if (canLoot === undefined) return;
+			raid.food = canLoot ? Math.min(stock.food, raiders.length) : 0;
 			stock.food -= raid.food;
 			send(raiders, content.raiderCamp.position, "return");
 		} else if (leader.activity === "return") {
@@ -178,6 +192,10 @@ export function createFordSimulation(
 		for (const agent of agents)
 			agent.hunger = Math.min(HOURS_PER_DAY, agent.hunger + 1);
 		if (hour === 0) send(wolves, content.huntingGround, "hunt");
+		if (hour === 1) {
+			const trail = director.wolfTrail();
+			if (trail) send(wolves, trail, "hunt");
+		}
 		if (hour === 6) send(wolves, content.wolfDen, "rest");
 		if (hour === 8) {
 			for (const { members, workplace } of villagerGroups)
@@ -196,7 +214,6 @@ export function createFordSimulation(
 			for (const { members } of villagerGroups)
 				send(members, content.village.position, "rest");
 			send(wolves, content.ruin, "hunt");
-			decideRaid();
 		}
 	}
 
@@ -204,6 +221,16 @@ export function createFordSimulation(
 		tick = currentTick;
 		const newHour = tick % TICKS_PER_HOUR === 0;
 		if (newHour) startHour(Math.floor(tick / TICKS_PER_HOUR) % HOURS_PER_DAY);
+
+		const awaiting = director.awaitingRaid;
+		const candidate = director.raid(tick, raidCandidate);
+		if (candidate) launchRaid(candidate);
+		else if (
+			raiders[0]?.activity === "scout" &&
+			!director.awaitingRaid &&
+			(awaiting || tick % DAY_TICKS === 18 * TICKS_PER_HOUR)
+		)
+			send(raiders, content.raiderCamp.position, "rest");
 
 		for (const agent of agents) {
 			const position = agent.route[agent.nextStep];
@@ -214,11 +241,28 @@ export function createFordSimulation(
 			if (newHour || (position && agent.nextStep === agent.route.length))
 				eat(agent);
 		}
+
 		finishRaidLeg();
 	}
 
 	return {
 		world,
+		packNear(trail: Position) {
+			const pack = wolves.filter(
+				({ activity, hunger, position }) =>
+					activity === "hunt" && hunger > 0 && distance(position, trail) <= 3,
+			);
+			return pack.map(({ position, hunger }) => ({
+				position: { ...position },
+				hunger,
+			}));
+		},
+		tollSupplies(help: boolean) {
+			const food = Math.min(3, stores.tollPost.food);
+			stores.tollPost.food -= food;
+			if (help) stores.village.food += food;
+			return food;
+		},
 		advance(elapsedMicroseconds: number): readonly FordEvent[] {
 			events = [];
 			step(elapsedMicroseconds);
