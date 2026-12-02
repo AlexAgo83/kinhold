@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// Batch more simulation ticks per rendered frame in long combat scenarios.
+const fastCombatUrl = "http://localhost:4174/?combat=1&fastCombat=1";
+
 test("plays the Ford skirmish with a forecast, narrated hits and a pause prompt", async ({
 	page,
 }) => {
@@ -72,7 +75,7 @@ test("records a seeded rescue in the chronicle and on both portraits", async ({
 	page,
 }) => {
 	await page.clock.install();
-	await page.goto("/?combat=1");
+	await page.goto(fastCombatUrl);
 	await expect(
 		page.getByText(/we each have a share of rations/i),
 	).toBeVisible();
@@ -87,7 +90,7 @@ test("records a seeded rescue in the chronicle and on both portraits", async ({
 	await page.getByLabel("Fight seed", { exact: true }).fill("1");
 	await page.getByRole("button", { name: "Reset fight" }).click();
 	await page.getByRole("button", { name: "Start fight" }).click();
-	await page.clock.runFor(45000);
+	await page.clock.runFor(8000);
 	const company = page
 		.locator(".kf-squad")
 		.getByRole("heading", { name: "The company" })
@@ -129,8 +132,7 @@ test("offers both choices after a seeded capture and plays the rescue raid", asy
 	page,
 }) => {
 	await page.clock.install();
-	// Batch more simulation ticks per rendered frame in this long scenario.
-	await page.goto("http://localhost:4174/?combat=1&fastCombat=1");
+	await page.goto(fastCombatUrl);
 	await page.getByLabel("Deployment").selectOption("road");
 	await page.getByLabel("Fight seed", { exact: true }).fill("10");
 	await page.getByRole("button", { name: "Reset fight" }).click();
