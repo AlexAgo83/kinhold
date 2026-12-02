@@ -9,6 +9,7 @@ type PanelOptions = {
 	rows: readonly HTMLElement[];
 	actions?: readonly Button[];
 	edge?: "left" | "right";
+	dismissible?: boolean;
 };
 
 export function panel(
@@ -87,7 +88,7 @@ export function panel(
 		else hide();
 	}
 	root.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") {
+		if (options.dismissible !== false && event.key === "Escape") {
 			event.stopPropagation();
 			close();
 		}

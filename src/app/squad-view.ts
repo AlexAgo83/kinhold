@@ -74,84 +74,95 @@ export function squadView(
 		chronicle: squad.chronicle.map((entry) =>
 			squadNarration(translator, entry),
 		),
-		portraits: squad.members.flatMap(({ id, relations, deserted }) => {
-			const fighter = fighters.find((entry) => entry.id === id);
-			const identity = identities[id as keyof typeof identities];
-			if (!identity) return [];
-			const casualty = casualties.get(id);
-			const outcome = squad.resolved.find(([target]) => target === id)?.[1];
-			const down = fighter?.phase === "down";
-			const helpless =
-				deserted ||
-				casualty === "captured" ||
-				casualty === "dead" ||
-				casualty === "left" ||
-				(down && casualty === undefined) ||
-				casualty === "down";
-			const state = helpless
-				? "breaking"
-				: fighter?.morale === "shaken"
-					? "shaken"
-					: !fighter || fighter.morale === "steady" || casualty
-						? "calm"
-						: "breaking";
-			const hand =
-				squad.health.find((member) => member.id === id)?.hand ?? fighter?.hand;
-			const status = {
-				down: "squadDown",
-				captured: outcome === "left" ? "failureCaptiveLeft" : "failureCaptured",
-				left: "squadLeft",
-				rescued: "squadRescued",
-				escaped: "failureEscaped",
-				recovered: "failureRecovered",
-				dead: "failureDead",
-			} as const;
-			return [
-				{
-					id,
-					...identity,
-					name: squadName(id),
-					status:
-						deserted && casualty !== "dead"
-							? "squadDeserted"
-							: casualty
-								? status[casualty]
-								: down
-									? "squadDown"
-									: undefined,
-					condition:
-						hand === "lostHand"
-							? "failureLostHand"
-							: hand === "woodenHook"
-								? "failureWoodenHook"
-								: undefined,
-					state,
-					composure: helpless ? 0 : (fighter?.resolve ?? 80),
-					bonds: relations.map(({ other, opinion, memories }) => ({
-						name: squadName(other),
-						strength: Math.abs(opinion),
-						grudge: opinion < 0,
-						note: {
-							first: squadName(id),
-							second: squadName(other),
-							relation: opinion < 0 ? "resentment" : "squadTrust",
-							state: opinion < 0 ? "breaking" : "calm",
-							memories: memories.map((memory) => ({
-								strength: Math.abs(memory.strength),
-								helped: memory.strength > 0,
-								message: memoryMessage(memory),
-								values: {
-									other: name(other),
-									subject:
-										memory.leftBehind === undefined
-											? ""
-											: name(memory.leftBehind),
-								},
-							})),
-						},
-					})),
-				},
-			];
-		}),
+		portraits: squadPortraitView(translator, squad, fighters),
 	};
+}
+
+export function squadPortraitView(
+	{ formatMessage }: Translator,
+	squad: Pick<SquadSnapshot, "members"> &
+		Partial<Pick<SquadSnapshot, "casualties" | "resolved" | "health">>,
+	fighters: CombatSnapshot["fighters"],
+): SquadView["portraits"] {
+	const name = (id: number) => formatMessage(squadName(id));
+	const casualties = new Map(squad.casualties);
+	return squad.members.flatMap(({ id, relations, deserted }) => {
+		const fighter = fighters.find((entry) => entry.id === id);
+		const identity = identities[id as keyof typeof identities];
+		if (!identity) return [];
+		const casualty = casualties.get(id);
+		const outcome = squad.resolved?.find(([target]) => target === id)?.[1];
+		const down = fighter?.phase === "down";
+		const helpless =
+			deserted ||
+			casualty === "captured" ||
+			casualty === "dead" ||
+			casualty === "left" ||
+			(down && casualty === undefined) ||
+			casualty === "down";
+		const state = helpless
+			? "breaking"
+			: fighter?.morale === "shaken"
+				? "shaken"
+				: !fighter || fighter.morale === "steady" || casualty
+					? "calm"
+					: "breaking";
+		const hand =
+			squad.health?.find((member) => member.id === id)?.hand ?? fighter?.hand;
+		const status = {
+			down: "squadDown",
+			captured: outcome === "left" ? "failureCaptiveLeft" : "failureCaptured",
+			left: "squadLeft",
+			rescued: "squadRescued",
+			escaped: "failureEscaped",
+			recovered: "failureRecovered",
+			dead: "failureDead",
+		} as const;
+		return [
+			{
+				id,
+				...identity,
+				name: squadName(id),
+				status:
+					deserted && casualty !== "dead"
+						? "squadDeserted"
+						: casualty
+							? status[casualty]
+							: down
+								? "squadDown"
+								: undefined,
+				condition:
+					hand === "lostHand"
+						? "failureLostHand"
+						: hand === "woodenHook"
+							? "failureWoodenHook"
+							: undefined,
+				state,
+				composure: helpless ? 0 : (fighter?.resolve ?? 80),
+				bonds: relations.map(({ other, opinion, memories }) => ({
+					name: squadName(other),
+					strength: Math.abs(opinion),
+					grudge: opinion < 0,
+					note: {
+						first: squadName(id),
+						second: squadName(other),
+						relation: opinion < 0 ? "resentment" : "squadTrust",
+						state: opinion < 0 ? "breaking" : "calm",
+						memories: memories.map((memory) => ({
+							strength: Math.abs(memory.strength),
+							helped: memory.strength > 0,
+							message: memoryMessage(memory),
+							values: {
+								other: name(other),
+								subject:
+									memory.leftBehind === undefined
+										? ""
+										: name(memory.leftBehind),
+							},
+						})),
+					},
+				})),
+			},
+		];
+	});
 }

@@ -351,5 +351,19 @@
 	"ferryLine_raidLoot": "The Dust Teeth returned to camp with {food} rations.",
 	"ferryCause_raidLoot": "The raiders took what they could when they reached {site}.",
 	"ferryLine_raidDefended": "The Dust Teeth went home with empty hands.",
-	"ferryCause_raidDefended": "The company drove the raiders away before they could take food from {site}."
+	"ferryCause_raidDefended": "The company drove the raiders away before they could take food from {site}.",
+	"fordSettings": "Settings",
+	"fordCloseSettings": "Close settings",
+	"fordLanguage": "Language",
+	"fordEnglish": "English",
+	"fordFrench": "French",
+	"fordTheme": "Paper theme",
+	"fordSystemTheme": "Follow the device",
+	"fordParchment": "Parchment",
+	"fordDusk": "Dusk",
+	"fordScale": "Interface size",
+	"fordSeed": "Session seed: {seed}",
+	"fordMeal": "Portions for today",
+	"fordWithoutBleeding": "Companions without bleeding",
+	"fordDismissEvent": "Dismiss notice"
 }

@@ -71,6 +71,7 @@ type MessageParameters = Record<
 		combatBreakForecast: { count: string; limb: string };
 		version: { version: string };
 		fordPace: { speed: string };
+		fordSeed: { seed: string };
 		ferryRations: { food: string; day: string };
 		ferryReputation: { standing: string };
 		fordQueued: { count: string };

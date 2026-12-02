@@ -22,6 +22,7 @@ type PortraitOptions = {
 	composure: number;
 	bust: SVGElement;
 	bonds: readonly Bond[];
+	onSelect?: () => void;
 };
 
 export function portrait(translator: Translator, options: PortraitOptions) {
@@ -47,8 +48,17 @@ export function portrait(translator: Translator, options: PortraitOptions) {
 	face.append(icon(64, clip, artwork, track, ring));
 
 	const details = element("div");
+	const name = element(
+		options.onSelect ? "button" : "div",
+		"kf-portrait__name",
+		formatMessage(options.name),
+	);
+	if (options.onSelect && name instanceof HTMLButtonElement) {
+		name.type = "button";
+		name.addEventListener("click", options.onSelect);
+	}
 	details.append(
-		element("div", "kf-portrait__name", formatMessage(options.name)),
+		name,
 		element(
 			"div",
 			"kf-portrait__role",
@@ -136,5 +146,15 @@ export function portrait(translator: Translator, options: PortraitOptions) {
 		}
 	}
 	setComposure(options.composure, options.state);
-	return { root, setComposure, closeMemory: () => active?.tip.hide() };
+	return {
+		root,
+		setComposure,
+		setSelection(selected: boolean, controlled: boolean, eligible: boolean) {
+			if (!(name instanceof HTMLButtonElement)) return;
+			name.disabled = !eligible;
+			name.setAttribute("aria-pressed", String(controlled));
+			card.classList.toggle("kf-ford-selected", selected || controlled);
+		},
+		closeMemory: () => active?.tip.hide(),
+	};
 }

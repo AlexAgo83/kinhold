@@ -43,7 +43,8 @@ export function bindFordInput(
 			event.altKey ||
 			event.metaKey ||
 			(target instanceof HTMLElement &&
-				(target.isContentEditable || target.matches("input, select, textarea")))
+				(target.isContentEditable ||
+					target.closest("input, select, textarea, dialog")))
 		)
 			return;
 		const { code, key } = event;

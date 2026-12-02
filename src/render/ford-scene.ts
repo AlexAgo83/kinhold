@@ -4,6 +4,7 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder.js";
@@ -24,6 +25,7 @@ export function startFordScene(
 	canvas: HTMLCanvasElement,
 	field: FordLandscape,
 	initial: CombatPoint,
+	isMotionReduced: () => boolean,
 ) {
 	const engine = new Engine(canvas, true);
 	if (engine.webGLVersion < 2) {
@@ -36,11 +38,7 @@ export function startFordScene(
 	camera.minZ = 0.15;
 	camera.maxZ = 1_500;
 	camera.fov = 0.93;
-	const rig = createFordCamera(
-		initial,
-		field.side,
-		matchMedia("(prefers-reduced-motion: reduce)").matches,
-	);
+	const rig = createFordCamera(initial, field.side, isMotionReduced());
 	const landscape = buildFordLandscape(scene, field);
 	const material = (name: string, tint: string, lit = true) => {
 		const surface = new StandardMaterial(name, scene);
@@ -57,6 +55,7 @@ export function startFordScene(
 		company: material("company-band", "#75d7ae", false),
 		raiders: material("raider-band", "#e79a5a", false),
 	};
+	const bandInk = material("band-pattern", "#382c26", false);
 	const chosen = material("selected", "#f7e5b3", false);
 	const controlled = material("controlled", "#eaffeb", false);
 	const telegraph = material("telegraph", "#ffc56a", false);
@@ -108,6 +107,31 @@ export function startFordScene(
 		band.position.y = 1.13;
 		band.parent = pose;
 		band.material = colors[side];
+		if (side === "company") {
+			for (const y of [-0.06, 0.06]) {
+				const stripe = CreateCylinder(
+					"band-stripe",
+					{ height: 0.038, diameter: 0.675, tessellation: 8 },
+					scene,
+				);
+				stripe.parent = band;
+				stripe.position.y = y;
+				stripe.material = bandInk;
+			}
+		} else {
+			for (let face = 0; face < 8; face++) {
+				const angle = ((face + 0.5) * Math.PI) / 4;
+				const mark = CreateBox(
+					"band-mark",
+					{ width: 0.105, height: 0.23, depth: 0.019 },
+					scene,
+				);
+				mark.parent = band;
+				mark.rotation.y = Math.PI / 2 - angle;
+				mark.position.set(0.309 * Math.cos(angle), 0, 0.309 * Math.sin(angle));
+				mark.material = bandInk;
+			}
+		}
 		if (kind === "wolf") {
 			pose.scaling.set(0.8, 0.63, 1);
 			shape.rotation.x = Math.PI / 2;
@@ -122,15 +146,23 @@ export function startFordScene(
 		);
 		ring.parent = root;
 		ring.position.y = 0.12;
+		const innerRing = CreateTorus(
+			"controlled-selection",
+			{ diameter: 0.78, thickness: 0.065, tessellation: 20 },
+			scene,
+		);
+		innerRing.parent = root;
+		innerRing.position.y = ring.position.y;
+		innerRing.material = controlled;
 		const warning = CreateCylinder(
 			"attack-warning",
-			{ height: 0.045, diameter: 0.25, tessellation: 8 },
+			{ height: 0.045, diameter: 0.25, tessellation: 3 },
 			scene,
 		);
 		warning.material = telegraph;
 		warning.parent = root;
 		warning.position.y = 2.03;
-		return { root, pose, ring, warning, goal: Vector3.Zero() };
+		return { root, pose, ring, innerRing, warning, goal: Vector3.Zero() };
 	}
 
 	function point(x: number, z: number, lift: number) {
@@ -229,6 +261,7 @@ export function startFordScene(
 				pawn.ring.setEnabled(
 					selection.has(fighter.id) || fighter.id === direct,
 				);
+				pawn.innerRing.setEnabled(fighter.id === direct);
 				pawn.ring.material = fighter.id === direct ? controlled : chosen;
 				pawn.warning.setEnabled(fighter.phase === "windUp");
 			}
@@ -271,11 +304,13 @@ export function startFordScene(
 			dirty = true;
 		},
 		frame(ms: number, character: CombatPoint, squad: CombatPoint) {
+			const reduced = isMotionReduced();
+			rig.setReducedMotion(reduced);
 			const view = rig.update(ms, character, squad);
 			for (const { root, goal } of units.values()) {
 				const remaining = Vector3.DistanceSquared(root.position, goal);
 				if (!remaining) continue;
-				if (remaining < 0.0004) root.position.copyFrom(goal);
+				if (reduced || remaining < 0.0004) root.position.copyFrom(goal);
 				else
 					Vector3.LerpToRef(
 						root.position,

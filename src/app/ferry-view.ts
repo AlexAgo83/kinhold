@@ -55,18 +55,27 @@ export function ferryView(
 		};
 	};
 	const objective = objectives[view.stage];
-	const events = view.events.map(displayEvent);
-	const story = view.memories.chronicle[0];
+	const events = view.events.map((event) => ({
+		entry: displayEvent(event),
+		tick: event.tick,
+	}));
+	const chronicle = [
+		...events,
+		...view.memories.chronicle.map((memory) => ({
+			entry: squadNarration({ formatMessage, locale }, memory),
+			tick: memory.kind === "refusal" ? memory.tick : memory.memory.tick,
+		})),
+	].sort((a, b) => a.tick - b.tick);
 	return {
 		objective:
 			objective && (view.stage !== "night" || !view.threat)
 				? formatMessage(objective)
 				: undefined,
-		guidance: view.threat
-			? formatMessage(`ferryGuide_${view.threat}`)
+		guide: view.threat
+			? (`ferryGuide_${view.threat}` as const)
 			: view.stage === "settled"
 				? undefined
-				: formatMessage(`ferryGuide_${view.stage}`),
+				: (`ferryGuide_${view.stage}` as const),
 		rations: formatMessage("ferryRations", {
 			food: value(view.food),
 			day: value(view.day),
@@ -81,11 +90,7 @@ export function ferryView(
 			),
 		}),
 		choice: view.stage === "choice",
-		events: events.flatMap((entry, index) =>
-			story && view.events[index]?.kind === "wages"
-				? [entry, squadNarration({ formatMessage, locale }, story)]
-				: [entry],
-		),
-		current: events.at(-1),
+		events: chronicle.map(({ entry }) => entry),
+		current: chronicle.at(-1)?.entry,
 	};
 }
