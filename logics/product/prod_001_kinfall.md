@@ -103,6 +103,11 @@ flowchart TD
 - No arbitrary loss of control: a refusal always gives its reason and an alternative, and the player can overrule it at a cost in opinion. Desertion is announced one or two scenes ahead. After a breakdown, a relief period prevents spirals, and positive breakthroughs mirror negative ones.
 - Shown as bond icons on portraits with the top three memories in plain words, a chronicle per character, and campfire lines that recall shared memories. Levels (calm, shaken, breaking) are shown, never formulas.
 
+## The name-bearer
+- No imposed hero (operator decision, 2026-12-02). At creation the player picks a name-bearer: the company takes that name and the chronicle tells the story from that character's point of view.
+- The name-bearer's death does not end the game: another member takes up the name, and the handover becomes a highlighted chronicle moment.
+- In co-op each player has a name-bearer for their own people; the company is named after the host's.
+
 ## Squad control
 - Three layers on one set of controls: direct control of a selected character; groups (Ctrl+number) with orders on function keys; standing if-then rules per group, plus roles and work priorities outside combat. Past about 50 units, the group is what the player commands.
 - Real time with pause. During a pause, players queue one main action per character; all queued actions run together on resume.
