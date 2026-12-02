@@ -48,6 +48,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 | Document | What it holds | State |
 |---|---|---|
 | [Code map](map.md) | Generated map of the code, one line per module | Generated |
+| [The Ford content](content.md) | Valley data, actor routines, and seeded simulation | Current |
 | [File length exceptions](file-length-exceptions.md) | Files allowed past the length rule, with the reason | Current |
 | [Agent rules](../AGENTS.md) | Layer boundaries and rules for coding agents | Current |
 | [Third-party assets](../THIRD_PARTY.md) | Sources and licenses of bundled assets | Current |
@@ -59,7 +60,6 @@ One place to find every document of the project. Each kind of knowledge has one 
 |---|---|
 | `docs/performance/` | Measurements of the prototypes and the bench history |
 | `docs/assets.md` | Asset pipeline, manifest, licences and generation records |
-| `docs/content.md` | How to edit the game's data tables |
 | `docs/protocol.md` | Network protocol between client and server |
 | `docs/save-format.md` | Save file format and its versions |
 | `docs/lore/` | World vocabulary and glossary per language |

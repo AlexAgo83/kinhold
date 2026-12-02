@@ -1,19 +1,21 @@
 ## item_005_simulate_the_ford_valley_and_its_people - Simulate The Ford valley and its people
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: High
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-02 06:49:48
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Seeded valley terrain, local travel, and daily food routines for the Ford population.
 - Keywords: simulate, ford, valley, people
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Changing the Ford content table or local simulation.
+- Skip when: Working on combat, the event director, or other biomes.
 
 # Problem
 - The slice needs a small living world: a valley, two factions with needs, wolves, and a day cycle, built on the deterministic simulation core.
@@ -31,7 +33,7 @@
 - AC1: A seeded 3-day run produces at least one raid decision and no stuck agent, within the per-test budget.
 
 # AC Traceability
-- request-AC1 -> This backlog slice. Proof: AC1: A seeded 3-day run produces at least one raid decision and no stuck agent, within the per-test budget.
+- request-AC1 -> This backlog slice. Proof: `src/app/ford.scenario.test.ts` advances three seeded days and checks meals, raid decisions, returned loot, and movement on every travel tick.
 
 # Decision framing
 - Product framing: Not needed
@@ -50,4 +52,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-

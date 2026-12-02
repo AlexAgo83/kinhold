@@ -1,10 +1,12 @@
 // biome-ignore-all lint/style/noNonNullAssertion: Search indices come from the bounded graph and grid frontiers.
 import {
 	cellInRegion,
+	MAP_SIDE,
 	type Position,
-	REGION_COLUMNS,
 	REGION_SIDE,
+	regionGates,
 	regionOf,
+	terrainCost,
 	type WorldMap,
 	worldPosition,
 } from "./world-map.ts";
@@ -86,19 +88,7 @@ function findLocalRoute(
 			}
 		}
 	}
-	throw new Error("No path in a walkable region.");
-}
-
-function gates(from: number, to: number): [number, number] {
-	const middle = REGION_SIDE / 2;
-	const last = REGION_SIDE - 1;
-	if (to === from + 1)
-		return [middle * REGION_SIDE + last, middle * REGION_SIDE];
-	if (to === from - 1)
-		return [middle * REGION_SIDE, middle * REGION_SIDE + last];
-	if (to === from + REGION_COLUMNS)
-		return [last * REGION_SIDE + middle, middle];
-	return [middle, last * REGION_SIDE + middle];
+	throw new Error("No path between cells in a region.");
 }
 
 /** Return every following cell up to and including the goal. */
@@ -107,11 +97,25 @@ export function findRoute(
 	start: Position,
 	goal: Position,
 ): Position[] {
+	for (const position of [start, goal]) {
+		const { x, y } = position;
+		if (
+			!Number.isInteger(x) ||
+			!Number.isInteger(y) ||
+			x < 0 ||
+			y < 0 ||
+			x >= MAP_SIDE ||
+			y >= MAP_SIDE ||
+			!Number.isFinite(terrainCost(map, position))
+		) {
+			throw new RangeError("Route endpoint is outside walkable terrain.");
+		}
+	}
 	let region = regionOf(start);
 	let cell = cellInRegion(start);
 	const route: Position[] = [];
 	for (const next of findRegionRoute(map, region, regionOf(goal))) {
-		const [exit, entrance] = gates(region, next);
+		const [exit, entrance] = regionGates(region, next);
 		appendLocal(exit);
 		region = next;
 		cell = entrance;
