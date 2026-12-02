@@ -7,6 +7,7 @@
 > Complexity: High
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence and linked backlog/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 12:16:57
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -60,8 +61,8 @@
 - `item_010_run_the_ferry_survivors_scenario_with_a_minimal_director`
 - `item_011_assemble_the_slice_interface`
 - `item_012_localise_messages_with_fluent_and_ship_a_playtest_build`
+- `item_013_build_a_headless_balancing_tool`
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-

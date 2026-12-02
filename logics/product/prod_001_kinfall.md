@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 10:10:57
+> Indicators reviewed: 2026-12-02 12:16:14
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -197,6 +197,18 @@ flowchart TD
 
 ## Inside the Closes, long-term goals and stealth
 - Detail in `docs/design/closes-and-long-term.md`. A partial opening is a siege over several sessions that opens one outer ring for good and changes the region; every piece of evidence inside supports at least two theories and the last door within reach is always a Seal. Ambitions are recognised, never imposed, and a retired company leaves a legacy in the world. Stealth is kept in a minimal form built on the Tender alert states; theft costs reputation when witnessed.
+
+## Accessibility
+- Operator decision, 2026-12-02. No information is conveyed by colour alone: factions already differ by head shape and tool (the 50 metre test), placeholder capsules carry a faction pattern on their colour band, and every state colour has a shape or icon.
+- Colour-blind palettes for the three common types on interface states; key remapping through the input-action layer; an interface scale from 80% to 150%; captions for important sounds with their direction; options to turn off camera shake and flashes; slow game speeds.
+- In the slice: the colour rule, capsule patterns and the interface scale. The rest lands before the public demo.
+
+## Balancing tool
+- Operator decision, 2026-12-02. `npm run balance` runs hundreds of seeded headless sessions over a grid of scenarios (the six weapon matchups, a positioned squad against a charge, mortality with and without a doctor, raids per economy setting) and writes a report against the first-version targets of the design documents. It runs on mission workers, never in CI. Built right after the slice code, before the second playtest round.
+
+## Hardware targets
+- Operator decision, 2026-12-02, to confirm by measurement. Minimum: a 2017 integrated GPU (Intel UHD 620 class), 4 CPU cores, 8 GB of memory, low preset, 30 FPS at 1280 x 720. Recommended: a recent integrated GPU, an entry discrete GPU or an Apple Silicon Mac, default preset, 60 FPS. Steam Deck verification is aimed at 1.0 at 800p.
+- Measured so far: an Intel UHD Graphics 770 holds 60 FPS on every preset (see docs/performance/rendering.md).
 
 # Platforms and release plan
 - Browser first for prototypes, private playtests and a free demo; Steam (Windows and Linux, macOS later) for the full paid game. Details in the technical foundations.

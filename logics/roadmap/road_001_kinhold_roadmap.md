@@ -4,7 +4,7 @@
 > Related product: `prod_001_kinfall`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 11:40:34
+> Indicators reviewed: 2026-12-02 12:16:14
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -26,6 +26,7 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 - Goal: Prove the game is fun before scaling it: a small valley where systems collide and testers retell stories.
 - Scope: one 500 m valley with a village, a ford and toll post, a raider camp and a ruin; three squad members and about 25 people; villagers who need food, raiders who want loot, wolves; combat v1; reduced memory with a chronicle; failure ladder v1 (knockout, capture, one maiming, death); direct and group control with the Field and Command camera; a minimal event director; the Ferry Survivors start; slice interface from the design system; Fluent localisation in English and French; playtest telemetry; a private playtest build.
 - Request: `req_002_build_the_ford_playable_slice` (items 005 to 012, task 003).
+- Also in 0.2: the slice accessibility (colour rule, capsule patterns, interface scale), placeholder sound effects, and the headless balancing tool built after the slice code and before the second playtest round.
 - State: in development since 2026-12-02; items 005 to 007 done.
 - Exit signal: three rounds of private playtests; at least 60% of testers retell an unprompted story with a named character and a cause; at least 70% can explain a bond or grudge; median voluntary session of 25 minutes or more.
 
@@ -46,7 +47,7 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 
 ## 0.6 - Public demo
 - Goal: A free demo and a Steam page that build an audience.
-- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; a legal entity for Steamworks, an EU privacy review.
+- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; the full accessibility set; minimum and recommended hardware confirmed by measurement and published on the store page; a legal entity for Steamworks, an EU privacy review.
 - Exit signal: the demo is ready for a Steam Next Fest.
 
 ## 0.7 - Early Access
