@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 12:20:39
+> Indicators reviewed: 2026-12-02 15:00:53
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -95,7 +95,7 @@ flowchart TD
 
 # Core systems
 ## Character memory and bonds
-- Only squad members keep a full memory. Short-term memory holds 8 to 12 events that fade over in-game days; intense events are promoted to long-term memory, whose weight fades slowly but never disappears. Repeated similar events stack with diminishing returns.
+- Every company member keeps a full memory, bounded per member so a company of 100 or more stays within the simulation budget. Short-term memory holds 8 to 12 events that fade over in-game days; intense events are promoted to long-term memory, whose weight fades slowly but never disappears. Repeated similar events stack with diminishing returns.
 - A memory records the event type, who acted, who was affected, when, its valence and intensity, and whether it was witnessed or told.
 - Opinion between two characters is the faded sum of their shared memories, cached and recomputed only when an event happens.
 - Other NPCs keep no memory log: only an opinion of the players' faction and a notable flag. Their past is written when they join the squad.
@@ -178,7 +178,8 @@ flowchart TD
 - Production chains have three tiers at most: gather (forage, farm, fell, salvage), process (rope walk, smoke-house, scrap forge), finish (tools, gear, medicine). Spill is never produced: a tier-3 workshop can only stabilise it (make it safe) or study it (unlock a recipe).
 - Currency: tallies, notched tokens that each faction cuts for itself; tallies of a faction the company has a grudge against are accepted at a discount. Barter remains possible. Each town has a base price per good and a supply modifier between 0.5x and 2x, moved daily by the far simulation; selling in bulk lowers the price of each further unit.
 - Wages and food are the main money sink: one food per member per day, wages every three in-game days rising with skill tier, mentors cost double. Unpaid wages lower loyalty; after two missed paydays members desert, and bonded pairs leave together. Other sinks: repairs, bribes, ransoms, tolls and building wear. Passive income stays small and exposed to risk.
-- Base stages: a mobile camp (3 to 6 members, cooking and repair, tier-1 chains); an outpost (up to about 15 members, tier-2 chains, work roles, storage and one standing order, declared to the faction whose land it is on, which taxes or contests it); a stronghold (up to about 60 members, tier 3, lieutenants who run distant holdings, caravans, spill stabilisation, walls and a garrison to pay).
+- Base stages: a mobile camp (3 to 6 members, cooking and repair, tier-1 chains); an outpost (up to about 15 members, tier-2 chains, work roles, storage and one standing order, declared to the faction whose land it is on, which taxes or contests it); a stronghold (up to about 150 members, tier 3, lieutenants who run distant holdings, caravans, spill stabilisation, walls and a garrison to pay).
+- Company size (operator decision, 2026-12-02): a large company of 100 members or more across its camp, outposts and strongholds, commanded by groups. Every member stays named and keeps a full memory; the chronicle and bond views filter by group and by the people around the name-bearer so the story stays readable. Above about 50 members in one place, standing rules, roles and lieutenants carry the day-to-day work and the player commands groups, never individuals one by one.
 - Raid pressure follows what factions can see and want, never total wealth: visible stock (food, spill, walls) times the faction's need (hunger, grudge) times a distance falloff. Wealth stored elsewhere or sold does not count. Scouts announce raids 12 to 24 in-game hours ahead; no raid in the first three days after a site is founded; a defended raid yields loot and captives to ransom.
 - Caravans carry a lieutenant, guards and goods along a route, resolved by the far simulation as success, ambush or detour. An ambush strands a caravan and starts a rescue event instead of wiping it out. Caravans feed the needs of the factions they pass and build reputation.
 - Spill appears only in leak events near the Closes, a few per in-game week across the world, so it cannot be farmed. Unstabilised spill decays and has risky side effects. Only some buyers take it, so every sale chooses which faction to strengthen.
