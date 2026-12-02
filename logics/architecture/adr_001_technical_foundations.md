@@ -6,7 +6,7 @@
 > Related task: task_001_orchestrate_the_kinfall_feasibility_spikes
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
-> Indicators reviewed: 2026-12-02 00:55:54
+> Indicators reviewed: 2026-12-02 01:52:39
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -130,6 +130,17 @@
 - Caches for npm, Playwright browsers and incremental TypeScript builds.
 - Locally, agents run only the tests affected by their change (`vitest --changed`); CI always runs everything.
 - The budgets are starting values, recalibrated on the first real pipeline.
+
+## Platforms and distribution
+- Two channels: the browser (prototypes, playtests, a free public demo) and Steam (the full game, paid).
+- Desktop builds wrap the web build in Electron, whose Chromium follows Chrome's GPU support; Tauri is rejected because its system web view is unreliable for 3D on Linux and only offers WebGPU on Windows.
+- WebGL2 is the guaranteed renderer on every target. WebGPU is an optional path, because its support on AMD GPUs under Linux (the Steam Deck) is not confirmed.
+- One platform interface (saves, achievements, presence, cloud) with a web implementation (IndexedDB plus file export) and a Steam implementation (the Electron main process talking to Steamworks through messages). Game code never calls Steam directly. The Steamworks binding (steamworks.js or steamworks-ffi-node) is chosen when the Steam build starts.
+- A versioned save format with migrations from day one. Browser storage is a cache, never the only copy of a save: durable saves live on the co-op server, in an exported file, or in Steam Cloud.
+- One input-action layer for keyboard, mouse and gamepad (browser Gamepad API). The interface is designed for 1280x800 with text of 12 px or more, so the Steam Deck can be reached without a redesign.
+- Premium model with no pay-to-win. Co-op is hosted by players: on Steam the Node game server runs inside the host's Electron process; no paid dedicated servers. Steam's network relay is a later decision.
+- Every generated asset players see or hear is listed in the asset manifests, so the Steam AI disclosure (pre-generated content) can be filled from them.
+- CI will produce web, Windows x64 and Linux x64 builds and upload to Steam with SteamPipe once the Steam build exists. macOS comes later.
 
 ## Deployment and server
 - Front end: Render static site, deployed only from a published GitHub release `vX.Y.Z` on main, after green CI on that commit, with a curated changelog. Strict CSP and HSTS; a local server reproduces the production headers for tests.

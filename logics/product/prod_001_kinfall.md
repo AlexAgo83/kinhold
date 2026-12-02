@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 01:48:07
+> Indicators reviewed: 2026-12-02 01:52:40
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -163,6 +163,11 @@ flowchart TD
 - Deliberately left out: shops between players, auction house, banking and interest, more than three tiers, personal money for every NPC, hauling goods by hand between sites, spill farming, raids between players.
 - First-version targets: at day 30, wages and upkeep take 60 to 80% of company income; fewer than 10% of raids within three days of a new site; testers can name the faction and the need behind 80% of raids; richest to poorest purse in a co-op team below 3x at day 20; at least one spill decision per player per in-game week without it feeling like a grind.
 
+# Platforms and release plan
+- Browser first for prototypes, private playtests and a free demo; Steam (Windows and Linux, macOS later) for the full paid game. Details in the technical foundations.
+- Phases: prototype in the browser (now); private playtests by link or a restricted itch.io page, then Steam Playtest; a public demo in the browser and on Steam for a Next Fest, with the store page and AI disclosure opened 6 to 12 months before Early Access; Early Access on Steam; 1.0 with Steam Deck verification work and a price increase.
+- Premium, no pay-to-win; an Early Access price around 20 to 25 USD is the working assumption, to be decided later. Co-op is hosted by players.
+
 # Goals
 - Prove early that the simulation and the rendering are technically feasible at the target scale.
 - Stories emerge from systems, failures and character memory, not from a script.
@@ -194,8 +199,6 @@ flowchart TD
 # Open questions
 - The minute-by-minute, hour-by-hour and ten-hour game loop.
 - Art direction details: per-biome grading, UI layout.
-- Browser versus native once the spikes are measured.
-- Server hosting for co-op games.
 
 # Success signals
 - Spike A runs 1,000 agents with near and far simulation within its tick budget, and long routes do not get stuck.
