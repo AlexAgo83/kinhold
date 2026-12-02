@@ -33,11 +33,20 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Design system request](../logics/request/req_001_give_kinfall_an_interface_design_system.md) and [backlog](../logics/backlog/item_004_build_the_interface_design_system.md) | Turning the design system into code | Queued |
 | [Logics index](../logics/INDEX.md) | Every request, backlog item and task | Generated |
 
+## Reference
+
+| Document | What it holds | State |
+|---|---|---|
+| [Code map](map.md) | Generated map of the code, one line per module | Generated |
+| [File length exceptions](file-length-exceptions.md) | Files allowed past the length rule, with the reason | Current |
+| [Agent rules](../AGENTS.md) | Layer boundaries and rules for coding agents | Current |
+| [Third-party assets](../THIRD_PARTY.md) | Sources and licenses of bundled assets | Current |
+| [Changelog 0.1.0](../changelogs/CHANGELOGS_0_1_0.md) | What the repository foundation added | Current |
+
 ## Reference (planned)
 
 | Document | What it will hold |
 |---|---|
-| `docs/map.md` | Generated map of the code, one line per module |
 | `docs/performance/` | Measurements of the prototypes and the bench history |
 | `docs/assets.md` | Asset pipeline, manifest, licences and generation records |
 | `docs/content.md` | How to edit the game's data tables |

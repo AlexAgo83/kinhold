@@ -1,2 +1,15 @@
+node_modules/
+dist/
+coverage/
+.cache/
+test-results/
+playwright-report/
+.jarvis-input/
+.jarvis-artifacts/
+.privacy-terms
+logics/.cache/*
+!logics/.cache/.gitkeep
+
+.claude/settings.local.json
 tools/concept-art/out/
 tools/music/out/

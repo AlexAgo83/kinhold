@@ -1,0 +1,232 @@
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
+import { parseSync, Visitor } from "oxc-parser";
+import { expect, test } from "vitest";
+import { repositoryFiles } from "./repository-files.mjs";
+
+const files = repositoryFiles();
+const sourceFiles = files.filter(
+	(path) =>
+		/^(src|server|content)\//.test(path) && /\.[cm]?[jt]sx?$/.test(path),
+);
+const programs = sourceFiles.map((path) => {
+	const parsed = parseSync(path, readFileSync(path, "utf8"));
+	return { path, program: parsed.program, errors: parsed.errors };
+});
+
+function layer(path: string): string {
+	const [root, child] = path.split("/");
+	return root === "src" ? (child ?? "") : (root ?? "");
+}
+
+const dependencies: Record<string, readonly string[]> = {
+	sim: [],
+	net: ["sim"],
+	render: ["sim"],
+	ui: [],
+	app: ["ui", "render", "net", "sim", "content"],
+	server: ["sim", "net", "content"],
+	content: ["sim"],
+};
+
+function allowsImport(
+	path: string,
+	specifier: string,
+	typeOnly: boolean,
+): boolean {
+	const from = layer(path);
+	if (!specifier.startsWith(".")) {
+		if (
+			/\.test\.[jt]sx?$/.test(path) &&
+			(specifier === "vitest" || specifier.startsWith("node:"))
+		) {
+			return true;
+		}
+		return (
+			from === "render" && /^@babylonjs\/(core|loaders)(\/|$)/.test(specifier)
+		);
+	}
+	const target = posix.normalize(posix.join(posix.dirname(path), specifier));
+	const to = layer(target);
+	if (path === "src/main.ts") return specifier === "./app/bootstrap";
+	if (from === to) return true;
+	return (
+		(dependencies[from]?.includes(to) ?? false) &&
+		(to !== "sim" || from === "app" || from === "server" || typeOnly)
+	);
+}
+
+test("enforces layer import directions", () => {
+	const violations: string[] = [];
+	for (const { path, program, errors } of programs) {
+		if (path !== "src/main.ts" && !Object.hasOwn(dependencies, layer(path))) {
+			violations.push(`${path} is outside a source layer`);
+		}
+		for (const error of errors) violations.push(`${path}: ${error.message}`);
+		function check(specifier: string, typeOnly = false) {
+			if (!allowsImport(path, specifier, typeOnly))
+				violations.push(`${path} imports ${specifier}`);
+		}
+		new Visitor({
+			ImportDeclaration(node) {
+				check(node.source.value, node.importKind === "type");
+			},
+			ExportNamedDeclaration(node) {
+				if (node.source) check(node.source.value, node.exportKind === "type");
+			},
+			ExportAllDeclaration(node) {
+				check(node.source.value, node.exportKind === "type");
+			},
+			ImportExpression(node) {
+				if (
+					node.source.type === "Literal" &&
+					typeof node.source.value === "string"
+				) {
+					check(node.source.value);
+				} else {
+					violations.push(`${path} uses a computed import`);
+				}
+			},
+			TSImportType(node) {
+				check(node.source.value, true);
+			},
+			TSImportEqualsDeclaration() {
+				violations.push(`${path} uses TypeScript import assignment`);
+			},
+			CallExpression(node) {
+				if (
+					node.callee.type === "Identifier" &&
+					node.callee.name === "require"
+				) {
+					violations.push(`${path} uses CommonJS require`);
+				}
+				if (
+					node.callee.type === "MemberExpression" &&
+					node.callee.object.type === "MetaProperty"
+				) {
+					violations.push(`${path} uses an import.meta helper`);
+				}
+			},
+		}).visit(program);
+	}
+	expect(violations).toEqual([]);
+});
+
+test("keeps simulation free of random globals, clocks, DOM and network", () => {
+	const forbidden = new Set([
+		"Date",
+		"Temporal",
+		"performance",
+		"globalThis",
+		"global",
+		"process",
+		"setTimeout",
+		"setInterval",
+		"setImmediate",
+		"requestAnimationFrame",
+		"document",
+		"window",
+		"navigator",
+		"self",
+		"location",
+		"localStorage",
+		"sessionStorage",
+		"fetch",
+		"WebSocket",
+		"XMLHttpRequest",
+		"EventSource",
+		"Worker",
+		"eval",
+		"Function",
+	]);
+	const violations: string[] = [];
+	for (const { path, program } of programs) {
+		if (layer(path) !== "sim" || path.endsWith(".test.ts")) continue;
+		function check(name: string) {
+			if (forbidden.has(name)) violations.push(`${path} uses ${name}`);
+		}
+		const safeMathReferences = new Set<number>();
+		new Visitor({
+			MemberExpression(node) {
+				if (node.object.type !== "Identifier" || node.object.name !== "Math")
+					return;
+				const property = node.property;
+				if (
+					!node.computed &&
+					property.type === "Identifier" &&
+					property.name !== "random"
+				) {
+					safeMathReferences.add(node.object.start);
+				}
+			},
+		}).visit(program);
+		new Visitor({
+			Identifier(node) {
+				if (node.name === "Math" && !safeMathReferences.has(node.start)) {
+					violations.push(
+						`${path} uses Math.random or an unrestricted Math reference`,
+					);
+				}
+				check(node.name);
+			},
+			MemberExpression(node) {
+				if (
+					node.property.type === "Literal" &&
+					typeof node.property.value === "string"
+				) {
+					check(node.property.value);
+				}
+			},
+			WithStatement: () => violations.push(`${path} uses with`),
+		}).visit(program);
+	}
+	expect(violations).toEqual([]);
+});
+
+test("keeps main limited to importing and calling bootstrap", () => {
+	const program = programs.find(({ path }) => path === "src/main.ts")?.program;
+	expect(program?.body).toHaveLength(2);
+	expect(program?.body[0]).toMatchObject({
+		type: "ImportDeclaration",
+		source: { value: "./app/bootstrap" },
+		specifiers: [
+			{
+				type: "ImportSpecifier",
+				imported: { name: "bootstrap" },
+				local: { name: "bootstrap" },
+			},
+		],
+	});
+	expect(program?.body[1]).toMatchObject({
+		type: "ExpressionStatement",
+		expression: {
+			type: "CallExpression",
+			callee: { type: "Identifier", name: "bootstrap" },
+			arguments: [],
+		},
+	});
+});
+
+test("requires a written reason for files longer than 500 lines", () => {
+	const reasons = readFileSync("docs/file-length-exceptions.md", "utf8");
+	const violations = files.filter((path) => {
+		const bytes = readFileSync(path);
+		if (bytes.includes(0)) return false;
+		const lines = bytes.toString("utf8").replace(/\n$/, "").split("\n").length;
+		return (
+			lines > 500 &&
+			!reasons
+				.split("\n")
+				.some(
+					(line) =>
+						line.startsWith(`- \`${path}\`: `) &&
+						line.slice(path.length + 6).trim().length > 0,
+				)
+		);
+	});
+	expect(violations).toEqual([]);
+	expect(
+		readFileSync("AGENTS.md", "utf8").trimEnd().split("\n").length,
+	).toBeLessThan(200);
+	expect(readFileSync("CLAUDE.md", "utf8")).toBe("@AGENTS.md\n");
+});

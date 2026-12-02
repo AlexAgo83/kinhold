@@ -1,0 +1,25 @@
+{
+	"permissions": {
+		"deny": [
+			"Read(./assets/**)",
+			"Read(./dist/**)",
+			"Read(./coverage/**)",
+			"Read(./.cache/**)",
+			"Read(./test-results/**)",
+			"Read(./playwright-report/**)",
+			"Read(./node_modules/**)"
+		]
+	},
+	"hooks": {
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "cd \"$CLAUDE_PROJECT_DIR\" && { npm run typecheck >&2 || exit 2; }"
+					}
+				]
+			}
+		]
+	}
+}

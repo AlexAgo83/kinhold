@@ -1,0 +1,13 @@
+{
+	"entry": [
+		"src/main.ts",
+		"tools/{check-version,generate-map,scan-secrets}.mjs"
+	],
+	"project": [
+		"src/**/*.ts",
+		"tools/**/*.{ts,mjs}",
+		"server/**/*.ts",
+		"content/**/*.ts",
+		"*.config.ts"
+	]
+}

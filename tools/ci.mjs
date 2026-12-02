@@ -1,0 +1,61 @@
+import { spawnSync } from "node:child_process";
+
+const npm = process.env.npm_execpath;
+if (!npm) throw new Error("Run validation with npm run ci.");
+const steps = [
+	["Version", process.execPath, "tools/check-version.mjs"],
+	["Biome", process.execPath, npm, "run", "lint"],
+	["TypeScript", process.execPath, npm, "run", "typecheck"],
+	[
+		"Unit and simulation tests",
+		process.execPath,
+		npm,
+		"test",
+		"--",
+		"src",
+		"server",
+		"content",
+		"--coverage",
+	],
+	[
+		"Architecture",
+		process.execPath,
+		npm,
+		"test",
+		"--",
+		"tools/architecture.test.ts",
+	],
+	["Privacy", process.execPath, npm, "test", "--", "tools/privacy.test.ts"],
+	[
+		"Localization and asset licenses",
+		process.execPath,
+		npm,
+		"test",
+		"--",
+		"tools/localization.test.ts",
+		"tools/third-party.test.ts",
+	],
+	["Knip", process.execPath, npm, "run", "check:dependencies"],
+	["Logics lint", "logics-manager", "lint", "--require-status"],
+	["Logics audit", "logics-manager", "audit", "--group-by-doc"],
+	["Logics localization", "logics-manager", "i18n", "validate"],
+	["Gitleaks", process.execPath, "tools/scan-secrets.mjs"],
+	["Build", process.execPath, npm, "run", "build"],
+	["Browser smoke", process.execPath, npm, "run", "test:browser"],
+	["Code map", process.execPath, "tools/generate-map.mjs"],
+];
+
+for (const [label, command, ...args] of steps) {
+	const result = spawnSync(command, args, {
+		encoding: "utf8",
+		maxBuffer: 8 * 1024 * 1024,
+	});
+	if (result.status !== 0) {
+		console.error(`${label}: FAILED`);
+		if (result.stdout) process.stderr.write(result.stdout);
+		if (result.stderr) process.stderr.write(result.stderr);
+		if (result.error) console.error(result.error.message);
+		process.exit(result.status ?? 1);
+	}
+	console.log(`${label}: OK`);
+}
