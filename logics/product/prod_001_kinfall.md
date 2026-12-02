@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 01:52:40
+> Indicators reviewed: 2026-12-02 02:01:21
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -190,7 +190,8 @@ flowchart TD
 - Every figure in this brief is a target to validate, not a measurement.
 
 # Key product decisions
-- Code name Kinfall. The final title will probably be English or close to it; a trademark search (Steam, INPI, EUIPO) is required before any public name.
+- Code name Kinfall, kept for the repository and internal documents. "Kinfall" is already used by another game on Steam (an idle dungeon crawler releasing in early 2027), so it cannot be the release title.
+- Working release title: **Kinhold** (to hold one's own; a hold is also a stronghold), chosen by the operator on 2026-12-02. No game or trademark named Kinhold was found, but the name is used outside games (a family management app, a community project, a photo archive service), so search results are crowded and a lawyer must clear classes 9, 28 and 41 before any announcement. A subtitle from the lore will separate it. Fallback title if clearance fails: Closefall. The title art and the README switch to Kinhold when the repository goes public.
 - Pillars 1 and 2 are the base; the Sealed Inheritance is the lore.
 - Co-op for up to 4 players with shared, controllable time; simulation server always present.
 - Hybrid, seed-based world, immense and extensible.
