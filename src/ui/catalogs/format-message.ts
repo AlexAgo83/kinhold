@@ -13,29 +13,49 @@ type HitParameters = {
 	damage: string;
 	amount: string;
 };
-type MessageParameters = {
-	combatMarker: { id: string };
-	combatFighter: { weapon: string; id: string };
-	combatDown: { target: string };
-	combatResolve: { target: string; morale: string; cause: string };
-	combatMiss: { actor: string; target: string };
-	combatBlock: { actor: string; target: string };
-	glance: HitParameters;
-	hit: HitParameters;
-	critical: HitParameters;
-	combatChance: { chance: string };
-	combatBreakForecast: { count: string; limb: string };
-	version: { version: string };
-	panelMeta: { day: string; shut: string };
-	shortcutHint: { key: string };
-	functionKey: { number: string };
-	gaugeLow: { value: string };
-	portraitRole: { role: string; home: string };
-	memoryTitle: { first: string; second: string };
-	memorySold: { item: string };
-	bondLabel: { name: string };
-	grudgeLabel: { name: string };
-};
+export type SquadMemoryMessage = Extract<
+	Message,
+	`squadMemory_${string}` | "squadWitnessedLeave"
+>;
+type MessageParameters = Record<
+	SquadMemoryMessage,
+	{ other: string; subject: string }
+> &
+	Record<
+		Extract<Message, `squadCause_${string}` | "squadCauseWitnessedLeave">,
+		{ other: string; subject: string }
+	> & {
+		squadSays: { name: string; line: string };
+		squadCause: { cause: string; tick: string };
+		squadFallCause: { cause: string; tick: string; fall: string };
+		squadStory_return: { other: string };
+		squadStory_betrayal: { other: string };
+		squadRefusal_bond: { other: string };
+		squadRefusal_fear: { other: string };
+		squadRefusal_distrust: { other: string };
+		squadHintDown: { other: string };
+		combatMarker: { id: string };
+		combatFighter: { weapon: string; id: string };
+		combatDown: { target: string };
+		combatResolve: { target: string; morale: string; cause: string };
+		combatMiss: { actor: string; target: string };
+		combatBlock: { actor: string; target: string };
+		glance: HitParameters;
+		hit: HitParameters;
+		critical: HitParameters;
+		combatChance: { chance: string };
+		combatBreakForecast: { count: string; limb: string };
+		version: { version: string };
+		panelMeta: { day: string; shut: string };
+		shortcutHint: { key: string };
+		functionKey: { number: string };
+		gaugeLow: { value: string };
+		portraitRole: { role: string; home: string };
+		memoryTitle: { first: string; second: string };
+		memorySold: { item: string };
+		bondLabel: { name: string };
+		grudgeLabel: { name: string };
+	};
 export type PlainMessage = Exclude<Message, keyof MessageParameters>;
 
 export function createTranslator(preferences: readonly string[]) {

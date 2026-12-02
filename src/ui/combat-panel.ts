@@ -17,6 +17,7 @@ export function mountCombatPanel(
 	canvas: HTMLCanvasElement,
 	{ formatMessage }: Translator,
 	orders: PanelOptions,
+	squad: HTMLElement,
 ) {
 	const root = element("main", "kf-combat");
 	const header = element("header", "kf-combat-header");
@@ -96,7 +97,7 @@ export function mountCombatPanel(
 	const journal = element("ol");
 	const intro = element("p", "", formatMessage("combatJournalEmpty"));
 	chronicle.append(intro, journal);
-	root.append(header, layout, chronicle);
+	root.append(header, layout, squad, chronicle);
 	document.body.prepend(root);
 
 	function button(key: PlainMessage, action: (() => void) | undefined) {

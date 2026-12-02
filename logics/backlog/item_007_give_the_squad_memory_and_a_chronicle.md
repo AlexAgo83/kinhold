@@ -1,19 +1,21 @@
 ## item_007_give_the_squad_memory_and_a_chronicle - Give the squad memory and a chronicle
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-02 07:32:36
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Deterministic squad memories change relationships and orders in the Ford skirmish.
 - Keywords: squad, memory, chronicle
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Use for combat observations, rescue and ration decisions, portrait relationships, and the localized chronicle.
+- Skip when: Skip for world-wide memory and director interventions.
 
 # Problem
 - The differentiating pillar: squad members remember, form bonds and grudges, and their behaviour changes with visible reasons.
@@ -29,6 +31,10 @@
 
 # Acceptance criteria
 - AC2: In a seeded run where one member rescues another, the chronicle records the bond and both portraits show it.
+
+# Validation
+- Seed 1 in the prepared Ford encounter downs Varn. Carrying him to safety with Ilse records a rescue story and shows the bond on both portraits.
+- The scenario suites cover tick batching, short-term decay, refusal and two warnings before desertion. Browser smoke covers the seeded rescue, the cause, both portrait badges and the hint preference.
 
 # AC Traceability
 - request-AC1 -> This backlog slice. Proof: AC2: In a seeded run where one member rescues another, the chronicle records the bond and both portraits show it.
@@ -51,4 +57,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
