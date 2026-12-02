@@ -54,3 +54,8 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:22:49.095114+00:00 | operator | gpu-run | Record the integrated GPU run | merged | https://github.com/AlexAgo83/kinhold/pull/14 |  |
+| 2026-12-02T08:22:48.541088+00:00 | jarvis | M-1232 | Measure the rendering at target scale | merged | https://github.com/AlexAgo83/kinhold/pull/8 |  |
+| 2026-12-02T08:22:47.956529+00:00 | jarvis | M-1231 | Measure the simulation at target scale | merged | https://github.com/AlexAgo83/kinhold/pull/7 |  |
+| 2026-12-02T08:22:47.440310+00:00 | jarvis | M-1229 | Lay the repository foundation | merged | https://github.com/AlexAgo83/kinhold/pull/2 |  |
+
