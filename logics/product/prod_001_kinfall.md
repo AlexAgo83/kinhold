@@ -33,6 +33,7 @@ flowchart TD
 # Lore and tone
 - Rustic post-collapse with a light science-fiction layer: a world that was advanced and fell. Technology is rare, half understood and valuable; no laser guns everywhere.
 - Bright and varied landscapes. Not marine, not orbital or futuristic, not dark and grey.
+- Writing tone (operator decision, 2026-12-02): warm and melancholic with a touch of dry humour. People stick together in the ruins; the writing never mocks misfortune, but characters have wit. Example: "Brann carried Iva for two leagues. He says it was for the pack."
 - Sealed cities are geographic and political poles. Around them patrol automatic defenses; from them leak artifacts (a prosthesis, a tool, an imperfect weapon) and unexplained phenomena that feed cults.
 - Faction stances, which can shift during a game: Keepers (keep it closed), Openers (open at any cost), Plunderers (exploit what leaks), and the Indifferent, often crushed between the others.
 - Players can investigate, change sides or try to open a Seal. A partial opening changes a region without ever revealing the ultimate answer. Co-op players may disagree.
