@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 15:00:53
+> Indicators reviewed: 2026-12-02 15:57:33
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -128,6 +128,7 @@ flowchart TD
 - Scars and milestones (a lost limb, a near death, a hundred fights) grant traits that change how a character plays, not percentages.
 - A harsh but short early game: a meaningful gain every one or two in-game days during the first ten days.
 - Ageing (operator decision, 2026-12-02): characters age slowly; a year lasts about 20 hours of real play (about 150 in-game days of eight minutes). With age they gain wisdom traits and lose some vigour, then retire around 60 to 70 and become camp mentors or veterans other companies can recruit. No children and no romance: new blood comes from recruitment and apprenticeship, which feeds the legacy without family management.
+- Seasons (operator decision, 2026-12-02): four seasons of about 37 in-game days, each biome with its own cycle; they drive harvests and food stores, weather and roads, migrations and the hunger behind raids. Detail in `docs/design/biomes.md`. Not in The Ford slice.
 
 ## Failure and death
 - Failure ladder: knocked out, looted or left behind, captured (prison or forced labor), maimed (a specific limb, with an upgradeable prosthesis), dead. Death mostly comes when nobody intervenes or after a second defeat.
