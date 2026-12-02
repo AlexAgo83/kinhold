@@ -8,7 +8,7 @@
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:08:01
+> Indicators reviewed: 2026-12-02 10:09:59
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -50,4 +50,5 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T08:08:01.361933+00:00 | jarvis | 4f6ef72fd5 | Kinhold M1 : échelle de l'échec version 1 | running |  | Profile: work6 |
+| 2026-12-02T09:09:58.460712+00:00 | jarvis | 582c6742a2 | Kinhold M1 : échelle de l'échec version 1 | closed |  | Outcome: failed. Jarvis committed the work the agent left uncommitted (`a7688ba6b76ba6551b42b44cc4b15b985a7a569e`).  L’échelle de l’échec du Gué est intégrée à la branche fournie. Les coups à la tête et la perte de sang peuvent mettre un membre hors combat. Après une capture, l’escouade peut lancer un raid de sauvet |
+| 2026-12-02T09:09:58.057493+00:00 | jarvis | 4f6ef72fd5 | Kinhold M1 : échelle de l'échec version 1 | succeeded | https://github.com/AlexAgo83/kinhold/pull/17 | Profile: work6 |
