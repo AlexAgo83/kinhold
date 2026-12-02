@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 16:08:21
+> Indicators reviewed: 2026-12-02 16:54:46
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -167,7 +167,6 @@ flowchart TD
 
 ## The first thirty minutes
 - Steam refunds games played under two hours, so the first hour decides whether the game is kept.
-- Five starts: Ferry Survivors (default: three Lowkin at the Thistlewake river crossing), Debt-Bound (starting inside a forced-labour term), Seal-Watch Deserters (former guards hunted by the Latch), Nameless (one person, for veterans), Kin Caravan (the co-op default, one member per player plus one).
 - Default start, minute by minute: a ferry wreck at dusk, a fire to build, a wound to treat, a first night with wolves that can knock someone out but cannot kill, a first standing rule in the morning, the hamlet and the wage counter, then the first story moment: the chronicle records that one member owes another their life, and an elder warns of the toll at the bridge.
 - Hints come from a squad member's voice, only the first time a concept appears, never pausing the game, easy to turn off and collected in field notes. If that member dies or deserts, another takes over.
 - World creation uses separate sliders (hostility, economy, raid warning, the lowest step of the failure ladder, learning budget, free saves or Ironman) with three presets; the first-time preset turns death off for the first ten days. A content notice precedes world creation.
