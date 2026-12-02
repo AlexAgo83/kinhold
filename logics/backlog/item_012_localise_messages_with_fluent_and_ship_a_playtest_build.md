@@ -4,11 +4,11 @@
 > Status: In progress
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 10%
+> Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:51:35
+> Indicators reviewed: 2026-12-02 19:59:16
 > Owner: Codex
 
 # AI Context
@@ -61,4 +61,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T15:54:49.493072+00:00 | jarvis | 33bc5764fe | Localise The Ford and prepare the private playtest | succeeded |  | Local CI passed. AC4 awaits the deployed invitation and network trace. |
+| 2026-12-02T18:59:15.997380+00:00 | jarvis | 33bc5764fe | Kinhold M1 : Fluent et build de test privé | merged | https://github.com/AlexAgo83/kinhold/pull/45 | Merge SHA: bc1e24e22f7650a1d052cdac4622afb4096f6a3f |
