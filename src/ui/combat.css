@@ -1,0 +1,214 @@
+.kf-combat {
+	color: var(--ink);
+	background: var(--surface-100);
+	padding: clamp(0.75rem, 3vw, 2rem);
+	font-family: var(--font-text);
+}
+
+@media (prefers-color-scheme: dark) {
+	.kf-combat,
+	.kf-shell:has(.kf-combat) footer {
+		--surface-100: #1f1c18;
+		--surface-200: #2a2620;
+		--surface-300: #36302a;
+		--ink: #efe6d2;
+		--ink-muted: #b9ad95;
+		--rule: #675a49;
+		--focus: #9cc8e0;
+	}
+
+	.kf-shell:has(.kf-combat) footer {
+		color-scheme: dark;
+	}
+}
+
+.kf-combat-header,
+.kf-combat-layout,
+.kf-combat-journal {
+	max-width: 76rem;
+	margin-inline: auto;
+}
+
+.kf-combat-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.9rem;
+}
+
+.kf-combat h1,
+.kf-combat h2 {
+	margin: 0;
+	font: var(--type-title);
+}
+
+.kf-combat h2 {
+	font: var(--type-heading);
+}
+
+.kf-combat a {
+	color: var(--focus);
+}
+
+.kf-combat-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 2.6fr) minmax(15rem, 1fr);
+	gap: 0.9rem;
+	align-items: start;
+}
+
+.kf-combat-field {
+	min-width: 0;
+	overflow: hidden;
+	background: #233a30;
+	color: #fff1d2;
+	border-radius: var(--radius-md);
+}
+
+.kf-combat-field canvas {
+	height: auto;
+	aspect-ratio: 11 / 6;
+}
+
+.kf-combat-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	padding: 0.65rem 0.75rem;
+	font-size: 0.875rem;
+}
+
+.kf-combat-legend span {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.kf-combat-legend span::before {
+	content: "";
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	background: var(--mark);
+}
+
+.kf-combat-company {
+	--mark: #a5d9c4;
+}
+.kf-combat-raiders {
+	--mark: #fbc087;
+}
+.kf-combat-rise {
+	--mark: #9eac80;
+}
+
+.kf-combat .kf-combat-impact {
+	min-height: 1.4em;
+	padding: 0.65rem 0.75rem;
+}
+
+.kf-combat-panel {
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	background: var(--surface-200);
+	padding: 0.85rem;
+	box-sizing: border-box;
+}
+
+.kf-combat-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.65rem;
+	margin-top: 0.65rem;
+}
+
+.kf-combat label {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.2rem;
+	font-size: 0.875rem;
+}
+
+.kf-combat select,
+.kf-combat input,
+.kf-combat button {
+	box-sizing: border-box;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 2.35rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	padding: 0.35rem;
+	background: var(--surface-100);
+	color: var(--ink);
+	font: inherit;
+	font-size: 0.875rem;
+}
+
+.kf-combat button:enabled {
+	cursor: pointer;
+}
+
+.kf-combat button:disabled,
+.kf-combat select:disabled {
+	opacity: 0.65;
+}
+
+.kf-combat :focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.kf-combat .kf-combat-forecast,
+.kf-combat .kf-combat-status {
+	margin-block: 0.65rem;
+	color: var(--ink-muted);
+}
+
+.kf-combat .kf-combat-status {
+	margin-bottom: 0;
+	min-height: 1.4em;
+}
+
+.kf-combat-actions,
+.kf-combat-seed {
+	display: flex;
+	align-items: end;
+	gap: 0.5rem;
+	margin-block-start: 0.65rem;
+}
+
+.kf-combat-seed label {
+	min-width: 0;
+}
+
+.kf-combat-actions button:first-child {
+	background: var(--action);
+	color: var(--ink-on-action);
+}
+
+.kf-combat-journal {
+	margin-top: 0.9rem;
+}
+
+.kf-combat-journal ol {
+	margin-block: 0.4rem 0;
+	padding-inline-start: 1.55rem;
+	max-height: 12rem;
+	overflow: auto;
+}
+
+.kf-combat-journal li {
+	padding-block: 0.25rem;
+}
+
+.kf-combat-journal p {
+	color: var(--ink-muted);
+}
+
+@media (max-width: 700px) {
+	.kf-combat-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

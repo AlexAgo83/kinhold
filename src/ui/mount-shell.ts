@@ -5,6 +5,7 @@ import "./shell.css";
 export function mountShell(
 	translator: Translator,
 	version: string,
+	showCombatLink: boolean,
 ): HTMLCanvasElement {
 	const { locale, formatMessage } = translator;
 	document.body.classList.add("kf-shell");
@@ -19,6 +20,12 @@ export function mountShell(
 
 	const footer = document.createElement("footer");
 	footer.append(label, motionSetting(translator));
+	if (showCombatLink) {
+		const combat = document.createElement("a");
+		combat.href = "/?combat=1";
+		combat.textContent = formatMessage("combatTitle");
+		footer.append(combat);
+	}
 	document.body.append(canvas, footer);
 	return canvas;
 }
