@@ -1,4 +1,8 @@
-import type { PlainMessage, Translator } from "./catalogs/format-message";
+import type {
+	PlainMessage,
+	SquadMemoryMessage,
+	Translator,
+} from "./catalogs/format-message";
 import { type MindState, strongest } from "./component-state";
 import { element, icon, uiId } from "./dom";
 import { sentimentGlyph, spillGlyph, stateLabel } from "./glyph";
@@ -9,6 +13,7 @@ type Memory = {
 	helped: boolean;
 } & (
 	| { message: PlainMessage }
+	| { message: SquadMemoryMessage; values: { other: string; subject: string } }
 	| { message: "memorySold"; spillItem: PlainMessage }
 );
 
@@ -49,6 +54,8 @@ export function memoryTooltip(translator: Translator, note: MemoryNote) {
 				element("span", "", formatMessage(memory.spillItem)),
 			);
 			copy.append(before, spill, after);
+		} else if ("values" in memory) {
+			copy.textContent = formatMessage(memory.message, memory.values);
 		} else {
 			copy.textContent = formatMessage(memory.message);
 		}

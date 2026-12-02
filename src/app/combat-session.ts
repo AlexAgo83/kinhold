@@ -1,10 +1,13 @@
 import { fordEncounter } from "../../content/ford-combat";
 import { combatField } from "../render/combat-field";
-import { type CombatSnapshot, createCombat } from "../sim/combat";
+import type { CombatSnapshot } from "../sim/combat";
+import { createSquadCombat } from "../sim/combat-squad";
 import type { CombatEvent } from "../sim/combat-types";
 import type { Translator } from "../ui/catalogs/format-message";
 import { mountCombatPanel } from "../ui/combat-panel";
+import { mountSquadPanel } from "../ui/squad-panel";
 import { combatNarration } from "./combat-narration";
+import { squadView } from "./squad-view";
 
 type Hit = Extract<CombatEvent, { type: "hit" }>;
 
@@ -19,7 +22,7 @@ export function startCombatSession(
 	);
 	let prepared = true;
 	let seed = 42;
-	let combat = createCombat(fordEncounter(prepared), seed);
+	let combat = createSquadCombat(fordEncounter(prepared), seed);
 	let scene = combat.snapshot();
 	let mode: "ready" | "running" | "paused" = "ready";
 	let lastFrame = 0;
@@ -28,53 +31,63 @@ export function startCombatSession(
 	let slowUntil = 0;
 	let prompt = false;
 
-	const panel = mountCombatPanel(canvas, translator, {
-		deploy(value) {
-			prepared = value;
-			reset(seed);
-		},
-		reset,
-		toggle() {
-			mode = mode === "running" ? "paused" : "running";
-			if (mode === "paused") prompt = false;
-			paint();
-		},
-		stance(value) {
-			if (
-				value === "hold" ||
-				value === "aggressive" ||
-				value === "guard" ||
-				value === "skirmish"
-			) {
-				combat.setStance("company", value);
-				paint();
-			}
-		},
-		formation(value) {
-			if (value === "line" || value === "loose") {
-				combat.setFormation("company", value);
-				paint();
-			}
-		},
-		focus(value) {
-			combat.focus("company", value ? Number(value) : undefined);
-			paint();
-		},
-		rally() {
-			const events = combat.rally("company");
-			paint(events);
-		},
+	const squadPanel = mountSquadPanel(translator, (kind, actor, target) => {
+		combat.order(kind, actor, target);
+		paint();
 	});
+	const panel = mountCombatPanel(
+		canvas,
+		translator,
+		{
+			deploy(value) {
+				prepared = value;
+				reset(seed);
+			},
+			reset,
+			toggle() {
+				mode = mode === "running" ? "paused" : "running";
+				if (mode === "paused") prompt = false;
+				paint();
+			},
+			stance(value) {
+				if (
+					value === "hold" ||
+					value === "aggressive" ||
+					value === "guard" ||
+					value === "skirmish"
+				) {
+					combat.setStance("company", value);
+					paint();
+				}
+			},
+			formation(value) {
+				if (value === "line" || value === "loose") {
+					combat.setFormation("company", value);
+					paint();
+				}
+			},
+			focus(value) {
+				combat.focus("company", value ? Number(value) : undefined);
+				paint();
+			},
+			rally() {
+				const events = combat.rally();
+				paint(events);
+			},
+		},
+		squadPanel.root,
+	);
 
 	function reset(value: number) {
 		seed = value;
-		combat = createCombat(fordEncounter(prepared), seed);
+		combat = createSquadCombat(fordEncounter(prepared), seed);
 		mode = "ready";
 		highlight = undefined;
 		hitStopUntil = 0;
 		slowUntil = 0;
 		prompt = false;
 		panel.reset(prepared, seed);
+		squadPanel.reset();
 		paint();
 	}
 
@@ -156,7 +169,24 @@ export function startCombatSession(
 			events.map((event) => narration.event(event, scene)),
 			hit ? narration.event(hit, scene) : undefined,
 		);
-		draw(scene, hit);
+		const squad = combat.squad();
+		squadPanel.update(squadView(translator, squad, scene.fighters));
+		const evacuated = squad.resolved.filter(
+			([, outcome]) => outcome === "rescued",
+		);
+		draw(
+			{
+				...scene,
+				fighters: scene.fighters.filter(
+					({ id }) =>
+						!evacuated.some(([rescued]) => rescued === id) &&
+						!squad.members.some(
+							(member) => member.id === id && member.deserted,
+						),
+				),
+			},
+			hit,
+		);
 	}
 
 	function frame(now: number) {

@@ -67,3 +67,60 @@ test("shows the French field and forecast on a narrow dark viewport", async ({
 		375,
 	);
 });
+
+test("records a seeded rescue in the chronicle and on both portraits", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await page.goto("/?combat=1");
+	await expect(
+		page.getByText(/we each have a share of rations/i),
+	).toBeVisible();
+	await page.getByLabel("Squad hints").uncheck();
+	await expect(page.getByText(/we each have a share of rations/i)).toHaveCount(
+		0,
+	);
+	await page.reload();
+	await expect(page.getByLabel("Squad hints")).not.toBeChecked();
+	await page.getByLabel("Squad hints").check();
+
+	await page.getByLabel("Fight seed", { exact: true }).fill("1");
+	await page.getByRole("button", { name: "Reset fight" }).click();
+	await page.getByRole("button", { name: "Start fight" }).click();
+	await page.clock.runFor(45000);
+	const company = page
+		.locator(".kf-squad")
+		.getByRole("heading", { name: "The company" })
+		.locator("..");
+	await expect(
+		company.getByText(/can carry our wounded to safety/),
+	).toBeVisible();
+	await expect(page.getByRole("status")).toContainText(
+		"The company holds the field.",
+	);
+	await page.getByLabel("Give the order to").selectOption({ label: "Ilse" });
+	await page.getByLabel("Companion").selectOption({ label: "Varn" });
+	await page.getByRole("button", { name: "Carry to safety" }).click();
+
+	const chronicle = page
+		.getByRole("heading", { name: "Squad chronicle" })
+		.locator("..");
+	await expect(chronicle.getByText(/went back for Varn/)).toBeVisible();
+	await expect(chronicle.getByText(/Fall at turn 58/)).toHaveCount(3);
+	await expect(
+		company.getByRole("button", { name: "Bond with Ilse" }),
+	).toBeVisible();
+	const bond = company.getByRole("button", { name: "Bond with Varn" });
+	await expect(bond).toBeVisible();
+	await bond.focus();
+	await page.clock.runFor(500);
+	await expect(page.getByRole("tooltip")).toContainText("Varn");
+	await expect(
+		company.getByText(/linked rings show who we trust/),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Reset fight" }).click();
+	await expect(company.getByText(/linked rings show who we trust/)).toHaveCount(
+		0,
+	);
+	await expect(chronicle.getByRole("list")).toHaveCount(0);
+});
