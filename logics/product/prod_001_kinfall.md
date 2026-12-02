@@ -127,6 +127,7 @@ flowchart TD
 - Skills above expert decay slowly when unused, with a floor; low levels never decay.
 - Scars and milestones (a lost limb, a near death, a hundred fights) grant traits that change how a character plays, not percentages.
 - A harsh but short early game: a meaningful gain every one or two in-game days during the first ten days.
+- Ageing (operator decision, 2026-12-02): characters age slowly; a year lasts about 20 hours of real play (about 150 in-game days of eight minutes). With age they gain wisdom traits and lose some vigour, then retire around 60 to 70 and become camp mentors or veterans other companies can recruit. No children and no romance: new blood comes from recruitment and apprenticeship, which feeds the legacy without family management.
 
 ## Failure and death
 - Failure ladder: knocked out, looted or left behind, captured (prison or forced labor), maimed (a specific limb, with an upgradeable prosthesis), dead. Death mostly comes when nobody intervenes or after a second defeat.
