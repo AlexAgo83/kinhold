@@ -109,6 +109,18 @@ export function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	ember.emissiveColor.set(0.65, 0.22, 0.04);
 	fire.material = ember;
 	fire.setEnabled(false);
+	for (let i = 0; i < 6; i++) {
+		const angle = (i * Math.PI) / 3;
+		const x = ferryX + 0.53 * Math.cos(angle);
+		const z = ferryZ - 2 + 0.53 * Math.sin(angle);
+		const rock = CreateBox(
+			"hearth-stone",
+			{ width: 0.31, height: 0.29, depth: 0.32 },
+			scene,
+		);
+		rock.position.set(x, height(x, z) + 0.14, z);
+		rock.material = stone;
+	}
 	const glow = new PointLight(
 		"ferry-glow",
 		new Vector3(ferryX, fire.position.y + 0.6, ferryZ - 2),
@@ -118,38 +130,78 @@ export function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	glow.intensity = 0.7;
 	glow.range = 9;
 	glow.setEnabled(false);
+	const canvas = material("tent-canvas", "#a57b57");
+	const iron = material("cart-iron", "#3f3c38");
+	for (const wheel of cart.getChildMeshes()) wheel.material = iron;
+	for (const x of [-0.62, 0.62]) {
+		const rail = CreateBox(
+			"cart-side",
+			{ width: 0.14, height: 0.45, depth: 2.3 },
+			scene,
+		);
+		rail.parent = cart;
+		rail.position.set(x, 0.43, 0);
+		rail.material = wood;
+	}
+	const shafts = timber("cart-shafts", ferryX, ferryZ, 0.65, 1.4);
+	shafts.parent = cart;
+	shafts.position.set(0, -0.07, 1.6);
+
+	function structure(
+		name: string,
+		x: number,
+		z: number,
+		width: number,
+		depth: number,
+		tall: number,
+		surface: StandardMaterial,
+		lift = 0,
+	) {
+		const mesh = CreateBox(name, { width, depth, height: tall }, scene);
+		mesh.position.set(x, height(x, z) + tall / 2 + lift, z);
+		mesh.material = surface;
+		return mesh;
+	}
+
 	for (const { x, z, kind } of field.landmarks) {
-		const camp = kind === "camp";
-		const village = kind === "village";
-		const count = village ? 5 : 3;
-		for (let i = 0; i < count; i++) {
-			const size = camp ? 5 : 4;
-			const px = x + (i % 3) * 7;
-			const pz = z + Math.floor(i / 3) * 9;
-			const base = camp
-				? CreateCylinder(
-						kind,
-						{
-							height: size,
-							diameterBottom: 6,
-							diameterTop: 0,
-							tessellation: 4,
-						},
-						scene,
-					)
-				: CreateBox(kind, { width: size, height: size, depth: 5 }, scene);
-			base.position.set(px, height(px, pz) + size / 2, pz);
-			base.material = kind === "ruin" ? stone : wood;
-			if (village) {
+		if (kind === "post") {
+			for (const dx of [-3.1, 3.1]) {
+				structure("gate-post", x + dx, z, 0.9, 1.1, 4.8, wood);
+				structure("gate-brace", x + dx, z - 1, 0.5, 0.6, 3, wood).rotation.x =
+					0.6;
+			}
+			structure("gate-lintel", x, z, 7.5, 1, 0.68, wood, 4.1);
+			structure("toll-marks", x, z - 0.55, 1.6, 0.28, 0.85, stone, 3.8);
+		} else if (kind === "ruin") {
+			const fragments = [
+				[-3, 0, 0.85, 6, 3.3],
+				[0, -3, 5.2, 0.85, 2.1],
+				[2.4, -3, 1.05, 0.85, 3.6],
+				[3, 1.5, 0.85, 3.3, 1.5],
+				[-2, 3, 2, 0.85, 1.25],
+				[0, 1, 0.8, 1.9, 0.55],
+			] as const;
+			for (const [dx, dz, w, d, h] of fragments)
+				structure("broken-wall", x + dx, z + dz, w, d, h, stone);
+		} else {
+			const village = kind === "village";
+			for (let i = 0; i < (village ? 5 : 3); i++) {
+				const px = x + (i % 3) * 7;
+				const pz = z + Math.floor(i / 3) * 9;
+				if (village) structure("hut", px, pz, 4.1, 4.4, 3, wood);
 				const roof = CreateCylinder(
-					"roof",
-					{ height: 2, diameterBottom: 7, diameterTop: 0, tessellation: 4 },
+					village ? "hut-roof" : "tent",
+					{
+						height: village ? 2 : 3.5,
+						diameterBottom: village ? 7 : 6,
+						diameterTop: 0,
+						tessellation: 4,
+					},
 					scene,
 				);
-				roof.position.copyFrom(base.position);
-				roof.position.y += size / 2 + 1;
+				roof.position.set(px, height(px, pz) + (village ? 4 : 1.75), pz);
 				roof.rotation.y = Math.PI / 4;
-				roof.material = stone;
+				roof.material = village ? stone : canvas;
 			}
 		}
 	}

@@ -52,9 +52,19 @@ export function fordCompany(
 			selected: ReadonlySet<number>;
 			eligible: ReadonlySet<number>;
 			controlled?: number;
+			highlightMember?: number;
+			highlightNeeds: boolean;
 			food: number;
 			withoutBleeding: number;
 		}) {
+			meal.root.classList.toggle(
+				"kf-ford-highlight",
+				view.highlightNeeds && view.food < size,
+			);
+			care.root.classList.toggle(
+				"kf-ford-highlight",
+				view.highlightNeeds && view.withoutBleeding < size,
+			);
 			meal.update(view.food);
 			care.update(view.withoutBleeding);
 			updatePortraits(view.portraits, view);

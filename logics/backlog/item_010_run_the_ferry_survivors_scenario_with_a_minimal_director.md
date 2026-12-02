@@ -4,7 +4,7 @@
 > Status: In progress
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 10%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
@@ -27,7 +27,7 @@
   - The toll post choice (help the village or rob the toll) with reputation effects in the valley only.
   - Property tests: no raid in the first three days, a warning before every raid, relief after every peak.
 - Out:
-  - Director presets, personal events from long-term grudges, minor factions other than the Dust Teeth.
+  - Additional director presets, personal events from long-term grudges, minor factions other than the Dust Teeth.
 
 # Acceptance criteria
 - AC1: Ten seeded sessions each reach the toll choice and at least one threat, with zero broken invariants.
@@ -53,8 +53,10 @@
 # Verification
 - Ten seeded Ford sessions exercise the playable scenario engine from the wreck to the toll and through both threat families. The suite checks the opening pack, the three-day raid protection, 12 to 24 hours of raid warning, two days of relief, both local reputation outcomes, and deterministic replay.
 
+- Round-zero follow-up: the valley runs independently of the opening suggestions. Player-directed travel, Work, Guard and the store decision drive progress. Day one can show wolf tracks. A warned pack can approach from day two, and first-time recovery protects the company for ten days. The seeded suite covers idle play, out-of-order action, continuing goals and threat pacing.
+
 # Open follow-ups
-- Play the opening in the browser at normal speed to assess the timing of the first thirty minutes, the readability of the first-night fight and the toll choice, and the English and French narration in context.
+- Play the opening in the browser at normal speed to assess the timing of the first thirty minutes, the readability of the day-one warning and later fight and the toll choice, and the English and French narration in context.
 - Confirm GitHub Actions on the published revision. Close this item with `logics-manager flow close backlog item_010_run_the_ferry_survivors_scenario_with_a_minimal_director` after the playtest and merge-gate checks.
 
 # Executions

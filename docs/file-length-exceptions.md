@@ -2,3 +2,5 @@
 
 - `package-lock.json`: npm generates this file to record the entire dependency tree for reproducible installs.
 - `tools/concept-art/manifest.json`: generated record of every concept art image (file, prompt, model, selection); one entry per image, so it grows with the art library.
+- `src/app/ford-session.ts`: the Ford session keeps input dispatch, frame timing, and coordinated view updates together so their shared state has one lifecycle.
+- `src/sim/combat.ts`: the combat tick and its encounter API share fighter and order state. Keep the optional field-order effects and recovery policy at that boundary.

@@ -30,6 +30,15 @@ export function createFordDirector(
 	}
 
 	return {
+		get seekingPack() {
+			return !packSpent;
+		},
+		get packWarned() {
+			return packAt !== undefined && !packSpent;
+		},
+		get raidWarning() {
+			return warning;
+		},
 		get awaitingRaid() {
 			return warning !== undefined;
 		},
@@ -45,7 +54,9 @@ export function createFordDirector(
 				record({ kind: "packWarning", tick, wolves });
 				return false;
 			}
-			if (tick < packAt) return false;
+			// The arrival night can show tracks, but the first peak starts
+			// after a full day and only if a hunting pack is present.
+			if (tick < packAt || tick < DAY_TICKS) return false;
 			peak = "pack";
 			packSpent = true;
 			record({ kind: "packAttack", tick, wolves });

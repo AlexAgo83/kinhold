@@ -11,6 +11,10 @@ Observe two screen-share sessions per round. Ask permission to watch, keep the s
 3. Ask the player to save their personal follow-up link. The question opens 48 hours after the immediate reply. Send a brief reminder after 48 hours through the recruitment channel, asking them to reopen the link they saved. The build collects no contact details.
 4. For each round, record the share of players who retell a story with a named character and a cause (target 60%), the share who can explain a bond or grudge (70%), and the median voluntary session duration (25 minutes). Compare the immediate and later replies to see what stayed with players. Keep the denominator and missing responses with each result.
 
+## Round zero
+
+One tester tried v0.2.0. They could operate the controls and camera and distinguish their own companions, but could not place the wreck, the three Lowkin or the cart. Wolves looked like dogs and wiped their first company. On a second attempt the large button played the opening steps for them and gave them no lead after the toll choice. They also missed the portraits, needs and chronicle, and could not reliably tell villagers, raiders and wildlife apart. No story emerged from the session. In the next round, observe whether players choose their own first action, recognise a warning and find something to investigate after the decision. Check whether they can name a companion and explain what happened without prompting.
+
 ## Release and private access
 
 Use a Node 22 Render **Web Service** with a persistent disk in Frankfurt. Serve the production bundle and accept replies on the same origin. Configure the service in the Render dashboard with automatic deployments off, health check path `/healthz`, build command `npm ci && npm run build` and start command `npm run playtest:serve`. Deploy the exact commit of a published GitHub release from `main` after CI is green on that commit. Set the release tag as `PLAYTEST_RELEASE` so the same version appears in game and in session telemetry. Retain the release changelog with the tag. [Render deployment](https://render.com/docs/deploys) · [Render regions](https://render.com/docs/regions)

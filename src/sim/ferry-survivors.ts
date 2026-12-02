@@ -1,18 +1,27 @@
 import { COMBAT_TICK_MICROSECONDS, createCombat } from "./combat.ts";
+import { fieldAidOptions } from "./combat-aid.ts";
 import { createFighter } from "./combat-fighter.ts";
 import { active } from "./combat-movement.ts";
 import type {
 	CombatEvent,
 	CombatPoint,
 	CombatSetup,
+	Fighter,
 	FighterSetup,
 } from "./combat-types.ts";
+import {
+	type FerryGoal,
+	type FerrySite,
+	type OpeningStep,
+	openingSteps,
+} from "./ferry-goals.ts";
 import { createFixedTimestep } from "./fixed-timestep.ts";
 import {
 	createFordDirector,
 	type DirectorEvent,
 	type Threat,
 } from "./ford-director.ts";
+import { FIRST_TIME_PROTECTION_DAYS } from "./ford-failure.ts";
 import {
 	createFordSimulation,
 	DAY_TICKS,
@@ -24,32 +33,14 @@ import type { FordContent } from "./ford-world.ts";
 import { createSeededRandom } from "./seeded-random.ts";
 import { createSquadMemory } from "./squad-memory.ts";
 
-type Sites = Record<"ferry" | "village" | "toll", CombatPoint>;
+type Sites = Record<FerrySite, CombatPoint>;
 export type TollChoice = "help" | "rob";
-type Stage =
-	| "fire"
-	| "wound"
-	| "night"
-	| "rule"
-	| "hamlet"
-	| "wages"
-	| "toll"
-	| "choice"
-	| "settled";
-type Opening =
-	| "arrival"
-	| "fire"
-	| "wound"
-	| "dawn"
-	| "rule"
-	| "hamlet"
-	| "wages"
-	| "elderWarning"
-	| "toll";
+type Opening = "arrival" | Exclude<OpeningStep, "choice" | "wound">;
 export type FerryEvent =
 	| DirectorEvent
-	| { kind: Opening; tick: number }
-	| { kind: TollChoice; tick: number; food: number }
+	| { kind: "wound"; tick: number; actor: number }
+	| { kind: Opening | "camp" | "ruin" | "recovery"; tick: number }
+	| { kind: TollChoice | "forage"; tick: number; food: number }
 	| { kind: "rations"; tick: number; eaten: number; needed: number }
 	| {
 			kind: "raidLoot" | "raidDefended";
@@ -60,6 +51,7 @@ export type FerryEvent =
 
 const nearby = (a: CombatPoint, b: CombatPoint, radius: number) =>
 	Math.hypot(a.x - b.x, a.y - b.y) <= radius;
+const siteRadius = 7;
 
 export function createFerrySurvivors(
 	content: FordContent,
@@ -68,46 +60,84 @@ export function createFerrySurvivors(
 	seed: number,
 ) {
 	const roster = setup.fighters;
-	const [patient, helper] = roster;
-	if (!patient || !helper)
-		throw new Error("The ferry needs a patient and a helper.");
-	const helperId = helper.id;
+	const [patient] = roster;
+	if (!patient) throw new Error("The ferry needs a patient.");
+	const patientId = patient.id;
 	const wound = createFighter(patient);
 	wound.wounds.offArm = 22;
 	wound.bleeding = 3;
-	const combat = createCombat(
-		setup,
-		seed ^ 0x11a3cbe4,
-		new Map([[patient.id, wound]]),
-	);
 	const memory = createSquadMemory(roster);
 	const log: FerryEvent[] = [{ kind: "arrival", tick: 0 }];
 	const director = createFordDirector(seed, (event) => log.push(event));
-	let stage: Stage = "fire";
-	let fire = false;
+	const completed = new Set<OpeningStep>();
+	const explored = new Set<FerrySite>();
+	const abandoned = new Set<number>();
+	let leftCamp = false;
 	let food = roster.length * 2;
 	let reputation = 0;
 	let choice: TollChoice | undefined;
 	let valleyTick = 0;
 	let threat: Threat | undefined;
+	let raidTarget: RaidSite | undefined;
 	let fighting = false;
 	let raidDefended = false;
-	let nightPassed = false;
+	let lastRations = 0;
 	let fightEvents: CombatEvent[] = [];
+	const combat = createCombat(
+		setup,
+		seed ^ 0x11a3cbe4,
+		new Map([[patient.id, wound]]),
+		{
+			aid(kind, actor, target) {
+				if (
+					kind !== "bandage" ||
+					target.id !== patientId ||
+					completed.has("wound")
+				)
+					return;
+				completed.add("wound");
+				log.push({ kind: "wound", actor: actor.id, tick: valleyTick });
+				if (actor.id !== target.id)
+					memory.observe({
+						kind: "dressedWreckWound",
+						speaker: target.id,
+						other: actor.id,
+						tick: valleyTick,
+					});
+			},
+			guard: () => finish("rule"),
+			move: checkTravel,
+			work(_actor, point) {
+				if (nearby(point, sites.ferry, siteRadius)) finish("fire");
+				if (!nearby(point, sites.village, siteRadius)) return;
+				finish("wages");
+				if (food >= roster.length || lastRations === day()) return;
+				const given = valley.hamletRations(roster.length);
+				if (!given) return;
+				food += given;
+				lastRations = day();
+				log.push({ kind: "forage", tick: valleyTick, food: given });
+			},
+		},
+	);
 	const valley = createFordSimulation(content, createSeededRandom(seed), {
 		get awaitingRaid() {
 			return director.awaitingRaid;
 		},
 		wolfTrail() {
-			if (stage !== "night" || nightPassed) return;
-			const track = company().find(({ id }) => id === patient.id);
-			if (track?.wounds.offArm) return cellAt(sites.ferry);
+			// A bandaged arm leaves no blood trail. The pack may still investigate
+			// the occupied wreck on its nightly hunt.
+			if (at("ferry")) return cellAt(sites.ferry);
 		},
 		raid: director.raid,
 		raidCanLoot: () => (fighting ? undefined : !raidDefended),
 	});
 	const cell = valley.world.cellMeters;
 	const step = createFixedTimestep(COMBAT_TICK_MICROSECONDS, advanceTick);
+
+	function day() {
+		return Math.floor(valleyTick / DAY_TICKS) + 1;
+	}
 
 	function cellAt(point: CombatPoint) {
 		return { x: Math.round(point.x / cell), y: Math.round(point.y / cell) };
@@ -121,26 +151,67 @@ export function createFerrySurvivors(
 		return combat.snapshot().fighters.filter(({ side }) => side === "company");
 	}
 
-	function at(site: keyof Sites) {
-		return company().some(
-			(fighter) => active(fighter) && nearby(fighter, sites[site], 7),
+	function at(site: FerrySite, members: readonly Fighter[] = company()) {
+		return members.some(
+			(fighter) => active(fighter) && nearby(fighter, sites[site], siteRadius),
 		);
 	}
 
-	function record(kind: Opening) {
+	function finish(kind: Exclude<OpeningStep, "choice" | "wound">) {
+		if (completed.has(kind)) return;
+		completed.add(kind);
 		log.push({ kind, tick: valleyTick });
 	}
 
-	function march(site: keyof Sites) {
-		combat.queue(
-			roster.map(({ id }) => id),
-			{ kind: "move", point: sites[site] },
-		);
+	function checkTravel(
+		actor: Fighter,
+		fighters: readonly Fighter[],
+		from: CombatPoint,
+	) {
+		if (fighting) {
+			for (const ally of fighters) {
+				if (
+					ally.side !== "company" ||
+					ally.phase !== "down" ||
+					abandoned.has(ally.id) ||
+					!nearby(from, ally, 12) ||
+					nearby(actor, ally, 12)
+				)
+					continue;
+				abandoned.add(ally.id);
+				memory.observe({
+					kind: "abandonedMe",
+					speaker: ally.id,
+					other: actor.id,
+					tick: valleyTick,
+				});
+			}
+		}
+		if (completed.has("fire")) {
+			if (
+				!at(
+					"ferry",
+					fighters.filter(({ side }) => side === "company"),
+				)
+			)
+				leftCamp = true;
+			else if (leftCamp && nearby(actor, sites.ferry, siteRadius))
+				finish("night");
+		}
+		if (nearby(actor, sites.village, siteRadius)) finish("hamlet");
+		if (nearby(actor, sites.toll, siteRadius)) finish("toll");
+		for (const site of ["camp", "ruin"] as const) {
+			if (explored.has(site) || !nearby(actor, sites[site], siteRadius))
+				continue;
+			explored.add(site);
+			log.push({ kind: site, tick: valleyTick });
+		}
 	}
 
 	function startThreat(kind: Threat, point: CombatPoint, count: number) {
 		threat = kind;
 		fighting = true;
+		abandoned.clear();
 		const wolves = kind === "pack";
 		const opponents = Array.from(
 			{ length: count },
@@ -164,32 +235,36 @@ export function createFerrySurvivors(
 		combat.encounter(opponents);
 	}
 
+	function settleThreat() {
+		director.settle(valleyTick);
+		threat = undefined;
+		raidTarget = undefined;
+	}
+
 	function advanceTick(tick: number) {
-		for (const event of combat.advance(COMBAT_TICK_MICROSECONDS))
-			fightEvents.push(event);
-		if (stage === "wound") checkBandage();
-		if (stage === "fire" || stage === "wound") return;
+		fightEvents.push(...combat.advance(COMBAT_TICK_MICROSECONDS));
 		if (tick % (FORD_TICK_MICROSECONDS / COMBAT_TICK_MICROSECONDS) !== 0)
 			return;
 		valleyTick++;
-		const winner = fighting ? combat.snapshot().winner : undefined;
-		if (winner) {
+		const state = combat.snapshot();
+		const members = state.fighters.filter(({ side }) => side === "company");
+		if (fighting && state.winner) {
 			fighting = false;
-			combat.encounter([]);
-			if (threat === "pack") {
-				nightPassed = true;
-				settleThreat();
-			} else {
-				raidDefended = winner === "company";
-			}
+			const protectedStart = day() <= FIRST_TIME_PROTECTION_DAYS;
+			if (protectedStart && !members.some(active))
+				log.push({ kind: "recovery", tick: valleyTick });
+			combat.encounter([], protectedStart);
+			if (threat === "pack") settleThreat();
+			else raidDefended = state.winner === "company";
 		}
 		for (const event of valley.advance(FORD_TICK_MICROSECONDS)) {
 			if (event.type === "raidDecided") {
 				threat = "raid";
+				raidTarget = event.target;
 				raidDefended = false;
 				const target = metres(content[event.target].position);
 				if (
-					company().some(
+					members.some(
 						(fighter) => active(fighter) && nearby(fighter, target, 45),
 					)
 				)
@@ -205,28 +280,14 @@ export function createFerrySurvivors(
 				settleThreat();
 			}
 		}
-		if (stage === "night" && !nightPassed && !threat) {
-			const pack = at("ferry") ? valley.packNear(cellAt(sites.ferry)) : [];
+		if (director.seekingPack && !threat) {
+			const pack = at("ferry", members)
+				? valley.packNear(cellAt(sites.ferry))
+				: [];
 			const wolf = pack[0];
-			if (director.pack(valleyTick, pack.length) && wolf)
-				startThreat("pack", metres(wolf.position), pack.length);
-		}
-		if (
-			stage === "night" &&
-			nightPassed &&
-			valleyTick % DAY_TICKS >= 6 * TICKS_PER_HOUR
-		) {
-			stage = "rule";
-			record("dawn");
-		}
-		if (stage === "hamlet" && at("village")) {
-			stage = "wages";
-			record("hamlet");
-		}
-		if (stage === "choice" && !at("toll")) stage = "toll";
-		if (stage === "toll" && at("toll")) {
-			stage = "choice";
-			record("toll");
+			const count = Math.min(2, pack.length);
+			if (director.pack(valleyTick, count) && wolf)
+				startThreat("pack", metres(wolf.position), count);
 		}
 		if (valleyTick % DAY_TICKS === 0) {
 			const needed = roster.length;
@@ -236,95 +297,104 @@ export function createFerrySurvivors(
 		}
 	}
 
-	function settleThreat() {
-		director.settle(valleyTick);
-		threat = undefined;
-	}
-
-	function checkBandage() {
-		const target = company().find(({ id }) => id === wound.id);
-		if (target && !target.bleeding) {
-			stage = "night";
-			record("wound");
-		}
-		return target;
+	function goals(
+		members: ReturnType<typeof company>,
+		choiceSite?: "village" | "toll",
+	) {
+		const patientPoint =
+			members.find(({ id }) => id === patientId) ?? sites.ferry;
+		const injured = members.find(
+			(member) => active(member) && fieldAidOptions(member).length,
+		);
+		const opening: Record<OpeningStep, CombatPoint> = {
+			fire: sites.ferry,
+			wound: patientPoint,
+			night: sites.ferry,
+			rule: members.find(active) ?? sites.ferry,
+			hamlet: sites.village,
+			wages: sites.village,
+			toll: sites.toll,
+			choice: sites[choiceSite ?? "toll"],
+		};
+		const pending = openingSteps
+			.filter((kind) => !completed.has(kind))
+			.map((kind) => ({ kind, point: opening[kind] }));
+		const open: FerryGoal[] = [];
+		const raid = raidTarget ?? director.raidWarning?.candidate.target;
+		if (raid)
+			open.push({
+				kind: "raid",
+				point: sites[raid === "village" ? raid : "toll"],
+			});
+		if (threat === "pack" || director.packWarned)
+			open.push({ kind: "pack", point: sites.ferry });
+		if (food <= roster.length)
+			open.push({ kind: "food", point: sites.village });
+		if (
+			injured &&
+			(injured.id !== patientId || completed.has("wound") || choice)
+		)
+			open.push({ kind: "care", point: injured });
+		const sitesToWatch = [
+			{ kind: "watchToll", site: "toll" },
+			{ kind: "scoutCamp", site: "camp" },
+			{ kind: "exploreRuin", site: "ruin" },
+		] as const;
+		const unvisited = sitesToWatch.filter(({ site }) =>
+			site === "toll" ? !completed.has("toll") : !explored.has(site),
+		);
+		for (const { kind, site } of unvisited.length ? unvisited : sitesToWatch)
+			open.push({ kind, point: sites[site] });
+		return { pending, open };
 	}
 
 	return {
 		combat,
-		get openingAid() {
-			return stage === "fire" || stage === "wound";
+		guard() {
+			combat.setStance("company", "guard");
+			finish("rule");
 		},
 		advance(elapsed: number) {
 			fightEvents = [];
 			step(elapsed);
 			return fightEvents;
 		},
-		objective() {
-			switch (stage) {
-				case "fire":
-					if (!at("ferry")) return march("ferry");
-					fire = true;
-					stage = "wound";
-					return record("fire");
-				case "wound": {
-					combat.aid("bandage", helperId, patient.id);
-					const target = checkBandage();
-					if (target?.bleeding)
-						combat.queue([helperId], {
-							kind: "work",
-							point: target,
-							target: target.id,
-						});
-					return;
-				}
-				case "night":
-					if (!threat) march("ferry");
-					return;
-				case "rule":
-					combat.setStance("company", "guard");
-					stage = "hamlet";
-					record("rule");
-					return march("village");
-				case "hamlet":
-					return march("village");
-				case "wages":
-					stage = "toll";
-					record("wages");
-					memory.observe({
-						kind: "dressedWreckWound",
-						speaker: wound.id,
-						other: helperId,
-						tick: valleyTick,
-					});
-					record("elderWarning");
-					return march("toll");
-				case "toll":
-					return march("toll");
-			}
-		},
 		choose(value: TollChoice) {
-			if (stage !== "choice" || !at("toll")) return;
+			if (choice || (!at("toll") && !at("village"))) return;
 			choice = value;
-			stage = "settled";
+			completed.add("choice");
 			const moved = valley.tollSupplies(value === "help");
 			if (value === "rob") food += moved;
 			reputation += value === "help" ? 1 : -1;
 			log.push({ kind: value, tick: valleyTick, food: moved });
+			return true;
 		},
 		snapshot() {
+			const members = company();
+			const choiceSite = choice
+				? undefined
+				: at("toll", members)
+					? "toll"
+					: at("village", members)
+						? "village"
+						: undefined;
 			return {
-				stage,
-				fire,
+				completed: [...completed],
+				goals: goals(members, choiceSite),
+				fire: completed.has("fire"),
 				food,
 				reputation,
 				choice,
+				choiceSite,
 				threat,
-				day: Math.floor(valleyTick / DAY_TICKS) + 1,
+				day: day(),
 				hour: Math.floor(valleyTick / TICKS_PER_HOUR) % 24,
 				events: log.slice(),
 				memories: memory.snapshot(valleyTick),
 			};
+		},
+		sceneAgents() {
+			return valley.snapshot().agents;
 		},
 	};
 }

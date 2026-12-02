@@ -165,6 +165,7 @@ test("keeps all Fluent IDs and references valid in English and French", () => {
 		other: "Ilse",
 		subject: "Varn",
 		name: "Ilse",
+		faction: "Company",
 		line: "A",
 		cause: "A",
 		tick: "2",

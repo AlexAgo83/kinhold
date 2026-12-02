@@ -1,56 +1,89 @@
 import { button } from "./button";
 import type { Translator } from "./catalogs/format-message";
-import { element } from "./dom";
+import { element, uiId } from "./dom";
 import { panel } from "./panel";
 
 type Entry = { line: string; cause: string };
+type Suggestion = {
+	label: string;
+	cause: string;
+	current: boolean;
+	complete: boolean;
+};
 
 export function mountFerryPanel(
 	translator: Translator,
-	actions: { objective(): void; choose(value: "help" | "rob"): void },
+	actions: {
+		dismissArrival(): void;
+		toggleOpening(): void;
+		toggleChronicle(): void;
+		choose(value: "help" | "rob"): void;
+	},
 ) {
 	const { formatMessage } = translator;
-	const stats = element("div", "kf-ferry-stats");
-	const rations = element("p");
-	const reputation = element("p");
-	stats.append(rations, reputation);
+	const arrivalTitle = element("h2", "", formatMessage("ferryArrivalTitle"));
+	arrivalTitle.id = uiId();
+	const arrival = element("section", "kf-ferry-arrival kf-paper");
+	arrival.setAttribute("aria-labelledby", arrivalTitle.id);
+	const closeArrival = button(translator, {
+		label: "ferryArrivalDismiss",
+		onPress: actions.dismissArrival,
+	}).root;
+	arrival.append(
+		arrivalTitle,
+		element("p", "", formatMessage("ferryArrival")),
+		closeArrival,
+	);
+
+	const chronicleButton = button(translator, {
+		label: "ferryChronicle",
+		onPress: actions.toggleChronicle,
+	}).control;
+	const shortcuts = element("div", "kf-ford-control-row");
+	shortcuts.append(chronicleButton);
 	const speech = element("p", "kf-ferry-speech");
 	speech.setAttribute("aria-live", "polite");
+	speech.setAttribute("aria-atomic", "true");
+	const rations = element("p");
+	const reputation = element("p");
+	const stats = element("div", "kf-ferry-stats");
+	stats.append(rations, reputation);
+	const decision = element("div", "kf-ferry-decision");
 	const actionRow = element("div", "kf-ford-control-row");
-	const objective = button(translator, {
-		label: "ferryBuild",
-		primary: true,
-		onPress: actions.objective,
+	for (const value of ["help", "rob"] as const) {
+		actionRow.append(
+			button(translator, {
+				label: value === "help" ? "ferryHelp" : "ferryRob",
+				onPress: () => actions.choose(value),
+			}).root,
+		);
+	}
+	decision.append(
+		element("p", "", formatMessage("ferryChoicePrompt")),
+		actionRow,
+	);
+	const openingToggle = button(translator, {
+		label: "ferrySuggestions",
+		onPress: actions.toggleOpening,
 	});
-	const help = button(translator, {
-		label: "ferryHelp",
-		onPress: () => actions.choose("help"),
-	});
-	const rob = button(translator, {
-		label: "ferryRob",
-		onPress: () => actions.choose("rob"),
-	});
-	actionRow.append(objective.root, help.root, rob.root);
+	const opening = suggestionList("ferrySuggestions");
+	const valley = suggestionList("ferryValley");
 	const journey = panel(translator, {
 		dismissible: false,
 		title: "ferryTitle",
-		rows: [stats, speech, actionRow],
+		rows: [stats, decision, opening.root, openingToggle.root, valley.root],
 	});
 	journey.open();
 
 	const entries = element("ol", "kf-ferry-entries");
-	const fieldNotes = element("details", "kf-ferry-notes");
-	const hintsList = element("ul");
-	fieldNotes.append(
-		element("summary", "", formatMessage("ferryFieldNotes")),
-		hintsList,
-	);
 	const chronicle = panel(translator, {
 		dismissible: false,
 		title: "ferryChronicle",
-		rows: [entries, fieldNotes],
+		rows: [entries],
 	});
 	chronicle.open();
+	chronicle.root.id = uiId();
+	chronicleButton.setAttribute("aria-controls", chronicle.root.id);
 
 	const toast = element("div", "kf-ford-toast kf-paper");
 	const current = element("p", "kf-ferry-current");
@@ -66,13 +99,46 @@ export function mountFerryPanel(
 	});
 	toast.append(copy, dismiss.root);
 	toast.hidden = true;
-	let notesLength = 0;
 	let previousEntries: readonly Entry[] = [];
 	let currentEvent: Entry | undefined;
 	let guidance: string | undefined;
 
-	function set(node: HTMLElement, text: string) {
-		if (node.textContent !== text) node.textContent = text;
+	function set(node: HTMLElement, value: string) {
+		if (node.textContent !== value) node.textContent = value;
+	}
+
+	function suggestionList(title: "ferrySuggestions" | "ferryValley") {
+		const root = element("section", "kf-ferry-suggestions");
+		const heading = element("h3", "", formatMessage(title));
+		const list = element("ul");
+		heading.id = uiId();
+		list.setAttribute("aria-labelledby", heading.id);
+		root.append(heading, list);
+		let previous = "";
+		return {
+			root,
+			update(goals: readonly Suggestion[]) {
+				root.hidden = goals.length === 0;
+				const key = JSON.stringify(goals);
+				if (key === previous) return;
+				previous = key;
+				list.replaceChildren(
+					...goals.map((goal) => {
+						const item = element("li");
+						if (goal.current) item.setAttribute("aria-current", "true");
+						const label = element("strong", "", goal.label);
+						item.append(label);
+						if (goal.complete)
+							item.append(
+								element("small", "kf-ferry-cause", formatMessage("ferryDone")),
+							);
+						else item.append(element("small", "kf-ferry-cause", goal.cause));
+						item.classList.toggle("is-complete", goal.complete);
+						return item;
+					}),
+				);
+			},
+		};
 	}
 
 	function showHints(enabled: boolean) {
@@ -80,15 +146,18 @@ export function mountFerryPanel(
 	}
 
 	return {
+		arrival,
 		journey: journey.root,
 		chronicle: chronicle.root,
+		chronicleButton,
+		shortcuts,
+		speech,
 		toast,
 		showHints,
 		reset() {
-			notesLength = 0;
-			hintsList.replaceChildren();
 			previousEntries = [];
 			currentEvent = undefined;
+			toast.hidden = true;
 		},
 		update(
 			view: {
@@ -97,14 +166,34 @@ export function mountFerryPanel(
 				current?: Entry;
 				events: readonly Entry[];
 				guidance?: string;
-				notes: readonly string[];
-				objective?: string;
+				opening: readonly Suggestion[];
+				goals: readonly Suggestion[];
+				arrived: boolean;
+				openingHidden: boolean;
+				showOpeningToggle: boolean;
+				chronicleOpen: boolean;
+				unread: number;
+				highlightChronicle: boolean;
 				choice: boolean;
 			},
 			hintsEnabled: boolean,
 		) {
 			set(rations, view.rations);
 			set(reputation, view.reputation);
+			arrival.hidden = !view.arrived;
+			chronicle.root.hidden = !view.chronicleOpen;
+			chronicleButton.setAttribute("aria-expanded", String(view.chronicleOpen));
+			const chronicleLabel = formatMessage("ferryChronicle");
+			set(
+				chronicleButton,
+				view.unread
+					? `${chronicleLabel} · ${formatMessage("fordUnread", { count: view.unread })}`
+					: chronicleLabel,
+			);
+			chronicleButton.classList.toggle(
+				"kf-ford-highlight",
+				hintsEnabled && view.highlightChronicle,
+			);
 			if (
 				view.current &&
 				(currentEvent?.line !== view.current.line ||
@@ -118,12 +207,14 @@ export function mountFerryPanel(
 			guidance = view.guidance;
 			set(speech, guidance ?? "");
 			showHints(hintsEnabled);
-			for (const note of view.notes.slice(notesLength))
-				hintsList.append(element("li", "", note));
-			notesLength = view.notes.length;
-			objective.root.hidden = !view.objective;
-			set(objective.control, view.objective ?? "");
-			help.root.hidden = rob.root.hidden = !view.choice;
+			opening.update(view.opening);
+			valley.update(view.goals);
+			openingToggle.root.hidden = !view.showOpeningToggle;
+			set(
+				openingToggle.control,
+				formatMessage(view.openingHidden ? "ferryRestore" : "ferrySkip"),
+			);
+			decision.hidden = !view.choice;
 			if (
 				previousEntries.length !== view.events.length ||
 				previousEntries.some(

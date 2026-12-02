@@ -41,7 +41,11 @@ import type {
 	Stance,
 } from "./combat-types.ts";
 import { createFixedTimestep } from "./fixed-timestep.ts";
-import { createFordTactics, type FordOrder } from "./ford-tactics.ts";
+import {
+	createFordTactics,
+	type FordOrder,
+	type FordOrderEffects,
+} from "./ford-tactics.ts";
 import { createSeededUint32 } from "./seeded-random.ts";
 
 export const COMBAT_TICK_MICROSECONDS = 100_000;
@@ -51,6 +55,7 @@ export function createCombat(
 	setup: CombatSetup,
 	seed: number,
 	health?: ReadonlyMap<number, CombatHealth>,
+	effects?: FordOrderEffects,
 ) {
 	const { width, height } = setup;
 	const roll = createSeededUint32(seed);
@@ -73,7 +78,7 @@ export function createCombat(
 	let encounterStart = 0;
 	let winner: Side | "draw" | undefined;
 	let events: CombatEvent[] = [];
-	const tactics = createFordTactics();
+	const tactics = createFordTactics(effects);
 	const advanceTicks = createFixedTimestep(
 		COMBAT_TICK_MICROSECONDS,
 		advanceTick,
@@ -421,6 +426,7 @@ export function createCombat(
 			const patient = byId.get(target);
 			if (!helper || !patient || winner || !canGiveAid(helper, patient)) return;
 			if (!applyFieldAid(kind, patient)) return;
+			effects?.aid?.(kind, helper, patient);
 			helper.phase = "stagger";
 			helper.until = tick + Math.max(4, 16 - Math.floor(helper.skill / 2));
 		},
@@ -438,7 +444,7 @@ export function createCombat(
 					: undefined;
 		},
 		rally: (side: Side) => (winner ? [] : rallyFighters(fighters, side, tick)),
-		encounter(opponents: readonly FighterSetup[]) {
+		encounter(opponents: readonly FighterSetup[], recoverDown = true) {
 			if (!setup.openField) return;
 			for (let index = fighters.length - 1; index >= 0; index--) {
 				const fighter = fighters[index];
@@ -446,7 +452,8 @@ export function createCombat(
 				if (fighter.side === "raiders") {
 					byId.delete(fighter.id);
 					fighters.splice(index, 1);
-				} else if (winner) regroup(fighter);
+				} else if (winner && (recoverDown || fighter.phase !== "down"))
+					regroup(fighter);
 			}
 			for (const entry of opponents) {
 				const fighter = createFighter(entry);

@@ -241,22 +241,6 @@ ferryRaidEnded = Les Dents de Poussière se sont retirées.
 
 ferryPackEnded = Les loups se sont dispersés.
 
-ferryGuide_fire = Odo : Un feu, d’abord. J’ai eu ma dose d’eau.
-
-ferryGuide_wound = Ilse : Donne-moi ton bras, Varn. Celui dont la manche est sèche, s’il t’en reste une.
-
-ferryGuide_night = Odo : Restons près du feu. La nuit a déjà assez de compagnie.
-
-ferryGuide_rule = Ilse : Prenons l’habitude de veiller les uns sur les autres.
-
-ferryGuide_hamlet = Varn : Il y a de la fumée en amont. Avec un peu de chance, quelqu’un aura une chaise sèche.
-
-ferryGuide_wages = Odo : Voyons ce qu’on doit. La rivière a pris ma bourse et m’a laissé les comptes.
-
-ferryGuide_toll = Varn : Passons par le gué. L’ancien dit que le péager surveille l’autre rive.
-
-ferryGuide_choice = Ilse : On peut porter les vivres au hameau ou les garder. Dans les deux cas, quelqu’un s’en souviendra.
-
 ferryLine_arrival = Trois Lowkins ont quitté le bac à la tombée du jour. La charrette aussi, avec deux jours de vivres.
 
 ferryCause_arrival = Le bac a heurté le haut-fond. La compagnie a tiré ce qu’elle a pu sur la rive ouest.
@@ -265,36 +249,32 @@ ferryLine_fire = Il y a de nouveau un peu de chaleur sur la rive.
 
 ferryCause_fire = La compagnie a ramassé du bois flotté et allumé un feu près de l’épave.
 
-ferryLine_wound = { $helper } a noué le bandage de { $patient }. Il a demandé si ça tiendrait aussi sa manche.
+ferryLine_wound = { $helper } a arrêté le saignement de la blessure du naufrage.
 
-ferryCause_wound = { $patient } s’est entaillé le bras en quittant l’épave. { $helper } a arrêté le saignement.
+ferryCause_wound = { $patient } s’est coupé le bras en quittant l’épave et a reçu un bandage.
 
 ferryLine_packWarning = Des traces de pattes à la lisière du feu.
 
-ferryCause_packWarning = Des loups en chasse ont flairé le sang de la blessure du naufrage.
+ferryCause_packWarning = Des loups en chasse rôdent de nuit près de l’épave occupée.
 
 ferryLine_packAttack = La meute est descendue sur la rive.
 
 ferryCause_packAttack = { $wolves ->
         [one] { $wolves } loup a suivi
        *[other] { $wolves } loups ont suivi
-    } l’odeur jusqu’au feu de la compagnie.
+    } les traces de chasse jusqu’à la berge occupée.
 
 ferryLine_relief = Les chemins seront tranquilles quelque temps.
 
 ferryCause_relief = { $threat } La compagnie a au moins deux jours pour souffler.
 
-ferryLine_dawn = L’aube a retrouvé la compagnie sur la rive. Odo dit que même les bottes trempées ont meilleure mine au soleil.
-
-ferryCause_dawn = La première chasse est terminée et il fait assez clair pour reprendre la route.
-
 ferryLine_rule = La compagnie veillera sur les siens.
 
-ferryCause_rule = Après les loups, la compagnie a adopté sa première consigne : se protéger les uns les autres.
+ferryCause_rule = Un compagnon a donné l’ordre de monter la garde.
 
-ferryLine_hamlet = Le hameau avait un banc de libre. { $patient } avait presque oublié le toucher du bois sec.
+ferryLine_hamlet = Au hameau, il restait un banc au sec.
 
-ferryCause_hamlet = La compagnie a remonté la rivière en suivant la fumée et a trouvé un abri.
+ferryCause_hamlet = Un compagnon a rejoint les cabanes en amont de l’épave.
 
 ferryLine_wages = La solde arrive à échéance au bout de trois jours. Une encoche chacun. L’ancien a fait le compte sur le banc.
 
@@ -302,7 +282,7 @@ ferryCause_wages = Le comptoir des soldes tient le compte de ce que la compagnie
 
 ferryLine_toll = Le péager s’est absenté. Les sacs sont toujours là.
 
-ferryCause_toll = La compagnie a atteint le poste où, selon l’ancien, les vivres étaient retenus.
+ferryCause_toll = Un compagnon a rejoint la porte sur l’autre rive.
 
 ferryLine_help = Le village se souviendra du parti qu’a pris la compagnie.
 
@@ -354,14 +334,6 @@ squadMemory_dressedWreckWound_warm = Grâce à { $other }, j’ai encore un peu 
 
 squadMemory_dressedWreckWound_dry = { $other } m’a sauvé la vie. J’ai proposé de rendre la manche. Personne n’en a voulu.
 
-ferryGuide_pack = Ilse : Restons ensemble. Le feu est derrière nous.
-
-ferryGuide_raid = Varn : Surveillez la route des réserves. Leurs éclaireurs savaient où chercher.
-
-ferryLine_elderWarning = L’ancien a baissé la voix. Selon lui, le péager a l’oreille fine quand il s’agit de sacs de grain.
-
-ferryCause_elderWarning = Les vivres du village étaient encore retenus au péage du pont.
-
 ferryLine_raidLoot = Les Dents de Poussière sont rentrées au camp avec { $food ->
         [one] { $food } ration
        *[other] { $food } rations
@@ -387,3 +359,139 @@ ferrySiteFrom = { $site ->
         [village] du hameau
        *[toll] du poste de péage
     }
+
+ferryArrivalTitle = Sur la rive ouest
+
+ferryArrival = Varn : Je suis Varn, et voici Ilse et Odo. Trois Lowkins ont survécu quand le bac s’est brisé sur le haut-fond. On a tiré la charrette de l’eau avec deux jours de vivres. Trouvons un abri, de quoi manger et un passage.
+
+ferryArrivalDismiss = Fermer le récit d’arrivée
+
+ferrySuggestions = Suggestions de départ
+
+ferryValley = Dans la vallée
+
+ferrySkip = Mettre de côté les suggestions de départ
+
+ferryRestore = Afficher les suggestions de départ
+
+ferryDone = Fait
+
+ferryChoicePrompt = Le péage retient des vivres pour le hameau. Les lui livrer ou les prendre pour la charrette ?
+
+fordDiscoveryBond = Un compagnon se souvient de ton aide. Regarde le lien sur son portrait.
+
+fordDiscoveryGrudge = Un compagnon t’en veut. Regarde la rancune sur son portrait.
+
+fordDiscoveryNeed = Ilse : Regarde nos besoins près des portraits. Du sang sur une manche, ça mérite un coup d’œil.
+
+fordDiscoveryChronicle = Odo : Je tiens une chronique. Ouvre-la pour voir ce qui s’est passé et pourquoi.
+
+fordUnread = { $count } à lire
+
+fordUnitIdentity = { $name } · { $faction }
+
+fordFactionCompany = Compagnie
+
+fordFactionVillage = Hameau
+
+fordFactionRaiders = Dents de Poussière
+
+fordFactionWild = Faune
+
+fordUnitVillager = Villageois
+
+fordUnitRaider = Pillard
+
+fordUnitWolf = Loup
+
+fordSite_ferry = Épave du bac
+
+fordSite_ford = Le gué
+
+fordSite_village = Hameau
+
+fordSite_post = Péage
+
+fordSite_camp = Camp des Dents de Poussière
+
+fordSite_ruin = Ruine
+
+ferryGoal_fire = Allumer un feu près de l’épave
+
+ferryWhy_fire = Nos vêtements sont trempés. Donne l’ordre Œuvrer sur la berge près de l’épave.
+
+ferryGoal_wound = Bandager le bras de Varn
+
+ferryWhy_wound = Varn s’est coupé le bras dans le naufrage. Sélectionne un compagnon, puis utilise Œuvrer sur Varn.
+
+ferryGoal_night = Revenir près du feu
+
+ferryWhy_night = L’épave sert de point de ralliement. Allume le feu, quitte la berge, puis reviens.
+
+ferryGoal_rule = Donner l’ordre de monter la garde
+
+ferryWhy_rule = Veillons les uns sur les autres. Donne l’ordre Garder ou adopte la posture de garde.
+
+ferryGoal_hamlet = Rejoindre le hameau
+
+ferryWhy_hamlet = La fumée en amont laisse espérer un abri au sec.
+
+ferryGoal_wages = Se renseigner sur les gages au hameau
+
+ferryWhy_wages = Odo a perdu les comptes dans le naufrage. Utilise Œuvrer près des cabanes pour consulter l’ancien.
+
+ferryGoal_toll = Rejoindre le péage
+
+ferryWhy_toll = La porte sur l’autre rive contrôle les réserves de secours.
+
+ferryGoal_choice = Décider du sort des réserves
+
+ferryWhy_choice = Le hameau attend les vivres du péage. Choisis sur l’un des deux sites.
+
+ferryGoal_food = Demander des vivres au hameau
+
+ferryWhy_food = Il reste au plus une journée de vivres. Utilise Œuvrer près des cabanes pour demander une part du surplus.
+
+ferryGoal_care = Soigner un compagnon blessé
+
+ferryWhy_care = Un compagnon saigne ou a besoin d’une attelle. Utilise Œuvrer sur lui.
+
+ferryGoal_pack = Surveiller les loups près de l’épave
+
+ferryWhy_pack = Une meute en chasse a laissé des traces près de la berge. Restez ensemble ou éloignez-vous de l’épave.
+
+ferryGoal_raid = Surveiller la route des réserves
+
+ferryWhy_raid = Les éclaireurs des Dents de Poussière ont repéré des vivres ici. La chronique explique pourquoi ils visent ce lieu.
+
+ferryGoal_watchToll = Aller voir le péage
+
+ferryWhy_watchToll = La porte abrite des vivres qui peuvent attirer des pillards affamés.
+
+ferryGoal_scoutCamp = Observer le camp des Dents de Poussière
+
+ferryWhy_scoutCamp = Les éclaireurs et les groupes de pillards partent de ces tentes.
+
+ferryGoal_exploreRuin = Explorer la ruine
+
+ferryWhy_exploreRuin = Les traces de la chasse du soir traversent les murs effondrés.
+
+ferryLine_night = La compagnie est de retour près du feu.
+
+ferryCause_night = Elle s’est rassemblée à l’épave après avoir quitté la berge.
+
+ferryLine_camp = La compagnie a trouvé les tentes des Dents de Poussière.
+
+ferryCause_camp = Les pillards de la vallée rapportent leurs provisions ici.
+
+ferryLine_ruin = La compagnie s’est faufilée entre les murs effondrés.
+
+ferryCause_ruin = La chasse du soir amène ici les loups de la vallée.
+
+ferryLine_forage = La charrette a reçu { $food } rations.
+
+ferryCause_forage = La compagnie a demandé des vivres au hameau, qui en avait de reste.
+
+ferryLine_recovery = La compagnie s’est remise sur pied.
+
+ferryCause_recovery = Pendant les dix premiers jours, même une compagnie vaincue survit et se rassemble une fois le danger passé.

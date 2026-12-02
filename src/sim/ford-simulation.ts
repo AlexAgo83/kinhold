@@ -257,6 +257,11 @@ export function createFordSimulation(
 				hunger,
 			}));
 		},
+		hamletRations(needed: number) {
+			const given = Math.min(needed, Math.max(0, stores.village.food - 18));
+			stores.village.food -= given;
+			return given;
+		},
 		tollSupplies(help: boolean) {
 			const food = Math.min(3, stores.tollPost.food);
 			stores.tollPost.food -= food;

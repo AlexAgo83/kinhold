@@ -24,19 +24,24 @@ export const ferrySites = {
 	ferry,
 	village: metres(fordContent.village.position),
 	toll: metres(fordContent.tollPost.position),
+	camp: metres(fordContent.raiderCamp.position),
+	ruin: metres(fordContent.ruin),
 };
 
 export const fordField = {
 	side,
 	crossing,
+	cell,
 	riverCenter,
 	ferry,
-	landmarks: [
-		{ ...fordContent.village.position, kind: "village" },
-		{ ...fordContent.tollPost.position, kind: "post" },
-		{ ...fordContent.raiderCamp.position, kind: "camp" },
-		{ ...fordContent.ruin, kind: "ruin" },
-	].map(({ x, y, kind }) => ({ x: x * cell, z: y * cell, kind })),
+	landmarks: (
+		[
+			{ ...fordContent.village.position, kind: "village" },
+			{ ...fordContent.tollPost.position, kind: "post" },
+			{ ...fordContent.raiderCamp.position, kind: "camp" },
+			{ ...fordContent.ruin, kind: "ruin" },
+		] as const
+	).map(({ x, y, kind }) => ({ x: x * cell, z: y * cell, kind })),
 };
 
 export function fordFieldEncounter() {

@@ -1,0 +1,57 @@
+.kf-ford-map {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.kf-ford-map span {
+	position: absolute;
+	width: max-content;
+	max-width: min(45%, 15rem);
+	padding: 0.15rem 0.42rem;
+	border: 1px solid #f5e8c1;
+	border-radius: 0.25rem;
+	background: #231d18ed;
+	color: #fff3d4;
+	text-align: center;
+	font:
+		600 0.82rem / 1.2 system-ui,
+		sans-serif;
+	transform: translate(-50%, -100%);
+}
+
+.kf-ford-map .kf-ford-site {
+	transform: translate(-50%, 0);
+}
+
+.kf-ford-map .kf-ford-marker {
+	border-width: 2px;
+	border-color: #fff3d4;
+	transform: translate(-50%, 0);
+}
+
+.kf-ford-marker::after {
+	content: "";
+	position: absolute;
+	left: calc(50% - 5px);
+	top: -6px;
+	width: 8px;
+	height: 8px;
+	background: #fff3d4;
+	transform: rotate(45deg);
+}
+
+.kf-ford-map .kf-ford-marker[data-edge="true"] {
+	transform: translate(-50%, -50%);
+}
+
+.kf-ford-marker[data-edge="true"]::after {
+	inset: calc(50% - 4px) auto auto -12px;
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+	transform: rotate(var(--bearing));
+}
+
+.kf-ford-map .kf-ford-identity {
+	z-index: 1;
+	border-color: #fff;
+}

@@ -1,23 +1,13 @@
+import { type FerryGoal, openingSteps } from "../sim/ferry-goals";
 import type { FerryEvent, FerrySnapshot } from "../sim/ferry-survivors";
 import { TICKS_PER_HOUR } from "../sim/ford-simulation";
 import type { Translator } from "../ui/catalogs/format-message";
 import { squadName, squadNarration } from "./squad-narration";
 
-const objectives = {
-	fire: "ferryBuild",
-	wound: "ferryBandage",
-	night: "ferryReturn",
-	rule: "ferryGuard",
-	hamlet: "ferryGoVillage",
-	wages: "ferryCheckWages",
-	toll: "ferryGoToll",
-	choice: undefined,
-	settled: undefined,
-} as const;
-
 export function ferryView(
 	{ formatMessage, locale }: Translator,
 	view: FerrySnapshot,
+	openingHidden: boolean,
 ) {
 	const displayEvent = (event: FerryEvent) => {
 		const raid = "raid" in event ? event.raid : undefined;
@@ -43,14 +33,15 @@ export function ferryView(
 						)
 					: "",
 			patient: formatMessage(squadName(1)),
-			helper: formatMessage(squadName(2)),
+			helper: formatMessage(
+				squadName(event.kind === "wound" ? event.actor : 2),
+			),
 		};
 		return {
 			line: formatMessage(`ferryLine_${event.kind}`, values),
 			cause: formatMessage(`ferryCause_${event.kind}`, values),
 		};
 	};
-	const objective = objectives[view.stage];
 	const events = view.events.map((event) => ({
 		entry: displayEvent(event),
 		tick: event.tick,
@@ -62,20 +53,44 @@ export function ferryView(
 			tick: memory.kind === "refusal" ? memory.tick : memory.memory.tick,
 		})),
 	].sort((a, b) => a.tick - b.tick);
+	const urgent = view.goals.open.find(
+		({ kind }) => kind === "raid" || kind === "pack",
+	);
+	const pending = openingHidden ? [] : view.goals.pending;
+	const activeGoals =
+		pending.length && !view.choice
+			? view.goals.open.filter(
+					({ kind }) =>
+						kind === "raid" ||
+						kind === "pack" ||
+						kind === "care" ||
+						kind === "food",
+				)
+			: view.goals.open;
+	const decision = view.choiceSite
+		? view.goals.pending.find(({ kind }) => kind === "choice")
+		: undefined;
+	const marker = urgent ?? decision ?? pending[0] ?? activeGoals[0];
+	function displayGoal(kind: FerryGoal["kind"], complete = false) {
+		return {
+			label: formatMessage(`ferryGoal_${kind}`),
+			cause: formatMessage(`ferryWhy_${kind}`),
+			current: marker?.kind === kind,
+			complete,
+		};
+	}
 	return {
-		objective:
-			objective && (view.stage !== "night" || !view.threat)
-				? formatMessage(objective)
-				: undefined,
-		guide: view.threat
-			? (`ferryGuide_${view.threat}` as const)
-			: view.stage === "settled"
-				? undefined
-				: (`ferryGuide_${view.stage}` as const),
-		rations: formatMessage("ferryRations", {
-			food: view.food,
-			day: view.day,
-		}),
+		marker: marker && {
+			point: marker.point,
+			label: formatMessage(`ferryGoal_${marker.kind}`),
+		},
+		opening: pending.length
+			? openingSteps.map((kind) =>
+					displayGoal(kind, view.completed.includes(kind)),
+				)
+			: [],
+		goals: activeGoals.map(({ kind }) => displayGoal(kind)),
+		rations: formatMessage("ferryRations", { food: view.food, day: view.day }),
 		reputation: formatMessage("ferryReputation", {
 			standing: formatMessage(
 				view.reputation > 0
@@ -85,8 +100,8 @@ export function ferryView(
 						: "ferryUnknown",
 			),
 		}),
-		choice: view.stage === "choice",
+		choice: view.choiceSite !== undefined,
 		events: chronicle.map(({ entry }) => entry),
-		current: chronicle.at(-1)?.entry,
+		current: chronicle.length > 1 ? chronicle.at(-1)?.entry : undefined,
 	};
 }

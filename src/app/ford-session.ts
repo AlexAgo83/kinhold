@@ -10,6 +10,7 @@ import { fieldAidOptions } from "../sim/combat-aid";
 import { active } from "../sim/combat-movement";
 import type { CombatEvent, CombatPoint } from "../sim/combat-types";
 import { createFerrySurvivors } from "../sim/ferry-survivors";
+import { FIRST_TIME_PROTECTION_DAYS } from "../sim/ford-failure";
 import type { FordOrder } from "../sim/ford-tactics";
 import { createSeededUint32 } from "../sim/seeded-random";
 import {
@@ -22,7 +23,9 @@ import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
 import { ferryView } from "./ferry-view";
 import { fordCombatCamera } from "./ford-combat-camera";
+import { fordDiscovery } from "./ford-discovery";
 import { bindFordInput, type FordAction } from "./ford-input";
+import { fordResidents, localizeFordMap } from "./ford-map-view";
 import type { FordPlaytest } from "./playtest-session";
 import { squadPortraitView } from "./squad-view";
 
@@ -65,9 +68,13 @@ export function startFordSession(
 		| CombatSnapshot["groups"]["company"]["formation"]
 		| undefined;
 	let previous: number | undefined;
-	const fieldNotes = new Set<
-		NonNullable<ReturnType<typeof ferryView>["guide"]>
-	>();
+	let arrived = true;
+	let openingHidden = false;
+	let chronicleOpen = false;
+	let chronicleRead = 0;
+	const discovery = fordDiscovery(() => {
+		if (!ended && view) paint();
+	});
 	function mountInterface(previousRoot?: HTMLElement) {
 		const localized = createTranslator([preferences.values.language]);
 		document.documentElement.lang = localized.locale;
@@ -75,13 +82,21 @@ export function startFordSession(
 			playtest ? "playtestTitle" : "title",
 		);
 		const scenarioPanel = mountFerryPanel(localized, {
-			objective() {
-				scenario.objective();
-				stancePending = undefined;
+			dismissArrival() {
+				arrived = false;
+				paint();
+				canvas.focus({ preventScroll: true });
+			},
+			toggleOpening() {
+				openingHidden = !openingHidden;
+				paint();
+			},
+			toggleChronicle() {
+				chronicleOpen = !chronicleOpen;
 				paint();
 			},
 			choose(value) {
-				scenario.choose(value);
+				if (scenario.choose(value)) openingHidden = true;
 				paint();
 			},
 		});
@@ -104,8 +119,10 @@ export function startFordSession(
 						hudPanel: hud,
 					} = mountInterface(hud.root));
 					hud.rules(rules);
-					if (view) paint();
-					else hud.fail();
+					if (view) {
+						localizeFordMap(translator, view);
+						paint();
+					} else hud.fail();
 					hud.settings();
 				},
 				settings() {
@@ -144,6 +161,7 @@ export function startFordSession(
 	try {
 		view = startFordScene(canvas, fordField, origin, isMotionReduced);
 		view.rig.setAutomatic(preferences.values.automatic);
+		localizeFordMap(translator, view);
 	} catch (error) {
 		playtest?.session.graphicsError();
 		console.error(error);
@@ -185,7 +203,6 @@ export function startFordSession(
 		ids = [...selected],
 	) {
 		if (!ids.length || snapshot.winner) return;
-		if (kind === "work" && scenario.openingAid) return;
 		combat.queue(ids, { kind, point, target });
 		aiming = false;
 	}
@@ -229,6 +246,7 @@ export function startFordSession(
 		} else if (kind === "work") {
 			if (fighter?.side === "company" && fieldAidOptions(fighter).length)
 				submit(kind, fighter, fighter.id);
+			else if (ground && setup.canWalk(ground)) submit(kind, ground);
 		} else if (setup.canWalk(destination)) {
 			submit(kind, destination);
 		}
@@ -349,7 +367,10 @@ export function startFordSession(
 				wipeReported = false;
 				playtest?.session.companyCreated();
 				seed = nextSeed();
-				fieldNotes.clear();
+				arrived = true;
+				openingHidden = chronicleOpen = false;
+				chronicleRead = 0;
+				discovery.reset();
 				ferryPanel.reset();
 				scenario = newScenario();
 				combat = scenario.combat;
@@ -373,8 +394,10 @@ export function startFordSession(
 
 	function paint(events: readonly CombatEvent[] = []) {
 		snapshot = combat.snapshot();
+		const ferry = scenario.snapshot();
 		if (
 			playtest &&
+			ferry.day > FIRST_TIME_PROTECTION_DAYS &&
 			!wipeReported &&
 			roster.every(({ id }) => {
 				const fighter = snapshot.fighters.find(
@@ -404,9 +427,7 @@ export function startFordSession(
 			aiming,
 			seed,
 			finished: snapshot.winner,
-			canAid: Boolean(
-				!scenario.openingAid && direct && fieldAidOptions(direct).length,
-			),
+			canAid: Boolean(direct && fieldAidOptions(direct).length),
 			canRally:
 				eligible.some(({ leader }) => leader) &&
 				snapshot.fighters.some(
@@ -415,17 +436,29 @@ export function startFordSession(
 			stance: stancePending ?? company.stance,
 			formation: formationPending ?? company.formation,
 		});
-		const ferry = scenario.snapshot();
-		const journey = ferryView(translator, ferry);
-		if (journey.guide) fieldNotes.add(journey.guide);
+		const journey = ferryView(translator, ferry, openingHidden);
+		const hints = preferences.values.hints;
+		const withoutBleeding = snapshot.fighters.filter(
+			(fighter) =>
+				fighter.side === "company" && active(fighter) && !fighter.bleeding,
+		).length;
+		discovery.update(ferry, withoutBleeding < roster.length, hints);
+		const cue = discovery.view(translator);
+		if (chronicleOpen) chronicleRead = journey.events.length;
 		ferryPanel.update(
 			{
 				...journey,
-				guidance: journey.guide && translator.formatMessage(journey.guide),
-				notes: [...fieldNotes].map((key) => translator.formatMessage(key)),
+				arrived,
+				openingHidden,
+				showOpeningToggle: ferry.goals.pending.length > 0,
+				chronicleOpen,
+				unread: journey.events.length - chronicleRead,
+				guidance: cue.line,
+				highlightChronicle: cue.kind === "chronicle",
 			},
-			preferences.values.hints,
+			hints,
 		);
+		hud.highlightCompany(hints && Boolean(cue.member || cue.kind === "need"));
 		hud.company.update({
 			portraits: squadPortraitView(
 				translator,
@@ -436,11 +469,11 @@ export function startFordSession(
 			controlled,
 			eligible: ids,
 			food: ferry.food,
-			withoutBleeding: snapshot.fighters.filter(
-				(fighter) =>
-					fighter.side === "company" && active(fighter) && !fighter.bleeding,
-			).length,
+			withoutBleeding,
+			highlightNeeds: hints && cue.kind === "need",
+			highlightMember: hints ? cue.member : undefined,
 		});
+		view.paintMap(journey.marker, fordResidents(scenario, ferry));
 		view.paint(
 			snapshot.fighters,
 			selected,
@@ -469,7 +502,8 @@ export function startFordSession(
 				controlled,
 				movement && view.rig.direction(movement.x, movement.y),
 			);
-			if (stancePending) combat.setStance("company", stancePending);
+			if (stancePending === "guard") scenario.guard();
+			else if (stancePending) combat.setStance("company", stancePending);
 			if (formationPending) combat.setFormation("company", formationPending);
 			stancePending = undefined;
 			formationPending = undefined;

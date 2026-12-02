@@ -14,7 +14,7 @@ import type { Scenario } from "../scenario.ts";
 const day = DAY_TICKS * FORD_TICK_MICROSECONDS;
 const observationDays = 12;
 const observationEnd =
-	(observationDays * day + day / 4 + 125_000_000) / FORD_TICK_MICROSECONDS;
+	((observationDays + 2) * day + 65_000_000) / FORD_TICK_MICROSECONDS;
 const source = "docs/design/event-director.md";
 function fordEvents(seed: number, extraDays = 0) {
 	const ferry = createFerrySurvivors(
@@ -23,12 +23,9 @@ function fordEvents(seed: number, extraDays = 0) {
 		ferrySites,
 		seed,
 	);
-	ferry.objective();
-	ferry.objective();
-	ferry.advance(day / 4);
-	ferry.objective();
-	ferry.advance(60_000_000);
-	ferry.objective();
+	ferry.combat.queue([2], { kind: "work", point: ferrySites.ferry });
+	ferry.advance(2 * day);
+	ferry.combat.queue([1, 2, 3], { kind: "move", point: ferrySites.toll });
 	ferry.advance(65_000_000);
 	ferry.choose("help");
 	ferry.advance((observationDays + extraDays) * day);

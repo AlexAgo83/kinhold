@@ -30,6 +30,7 @@ type Selection = {
 	selected: ReadonlySet<number>;
 	eligible: ReadonlySet<number>;
 	controlled?: number;
+	highlightMember?: number;
 };
 
 export function squadPortraits(
@@ -62,12 +63,17 @@ export function squadPortraits(
 				} else root.append(view.root);
 				cards.set(id, { view, fingerprint });
 			}
-			if (selection)
+			if (selection) {
+				view.root.classList.toggle(
+					"kf-ford-highlight",
+					selection.highlightMember === id,
+				);
 				view.setSelection(
 					selection.selected.has(id),
 					selection.controlled === id,
 					selection.eligible.has(id),
 				);
+			}
 		}
 	};
 }

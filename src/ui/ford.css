@@ -8,6 +8,8 @@
 	display: grid;
 	grid-template:
 		"header header" auto
+		"play arrival" auto
+		"play discovery" auto
 		"play side" minmax(0, 1fr)
 		"play toast" auto / minmax(0, 1fr) min(37%, 28rem);
 	height: 100dvh;
@@ -361,6 +363,8 @@
 		height: auto;
 		grid-template:
 			"header" auto
+			"arrival" auto
+			"discovery" auto
 			"field" clamp(18rem, 52dvh, 29rem)
 			"toast" auto
 			"controls" auto
@@ -392,4 +396,72 @@
 	.kf-ford-settings > .kf-panel {
 		min-width: 0;
 	}
+
+	.kf-ford .kf-order {
+		font-size: 0.875rem;
+	}
+}
+
+.kf-ferry-arrival {
+	grid-area: arrival;
+	padding: var(--space-3);
+	display: grid;
+	gap: var(--space-2);
+	justify-items: start;
+	zoom: var(--ford-scale, 1);
+}
+
+.kf-ford .kf-ferry-arrival h2,
+.kf-ford .kf-ferry-suggestions h3 {
+	margin: 0;
+	font: var(--type-heading);
+}
+
+.kf-ferry-suggestions ul {
+	margin: var(--space-2) 0 0;
+	padding-inline-start: var(--space-6);
+}
+
+.kf-ferry-suggestions li + li {
+	margin-block-start: var(--space-2);
+}
+
+.kf-ferry-suggestions small {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.25;
+}
+
+.kf-ferry-suggestions .is-complete small {
+	display: inline;
+	margin-inline-start: var(--space-2);
+}
+
+.kf-ferry-suggestions [aria-current] {
+	border-inline-start: 3px solid var(--focus);
+	padding-inline-start: var(--space-2);
+}
+
+.kf-ferry-decision .kf-ford-control-row,
+.kf-ford-discovery > .kf-ferry-speech {
+	margin-block: var(--space-2);
+}
+
+.kf-ferry-entries {
+	max-height: 13rem;
+	overflow-y: auto;
+}
+
+.kf-ford .kf-ford-highlight {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.kf-ford-discovery {
+	grid-area: discovery;
+	padding: 4px;
+	zoom: var(--ford-scale, 1);
+}
+.kf-ford-discovery > .kf-ferry-speech {
+	margin-block-end: 0;
 }
