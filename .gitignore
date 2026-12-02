@@ -13,3 +13,4 @@ logics/.cache/*
 .claude/settings.local.json
 tools/concept-art/out/
 tools/music/out/
+public/render-assets/

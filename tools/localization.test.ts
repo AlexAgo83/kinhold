@@ -8,7 +8,8 @@ import { repositoryFiles } from "./repository-files.mjs";
 const htmlTags = new Set(["canvas", "p"]);
 const attributes = new Set(["aria-label"]);
 const catalogKeys = new Set(Object.keys(english));
-const catalogFiles = new Set([
+const nonDisplayFiles = new Set([
+	"src/render/bench-resources.ts", // GPU resource names, URL protocol and shader source.
 	"src/ui/catalogs/en.json",
 	"src/ui/catalogs/fr.json",
 	"src/ui/catalogs/format-message.ts",
@@ -19,7 +20,7 @@ test("renders UI and scene text only through catalog messages", () => {
 	for (const path of repositoryFiles()) {
 		if (
 			!/^src\/(ui|render)\//.test(path) ||
-			catalogFiles.has(path) ||
+			nonDisplayFiles.has(path) ||
 			path.endsWith(".test.ts")
 		)
 			continue;
@@ -39,6 +40,7 @@ test("renders UI and scene text only through catalog messages", () => {
 		const allowed = new Set<number>();
 		new Visitor({
 			ImportDeclaration: (node) => allowed.add(node.source.start),
+			ImportExpression: (node) => allowed.add(node.source.start),
 			ExportNamedDeclaration(node) {
 				if (node.source) allowed.add(node.source.start);
 			},
