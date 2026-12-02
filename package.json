@@ -9,6 +9,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
+		"bench:sim": "node tools/bench-sim.mjs",
 		"typecheck": "tsc && tsc -p src/sim",
 		"test": "vitest run",
 		"test:browser": "playwright test",
