@@ -2,7 +2,7 @@ import type {
 	CombatSetup,
 	FighterSetup,
 	Weapon,
-} from "../src/sim/combat-types";
+} from "../src/sim/combat-types.ts";
 
 const weapons: readonly Weapon[] = ["spear", "hatchet", "cudgel", "sling"];
 

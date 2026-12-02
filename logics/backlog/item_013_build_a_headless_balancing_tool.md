@@ -1,14 +1,15 @@
 ## item_013_build_a_headless_balancing_tool - Build a headless balancing tool
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Indicators reviewed: 2026-12-02 12:16:58
+> Owner: Codex
 
 # AI Context
 - Summary: A command that runs many seeded headless sessions over a scenario grid and reports results against the design targets, so values are tuned without waiting for playtesters.
@@ -53,6 +54,16 @@
 
 # Notes
 - Operator decision, 2026-12-02: built right after the slice code, before the second playtest round.
+
+# Validation
+- The 200-seed run completed in 3.8 seconds with four CPUs available and reported all 11 scenarios.
+- All 33 reported worst-case samples matched fresh worker results exactly. The standalone fixture verifies discovery and replay without changing the runner.
+- In the paired Ford test raid, the company won 83.5% with orders and 68.5% without orders (167 versus 137 wins in 200 seeds). The first 40 seeds gave 82.5% and 62.5%, respectively.
+- The weapon grid recorded measured misses for pierce and ranged and unavailable results for strip and sweep, which have no weapons in the current simulation. Field-aid mortality uses the Ford failure ladder; infection and doctor mechanics are outside the slice.
+
+# Open follow-ups
+- Have human playtesters apply the stance, focus, and group-order hints in the private build and check whether the advantage in the Ford test fight carries over to the first Ferry Survivors raid.
+- Verify required GitHub Actions checks on the published change before merge.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |

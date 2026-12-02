@@ -1,6 +1,6 @@
-import type { CombatPoint } from "../src/sim/combat-types";
-import { fordContent } from "./ford";
-import { fordEncounter } from "./ford-combat";
+import type { CombatPoint } from "../src/sim/combat-types.ts";
+import { fordContent } from "./ford.ts";
+import { fordEncounter } from "./ford-combat.ts";
 
 const side = fordContent.sideMeters;
 const cell = side / 64;

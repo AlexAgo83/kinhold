@@ -18,7 +18,8 @@
 		"lint": "biome check",
 		"check:dependencies": "knip",
 		"playtest:serve": "node --experimental-strip-types server/playtest.ts",
-		"playtest:export": "node --experimental-strip-types tools/export-retellings.ts"
+		"playtest:export": "node --experimental-strip-types tools/export-retellings.ts",
+		"balance": "node --experimental-strip-types tools/balance/cli.ts"
 	},
 	"dependencies": {
 		"@babylonjs/core": "^9.38.0",
