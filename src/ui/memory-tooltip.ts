@@ -1,6 +1,7 @@
 import type {
 	PlainMessage,
 	SquadMemoryMessage,
+	SquadMemoryValues,
 	Translator,
 } from "./catalogs/format-message";
 import { type MindState, strongest } from "./component-state";
@@ -13,7 +14,10 @@ type Memory = {
 	helped: boolean;
 } & (
 	| { message: PlainMessage }
-	| { message: SquadMemoryMessage; values: { other: string; subject: string } }
+	| {
+			message: SquadMemoryMessage;
+			values: SquadMemoryValues;
+	  }
 	| { message: "memorySold"; spillItem: PlainMessage }
 );
 

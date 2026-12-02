@@ -36,6 +36,7 @@ export function mountFordHud(
 	scenario: ReturnType<typeof mountFerryPanel>,
 	preferences: FordPreferences,
 	previous?: HTMLElement,
+	playtest?: { build: string; privacy(): void; finish(): void },
 ) {
 	const { formatMessage } = translator;
 	const root = element("main", "kf-ford");
@@ -49,9 +50,20 @@ export function mountFordHud(
 		actions.automatic,
 		scenario.showHints,
 		actions.settings,
+		playtest?.privacy,
 	);
 	const links = element("div", "kf-ford-control-row");
-	links.append(home, settings.trigger);
+	if (playtest) {
+		links.append(
+			element(
+				"span",
+				"",
+				formatMessage("version", { version: playtest.build }),
+			),
+			button("playtestFinish", playtest.finish),
+		);
+	} else links.append(home);
+	links.append(settings.trigger);
 	header.append(element("h1", "", formatMessage("fordTitle")), links);
 	const field = element("div", "kf-ford-field");
 	canvas.tabIndex = 0;
@@ -254,7 +266,7 @@ export function mountFordHud(
 									: "combatDraw",
 						)
 					: paused && queued
-						? formatMessage("fordQueued", { count: queueSize })
+						? formatMessage("fordQueued", { count: queued })
 						: formatMessage(paused ? "fordPaused" : "fordRunning"),
 			);
 			guidance.hidden = !view.aiming;

@@ -7,6 +7,12 @@ export function squadName(id: number) {
 	return names[id as keyof typeof names] ?? "squadMember";
 }
 
+export function squadGender(id: number) {
+	if (id === 2 || id === 4) return "feminine";
+	if (id === 1 || id === 3) return "masculine";
+	return "other";
+}
+
 export function memoryMessage({ speaker, kind, leftBehind }: Memory) {
 	const voice =
 		speaker % 3 === 1 ? "plain" : speaker % 3 === 2 ? "warm" : "dry";
@@ -38,7 +44,12 @@ export function squadNarration(
 		memory.leftBehind === undefined
 			? ""
 			: formatMessage(squadName(memory.leftBehind));
-	const values = { other, subject };
+	const values = {
+		other,
+		subject,
+		otherGender: squadGender(memory.other),
+		otherKey: squadName(memory.other),
+	};
 	const cause = memory.captivity
 		? formatMessage(
 				memory.kind === "savedMe" || memory.kind === "savedAlly"

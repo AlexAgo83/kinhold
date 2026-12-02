@@ -38,7 +38,7 @@ export function combatNarration({ formatMessage }: Translator) {
 							target,
 							limb: formatMessage(event.limb),
 							damage: formatMessage(event.damage),
-							amount: String(event.amount),
+							amount: event.amount,
 						}),
 						event.signature ? formatMessage(event.signature) : "",
 						event.injury ? formatMessage(event.injury) : "",

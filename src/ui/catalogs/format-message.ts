@@ -1,9 +1,11 @@
 import en from "./en.json";
+import { type EventMessage, formatEvent, isEventMessage } from "./events";
 import french from "./fr.json";
 
-type Message = keyof typeof en;
-type ExtraFrenchKey = Exclude<keyof typeof french, Message>;
-const fr: Record<Message, string> & Record<ExtraFrenchKey, never> = french;
+type FixedMessage = keyof typeof en;
+type Message = FixedMessage | EventMessage;
+type ExtraFrenchKey = Exclude<keyof typeof french, FixedMessage>;
+const fr: Record<FixedMessage, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
 type HitParameters = {
@@ -11,7 +13,7 @@ type HitParameters = {
 	target: string;
 	limb: string;
 	damage: string;
-	amount: string;
+	amount: number;
 };
 export type SquadMemoryMessage = Extract<
 	Message,
@@ -30,16 +32,22 @@ type FerryEventParameters = Record<
 	| "threat"
 	| "patient"
 	| "helper",
-	string
+	number | string
 >;
+export type SquadMemoryValues = {
+	other: string;
+	subject: string;
+	otherGender: string;
+	otherKey: string;
+};
 type MessageParameters = Record<
 	Extract<Message, `ferryLine_${string}` | `ferryCause_${string}`>,
 	FerryEventParameters
 > &
-	Record<SquadMemoryMessage, { other: string; subject: string }> &
+	Record<SquadMemoryMessage, SquadMemoryValues> &
 	Record<
 		Extract<Message, `squadCause_${string}` | "squadCauseWitnessedLeave">,
-		{ other: string; subject: string }
+		SquadMemoryValues
 	> & {
 		squadSays: { name: string; line: string };
 		squadCause: { cause: string; tick: string };
@@ -59,7 +67,7 @@ type MessageParameters = Record<
 		failureCaptureHint: { other: string };
 		failureEscape: { name: string };
 		failureRescueCause: { other: string };
-		failureLeaveCause: { other: string };
+		failureLeaveCause: { other: string; otherGender: string };
 		failureLeaveStory: { other: string };
 		combatResolve: { target: string; morale: string; cause: string };
 		combatMiss: { actor: string; target: string };
@@ -72,9 +80,9 @@ type MessageParameters = Record<
 		version: { version: string };
 		fordPace: { speed: string };
 		fordSeed: { seed: string };
-		ferryRations: { food: string; day: string };
+		ferryRations: { food: number; day: number };
 		ferryReputation: { standing: string };
-		fordQueued: { count: string };
+		fordQueued: { count: number };
 		panelMeta: { day: string; shut: string };
 		shortcutHint: { key: string };
 		functionKey: { number: string };
@@ -105,11 +113,12 @@ export function createTranslator(preferences: readonly string[]) {
 				? [MessageParameters[Key]]
 				: []
 		): string {
-			const parameters: Record<string, string> = args[0] ?? {};
-			return catalogs[locale][key].replace(
+			const parameters: Record<string, string | number> = args[0] ?? {};
+			if (isEventMessage(key)) return formatEvent(locale, key, parameters);
+			return catalogs[locale][key as FixedMessage].replace(
 				/\{(\w+)\}/g,
 				(placeholder, name: string) => {
-					return parameters[name] ?? placeholder;
+					return String(parameters[name] ?? placeholder);
 				},
 			);
 		},

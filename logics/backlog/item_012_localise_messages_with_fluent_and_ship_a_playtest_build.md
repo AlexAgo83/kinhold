@@ -9,12 +9,13 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Indicators reviewed: 2026-12-02 09:51:35
+> Owner: Codex
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Add bilingual Fluent narration and a private, versioned playtest with consented telemetry and retellings.
 - Keywords: localise, messages, fluent, ship, playtest, build
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Changing the playtest build, its privacy flow, or simulation narration.
+- Skip when: Working on public distribution, Steam, or new simulation mechanics.
 
 # Problem
 - Event messages need gender and plural rules in French, and playtesters need a build and consented telemetry.
@@ -32,6 +33,11 @@
 
 # Acceptance criteria
 - AC4: A network trace before consent shows no analytics request, and the build opens from its link.
+
+# Delivery and open follow-ups
+- Implementation and local proof are in the repository. See [the playtest protocol](../../docs/playtest.md) and the Chromium smoke tests for the invite gate, consent, recorded voice, and a follow-up in a fresh browser.
+- After publication, confirm required GitHub Actions on the release commit, publish the release, deploy that commit to Render Frankfurt, and open the real invite link. Capture a deployed pre-consent network trace and verify microphone permissions, the displayed release, and storage and snapshot expiry. AC4 remains open until the deployed link and trace are verified.
+- Recruit and observe three rounds, send 48-hour reminders, collect the retellings, and evaluate the milestone exit signals. Review both languages end to end and measure the release build on a representative integrated GPU.
 
 # AC Traceability
 - request-AC3 -> This backlog slice. Proof: AC4: A network trace before consent shows no analytics request, and the build opens from its link.
@@ -55,4 +61,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T08:08:03.016766+00:00 | jarvis | 33bc5764fe | Kinhold M1 : Fluent et build de test privé | queued |  |  |
+| 2026-12-02T15:54:49.493072+00:00 | jarvis | 33bc5764fe | Localise The Ford and prepare the private playtest | succeeded |  | Local CI passed. AC4 awaits the deployed invitation and network trace. |
