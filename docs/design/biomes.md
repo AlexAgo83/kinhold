@@ -52,6 +52,17 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 - **Mirage**: the salt lies; distant silhouettes double and float, so a troop can look bigger than it is.
 - **Fog**: Lanternfell disappears and only the lanterns guide; Tenders see through it.
 
+## Seasons
+
+Operator decision, 2026-12-02. The year of about 150 in-game days has four seasons of about 37 days. Seasons change play, not only the picture:
+
+- **Harvests and stores.** Crops grow and are harvested by season; food must be stored for the lean season, and spoilage makes stores a choice.
+- **Weather and roads.** Each season shifts the weather table of its biome; mud, floods and snow slow or close routes for caravans and travel.
+- **Migrations and pressure.** Wanderhills and the Hillwake move with the seasons; raids grow hungrier at the end of the lean season, through the director's need term, never as a scripted attack.
+- **Each biome has its own cycle.** Thistlewake: spring rains and a harvest season. Ochre Steps: a dry season of heat and dust and a short wet season. Saltmeadow: a white season of glare and a grey season of salt winds. Lanternfell: a real winter of snow, short days and cold that needs fire and clothing.
+- **Sound and image follow.** Grading, foliage, ground cover and ambience change with the season, within the colour script of each biome.
+- **Not in The Ford slice.** Milestone 0.2 runs a few in-game days in one season; seasons arrive with the world scale.
+
 ## Production rules
 
 - **One grading table per biome and time.** Four gradings per biome (dawn, noon, dusk, night), interpolated by the hour and blended across biome borders.
