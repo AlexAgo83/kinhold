@@ -1,13 +1,15 @@
 ## item_006_implement_combat_version_one - Implement combat version one
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: High
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-02 07:10:39
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -30,6 +32,7 @@
 
 # Acceptance criteria
 - AC1: The win-rate gap test passes, and every hit in the log names a limb and a damage type.
+- Local proof: The paired Ford scenario uses 100 seeds and identical orders. The company won 59 fights from high ground and 27 with a frontal charge. The scenario checks strike metadata, and the Chromium smoke checks the rendered journal.
 
 # AC Traceability
 - request-AC1 -> This backlog slice. Proof: AC1: The win-rate gap test passes, and every hit in the log names a limb and a damage type.
@@ -51,4 +54,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-

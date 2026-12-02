@@ -6,7 +6,25 @@ type ExtraFrenchKey = Exclude<keyof typeof french, Message>;
 const fr: Record<Message, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
+type HitParameters = {
+	actor: string;
+	target: string;
+	limb: string;
+	damage: string;
+	amount: string;
+};
 type MessageParameters = {
+	combatMarker: { id: string };
+	combatFighter: { weapon: string; id: string };
+	combatDown: { target: string };
+	combatResolve: { target: string; morale: string; cause: string };
+	combatMiss: { actor: string; target: string };
+	combatBlock: { actor: string; target: string };
+	glance: HitParameters;
+	hit: HitParameters;
+	critical: HitParameters;
+	combatChance: { chance: string };
+	combatBreakForecast: { count: string; limb: string };
 	version: { version: string };
 	panelMeta: { day: string; shut: string };
 	shortcutHint: { key: string };
