@@ -6,7 +6,7 @@ Concept art for Kinhold (code name Kinfall) is generated with an OpenAI image mo
 - `prompts/`: one prompt per subject; `generate.py` makes three variants of each.
 - `generate.py <model> <usd cap>`: generates the missing images into `out/` (gitignored), four at a time, and stops at the spending cap. Reads `OPENAI_API_KEY` from the environment.
 - `export_media.py <repo root>`: exports the compressed illustrations used by the README into `docs/media/`.
-- `manifest.json`: one record per generated image: file, model, size, quality, date, prompt and estimated cost.
+- `manifest.json`: one record per generated image: file, model, size, quality, date, prompt and estimated cost. `generate.py` rebuilds it in the Biome format; never edit it by hand.
 
 Full-resolution images are not stored in Git. They are attached to the GitHub pre-release `art-2026-12-02` as `kinfall-concept-art-2026-12-02.zip`; download and unzip it into `out/` to work on them.
 

@@ -28,4 +28,12 @@ def run(name,v):
 print(f"{len(jobs)} images, model {MODEL}, cap ${CAP}",flush=True)
 with ThreadPoolExecutor(4) as ex:
     for f in as_completed([ex.submit(run,n,v) for n,v in jobs]): print(f.result(),flush=True)
-print(f"DONE total ${spent[0]:.2f}",flush=True)
+def manifest():
+    rows=[]
+    for m in sorted(glob.glob(f"{D}/out/*.png.json")):
+        r=json.load(open(m)); u=r.get("usage") or {}
+        rows.append({"file":os.path.basename(m)[:-5],"model":r["model"],"size":r["size"],"quality":r["quality"],"date":r["date"],"prompt":r["prompt"],"output_tokens":u.get("output_tokens",0),"usd_estimate":r["usd_estimate"]})
+    # Tab indent and a final newline: the format Biome checks in CI.
+    open(f"{D}/manifest.json","w").write(json.dumps(rows,indent="\t",ensure_ascii=False)+"\n")
+manifest()
+print(f"DONE total ${spent[0]:.2f}, manifest.json rebuilt",flush=True)
