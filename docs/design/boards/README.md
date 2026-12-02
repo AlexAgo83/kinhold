@@ -4,6 +4,7 @@
 - [shape-language.html](shape-language.html): the Saalmun and Lowkin shape grammars, the three Tenders and their states, objects and production rules.
 - [faction-costumes.html](faction-costumes.html): the four faction costumes (the Latch, Prisers, Gleaners, the Furrow), the 50-metre silhouette test and production rules.
 - [biomes.html](biomes.html): the colour script of the Broad's four biomes at dawn, noon, dusk and night, weather and production rules.
+- [creatures-and-peoples.html](creatures-and-peoples.html): the bestiary by tier, the six minor factions of the roads, the Sighborn people and the content rules.
 
 Each board is a standalone HTML page: open it in a browser. The drawings are hand-written vector sketches that fix shapes, colours and rules; they are not final renders.
 

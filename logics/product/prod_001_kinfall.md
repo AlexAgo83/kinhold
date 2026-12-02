@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 01:38:51
+> Indicators reviewed: 2026-12-02 01:48:07
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -143,6 +143,12 @@ flowchart TD
 - Co-op: groups fighting together share morale bonuses, not stats; pauses follow the shared-clock rules (a recharging budget per player, a banner naming who paused, any player can resume).
 - Deliberately left out: directional melee and reflex input, a separate fatigue meter (resolve covers it), tissue layers, weapon durability during a fight, formations beyond line, column, loose and wedge, and pause votes.
 - First-version targets: 80% of testers can explain from the log or replay why their side won or lost and name one lever; the same seeded encounter shows a win-rate gap of at least 30 points between a well-positioned squad and a frontal charge; at least half of fights between humans end in a rout, a yield or a knockout rather than everyone dead; 300 active agents near one player stay under 4 ms of server time per tick at 15 Hz and under 2 KB/s per client for combat events; in a four-player session, paused time stays under 25% of fight time.
+
+## Creatures, minor factions and peoples
+- Detail in `docs/design/creatures-and-peoples.md`.
+- Bestiary in three tiers. Ordinary fauna feeds, carries and threatens: Ploddock (pack animal and slow mount), Ditchdog (the one tameable companion), Reedrunner, Gullymaw (cliff ambusher), Pinecoat (raids food stores at night). Sigh-touched fauna is the only teal on animals: Glassbuck (ceramic antlers, a spill ingredient), Shimmerpack (wolves hidden in the mirage), Sighflies (swarms guarding spill). Wanderhills are moving resource nodes and hazards, carrying Hillticks and Crownrooks. Fear comes from timing: dangerous packs strike squads that are already wounded.
+- Six minor factions with no stance on the Seals give the roads their daily danger, each with a verb in the simulation: Dust Teeth (raiders), Tally Gangs (fixed-term debt labour, never slavery), Ropeswords (mercenaries), Hillwake (nomads living off the Wanderhills), the Wheelwrights' Compact (merchant guild running the caravans), the Stilled (non-violent Sigh cult).
+- Peoples: humans (the Lowkin) and one people born of the lore, the Sighborn, made by exposure to Sighs near a Close, not by bloodline. They sense and handle spill and are sometimes ignored by Watchers, but glow during Sighs, heal slowly far from a Close and draw Wardens. Each faction treats them differently, and persecution is always a faction's act the player can oppose. No cursed peoples, no innate moral traits, no real-world ethnic or religious coding.
 
 ## Economy and the company
 - Eight resources: food, wood, canvas and fibre, scrap, rope, tools, medicine, spill. Ammunition and armour are items, not resources.

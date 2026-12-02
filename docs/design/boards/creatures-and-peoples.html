@@ -1,0 +1,157 @@
+<title>Kinfall Creatures and Peoples</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a naturalist's and traveller's field notebook
+   IDEA three spreads of the same notebook: beasts by tier, the people of the roads, and the Sighborn
+   PICTURE silhouettes drawn on parchment, each beast and band in its own colour cue, a Sighborn whose veins glow
+   COLOUR parchment ground, ink, earthy hides; teal only on Sigh-touched beasts and Sighborn veins
+   TYPE Cormorant Garamond display + Karla text
+   LAYOUT title; bestiary in three tier rows of cards; minor factions in a 3-column grid; peoples as one wide spread; rules */
+:root{color-scheme:light;--bg:#f3ead8;--paper:#fbf6ea;--ink:#2a2620;--soft:#5f5647;--rule:#c7b38e;--teal:#3e8c8a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Karla,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(38px,5.5vw,64px)/1.02 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0}
+h2{font:700 clamp(28px,3.2vw,38px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+h3{font:700 22px/1.1 "Cormorant Garamond",Georgia,serif;margin:0}
+.lead{color:var(--soft);max-width:68ch;margin:.4em 0 1.2em}
+.tier{font:600 15px/1.2 Karla,sans-serif;color:var(--soft);margin:22px 0 10px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.card .fig{position:relative;height:150px;background:linear-gradient(#e9e0cb,#f6efdf)}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.card .t{padding:10px 14px 14px}
+.alt{font-size:13px;color:var(--soft)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.tag{font:600 12px/1 Karla,sans-serif;padding:4px 7px;border-radius:999px;background:#efe5cf;color:var(--ink)}
+.d1{background:#dfe7cf}.d2{background:#f1dcb0}.d3{background:#efc7b6}.d4{background:#d8e6e4}
+.card p{margin:0;font-size:14.5px;color:var(--soft)}
+.peoples{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px}
+.peoples .fig{position:relative;min-height:340px;background:linear-gradient(#26324a,#3f4f70);border-radius:4px;overflow:hidden}
+.peoples svg{position:absolute;inset:0;width:100%;height:100%}
+.peoples dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:15px}
+.peoples dt{font-weight:600}.peoples dd{margin:0;color:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules b{display:block;font-size:17px}.rules p{margin:.2em 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:1.4em}
+.glow{animation:glow 2.6s ease-in-out infinite}.blur{animation:blur 3s ease-in-out infinite}.buzz{animation:buzz 1.2s steps(3) infinite}
+@keyframes glow{50%{opacity:.25}}@keyframes blur{50%{opacity:.35}}@keyframes buzz{50%{transform:translate(2px,-2px)}}
+@media(prefers-reduced-motion:reduce){.glow,.blur,.buzz{animation:none}}
+@media(max-width:820px){.peoples,.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Beasts, roads and peoples of the Broad</h1>
+  <p class="lead">What the world was missing: wildlife that feeds, carries and threatens; bands that have no stake in the Seals and make up the everyday danger of the roads; and a single people born from the lore. Working silhouettes: they fix shapes and roles, not the final render.</p>
+  <h2>Bestiary</h2>
+  <div id="beasts"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The people of the roads</h2>
+  <p class="lead">Six minor factions with no position on the Seals. Each has a verb in the simulation (extort, indebt, hire out, migrate, trade, shelter) and a visual cue distinct from the four major factions.</p>
+  <div class="grid" id="bands"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Peoples</h2>
+  <p class="lead">Humans, the Lowkin, and a single people born from the lore. One is born Sighborn through exposure to the Sighs near a Close: it is neither a bloodline nor an ethnicity, and it is not passed on.</p>
+  <div class="peoples">
+    <div class="fig"><svg id="sighborn" viewBox="0 0 600 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A Lowkin and a Sighborn side by side at night, the Sighborn's veins glowing teal"></svg></div>
+    <div>
+      <h3>Sighborn</h3>
+      <p class="alt">Born under the Sighs, near the Closes</p>
+      <dl style="margin-top:10px">
+        <dt>Markers</dt><dd>Same human skeleton. Pale irises; veins that glow teal only during a Sigh. Skin colour does not change.</dd>
+        <dt>Strengths</dt><dd>Sense nearby Sighs and spill, and handle spill without falling ill; Watchers sometimes ignore them.</dd>
+        <dt>Costs</dt><dd>Glow in the dark during a Sigh (reduced stealth); heal more slowly far from a Close; Wardens target them first.</dd>
+        <dt>Reception</dt><dd>The Latch "cloisters" them, the Prisers recruit them as living keys, the Gleaners pay them well, the Furrow shrugs. Every village has its own attitude, and each one can be won over.</dd>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Rules</h2>
+  <div class="rules">
+    <div><b>Timing makes the fear</b><p>A dangerous pack mostly strikes a squad that is already wounded; the threat comes from the moment, not from the stats.</p></div>
+    <div><b>Teal stays with the Saalmun</b><p>Only Sigh-altered wildlife and Sighborn veins carry it.</p></div>
+    <div><b>Forced labour, never slavery</b><p>The Tally Gangs sell fixed-term debt contracts; no chains, no collars, and never people as goods. You buy them back or set them free.</p></div>
+    <div><b>No cursed race</b><p>No innate moral or intellectual trait, no coding by skin colour, accent or clothing. Persecution is the work of a faction, which the player can fight; never the work of the narrator.</p></div>
+  </div>
+  <p class="note">Most names were quickly checked against existing games; no trademark search was done. The first proposal put iron collars on the Tally Gangs' workers: removed, as it broke the content rule.</p>
+</div></section>
+
+<script>
+{
+const INK="#2a2620";
+function quad(o){const{w=90,h=40,leg=38,neck=30,na=-40,head=16,col="#8a6a4a",hump=0,horns=0,mane=0,tail=20,low=0,teal=0,blur=0}=o;const cx=150,by=118-leg-low;let g=`<g${blur?' class="blur"':''}>`;
+ const nx=cx+w/2-8,ny=by-h/3,hx=nx+Math.cos(na*Math.PI/180)*neck,hy=ny+Math.sin(na*Math.PI/180)*neck;
+ for(const lx of[cx-w/2+12,cx-w/2+26,cx+w/2-26,cx+w/2-12])g+=`<path d="M${lx} ${by}L${lx+(lx>cx?3:-3)} ${118}" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`;
+ g+=`<path d="M${cx-w/2} ${by-4}L${cx-w/2-tail} ${by+10}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+ g+=`<ellipse cx="${cx}" cy="${by-h/2+6}" rx="${w/2}" ry="${h/2}" fill="${col}"/>`;
+ if(hump)g+=`<ellipse cx="${cx-6}" cy="${by-h+2}" rx="${w/4}" ry="${hump}" fill="${col}"/>`;
+ g+=`<path d="M${nx} ${ny}L${hx} ${hy}" stroke="${col}" stroke-width="12" stroke-linecap="round"/><ellipse cx="${hx+head*.5}" cy="${hy}" rx="${head}" ry="${head*.6}" fill="${col}"/>`;
+ if(mane)g+=`<path d="M${nx-4} ${ny-6}L${hx-2} ${hy-8}" stroke="#5a4636" stroke-width="7" stroke-dasharray="3 3"/>`;
+ if(horns)g+=`<path d="M${hx} ${hy-6}q-6 -22 6 -30M${hx+8} ${hy-6}q4 -20 18 -24" fill="none" stroke="${teal?"#e8e1d1":"#d8ccb2"}" stroke-width="4" stroke-linecap="round"/>`+(teal?`<circle class="glow" cx="${hx+22}" cy="${hy-30}" r="3" fill="#3e8c8a"/>`:"");
+ g+=`<circle cx="${hx+head*.9}" cy="${hy-2}" r="2" fill="${INK}"/>`;
+ if(teal&&!horns)g+=`<path class="glow" d="M${cx-w/3} ${by-h/2}Q${cx} ${by-h} ${cx+w/3} ${by-h/2}" stroke="#3e8c8a" stroke-width="2" fill="none"/>`;
+ return g+`</g><rect y="118" width="300" height="32" fill="#d9ccae"/>`;}
+function bird(col,tall,dark){return`<path d="M150 ${118-tall}L146 118M160 ${118-tall}L164 118" stroke="${col}" stroke-width="3"/><ellipse cx="155" cy="${112-tall}" rx="26" ry="16" fill="${col}"/><path d="M175 ${106-tall}q14 -30 6 -40" stroke="${col}" stroke-width="6" fill="none"/><circle cx="182" cy="${64-tall*.2}" r="7" fill="${col}"/><path d="M188 ${64-tall*.2}l14 3" stroke="#c99a3a" stroke-width="3"/>${dark?`<path d="M140 ${108-tall}l-22 10" stroke="#f0ece4" stroke-width="5"/>`:""}<rect y="118" width="300" height="32" fill="#d9ccae"/>`}
+function swarm(){let g="";for(let i=0;i<40;i++){const a=i*2.4,r=8+i*1.3;g+=`<circle cx="${(150+Math.cos(a)*r).toFixed(0)}" cy="${(70+Math.sin(a)*r*.6).toFixed(0)}" r="2" fill="#3e8c8a" opacity="${(.4+(i%3)*.2).toFixed(1)}"/>`}return`<g class="buzz">${g}</g><path d="M110 118q40 -24 80 0" fill="#bdb5a3"/><rect y="118" width="300" height="32" fill="#d9ccae"/>`}
+function hill(){return`<path d="M20 118Q60 40 150 34Q240 40 280 118Z" fill="#8a9a5a"/><path d="M60 118l8 -18M90 118l6 -22M210 118l-6 -22M240 118l-8 -18" stroke="#6b5a42" stroke-width="10" stroke-linecap="round"/><path d="M70 60q30 -20 60 -4" stroke="#6f8a3e" stroke-width="5" fill="none"/>${[100,130,160,190].map(x=>`<path d="M${x} 40l3 -10" stroke="#5a7d33" stroke-width="2"/>`).join("")}<rect y="118" width="300" height="32" fill="#d9ccae"/>`}
+function ticks(){let g="";[[110,108],[150,112],[190,106]].forEach(([x,y])=>{g+=`<ellipse cx="${x}" cy="${y}" rx="18" ry="10" fill="#6b5a42"/><path d="M${x-14} ${y}h28" stroke="#8a7a5a" stroke-width="2"/>${[-12,-4,4,12].map(d=>`<path d="M${x+d} ${y+6}l${d>0?4:-4} 8" stroke="#4a3e30" stroke-width="2"/>`).join("")}`});return g+`<rect y="118" width="300" height="32" fill="#8a9a5a"/>`}
+const D={1:["Low","d1"],2:["Mid","d2"],3:["High","d3"],4:["Environmental","d4"]};
+const B=[
+ ["Ordinary wildlife",[
+  ["Ploddock","Burrowback","Thistlewake, Furrow farms","Docile humped grazer with a long, low neck. Pack beast and slow mount; milk, leather, meat. Stampedes when wounded.",1,quad({w:110,h:46,leg:34,neck:34,na:-10,col:"#9a7a58",hump:14,tail:10})],
+  ["Ditchdog","Rag-hound","Everywhere","The companion you can tame: barks at Sighs and raiders, fights alongside the squad. Wild packs hunt down the wounded.",2,quad({w:70,h:28,leg:30,neck:18,na:-35,head:13,col:"#7a6a58",mane:1,tail:24})],
+  ["Reedrunner","Fenstrider","Thistlewake river","Tall running bird on stilt legs; flees on sight. Meat and feathers (cloth, fletching).",1,bird("#8a7f6e",30)],
+  ["Gullymaw","Ledgejaw","Ochre Steps","Flat, rock-coloured ambusher on terrace edges; drags its prey over the drop. Limb wounds guaranteed; valuable hide.",3,quad({w:120,h:24,leg:12,neck:8,na:0,head:22,col:"#b5703f",tail:30,low:-4})],
+  ["Pinecoat","Lampbear","Lanternfell","Shaggy bulk that walks on its knuckles; raids stores at night, drawn by visible stockpiles. Meat and fur.",3,quad({w:120,h:60,leg:30,neck:10,na:10,head:20,col:"#4f4436",mane:1,tail:6})]]],
+ ["Sigh-touched wildlife",[
+  ["Glassbuck","Tealhorn","Near the Closes","Deer whose antlers have turned to pale ceramic; gathers where spill falls. Its antlers are a spill ingredient; hunting it can wake a Watcher.",2,quad({w:84,h:34,leg:44,neck:28,na:-55,head:12,col:"#b8a68a",horns:1,teal:1,tail:8})],
+  ["Shimmerpack","Halfseen","Saltmeadow","Wolves that melt into the mirage: you only see their numbers on contact, and they strike squads that are already wounded. Teal-stained hides.",3,quad({w:76,h:30,leg:32,neck:18,na:-30,head:13,col:"#cfcac0",teal:1,blur:1,tail:22})],
+  ["Sighflies","Humming midges","Spill caches","Drifting teal haze; the nest wakes at first contact. Infected wounds; medicinal reagent.",2,swarm()]]],
+ ["The Wanderhills and their passengers",[
+  ["Wanderhill","","Migrates between biomes","A grassy ridge that walks. Not a combat target: a moving resource and a moving danger zone.",4,hill()],
+  ["Hillticks","Barklice","On the Wanderhills","Dog-sized crawlers with armoured backs; swarm anyone who climbs. Their chitin goes into tools and armour.",2,ticks()],
+  ["Crownrooks","Ridgecrows","On the Wanderhills","Large black and white scavengers; steal loot and dive on the wounded. Edible eggs.",1,bird("#2f2b28",8,1)]]]
+];
+document.getElementById("beasts").innerHTML=B.map(([tier,list])=>`<div class="tier">${tier}</div><div class="grid">${list.map(([n,a,biome,d,lv,svg])=>`<article class="card"><div class="fig"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${n}">${svg}</svg></div><div class="t"><h3>${n}</h3>${a?`<div class="alt">or ${a}</div>`:""}<div class="meta"><span class="tag">${biome}</span><span class="tag ${D[lv][1]}">${D[lv][0]}</span></div><p>${d}</p></div></article>`).join("")}</div>`).join("");
+
+function person(o){const{body="#7a6a58",acc="#b5403a",head="",prop="",x=150}=o;let g="";
+ if(prop==="sword")g+=`<path d="M${x+30} 128L${x+30} 52" stroke="#9a958b" stroke-width="4"/><path d="M${x+22} 100h16" stroke="#6b4429" stroke-width="5"/><path d="M${x+30} 104v20" stroke="#c9a878" stroke-width="5" stroke-dasharray="2 2"/>`;
+ if(prop==="pennant")g+=`<path d="M${x+32} 132V30" stroke="#6b4429" stroke-width="3"/><path d="M${x+32} 32l28 8-28 8z" fill="${acc}"/>`;
+ if(prop==="tally")g+=`<rect x="${x+24}" y="78" width="18" height="34" rx="2" fill="#c9a878"/>${[84,90,96,102].map(y=>`<path d="M${x+26} ${y}h14" stroke="#6b4429" stroke-width="2"/>`).join("")}`;
+ if(prop==="wheel")g+=`<circle cx="${x+40}" cy="110" r="20" fill="none" stroke="#6b4429" stroke-width="4"/><path d="M${x+40} 90v40M${x+20} 110h40" stroke="#6b4429" stroke-width="3"/>`;
+ const legs=prop==="stilts"?`<path d="M${x-8} 100L${x-10} 140M${x+8} 100L${x+10} 140" stroke="#6b4429" stroke-width="5"/>`:`<path d="M${x-8} 100L${x-10} 132M${x+8} 100L${x+10} 132" stroke="${body}" stroke-width="10" stroke-linecap="round"/>`;
+ const lift=prop==="stilts"?-22:0;
+ g+=`<g transform="translate(0 ${lift})">${prop==="stilts"?"":legs}<path d="M${x-20} 46H${x+20}L${x+16} 102H${x-16}Z" fill="${body}"/><path d="M${x-20} 70H${x+20}" stroke="${acc}" stroke-width="6"/><circle cx="${x}" cy="34" r="12" fill="#b88a66"/>`;
+ if(head==="paint")g+=`<path d="M${x-8} 30h16M${x-6} 38h12" stroke="#f2ede2" stroke-width="3"/><path d="M${x-12} 26q12 -16 24 0" fill="#5a4a3a"/>`;
+ if(head==="cap")g+=`<path d="M${x-13} 28q13 -14 26 0z" fill="#6b6a5a"/>`;
+ if(head==="wrap")g+=`<path d="M${x-14} 30q14 -20 28 0q-14 -6 -28 0z" fill="${acc}"/>`;
+ if(head==="bells")g+=`<path d="M${x-10} 26L${x} 4L${x+10} 26z" fill="${acc}"/><circle cx="${x}" cy="6" r="3" fill="#d9b56b"/>`;
+ if(head==="check")g+=`<rect x="${x-14}" y="20" width="28" height="9" fill="#2a2620"/><rect x="${x-14}" y="20" width="7" height="9" fill="#d9a55b"/><rect x="${x}" y="20" width="7" height="9" fill="#d9a55b"/>`;
+ if(head==="veil")g+=`<path d="M${x-15} 44Q${x-16} 16 ${x} 14Q${x+16} 16 ${x+15} 44Z" fill="#e6dccb" opacity=".95"/><path d="M${x-9} 30h18M${x-9} 34h18" stroke="#b9ad95" stroke-width="1"/>`;
+ g+=`</g>`;if(prop==="stilts")g=legs+g;
+ return g+`<rect y="132" width="300" height="18" fill="#d9ccae"/>`;}
+const F=[
+ ["Dust Teeth","Ruck Crews","Raiders","Want food and scrap; strike according to visible stock and their hunger. Camps in the canyons: fighting them at home is not like fighting them in an ambush.","Hostile, bribable",{body:"#6b5f52",acc:"#a63a2a",head:"paint",prop:"sword"}],
+ ["Tally Gangs","Debt Chains","Forced labour","Want hands to settle debts; carry off the wounded and sell fixed-term labour contracts. You buy your people back or free them.","Enemies",{body:"#7a7466",acc:"#c9a43a",head:"cap",prop:"tally"}],
+ ["Ropeswords","Hireling Bands","Mercenaries","Want pay and reputation; hire out by the day, switch sides if unpaid or losing.","Contracted",{body:"#5a6470",acc:"#3a5a8a",head:"wrap",prop:"pennant"}],
+ ["Hillwake","Trailfolk","Nomads","Follow the Wanderhills and live off them; trade chitin and eggs, move camp with the season. Poaching a Wanderhill angers them.","Neutral, friends of traders",{body:"#5f7a4a",acc:"#2f6a3a",head:"bells",prop:"stilts"}],
+ ["Wheelwrights' Compact","The Long Road","Merchant guild","Runs the caravans and sets prices; hires escorts. Attacking a caravan raises prices everywhere.","Employers, lenders",{body:"#3a3430",acc:"#d9a55b",head:"check",prop:"wheel"}],
+ ["The Stilled","Listeners","Sigh cult","Sit around the Sighs and refuse all violence; trade knowledge and cures for spill sickness, hide fugitives.","Wary, then allies",{body:"#cfc4ad",acc:"#9a8e78",head:"veil",prop:""}]];
+document.getElementById("bands").innerHTML=F.map(([n,a,kind,d,rel,o])=>`<article class="card"><div class="fig"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${n}">${person(o)}</svg></div><div class="t"><h3>${n}</h3><div class="alt">or ${a}</div><div class="meta"><span class="tag">${kind}</span><span class="tag d4">${rel}</span></div><p>${d}</p></div></article>`).join("");
+
+function human(x,s,veins){let g=`<g transform="translate(${x} 0)"><path d="M-30 340V180Q-30 150 0 146Q30 150 30 180V340Z" fill="#5a4a3a"/><path d="M-12 146h24v-14h-24z" fill="#b88a66"/><ellipse cx="0" cy="110" rx="26" ry="32" fill="#b88a66"/><path d="M-28 100Q-26 70 0 68Q26 70 28 100Q14 86 0 86Q-14 86 -28 100Z" fill="#3a2e24"/><circle cx="-9" cy="112" r="3" fill="${veins?"#cfe9e6":"#2a2620"}"/><circle cx="9" cy="112" r="3" fill="${veins?"#cfe9e6":"#2a2620"}"/><path d="M-8 130q8 4 16 0" stroke="#6b4a3a" stroke-width="2" fill="none"/><path d="M-30 200L-52 290M30 200L52 290" stroke="#b88a66" stroke-width="16" stroke-linecap="round"/>`;
+ if(veins)g+=`<g class="glow" stroke="#5fd0c8" stroke-width="1.6" fill="none"><path d="M-14 92q4 10 -2 18q6 8 2 16"/><path d="M16 96q-4 8 2 14"/><path d="M-40 230q-4 20 -8 40M-44 250l-8 6"/><path d="M40 230q4 20 8 40M44 250l8 6"/><path d="M-6 150q4 20 -2 40q6 20 0 40"/></g><circle class="glow" cx="0" cy="200" r="90" fill="#3e8c8a" opacity=".12"/>`;
+ return g+`</g>`}
+document.getElementById("sighborn").innerHTML=`<circle cx="520" cy="60" r="22" fill="#e9eef5"/><path d="M0 300Q300 270 600 300V340H0Z" fill="#2f3634"/><path d="M380 300V200A50 40 0 0 1 480 200V300Z" fill="#c9ccc8" opacity=".55"/><rect x="429" y="150" width="2" height="150" fill="#5fd0c8" class="glow"/>${human(170,1,0)}${human(330,1,1)}<text x="170" y="334" text-anchor="middle" font-family="Karla,sans-serif" font-size="14" fill="#efe6d2">Lowkin</text><text x="330" y="334" text-anchor="middle" font-family="Karla,sans-serif" font-size="14" fill="#cfe9e6">Sighborn, during a Sigh</text>`;
+}
+</script>
