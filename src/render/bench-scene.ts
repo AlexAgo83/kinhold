@@ -53,7 +53,7 @@ declare global {
 	}
 }
 
-function percentile(values: number[], fraction: number): number {
+export function percentile(values: number[], fraction: number): number {
 	const sorted = values.slice().sort((a, b) => a - b);
 	const middle = (sorted.length - 1) * fraction;
 	const lo = sorted[Math.floor(middle)] ?? 0;

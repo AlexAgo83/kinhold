@@ -6,8 +6,10 @@ import { createServer } from "vite";
 const presets = ["low", "default", "high"];
 const requested = process.argv[2] ?? "default";
 const qualities = requested === "all" ? presets : [requested];
-if (!qualities.every((quality) => presets.includes(quality))) {
-	throw new Error("Usage: npm run bench:render -- [low|default|high|all]");
+if (
+	!qualities.every((quality) => quality === "ford" || presets.includes(quality))
+) {
+	throw new Error("Usage: npm run bench:render -- [low|default|high|all|ford]");
 }
 
 execFileSync(process.execPath, ["tools/fetch-render-assets.mjs"], {
@@ -32,7 +34,12 @@ try {
 				if (message.type() === "error") console.error(message.text());
 			});
 
-			await page.goto(new URL(`?bench=1&quality=${quality}`, url).href);
+			await page.goto(
+				new URL(
+					quality === "ford" ? "?bench=ford" : `?bench=1&quality=${quality}`,
+					url,
+				).href,
+			);
 			await page.waitForFunction(
 				() => {
 					const status = window.kinfallRenderBench?.status;
@@ -44,7 +51,9 @@ try {
 			const state = await page.evaluate(() => window.kinfallRenderBench);
 			if (
 				state?.status !== "complete" ||
-				state.result?.characters?.min !== 300
+				(quality === "ford"
+					? !state.result?.models
+					: state.result?.characters?.min !== 300)
 			) {
 				throw new Error(`Benchmark refused: ${JSON.stringify(state)}`);
 			}
@@ -57,7 +66,12 @@ try {
 				at: new Date().toISOString(),
 				...state.result,
 			});
-			await appendFile("perf/render.jsonl", `${record}\n`);
+			if (quality === "ford") {
+				await mkdir(".jarvis-artifacts", { recursive: true });
+				await appendFile(".jarvis-artifacts/ford-render.jsonl", `${record}\n`);
+			} else {
+				await appendFile("perf/render.jsonl", `${record}\n`);
+			}
 			console.log(record);
 		} finally {
 			await browser.close();

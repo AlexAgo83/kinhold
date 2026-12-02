@@ -182,3 +182,41 @@ test("shows the non-modal arrival and passive suggestions at 1280×800 in both l
 		page.getByRole("region", { name: "Sur la rive ouest" }),
 	).toBeHidden();
 });
+
+test("loads the dressed Ford assets in the production scene", async ({
+	page,
+}) => {
+	const models = new Set<string>();
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("response", (response) => {
+		const name = new URL(response.url()).pathname.split("/").at(-1);
+		if (name?.endsWith(".glb") && response.ok()) models.add(name);
+	});
+	await page.setViewportSize({ width: 800, height: 650 });
+	await page.goto("/?ford=1");
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toHaveAttribute("data-models", "19");
+	for (const asset of [
+		"adventurer",
+		"wolf",
+		"ferry",
+		"cart",
+		"hut",
+		"gate",
+		"tent",
+		"ruin",
+		"tree",
+		"tree-low",
+		"reeds",
+	])
+		expect(
+			[...models].some(
+				(file) =>
+					file.startsWith(`${asset}-`) &&
+					file.slice(asset.length + 1, -4).length === 8,
+			),
+			asset,
+		).toBe(true);
+	expect(errors).toEqual([]);
+});

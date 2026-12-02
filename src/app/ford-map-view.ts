@@ -18,7 +18,7 @@ const sites = {
 
 export function localizeFordMap(
 	{ formatMessage }: Translator,
-	view: ReturnType<typeof startFordScene>,
+	view: Awaited<ReturnType<typeof startFordScene>>,
 ) {
 	view.localize(
 		[

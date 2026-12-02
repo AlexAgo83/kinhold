@@ -26,7 +26,7 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 - Goal: Prove the game is fun before scaling it: a small valley where systems collide and testers retell stories.
 - Scope: one 500 m valley with a village, a ford and toll post, a raider camp and a ruin; three squad members and about 25 people; villagers who need food, raiders who want loot, wolves; combat v1; reduced memory with a chronicle; failure ladder v1 (knockout, capture, one maiming, death); direct and group control with the Field and Command camera; a minimal event director; the Ferry Survivors start; slice interface from the design system; Fluent localisation in English and French; playtest telemetry; a private playtest build.
 - Request: `req_002_build_the_ford_playable_slice` (items 005 to 012, task 003).
-- Also in 0.2: the slice accessibility (colour rule, capsule patterns, interface scale), placeholder sound effects, and the headless balancing tool built after the slice code and before the second playtest round.
+- Also in 0.2: the slice accessibility (colour rule, faction patterns, interface scale), placeholder sound effects, and the headless balancing tool built after the slice code and before the second playtest round.
 - State: in development since 2026-12-02; items 005 to 007 done.
 - Exit signal: three rounds of private playtests; at least 60% of testers retell an unprompted story with a named character and a cause; at least 70% can explain a bond or grudge; median voluntary session of 25 minutes or more.
 
@@ -63,14 +63,15 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 # Parallel tracks
 ## Art production
 - Goal: Replace placeholder art with the Sunlit Ruin look at final quality, within the rendering budget.
-- Opens: after the playtests of 0.2, alongside 0.3 and 0.4. Until then The Ford keeps capsules with faction colour bands and primitive props, lit with the sky, fog, sun, grading and grass of the rendering prototype.
+- Opens: after the playtests of 0.2, alongside 0.3 and 0.4. Before that track, the interim dressing for The Ford uses CC0 animated characters, faction cloth patterns and landmark models with the prototype lighting and grass. See [the interim art notes](../../docs/design/art.md).
 - Scope: a character pipeline on CC0 or MIT base meshes, retouched (generated 3D stays limited to props and ruins, as the product brief requires), the Lowkin and Saalmun shape language, faction costumes with the sensitivity rule, Thistlewake terrain, props and building kits, a core animation set, provenance recorded in THIRD_PARTY.md.
 - Exit signal: The Ford re-dressed at final quality with the default preset within its frame budget, and every asset with a recorded source and licence.
 
 ## Content viewers
 - Goal: Let the operator and agents review every model, sound and track in the browser without launching the game.
-- Opens: with the art production track, before the first final asset is accepted.
+- Opens: with the interim dressing, before the first final asset is accepted.
 - Scope: development-only pages like the interface gallery. A model viewer (orbit camera, the scene lighting and its four times of day, animations, LOD levels, faction tint masks, triangle count and texel density checks, the 50 metre silhouette test). A sound and music viewer (play every track and effect, loop points, layered ambiences per biome and time of day, volume and ducking, waveform and loudness). Both read the asset manifests and show each asset's source and licence.
+- State: the development model viewer opens every model in the manifest and shows the shared lighting, clips, faction patterns, triangle counts and provenance. The oak LOD has a separate entry. The 50 metre silhouette and texel density checks and the audio viewer remain planned.
 - Exit signal: every asset in the repository opens in its viewer, and a new asset is reviewed there before it is merged.
 
 # Sequencing

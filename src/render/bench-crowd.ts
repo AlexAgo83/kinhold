@@ -1,6 +1,5 @@
 import { BakedVertexAnimationManager } from "@babylonjs/core/BakedVertexAnimation/bakedVertexAnimationManager.js";
 import { VertexAnimationBaker } from "@babylonjs/core/BakedVertexAnimation/vertexAnimationBaker.js";
-import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
@@ -8,6 +7,7 @@ import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
 import { heightAt } from "./bench-terrain";
+import { loadModel } from "./model-assets";
 import { seeded } from "./terrain";
 
 export const characterCount = 300;
@@ -80,10 +80,7 @@ export async function createCrowd(
 	skinDistance: number,
 	seed: number,
 ) {
-	const asset = await loadAssetContainerAsync(resources.asset, scene, {
-		pluginExtension: resources.binaryGltf,
-		pluginOptions: { gltf: { animationStartMode: 0 } },
-	});
+	const asset = await loadModel(scene, "bench-humanoid");
 	const sources = asset.meshes.filter(
 		(mesh): mesh is Mesh => mesh instanceof Mesh && !!mesh.skeleton,
 	);
