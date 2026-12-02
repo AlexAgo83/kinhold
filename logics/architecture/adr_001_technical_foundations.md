@@ -6,7 +6,7 @@
 > Related task: task_001_orchestrate_the_kinfall_feasibility_spikes
 > Drivers: code written by AI agents end to end; token economy; deterministic simulation at large scale; co-op multiplayer from day one; repository meant to become public
 > Reminder: Update status, linked refs, decision rationale, consequences, and follow-up work when you edit this doc.
-> Indicators reviewed: 2026-12-02 01:52:39
+> Indicators reviewed: 2026-12-02 02:14:28
 
 # Overview
 - The stack, repository layout, agent rules, validation, deployment and server plan Kinfall starts with, before any code (see `prod_001_kinfall`).
@@ -95,7 +95,7 @@
 ## Localization
 - English is the default and source language; French ships alongside it from the first playable build. Other languages can be added without code changes.
 - No player-visible string is written in code: UI text, content tables and lore reference keys. A test fails on a literal string rendered by `src/ui` or `src/render`.
-- Catalogs are plain typed modules: `en` is the source of truth and every other locale is typed against its keys, so a missing or stale key fails the typecheck. No i18n library until a need appears.
+- Catalogs are plain typed modules: `en` is the source of truth and every other locale is typed against its keys, so a missing or stale key fails the typecheck. Messages built from simulation events (logs, chronicle, interactions) need gender, plural and elision rules, so they use Fluent (`.ftl` files per locale, translators own the selectors); plain typed catalogs remain for fixed interface labels. The move to Fluent is its own task.
 - Plurals, numbers and dates go through the platform `Intl` APIs, never string concatenation. Messages take named parameters so word order can change per language.
 - Layouts allow about 30% longer text than English (French runs longer), and fonts cover accented Latin characters.
 - The simulation never handles text: it emits event codes with parameters, and the client turns them into sentences. Saves and network messages carry keys, never translated text.
@@ -130,6 +130,19 @@
 - Caches for npm, Playwright browsers and incremental TypeScript builds.
 - Locally, agents run only the tests affected by their change (`vitest --changed`); CI always runs everything.
 - The budgets are starting values, recalibrated on the first real pipeline.
+
+## Modding
+- Stage 0, now: every system reads content tables validated by JSON Schemas, and the base game is itself the "core" content set.
+- Stage 1: data mods (JSON and assets only) loaded through the same validator, with merge and patch operations. A co-op lobby hashes the content set, the server runs it authoritatively and clients download it from the server; a hash mismatch blocks joining with a clear message.
+- Stage 2: Steam Workshop, still data only, with size limits, an allowlist of asset types and only formats we parse ourselves.
+- Stage 3, only if demand is proven: server-side code mods in a sandbox (a WebAssembly or QuickJS isolate with no file or network access and execution limits) hooking named simulation events. Never Node or Electron `require`, never renderer code, probably never in the browser build.
+
+## Playtest and release telemetry
+- Events only, no free text: session start and end (build, platform, coarse hardware class), company created, region entered, Seal attempt and result, ambitions, squad wipe, stealth detection with its cause, mod set hash, performance samples (median and p95 frame time each minute), desync detected, crash. Players are identified by a random install identifier only: no Steam identifier, no chat, no names.
+- Consent first: playtesters opt in when they sign up; in release, a first-launch screen offers three equal buttons (analytics, crash reports only, neither), stored locally and changeable in the options. Nothing is sent before the choice.
+- Retention: raw events 90 days then aggregates only; crashes 30 days; deletion by install identifier.
+- Hosting in the EU: PostHog EU with IP capture off, Sentry EU with client-side and server-side scrubbing of paths and user names.
+- A test checks that the privacy notice and the emitted event names match, and a network trace before consent must show no analytics request. An EU privacy professional reviews this before any public release.
 
 ## Platforms and distribution
 - Two channels: the browser (prototypes, playtests, a free public demo) and Steam (the full game, paid).

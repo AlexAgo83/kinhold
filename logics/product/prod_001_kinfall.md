@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 02:03:32
+> Indicators reviewed: 2026-12-02 02:14:28
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -177,6 +177,18 @@ flowchart TD
 - Co-op: one company chest pays wages, upkeep and caravans, and each player keeps a personal purse. Spending from the chest above a threshold needs the matching role permission. Buildings belong to whoever placed them; only the owner or an officer dismantles them. An absent player's people keep their roles and wages under standing orders. No raid starts until a player with the defend permission is online, or a 48-hour real-time timer applies the simulated defence.
 - Deliberately left out: shops between players, auction house, banking and interest, more than three tiers, personal money for every NPC, hauling goods by hand between sites, spill farming, raids between players.
 - First-version targets: at day 30, wages and upkeep take 60 to 80% of company income; fewer than 10% of raids within three days of a new site; testers can name the faction and the need behind 80% of raids; richest to poorest purse in a co-op team below 3x at day 20; at least one spill decision per player per in-game week without it feeling like a grind.
+
+## Event director
+- Detail in `docs/design/event-director.md`. The simulation decides what is true; the director only chooses when and which valid action happens and fills quiet stretches with incidents drawn from the real world state. Build-up, peak, then a guaranteed relief of at least two in-game days. Personal events reuse real memories and grudges. Story patterns feed the chronicle. Every event shows its cause; no hidden multiplier. Three presets at world creation.
+
+## Social systems
+- Detail in `docs/design/social.md`. A menu of verbs (greet, ask, trade, hire, threaten, bribe, ransom, swear an oath, insult) with visible odds and reasons, and one templated reply chosen from the world state; no dialogue trees and no runtime-generated dialogue. Fame and infamy per faction, spread by caravans. Recruitment in taverns, through debts, among nomads and freed captives, with hidden traits and a trial week. One haggle verb. Faction stances toward the Sighborn never enslave or sell people.
+
+## Items, medicine and prosthetics
+- Detail in `docs/design/items-and-medicine.md`. Six weapon classes, each with one damage type and one signature action; armour by limb on a soft and a hard layer; five quality grades up to salvaged Saalmun; slots and weight instead of a grid; broken gear is never destroyed. A first catalogue of twelve spill artifacts, each with a risk and a buyer. Medicine from field care to camp treatment, infection and convalescence. Four prosthesis tiers, from a wooden peg to a Saalmun-ceramic limb.
+
+## Inside the Closes, long-term goals and stealth
+- Detail in `docs/design/closes-and-long-term.md`. A partial opening is a siege over several sessions that opens one outer ring for good and changes the region; every piece of evidence inside supports at least two theories and the last door within reach is always a Seal. Ambitions are recognised, never imposed, and a retired company leaves a legacy in the world. Stealth is kept in a minimal form built on the Tender alert states; theft costs reputation when witnessed.
 
 # Platforms and release plan
 - Browser first for prototypes, private playtests and a free demo; Steam (Windows and Linux, macOS later) for the full paid game. Details in the technical foundations.
