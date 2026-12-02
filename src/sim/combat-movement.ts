@@ -23,6 +23,7 @@ export function stepChoices(
 	fighters: readonly Fighter[],
 	width: number,
 	height: number,
+	canWalk?: CombatSetup["canWalk"],
 ) {
 	return directions
 		.map(({ x, y }) => ({ x: fighter.x + x, y: fighter.y + y }))
@@ -32,6 +33,7 @@ export function stepChoices(
 				point.x < width &&
 				point.y >= 0 &&
 				point.y < height &&
+				(canWalk?.(point) ?? true) &&
 				!fighters.some(
 					(other) =>
 						other.phase !== "down" &&
@@ -50,20 +52,20 @@ export function move(
 	tick: number,
 	backwards = false,
 ) {
-	const legBroken = (["leftLeg", "rightLeg"] as const).some(
-		(leg) => fighter.wounds[leg] >= BREAK && !fighter.splinted?.includes(leg),
-	);
-	if (tick % (legBroken ? 9 : 3) !== fighter.id % (legBroken ? 9 : 3)) return;
+	if (!canStep(fighter, tick)) return;
 	const allies = fighters.filter(
 		(other) =>
 			other !== fighter && other.side === fighter.side && active(other),
 	);
+	const destination = backwards
+		? target
+		: (setup.waypoint?.(fighter, target) ?? target);
 	const score = (point: CombatPoint) => {
 		const spacing =
 			formation === "loose"
 				? allies.filter((ally) => range(ally, point) <= 1).length
 				: Math.abs(point.y - fighter.y);
-		return (backwards ? -1 : 1) * 8 * range(point, target) + spacing;
+		return (backwards ? -1 : 1) * 8 * range(point, destination) + spacing;
 	};
 	let best: CombatPoint = fighter;
 	for (const point of stepChoices(
@@ -71,8 +73,46 @@ export function move(
 		fighters,
 		setup.width,
 		setup.height,
+		setup.canWalk,
 	)) {
 		if (score(point) < score(best)) best = point;
 	}
 	Object.assign(fighter, { x: best.x, y: best.y });
+}
+
+function canStep(fighter: Fighter, tick: number) {
+	const legBroken = (["leftLeg", "rightLeg"] as const).some(
+		(leg) => fighter.wounds[leg] >= BREAK && !fighter.splinted?.includes(leg),
+	);
+	const interval = legBroken ? 9 : 3;
+	return tick % interval === fighter.id % interval;
+}
+
+export function moveToward(
+	fighter: Fighter,
+	target: CombatPoint,
+	fighters: readonly Fighter[],
+	setup: CombatSetup,
+	tick: number,
+	stopWithin: number,
+	direct: boolean,
+) {
+	if (!canStep(fighter, tick) || range(fighter, target) <= stopWithin) return;
+	const destination = direct
+		? target
+		: (setup.waypoint?.(fighter, target) ?? target);
+	const distance = (point: CombatPoint) =>
+		Math.hypot(point.x - destination.x, point.y - destination.y);
+	let best: CombatPoint = fighter;
+	for (const point of stepChoices(
+		fighter,
+		fighters,
+		setup.width,
+		setup.height,
+		setup.canWalk,
+	)) {
+		if (distance(point) < distance(best)) best = point;
+	}
+	fighter.x = best.x;
+	fighter.y = best.y;
 }

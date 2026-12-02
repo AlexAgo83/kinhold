@@ -94,6 +94,8 @@ export type CombatSetup = {
 	groups: Record<Side, { stance: Stance; formation: Formation }>;
 	rise: readonly CombatPoint[];
 	camp?: CombatPoint;
+	canWalk?(point: CombatPoint): boolean;
+	waypoint?(from: CombatPoint, to: CombatPoint): CombatPoint;
 	width: number;
 	height: number;
 };

@@ -6,9 +6,9 @@ import {
 	loseBlood,
 	resolveBand,
 } from "./combat-fighter.ts";
+import { combatForecast } from "./combat-forecast.ts";
 import { active, move, stepChoices } from "./combat-movement.ts";
 import {
-	BREAK,
 	chance,
 	damageAmount,
 	flank,
@@ -26,7 +26,6 @@ import type {
 	DownCause,
 	FieldAid,
 	Fighter,
-	Forecast,
 	Formation,
 	Impact,
 	ResolveCause,
@@ -34,6 +33,7 @@ import type {
 	Stance,
 } from "./combat-types.ts";
 import { createFixedTimestep } from "./fixed-timestep.ts";
+import { createFordTactics, type FordOrder } from "./ford-tactics.ts";
 import { createSeededUint32 } from "./seeded-random.ts";
 
 export const COMBAT_TICK_MICROSECONDS = 100_000;
@@ -64,6 +64,7 @@ export function createCombat(
 	let retreatUntil = 0;
 	let winner: Side | "draw" | undefined;
 	let events: CombatEvent[] = [];
+	const tactics = createFordTactics();
 	const advanceTicks = createFixedTimestep(
 		COMBAT_TICK_MICROSECONDS,
 		advanceTick,
@@ -251,7 +252,7 @@ export function createCombat(
 		if (
 			fighter.morale === "rout" &&
 			range(fighter, threat) <= 1 &&
-			!stepChoices(fighter, fighters, width, height).some(
+			!stepChoices(fighter, fighters, width, height, setup.canWalk).some(
 				(point) => range(point, threat) > 1,
 			)
 		) {
@@ -305,7 +306,9 @@ export function createCombat(
 			fighter.until = tick + 3;
 			return;
 		}
-		const target = targetFor(fighter);
+		const intent = tactics.intent(fighter, fighters, setup, tick);
+		if (intent?.handled) return;
+		const target = intent?.target ?? targetFor(fighter);
 		if (!target) {
 			fighter.phase = "idle";
 			return;
@@ -318,6 +321,10 @@ export function createCombat(
 		);
 		face(fighter, target);
 		if (distance > rule.reach || distance < spacing) {
+			if (intent?.stationary) {
+				fighter.phase = "idle";
+				return;
+			}
 			const before = range(fighter, target);
 			move(
 				fighter,
@@ -345,6 +352,7 @@ export function createCombat(
 	function advanceTick(currentTick: number) {
 		if (winner) return;
 		tick = currentTick;
+		tactics.commit();
 		for (let offset = 0; offset < fighters.length; offset++) {
 			const fighter = fighters[(offset + tick) % fighters.length];
 			if (!fighter) continue;
@@ -393,6 +401,11 @@ export function createCombat(
 			advanceTicks(elapsedMicroseconds);
 			return events;
 		},
+		control: tactics.control,
+		queued: tactics.queued,
+		queue(ids: readonly number[], order: FordOrder) {
+			if (!winner) tactics.queue(ids, order, fighters);
+		},
 		aid(kind: FieldAid, actor: number, target: number) {
 			const helper = byId.get(actor);
 			const patient = byId.get(target);
@@ -439,38 +452,17 @@ export function createCombat(
 			}
 			return rallies;
 		},
-		forecast(side: Side, id: number): Forecast | undefined {
-			const target = byId.get(id);
-			if (!target || target.side === side || !active(target) || winner) return;
-			const attacker = fighters
-				.filter(
-					(fighter) =>
-						fighter.side === side &&
-						active(fighter) &&
-						fighter.morale !== "breaking",
-				)
-				.sort((a, b) => range(a, target) - range(b, target))[0];
-			if (!attacker) return;
-			const limb = target.wounds.weaponArm < BREAK ? "weaponArm" : "offArm";
-			const amount = damageAmount(
-				weaponRule(attacker),
-				target,
-				limb,
+		forecast: (side: Side, id: number) =>
+			combatForecast(
+				side,
+				id,
+				byId,
+				fighters,
+				winner,
+				accuracy,
+				guardBlock,
 				groups[side].stance,
-				"hit",
-			);
-			const remaining = BREAK - target.wounds[limb];
-			return {
-				chance:
-					accuracy(attacker, target) -
-					(flank(attacker, target) ? 0 : guardBlock(target)),
-				strikes:
-					amount > 0 && remaining > 0
-						? Math.ceil(remaining / amount)
-						: undefined,
-				limb,
-			};
-		},
+			),
 		snapshot() {
 			return {
 				width,

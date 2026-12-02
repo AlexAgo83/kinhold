@@ -1,0 +1,201 @@
+.kf-ford {
+	background: var(--surface-100);
+	color: var(--ink);
+	min-width: 0;
+	padding: clamp(0.65rem, 2vw, 1.5rem);
+	font-family: var(--font-text);
+}
+
+.kf-ford-header,
+.kf-ford-field,
+.kf-ford-controls {
+	max-width: 80rem;
+	margin-inline: auto;
+}
+
+.kf-ford-header,
+.kf-ford-control-row,
+.kf-ford-orders-row,
+.kf-ford-portraits {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.kf-ford-header {
+	justify-content: space-between;
+	margin-bottom: 0.65rem;
+}
+
+.kf-ford-header h1 {
+	margin: 0;
+	font: var(--type-title);
+}
+
+.kf-ford-header a {
+	color: var(--focus);
+}
+
+.kf-ford-field {
+	position: relative;
+	height: clamp(18rem, 64vh, 43rem);
+	background: #465e51;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	overflow: hidden;
+}
+
+.kf-ford-field canvas {
+	touch-action: none;
+	display: block;
+}
+
+.kf-ford-field canvas:focus-visible {
+	outline: 2px solid #fff2c7;
+	outline-offset: -3px;
+}
+
+.kf-ford-camera,
+.kf-ford-radial {
+	position: absolute;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.35rem;
+	background: var(--surface-100);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+}
+
+.kf-ford-camera {
+	inset: 0.6rem 0.6rem auto auto;
+}
+
+.kf-ford-camera span {
+	padding-inline: 0.4rem;
+	font-size: 0.85rem;
+}
+
+.kf-ford-radial {
+	top: 50%;
+	left: 50%;
+	width: max-content;
+	max-width: 90%;
+	min-height: 5rem;
+	justify-content: space-around;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+}
+
+.kf-ford-box {
+	position: absolute;
+	border: 1px solid #fff4cb;
+	background: #fff4cb26;
+	pointer-events: none;
+}
+
+.kf-ford [hidden] {
+	display: none;
+}
+
+.kf-ford-controls {
+	padding-block: 0.75rem;
+}
+
+.kf-ford-control-row label,
+.kf-ford-portraits button {
+	display: inline-flex;
+	gap: 0.35rem;
+	align-items: center;
+}
+
+.kf-ford button:not(.kf-order),
+.kf-ford select {
+	cursor: pointer;
+	background: var(--surface-200);
+	color: var(--ink);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+	font: inherit;
+	padding: 0.32rem 0.55rem;
+	min-height: 2rem;
+}
+
+.kf-ford button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.kf-ford button.kf-ford-pause,
+.kf-ford-portraits button[aria-pressed="true"] {
+	background: var(--action);
+	color: var(--ink-on-action);
+}
+
+.kf-ford-portraits button.kf-ford-selected {
+	border-color: var(--focus);
+}
+
+.kf-ford-portraits svg {
+	width: 1.15rem;
+	height: 1.15rem;
+	fill: currentColor;
+}
+
+.kf-ford-orders-row {
+	margin-block: 0.65rem 0.4rem;
+	gap: 0.7rem 1rem;
+}
+
+.kf-ford-orders-row .kf-orders {
+	box-sizing: border-box;
+}
+
+.kf-ford .kf-ford-status {
+	font-weight: 600;
+}
+
+.kf-ford-guidance,
+.kf-ford-help {
+	color: var(--ink-muted);
+}
+
+.kf-ford-help {
+	margin-top: 0.55rem;
+	font-size: 0.875rem;
+}
+
+.kf-ford-help p {
+	padding-top: 0.4rem;
+}
+
+.kf-ford .kf-ford-failure {
+	position: absolute;
+	inset: 35% 10% auto;
+	padding: 1rem;
+	background: var(--surface-100);
+}
+
+@media (max-width: 700px) {
+	.kf-ford-field {
+		height: clamp(17rem, 46vh, 27rem);
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	.kf-shell:has(.kf-ford) {
+		--surface-100: #1f1c18;
+		--surface-200: #2a2620;
+		--surface-300: #36302a;
+		--ink: #efe6d2;
+		--ink-muted: #b9ad95;
+		--rule: #675a49;
+		--focus: #9cc8e0;
+	}
+
+	.kf-shell:has(.kf-ford) footer {
+		color-scheme: dark;
+	}
+}

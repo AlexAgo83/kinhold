@@ -1,0 +1,286 @@
+import "@babylonjs/core/Culling/ray.js";
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
+import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder.js";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
+import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder.js";
+import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
+import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import type { CombatSnapshot } from "../sim/combat";
+import type { CombatPoint } from "../sim/combat-types";
+import type { FordOrder } from "../sim/ford-tactics";
+import { createFordCamera } from "./ford-camera";
+import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
+
+type Fighter = CombatSnapshot["fighters"][number];
+const world = Matrix.Identity();
+
+export function startFordScene(
+	canvas: HTMLCanvasElement,
+	field: FordLandscape,
+	initial: CombatPoint,
+) {
+	const engine = new Engine(canvas, true);
+	if (engine.webGLVersion < 2) {
+		engine.dispose();
+		throw new Error("The Ford requires WebGL 2.");
+	}
+	const scene = new Scene(engine);
+	scene.useRightHandedSystem = true;
+	const camera = new FreeCamera("ford-camera", Vector3.Zero(), scene);
+	camera.minZ = 0.15;
+	camera.maxZ = 1_500;
+	camera.fov = 0.93;
+	const rig = createFordCamera(
+		initial,
+		field.side,
+		matchMedia("(prefers-reduced-motion: reduce)").matches,
+	);
+	const landscape = buildFordLandscape(scene, field);
+	const material = (name: string, tint: string, lit = true) => {
+		const surface = new StandardMaterial(name, scene);
+		surface.diffuseColor = Color3.FromHexString(tint);
+		surface.specularColor.set(0, 0, 0);
+		if (!lit) {
+			surface.disableLighting = true;
+			surface.emissiveColor.copyFrom(surface.diffuseColor);
+		}
+		return surface;
+	};
+	const clothes = material("clothes", "#534843");
+	const colors = {
+		company: material("company-band", "#75d7ae", false),
+		raiders: material("raider-band", "#e79a5a", false),
+	};
+	const chosen = material("selected", "#f7e5b3", false);
+	const controlled = material("controlled", "#eaffeb", false);
+	const telegraph = material("telegraph", "#ffc56a", false);
+	const units = new Map<number, ReturnType<typeof createPawn>>();
+	let ghosts: LinesMesh | undefined;
+	let dirty = true;
+	const resize = new ResizeObserver(() => {
+		const width = canvas.clientWidth;
+		const height = canvas.clientHeight;
+		if (!width || !height) return;
+		camera.fovMode =
+			width > 640
+				? FreeCamera.FOVMODE_VERTICAL_FIXED
+				: FreeCamera.FOVMODE_HORIZONTAL_FIXED;
+		const scale = Math.min(1, 1280 / width, 720 / height);
+		engine.setSize(Math.round(width * scale), Math.round(height * scale));
+		dirty = true;
+	});
+	resize.observe(canvas);
+	scene.executeWhenReady(() => {
+		dirty = true;
+		canvas.dataset.ready = "true";
+	});
+
+	function createPawn(side: Fighter["side"]) {
+		const root = new TransformNode("pawn", scene);
+		const pose = new TransformNode("pose", scene);
+		pose.parent = root;
+		const shape = CreateCapsule(
+			"capsule",
+			{
+				height: 1.8,
+				radius: 0.32,
+				tessellation: 8,
+				subdivisions: 1,
+				capSubdivisions: 4,
+			},
+			scene,
+		);
+		shape.parent = pose;
+		shape.position.y = 0.93;
+		shape.material = clothes;
+		const band = CreateCylinder(
+			"band",
+			{ height: 0.28, diameter: 0.665, tessellation: 8 },
+			scene,
+		);
+		band.position.y = 1.13;
+		band.parent = pose;
+		band.material = colors[side];
+		const ring = CreateTorus(
+			"selection",
+			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
+			scene,
+		);
+		ring.parent = root;
+		ring.position.y = 0.12;
+		const warning = CreateCylinder(
+			"attack-warning",
+			{ height: 0.045, diameter: 0.25, tessellation: 8 },
+			scene,
+		);
+		warning.material = telegraph;
+		warning.parent = root;
+		warning.position.y = 2.03;
+		return { root, pose, ring, warning, goal: Vector3.Zero() };
+	}
+
+	function point(x: number, z: number, lift: number) {
+		return new Vector3(x, landscape.height(x, z) + lift, z);
+	}
+
+	function project(position: Vector3) {
+		const viewport = camera.viewport.toGlobal(
+			engine.getRenderWidth(),
+			engine.getRenderHeight(),
+		);
+		const projected = Vector3.Project(
+			position,
+			world,
+			scene.getTransformMatrix(),
+			viewport,
+		);
+		return {
+			x: (projected.x * canvas.clientWidth) / viewport.width,
+			y: (projected.y * canvas.clientHeight) / viewport.height,
+			visible: projected.z >= 0 && projected.z <= 1,
+		};
+	}
+
+	function markers() {
+		return [...units.entries()].flatMap(([id, pawn]) => {
+			const position = project(pawn.root.position.add(new Vector3(0, 0.92, 0)));
+			return position.visible ? [{ ...position, id }] : [];
+		});
+	}
+
+	return {
+		rig,
+		markers,
+		pick(target: CombatPoint) {
+			let nearest = 19;
+			let id: number | undefined;
+			for (const marker of markers()) {
+				const distance = Math.hypot(target.x - marker.x, target.y - marker.y);
+				if (distance < nearest) {
+					nearest = distance;
+					id = marker.id;
+				}
+			}
+			const ray = scene.createPickingRay(
+				(target.x * engine.getRenderWidth()) / canvas.clientWidth,
+				(target.y * engine.getRenderHeight()) / canvas.clientHeight,
+				world,
+				camera,
+			);
+			const pick = scene.pickWithRay(
+				ray,
+				(mesh) => landscape.ground(mesh.name) || mesh.name === "river",
+			);
+			const ground = pick?.pickedPoint;
+			return {
+				id,
+				point: ground
+					? { x: Math.round(ground.x), y: Math.round(ground.z) }
+					: undefined,
+			};
+		},
+		paint(
+			fighters: readonly Fighter[],
+			selection: ReadonlySet<number>,
+			direct: number | undefined,
+			queue: readonly [number, FordOrder][],
+		) {
+			for (const fighter of fighters) {
+				let pawn = units.get(fighter.id);
+				if (!pawn) {
+					pawn = createPawn(fighter.side);
+					pawn.root.position.copyFrom(point(fighter.x, fighter.y, 0));
+					units.set(fighter.id, pawn);
+				}
+				pawn.goal.copyFrom(point(fighter.x, fighter.y, 0));
+				pawn.pose.rotation.z = fighter.phase === "down" ? Math.PI / 2 : 0;
+				pawn.pose.position.y =
+					fighter.phase === "down"
+						? 0.25
+						: fighter.morale === "yield"
+							? -0.5
+							: 0;
+				pawn.ring.setEnabled(
+					selection.has(fighter.id) || fighter.id === direct,
+				);
+				pawn.ring.material = fighter.id === direct ? controlled : chosen;
+				pawn.warning.setEnabled(fighter.phase === "windUp");
+			}
+			ghosts?.dispose();
+			ghosts = undefined;
+			const lines = queue.flatMap(([id, order]) => {
+				const actor = fighters.find((fighter) => fighter.id === id);
+				const target =
+					fighters.find((fighter) => fighter.id === order.target) ??
+					order.point;
+				if (!actor) return [];
+				const dx = target.x - actor.x;
+				const dz = target.y - actor.y;
+				const count = Math.max(
+					1,
+					Math.min(80, Math.ceil(Math.hypot(dx, dz) / 0.65)),
+				);
+				const at = (fraction: number) =>
+					point(actor.x + dx * fraction, actor.y + dz * fraction, 0.35);
+				return [
+					...Array.from({ length: count }, (_, i) => [
+						at(i / count),
+						at((i + 0.62) / count),
+					]),
+					[
+						at(1).add(new Vector3(-0.3, 0, 0)),
+						at(1).add(new Vector3(0.3, 0, 0)),
+					],
+					[
+						at(1).add(new Vector3(0, 0, -0.3)),
+						at(1).add(new Vector3(0, 0, 0.3)),
+					],
+				];
+			});
+			if (lines.length) {
+				ghosts = CreateLineSystem("queued-orders", { lines }, scene);
+				ghosts.color.set(0.98, 0.91, 0.64);
+				ghosts.alpha = 0.8;
+			}
+			dirty = true;
+		},
+		frame(ms: number, character: CombatPoint, squad: CombatPoint) {
+			const view = rig.update(ms, character, squad);
+			for (const { root, goal } of units.values()) {
+				const remaining = Vector3.DistanceSquared(root.position, goal);
+				if (!remaining) continue;
+				if (remaining < 0.0004) root.position.copyFrom(goal);
+				else
+					Vector3.LerpToRef(
+						root.position,
+						goal,
+						1 - Math.exp(-ms / 55),
+						root.position,
+					);
+				dirty = true;
+			}
+			if (!dirty && !view.changed) return;
+			const target = point(view.target.x, view.target.y, 1.15);
+			const span = Math.cos(view.pitch) * view.distance;
+			const x = target.x - span * Math.sin(view.yaw);
+			const z = target.z - span * Math.cos(view.yaw);
+			camera.position.set(
+				x,
+				Math.max(
+					landscape.height(x, z) + 0.5,
+					target.y + Math.sin(view.pitch) * view.distance,
+				),
+				z,
+			);
+			camera.setTarget(target);
+			scene.render();
+			dirty = false;
+		},
+	};
+}

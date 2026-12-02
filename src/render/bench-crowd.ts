@@ -7,7 +7,8 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
-import { heightAt, seeded } from "./bench-terrain";
+import { heightAt } from "./bench-terrain";
+import { seeded } from "./terrain";
 
 export const characterCount = 300;
 const bakeFps = 30;

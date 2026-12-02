@@ -6,7 +6,8 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { characterCount, createCrowd } from "./bench-crowd";
 import { lightScene } from "./bench-light";
 import { resources } from "./bench-resources";
-import { createTerrain, heightAt, worldSize } from "./bench-terrain";
+import { heightAt, worldSize } from "./bench-terrain";
+import { createTerrain } from "./terrain";
 
 const presets = {
 	[resources.low]: {
@@ -133,7 +134,14 @@ export async function startBenchScene(
 		camera.maxZ = 1_500;
 		camera.fov = 1.03;
 		lightScene(scene, preset.fogEnd);
-		const stream = createTerrain(scene, seed, preset.radius, preset.vegetation);
+		const stream = createTerrain(
+			scene,
+			seed,
+			preset.radius,
+			preset.vegetation,
+			worldSize,
+			(x, z) => heightAt(x, z, seed),
+		);
 		const crowd = await createCrowd(scene, preset.skinDistance, seed);
 		const instrumentation = new SceneInstrumentation(scene);
 		const focus = Vector3.Zero();
