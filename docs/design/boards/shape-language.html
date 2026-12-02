@@ -1,0 +1,208 @@
+<title>Kinfall Shape Language</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: an art-direction plate from a field notebook
+   IDEA a two-page spread: left page the sealed ancestors, right page the people outside, Tenders between them
+   PICTURE one wide drawn scene: a Close and a Lowkin hamlet built from its salvaged pieces, a Tender watching
+   COLOUR parchment ground, ink, pale Saalmun stone, warm Lowkin wood and rust, spill teal reserved
+   TYPE Cormorant Garamond display + Karla text
+   LAYOUT hero scene full width; then a two-column comparison; Tenders row; objects row; rules */
+:root{color-scheme:light;--bg:#f3ead8;--paper:#fbf6ea;--ink:#2a2620;--soft:#5f5647;--rule:#c7b38e;--stone:#ece5d6;--stone2:#d8d0bf;--wood:#8a5a3a;--wood2:#6b4429;--canvas:#c9a878;--rust:#a4532f;--teal:#3e8c8a;--sky:#9cc8e0;--meadow:#8db255}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Karla,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{position:relative;height:min(70svh,640px);min-height:380px;background:var(--sky)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;top:clamp(16px,3vw,40px);left:max(5vw,16px,env(safe-area-inset-left,0px));max-width:min(520px,88vw)}
+h1{font:700 clamp(38px,5.5vw,64px)/1.02 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0;color:#22303a}
+.cap p{margin:.4em 0 0;font-size:17px;color:#24323b}
+h2{font:700 clamp(28px,3.2vw,38px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+h3{font:700 24px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+.lead{color:var(--soft);max-width:64ch;margin:0 0 1.4em}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.page{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:20px}
+.page .fig{position:relative;height:200px;margin:-4px 0 12px}
+.page svg{position:absolute;inset:0;width:100%;height:100%}
+.page ul{margin:0;padding-left:1.1em}
+.page li{margin:.25em 0}
+.page li b{font-weight:600}
+.mats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mat{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft)}
+.mat i{width:22px;height:22px;border-radius:4px;border:1px solid var(--rule)}
+.tenders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tender{background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.tender .fig{position:relative;height:220px;background:linear-gradient(#dfe9e6,#efe7d6)}
+.tender svg{position:absolute;inset:0;width:100%;height:100%}
+.tender .t{padding:12px 16px 16px}
+.tender p{margin:0;font-size:15px;color:var(--soft)}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.st{border-top:2px solid var(--ink);padding-top:8px}
+.st b{display:flex;align-items:center;gap:8px}
+.st p{margin:.2em 0 0;color:var(--soft);font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--teal)}
+.objs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.obj{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:14px}
+.obj .fig{position:relative;height:150px}
+.obj svg{position:absolute;inset:0;width:100%;height:100%}
+.obj p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules b{display:block;font-size:17px}
+.rules p{margin:.2em 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:1.6em}
+.sweep{transform-origin:0 0;animation:sweep 4s ease-in-out infinite alternate}
+.blink{animation:blink 2.4s ease-in-out infinite}
+@keyframes sweep{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes blink{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.sweep,.blink{animation:none}}
+@media(max-width:860px){.spread,.tenders,.objs,.rules,.states{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="hero" aria-label="A Close and a Lowkin hamlet built from its fragments, a Tender keeping watch">
+  <svg id="hero" viewBox="0 0 1600 640" preserveAspectRatio="xMidYMax slice"></svg>
+  <div class="cap">
+    <h1>Saalmun and Lowkin</h1>
+    <p>The shape language of Kinfall. The ancestors made in a single gesture what their heirs assemble from a thousand pieces, often torn from the ruins of the former.</p>
+  </div>
+</section>
+
+<section class="band"><div class="wrap">
+  <h2>Two grammars</h2>
+  <p class="lead">Every object in the game belongs to one of the two, or to a mix of both: a Lowkin object that reuses a Saalmun fragment already tells a story.</p>
+  <div class="spread">
+    <article class="page">
+      <div class="fig"><svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMid meet" id="saal"></svg></div>
+      <h3>Saalmun: the single gesture</h3>
+      <ul>
+        <li><b>Monolith.</b> A shape carved in one piece; no joint, no screw, no visible assembly.</li>
+        <li><b>Perfect curves.</b> Circular arcs, domes, taut lines; a single module (the moon arch) repeated at every scale.</li>
+        <li><b>Symmetry and excess.</b> Nothing is at human scale: a door is three men tall.</li>
+        <li><b>Silence.</b> Smooth, matte, pale surfaces; the only detail is a teal seam, fine as a hair.</li>
+        <li><b>Slow wear.</b> Never cleanly broken: polished, stained, eaten by lichen.</li>
+      </ul>
+      <div class="mats"><span class="mat"><i style="background:var(--stone)"></i>pale stone</span><span class="mat"><i style="background:var(--stone2)"></i>ceramic</span><span class="mat"><i style="background:var(--teal)"></i>spill seam</span></div>
+    </article>
+    <article class="page">
+      <div class="fig"><svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMid meet" id="low"></svg></div>
+      <h3>Lowkin: a thousand pieces</h3>
+      <ul>
+        <li><b>Assembled.</b> Everything is lashed, nailed, stacked; you can see how it holds together, and that is what makes it beautiful.</li>
+        <li><b>Angular.</b> Diagonals, gables, props, stretched canvas; never a perfect curve.</li>
+        <li><b>Human scale.</b> A door is the height of a man; everything can be carried, taken apart, repaired.</li>
+        <li><b>Warmth.</b> Wood, canvas, rope, leather, rust; earth colours bleached by the sun.</li>
+        <li><b>Reuse.</b> A shard of Saalmun arch serves as a lintel, a Tender plate serves as a shield.</li>
+      </ul>
+      <div class="mats"><span class="mat"><i style="background:var(--wood)"></i>wood</span><span class="mat"><i style="background:var(--canvas)"></i>canvas</span><span class="mat"><i style="background:var(--rust)"></i>rust</span></div>
+    </article>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The Tenders</h2>
+  <p class="lead">Made of the same pale ceramic as the Closes, with arched joints. They move slowly and without hesitation, like machines that have all the time in the world; only the strike is fast. A single teal sensor always tells what they are thinking.</p>
+  <div class="tenders" id="tenders"></div>
+  <div class="states">
+    <div class="st"><b><span class="dot blink" style="opacity:.5"></span>Idle</b><p>The sensor pulses faintly. The Tender follows its round. You can watch it and learn its path.</p></div>
+    <div class="st"><b><span class="dot"></span>Alert</b><p>The sensor sweeps in an arc; a low sound rises. One to two seconds to hide or flee.</p></div>
+    <div class="st"><b><span class="dot" style="box-shadow:0 0 0 4px rgba(62,140,138,.35)"></span>Hostile</b><p>Steady light and a ring; it stops, braces, then strikes. Never a fast pursuit.</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Objects</h2>
+  <p class="lead">The same rule reaches down to objects: a Saalmun object is a shape, a Lowkin object is a construction.</p>
+  <div class="objs" id="objs"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Production rules</h2>
+  <div class="rules">
+    <div><b>Silhouette first</b><p>A Close reads by its dome and its seam; a Lowkin hamlet by its gables and its canvas. If the silhouette is not enough, the model has failed.</p></div>
+    <div><b>Teal belongs to the Saalmun</b><p>Seams, sensors, spill. A Lowkin object turns teal only if it reuses a Saalmun piece.</p></div>
+    <div><b>No futurism</b><p>No screens, no neon, no chrome. The ancestors' technology looks like stone that thinks.</p></div>
+    <div><b>Blender scripts follow the grammar</b><p>Saalmun: revolved primitives and smooth booleans, no bevel. Lowkin: assemblies of planks, ropes and plates, each piece slightly askew.</p></div>
+  </div>
+  <p class="note">Vector sketches made for this board: they fix the shapes and the rules, not the game's final render.</p>
+</div></section>
+
+<script>
+{
+const C={stone:"#ece5d6",stone2:"#d8d0bf",shade:"#c9c0ad",ink:"#2a2620",wood:"#8a5a3a",wood2:"#6b4429",canvas:"#c9a878",rust:"#a4532f",teal:"#3e8c8a",meadow:"#8db255",sky:"#9cc8e0"};
+function rng(s){return()=>(s=s*16807%2147483647)/2147483647}
+const ln=(x1,y1,x2,y2,c,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+
+function close(x,base,s){const w=300*s,h=260*s;return`<g>
+<path d="M${x} ${base}V${base-h}A${w/2} ${w*.42} 0 0 1 ${x+w} ${base-h}V${base}Z" fill="${C.stone}"/>
+<path d="M${x+w*.62} ${base}V${base-h-w*.3}A${w/2} ${w*.42} 0 0 1 ${x+w} ${base-h}V${base}Z" fill="${C.shade}" opacity=".55"/>
+<path d="M${x+w*.36} ${base}V${base-h*.55}A${w*.14} ${w*.14} 0 0 1 ${x+w*.64} ${base-h*.55}V${base}Z" fill="${C.stone2}"/>
+<rect x="${x+w*.497}" y="${base-h-w*.42}" width="${2.5*s}" height="${h+w*.42-h*.55+4}" fill="${C.teal}"/>
+<rect x="${x}" y="${base-h*.92}" width="${w}" height="${3*s}" fill="${C.shade}"/></g>`}
+
+function hut(x,base,s,salvage){const w=120*s,h=70*s;const r=rng(Math.round(x));let g=`<g>`;
+g+=`<path d="M${x} ${base}V${base-h}L${x+w*.5} ${base-h-50*s}L${x+w} ${base-h}V${base}Z" fill="${C.wood}"/>`;
+for(let i=1;i<6;i++)g+=ln(x+w*i/6,base,x+w*i/6+(r()*4-2),base-h,C.wood2,2*s);
+g+=`<path d="M${x-10*s} ${base-h+4}L${x+w*.5} ${base-h-54*s}L${x+w+10*s} ${base-h+4}" fill="none" stroke="${C.wood2}" stroke-width="${5*s}" stroke-linejoin="round"/>`;
+g+=`<path d="M${x+w} ${base-h+6}L${x+w+60*s} ${base-h+30*s}L${x+w+60*s} ${base-h+34*s}L${x+w} ${base-h+14}Z" fill="${C.canvas}"/>`+ln(x+w+60*s,base-h+32*s,x+w+60*s,base,C.wood2,3*s);
+if(salvage){g+=`<path d="M${x+w*.32} ${base}V${base-40*s}A${w*.18} ${w*.18} 0 0 1 ${x+w*.68} ${base-40*s}V${base}Z" fill="${C.stone}"/><rect x="${x+w*.495}" y="${base-40*s-w*.18}" width="${2*s}" height="${12*s}" fill="${C.teal}"/>`}
+else g+=`<rect x="${x+w*.38}" y="${base-44*s}" width="${w*.24}" height="${44*s}" fill="${C.wood2}"/>`;
+g+=ln(x+w*.1,base-h*.5,x+w*.3,base-h*.2,C.rust,3*s);
+return g+`</g>`}
+
+function tenderWatch(x,base,s,anim){return`<g>
+<path d="M${x-50*s} ${base}Q${x-30*s} ${base-120*s} ${x} ${base-150*s}" fill="none" stroke="${C.stone2}" stroke-width="${10*s}" stroke-linecap="round"/>
+<path d="M${x+50*s} ${base}Q${x+30*s} ${base-120*s} ${x} ${base-150*s}" fill="none" stroke="${C.stone}" stroke-width="${10*s}" stroke-linecap="round"/>
+<path d="M${x} ${base-20*s}Q${x+6*s} ${base-90*s} ${x} ${base-150*s}" fill="none" stroke="${C.shade}" stroke-width="${8*s}" stroke-linecap="round"/>
+<ellipse cx="${x}" cy="${base-170*s}" rx="${42*s}" ry="${26*s}" fill="${C.stone}"/><path d="M${x} ${base-196*s}A${42*s} ${26*s} 0 0 1 ${x+42*s} ${base-170*s}H${x}Z" fill="${C.shade}" opacity=".5"/>
+<circle cx="${x+20*s}" cy="${base-170*s}" r="${7*s}" fill="${C.teal}"/>
+${anim?`<g transform="translate(${x+20*s},${base-170*s})"><path class="sweep" d="M0 0L${260*s} ${-30*s}L${260*s} ${40*s}Z" fill="${C.teal}" opacity=".13"/></g>`:""}</g>`}
+
+function tenderWarden(x,base,s){return`<g>
+<path d="M${x-80*s} ${base-40*s}A${80*s} ${60*s} 0 0 1 ${x+80*s} ${base-40*s}Z" fill="${C.stone}"/>
+<path d="M${x} ${base-100*s}A${80*s} ${60*s} 0 0 1 ${x+80*s} ${base-40*s}H${x}Z" fill="${C.shade}" opacity=".5"/>
+${[-60,-20,20,60].map(d=>`<path d="M${x+d*s} ${base-40*s}Q${x+(d+(d>0?14:-14))*s} ${base-16*s} ${x+(d+(d>0?6:-6))*s} ${base}" fill="none" stroke="${C.stone2}" stroke-width="${8*s}" stroke-linecap="round"/>`).join("")}
+<rect x="${x-60*s}" y="${base-48*s}" width="${120*s}" height="${6*s}" rx="${3*s}" fill="${C.stone2}"/>
+<circle cx="${x+70*s}" cy="${base-56*s}" r="${6*s}" fill="${C.teal}"/></g>`}
+
+function tenderShepherd(x,base,s){return`<g>
+<circle cx="${x}" cy="${base-60*s}" r="${60*s}" fill="none" stroke="${C.stone}" stroke-width="${14*s}"/>
+<circle cx="${x}" cy="${base-60*s}" r="${60*s}" fill="none" stroke="${C.shade}" stroke-width="${14*s}" stroke-dasharray="${60*s} ${320*s}" opacity=".6"/>
+<path d="M${x-26*s} ${base-60*s}A${26*s} ${26*s} 0 0 1 ${x+26*s} ${base-60*s}V${base-30*s}H${x-26*s}Z" fill="${C.stone2}"/>
+<circle cx="${x}" cy="${base-74*s}" r="${6*s}" fill="${C.teal}"/>
+<path d="M${x-50*s} ${base-120*s}Q${x} ${base-170*s} ${x+50*s} ${base-120*s}" fill="none" stroke="${C.stone2}" stroke-width="${6*s}" stroke-linecap="round"/></g>`}
+
+function person(x,base,s,c){return`<g fill="${c}"><circle cx="${x}" cy="${base-58*s}" r="${7*s}"/><path d="M${x-8*s} ${base-50*s}H${x+8*s}L${x+6*s} ${base-24*s}H${x-6*s}Z"/><path d="M${x-5*s} ${base-25*s}L${x-10*s} ${base}M${x+4*s} ${base-25*s}L${x+8*s} ${base}" stroke="${c}" stroke-width="${5*s}" stroke-linecap="round"/></g>`}
+
+const r=rng(9);let grass="";for(let i=0;i<300;i++){const x=r()*1600,y=560+r()*80;grass+=`M${x.toFixed(0)} ${y.toFixed(0)}l${(r()*6-3).toFixed(1)} ${(-8-r()*12).toFixed(1)}`}
+document.getElementById("hero").innerHTML=
+`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86bcd9"/><stop offset="1" stop-color="#ebe3c9"/></linearGradient></defs>
+<rect width="1600" height="640" fill="url(#sk)"/>
+<path d="M0 430Q300 380 600 420T1200 400T1600 420V640H0Z" fill="#c7d3b8"/>
+${close(860,470,1.15)}
+<path d="M0 500Q400 470 800 500T1600 490V640H0Z" fill="#a7c070"/>
+${hut(380,540,1.1,true)}${hut(560,548,.9,false)}${hut(240,552,.8,false)}
+${tenderWatch(1300,560,1,true)}
+<path d="M0 548Q500 530 1000 552T1600 545V640H0Z" fill="${C.meadow}"/>
+<path d="${grass}" stroke="#5f7d36" stroke-width="2" opacity=".5"/>
+${[0,1,2].map(i=>person(700+i*40,600,1.15,"#2f2a24")).join("")}`;
+
+document.getElementById("saal").innerHTML=`<rect width="600" height="200" fill="#f1ece0"/>${close(70,190,.55)}${close(260,190,.32)}${close(400,190,.2)}<path d="M470 190V120A50 50 0 0 1 570 120V190Z" fill="${C.stone}"/><rect x="519" y="70" width="2" height="120" fill="${C.teal}"/>`;
+document.getElementById("low").innerHTML=`<rect width="600" height="200" fill="#f1ece0"/>${hut(40,190,1,false)}${hut(250,190,.8,true)}${hut(420,190,.7,false)}`;
+
+const T=[
+ {n:"Watcher",d:"A tall arched tripod, a domed head, one sensor. It sees far and calls out; it rarely strikes.",f:tenderWatch(300,210,1,true)},
+ {n:"Warden",d:"Low and wide, a domed shell on four arches. It blocks passages and soaks up blows; you go around it.",f:tenderWarden(300,200,1.3)},
+ {n:"Shepherd",d:"A rolling ring, a suspended core. It guides the others and repairs; bringing it down throws the whole group into disarray.",f:tenderShepherd(300,200,1.15)}
+];
+document.getElementById("tenders").innerHTML=T.map(t=>`<article class="tender"><div class="fig"><svg viewBox="0 0 600 230" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${t.n}">${t.f}<rect y="208" width="600" height="22" fill="#cfc6b2"/></svg></div><div class="t"><h3>${t.n}</h3><p>${t.d}</p></div></article>`).join("");
+
+const O=[
+ {n:"Saalmun lens",d:"A polished disc in one piece, a teal seam. Nobody knows how to open it.",s:`<circle cx="150" cy="75" r="55" fill="${C.stone}"/><path d="M150 20A55 55 0 0 1 205 75H150Z" fill="${C.shade}" opacity=".5"/><rect x="148" y="20" width="3" height="110" fill="${C.teal}"/>`},
+ {n:"Lowkin blade",d:"A wooden handle, a forged blade, a leather binding. Every piece can be replaced.",s:`<path d="M70 110L210 40L222 48L86 122Z" fill="#9a958b"/><rect x="50" y="108" width="60" height="16" rx="3" transform="rotate(-26 80 116)" fill="${C.wood}"/>${[0,1,2,3].map(i=>`<path d="M${84+i*6} ${100+i*3}l8 14" stroke="${C.wood2}" stroke-width="3"/>`).join("")}`},
+ {n:"Salvaged shield",d:"A Warden plate fixed to a wooden cross. The teal on it is dead, but it still shows.",s:`<path d="M90 30A70 60 0 0 1 210 30V100Q150 140 90 100Z" fill="${C.stone}"/><rect x="146" y="26" width="3" height="100" fill="${C.teal}" opacity=".4"/>${ln(100,50,200,110,C.wood,8)}${ln(200,50,100,110,C.wood,8)}${[[100,50],[200,50],[100,110],[200,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="${C.rust}"/>`).join("")}`}
+];
+document.getElementById("objs").innerHTML=O.map(o=>`<article class="obj"><div class="fig"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.n}">${o.s}</svg></div><h3>${o.n}</h3><p>${o.d}</p></article>`).join("");
+}
+</script>

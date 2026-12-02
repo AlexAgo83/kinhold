@@ -1,0 +1,127 @@
+<title>Kinfall Biomes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a colour-script plate, the way a film art department pins a sequence of light
+   IDEA a colour script: each biome is a row of the same view at dawn, noon, dusk and night
+   PICTURE a 4 x 4 grid of small painted scenes, the same composition per row, light changing across
+   COLOUR fixed world palette per biome on parchment; teal only for Sighs and spill light
+   TYPE Cormorant Garamond display + Karla text
+   LAYOUT title; then one block per biome: name and facts left, its four-time strip right; then weather row and rules */
+:root{color-scheme:light;--bg:#f3ead8;--paper:#fbf6ea;--ink:#2a2620;--soft:#5f5647;--rule:#c7b38e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Karla,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(38px,5.5vw,64px)/1.02 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0}
+h2{font:700 clamp(28px,3.2vw,38px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+h3{font:700 30px/1.05 "Cormorant Garamond",Georgia,serif;margin:0}
+.lead{color:var(--soft);max-width:68ch;margin:.5em 0 1.6em}
+.biome{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px;margin-bottom:18px}
+.biome .tag{font-size:14px;color:var(--soft);margin:.15em 0 .7em}
+.biome dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:15px}
+.biome dt{font-weight:600}
+.biome dd{margin:0;color:var(--soft)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.shot{position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;border:1px solid var(--rule)}
+.shot svg{position:absolute;inset:0;width:100%;height:100%}
+.shot span{position:absolute;left:8px;bottom:6px;font:600 13px/16px Karla,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.weather{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.w{background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.w .shot{border:0;border-radius:0}
+.w .t{padding:10px 14px 14px}
+.w b{display:block;font-size:17px}
+.w p{margin:.2em 0 0;font-size:15px;color:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules b{display:block;font-size:17px}
+.rules p{margin:.2em 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:1.6em}
+.drift{animation:drift 18s linear infinite}
+.glow{animation:glow 3s ease-in-out infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+@keyframes glow{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.drift,.glow{animation:none}}
+@media(max-width:900px){.biome{grid-template-columns:minmax(0,1fr)}.weather,.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.weather,.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>The biomes of the Broad</h1>
+  <p class="lead">Each biome has its own geography, vegetation, weather and above all its own light. One view, four times of day: this is the colour script the engine's grading tables will follow. Day stays bright everywhere; night is blue and readable, never black.</p>
+  <div id="biomes"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Weather</h2>
+  <p class="lead">Weather changes the gameplay as much as the picture: it shortens sight, slows the march or hides a band.</p>
+  <div class="weather" id="weather"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Production rules</h2>
+  <div class="rules">
+    <div><b>One colour table per biome and per time of day</b><p>Four grades per biome (dawn, noon, dusk, night), interpolated by the hour and blended at the borders between biomes.</p></div>
+    <div><b>Fog takes the colour of the sky</b><p>Distance makes far planes paler and bluer; fog is what gives the sense of vastness, far more than draw distance.</p></div>
+    <div><b>Night stays readable</b><p>A cold, strong moon, crisp silhouettes, warm fires and lanterns. The teal of the Sighs and the spill is the only cold light that glows.</p></div>
+    <div><b>Vegetation is planted by rules</b><p>Each biome declares its species, their density by slope and altitude, and their tint; everything is instanced, never placed by hand.</p></div>
+  </div>
+  <p class="note">Vector scenes made for this board: they fix the light and the tints, not the final render.</p>
+</div></section>
+
+<script>
+{
+function rng(s){return()=>(s=s*16807%2147483647)/2147483647}
+function hx(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function mix(a,b,t){const A=hx(a),B=hx(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+const T=[
+ {n:"Dawn",top:"#e7b9a1",hor:"#f6dcc0",sun:"#ffd9b0",sy:62,sx:18,tint:"#f0c9a8",k:.25},
+ {n:"Noon",top:"#7fb6d6",hor:"#eae4cc",sun:"#fff6dc",sy:12,sx:60,tint:"#ffffff",k:0},
+ {n:"Dusk",top:"#6f6f9a",hor:"#efa874",sun:"#ffc483",sy:64,sx:82,tint:"#e89a6a",k:.3},
+ {n:"Night",top:"#1f2a44",hor:"#43557a",sun:"#e9eef5",sy:18,sx:72,tint:"#3a4a6e",k:.62,night:true}
+];
+const B=[
+ {n:"Thistlewake",tag:"Meadows and river, the temperate heart of the Broad",
+  geo:"Gentle hills, a wide river with fords, copses.",veg:"Tall grass, thistles, willows, lone oaks.",wx:"Short showers, west wind, river mist at dawn.",life:"Herds, birds; the Wanderhills pass through in spring.",play:"Starting zone: water, game, Furrow villages.",
+  pal:{far:"#9fb7a3",mid:"#8db255",near:"#6f9a3e",acc:"#5a7d33"},kind:"hills",feature:"river"},
+ {n:"Ochre Steps",tag:"Terraced canyons, dry heat",
+  geo:"Stepped mesas, gorges, rope bridges.",veg:"Thorny shrubs, short grass, scattered acacias.",wx:"Heat, dust wind in the afternoon.",life:"Lizards, vultures, wild goats.",play:"Scarce water, ore, Priser hideouts.",
+  pal:{far:"#e0b58a",mid:"#d9a55b",near:"#b5603f",acc:"#8c4a2f"},kind:"steps",feature:"bridge"},
+ {n:"Saltmeadow",tag:"Salt flats, glare and mirages",
+  geo:"Almost flat white expanses, crusts and pools.",veg:"Red samphire, grey tufts along the edges.",wx:"Glare, mirages; Sighs visible from very far.",life:"Sparse: insects, waders near the pools.",play:"Salt and trade, a Close in sight; nowhere to hide.",
+  pal:{far:"#dfe3df",mid:"#ecebe3",near:"#f4f1ea",acc:"#b45a4a"},kind:"flat",feature:"close"},
+ {n:"Lanternfell",tag:"Cool highlands, a town of lanterns",
+  geo:"Plateaus and ridges, cold lakes, a terraced town.",veg:"Pines, heather, lichen on the rock.",wx:"Fog, drizzle, first snows.",life:"Wolves, deer, birds of prey.",play:"Timber, shelter, spill trade; long nights.",
+  pal:{far:"#8c96a6",mid:"#6e7a6c",near:"#4f5a4a",acc:"#2f3634"},kind:"ridges",feature:"lanterns"}
+];
+function scene(b,t,id){
+ const r=rng(b.n.length*31+7);const L=x=>t.night?mix(x,t.tint,t.k):mix(x,t.tint,t.k);
+ const far=L(mix(b.pal.far,t.hor,.35)),mid=L(b.pal.mid),near=L(b.pal.near),acc=L(b.pal.acc);
+ let g=`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.top}"/><stop offset="1" stop-color="${t.hor}"/></linearGradient><radialGradient id="${id}g"><stop offset="0" stop-color="${t.sun}" stop-opacity=".85"/><stop offset="1" stop-color="${t.sun}" stop-opacity="0"/></radialGradient><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.hor}" stop-opacity="0"/><stop offset=".6" stop-color="${t.hor}" stop-opacity=".55"/><stop offset="1" stop-color="${t.hor}" stop-opacity="0"/></linearGradient></defs>`;
+ g+=`<rect width="400" height="300" fill="url(#${id}s)"/>`;
+ if(t.night){for(let i=0;i<40;i++)g+=`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*120).toFixed(0)}" r="${(r()*1.2+.3).toFixed(1)}" fill="#fff" opacity="${(.4+r()*.6).toFixed(2)}"/>`;}
+ g+=`<circle cx="${t.sx*4}" cy="${t.sy*2.4}" r="90" fill="url(#${id}g)"/><circle cx="${t.sx*4}" cy="${t.sy*2.4}" r="${t.night?11:14}" fill="${t.sun}"/>`;
+ const wave=(y,a,f,c,s=20)=>{let d=`M0 300L0 ${y}`;for(let x=0;x<=400;x+=s)d+=`L${x} ${(y-a*(.5+.5*Math.sin(x/f+y))).toFixed(1)}`;return`<path d="${d}L400 300Z" fill="${c}"/>`};
+ const steps=(y,c,seed)=>{const q=rng(seed);let d=`M0 300L0 ${y}`,x=0;while(x<400){const w=40+q()*70,h=y-q()*55;d+=`L${x} ${h.toFixed(0)}L${(x+w).toFixed(0)} ${h.toFixed(0)}`;x+=w}return`<path d="${d}L400 300Z" fill="${c}"/>`};
+ if(b.kind==="hills"){g+=wave(170,18,60,far)+`<rect y="150" width="400" height="60" fill="url(#${id}f)"/>`+wave(205,22,45,mid)+wave(240,14,35,near);}
+ if(b.kind==="steps"){g+=steps(165,far,3)+`<rect y="140" width="400" height="60" fill="url(#${id}f)"/>`+steps(205,mid,7)+steps(245,near,11);}
+ if(b.kind==="flat"){g+=wave(190,4,80,far,40)+`<rect y="165" width="400" height="50" fill="url(#${id}f)"/>`+wave(205,2,90,mid,40)+wave(240,1,90,near,40);}
+ if(b.kind==="ridges"){g+=wave(150,40,30,far,16)+`<rect y="125" width="400" height="70" fill="url(#${id}f)"/>`+wave(200,34,26,mid,14)+wave(245,20,22,near,12);}
+ if(b.feature==="river")g+=`<path d="M0 262Q120 250 200 262T400 258V272Q280 268 200 276T0 274Z" fill="${L("#9cc8e0")}" opacity=".85"/>`+[...Array(14)].map((_,i)=>`<path d="M${20+i*28} 290l2 -16" stroke="${acc}" stroke-width="2"/>`).join("");
+ if(b.feature==="bridge")g+=`<path d="M150 196Q200 214 250 196" fill="none" stroke="${L("#5a3a26")}" stroke-width="3"/>`;
+ if(b.feature==="close")g+=`<path d="M250 205V170A28 22 0 0 1 306 170V205Z" fill="${L("#e9ece8")}"/><rect x="277" y="140" width="2" height="65" fill="#3e8c8a" class="glow"/><ellipse cx="200" cy="232" rx="120" ry="4" fill="${acc}" opacity=".45"/>`;
+ if(b.feature==="lanterns"){const q=rng(5);for(let i=0;i<16;i++){const x=230+q()*130,y=185+q()*35;g+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${t.night?3:2}" fill="${i%5?"#ffcf86":"#3e8c8a"}" opacity="${t.night?1:.6}"/>${t.night?`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="10" fill="${i%5?"#ffcf86":"#3e8c8a"}" opacity=".2"/>`:""}`}for(let i=0;i<9;i++){const x=10+i*22;g+=`<path d="M${x} 280l8 -34l8 34z" fill="${acc}"/>`}}
+ return g;
+}
+document.getElementById("biomes").innerHTML=B.map((b,bi)=>`<article class="biome"><div><h3>${b.n}</h3><p class="tag">${b.tag}</p><dl><dt>Terrain</dt><dd>${b.geo}</dd><dt>Vegetation</dt><dd>${b.veg}</dd><dt>Weather</dt><dd>${b.wx}</dd><dt>Wildlife</dt><dd>${b.life}</dd><dt>In play</dt><dd>${b.play}</dd></dl></div><div class="strip">${T.map((t,ti)=>`<div class="shot"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${b.n}, ${t.n}">${scene(b,t,"b"+bi+"t"+ti)}</svg><span>${t.n}</span></div>`).join("")}</div></article>`).join("");
+
+const W=[
+ {n:"Rain shower",d:"Shorter sight, masking noise: the squad is harder to hear, bows lose range.",f:(id)=>{let g=scene(B[0],T[1],id)+`<rect width="400" height="300" fill="#7f8f9a" opacity=".35"/>`;const r=rng(3);for(let i=0;i<70;i++){const x=r()*420,y=r()*300;g+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-6 16" stroke="#e8eef2" stroke-width="1.2" opacity=".7"/>`}return g}},
+ {n:"Dust wind",d:"Ochre and opaque: you can see 30 m. Ideal for an ambush, terrible for finding your way.",f:(id)=>scene(B[1],T[1],id)+`<g class="drift"><rect x="-80" width="560" height="300" fill="#d9a55b" opacity=".45"/><path d="M-60 120Q100 100 260 130T560 120" stroke="#f0cf9a" stroke-width="18" fill="none" opacity=".5"/></g>`},
+ {n:"Mirage",d:"The salt lies: doubled, floating silhouettes in the distance. A band can look bigger than it is.",f:(id)=>scene(B[2],T[1],id)+`<g opacity=".5" transform="translate(0 395) scale(1 -1)"><path d="M250 205V170A28 22 0 0 1 306 170V205Z" fill="#e9ece8"/></g><rect y="200" width="400" height="10" fill="#ffffff" opacity=".5"/>`},
+ {n:"Fog",d:"Lanternfell vanishes: only the lanterns guide you. The Tenders, though, see right through it.",f:(id)=>scene(B[3],T[2],id)+`<g class="drift"><rect x="-80" y="60" width="560" height="240" fill="#d7dde2" opacity=".6"/></g>`}
+];
+document.getElementById("weather").innerHTML=W.map((w,i)=>`<article class="w"><div class="shot"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${w.n}">${w.f("w"+i)}</svg></div><div class="t"><b>${w.n}</b><p>${w.d}</p></div></article>`).join("");
+}
+</script>

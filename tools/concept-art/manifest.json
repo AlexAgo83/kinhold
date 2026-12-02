@@ -1,0 +1,552 @@
+[
+ {
+  "file": "01-close-thistlewake-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0457
+ },
+ {
+  "file": "01-close-thistlewake-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0457
+ },
+ {
+  "file": "01-close-thistlewake-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0457
+ },
+ {
+  "file": "02-lowkin-hamlet-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/02-lowkin-hamlet.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "02-lowkin-hamlet-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/02-lowkin-hamlet.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "02-lowkin-hamlet-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/02-lowkin-hamlet.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "03-tender-watcher-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0445
+ },
+ {
+  "file": "03-tender-watcher-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0445
+ },
+ {
+  "file": "03-tender-watcher-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0445
+ },
+ {
+  "file": "03b-tender-watcher-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03b-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "03b-tender-watcher-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03b-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "03b-tender-watcher-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/03b-tender-watcher.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0446
+ },
+ {
+  "file": "04-tender-warden-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/04-tender-warden.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "04-tender-warden-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/04-tender-warden.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "04-tender-warden-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/04-tender-warden.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "05-tender-shepherd-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/05-tender-shepherd.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "05-tender-shepherd-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/05-tender-shepherd.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "05-tender-shepherd-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/05-tender-shepherd.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "06-faction-latch-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "06-faction-latch-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "06-faction-latch-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "06b-faction-latch-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06b-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "06b-faction-latch-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06b-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "06b-faction-latch-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/06b-faction-latch.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "07-faction-prisers-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/07-faction-prisers.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "07-faction-prisers-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/07-faction-prisers.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "07-faction-prisers-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/07-faction-prisers.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "08-faction-gleaners-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/08-faction-gleaners.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "08-faction-gleaners-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/08-faction-gleaners.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "08-faction-gleaners-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/08-faction-gleaners.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "09-faction-furrow-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/09-faction-furrow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "09-faction-furrow-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/09-faction-furrow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "09-faction-furrow-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1536",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/09-faction-furrow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "10-biome-ochre-steps-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/10-biome-ochre-steps.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "10-biome-ochre-steps-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/10-biome-ochre-steps.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "10-biome-ochre-steps-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/10-biome-ochre-steps.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "11-biome-saltmeadow-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/11-biome-saltmeadow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "11-biome-saltmeadow-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/11-biome-saltmeadow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "11-biome-saltmeadow-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/11-biome-saltmeadow.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0443
+ },
+ {
+  "file": "12-biome-lanternfell-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/12-biome-lanternfell.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "12-biome-lanternfell-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/12-biome-lanternfell.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "12-biome-lanternfell-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/12-biome-lanternfell.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0442
+ },
+ {
+  "file": "13-title-art-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/13-title-art.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "13-title-art-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/13-title-art.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "13-title-art-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/13-title-art.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0448
+ },
+ {
+  "file": "14-icon-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0557
+ },
+ {
+  "file": "14-icon-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0557
+ },
+ {
+  "file": "14-icon-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0557
+ },
+ {
+  "file": "14b-icon-v1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14b-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0556
+ },
+ {
+  "file": "14b-icon-v2.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14b-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0556
+ },
+ {
+  "file": "14b-icon-v3.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/14b-icon.txt",
+  "output_tokens": 1756,
+  "usd_estimate": 0.0556
+ },
+ {
+  "file": "cmp-gpt-image-2.6-flare.png",
+  "model": "gpt-image-2.6-flare",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 1353,
+  "usd_estimate": 0.0451
+ },
+ {
+  "file": "cmp-gpt-image-2.6-sunburst.png",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 1372,
+  "usd_estimate": 0.0457
+ },
+ {
+  "file": "cmp-gpt-image-2.png",
+  "model": "gpt-image-2",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/01-close-thistlewake.txt",
+  "output_tokens": 5488,
+  "usd_estimate": 0.1692
+ },
+ {
+  "file": "close-thistlewake-01.png",
+  "model": "gpt-image-2",
+  "size": "1536x1024",
+  "quality": "high",
+  "date": "2026-12-02",
+  "prompt": "prompts/00-first-test.txt",
+  "output_tokens": 5488,
+  "usd_estimate": 0.1677
+ }
+]

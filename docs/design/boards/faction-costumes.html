@@ -1,0 +1,111 @@
+<title>Kinfall Faction Costumes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a costume plate from a field notebook
+   IDEA a line-up against a wall, as a scout would sketch the four factions to recognise them from afar
+   PICTURE four full figures side by side, with their silhouettes in ink above and tiny far-away versions below
+   COLOUR parchment ground, ink, each faction's own colour band; teal only on Gleaner salvage
+   TYPE Cormorant Garamond display + Karla text
+   LAYOUT title over the silhouette test; the line-up full width; one card per faction; the 50 m test; rules */
+:root{color-scheme:light;--bg:#f3ead8;--paper:#fbf6ea;--ink:#2a2620;--soft:#5f5647;--rule:#c7b38e;--teal:#3e8c8a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Karla,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(38px,5.5vw,64px)/1.02 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0}
+h2{font:700 clamp(28px,3.2vw,38px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+h3{font:700 26px/1.1 "Cormorant Garamond",Georgia,serif;margin:0}
+.lead{color:var(--soft);max-width:66ch;margin:.5em 0 1.4em}
+.lineup{position:relative;background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.lineup .fig{position:relative;height:clamp(360px,46vw,520px)}
+.lineup svg{position:absolute;inset:0;width:100%;height:100%}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px;border-top:6px solid var(--c)}
+.card .role{font-size:14px;color:var(--soft);margin:.1em 0 .6em}
+.card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:15px}
+.card dt{font-weight:600}
+.card dd{margin:0;color:var(--soft)}
+.sw{display:flex;gap:4px;margin-top:12px}
+.sw i{flex:1;height:18px;border-radius:3px;border:1px solid var(--rule)}
+.far{background:linear-gradient(#cfe0e8,#efe6cf 60%,#a9bf78 60%);border:1px solid var(--rule);border-radius:6px;position:relative;height:200px;overflow:hidden}
+.far svg{position:absolute;inset:0;width:100%;height:100%}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules b{display:block;font-size:17px}
+.rules p{margin:.2em 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:1.6em}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+@media(prefers-reduced-motion:reduce){.sway{animation:none}}
+@media(max-width:960px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cards,.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Faction costumes</h1>
+  <p class="lead">A faction is recognised from afar by three things, always in this order: the shape of the head, a dominant colour, the tool carried. Everything else is common Lowkin: wood, canvas, leather, dust.</p>
+  <div class="lineup"><div class="fig"><svg id="lineup" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax meet" role="img" aria-label="The four factions lined up, with their ink silhouettes above"></svg></div></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The 50-metre test</h2>
+  <p class="lead">At the scale where the player sees a band coming over the ridge, they must know who is coming before they even click. Here, the same figures at about 50 m, with no detail at all.</p>
+  <div class="far"><svg id="far" viewBox="0 0 1600 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The four factions seen from afar on a ridge"></svg></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Production rules</h2>
+  <div class="rules">
+    <div><b>Head, colour, tool</b><p>Each faction has a unique head shape, a colour covering at least a third of the silhouette, and a tool carried away from the body. All three are modelled as parts of the shared skeleton.</p></div>
+    <div><b>Teal stays with the Saalmun</b><p>Only the Gleaners wear it, and only as salvaged plates whose seam is dead or faint.</p></div>
+    <div><b>Rank by addition</b><p>A leader keeps the same silhouette and adds a single piece (a cape, a plume, a plate); never a different colour.</p></div>
+    <div><b>One tint, several masks</b><p>All factions share the Lowkin clothing atlas; the faction colour comes through a tint mask, as the design system specifies.</p></div>
+  </div>
+  <p class="note">Vector sketches made for this board: they fix the silhouettes, the colours and the rules, not the final render.</p>
+</div></section>
+
+<script>
+{
+const F=[
+ {id:"latch",n:"The Latch",r:"The Keepers: keep the Closes shut",c:"#e6dccb",c2:"#7a6a58",acc:"#8c4a2f",head:"hood",tool:"pole",
+  sil:"Tall and closed: a deep, rounded cowl (never pointed), an iron band across the brow, a long robe down to the ground.",col:"Undyed oat linen, rust stole, bands of rusted iron; never all white.",tool_t:"The \"latch\": a staff with an iron hook.",mark:"A bar across a circle, embroidered on the chest.",sw:["#e6dccb","#cfc2ab","#7a6a58","#8c4a2f"]},
+ {id:"prisers",n:"Prisers",r:"The Openers: open at any cost",c:"#c8783f",c2:"#5a3a26",acc:"#3a3430",head:"cap",tool:"bar",
+  sil:"Broad and diagonal: shoulders loaded with tools, harness, leather apron, rolled cap.",col:"Ochre and terracotta, soot on the sleeves.",tool_t:"A large iron lever carried on the shoulder.",mark:"A circle split by a wedge.",sw:["#c8783f","#b5603f","#5a3a26","#3a3430"]},
+ {id:"gleaners",n:"Gleaners",r:"The Gleaners: exploit what leaks",c:"#8f8a80",c2:"#4d4a44",acc:"#3e8c8a",head:"mask",tool:"sack",
+  sil:"Low and uneven: hunched back, sacks, cloth mask, Tender plates sewn onto the shoulder.",col:"Mismatched dust grey, shards of pale ceramic with teal seams.",tool_t:"A salvage hook and sacks.",mark:"A hook painted on a plate.",sw:["#8f8a80","#bdb6a8","#4d4a44","#3e8c8a"]},
+ {id:"furrow",n:"The Furrow",r:"The Indifferent: farm and endure",c:"#9bb25e",c2:"#6d5a3a",acc:"#d9b56b",head:"hat",tool:"hoe",
+  sil:"Round and settled: wide-brimmed hat, rolled-up sleeves, cloth belt.",col:"Faded meadow green, straw, brown canvas.",tool_t:"A hoe or a scythe, blade down.",mark:"Three furrows drawn on the hat.",sw:["#9bb25e","#d9b56b","#6d5a3a","#e9dcc2"]}
+];
+const SKIN="#b88a66";
+function fig(f,x,base,s,flat){
+ const C=flat?"#2a2620":f.c,C2=flat?"#2a2620":f.c2,A=flat?"#2a2620":f.acc,K=flat?"#2a2620":SKIN;let g="";
+ // tool behind
+ if(f.tool==="pole")g+=`<path d="M${x+38*s} ${base}V${base-230*s}" stroke="${flat?C:"#6b4429"}" stroke-width="${6*s}"/><path d="M${x+38*s} ${base-230*s}q22 0 22 22" fill="none" stroke="${A}" stroke-width="${6*s}"/>`;
+ if(f.tool==="bar")g+=`<path d="M${x-70*s} ${base-120*s}L${x+60*s} ${base-200*s}" stroke="${flat?C:"#4a4640"}" stroke-width="${9*s}" stroke-linecap="round"/><path d="M${x+60*s} ${base-200*s}l14 -4" stroke="${flat?C:"#4a4640"}" stroke-width="${9*s}" stroke-linecap="round"/>`;
+ if(f.tool==="hoe")g+=`<path d="M${x+42*s} ${base-10*s}L${x+30*s} ${base-210*s}" stroke="${flat?C:"#7a5532"}" stroke-width="${6*s}"/><path d="M${x+30*s} ${base-210*s}l-34 10" stroke="${flat?C:"#8a8478"}" stroke-width="${8*s}" stroke-linecap="round"/>`;
+ // legs
+ if(f.id!=="latch")g+=`<path d="M${x-12*s} ${base-70*s}L${x-16*s} ${base}M${x+12*s} ${base-70*s}L${x+16*s} ${base}" stroke="${C2}" stroke-width="${16*s}" stroke-linecap="round"/>`;
+ // body
+ if(f.id==="latch")g+=`<path d="M${x-28*s} ${base-170*s}Q${x-40*s} ${base-60*s} ${x-46*s} ${base}H${x+46*s}Q${x+40*s} ${base-60*s} ${x+28*s} ${base-170*s}Z" fill="${C}"/>${flat?"":`<rect x="${x-44*s}" y="${base-70*s}" width="${88*s}" height="${8*s}" fill="${A}"/><rect x="${x-36*s}" y="${base-130*s}" width="${72*s}" height="${6*s}" fill="${A}"/><circle cx="${x}" cy="${base-150*s}" r="${10*s}" fill="none" stroke="${C2}" stroke-width="${3*s}"/><path d="M${x-14*s} ${base-150*s}H${x+14*s}" stroke="${C2}" stroke-width="${3*s}"/>`}`;
+ if(f.id==="prisers")g+=`<path d="M${x-44*s} ${base-178*s}H${x+44*s}L${x+30*s} ${base-70*s}H${x-30*s}Z" fill="${C}"/>${flat?"":`<path d="M${x-22*s} ${base-150*s}H${x+22*s}L${x+20*s} ${base-60*s}H${x-20*s}Z" fill="${C2}"/><path d="M${x-44*s} ${base-178*s}L${x+30*s} ${base-70*s}M${x+44*s} ${base-178*s}L${x-30*s} ${base-70*s}" stroke="${A}" stroke-width="${4*s}"/>`}<rect x="${x+30*s}" y="${base-150*s}" width="${16*s}" height="${26*s}" fill="${flat?C:"#6b6056"}"/>`;
+ if(f.id==="gleaners")g+=`<path d="M${x-34*s} ${base-150*s}Q${x+10*s} ${base-178*s} ${x+36*s} ${base-140*s}L${x+30*s} ${base-70*s}H${x-30*s}Z" fill="${C}"/><ellipse cx="${x-44*s}" cy="${base-110*s}" rx="${22*s}" ry="${30*s}" fill="${flat?C:"#a79a7e"}"/><ellipse cx="${x+44*s}" cy="${base-96*s}" rx="${16*s}" ry="${22*s}" fill="${flat?C:"#9a8f78"}"/>${flat?"":`<path d="M${x+6*s} ${base-170*s}A${30*s} ${22*s} 0 0 1 ${x+38*s} ${base-146*s}L${x+10*s} ${base-140*s}Z" fill="#e8e1d1"/><rect x="${x+20*s}" y="${base-166*s}" width="${2.5*s}" height="${22*s}" fill="${A}" opacity=".7"/>`}`;
+ if(f.id==="furrow")g+=`<path d="M${x-34*s} ${base-170*s}H${x+34*s}L${x+30*s} ${base-70*s}H${x-30*s}Z" fill="${C}"/>${flat?"":`<rect x="${x-32*s}" y="${base-100*s}" width="${64*s}" height="${10*s}" fill="${A}"/><path d="M${x-34*s} ${base-170*s}L${x-48*s} ${base-120*s}M${x+34*s} ${base-170*s}L${x+48*s} ${base-120*s}" stroke="${K}" stroke-width="${10*s}" stroke-linecap="round"/>`}`;
+ // head
+ const hy=base-196*s;g+=`<circle cx="${x}" cy="${hy}" r="${16*s}" fill="${K}"/>`;
+ if(f.head==="hood")g+=`<path d="M${x-30*s} ${hy+24*s}C${x-32*s} ${hy-30*s} ${x+32*s} ${hy-30*s} ${x+30*s} ${hy+24*s}Q${x} ${hy+8*s} ${x-30*s} ${hy+24*s}Z" fill="${C}"/>${flat?"":`<ellipse cx="${x}" cy="${hy+3*s}" rx="${11*s}" ry="${12*s}" fill="#3a3028"/><rect x="${x-13*s}" y="${hy-12*s}" width="${26*s}" height="${3*s}" fill="${A}"/><path d="M${x-14*s} ${hy+26*s}L${x-12*s} ${hy+110*s}H${x-2*s}L${x-4*s} ${hy+26*s}ZM${x+14*s} ${hy+26*s}L${x+12*s} ${hy+110*s}H${x+2*s}L${x+4*s} ${hy+26*s}Z" fill="#9a4a32"/>`}`;
+ if(f.head==="cap")g+=`<path d="M${x-18*s} ${hy-6*s}Q${x} ${hy-34*s} ${x+18*s} ${hy-6*s}Z" fill="${C2}"/><rect x="${x-20*s}" y="${hy-8*s}" width="${40*s}" height="${7*s}" rx="${3*s}" fill="${A}"/>`;
+ if(f.head==="mask")g+=`<path d="M${x-20*s} ${hy-2*s}Q${x-18*s} ${hy-30*s} ${x+4*s} ${hy-30*s}Q${x+24*s} ${hy-26*s} ${x+20*s} ${hy}" fill="${C2}"/>${flat?"":`<rect x="${x-14*s}" y="${hy+2*s}" width="${30*s}" height="${12*s}" rx="${4*s}" fill="#6f6a60"/>`}`;
+ if(f.head==="hat")g+=`<ellipse cx="${x}" cy="${hy-10*s}" rx="${44*s}" ry="${9*s}" fill="${A}"/><path d="M${x-18*s} ${hy-10*s}Q${x} ${hy-36*s} ${x+18*s} ${hy-10*s}Z" fill="${A}"/>${flat?"":`<path d="M${x-30*s} ${hy-12*s}h12M${x-10*s} ${hy-12*s}h12M${x+10*s} ${hy-12*s}h12" stroke="#8a6a3a" stroke-width="${2*s}"/>`}`;
+ return g;
+}
+const xs=[250,610,980,1350];
+document.getElementById("lineup").innerHTML=
+ `<rect width="1600" height="620" fill="#fbf6ea"/><rect y="560" width="1600" height="60" fill="#e9dcc2"/><path d="M0 560H1600" stroke="#c7b38e" stroke-width="2"/>`+
+ F.map((f,i)=>`<g opacity=".9">${fig(f,xs[i]-130,250,.62,true)}</g><g class="sway">${fig(f,xs[i]+40,560,1.25,false)}</g><text x="${xs[i]-40}" y="608" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-weight="700" font-size="34" fill="#2a2620">${f.n}</text>`).join("");
+document.getElementById("cards").innerHTML=F.map(f=>`<article class="card" style="--c:${f.c}"><h3>${f.n}</h3><p class="role">${f.r}</p><dl><dt>Silhouette</dt><dd>${f.sil}</dd><dt>Colour</dt><dd>${f.col}</dd><dt>Tool</dt><dd>${f.tool_t}</dd><dt>Emblem</dt><dd>${f.mark}</dd></dl><div class="sw">${f.sw.map(h=>`<i style="background:${h}" title="${h}"></i>`).join("")}</div></article>`).join("");
+document.getElementById("far").innerHTML=`<rect y="118" width="1600" height="82" fill="#a9bf78"/>`+F.map((f,i)=>[0,1,2].map(k=>fig(f,180+i*380+k*34,138,.24,false)).join("")).join("");
+}
+</script>
