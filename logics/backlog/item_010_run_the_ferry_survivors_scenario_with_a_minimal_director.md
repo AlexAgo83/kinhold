@@ -8,7 +8,7 @@
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:08:02
+> Indicators reviewed: 2026-12-02 14:31:37
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -52,4 +52,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T08:08:02.192149+00:00 | jarvis | a495f275d5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | queued |  |  |
+| 2026-12-02T13:31:37.752707+00:00 | jarvis | a495f275d5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | closed |  | Outcome: failed. Jarvis committed the work the agent left uncommitted (`cef9ac78c5e43adc500b46ba0c05e5f6eccf8324`).  Le Ford s’ouvre désormais sur les Rescapés du bac. Trois Lowkins arrivent avec une charrette et deux jours de vivres. Le scénario enchaîne le feu, les soins, une attaque nocturne de loups sans décès, |
