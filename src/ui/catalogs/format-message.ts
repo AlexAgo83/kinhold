@@ -6,7 +6,19 @@ type ExtraFrenchKey = Exclude<keyof typeof french, Message>;
 const fr: Record<Message, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
-type MessageParameters = { version: { version: string } };
+type MessageParameters = {
+	version: { version: string };
+	panelMeta: { day: string; shut: string };
+	shortcutHint: { key: string };
+	functionKey: { number: string };
+	gaugeLow: { value: string };
+	portraitRole: { role: string; home: string };
+	memoryTitle: { first: string; second: string };
+	memorySold: { item: string };
+	bondLabel: { name: string };
+	grudgeLabel: { name: string };
+};
+export type PlainMessage = Exclude<Message, keyof MessageParameters>;
 
 export function createTranslator(preferences: readonly string[]) {
 	let locale: Locale = "en";

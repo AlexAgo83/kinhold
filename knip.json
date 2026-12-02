@@ -2,7 +2,7 @@
 	"entry": [
 		"src/main.ts",
 		"tools/{bench-render,fetch-render-assets}.mjs",
-		"tools/{check-version,generate-map,scan-secrets}.mjs"
+		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs"
 	],
 	"project": [
 		"src/**/*.ts",

@@ -1,0 +1,118 @@
+:root {
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Paper: grain, double rule, corner ticks */
+.kf-paper {
+	position: relative;
+	box-sizing: border-box;
+	background:
+		var(--grain), linear-gradient(#ffffff0b, transparent 24%),
+		var(--surface-100);
+	border: 1px solid var(--ink-muted);
+	border-radius: var(--radius-md);
+	box-shadow:
+		var(--shadow-panel),
+		0 10px 24px -14px rgba(42, 38, 32, 0.45);
+}
+
+.kf-paper::before {
+	content: "";
+	position: absolute;
+	inset: 3px;
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	pointer-events: none;
+}
+
+.kf-paper::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	pointer-events: none;
+	background:
+		linear-gradient(var(--ink), var(--ink)) top left / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top left / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top right / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top right / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom left / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom left / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom right / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom right / 2px 10px no-repeat;
+}
+
+.kf-panel {
+	width: min(382px, 100%);
+	padding: 20px 20px var(--space-4);
+	transform-origin: top left;
+}
+
+.kf-panel[data-edge="right"] {
+	transform-origin: top right;
+}
+
+.kf-panel.is-in {
+	animation: kf-unfold var(--dur-slow) var(--ease-paper);
+}
+
+.kf-panel.is-in .kf-panel__body > * {
+	animation: kf-rise var(--dur-base) var(--ease-ink) var(--row-delay) both;
+}
+
+.kf-panel.is-out {
+	animation: kf-unfold var(--dur-base) var(--ease-ink) reverse both;
+}
+
+.kf-panel__head {
+	flex-wrap: wrap;
+	display: flex;
+	justify-content: space-between;
+	align-items: end;
+	gap: var(--space-3);
+	padding-bottom: 10px;
+	margin-bottom: 14px;
+	background:
+		linear-gradient(var(--ink), var(--ink)) bottom / 100% 1px no-repeat;
+}
+
+.kf-panel__head h2::before {
+	flex: 0 0 8px;
+	content: "";
+	height: 8px;
+	background: var(--ink);
+	transform: rotate(45deg);
+}
+
+.kf-panel__meta {
+	margin-inline-start: auto;
+	font: var(--type-label);
+	color: var(--ink-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.kf-panel__foot {
+	flex-wrap: wrap;
+	display: flex;
+	gap: var(--space-2);
+	justify-content: flex-end;
+	margin-top: 18px;
+}
+
+.kf-panel__head h2 {
+	font: 700 30px / 30px var(--font-display);
+	margin: 0;
+	letter-spacing: -0.01em;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.kf-panel__body {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.kf-panel[hidden],
+.kf-tip[hidden] {
+	display: none;
+}

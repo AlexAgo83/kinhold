@@ -54,4 +54,4 @@ The interface is alive, never soft. Motion is ink and paper: things settle with 
 
 ## Components
 
-Button, Panel, Portrait, Gauge, OrderBar and MemoryTooltip are the first set. Their styles live in `components/bundle.css` and use only these tokens; each has a README with its rules.
+Button, Panel, Portrait, Gauge, OrderBar and MemoryTooltip are the first set. Their styles live in `components.css` and use only these tokens; each has a README with its rules.

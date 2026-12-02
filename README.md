@@ -121,3 +121,9 @@ Kinhold is built in TypeScript with Babylon.js and coded by AI agents under the 
 ## License
 
 The source code is available under the [MIT license](LICENSE).
+
+### Interface gallery
+
+Run `npm run dev` and open `/ui-gallery` to see the six interface components. The gallery offers Parchment and Dusk, English and French, and the same reduced-motion setting as the app. It is available in development builds.
+
+Update `docs/design/kinfall-ui/tokens.json` and run `node tools/generate-ui-tokens.mjs` to regenerate the CSS custom properties.
