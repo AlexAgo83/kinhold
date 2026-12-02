@@ -61,3 +61,16 @@ With vsync and the frame rate limit off (`--disable-gpu-vsync --disable-frame-ra
 | High | 3,618 | 9.6 ms | 12.1 ms |
 
 The capped p95 values above 16.7 ms come from frames that miss one vsync interval, not from render cost: uncapped, even the high preset stays under the budget. A discrete GPU was not measured; an integrated GPU is the lower bound of the target hardware. The decision rule above still applies once production character materials and independent near animation replace the prototype ones.
+
+## Hardware run: Apple Silicon
+
+Measured on 2026-12-02 with Chrome on macOS (headless, ANGLE on Metal) on an Apple M3 Pro, with the same page, seed and camera path. Every report has `gpuClass: "hardware"` and 300 characters in every sampled frame.
+
+| Preset | Uncapped frames | Uncapped median | Uncapped p95 | Vsync median | Vsync p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Low | 24,903 | 1.3 ms | 2.7 ms | 16.7 ms | 18.0 ms |
+| Default | 23,514 | 1.4 ms | 2.7 ms | 16.6 ms | 18.8 ms |
+| High | 19,375 | 1.7 ms | 2.8 ms | 16.6 ms | 18.4 ms |
+
+The high preset uses under a fifth of the 16.7 ms budget. This is a recommended-tier machine; the minimum target (a 2017 integrated GPU) is still to be measured.
+

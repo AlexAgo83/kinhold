@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 12:16:14
+> Indicators reviewed: 2026-12-02 12:20:39
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -208,7 +208,7 @@ flowchart TD
 
 ## Hardware targets
 - Operator decision, 2026-12-02, to confirm by measurement. Minimum: a 2017 integrated GPU (Intel UHD 620 class), 4 CPU cores, 8 GB of memory, low preset, 30 FPS at 1280 x 720. Recommended: a recent integrated GPU, an entry discrete GPU or an Apple Silicon Mac, default preset, 60 FPS. Steam Deck verification is aimed at 1.0 at 800p.
-- Measured so far: an Intel UHD Graphics 770 holds 60 FPS on every preset (see docs/performance/rendering.md).
+- Measured so far (see docs/performance/rendering.md): an Intel UHD Graphics 770 holds 60 FPS on every preset (9.0 ms p95 uncapped on default); an Apple M3 Pro renders the high preset at 2.8 ms p95 uncapped. The minimum target is not measured yet.
 
 # Platforms and release plan
 - Browser first for prototypes, private playtests and a free demo; Steam (Windows and Linux, macOS later) for the full paid game. Details in the technical foundations.
