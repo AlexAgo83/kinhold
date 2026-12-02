@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 16:54:46
+> Indicators reviewed: 2026-12-02 16:56:55
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -135,10 +135,11 @@ flowchart TD
 - Failure ladder: knocked out, looted or left behind, captured (prison or forced labor), maimed (a specific limb, with an upgradeable prosthesis), dead. Death mostly comes when nobody intervenes or after a second defeat.
 - Recovery always exists: escape through skill, rescue by the squad or a faction, ransom, or the end of a labor term. Captors are named and remember the squad, which makes revenge a goal.
 - No death spiral: event pressure follows wealth and recent losses and eases after a defeat; freed captives and the poor are cheap recruits; a short protective window follows a defeat.
+- Prisoners taken by the company (operator decision, 2026-12-02): release them, recruit them (cheap recruits who keep a grudge for a while), return them to their faction for a ransom negotiated with that faction, or hand wanted ones to a town for the bounty. Never sold, never put to forced labour. Each choice is remembered by the prisoner and their faction.
 - Game over only when nobody is left alive or captive; the same world can then continue with a new character, keeping graves and enemies.
 - Co-op: a captured player plays the escape, never a blank screen; a player with no squad left takes over a recruit near the others; a player who falls behind learns faster until caught up.
 - Saves (operator decision, 2026-12-02): chosen at world creation. The default is one continuous autosave with no rollback, so stories keep their weight; free saving and reloading is a world setting for players who want to experiment. Separate settings cover limb loss, captivity and death on downing; in co-op the host locks them all and the lobby shows them.
-- Content framing: forced labor, never slavery tied to a people; no sexual content; captives are never a currency; systems are shown, not gore; a content notice at world creation and accurate content declarations for stores and ratings.
+- Content framing: forced labor, never slavery tied to a people; no sexual content; captives are never sold or traded as goods; systems are shown, not gore; a content notice at world creation and accurate content declarations for stores and ratings.
 
 ## Combat
 - A fight runs: contact, a telegraph window of one to two seconds, clashes, morale checks, then break, surrender or pursuit, then an aftermath (bodies, captives, loot, and the memories each character keeps). Fights last 30 to 120 seconds of game time. Players win mostly through what they set up before contact, then through two to four well-timed interventions.
