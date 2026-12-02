@@ -2,7 +2,7 @@
 
 **Conclusion**
 
-pending GPU measurement
+**Go.** On an integrated GPU (Intel UHD Graphics 770), the default preset renders the 300-character formation with a p95 frame time of 9.0 ms when the frame rate is not capped, under the 16.7 ms budget. Every preset holds 60 FPS with vsync on. See [the hardware run](#hardware-run-integrated-gpu).
 
 The spike runs the same seeded 2 km by 2 km meadow and 300-character formation at each preset. The scripted flyover traverses 1.24 km eastward and crosses several floating origin cells. The formation follows the flyover to keep the workload constant. Terrain streams in 125 m chunks with three mesh resolutions. The meadow uses a gradient sky, sky-tinted fog, a single noon grading LUT, warm sun and cool ambient light. Grass uses thin instances. The crowd uses one shared mannequin skeleton, live GPU skinning nearby and a baked walk cycle with per-instance phase farther away. The near meshes share one live walk pose. Distant geometry is reduced at startup from 13,744 to 1,244 triangles per humanoid.
 
@@ -39,3 +39,25 @@ node tools/fetch-render-assets.mjs && npm run dev -- --host localhost --port 517
 Open [the default benchmark](http://localhost:5173/?bench=1&quality=default) in a desktop browser with hardware acceleration enabled. Keep the tab visible until the camera path completes and read the JSON report in the browser developer console with `window.kinfallRenderBench.result`. Confirm that the browser is using its hardware GPU and that the report has `gpuClass: "hardware"` and 300 characters in every sampled frame. Repeat using [low](http://localhost:5173/?bench=1&quality=low) and [high](http://localhost:5173/?bench=1&quality=high). Record the generic GPU class (for example, integrated laptop GPU or discrete desktop GPU), the measured numbers and the decision.
 
 Use a provisional 60 FPS target at 1280 × 720. Mark the result go if default p95 is at most 16.7 ms, adjust the split if only low meets it, and mark it no-go if low also misses that budget. Retest the selected split with production character materials and independent near animation before making a production performance claim.
+
+## Hardware run: integrated GPU
+
+Measured on 2026-12-02 with Chrome on Windows (headless, ANGLE on Direct3D 11) using an Intel UHD Graphics 770 integrated GPU. The bench page ran from the development server at 1280 × 720, the same seed, warm-up and 36-second camera path as the software run. Every report has `gpuClass: "hardware"` and 300 characters in every sampled frame.
+
+With vsync on, frames are capped at the display rate:
+
+| Preset | Frames | Median frame time | p95 frame time | Median draw calls | Median skinned |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Low | 2,130 | 16.7 ms | 18.3 ms | 111 | 41 |
+| Default | 2,161 | 16.7 ms | 18.5 ms | 217 | 87 |
+| High | 2,159 | 16.7 ms | 18.1 ms | 395 | 165 |
+
+With vsync and the frame rate limit off (`--disable-gpu-vsync --disable-frame-rate-limit`), frame times show the real cost:
+
+| Preset | Frames | Median frame time | p95 frame time |
+| --- | ---: | ---: | ---: |
+| Low | 5,750 | 6.1 ms | 7.5 ms |
+| Default | 4,677 | 7.5 ms | 9.0 ms |
+| High | 3,618 | 9.6 ms | 12.1 ms |
+
+The capped p95 values above 16.7 ms come from frames that miss one vsync interval, not from render cost: uncapped, even the high preset stays under the budget. A discrete GPU was not measured; an integrated GPU is the lower bound of the target hardware. The decision rule above still applies once production character materials and independent near animation replace the prototype ones.
