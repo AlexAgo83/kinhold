@@ -17,6 +17,11 @@ export function startCombatSession(
 	translator: Translator,
 ) {
 	const { formatMessage } = translator;
+	const simulationSpeed =
+		import.meta.env.DEV &&
+		new URLSearchParams(location.search).get("fastCombat") === "1"
+			? 32
+			: 1;
 	const narration = combatNarration(translator);
 	const draw = combatField(canvas, (id) =>
 		formatMessage("combatMarker", { id: String(id) }),
@@ -230,7 +235,7 @@ export function startCombatSession(
 			const start = Math.max(now - 50, previous, hitStopUntil);
 			const slowed = Math.max(0, Math.min(now, slowUntil) - start);
 			const events = combat.advance(
-				Math.floor((now - start) * 1000 - slowed * 700),
+				Math.floor(((now - start) * 1000 - slowed * 700) * simulationSpeed),
 			);
 			const impact =
 				events.findLast(

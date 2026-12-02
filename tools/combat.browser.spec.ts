@@ -129,12 +129,13 @@ test("offers both choices after a seeded capture and plays the rescue raid", asy
 	page,
 }) => {
 	await page.clock.install();
-	await page.goto("/?combat=1");
+	// Batch more simulation ticks per rendered frame in this long scenario.
+	await page.goto("http://localhost:4174/?combat=1&fastCombat=1");
 	await page.getByLabel("Deployment").selectOption("road");
 	await page.getByLabel("Fight seed", { exact: true }).fill("10");
 	await page.getByRole("button", { name: "Reset fight" }).click();
 	await page.getByRole("button", { name: "Start fight" }).click();
-	await page.clock.runFor(45000);
+	await page.clock.runFor(8000);
 
 	await expect(page.getByText("Held at the raider camp")).toHaveCount(2);
 	await page.getByLabel("Give the order to").selectOption({ label: "Odo" });
@@ -144,7 +145,7 @@ test("offers both choices after a seeded capture and plays the rescue raid", asy
 	).toBeVisible();
 	await page.getByRole("button", { name: "Raid the camp" }).click();
 	await expect(page.getByText("Raider camp", { exact: true })).toBeVisible();
-	await page.clock.runFor(45000);
+	await page.clock.runFor(8000);
 
 	await expect(
 		page.getByText("Carried to safety", { exact: true }),
