@@ -4,7 +4,7 @@
 > Related product: `prod_001_kinfall`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:05:24
+> Indicators reviewed: 2026-12-02 09:18:07
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -56,6 +56,13 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 - Goal: The complete game.
 - Scope: Steam Deck verification, the remaining biomes and content, Steam Workshop.
 - Exit signal: decided at the end of Early Access.
+
+# Parallel tracks
+## Art production
+- Goal: Replace placeholder art with the Sunlit Ruin look at final quality, within the rendering budget.
+- Opens: after the playtests of 0.2, alongside 0.3 and 0.4. Until then The Ford keeps capsules with faction colour bands and primitive props, lit with the sky, fog, sun, grading and grass of the rendering prototype.
+- Scope: a character pipeline (CC0 base meshes retouched, and 3D generated from the concept art, tested side by side), the Lowkin and Saalmun shape language, faction costumes with the sensitivity rule, Thistlewake terrain, props and building kits, a core animation set, provenance recorded in THIRD_PARTY.md.
+- Exit signal: The Ford re-dressed at final quality with the default preset within its frame budget, and every asset with a recorded source and licence.
 
 # Sequencing
 - Deliver milestones in ascending order. Fun first (0.2), co-op early (0.3) before many systems depend on single-player assumptions, scale after.
