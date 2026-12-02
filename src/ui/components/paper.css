@@ -1,0 +1,111 @@
+.kf-ui {
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.kf-ui,
+.kf-theme {
+	color: var(--ink);
+	font-family: var(--font-text);
+}
+.kf-ui :is(button, input, select, [tabindex]):focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.kf-ui .kf-btn:focus-visible {
+	outline-offset: 3px;
+}
+.kf-ui [hidden] {
+	display: none;
+}
+.kf-ui :is(.kf-panel, .kf-portrait, .kf-tip) {
+	box-sizing: border-box;
+	max-inline-size: 100%;
+}
+/* Component motion lives in a cascade layer so these overrides also stop running animations. */
+.kf-ui[data-reduced-motion] *,
+.kf-ui[data-reduced-motion] *::before,
+.kf-ui[data-reduced-motion] *::after {
+	animation: none;
+	transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.kf-ui *,
+	.kf-ui *::before,
+	.kf-ui *::after {
+		animation: none;
+		transition: none;
+	}
+}
+/* Paper: grain, double rule, corner ticks */
+.kf-paper {
+	position: relative;
+	background: var(--grain), var(--surface-100);
+	border: 1px solid var(--ink-muted);
+	border-radius: var(--radius-md);
+	box-shadow:
+		var(--shadow-panel),
+		0 10px 24px -14px rgba(42, 38, 32, 0.45);
+}
+.kf-paper::before {
+	content: "";
+	position: absolute;
+	inset: 3px;
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	pointer-events: none;
+}
+.kf-paper::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	pointer-events: none;
+	background:
+		linear-gradient(var(--ink), var(--ink)) top left / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top left / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top right / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) top right / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom left / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom left / 2px 10px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom right / 10px 2px no-repeat,
+		linear-gradient(var(--ink), var(--ink)) bottom right / 2px 10px no-repeat;
+}
+
+.kf-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.kf-motion-setting {
+	display: inline-flex;
+	gap: var(--space-2);
+	align-items: center;
+	font:
+		var(--weight-label) var(--size-label) / var(--line-label) var(--font-text);
+}
+
+.kf-motion-setting input {
+	accent-color: var(--ink);
+}
+
+@keyframes kf-rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes kf-shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -100% 0;
+	}
+}

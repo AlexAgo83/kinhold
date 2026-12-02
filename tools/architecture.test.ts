@@ -47,6 +47,11 @@ function allowsImport(
 		);
 	}
 	const target = posix.normalize(posix.join(posix.dirname(path), specifier));
+	if (
+		(path === "src/ui/tokens.ts" || path === "src/ui/tokens.test.ts") &&
+		target === "docs/design/kinfall-ui/tokens.json"
+	)
+		return true;
 	const to = layer(target);
 	if (path === "src/main.ts") return specifier === "./app/bootstrap";
 	if (from === to) return true;

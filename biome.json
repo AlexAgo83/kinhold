@@ -20,5 +20,11 @@
 			"!!logics",
 			"!package-lock.json"
 		]
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["tools/concept-art/manifest.json"],
+			"formatter": { "indentStyle": "space", "indentWidth": 1 }
+		}
+	]
 }

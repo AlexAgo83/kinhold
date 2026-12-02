@@ -71,7 +71,7 @@ Kinhold is built for one to four players from the first line of code: everyone s
 | Step | State |
 |---|---|
 | Vision, systems, lore and art direction | Designed |
-| Interface design system | Designed, being implemented |
+| Interface design system | Implemented with a development gallery |
 | Repository foundation (tooling, CI, agent rules) | In progress |
 | Simulation prototype: 1,000 agents, 5 factions | Queued |
 | Rendering prototype: streamed terrain, 300 characters | Queued |
@@ -89,7 +89,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints to see the empty scene and the current version. The shell selects English or French from browser preferences, with English as the fallback.
+Open the URL Vite prints to see the empty scene and the current version. The shell selects English or French from browser preferences, with English as the fallback. Open `/ui-gallery` on the development server to see all six components in English and French under both themes. Use `?theme=parchment` or `?theme=dusk` to view one theme at a time. The Reduce motion setting is shared with the game shell.
 
 ### Validate changes
 

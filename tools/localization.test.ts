@@ -5,13 +5,42 @@ import english from "../src/ui/catalogs/en.json";
 import french from "../src/ui/catalogs/fr.json";
 import { repositoryFiles } from "./repository-files.mjs";
 
-const htmlTags = new Set(["canvas", "p"]);
-const attributes = new Set(["aria-label"]);
-const catalogKeys = new Set(Object.keys(english));
 const catalogFiles = new Set([
 	"src/ui/catalogs/en.json",
 	"src/ui/catalogs/fr.json",
 	"src/ui/catalogs/format-message.ts",
+]);
+const localizedDom = "src/ui/components/dom.ts";
+const textProperties = new Set([
+	"textContent",
+	"innerText",
+	"outerText",
+	"title",
+	"ariaLabel",
+	"ariaDescription",
+	"ariaValueText",
+	"placeholder",
+	"alt",
+	"label",
+]);
+const markupProperties = new Set(["innerHTML", "outerHTML"]);
+const textAttributes = new Set([
+	"aria-label",
+	"aria-description",
+	"aria-valuetext",
+	"aria-keyshortcuts",
+	"alt",
+	"title",
+	"placeholder",
+	"label",
+]);
+const nodeMethods = new Set([
+	"append",
+	"prepend",
+	"replaceChildren",
+	"before",
+	"after",
+	"replaceWith",
 ]);
 
 test("renders UI and scene text only through catalog messages", () => {
@@ -25,8 +54,12 @@ test("renders UI and scene text only through catalog messages", () => {
 			continue;
 		const source = readFileSync(path, "utf8");
 		if (path.endsWith(".css")) {
-			if (/\bcontent\s*:/i.test(source))
-				violations.push(`${path}: generated CSS content`);
+			for (const [, value] of source.matchAll(
+				/(?:^|[;{])\s*content\s*:\s*([^;}]+)/gim,
+			)) {
+				if (!/^(?:""|'')$/.test(value?.trim() ?? ""))
+					violations.push(`${path}: generated CSS content`);
+			}
 			continue;
 		}
 		if (/\.(?:html|svg|json)$/.test(path)) {
@@ -35,26 +68,32 @@ test("renders UI and scene text only through catalog messages", () => {
 		}
 		if (!/\.[cm]?[jt]sx?$/.test(path)) continue;
 
+		function report(offset: number): void {
+			const line = source.slice(0, offset).split("\n").length;
+			violations.push(
+				`${path}:${line}: use the catalog-backed DOM helpers for visible text`,
+			);
+		}
+
 		const { program } = parseSync(path, source);
-		const allowed = new Set<number>();
 		new Visitor({
-			ImportDeclaration: (node) => allowed.add(node.source.start),
-			ExportNamedDeclaration(node) {
-				if (node.source) allowed.add(node.source.start);
-			},
-			ExportAllDeclaration: (node) => allowed.add(node.source.start),
-			CallExpression(node) {
-				const first = node.arguments[0];
-				if (first?.type !== "Literal" || typeof first.value !== "string")
-					return;
-				const callee = node.callee;
+			AssignmentExpression({ left }) {
+				if (left.type !== "MemberExpression") return;
+				const property = left.property;
+				const name =
+					property.type === "Identifier"
+						? property.name
+						: property.type === "Literal"
+							? property.value
+							: undefined;
+				if (typeof name !== "string") return;
 				if (
-					callee.type === "Identifier" &&
-					callee.name === "formatMessage" &&
-					catalogKeys.has(first.value)
-				) {
-					allowed.add(first.start);
-				}
+					markupProperties.has(name) ||
+					(path !== localizedDom && textProperties.has(name))
+				)
+					report(left.start);
+			},
+			CallExpression({ callee, arguments: args }) {
 				if (
 					callee.type !== "MemberExpression" ||
 					callee.property.type !== "Identifier"
@@ -62,29 +101,30 @@ test("renders UI and scene text only through catalog messages", () => {
 					return;
 				const method = callee.property.name;
 				if (
-					(method === "createElement" && htmlTags.has(first.value)) ||
-					(method === "setAttribute" && attributes.has(first.value)) ||
-					(method === "addEventListener" && first.value === "resize")
+					method === "createTextNode" ||
+					method === "insertAdjacentHTML" ||
+					method === "insertAdjacentText" ||
+					method === "write" ||
+					method === "writeln"
 				)
-					allowed.add(first.start);
-			},
-		}).visit(program);
-
-		function report(offset: number) {
-			const line = source.slice(0, offset).split("\n").length;
-			violations.push(`${path}:${line}: literal text outside a catalog`);
-		}
-		new Visitor({
-			Literal(node) {
+					report(callee.start);
+				const attribute = args[0];
 				if (
-					typeof node.value === "string" &&
-					node.value.length &&
-					!allowed.has(node.start)
+					method === "setAttribute" &&
+					path !== localizedDom &&
+					attribute?.type === "Literal" &&
+					typeof attribute.value === "string" &&
+					textAttributes.has(attribute.value)
 				)
-					report(node.start);
-			},
-			TemplateElement(node) {
-				if (node.value.raw.length) report(node.start);
+					report(attribute.start);
+				if (!nodeMethods.has(method)) return;
+				for (const arg of args) {
+					if (
+						(arg.type === "Literal" && typeof arg.value === "string") ||
+						arg.type === "TemplateLiteral"
+					)
+						report(arg.start);
+				}
 			},
 			JSXText(node) {
 				if (node.value.trim()) report(node.start);

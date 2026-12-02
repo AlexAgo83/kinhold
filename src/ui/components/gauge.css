@@ -1,0 +1,99 @@
+@layer kf-components {
+	/* Gauge */
+	.kf-gauge {
+		display: grid;
+		grid-template-columns: minmax(72px, 1fr) minmax(0, 1.55fr) 3ch;
+		gap: 10px;
+		align-items: center;
+		font:
+			var(--weight-label) var(--size-label) / var(--line-label) var(--font-text);
+	}
+	.kf-gauge__track {
+		position: relative;
+		height: 10px;
+		border-radius: var(--radius-sm);
+		background: var(--surface-300);
+		box-shadow: inset 0 1px 0 rgba(42, 38, 32, 0.25);
+		overflow: hidden;
+	}
+	.kf-gauge__track::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: repeating-linear-gradient(
+			90deg,
+			transparent 0 calc(10% - 1px),
+			var(--surface-100) calc(10% - 1px) 10%
+		);
+		opacity: 0.7;
+	}
+	.kf-gauge__fill {
+		height: 100%;
+		width: var(--v, 50%);
+		background:
+			linear-gradient(
+				180deg,
+				rgba(255, 255, 255, 0.22),
+				rgba(255, 255, 255, 0) 60%
+			),
+			var(--ink);
+		transition:
+			width var(--dur-slow) var(--ease-ink),
+			background-color var(--dur-base);
+	}
+	.kf-gauge__fill--low {
+		background-color: var(--state-breaking);
+		animation: kf-throb 1.2s ease-in-out infinite;
+	}
+	.kf-gauge__fill--spill {
+		background: linear-gradient(
+			90deg,
+			var(--spill),
+			var(--spill-ink),
+			var(--spill)
+		);
+		background-size: 200% 100%;
+		box-shadow: inset 0 0 0 1px var(--spill-ink);
+		animation: kf-shimmer 2.4s linear infinite;
+	}
+	.kf-gauge__value {
+		font:
+			var(--weight-figure) var(--size-figure) / var(--line-figure)
+			var(--font-text);
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	@keyframes kf-throb {
+		50% {
+			filter: brightness(1.25);
+		}
+	}
+
+	.kf-gauge__label {
+		overflow-wrap: anywhere;
+		display: flex;
+		gap: var(--space-1);
+		align-items: center;
+	}
+
+	.kf-gauge__fill--spill.kf-gauge__fill--low {
+		animation:
+			kf-throb 1.2s ease-in-out infinite,
+			kf-shimmer 2.4s linear infinite;
+		background-image: linear-gradient(
+			90deg,
+			var(--state-breaking),
+			var(--spill-ink),
+			var(--state-breaking)
+		);
+	}
+	.kf-gauge__label svg {
+		flex: 0 0 12px;
+		height: 12px;
+		fill: none;
+		stroke: var(--spill);
+		stroke-width: 2;
+	}
+}

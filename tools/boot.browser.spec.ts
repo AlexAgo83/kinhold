@@ -34,3 +34,16 @@ test("boots the empty Babylon scene without console errors", async ({
 		.toBeGreaterThan(0);
 	expect(errors).toEqual([]);
 });
+
+test("keeps the interface gallery out of the production app", async ({
+	page,
+}) => {
+	await page.goto("/ui-gallery");
+	await expect(
+		page.getByRole("heading", { name: "Galerie de l’interface" }),
+	).toHaveCount(0);
+	await expect(page.locator("canvas")).toBeVisible();
+	await expect(
+		page.getByRole("checkbox", { name: "Réduire les animations" }),
+	).toBeVisible();
+});

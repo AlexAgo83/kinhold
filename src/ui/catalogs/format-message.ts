@@ -6,7 +6,14 @@ type ExtraFrenchKey = Exclude<keyof typeof french, Message>;
 const fr: Record<Message, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
-type MessageParameters = { version: { version: string } };
+declare const localizedText: unique symbol;
+export type LocalizedText = string & { readonly [localizedText]: true };
+
+type MessageParameters = {
+	version: { version: string };
+	gaugeValue: { value: string };
+	shortcutHint: { key: LocalizedText };
+};
 
 export function createTranslator(preferences: readonly string[]) {
 	let locale: Locale = "en";
@@ -25,14 +32,14 @@ export function createTranslator(preferences: readonly string[]) {
 			...args: Key extends keyof MessageParameters
 				? [MessageParameters[Key]]
 				: []
-		): string {
+		): LocalizedText {
 			const parameters: Record<string, string> = args[0] ?? {};
 			return catalogs[locale][key].replace(
 				/\{(\w+)\}/g,
 				(placeholder, name: string) => {
 					return parameters[name] ?? placeholder;
 				},
-			);
+			) as LocalizedText;
 		},
 	};
 }

@@ -43,8 +43,8 @@ The interface is alive, never soft. Motion is ink and paper: things settle with 
 
 ## Accessibility
 
-- Text meets 4.5:1 on `surface-100` and `surface-200` in both themes; icons, borders and the focus ring meet 3:1.
-- `ink-muted` is not used on `surface-300`.
+- Text meets 4.5:1 in both themes. Check `ink`, `ink-muted` and `spill-ink` on `surface-100` and `surface-200`, `ink` on `surface-300`, and `ink-on-action` on `action`. Also check the reverse pairs for inverted buttons and orders.
+- Icons, borders and the focus ring meet 3:1. Check the three state glyphs and `spill` on `surface-100`, `spill-ink` on `surface-200`, `ink` and `focus` on all three surfaces, and `ink-muted` on `surface-100` and `surface-200`. The inner `rule` is decorative. `ink-muted` is not used on `surface-300`.
 - Every control has a 2px `focus` ring with a 2px offset and a keyboard shortcut shown in its tooltip.
 
 ## Themes
@@ -54,4 +54,4 @@ The interface is alive, never soft. Motion is ink and paper: things settle with 
 
 ## Components
 
-Button, Panel, Portrait, Gauge, OrderBar and MemoryTooltip are the first set. Their styles live in `components/bundle.css` and use only these tokens; each has a README with its rules.
+Button, Panel, Portrait, Gauge, OrderBar and MemoryTooltip are the first set. Each component has a README with its rules and a preview styled by `components.css`. The app uses `tokens.json` directly for both themes, typography and motion properties. Open `/ui-gallery` on the development server to see all six together.

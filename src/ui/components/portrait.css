@@ -1,0 +1,154 @@
+@layer kf-components {
+	/* State glyph */
+	.kf-state {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font: 600 13px / 16px var(--font-text);
+		color: var(--ink);
+	}
+	.kf-state svg {
+		width: 12px;
+		height: 12px;
+		overflow: visible;
+	}
+	.kf-state--calm svg {
+		fill: var(--state-calm);
+	}
+	.kf-state--shaken svg {
+		fill: var(--state-shaken);
+		animation: kf-tremor 1.4s steps(2) infinite;
+	}
+	.kf-state--breaking svg {
+		fill: var(--state-breaking);
+	}
+	.kf-state--breaking .ring {
+		fill: none;
+		stroke: var(--state-breaking);
+		stroke-width: 1.5;
+		transform-origin: 6px 6px;
+		animation: kf-pulse 1.6s var(--ease-ink) infinite;
+	}
+
+	/* Portrait */
+	.kf-portrait {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr);
+		gap: 14px;
+		align-items: center;
+		padding: 10px 14px 10px 10px;
+		width: 326px;
+		overflow-wrap: anywhere;
+		transition:
+			transform var(--dur-base) var(--ease-ink),
+			box-shadow var(--dur-base) var(--ease-ink);
+	}
+	.kf-portrait:hover,
+	.kf-portrait.is-hover {
+		transform: translateY(-2px);
+	}
+	.kf-face {
+		width: 64px;
+		height: 64px;
+		position: relative;
+	}
+	.kf-face svg {
+		width: 64px;
+		height: 64px;
+		display: block;
+	}
+	.kf-face .ring-track {
+		fill: none;
+		stroke: var(--surface-300);
+		stroke-width: 4;
+	}
+	.kf-face .ring {
+		fill: none;
+		stroke-width: 4;
+		stroke-linecap: round;
+		transform: rotate(-90deg);
+		transform-origin: 32px 32px;
+		transition:
+			stroke-dasharray var(--dur-slow) var(--ease-ink),
+			stroke var(--dur-base) var(--ease-ink);
+	}
+	.kf-portrait--calm .kf-face .ring {
+		stroke: var(--state-calm);
+	}
+	.kf-portrait--shaken .kf-face .ring {
+		stroke: var(--state-shaken);
+	}
+	.kf-portrait--breaking .kf-face .ring {
+		stroke: var(--state-breaking);
+	}
+	.kf-portrait__name {
+		font: 700 22px / 24px var(--font-display);
+	}
+	.kf-portrait__role {
+		font: 400 13px / 16px var(--font-text);
+		color: var(--ink-muted);
+	}
+	.kf-portrait__line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+		align-items: center;
+		margin-top: 6px;
+	}
+	.kf-bond {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font: 600 13px / 16px var(--font-text);
+		color: var(--ink);
+		padding: 1px 7px 1px 4px;
+		border-radius: 999px;
+		background: var(--surface-200);
+	}
+	.kf-bond svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: var(--ink);
+		stroke-width: 1.6;
+		stroke-dasharray: 40;
+	}
+	.kf-portrait.is-hover .kf-bond svg,
+	.kf-portrait:hover .kf-bond svg {
+		animation: kf-draw var(--dur-slow) var(--ease-ink) both;
+	}
+
+	@keyframes kf-tremor {
+		0% {
+			transform: translateX(0);
+		}
+		50% {
+			transform: translateX(0.8px);
+		}
+	}
+	@keyframes kf-pulse {
+		from {
+			transform: scale(1);
+			opacity: 0.9;
+		}
+		to {
+			transform: scale(2.2);
+			opacity: 0;
+		}
+	}
+	@keyframes kf-draw {
+		from {
+			stroke-dashoffset: 40;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	.kf-portrait:focus-visible {
+		transform: translateY(-2px);
+	}
+	.kf-portrait:focus-visible .kf-bond svg {
+		animation: kf-draw var(--dur-slow) var(--ease-ink) both;
+	}
+}
