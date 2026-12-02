@@ -71,11 +71,11 @@ Kinhold is built for one to four players from the first line of code: everyone s
 | Step | State |
 |---|---|
 | Vision, systems, lore and art direction | Designed |
-| Interface design system | Designed, being implemented |
-| Repository foundation (tooling, CI, agent rules) | In progress |
-| Simulation prototype: 1,000 agents, 5 factions | Queued |
-| Rendering prototype: streamed terrain, 300 characters | Queued |
-| First playable slice | Not started |
+| Repository foundation (tooling, CI, agent rules) | Done |
+| Interface design system | Done: six components with motion, two themes, two languages |
+| Simulation prototype: 1,000 agents | Done: go, 1.1 ms per tick at p95 ([report](docs/performance/simulation.md)) |
+| Rendering prototype: streamed terrain, 300 characters | Built; waiting for a run on a real GPU ([report](docs/performance/rendering.md)) |
+| The Ford, the first playable slice | In development ([roadmap](logics/roadmap/road_001_kinhold_roadmap.md)) |
 
 ## Develop
 
@@ -90,6 +90,12 @@ npm run dev
 ```
 
 Open the URL Vite prints to see the empty scene and the current version. The shell selects English or French from browser preferences, with English as the fallback.
+
+### Interface gallery
+
+Run `npm run dev` and open `/ui-gallery` to see the six interface components. The gallery offers Parchment and Dusk, English and French, and the same reduced-motion setting as the app. It is available in development builds.
+
+Update `docs/design/kinfall-ui/tokens.json` and run `node tools/generate-ui-tokens.mjs` to regenerate the CSS custom properties.
 
 ### Validate changes
 
@@ -121,9 +127,3 @@ Kinhold is built in TypeScript with Babylon.js and coded by AI agents under the 
 ## License
 
 The source code is available under the [MIT license](LICENSE).
-
-### Interface gallery
-
-Run `npm run dev` and open `/ui-gallery` to see the six interface components. The gallery offers Parchment and Dusk, English and French, and the same reduced-motion setting as the app. It is available in development builds.
-
-Update `docs/design/kinfall-ui/tokens.json` and run `node tools/generate-ui-tokens.mjs` to regenerate the CSS custom properties.
