@@ -4,7 +4,7 @@
 > Related product: `prod_001_kinfall`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 08:54:28
+> Indicators reviewed: 2026-12-02 09:05:24
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -44,7 +44,7 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 
 ## 0.6 - Public demo
 - Goal: A free demo and a Steam page that build an audience.
-- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; trademark clearance for Kinhold, a legal entity for Steamworks, an EU privacy review.
+- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; a legal entity for Steamworks, an EU privacy review.
 - Exit signal: the demo is ready for a Steam Next Fest.
 
 ## 0.7 - Early Access
@@ -64,7 +64,6 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 # Risks
 - Scope drift: every milestone keeps a measurable exit signal.
 - The rendering prototype was measured on an integrated GPU only (go); retest with production character materials and on a discrete GPU before a performance claim.
-- The title Kinhold still needs legal clearance before 0.6.
 
 # References
 - Product brief(s): `prod_001_kinfall`
