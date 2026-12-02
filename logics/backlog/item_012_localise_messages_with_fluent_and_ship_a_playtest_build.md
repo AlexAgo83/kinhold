@@ -1,13 +1,14 @@
 ## item_012_localise_messages_with_fluent_and_ship_a_playtest_build - Localise messages with Fluent and ship a playtest build
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:08:03
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -52,4 +53,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:08:03.016766+00:00 | jarvis | 33bc5764fe | Kinhold M1 : Fluent et build de test privé | queued |  |  |

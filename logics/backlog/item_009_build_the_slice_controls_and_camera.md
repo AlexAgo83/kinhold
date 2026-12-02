@@ -1,13 +1,14 @@
 ## item_009_build_the_slice_controls_and_camera - Build the slice controls and camera
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:08:01
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -49,4 +50,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:08:01.776854+00:00 | jarvis | 0719594f2d | Kinhold M1 : contrôles et caméra de la tranche | queued |  |  |
