@@ -2,9 +2,9 @@
 > From version: 0.1.0
 > Schema version: 1.0
 > Status: In progress
-> Understanding: 90%
+> Understanding: 95%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 90%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
@@ -50,6 +50,7 @@
 
 # Delivery and open follow-ups
 - The Ford opens from the home screen and starts paused with the full company in group 1. Work orders use field aid, and Retreat sends the selected group back to the west bank.
+- The Chromium smoke check waits for the first ready render and tactical pause, places a group move order, then checks that the simulation consumes the queue after resuming.
 - [ ] In the first playtest round, observe a player issuing a group order and pausing with orders queued without coaching. Record the result here as AC1 evidence.
 - [ ] Measure the playable scene on an integrated GPU at 1280 × 720 with the default rendering settings. Capture p95 during movement and combat in both ranges and check it against the 16.7 ms target in [Rendering at target scale](../../docs/performance/rendering.md).
 - [ ] Confirm the required GitHub Actions checks on the publication commit before merge.

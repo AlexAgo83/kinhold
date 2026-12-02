@@ -63,6 +63,7 @@ export function startFordScene(
 	const units = new Map<number, ReturnType<typeof createPawn>>();
 	let ghosts: LinesMesh | undefined;
 	let dirty = true;
+	let sceneReady = false;
 	const resize = new ResizeObserver(() => {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
@@ -77,8 +78,8 @@ export function startFordScene(
 	});
 	resize.observe(canvas);
 	scene.executeWhenReady(() => {
+		sceneReady = true;
 		dirty = true;
-		canvas.dataset.ready = "true";
 	});
 
 	function createPawn(side: Fighter["side"]) {
@@ -280,6 +281,7 @@ export function startFordScene(
 			);
 			camera.setTarget(target);
 			scene.render();
+			if (sceneReady && !canvas.dataset.ready) canvas.dataset.ready = "true";
 			dirty = false;
 		},
 	};

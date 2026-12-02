@@ -205,6 +205,9 @@ export function mountFordHud(
 			formation: string;
 		}) {
 			const { finished, paused, queued } = view;
+			const queueSize = String(queued);
+			if (status.dataset.queuedOrders !== queueSize)
+				status.dataset.queuedOrders = queueSize;
 			toggle.disabled = Boolean(finished);
 			aid.disabled = !view.canAid;
 			rally.disabled = !view.canRally;
@@ -232,8 +235,8 @@ export function mountFordHud(
 									? "combatLost"
 									: "combatDraw",
 						)
-					: queued
-						? formatMessage("fordQueued", { count: String(queued) })
+					: paused && queued
+						? formatMessage("fordQueued", { count: queueSize })
 						: formatMessage(paused ? "fordPaused" : "fordRunning"),
 			);
 			updateText(
