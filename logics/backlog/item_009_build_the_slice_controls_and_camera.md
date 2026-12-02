@@ -9,12 +9,13 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Indicators reviewed: 2026-12-02 12:20:51
+> Owner: Codex
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: The Ford links direct character control, group orders, tactical pause, and continuous Field and Command camera ranges.
 - Keywords: build, slice, controls, camera
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Implementing or verifying the Ford slice controls and camera.
+- Skip when: Working on Overview, the map, gamepad bindings, or photo mode.
 
 # Problem
 - Players must control one character directly and the squad by group orders, with a camera that never fights them.
@@ -46,6 +47,12 @@
 # Priority
 - Priority: High
 - Rationale: Set by scaffold input or defaulted for grooming.
+
+# Delivery and open follow-ups
+- The Ford opens from the home screen and starts paused with the full company in group 1. Work orders use field aid, and Retreat sends the selected group back to the west bank.
+- [ ] In the first playtest round, observe a player issuing a group order and pausing with orders queued without coaching. Record the result here as AC1 evidence.
+- [ ] Measure the playable scene on an integrated GPU at 1280 × 720 with the default rendering settings. Capture p95 during movement and combat in both ranges and check it against the 16.7 ms target in [Rendering at target scale](../../docs/performance/rendering.md).
+- [ ] Confirm the required GitHub Actions checks on the publication commit before merge.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |

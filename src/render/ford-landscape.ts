@@ -1,0 +1,125 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import { lightScene } from "./bench-light";
+import { resources } from "./bench-resources";
+import { createTerrain } from "./terrain";
+
+export type FordLandscape = {
+	side: number;
+	crossing: number;
+	riverCenter(z: number): number;
+	landmarks: readonly { x: number; z: number; kind: string }[];
+};
+
+export function buildFordLandscape(scene: Scene, field: FordLandscape) {
+	lightScene(scene, 335);
+	const distance = (x: number, z: number) => Math.abs(x - field.riverCenter(z));
+	const height = (x: number, z: number) => {
+		const bank = distance(x, z);
+		return (
+			Math.min(1, bank / 35) *
+				(5 + 6 * Math.sin(x / 67 + z / 91) ** 2 + 3 * Math.cos(z / 42)) -
+			1.15 * Math.max(0, 1 - bank / 6)
+		);
+	};
+	const bankTint = Color3.FromHexString("#a7a37d");
+	const stream = createTerrain(scene, 42, 3, 220, field.side, height, {
+		tintAt: (x, z) => (distance(x, z) < 6 ? bankTint : undefined),
+		plantAt: (x, z) => distance(x, z) > 5.5,
+		grassAnchor: { x: field.riverCenter(field.crossing), z: field.crossing },
+		grassScale: 0.32,
+		nearSegments: 48,
+	});
+	stream(field.side / 2, field.side / 2, 0, 0);
+
+	const material = (name: string, tint: string) => {
+		const surface = new StandardMaterial(name, scene);
+		surface.diffuseColor = Color3.FromHexString(tint);
+		surface.specularColor.set(0, 0, 0);
+		return surface;
+	};
+	const riverMaterial = material("river", "#5a8e97");
+	riverMaterial.emissiveColor.set(0.055, 0.12, 0.14);
+	riverMaterial.backFaceCulling = false;
+	const river = new Mesh("river", scene);
+	const water = new VertexData();
+	const positions: number[] = [];
+	const indices: number[] = [];
+	for (let z = 0; z <= field.side; z += 2) {
+		const x = field.riverCenter(z);
+		const width = 4.7 - 1.5 * Math.exp(-((z - field.crossing) ** 2) / 22);
+		const y = -0.22;
+		positions.push(x - width, y, z, x + width, y, z);
+		const i = positions.length / 3 - 2;
+		if (i) indices.push(i - 2, i, i - 1, i - 1, i, i + 1);
+	}
+	water.positions = positions;
+	water.indices = indices;
+	water.normals = [];
+	VertexData.ComputeNormals(positions, indices, water.normals);
+	water.applyToMesh(river);
+	river.material = riverMaterial;
+
+	const stone = material("stone", "#817d71");
+	const wood = material("wood", "#755648");
+	for (const { x, z, kind } of field.landmarks) {
+		const camp = kind === "camp";
+		const village = kind === "village";
+		const count = village ? 5 : 3;
+		for (let i = 0; i < count; i++) {
+			const size = camp ? 5 : 4;
+			const px = x + (i % 3) * 7;
+			const pz = z + Math.floor(i / 3) * 9;
+			const base = camp
+				? CreateCylinder(
+						kind,
+						{
+							height: size,
+							diameterBottom: 6,
+							diameterTop: 0,
+							tessellation: 4,
+						},
+						scene,
+					)
+				: CreateBox(kind, { width: size, height: size, depth: 5 }, scene);
+			base.position.set(px, height(px, pz) + size / 2, pz);
+			base.material = kind === "ruin" ? stone : wood;
+			if (village) {
+				const roof = CreateCylinder(
+					"roof",
+					{ height: 2, diameterBottom: 7, diameterTop: 0, tessellation: 4 },
+					scene,
+				);
+				roof.position.copyFrom(base.position);
+				roof.position.y += size / 2 + 1;
+				roof.rotation.y = Math.PI / 4;
+				roof.material = stone;
+			}
+		}
+	}
+	for (let x = -4; x <= 4; x += 2) {
+		for (const offset of [-3, 0, 3]) {
+			const z = field.crossing + offset;
+			const slab = CreateBox(
+				"ford",
+				{ width: 1.82 + 0.14 * Math.cos(offset + x), depth: 2.6, height: 0.23 },
+				scene,
+			);
+			slab.position.set(field.riverCenter(z) + x, -0.17, z);
+			slab.rotation.y = Math.sin(offset * 2 + x) * 0.12;
+			slab.material = stone;
+		}
+	}
+	return {
+		ground: (name: string) => name === resources.ground,
+		height: (x: number, z: number) =>
+			Math.abs(z - field.crossing) <= 4 && distance(x, z) < 5
+				? Math.max(0, height(x, z))
+				: height(x, z),
+	};
+}

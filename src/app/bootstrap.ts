@@ -10,9 +10,15 @@ export function bootstrap(): void {
 		return;
 	}
 	const translator = createTranslator(navigator.languages);
-	const combat = new URLSearchParams(location.search).get("combat") === "1";
-	const canvas = mountShell(translator, APP_VERSION, !combat);
-	if (combat) {
+	const query = new URLSearchParams(location.search);
+	const combat = query.get("combat") === "1";
+	const ford = query.get("ford") === "1";
+	const canvas = mountShell(translator, APP_VERSION, !combat && !ford);
+	if (ford) {
+		void import("./ford-session").then(({ startFordSession }) =>
+			startFordSession(canvas, translator),
+		);
+	} else if (combat) {
 		startCombatSession(canvas, translator);
 	} else {
 		startEmptyScene(canvas);

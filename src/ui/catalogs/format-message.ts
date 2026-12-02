@@ -54,6 +54,8 @@ type MessageParameters = Record<
 		combatChance: { chance: string };
 		combatBreakForecast: { count: string; limb: string };
 		version: { version: string };
+		fordPace: { speed: string };
+		fordQueued: { count: string };
 		panelMeta: { day: string; shut: string };
 		shortcutHint: { key: string };
 		functionKey: { number: string };

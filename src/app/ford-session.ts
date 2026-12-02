@@ -1,0 +1,383 @@
+import { fordField, fordFieldEncounter } from "../../content/ford-field";
+import { startFordScene } from "../render/ford-scene";
+import { type CombatSnapshot, createCombat } from "../sim/combat";
+import { fieldAidOptions } from "../sim/combat-aid";
+import { active } from "../sim/combat-movement";
+import type { CombatEvent, CombatPoint } from "../sim/combat-types";
+import type { FordOrder } from "../sim/ford-tactics";
+import type { Translator } from "../ui/catalogs/format-message";
+import { mountFordHud } from "../ui/ford-hud";
+import { bindFordInput, type FordAction } from "./ford-input";
+import { squadName } from "./squad-narration";
+
+const speeds = [0.5, 1, 1.5, 2];
+type Fighter = CombatSnapshot["fighters"][number];
+
+export function startFordSession(
+	canvas: HTMLCanvasElement,
+	translator: Translator,
+) {
+	const setup = fordFieldEncounter();
+	const roster = setup.fighters
+		.filter(({ side }) => side === "company")
+		.map(({ id }) => ({ id, name: squadName(id) }));
+	let combat = createCombat(setup, 42);
+	let snapshot = combat.snapshot();
+	const origin = setup.fighters[0] ?? { x: 250, y: fordField.crossing };
+	let eligible: Fighter[] = [];
+	let selected = new Set(roster.map(({ id }) => id));
+	const groups = new Map<number, number[]>([[1, [...selected]]]);
+	let controlled: number | undefined = roster[0]?.id;
+	let movement: CombatPoint | undefined;
+	let paused = true;
+	let speedIndex = 1;
+	let order: FordOrder["kind"] = "move";
+	let aiming = false;
+	let rules = false;
+	let engaged = false;
+	let rallyPending = false;
+	let stancePending: CombatSnapshot["groups"]["company"]["stance"] | undefined;
+	let formationPending:
+		| CombatSnapshot["groups"]["company"]["formation"]
+		| undefined;
+	let previous: number | undefined;
+	const hud = mountFordHud(
+		canvas,
+		translator,
+		{
+			pause: () => dispatch({ type: "pause" }),
+			speed: (amount) => dispatch({ type: "speed", amount }),
+			zoom: (amount) => dispatch({ type: "zoom", amount }),
+			centre: () => dispatch({ type: "centre" }),
+			restart: () => dispatch({ type: "restart" }),
+			order: (value) => dispatch({ type: "order", order: value }),
+			portrait: (id) => dispatch({ type: "portrait", id }),
+			group: (number) => dispatch({ type: "group", number }),
+			automatic: (enabled) => dispatch({ type: "automatic", enabled }),
+			rules: () => dispatch({ type: "rules" }),
+			stance: (value) => dispatch({ type: "stance", value }),
+			formation: (value) => dispatch({ type: "formation", value }),
+			rally: () => dispatch({ type: "rally" }),
+			aid: () => dispatch({ type: "aid" }),
+		},
+		roster,
+	);
+	let view: ReturnType<typeof startFordScene>;
+	try {
+		view = startFordScene(canvas, fordField, origin);
+	} catch (error) {
+		console.error(error);
+		hud.fail();
+		return;
+	}
+
+	function ready(fighter: Fighter) {
+		return active(fighter) && fighter.morale !== "breaking";
+	}
+
+	function lookup(id: number | undefined) {
+		return snapshot.fighters.find((fighter) => fighter.id === id);
+	}
+
+	function centreOf(fighters: readonly CombatPoint[]) {
+		if (!fighters.length) return origin;
+		return {
+			x:
+				fighters.reduce((sum, fighter) => sum + fighter.x, 0) / fighters.length,
+			y:
+				fighters.reduce((sum, fighter) => sum + fighter.y, 0) / fighters.length,
+		};
+	}
+
+	function squadCentre() {
+		return centreOf(eligible.filter(({ id }) => selected.has(id)));
+	}
+
+	function setControlled(id: number | undefined) {
+		controlled = id;
+		if (id !== undefined) selected = new Set([id]);
+		const fighter = lookup(id);
+		if (fighter) view.rig.centre(fighter);
+	}
+
+	function submit(
+		kind: FordOrder["kind"],
+		point: CombatPoint,
+		target?: number,
+		ids = [...selected],
+	) {
+		if (!ids.length || snapshot.winner) return;
+		combat.queue(ids, { kind, point, target });
+		aiming = false;
+	}
+
+	function pick(
+		point: CombatPoint,
+		action: "select" | "selectType" | "context",
+		add?: boolean,
+	) {
+		const hit = view.pick(point);
+		const fighter = lookup(hit.id);
+		const ground = hit.point;
+		if (action !== "context" && !aiming) {
+			if (fighter?.side === "company" && ready(fighter)) {
+				const matches =
+					action === "selectType"
+						? eligible.filter(({ weapon }) => weapon === fighter.weapon)
+						: [fighter];
+				if (!add) selected.clear();
+				for (const { id } of matches) selected.add(id);
+			} else if (
+				fighter?.side === "raiders" &&
+				ready(fighter) &&
+				controlled !== undefined
+			) {
+				submit("attack", fighter, fighter.id, [controlled]);
+			} else if (!add) selected.clear();
+			return;
+		}
+
+		const destination = fighter ?? ground;
+		if (!destination) return;
+		const kind = aiming
+			? order
+			: fighter?.side === "raiders" && ready(fighter)
+				? "attack"
+				: "move";
+		if (kind === "attack") {
+			if (fighter?.side === "raiders" && ready(fighter))
+				submit(kind, fighter, fighter.id);
+		} else if (kind === "work") {
+			if (fighter?.side === "company" && fieldAidOptions(fighter).length)
+				submit(kind, fighter, fighter.id);
+		} else if (setup.canWalk(destination)) {
+			submit(kind, destination);
+		}
+	}
+
+	function dispatch(action: FordAction) {
+		if (!view) return;
+		switch (action.type) {
+			case "move":
+				movement = action.direction;
+				return;
+			case "zoom":
+				view.rig.zoom(action.amount);
+				hud.range(view.rig.command);
+				return;
+			case "orbit":
+				view.rig.orbit(action.amount);
+				return;
+			case "pan":
+				view.rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
+				return;
+			case "automatic":
+				view.rig.setAutomatic(action.enabled);
+				hud.range(view.rig.command);
+				return;
+			case "centre":
+				view.rig.centre(
+					view.rig.command ? squadCentre() : (lookup(controlled) ?? origin),
+				);
+				return;
+			case "radial":
+				hud.radial(action.enabled);
+				return;
+			case "rules":
+				rules = !rules;
+				hud.rules(rules);
+				return;
+			case "stance":
+				stancePending = action.value;
+				break;
+			case "formation":
+				formationPending = action.value;
+				break;
+			case "rally":
+				rallyPending = true;
+				break;
+			case "aid": {
+				const fighter = lookup(controlled);
+				if (
+					fighter &&
+					fieldAidOptions(fighter).length &&
+					controlled !== undefined
+				)
+					submit("work", fighter, controlled, [controlled]);
+				break;
+			}
+			case "pause":
+				if (snapshot.winner) return;
+				paused = !paused;
+				previous = undefined;
+				if (action.centre && view.rig.command) view.rig.centre(squadCentre());
+				break;
+			case "speed":
+				speedIndex = Math.max(
+					0,
+					Math.min(speeds.length - 1, speedIndex + action.amount),
+				);
+				break;
+			case "group":
+				if (action.assign) groups.set(action.number, [...selected]);
+				else
+					selected = new Set(
+						groups
+							.get(action.number)
+							?.filter((id) => eligible.some((fighter) => fighter.id === id)),
+					);
+				if (action.centre && selected.size) view.rig.centre(squadCentre());
+				break;
+			case "portrait":
+				if (eligible.some(({ id }) => id === action.id))
+					setControlled(action.id);
+				break;
+			case "cycle": {
+				const index = eligible.findIndex(({ id }) => id === controlled);
+				setControlled(eligible[(index + 1) % eligible.length]?.id);
+				break;
+			}
+			case "box": {
+				const { start, end } = action;
+				const inside = (value: number, a: number, b: number) =>
+					value >= Math.min(a, b) && value <= Math.max(a, b);
+				if (!action.add) selected.clear();
+				for (const { id, x, y } of view.markers()) {
+					if (
+						inside(x, start.x, end.x) &&
+						inside(y, start.y, end.y) &&
+						eligible.some((fighter) => fighter.id === id)
+					)
+						selected.add(id);
+				}
+				break;
+			}
+			case "select":
+			case "selectType":
+			case "context":
+				pick(action.point, action.type, action.add);
+				break;
+			case "order":
+				order = action.order;
+				aiming = Boolean(selected.size);
+				if (order === "guard") submit(order, squadCentre());
+				if (order === "retreat")
+					submit(order, {
+						x: Math.round(Math.min(origin.x - 12, squadCentre().x - 8)),
+						y: fordField.crossing,
+					});
+				break;
+			case "restart":
+				combat = createCombat(setup, 42);
+				controlled = roster[0]?.id;
+				selected = new Set(roster.map(({ id }) => id));
+				groups.clear();
+				groups.set(1, [...selected]);
+				paused = true;
+				engaged = false;
+				rallyPending = false;
+				stancePending = undefined;
+				formationPending = undefined;
+				aiming = false;
+				order = "move";
+				previous = undefined;
+				view.rig.centre(origin);
+				break;
+		}
+		paint();
+	}
+
+	function paint(events: readonly CombatEvent[] = []) {
+		snapshot = combat.snapshot();
+		eligible = snapshot.fighters.filter(
+			(fighter) => fighter.side === "company" && ready(fighter),
+		);
+		const ids = new Set(eligible.map(({ id }) => id));
+		for (const id of selected) if (!ids.has(id)) selected.delete(id);
+		if (controlled === undefined || !ids.has(controlled))
+			controlled = eligible[0]?.id;
+		const queue = paused ? combat.queued() : [];
+		const company = snapshot.groups.company;
+		const direct = lookup(controlled);
+		hud.update({
+			paused,
+			queued: queue.length,
+			speed: speeds[speedIndex] ?? 1,
+			order,
+			aiming,
+			selected,
+			controlled,
+			eligible: ids,
+			finished: snapshot.winner,
+			canAid: Boolean(direct && fieldAidOptions(direct).length),
+			canRally:
+				eligible.some(({ leader }) => leader) &&
+				snapshot.fighters.some(
+					({ side, morale }) => side === "company" && morale === "breaking",
+				),
+			stance: stancePending ?? company.stance,
+			formation: formationPending ?? company.formation,
+		});
+		view.paint(snapshot.fighters, selected, controlled, queue);
+		const windups = snapshot.fighters.filter(({ phase }) => phase === "windUp");
+		if (!engaged && windups.length) {
+			engaged = true;
+			const involved = new Set(
+				windups.flatMap(({ id, target }) => [id, target]),
+			);
+			view.rig.frameFight(
+				snapshot.fighters.filter(({ id }) => involved.has(id) || ids.has(id)),
+			);
+		}
+		const impact = events.findLast(
+			(event) =>
+				(event.type === "down" && lookup(event.target)?.side === "company") ||
+				(event.type === "hit" &&
+					(event.injury === "broken" || event.injury === "destroyed")),
+		);
+		const cue =
+			lookup(impact?.target) ??
+			windups.find(({ weapon }) => weapon === "spear");
+		if (cue && (impact || !previousTelegraph.has(cue.id))) view.rig.nudge(cue);
+		previousTelegraph = new Set(windups.map(({ id }) => id));
+		hud.range(view.rig.command);
+	}
+
+	let previousTelegraph = new Set<number>();
+	function frame(now: number) {
+		const elapsed = Math.min(50, Math.max(0, now - (previous ?? now)));
+		previous = now;
+		if (!paused && !snapshot.winner && elapsed) {
+			combat.control(
+				controlled,
+				movement && view.rig.direction(movement.x, movement.y),
+			);
+			if (stancePending) combat.setStance("company", stancePending);
+			if (formationPending) combat.setFormation("company", formationPending);
+			stancePending = undefined;
+			formationPending = undefined;
+			const rallied = rallyPending ? combat.rally("company") : [];
+			rallyPending = false;
+			const events = combat.advance(
+				Math.floor(elapsed * (speeds[speedIndex] ?? 1) * 1000),
+			);
+			if (combat.tick !== snapshot.tick || rallied.length)
+				paint([...rallied, ...events]);
+		}
+		view.frame(
+			elapsed,
+			lookup(controlled) ?? origin,
+			selected.size ? squadCentre() : centreOf(eligible),
+		);
+		requestAnimationFrame(frame);
+	}
+
+	bindFordInput(
+		canvas,
+		dispatch,
+		hud.box,
+		(point) => view.pick(point).id === undefined,
+	);
+	paint();
+	requestAnimationFrame(frame);
+}
