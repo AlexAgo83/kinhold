@@ -77,6 +77,8 @@ type MessageParameters = Record<
 		critical: HitParameters;
 		combatChance: { chance: string };
 		combatBreakForecast: { count: string; limb: string };
+		modelsTriangles: { count: string };
+		modelsSource: { author: string };
 		version: { version: string };
 		fordPace: { speed: string };
 		fordSeed: { seed: string };

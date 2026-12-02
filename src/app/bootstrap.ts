@@ -21,12 +21,32 @@ export function bootstrap(): void {
 		void import("../ui/gallery").then(({ mountGallery }) => mountGallery());
 		return;
 	}
+	if (import.meta.env.DEV && location.pathname === "/model-viewer") {
+		void Promise.all([
+			import("../ui/model-viewer"),
+			import("../render/model-preview"),
+			import("../render/model-manifest"),
+		]).then(([{ mountModelViewer }, { modelPreview }, { modelManifest }]) =>
+			mountModelViewer(modelManifest, modelPreview),
+		);
+		return;
+	}
 	const translator = createTranslator(navigator.languages);
 	const query = new URLSearchParams(location.search);
 	const combat = query.get("combat") === "1";
 	const ford = query.get("ford") === "1";
-	const canvas = mountShell(translator, APP_VERSION, !combat && !ford, !ford);
-	if (ford) {
+	const fordBench = import.meta.env.DEV && query.get("bench") === "ford";
+	const canvas = mountShell(
+		translator,
+		APP_VERSION,
+		!combat && !ford && !fordBench,
+		!ford && !fordBench,
+	);
+	if (fordBench) {
+		void import("./ford-bench").then(({ startFordBench }) =>
+			startFordBench(canvas),
+		);
+	} else if (ford) {
 		void import("./ford-session").then(({ startFordSession }) =>
 			startFordSession(canvas, translator),
 		);

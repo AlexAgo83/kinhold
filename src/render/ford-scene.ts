@@ -1,6 +1,7 @@
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder.js";
@@ -14,7 +15,8 @@ import type { FordOrder } from "../sim/ford-tactics";
 import { createFordCamera } from "./ford-camera";
 import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
 import { fordMapOverlay, type MapLabel } from "./ford-map-overlay";
-import { type FordPawn, fordPawnShapes } from "./ford-pawns";
+import { type FordPawn, fordMaterial, fordPawnModels } from "./ford-pawns";
+import { loadModel } from "./model-assets";
 
 type AmbientPawn = {
 	id: number;
@@ -25,11 +27,12 @@ type AmbientPawn = {
 type Fighter = CombatSnapshot["fighters"][number];
 const world = Matrix.Identity();
 
-export function startFordScene(
+export async function startFordScene(
 	canvas: HTMLCanvasElement,
 	field: FordLandscape,
 	initial: CombatPoint,
 	isMotionReduced: () => boolean,
+	benchmark = false,
 ) {
 	const engine = new Engine(canvas, true);
 	if (engine.webGLVersion < 2) {
@@ -43,10 +46,30 @@ export function startFordScene(
 	camera.maxZ = 1_500;
 	camera.fov = 0.93;
 	const rig = createFordCamera(initial, field.side, isMotionReduced());
-	const landscape = buildFordLandscape(scene, field);
-	const { material, shape } = fordPawnShapes(scene);
+	const [landscape, people, wolves] = await Promise.all([
+		buildFordLandscape(scene, field),
+		loadModel(scene, "adventurer"),
+		loadModel(scene, "wolf"),
+	]).catch((error: unknown) => {
+		engine.dispose();
+		throw error;
+	});
+	const instrumentation = benchmark
+		? new SceneInstrumentation(scene)
+		: undefined;
+	const material = (name: string, tint: string) =>
+		fordMaterial(scene, name, tint, false);
+	const makePawn = fordPawnModels(scene, people, wolves);
 	const overlay = fordMapOverlay(canvas);
-	const residents = new Map<number, { root: TransformNode; kind: FordPawn }>();
+	const residents = new Map<
+		number,
+		{
+			root: TransformNode;
+			kind: FordPawn;
+			animation: ReturnType<typeof makePawn>;
+			moved: boolean;
+		}
+	>();
 	let identity = (_kind: FordPawn, _id: number) => "";
 	let objective: MapLabel | undefined;
 	const goalRing = CreateTorus(
@@ -54,11 +77,11 @@ export function startFordScene(
 		{ diameter: 2.1, thickness: 0.13, tessellation: 24 },
 		scene,
 	);
-	goalRing.material = material("suggestion-metal", "#fff1bd", false);
+	goalRing.material = material("suggestion-metal", "#fff1bd");
 	goalRing.isPickable = false;
-	const chosen = material("selected", "#f7e5b3", false);
-	const controlled = material("controlled", "#eaffeb", false);
-	const telegraph = material("telegraph", "#ffc56a", false);
+	const chosen = material("selected", "#f7e5b3");
+	const controlled = material("controlled", "#eaffeb");
+	const telegraph = material("telegraph", "#ffc56a");
 	const units = new Map<number, ReturnType<typeof createPawn>>();
 	let ghosts: LinesMesh | undefined;
 	let dirty = true;
@@ -83,11 +106,9 @@ export function startFordScene(
 
 	function createPawn({ side, kind }: Fighter) {
 		const root = new TransformNode("pawn", scene);
-		const pose = new TransformNode("pose", scene);
-		pose.parent = root;
 		const appearance: FordPawn =
 			kind === "wolf" ? "wolf" : side === "company" ? "company" : "raider";
-		shape(appearance, pose);
+		const animation = makePawn(appearance, root);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
@@ -113,7 +134,10 @@ export function startFordScene(
 		warning.position.y = appearance === "wolf" ? 1.42 : 2.03;
 		return {
 			root,
-			pose,
+			animation,
+			phase: "idle" as Fighter["phase"],
+			morale: "steady" as Fighter["morale"],
+			striking: false,
 			ring,
 			innerRing,
 			warning,
@@ -158,6 +182,16 @@ export function startFordScene(
 	return {
 		rig,
 		markers,
+		metrics() {
+			return {
+				renderer: engine.getGlInfo().renderer,
+				drawCalls: instrumentation?.drawCallsCounter.current ?? 0,
+				activeMeshes: scene.getActiveMeshes().length,
+				models: landscape.modelCount + 2,
+				width: engine.getRenderWidth(),
+				height: engine.getRenderHeight(),
+			};
+		},
 		localize(sites: readonly MapLabel[], name: typeof identity) {
 			identity = name;
 			overlay.sites(sites);
@@ -178,13 +212,19 @@ export function startFordScene(
 				let resident = residents.get(id);
 				if (!resident) {
 					const root = new TransformNode("resident", scene);
-					shape(kind, root);
-					resident = { root, kind };
+					root.position.copyFrom(point(place.x, place.y, 0));
+					resident = {
+						root,
+						kind,
+						animation: makePawn(kind, root),
+						moved: false,
+					};
 					residents.set(id, resident);
 				}
 				const next = point(place.x, place.y, 0);
 				const delta = next.subtract(resident.root.position);
-				if (delta.lengthSquared())
+				resident.moved = delta.lengthSquared() > 0;
+				if (resident.moved)
 					resident.root.rotation.y = Math.atan2(delta.x, delta.z);
 				resident.root.position.copyFrom(next);
 			}
@@ -241,17 +281,17 @@ export function startFordScene(
 				if (!pawn) {
 					pawn = createPawn(fighter);
 					pawn.root.position.copyFrom(point(fighter.x, fighter.y, 0));
+					pawn.goal.copyFrom(pawn.root.position);
 					units.set(fighter.id, pawn);
 				}
-				pawn.goal.copyFrom(point(fighter.x, fighter.y, 0));
+				const next = point(fighter.x, fighter.y, 0);
+				pawn.goal.copyFrom(next);
 				pawn.root.rotation.y = Math.atan2(fighter.facing.x, fighter.facing.y);
-				pawn.pose.rotation.z = fighter.phase === "down" ? Math.PI / 2 : 0;
-				pawn.pose.position.y =
-					fighter.phase === "down"
-						? 0.25
-						: fighter.morale === "yield"
-							? -0.5
-							: 0;
+				pawn.striking =
+					fighter.phase === "strike" ||
+					(fighter.phase === "recover" && pawn.striking);
+				pawn.phase = fighter.phase;
+				pawn.morale = fighter.morale;
 				pawn.ring.setEnabled(
 					selection.has(fighter.id) || fighter.id === direct,
 				);
@@ -297,22 +337,59 @@ export function startFordScene(
 			}
 			dirty = true;
 		},
-		frame(ms: number, character: CombatPoint, squad: CombatPoint) {
+		frame(
+			ms: number,
+			character: CombatPoint,
+			squad: CombatPoint,
+			paused = false,
+		) {
 			const reduced = isMotionReduced();
 			rig.setReducedMotion(reduced);
 			const view = rig.update(ms, character, squad);
-			for (const { root, goal } of units.values()) {
+			const elapsed = paused ? 0 : ms;
+			for (const pawn of units.values()) {
+				const { root, goal, animation, phase, morale, appearance, striking } =
+					pawn;
 				const remaining = Vector3.DistanceSquared(root.position, goal);
-				if (!remaining) continue;
-				if (reduced || remaining < 0.0004) root.position.copyFrom(goal);
-				else
-					Vector3.LerpToRef(
-						root.position,
-						goal,
-						1 - Math.exp(-ms / 55),
-						root.position,
-					);
-				dirty = true;
+				if (remaining) {
+					if (reduced || remaining < 0.0004) root.position.copyFrom(goal);
+					else
+						Vector3.LerpToRef(
+							root.position,
+							goal,
+							1 - Math.exp(-ms / 55),
+							root.position,
+						);
+					dirty = true;
+				}
+				const moving = remaining >= 0.0004;
+				const locomotion = moving
+					? morale === "rout" || (appearance === "wolf" && phase === "approach")
+						? "run"
+						: "walk"
+					: "idle";
+				const pose =
+					phase === "down" || phase === "windUp" || phase === "stagger"
+						? phase
+						: striking
+							? "strike"
+							: locomotion;
+				dirty = animation.pose(pose, elapsed, reduced) || dirty;
+			}
+			for (const resident of residents.values()) {
+				const distance = Math.hypot(
+					resident.root.position.x - view.target.x,
+					resident.root.position.z - view.target.y,
+				);
+				resident.root.setEnabled(distance < 110);
+				if (distance < 110) {
+					dirty =
+						resident.animation.pose(
+							resident.moved ? "walk" : "idle",
+							distance < 37 ? elapsed : 0,
+							reduced,
+						) || dirty;
+				}
 			}
 			if (!dirty && !view.changed) return;
 			const target = point(view.target.x, view.target.y, 1.15);
@@ -346,7 +423,10 @@ export function startFordScene(
 					...Array.from(residents, (pair) => unitLabel(pair, pair[1].kind)),
 				],
 			);
-			if (sceneReady && !canvas.dataset.ready) canvas.dataset.ready = "true";
+			if (sceneReady && !canvas.dataset.ready) {
+				canvas.dataset.models = String(landscape.modelCount + 2);
+				canvas.dataset.ready = "true";
+			}
 			dirty = false;
 		},
 	};

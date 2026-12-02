@@ -1,0 +1,9 @@
+# The Ford interim art
+
+The CC0 dressing lets the 0.2 playtests assess the valley's atmosphere, routes and readable silhouettes. Final Sunlit Ruin art remains in the art production track. The terrain, grass, sky, fog, sun and grade come from the rendering prototype. Shared lighting presets cover dawn, noon, dusk and night.
+
+The west bank has a tilted ferry hull, broken landing and the company cart. A band of shallower water and flat stones mark the crossing. Timber gates and huts mark the toll approach. The hamlet has gabled huts and enclosed wheat rows. Canvas tents ring the raider hearth, and the ruin is a scatter of broken stone walls. Oaks, pines, scattered rocks, reeds and long grass break up the valley.
+
+The Quaternius adventurer and wolf share their source rigs and use in-place motion. The company keeps its green cloth and two dark bands. Villagers have straw cloth with one broad band, and the Dust Teeth have ochre cloth with diagonal marks. The garment mask leaves exposed skin, hair and workwear neutral. In combat, the wind-up uses a preparation pose and keeps the overhead cue. Strike and recovery play through the attack, stagger uses the hit reaction, and down holds the end of the fall. The carry loop is inspectable in the viewer. The current slice follows the party with a cart and has no separate carry input. Reduced motion uses representative combat poses.
+
+Open `/model-viewer` on the development server to orbit any model, inspect its triangle count and provenance, and try the scene lighting, clips and faction patterns. The oak's distant mesh and the benchmark mannequin have their own entries. Source and local checksums are recorded in the [model manifest](../../src/render/model-manifest.ts) and local asset checksums in [THIRD_PARTY.md](../../THIRD_PARTY.md). The runtime assets are committed as compact GLBs and ship with the game. The build does not depend on external asset services.

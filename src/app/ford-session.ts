@@ -31,7 +31,7 @@ import { squadPortraitView } from "./squad-view";
 
 const speeds = [0.5, 1, 1.5, 2];
 type Fighter = CombatSnapshot["fighters"][number];
-export function startFordSession(
+export async function startFordSession(
 	canvas: HTMLCanvasElement,
 	initialTranslator: Translator,
 	playtest?: FordPlaytest,
@@ -157,9 +157,9 @@ export function startFordSession(
 		scenarioPanel: ferryPanel,
 		hudPanel: hud,
 	} = mountInterface();
-	let view: ReturnType<typeof startFordScene>;
+	let view: Awaited<ReturnType<typeof startFordScene>>;
 	try {
-		view = startFordScene(canvas, fordField, origin, isMotionReduced);
+		view = await startFordScene(canvas, fordField, origin, isMotionReduced);
 		view.rig.setAutomatic(preferences.values.automatic);
 		localizeFordMap(translator, view);
 	} catch (error) {
@@ -519,6 +519,7 @@ export function startFordSession(
 			elapsed,
 			lookup(controlled) ?? origin,
 			selected.size ? squadCentre() : centreOf(eligible),
+			paused,
 		);
 		requestAnimationFrame(frame);
 	}

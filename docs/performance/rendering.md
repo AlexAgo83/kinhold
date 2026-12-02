@@ -16,7 +16,7 @@ Start hardware testing with the default 80 m split. The low and high presets bra
 
 ## Software-rendered run
 
-Run `npm run bench:render -- all` with Node 22, Chromium installed by Playwright and `unzip` available. The runner fetches and verifies the CC0 mannequin and appends each successful result to [the rendering history](../../perf/render.jsonl). Run this benchmark outside the merge gate.
+Run `npm run bench:render -- all` with Node 22 and Chromium installed by Playwright. The runner verifies the committed CC0 models and appends each successful prototype result to [the rendering history](../../perf/render.jsonl). Run this benchmark outside the merge gate.
 
 Headless Chromium uses software-rendered WebGL 2 (SwiftShader). Each run uses a 1280 × 720 drawing buffer, a four-second warm-up and a camera path measured for at least 36 seconds. The path can take longer on a slow renderer so the run samples the full route before reporting. Frame times are intervals between browser render callbacks, including time spent streaming. Draw calls and active meshes are Babylon's per-frame counters. A thin-instance batch counts as one active mesh, and the character count includes the instances. A report requires drawable terrain, both crowd LODs, 300 active characters and at least 20 sampled frames. Hidden, paused or failed scenes refuse to produce a report. A deliberate pause can be verified with `?bench=1&benchPause=1`.
 
@@ -74,3 +74,22 @@ Measured on 2026-12-02 with Chrome on macOS (headless, ANGLE on Metal) on an App
 
 The high preset uses under a fifth of the 16.7 ms budget. This is a recommended-tier machine; the minimum target (a 2017 integrated GPU) is still to be measured.
 
+
+
+## Dressed Ford default preset
+
+The development benchmark at `/?bench=ford` runs the playable Ford renderer at 1280 × 720. After a four-second warm-up, the camera follows the company around the ferry, hamlet, toll post, camp and ruin for 36 seconds. The route uses the dressed models, nearby independently posed residents, one wolf at the camp and the lit hearth. The run samples browser frame intervals and Babylon draw calls and active meshes.
+
+Repeated dressings use hardware-instanced meshes. The oak switches from 196 triangles to 76 at 45 m. The smaller vegetation and field props cull at 56 m, rocks at 82 m, and trees at 145 m. Ambient characters hold their pose beyond 37 m from the camera target and cull beyond 110 m. All 20 committed GLBs, including the prototype mannequin and the oak LOD, occupy 3.2 MiB. The Ford loads 19.
+
+### Software Chromium
+
+Run `npm run bench:render -- ford`. The tool verifies the local models and writes the result to `.jarvis-artifacts/ford-render.jsonl`. The development run on 2026-12-02 used Chromium with SwiftShader.
+
+| Frames | Median frame time | p95 frame time | Median draw calls | Median active meshes |
+| ---: | ---: | ---: | ---: | ---: |
+| 711 | 50.0 ms | 66.7 ms | 92 | 797 |
+
+### Integrated GPU verification
+
+Open `/?bench=ford` on the development server in hardware-accelerated Chromium with the same uncapped settings used above. Keep the tab visible until `window.kinfallRenderBench.status` is `complete` and check that `window.kinfallRenderBench.result.gpuClass` is `hardware`. Record the renderer class, sample count, median and p95 in this section and compare the uncapped p95 with the 16.7 ms budget. This dressed scene still needs an integrated GPU run. The hardware measurements above apply to the 300-character prototype.

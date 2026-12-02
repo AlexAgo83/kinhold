@@ -1,145 +1,188 @@
+import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.js";
+import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
-import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder.js";
-import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
-import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
-export function fordPawnShapes(scene: Scene) {
-	function material(name: string, tint: string, lit = true) {
-		const surface = new StandardMaterial(name, scene);
-		surface.diffuseColor = Color3.FromHexString(tint);
-		surface.specularColor.set(0, 0, 0);
-		if (!lit) {
-			surface.disableLighting = true;
-			surface.emissiveColor.copyFrom(surface.diffuseColor);
-		}
-		return surface;
-	}
+const colors = { company: "#75d7ae", villager: "#f0d998", raider: "#e79a5a" };
 
-	const clothes = material("clothes", "#534843");
-	const fur = material("wolf-fur", "#726c64");
-	const mane = material("wolf-mane", "#49433f");
-	const skin = material("head", "#ac876c");
-	const colors = {
-		company: material("company-band", "#75d7ae", false),
-		villager: material("hamlet-band", "#f0d998", false),
-		raider: material("raider-band", "#e79a5a", false),
+export function fordMaterial(
+	scene: Scene,
+	name: string,
+	tint: string,
+	lit = true,
+) {
+	const surface = new StandardMaterial(name, scene);
+	surface.diffuseColor = Color3.FromHexString(tint);
+	surface.specularColor.set(0, 0, 0);
+	if (!lit) {
+		surface.disableLighting = true;
+		surface.emissiveColor.copyFrom(surface.diffuseColor);
+	}
+	return surface;
+}
+
+function cloth(scene: Scene, kind: keyof typeof colors) {
+	const width = 32;
+	const data = new Uint8Array(width * width * 4);
+	for (let y = 0; y < width; y++) {
+		for (let x = 0; x < width; x++) {
+			const ink =
+				kind === "company"
+					? (y >= 12 && y <= 14) || (y >= 20 && y <= 22)
+					: kind === "villager"
+						? y >= 14 && y <= 19
+						: y >= 10 && y <= 23 && (x + y) % 12 < 4;
+			const value = ink ? 45 : 255;
+			data.set([value, value, value, 255], (y * width + x) * 4);
+		}
+	}
+	const material = fordMaterial(scene, kind, colors[kind]);
+	const texture = RawTexture.CreateRGBATexture(
+		data,
+		width,
+		width,
+		scene,
+		true,
+		false,
+		Texture.TRILINEAR_SAMPLINGMODE,
+	);
+	texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+	material.diffuseTexture = texture;
+	material.emissiveColor = Color3.FromHexString(colors[kind]).scale(0.13);
+	return material;
+}
+
+export function factionCloth(scene: Scene) {
+	return {
+		company: cloth(scene, "company"),
+		villager: cloth(scene, "villager"),
+		raider: cloth(scene, "raider"),
 	};
-	const bandInk = material("band-pattern", "#382c26", false);
+}
 
-	function shape(kind: FordPawn, parent: TransformNode) {
-		function box(
-			name: string,
-			w: number,
-			h: number,
-			d: number,
-			x: number,
-			y: number,
-			z: number,
-			surface: StandardMaterial,
-		) {
-			const mesh = CreateBox(name, { width: w, height: h, depth: d }, scene);
-			mesh.parent = parent;
-			mesh.position.set(x, y, z);
-			mesh.material = surface;
-			return mesh;
-		}
-
-		function round(
-			name: string,
-			height: number,
-			diameter: number,
-			y: number,
-			surface: StandardMaterial,
-			top = diameter,
-		) {
-			const mesh = CreateCylinder(
-				name,
-				{
-					height,
-					diameterBottom: diameter,
-					diameterTop: top,
-					tessellation: 8,
-				},
-				scene,
-			);
-			mesh.parent = parent;
-			mesh.position.y = y;
-			mesh.material = surface;
-			return mesh;
-		}
-
-		if (kind === "wolf") {
-			box("wolf-body", 0.53, 0.46, 1.15, 0, 0.64, -0.07, fur);
-			box("wolf-shoulders", 0.63, 0.54, 0.58, 0, 0.76, 0.23, mane);
-			box("wolf-head", 0.4, 0.36, 0.42, 0, 0.86, 0.63, fur);
-			box("wolf-muzzle", 0.26, 0.19, 0.35, 0, 0.78, 0.9, mane);
-			box("wolf-tail", 0.15, 0.15, 0.62, 0, 0.52, -0.86, mane).rotation.x =
-				-0.43;
-			for (const x of [-0.19, 0.19]) {
-				box(
-					"wolf-ear",
-					0.13,
-					0.29,
-					0.13,
-					x * 0.75,
-					1.09,
-					0.57,
-					mane,
-				).rotation.z = -x;
-				for (const z of [-0.44, 0.32])
-					box("wolf-leg", 0.15, 0.55, 0.17, x, 0.28, z, fur);
-			}
-			return;
-		}
-
-		const coat = CreateCapsule(
-			"coat",
-			{
-				height: 1.5,
-				radius: 0.32,
-				tessellation: 8,
-				subdivisions: 1,
-				capSubdivisions: 4,
-			},
-			scene,
-		);
-		coat.parent = parent;
-		coat.position.y = 0.76;
-		coat.material = clothes;
-		round("head", 0.32, 0.33, 1.53, skin);
-		if (kind === "villager") round("wide-hat", 0.16, 0.82, 1.73, clothes, 0.38);
-		if (kind === "raider") {
-			round("hood", 0.45, 0.47, 1.65, clothes, 0);
-			box("spear", 0.083, 2.45, 0.083, 0.5, 1.19, 0.08, bandInk).rotation.z =
-				-0.17;
-		}
-
-		round("faction-band", 0.43, 0.72, 1.02, colors[kind]);
-		const stripes =
-			kind === "company" ? [-0.1, 0.1] : kind === "villager" ? [0] : [];
-		for (const y of stripes)
-			round("band-stripe", 0.052, 0.73, 1.02 + y, bandInk);
-		if (kind === "raider") {
-			for (let face = 0; face < 8; face++) {
-				const angle = ((face + 0.5) * Math.PI) / 4;
-				box(
-					"band-mark",
-					0.13,
-					0.3,
-					0.026,
-					0.337 * Math.cos(angle),
-					1.02,
-					0.337 * Math.sin(angle),
-					bandInk,
-				).rotation.y = Math.PI / 2 - angle;
-			}
-		}
+export function tintPawn(root: TransformNode, material: StandardMaterial) {
+	for (const mesh of root.getChildMeshes()) {
+		if (mesh.material?.name === "Faction cloth") mesh.material = material;
 	}
+}
 
-	return { material, shape };
+const humanoidClips = {
+	idle: "Idle",
+	walk: "Walk",
+	run: "Run",
+	windUp: "Sword_Slash",
+	strike: "Sword_Slash",
+	stagger: "HitRecieve",
+	down: "Death",
+};
+const wolfClips = {
+	idle: "Idle",
+	walk: "Walk",
+	run: "Gallop",
+	windUp: "Idle_2_HeadLow",
+	strike: "Attack",
+	stagger: "Idle_HitReact1",
+	down: "Death",
+};
+type Pose = keyof typeof humanoidClips;
+
+export function fordPawnModels(
+	scene: Scene,
+	people: AssetContainer,
+	wolves: AssetContainer,
+) {
+	const fabrics = factionCloth(scene);
+	return (kind: FordPawn, parent: TransformNode) => {
+		const wolf = kind === "wolf";
+		const asset = wolf ? wolves : people;
+		const clips = wolf ? wolfClips : humanoidClips;
+		const model = new TransformNode(kind, scene);
+		model.parent = parent;
+		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
+		if (wolf) model.scaling.setAll(0.44);
+		const spawned = asset.instantiateModelsToScene(undefined, false, {
+			doNotInstantiate: true,
+		});
+		for (const root of spawned.rootNodes) root.parent = model;
+		if (!wolf) tintPawn(model, fabrics[kind]);
+		for (const mesh of model.getChildMeshes()) {
+			mesh.isPickable = false;
+			if (mesh instanceof Mesh && mesh.skeleton) {
+				// For skinning, expand the bind-pose bounds once to include attack and fall.
+				const box = mesh.getBoundingInfo().boundingBox;
+				const pad = new Vector3(0.8, 0.4, 0.8);
+				mesh.buildBoundingInfo(box.minimum.subtract(pad), box.maximum.add(pad));
+			}
+		}
+
+		const groups = new Map(
+			spawned.animationGroups.map((group) => [
+				group.name.replace(/^Clone of /, ""),
+				group,
+			]),
+		);
+		let playing: AnimationGroup | undefined;
+		let current: Pose | undefined;
+		let seconds = 0;
+		let sampledReduced = false;
+		parent.onDisposeObservable.addOnce(() => {
+			for (const group of spawned.animationGroups) group.dispose();
+			for (const skeleton of spawned.skeletons) skeleton.dispose();
+		});
+		return {
+			pose(pose: Pose, elapsed: number, reduced: boolean) {
+				const group = groups.get(clips[pose]);
+				if (!group) return false;
+				const changed = current !== pose;
+				if (changed) {
+					current = pose;
+					seconds = 0;
+					playing?.stop();
+					playing = group;
+					group.start(true);
+					group.pause();
+				}
+				const loop = pose === "idle" || pose === "walk" || pose === "run";
+				const span = group.to - group.from;
+				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
+				const start = pose === "strike" && !wolf ? 0.27 : 0;
+				const end = pose === "windUp" && !wolf ? 0.27 : 1;
+				if (reduced) {
+					if (!changed && sampledReduced) return false;
+					sampledReduced = true;
+					const at = {
+						down: 1,
+						windUp: wolf ? 0.45 : end,
+						strike: 0.52,
+						stagger: 0.38,
+					} as const;
+					group.goToFrame(
+						group.from + span * (pose in at ? at[pose as keyof typeof at] : 0),
+					);
+					return true;
+				}
+				const resume = sampledReduced;
+				sampledReduced = false;
+				const previous = seconds;
+				seconds = Math.min(
+					loop ? Infinity : (span * (end - start)) / fps,
+					seconds + elapsed / 1000,
+				);
+				if (!changed && !resume && previous === seconds) return false;
+				const offset = loop
+					? (seconds * fps) % span
+					: span * start + seconds * fps;
+				group.goToFrame(group.from + offset);
+				return true;
+			},
+		};
+	};
 }
