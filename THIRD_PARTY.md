@@ -1,8 +1,9 @@
 # Third-party assets
 
-Every asset in `assets/` requires a source URL and a license. Read the full license before adding an asset.
+Every downloaded asset requires a source URL and a license. Read the full license before adding an asset.
 
 | Asset | Source | License |
 | ----- | ------ | ------- |
+| `public/render-assets/humanoid.glb` | https://store.godotengine.org/asset/quaternius/universal-animation-library/ | Quaternius Universal Animation Library Standard, CC0 1.0 Universal |
 
-The foundation ships with an empty scene and no assets.
+See [the rendering asset manifest](tools/render-assets.json) for the pinned download and provenance.

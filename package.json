@@ -10,6 +10,7 @@
 		"dev": "vite",
 		"build": "vite build",
 		"bench:sim": "node tools/bench-sim.mjs",
+		"bench:render": "node tools/bench-render.mjs",
 		"typecheck": "tsc && tsc -p src/sim",
 		"test": "vitest run",
 		"test:browser": "playwright test",

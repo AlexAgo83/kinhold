@@ -1,0 +1,41 @@
+# Rendering at target scale
+
+**Conclusion**
+
+pending GPU measurement
+
+The spike runs the same seeded 2 km by 2 km meadow and 300-character formation at each preset. The scripted flyover traverses 1.24 km eastward and crosses several floating origin cells. The formation follows the flyover to keep the workload constant. Terrain streams in 125 m chunks with three mesh resolutions. The meadow uses a gradient sky, sky-tinted fog, a single noon grading LUT, warm sun and cool ambient light. Grass uses thin instances. The crowd uses one shared mannequin skeleton, live GPU skinning nearby and a baked walk cycle with per-instance phase farther away. The near meshes share one live walk pose. Distant geometry is reduced at startup from 13,744 to 1,244 triangles per humanoid.
+
+| Preset | Live skin radius | Terrain chunk radius | Grass instances per chunk |
+| --- | ---: | ---: | ---: |
+| Low | 72 m | 2 | 100 |
+| Default | 80 m | 3 | 220 |
+| High | 94 m | 4 | 360 |
+
+Start hardware testing with the default 80 m split. The low and high presets bracket the cost while keeping the full crowd. This starting split is provisional.
+
+## Software-rendered run
+
+Run `npm run bench:render -- all` with Node 22, Chromium installed by Playwright and `unzip` available. The runner fetches and verifies the CC0 mannequin and appends each successful result to [the rendering history](../../perf/render.jsonl). Run this benchmark outside the merge gate.
+
+Headless Chromium uses software-rendered WebGL 2 (SwiftShader). Each run uses a 1280 × 720 drawing buffer, a four-second warm-up and a camera path measured for at least 36 seconds. The path can take longer on a slow renderer so the run samples the full route before reporting. Frame times are intervals between browser render callbacks, including time spent streaming. Draw calls and active meshes are Babylon's per-frame counters. A thin-instance batch counts as one active mesh, and the character count includes the instances. A report requires drawable terrain, both crowd LODs, 300 active characters and at least 20 sampled frames. Hidden, paused or failed scenes refuse to produce a report. A deliberate pause can be verified with `?bench=1&benchPause=1`.
+
+The following software-rendered measurements were captured on 2026-12-02.
+
+| Preset | Frames | Median frame time | p95 frame time | Median draw calls | Median active meshes | Characters | Median skinned / baked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 100 | 347.35 ms | 651.77 ms | 111 | 111 | 300 | 41 / 259 |
+| Default | 58 | 607.25 ms | 1151.49 ms | 217.5 | 217.5 | 300 | 86.5 / 213.5 |
+| High | 34 | 1088.75 ms | 2132.75 ms | 393 | 393 | 300 | 165 / 135 |
+
+## Desktop GPU run
+
+Start the benchmark server from a checkout with dependencies installed.
+
+```sh
+node tools/fetch-render-assets.mjs && npm run dev -- --host localhost --port 5173 --strictPort
+```
+
+Open [the default benchmark](http://localhost:5173/?bench=1&quality=default) in a desktop browser with hardware acceleration enabled. Keep the tab visible until the camera path completes and read the JSON report in the browser developer console with `window.kinfallRenderBench.result`. Confirm that the browser is using its hardware GPU and that the report has `gpuClass: "hardware"` and 300 characters in every sampled frame. Repeat using [low](http://localhost:5173/?bench=1&quality=low) and [high](http://localhost:5173/?bench=1&quality=high). Record the generic GPU class (for example, integrated laptop GPU or discrete desktop GPU), the measured numbers and the decision.
+
+Use a provisional 60 FPS target at 1280 × 720. Mark the result go if default p95 is at most 16.7 ms, adjust the split if only low meets it, and mark it no-go if low also misses that budget. Retest the selected split with production character materials and independent near animation before making a production performance claim.
