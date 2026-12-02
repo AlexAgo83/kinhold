@@ -50,4 +50,12 @@ The first Suno test (2026-12-02, model V6, specs in `tools/music/specs/`) produc
 - Thistlewake exploration: `02-thistlewake-explore-2`.
 - Close ambience: both `03-close-ambient-1` and `03-close-ambient-2` (Saalmun voice).
 
+A second test (2026-12-02, model V6) drafted the Ford layers of Thistlewake: tension, combat and aftermath, asked in D Mixolydian at 70 bpm (combat at the double tempo, aftermath in D Dorian) to cross-fade with the exploration reference. The operator kept:
+
+- Ford tension: `04-ford-tension-1`.
+- Ford combat: both `05-ford-combat-1` and `05-ford-combat-2`, as runtime variants.
+- Ford aftermath: `06-ford-aftermath-1`.
+
+Shared key and tempo are what the prompts asked for, not a measured property of the tracks; check them when the layers are wired into the game.
+
 The audio files are not stored in Git; they stay with the generation records until the asset store exists.
