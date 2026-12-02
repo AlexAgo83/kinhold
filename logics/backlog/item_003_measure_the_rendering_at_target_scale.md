@@ -9,7 +9,7 @@
 > Theme: Spike B
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 05:19:15
+> Indicators reviewed: 2026-12-02 09:07:58
 
 # AI Context
 - Summary: Measure a streamed 2 km by 2 km terrain and 300 animated characters in the browser.
@@ -63,3 +63,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:07:58.510112+00:00 | jarvis | 6383860b6d | Kinfall : prototype B, mesurer l'affichage | merged | https://github.com/AlexAgo83/kinhold/pull/8 | Merge SHA: c4a05bb428f8b317384e64b0b3ab7364ed710938 |

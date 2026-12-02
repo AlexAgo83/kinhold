@@ -1,13 +1,14 @@
 ## item_008_implement_the_failure_ladder_version_one - Implement the failure ladder version one
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:08:01
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -49,4 +50,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:08:01.361933+00:00 | jarvis | 4f6ef72fd5 | Kinhold M1 : échelle de l'échec version 1 | running |  | Profile: work6 |

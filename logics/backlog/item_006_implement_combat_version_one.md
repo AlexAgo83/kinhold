@@ -9,7 +9,7 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 07:10:39
+> Indicators reviewed: 2026-12-02 09:08:00
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -54,3 +54,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:08:00.536797+00:00 | jarvis | 807df6455b | Kinhold M1 : combat version 1 | merged | https://github.com/AlexAgo83/kinhold/pull/11 | Merge SHA: 775eb04073d2eb2c84c2154a4d9cfeae32100979 |

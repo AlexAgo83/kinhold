@@ -9,7 +9,7 @@
 > Theme: Implementation delivery
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 06:41:17
+> Indicators reviewed: 2026-12-02 09:08:00
 
 # AI Context
 - Summary: Implement the approved paper and ink interface in typed DOM components.
@@ -57,6 +57,8 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T08:07:59.729119+00:00 | jarvis | b4a3ec7e7f | Kinfall : coder le design system de l'interface | merged | https://github.com/AlexAgo83/kinhold/pull/9 | Merge SHA: f81952ab81e14f0ea6f3a082550305e5e3aabd77 |
+| 2026-12-02T08:07:59.307374+00:00 | jarvis | d1e42a1a49 | Kinfall : coder le design system de l'interface | succeeded | https://github.com/AlexAgo83/kinhold/pull/5 |  |
 
 # AC Traceability
 - request-AC1 -> This task. Proof: `src/ui/tokens.test.ts` checks the emitted tokens and contrast, and `src/ui/component-state.test.ts` checks thresholds, shortcuts, and glyphs.

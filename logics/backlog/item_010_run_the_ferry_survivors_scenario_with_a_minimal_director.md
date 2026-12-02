@@ -1,13 +1,14 @@
 ## item_010_run_the_ferry_survivors_scenario_with_a_minimal_director - Run the Ferry Survivors scenario with a minimal director
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Indicators reviewed: 2026-12-02 09:08:02
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -51,4 +52,4 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
+| 2026-12-02T08:08:02.192149+00:00 | jarvis | a495f275d5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | queued |  |  |
