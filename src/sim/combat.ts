@@ -1,3 +1,11 @@
+import { applyFieldAid, canGiveAid } from "./combat-aid.ts";
+import {
+	applyHitEffects,
+	createFighter,
+	downCause,
+	loseBlood,
+	resolveBand,
+} from "./combat-fighter.ts";
 import { active, move, stepChoices } from "./combat-movement.ts";
 import {
 	BREAK,
@@ -12,13 +20,15 @@ import {
 } from "./combat-rules.ts";
 import type {
 	CombatEvent,
+	CombatHealth,
 	CombatPoint,
 	CombatSetup,
+	DownCause,
+	FieldAid,
 	Fighter,
 	Forecast,
 	Formation,
 	Impact,
-	Resolve,
 	ResolveCause,
 	Side,
 	Stance,
@@ -29,14 +39,11 @@ import { createSeededUint32 } from "./seeded-random.ts";
 export const COMBAT_TICK_MICROSECONDS = 100_000;
 const LIMIT_TICKS = 1200;
 const sides = ["company", "raiders"] as const;
-function resolveBand(value: number): Resolve {
-	if (value <= 15) return "rout";
-	if (value <= 34) return "breaking";
-	if (value <= 59) return "shaken";
-	return "steady";
-}
-
-export function createCombat(setup: CombatSetup, seed: number) {
+export function createCombat(
+	setup: CombatSetup,
+	seed: number,
+	health?: ReadonlyMap<number, CombatHealth>,
+) {
 	const { width, height } = setup;
 	const roll = createSeededUint32(seed);
 	const groups = {
@@ -49,25 +56,9 @@ export function createCombat(setup: CombatSetup, seed: number) {
 			focus: undefined as number | undefined,
 		},
 	};
-	const fighters: Fighter[] = setup.fighters.map((entry) => ({
-		...entry,
-		facing: { x: entry.side === "company" ? 1 : -1, y: 0 },
-		phase: "idle",
-		until: 0,
-		target: undefined,
-		wounds: {
-			head: 0,
-			torso: 0,
-			weaponArm: 0,
-			offArm: 0,
-			leftLeg: 0,
-			rightLeg: 0,
-		},
-		bleeding: 0,
-		ammunition: entry.weapon === "sling" ? 5 : 0,
-		disarmed: false,
-		morale: resolveBand(entry.resolve),
-	}));
+	const fighters = setup.fighters.map((entry) =>
+		createFighter(entry, health?.get(entry.id)),
+	);
 	const byId = new Map(fighters.map((fighter) => [fighter.id, fighter]));
 	let tick = 0;
 	let retreatUntil = 0;
@@ -126,9 +117,9 @@ export function createCombat(setup: CombatSetup, seed: number) {
 		}
 	}
 
-	function knockDown(fighter: Fighter, attacker: Fighter) {
+	function knockDown(fighter: Fighter, cause: DownCause, attacker?: Fighter) {
 		fighter.phase = "down";
-		events.push({ type: "down", target: fighter.id, tick });
+		events.push({ type: "down", target: fighter.id, tick, cause });
 		for (const ally of fighters) {
 			if (ally.side === fighter.side) {
 				changeResolve(
@@ -138,7 +129,7 @@ export function createCombat(setup: CombatSetup, seed: number) {
 				);
 			}
 		}
-		changeResolve(attacker, 10, "enemyDown");
+		if (attacker) changeResolve(attacker, 10, "enemyDown");
 	}
 
 	function guardBlock(target: Fighter) {
@@ -210,8 +201,7 @@ export function createCombat(setup: CombatSetup, seed: number) {
 			rule.signature === "hack" && target.armour?.[limb]
 				? undefined
 				: rule.signature;
-		if (signature === "hack") target.bleeding += amount;
-		if (target.wounds.weaponArm >= BREAK) target.disarmed = true;
+		applyHitEffects(target, limb, rule.damage, signature, amount);
 		events.push({
 			...event,
 			type: "hit",
@@ -223,12 +213,9 @@ export function createCombat(setup: CombatSetup, seed: number) {
 			injury: before !== after ? after : undefined,
 		});
 
-		if (
-			target.wounds.head >= BREAK ||
-			target.wounds.torso >= 95 ||
-			target.bleeding >= 85
-		) {
-			knockDown(target, attacker);
+		const cause = downCause(target);
+		if (cause) {
+			knockDown(target, cause, attacker);
 			return;
 		}
 		if (
@@ -360,7 +347,10 @@ export function createCombat(setup: CombatSetup, seed: number) {
 		tick = currentTick;
 		for (let offset = 0; offset < fighters.length; offset++) {
 			const fighter = fighters[(offset + tick) % fighters.length];
-			if (fighter) act(fighter);
+			if (!fighter) continue;
+			if (active(fighter) && loseBlood(fighter, tick))
+				knockDown(fighter, "bloodLoss");
+			act(fighter);
 		}
 		const counts = sides.map(
 			(side) =>
@@ -402,6 +392,14 @@ export function createCombat(setup: CombatSetup, seed: number) {
 			events = [];
 			advanceTicks(elapsedMicroseconds);
 			return events;
+		},
+		aid(kind: FieldAid, actor: number, target: number) {
+			const helper = byId.get(actor);
+			const patient = byId.get(target);
+			if (!helper || !patient || winner || !canGiveAid(helper, patient)) return;
+			if (!applyFieldAid(kind, patient)) return;
+			helper.phase = "stagger";
+			helper.until = tick + Math.max(4, 16 - Math.floor(helper.skill / 2));
 		},
 		setStance(side: Side, stance: Stance) {
 			groups[side].stance = stance;
@@ -478,6 +476,7 @@ export function createCombat(setup: CombatSetup, seed: number) {
 				width,
 				height,
 				rise: setup.rise,
+				camp: setup.camp,
 				tick,
 				winner,
 				seed,

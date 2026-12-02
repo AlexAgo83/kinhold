@@ -17,6 +17,7 @@ type PortraitOptions = {
 	role: PlainMessage;
 	homeKey: PlainMessage;
 	status?: PlainMessage;
+	condition?: PlainMessage;
 	state: MindState;
 	composure: number;
 	bust: SVGElement;
@@ -57,10 +58,12 @@ export function portrait(translator: Translator, options: PortraitOptions) {
 			}),
 		),
 	);
-	if (options.status)
-		details.append(
-			element("div", "kf-portrait__role", formatMessage(options.status)),
-		);
+	for (const message of [options.status, options.condition]) {
+		if (message)
+			details.append(
+				element("div", "kf-portrait__role", formatMessage(message)),
+			);
+	}
 	const line = element("div", "kf-portrait__line");
 	let currentState = options.state;
 	let state = stateLabel(translator, options.state);

@@ -3,6 +3,7 @@ import { combatField } from "../render/combat-field";
 import type { CombatSnapshot } from "../sim/combat";
 import { createSquadCombat } from "../sim/combat-squad";
 import type { CombatEvent } from "../sim/combat-types";
+import { FIRST_TIME_PROTECTION_DAYS } from "../sim/ford-failure";
 import type { Translator } from "../ui/catalogs/format-message";
 import { mountCombatPanel } from "../ui/combat-panel";
 import { mountSquadPanel } from "../ui/squad-panel";
@@ -22,6 +23,7 @@ export function startCombatSession(
 	);
 	let prepared = true;
 	let seed = 42;
+	let firstTime = true;
 	let combat = createSquadCombat(fordEncounter(prepared), seed);
 	let scene = combat.snapshot();
 	let mode: "ready" | "running" | "paused" = "ready";
@@ -31,9 +33,27 @@ export function startCombatSession(
 	let slowUntil = 0;
 	let prompt = false;
 
-	const squadPanel = mountSquadPanel(translator, (kind, actor, target) => {
-		combat.order(kind, actor, target);
-		paint();
+	const squadPanel = mountSquadPanel(translator, {
+		order(kind, actor, target) {
+			const previous = scene;
+			combat.order(kind, actor, target);
+			if (previous.winner && !combat.snapshot().winner) {
+				highlight = undefined;
+				hitStopUntil = 0;
+				slowUntil = 0;
+				prompt = false;
+				mode = "running";
+			}
+			paint();
+		},
+		wait() {
+			combat.wait();
+			paint();
+		},
+		escape(id) {
+			combat.escape(id);
+			paint();
+		},
 	});
 	const panel = mountCombatPanel(
 		canvas,
@@ -41,6 +61,10 @@ export function startCombatSession(
 		{
 			deploy(value) {
 				prepared = value;
+				reset(seed);
+			},
+			preset(protectedStart) {
+				firstTime = protectedStart;
 				reset(seed);
 			},
 			reset,
@@ -80,13 +104,15 @@ export function startCombatSession(
 
 	function reset(value: number) {
 		seed = value;
-		combat = createSquadCombat(fordEncounter(prepared), seed);
+		combat = createSquadCombat(fordEncounter(prepared), seed, {
+			deathProtectedDays: firstTime ? FIRST_TIME_PROTECTION_DAYS : 0,
+		});
 		mode = "ready";
 		highlight = undefined;
 		hitStopUntil = 0;
 		slowUntil = 0;
 		prompt = false;
-		panel.reset(prepared, seed);
+		panel.reset(prepared, seed, firstTime);
 		squadPanel.reset();
 		paint();
 	}
@@ -127,6 +153,7 @@ export function startCombatSession(
 								: "combatRunning",
 					);
 		panel.update({
+			camp: Boolean(scene.camp),
 			stance,
 			formation,
 			focus: focus !== undefined && forecast ? String(focus) : "",
@@ -171,15 +198,17 @@ export function startCombatSession(
 		);
 		const squad = combat.squad();
 		squadPanel.update(squadView(translator, squad, scene.fighters));
-		const evacuated = squad.resolved.filter(
-			([, outcome]) => outcome === "rescued",
+		const offField = new Set(
+			squad.casualties.flatMap(([id, state]) =>
+				state === "down" || state === "left" || !scene.winner ? [] : [id],
+			),
 		);
 		draw(
 			{
 				...scene,
 				fighters: scene.fighters.filter(
 					({ id }) =>
-						!evacuated.some(([rescued]) => rescued === id) &&
+						!offField.has(id) &&
 						!squad.members.some(
 							(member) => member.id === id && member.deserted,
 						),

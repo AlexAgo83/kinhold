@@ -43,17 +43,28 @@ export type FighterSetup = CombatPoint & {
 	armour?: Partial<Record<Limb, { damage: Damage; reduction: number }>>;
 };
 
-export type Fighter = FighterSetup & {
-	facing: CombatPoint;
-	phase: Phase;
-	until: number;
-	target: number | undefined;
+export type FieldAid = "bandage" | "splint";
+export type Leg = "leftLeg" | "rightLeg";
+export type DownCause = "headBlow" | "bloodLoss" | "torsoTrauma";
+
+export type CombatHealth = {
 	wounds: Record<Limb, number>;
 	bleeding: number;
-	ammunition: number;
-	disarmed: boolean;
-	morale: Resolve;
+	bloodLoss?: number;
+	splinted?: readonly Leg[];
+	hand?: "lostHand" | "woodenHook";
 };
+
+export type Fighter = FighterSetup &
+	CombatHealth & {
+		facing: CombatPoint;
+		phase: Phase;
+		until: number;
+		target: number | undefined;
+		ammunition: number;
+		disarmed: boolean;
+		morale: Resolve;
+	};
 
 export type CombatEvent =
 	| { type: "miss" | "block"; actor: number; target: number; tick: number }
@@ -69,7 +80,7 @@ export type CombatEvent =
 			signature?: Signature;
 			injury?: Injury;
 	  }
-	| { type: "down"; target: number; tick: number }
+	| { type: "down"; target: number; tick: number; cause: DownCause }
 	| {
 			type: "resolve";
 			target: number;
@@ -82,6 +93,7 @@ export type CombatSetup = {
 	fighters: readonly FighterSetup[];
 	groups: Record<Side, { stance: Stance; formation: Formation }>;
 	rise: readonly CombatPoint[];
+	camp?: CombatPoint;
 	width: number;
 	height: number;
 };

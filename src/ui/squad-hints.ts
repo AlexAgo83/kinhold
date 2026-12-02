@@ -18,6 +18,7 @@ export function squadHints({ formatMessage }: Translator) {
 	speech.setAttribute("aria-live", "polite");
 	root.append(label, speech);
 	const seen = new Set<string>();
+	let spoken: string[] = [];
 	toggle.addEventListener("change", () => {
 		speech.hidden = !toggle.checked;
 		if (!toggle.checked) speech.replaceChildren();
@@ -32,14 +33,25 @@ export function squadHints({ formatMessage }: Translator) {
 		root,
 		update(hints: readonly { key: string; line: string }[]) {
 			const lines = [];
+			const keys = [];
 			for (const { key, line } of hints) {
 				if (seen.has(key)) continue;
 				seen.add(key);
-				if (toggle.checked) lines.push(element("p", "", line));
+				if (toggle.checked) {
+					lines.push(element("p", "", line));
+					keys.push(key);
+				}
 			}
-			if (lines.length) speech.replaceChildren(...lines);
+			if (
+				lines.length ||
+				spoken.some((key) => !hints.some((hint) => hint.key === key))
+			) {
+				speech.replaceChildren(...lines);
+				spoken = keys;
+			}
 		},
 		reset() {
+			spoken = [];
 			speech.replaceChildren();
 		},
 	};

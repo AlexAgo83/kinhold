@@ -39,22 +39,30 @@ export function squadNarration(
 			? ""
 			: formatMessage(squadName(memory.leftBehind));
 	const values = { other, subject };
-	const cause =
-		memory.leftBehind === undefined
+	const cause = memory.captivity
+		? formatMessage(
+				memory.kind === "savedMe" || memory.kind === "savedAlly"
+					? "failureRescueCause"
+					: "failureLeaveCause",
+				values,
+			)
+		: memory.leftBehind === undefined
 			? formatMessage(`squadCause_${memory.kind}`, values)
 			: formatMessage("squadCauseWitnessedLeave", values);
 	const quote =
 		kind === "memory"
 			? formatMessage(memoryMessage(memory), values)
-			: kind === "return" || kind === "betrayal"
-				? formatMessage(`squadStory_${kind}`, { other })
-				: formatMessage(
-						kind === "desertion"
-							? "squadDesertion"
-							: entry.kind === "warning" && entry.count === 2
-								? "squadWarningFinal"
-								: "squadWarning",
-					);
+			: kind === "betrayal" && memory.captivity
+				? formatMessage("failureLeaveStory", { other })
+				: kind === "return" || kind === "betrayal"
+					? formatMessage(`squadStory_${kind}`, { other })
+					: formatMessage(
+							kind === "desertion"
+								? "squadDesertion"
+								: entry.kind === "warning" && entry.count === 2
+									? "squadWarningFinal"
+									: "squadWarning",
+						);
 	const tick = String(memory.tick);
 	return {
 		line: formatMessage("squadSays", {

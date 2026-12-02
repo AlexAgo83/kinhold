@@ -50,8 +50,9 @@ export function move(
 	tick: number,
 	backwards = false,
 ) {
-	const legBroken =
-		fighter.wounds.leftLeg >= BREAK || fighter.wounds.rightLeg >= BREAK;
+	const legBroken = (["leftLeg", "rightLeg"] as const).some(
+		(leg) => fighter.wounds[leg] >= BREAK && !fighter.splinted?.includes(leg),
+	);
 	if (tick % (legBroken ? 9 : 3) !== fighter.id % (legBroken ? 9 : 3)) return;
 	const allies = fighters.filter(
 		(other) =>

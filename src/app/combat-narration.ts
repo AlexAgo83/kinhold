@@ -17,7 +17,7 @@ export function combatNarration({ formatMessage }: Translator) {
 			const target = name(fighter);
 			switch (event.type) {
 				case "down":
-					return formatMessage("combatDown", { target });
+					return formatMessage(`combatDown_${event.cause}`, { target });
 				case "resolve": {
 					const morale = formatMessage(`combatMorale_${event.morale}`);
 					const cause = formatMessage(event.cause);

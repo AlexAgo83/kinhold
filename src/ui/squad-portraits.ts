@@ -31,8 +31,8 @@ export function squadPortraits(translator: Translator, root: HTMLElement) {
 
 	return (portraits: readonly SquadPortrait[]) => {
 		for (const { id, color, ...options } of portraits) {
-			const { state, composure, bonds, status } = options;
-			const fingerprint = JSON.stringify({ bonds, status });
+			const { state, composure, bonds, status, condition } = options;
+			const fingerprint = JSON.stringify({ bonds, status, condition });
 			const current = cards.get(id);
 			if (current?.fingerprint === fingerprint) {
 				current.view.setComposure(composure, state);
