@@ -6,6 +6,7 @@ import type { mountFerryPanel } from "./ferry-panel";
 import { fordCompany } from "./ford-company";
 import type { FordPreferences } from "./ford-preferences";
 import { fordSettings } from "./ford-settings";
+import "./ford-map.css";
 import "./ford.css";
 import { orderBar } from "./order-bar";
 
@@ -178,8 +179,24 @@ export function mountFordHud(
 	const play = element("div", "kf-ford-play");
 	play.append(field, controls);
 	const side = element("aside", "kf-ford-side");
-	side.append(scenario.journey, company.root, scenario.chronicle);
-	root.append(header, play, side, scenario.toast, settings.dialog);
+	const companyLabel = button("squadTitle", () => {
+		company.root.scrollIntoView({ block: "nearest" });
+		company.root.focus({ preventScroll: true });
+	});
+	scenario.shortcuts.prepend(companyLabel);
+	const discovery = element("div", "kf-ford-discovery");
+	discovery.append(scenario.shortcuts, scenario.speech);
+	side.append(scenario.chronicle, scenario.journey, company.root);
+
+	root.append(
+		header,
+		scenario.arrival,
+		discovery,
+		play,
+		side,
+		scenario.toast,
+		settings.dialog,
+	);
 	if (previous) previous.replaceWith(root);
 	else document.body.prepend(root);
 
@@ -194,6 +211,9 @@ export function mountFordHud(
 	return {
 		root,
 		company,
+		highlightCompany(show: boolean) {
+			companyLabel.classList.toggle("kf-ford-highlight", show);
+		},
 		settings: settings.open,
 		fail() {
 			failure.hidden = false;

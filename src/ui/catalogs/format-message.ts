@@ -83,6 +83,8 @@ type MessageParameters = Record<
 		ferryRations: { food: number; day: number };
 		ferryReputation: { standing: string };
 		fordQueued: { count: number };
+		fordUnread: { count: number };
+		fordUnitIdentity: { name: string; faction: string };
 		panelMeta: { day: string; shut: string };
 		shortcutHint: { key: string };
 		functionKey: { number: string };

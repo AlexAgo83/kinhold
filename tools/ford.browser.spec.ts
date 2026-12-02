@@ -21,13 +21,18 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(
 		page.getByText("Choose where the company should go."),
 	).toBeVisible();
+	const guard = page
+		.getByRole("listitem")
+		.filter({ hasText: "Order the company to guard" });
 	await page.keyboard.press("F3");
 	await expect(status).toContainText("Orders waiting: 3");
+	await expect(guard).not.toContainText("Done");
 	await canvas.focus();
 	await page.keyboard.press("Space");
 	await expect(pause).toBeEnabled();
 	await expect(status).toContainText("Back on our feet");
 	await expect(status).toHaveAttribute("data-queued-orders", "0");
+	await expect(guard).toContainText("Done");
 	await page.keyboard.press("Space");
 	await expect(resume).toBeEnabled();
 	await expect(status).toContainText("The company catches its breath");
@@ -55,6 +60,7 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	for (let i = 0; i < 4; i++)
 		await page.getByRole("button", { name: "Zoom out" }).click();
 	await expect(page.getByText("Command", { exact: true })).toBeVisible();
+	await expect(page.getByText("Ferry wreck", { exact: true })).toBeVisible();
 	const seed = page.getByText(/^Session seed: /);
 	const firstSeed = await seed.textContent();
 	expect(firstSeed).toMatch(/^Session seed: \d+$/);
@@ -64,29 +70,38 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(
 		page.getByText("Day 1 · Cart rations: 6", { exact: false }),
 	).toBeVisible();
-	await page
-		.getByRole("button", { name: "Gather wood and light the fire" })
-		.click();
-	await page
-		.getByRole("button", { name: "Have Ilse dress Varn’s wound" })
-		.click();
 	await expect(
-		page.getByText("Ilse stopped the bleeding.", { exact: false }).first(),
+		page.getByRole("region", { name: "On the west bank" }),
 	).toBeVisible();
 	await expect(
-		page.getByRole("meter", { name: "Companions without bleeding" }),
-	).toHaveAttribute("aria-valuenow", "3");
+		page
+			.getByRole("list", { name: "Opening suggestions" })
+			.locator("[aria-current]"),
+	).toContainText("Light a fire by the wreck");
+	await page.getByRole("button", { name: "Close arrival card" }).click();
+	await expect(
+		page.getByRole("region", { name: "On the west bank" }),
+	).toBeHidden();
+	await page.getByRole("button", { name: "Chronicle · 1 unread" }).click();
+	await expect(page.getByRole("region", { name: "Chronicle" })).toContainText(
+		"Three Lowkin",
+	);
+	await page.getByRole("button", { name: "Chronicle", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Set opening suggestions aside" })
+		.click();
+	await expect(
+		page.getByRole("list", { name: "Opening suggestions" }),
+	).toBeHidden();
+	await expect(
+		page.getByRole("list", { name: "Around the valley" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Show opening suggestions" }).click();
+	await expect(
+		page.getByRole("list", { name: "Opening suggestions" }),
+	).toBeVisible();
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("checkbox", { name: "Companions’ hints" }).uncheck();
-	await page.getByRole("button", { name: "Close settings" }).click();
-	await expect(
-		page.getByText("Odo: Stay near the light.", { exact: false }).first(),
-	).toBeHidden();
-	await page.getByText("Field notes", { exact: true }).click();
-	await expect(
-		page.getByText("Odo: Stay near the light.", { exact: false }).last(),
-	).toBeVisible();
-	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByLabel("Language").selectOption("fr");
 	await expect(
 		page.getByRole("dialog", { name: fr.fordSettings }),
@@ -103,4 +118,67 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 	await expect(page.locator(".kf-ford-controls")).toHaveCSS("zoom", "1.5");
 	expect(errors).toEqual([]);
+});
+
+test("shows the non-modal arrival and passive suggestions at 1280×800 in both languages and themes", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.addInitScript(() => {
+		localStorage.setItem("kinfall.ford.theme", "parchment");
+	});
+	await page.goto("/?ford=1");
+	await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
+
+	for (const language of ["en", "fr"] as const) {
+		const english = language === "en";
+		const arrival = page.getByRole("region", {
+			name: english ? "On the west bank" : "Sur la rive ouest",
+		});
+		const opening = page.getByRole("list", {
+			name: english ? "Opening suggestions" : "Suggestions de départ",
+		});
+		const fire = english
+			? "Light a fire by the wreck"
+			: "Allumer un feu près de l’épave";
+		const settingsName = english ? "Settings" : fr.fordSettings;
+		if (!english) {
+			await page.getByRole("button", { name: "Settings", exact: true }).click();
+			await page.getByLabel("Language").selectOption("fr");
+			await page.getByRole("button", { name: fr.fordCloseSettings }).click();
+		}
+		for (const theme of ["parchment", "dusk"]) {
+			await page
+				.getByRole("button", { name: settingsName, exact: true })
+				.click();
+			await page
+				.getByLabel(english ? "Paper theme" : fr.fordTheme)
+				.selectOption(theme);
+			await page
+				.getByRole("button", {
+					name: english ? "Close settings" : fr.fordCloseSettings,
+				})
+				.click();
+			await expect(page.locator("html")).toHaveAttribute("lang", language);
+			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+			await expect(arrival).toBeInViewport();
+			await expect(arrival).toContainText("Ilse");
+			await expect(arrival).toContainText("Odo");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await expect(opening).toBeInViewport();
+			await expect(opening.getByRole("listitem")).toHaveCount(8);
+			await expect(opening.getByRole("button")).toHaveCount(0);
+			await expect(opening.locator("[aria-current]")).toContainText(fire);
+			await expect(page.locator(".kf-ford-marker")).toHaveText(fire);
+			await expect(page.getByRole("status")).toHaveAttribute(
+				"data-queued-orders",
+				"0",
+			);
+		}
+	}
+	await page.getByRole("button", { name: "Fermer le récit d’arrivée" }).click();
+	await expect(
+		page.getByRole("region", { name: "Sur la rive ouest" }),
+	).toBeHidden();
 });

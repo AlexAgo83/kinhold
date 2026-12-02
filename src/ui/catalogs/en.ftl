@@ -225,22 +225,6 @@ ferryRaidEnded = The Dust Teeth have pulled back.
 
 ferryPackEnded = The wolves have scattered.
 
-ferryGuide_fire = Odo: A fire first. I’ve had my fill of water.
-
-ferryGuide_wound = Ilse: Give me your arm, Varn. The dry sleeve, if you have one.
-
-ferryGuide_night = Odo: Stay near the light. The dark has enough company.
-
-ferryGuide_rule = Ilse: Let’s make a habit of watching each other’s backs.
-
-ferryGuide_hamlet = Varn: There’s smoke upstream. With luck, someone has a dry chair.
-
-ferryGuide_wages = Odo: Best see what we owe. The river took my purse and left me the accounts.
-
-ferryGuide_toll = Varn: Follow the shallows over. The elder said the toll keeper watches the far bank.
-
-ferryGuide_choice = Ilse: We can take the stores to the hamlet or keep them. Either way, someone here will remember.
-
 ferryLine_arrival = Three Lowkin made it off the ferry at dusk. The cart did too, with two days of food.
 
 ferryCause_arrival = The ferry struck the shoal. The company dragged what it could onto the west bank.
@@ -249,36 +233,32 @@ ferryLine_fire = There’s a little warmth on the bank again.
 
 ferryCause_fire = The company gathered driftwood and lit a fire beside the wreck.
 
-ferryLine_wound = { $helper } tied off { $patient }’s bandage. He asked if it would keep his sleeve on, too.
+ferryLine_wound = { $helper } stopped the bleeding from the ferry wound.
 
-ferryCause_wound = { $patient } cut his arm getting clear of the wreck. { $helper } stopped the bleeding.
+ferryCause_wound = { $patient } cut his arm escaping the wreck and got a fresh bandage.
 
 ferryLine_packWarning = Pawprints at the edge of the firelight.
 
-ferryCause_packWarning = Wolves on the night hunt picked up the scent of the ferry wound.
+ferryCause_packWarning = Wolves on the night hunt are ranging near the occupied wreck.
 
 ferryLine_packAttack = The pack has come down to the bank.
 
 ferryCause_packAttack = { $wolves ->
         [one] { $wolves } wolf followed
        *[other] { $wolves } wolves followed
-    } the scent to the company’s fire.
+    } the hunting trail to the occupied bank.
 
 ferryLine_relief = The roads are quiet for a while.
 
 ferryCause_relief = { $threat } The company has at least two days to catch its breath.
 
-ferryLine_dawn = Morning found the company still on the bank. Odo says even the wet boots look better in daylight.
-
-ferryCause_dawn = The first hunt is over and there is light enough to travel.
-
 ferryLine_rule = The company will guard its own.
 
-ferryCause_rule = After the wolves, the company adopted its first standing rule: guard each other.
+ferryCause_rule = Someone gave the guard order to watch over the company.
 
-ferryLine_hamlet = The hamlet had a bench to spare. { $patient } had almost forgotten what dry wood felt like.
+ferryLine_hamlet = The hamlet had a dry bench to spare.
 
-ferryCause_hamlet = The company followed smoke upstream and found shelter.
+ferryCause_hamlet = A companion reached the huts upstream from the wreck.
 
 ferryLine_wages = Wages fall due after three days. One tally apiece. The elder counted it out on the bench.
 
@@ -286,7 +266,7 @@ ferryCause_wages = The wage counter keeps a tally of what the company owes its t
 
 ferryLine_toll = The toll keeper has stepped away. The sacks are still here.
 
-ferryCause_toll = The company reached the post where the elder said the relief supplies were held.
+ferryCause_toll = A companion reached the gate on the far bank.
 
 ferryLine_help = The village will remember whose side the company took.
 
@@ -338,14 +318,6 @@ squadMemory_dressedWreckWound_warm = { $other } kept me in this world a little l
 
 squadMemory_dressedWreckWound_dry = { $other } saved my life. I offered the sleeve back. No takers.
 
-ferryGuide_pack = Ilse: Keep together. The fire is at our backs.
-
-ferryGuide_raid = Varn: Mind the road to the stores. Their scouts knew where to look.
-
-ferryLine_elderWarning = The elder kept his voice low. The toll keeper, he said, has a fine ear for sacks of grain.
-
-ferryCause_elderWarning = The village relief stores were still held at the bridge toll.
-
 ferryLine_raidLoot = The Dust Teeth returned to camp with { $food ->
         [one] { $food } ration
        *[other] { $food } rations
@@ -371,3 +343,139 @@ ferrySiteFrom = { $site ->
         [village] from the hamlet
        *[toll] from the toll post
     }
+
+ferryArrivalTitle = On the west bank
+
+ferryArrival = Varn: I’m Varn, and these are Ilse and Odo. Three Lowkin left after the ferry broke on the shoal. We hauled the cart out with two days of food. Let’s find shelter, more to eat, and a way across.
+
+ferryArrivalDismiss = Close arrival card
+
+ferrySuggestions = Opening suggestions
+
+ferryValley = Around the valley
+
+ferrySkip = Set opening suggestions aside
+
+ferryRestore = Show opening suggestions
+
+ferryDone = Done
+
+ferryChoicePrompt = The toll holds supplies for the hamlet. Send them on or take them for the cart?
+
+fordDiscoveryBond = A companion remembers your help. Look for the bond on their portrait.
+
+fordDiscoveryGrudge = A companion holds a grudge. Look for it on their portrait.
+
+fordDiscoveryNeed = Ilse: Check our needs by the portraits. Blood on a sleeve is worth a closer look.
+
+fordDiscoveryChronicle = Odo: I’m keeping a chronicle. Open it to see what happened and why.
+
+fordUnread = { $count } unread
+
+fordUnitIdentity = { $name } · { $faction }
+
+fordFactionCompany = Company
+
+fordFactionVillage = Hamlet
+
+fordFactionRaiders = Dust Teeth
+
+fordFactionWild = Wildlife
+
+fordUnitVillager = Villager
+
+fordUnitRaider = Raider
+
+fordUnitWolf = Wolf
+
+fordSite_ferry = Ferry wreck
+
+fordSite_ford = The ford
+
+fordSite_village = Hamlet
+
+fordSite_post = Toll post
+
+fordSite_camp = Dust Teeth camp
+
+fordSite_ruin = Ruin
+
+ferryGoal_fire = Light a fire by the wreck
+
+ferryWhy_fire = Our clothes are soaked. Use Work on the bank by the wreck.
+
+ferryGoal_wound = Bandage Varn’s arm
+
+ferryWhy_wound = Varn cut his arm in the wreck. Select a companion, then use Work on Varn.
+
+ferryGoal_night = Come back to the fire
+
+ferryWhy_night = The wreck is a place to regroup. Light the fire, leave the bank and return.
+
+ferryGoal_rule = Order the company to guard
+
+ferryWhy_rule = We can watch each other’s backs. Use the Guard order or set the Guard stance.
+
+ferryGoal_hamlet = Walk to the hamlet
+
+ferryWhy_hamlet = Smoke upstream suggests someone has dry shelter.
+
+ferryGoal_wages = Ask about wages at the hamlet
+
+ferryWhy_wages = Odo lost the tally in the wreck. Use Work near the huts to ask the elder.
+
+ferryGoal_toll = Walk to the toll post
+
+ferryWhy_toll = The gate on the far bank controls the relief stores.
+
+ferryGoal_choice = Decide what to do with the stores
+
+ferryWhy_choice = The hamlet is waiting on the toll’s food. Decide at either site.
+
+ferryGoal_food = Ask for food at the hamlet
+
+ferryWhy_food = The cart has at most one day of food left. Use Work near the huts to ask for a surplus share.
+
+ferryGoal_care = Treat a wounded companion
+
+ferryWhy_care = A companion is bleeding or needs a splint. Use Work on them.
+
+ferryGoal_pack = Watch for wolves by the wreck
+
+ferryWhy_pack = A hunting pack has left tracks near the bank. Stay together or leave the wreck.
+
+ferryGoal_raid = Watch the road to the stores
+
+ferryWhy_raid = Dust Teeth scouts spotted food here. The chronicle records why they chose this site.
+
+ferryGoal_watchToll = Look in on the toll post
+
+ferryWhy_watchToll = The gate holds food that can draw hungry raiders.
+
+ferryGoal_scoutCamp = Scout the Dust Teeth camp
+
+ferryWhy_scoutCamp = Scouts and raiding parties set out from these tents.
+
+ferryGoal_exploreRuin = Look around the ruin
+
+ferryWhy_exploreRuin = Wolf tracks lead through the broken walls on the evening hunt.
+
+ferryLine_night = The company is back by the fire.
+
+ferryCause_night = They regrouped at the wreck after leaving the bank.
+
+ferryLine_camp = The company found the Dust Teeth’s tents.
+
+ferryCause_camp = This is where the valley’s raiders return with their supplies.
+
+ferryLine_ruin = The company picked its way among broken walls.
+
+ferryCause_ruin = The evening hunt brings the valley’s wolves here.
+
+ferryLine_forage = The cart took on { $food } rations.
+
+ferryCause_forage = The company asked at the hamlet and there was food to spare.
+
+ferryLine_recovery = The company got back on its feet.
+
+ferryCause_recovery = During the first ten days, even a defeated company survives to regroup when the danger passes.

@@ -1,6 +1,12 @@
 import { applyFieldAid, canGiveAid, fieldAidOptions } from "./combat-aid.ts";
 import { active, face, moveToward } from "./combat-movement.ts";
-import type { CombatPoint, CombatSetup, Fighter } from "./combat-types.ts";
+import { range } from "./combat-rules.ts";
+import type {
+	CombatPoint,
+	CombatSetup,
+	FieldAid,
+	Fighter,
+} from "./combat-types.ts";
 
 export type FordOrder = {
 	kind: "move" | "attack" | "guard" | "work" | "retreat";
@@ -8,7 +14,14 @@ export type FordOrder = {
 	target?: number;
 };
 
-export function createFordTactics() {
+export type FordOrderEffects = {
+	work?(actor: Fighter, point: CombatPoint): void;
+	aid?(kind: FieldAid, actor: Fighter, patient: Fighter): void;
+	guard?(): void;
+	move?(actor: Fighter, fighters: readonly Fighter[], from: CombatPoint): void;
+};
+
+export function createFordTactics(effects?: FordOrderEffects) {
 	const pending = new Map<number, FordOrder>();
 	const orders = new Map<number, FordOrder>();
 	let controlled: number | undefined;
@@ -48,7 +61,10 @@ export function createFordTactics() {
 		},
 		queued: () => [...pending.entries()],
 		commit() {
-			for (const [id, order] of pending) orders.set(id, order);
+			for (const [id, order] of pending) {
+				orders.set(id, order);
+				if (order.kind === "guard") effects?.guard?.();
+			}
 			pending.clear();
 		},
 		intent(
@@ -74,11 +90,17 @@ export function createFordTactics() {
 						return { target };
 					break;
 				case "work": {
+					if (order.target === undefined && effects?.work) {
+						if (range(fighter, order.point) > 1) return travel(order.point, 1);
+						effects.work(fighter, order.point);
+						break;
+					}
 					if (!target || target.side !== fighter.side) break;
 					const aid = fieldAidOptions(target)[0];
 					if (!aid) break;
 					if (!canGiveAid(fighter, target)) return travel(target, 1);
 					if (applyFieldAid(aid, target)) {
+						effects?.aid?.(aid, fighter, target);
 						fighter.phase = "stagger";
 						fighter.until =
 							tick + Math.max(4, 16 - Math.floor(fighter.skill / 2));
@@ -119,7 +141,10 @@ export function createFordTactics() {
 				};
 				face(fighter, point);
 				fighter.phase = "approach";
+				const { x, y } = fighter;
 				moveToward(fighter, point, fighters, setup, tick, stopWithin, direct);
+				if (x !== fighter.x || y !== fighter.y)
+					effects?.move?.(fighter, fighters, { x, y });
 				return { handled: true };
 			}
 		},

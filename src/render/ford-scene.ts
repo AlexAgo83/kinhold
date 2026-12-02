@@ -1,11 +1,7 @@
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
-import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder.js";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
@@ -17,6 +13,14 @@ import type { CombatPoint } from "../sim/combat-types";
 import type { FordOrder } from "../sim/ford-tactics";
 import { createFordCamera } from "./ford-camera";
 import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
+import { fordMapOverlay, type MapLabel } from "./ford-map-overlay";
+import { type FordPawn, fordPawnShapes } from "./ford-pawns";
+
+type AmbientPawn = {
+	id: number;
+	point: CombatPoint;
+	kind: "villager" | "raider";
+};
 
 type Fighter = CombatSnapshot["fighters"][number];
 const world = Matrix.Identity();
@@ -40,22 +44,18 @@ export function startFordScene(
 	camera.fov = 0.93;
 	const rig = createFordCamera(initial, field.side, isMotionReduced());
 	const landscape = buildFordLandscape(scene, field);
-	const material = (name: string, tint: string, lit = true) => {
-		const surface = new StandardMaterial(name, scene);
-		surface.diffuseColor = Color3.FromHexString(tint);
-		surface.specularColor.set(0, 0, 0);
-		if (!lit) {
-			surface.disableLighting = true;
-			surface.emissiveColor.copyFrom(surface.diffuseColor);
-		}
-		return surface;
-	};
-	const clothes = material("clothes", "#534843");
-	const colors = {
-		company: material("company-band", "#75d7ae", false),
-		raiders: material("raider-band", "#e79a5a", false),
-	};
-	const bandInk = material("band-pattern", "#382c26", false);
+	const { material, shape } = fordPawnShapes(scene);
+	const overlay = fordMapOverlay(canvas);
+	const residents = new Map<number, { root: TransformNode; kind: FordPawn }>();
+	let identity = (_kind: FordPawn, _id: number) => "";
+	let objective: MapLabel | undefined;
+	const goalRing = CreateTorus(
+		"suggestion",
+		{ diameter: 2.1, thickness: 0.13, tessellation: 24 },
+		scene,
+	);
+	goalRing.material = material("suggestion-metal", "#fff1bd", false);
+	goalRing.isPickable = false;
 	const chosen = material("selected", "#f7e5b3", false);
 	const controlled = material("controlled", "#eaffeb", false);
 	const telegraph = material("telegraph", "#ffc56a", false);
@@ -85,60 +85,9 @@ export function startFordScene(
 		const root = new TransformNode("pawn", scene);
 		const pose = new TransformNode("pose", scene);
 		pose.parent = root;
-		const shape = CreateCapsule(
-			"capsule",
-			{
-				height: 1.8,
-				radius: 0.32,
-				tessellation: 8,
-				subdivisions: 1,
-				capSubdivisions: 4,
-			},
-			scene,
-		);
-		shape.parent = pose;
-		shape.position.y = 0.93;
-		shape.material = clothes;
-		const band = CreateCylinder(
-			"band",
-			{ height: 0.28, diameter: 0.665, tessellation: 8 },
-			scene,
-		);
-		band.position.y = 1.13;
-		band.parent = pose;
-		band.material = colors[side];
-		if (side === "company") {
-			for (const y of [-0.06, 0.06]) {
-				const stripe = CreateCylinder(
-					"band-stripe",
-					{ height: 0.038, diameter: 0.675, tessellation: 8 },
-					scene,
-				);
-				stripe.parent = band;
-				stripe.position.y = y;
-				stripe.material = bandInk;
-			}
-		} else {
-			for (let face = 0; face < 8; face++) {
-				const angle = ((face + 0.5) * Math.PI) / 4;
-				const mark = CreateBox(
-					"band-mark",
-					{ width: 0.105, height: 0.23, depth: 0.019 },
-					scene,
-				);
-				mark.parent = band;
-				mark.rotation.y = Math.PI / 2 - angle;
-				mark.position.set(0.309 * Math.cos(angle), 0, 0.309 * Math.sin(angle));
-				mark.material = bandInk;
-			}
-		}
-		if (kind === "wolf") {
-			pose.scaling.set(0.8, 0.63, 1);
-			shape.rotation.x = Math.PI / 2;
-			shape.position.y = 0.52;
-			band.scaling.set(0.8, 0.65, 1.2);
-			band.position.y = 0.87;
-		}
+		const appearance: FordPawn =
+			kind === "wolf" ? "wolf" : side === "company" ? "company" : "raider";
+		shape(appearance, pose);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
@@ -161,8 +110,16 @@ export function startFordScene(
 		);
 		warning.material = telegraph;
 		warning.parent = root;
-		warning.position.y = 2.03;
-		return { root, pose, ring, innerRing, warning, goal: Vector3.Zero() };
+		warning.position.y = appearance === "wolf" ? 1.42 : 2.03;
+		return {
+			root,
+			pose,
+			ring,
+			innerRing,
+			warning,
+			appearance,
+			goal: Vector3.Zero(),
+		};
 	}
 
 	function point(x: number, z: number, lift: number) {
@@ -189,7 +146,11 @@ export function startFordScene(
 
 	function markers() {
 		return [...units.entries()].flatMap(([id, pawn]) => {
-			const position = project(pawn.root.position.add(new Vector3(0, 0.92, 0)));
+			const position = project(
+				pawn.root.position.add(
+					new Vector3(0, pawn.appearance === "wolf" ? 0.6 : 0.92, 0),
+				),
+			);
 			return position.visible ? [{ ...position, id }] : [];
 		});
 	}
@@ -197,6 +158,38 @@ export function startFordScene(
 	return {
 		rig,
 		markers,
+		localize(sites: readonly MapLabel[], name: typeof identity) {
+			identity = name;
+			overlay.sites(sites);
+			dirty = true;
+		},
+		paintMap(goal: MapLabel | undefined, ambient: readonly AmbientPawn[]) {
+			overlay.attach();
+			objective = goal;
+			goalRing.setEnabled(Boolean(goal));
+			if (goal)
+				goalRing.position.copyFrom(point(goal.point.x, goal.point.y, 0.18));
+			for (const [id, resident] of residents) {
+				if (ambient.some((entry) => entry.id === id)) continue;
+				resident.root.dispose();
+				residents.delete(id);
+			}
+			for (const { id, kind, point: place } of ambient) {
+				let resident = residents.get(id);
+				if (!resident) {
+					const root = new TransformNode("resident", scene);
+					shape(kind, root);
+					resident = { root, kind };
+					residents.set(id, resident);
+				}
+				const next = point(place.x, place.y, 0);
+				const delta = next.subtract(resident.root.position);
+				if (delta.lengthSquared())
+					resident.root.rotation.y = Math.atan2(delta.x, delta.z);
+				resident.root.position.copyFrom(next);
+			}
+			dirty = true;
+		},
 		pick(target: CombatPoint) {
 			let nearest = 19;
 			let id: number | undefined;
@@ -251,6 +244,7 @@ export function startFordScene(
 					units.set(fighter.id, pawn);
 				}
 				pawn.goal.copyFrom(point(fighter.x, fighter.y, 0));
+				pawn.root.rotation.y = Math.atan2(fighter.facing.x, fighter.facing.y);
 				pawn.pose.rotation.z = fighter.phase === "down" ? Math.PI / 2 : 0;
 				pawn.pose.position.y =
 					fighter.phase === "down"
@@ -335,6 +329,23 @@ export function startFordScene(
 			);
 			camera.setTarget(target);
 			scene.render();
+			const unitLabel = (
+				[id, node]: [number, { root: TransformNode }],
+				kind: FordPawn,
+			) => ({
+				label: identity(kind, id),
+				point: { x: node.root.position.x, y: node.root.position.z },
+				lift: kind === "wolf" ? 0.62 : 1.12,
+			});
+			overlay.frame(
+				(place, lift) => project(point(place.x, place.y, lift)),
+				rig.command,
+				objective,
+				[
+					...Array.from(units, (pair) => unitLabel(pair, pair[1].appearance)),
+					...Array.from(residents, (pair) => unitLabel(pair, pair[1].kind)),
+				],
+			);
 			if (sceneReady && !canvas.dataset.ready) canvas.dataset.ready = "true";
 			dirty = false;
 		},

@@ -36,6 +36,10 @@ A raid stays "visible stock times faction need times distance"; the director onl
 - Each family has its own cooldown; at most one major threat per site per window.
 - In co-op, threats target sites, not players. Sites of offline players run in the far simulation with no peaks, and players who join late do not raise the threat.
 
+### The Ford playtest
+
+The valley clock starts when the player resumes. The opening list never pauses it. Previously the scripted night step began the clock after bandaging and used the lasting arm wound to lure a full pack, even after the bleeding had stopped. A night hunt can now leave tracks near the occupied wreck on day one. The first combat pack can appear from day two if there are still hunting wolves nearby and a warning was logged at least an hour ahead. Up to two wolves approach the wreck. Raids stay behind the three-day and warning gates. Every resolved peak starts the two-day relief window. The Ford uses the first-time protection by default and lets even a downed company recover after a fight during its first ten days.
+
 ## Personal events
 
 Each event declares the roles it needs (for example a grudge holder and the target of that grudge, alive in the far simulation). The director proposes it only when real squad memory can fill those roles. Example: a mercenary captain who survived a fight and holds a grudge is hired by the faction that wants the squad's food, and the raid warning names him. There is no promotion hierarchy that evolves in reaction to the player: only memories and grudges of existing people.
