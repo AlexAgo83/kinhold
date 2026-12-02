@@ -4,7 +4,7 @@
 > Related product: `prod_001_kinfall`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 12:16:14
+> Indicators reviewed: 2026-12-02 14:20:13
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -47,12 +47,12 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 
 ## 0.6 - Public demo
 - Goal: A free demo and a Steam page that build an audience.
-- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; the full accessibility set; minimum and recommended hardware confirmed by measurement and published on the store page; a legal entity for Steamworks, an EU privacy review.
+- Scope: Electron build, platform layer, versioned saves, the demo up to the bridge toll with a save that carries over, Steam page and AI disclosure; the full accessibility set; minimum and recommended hardware confirmed by measurement and published on the store page; the Steamworks seller is a French micro-entreprise registered when the Steam page opens (free, nothing earlier), an EU privacy review.
 - Exit signal: the demo is ready for a Steam Next Fest.
 
 ## 0.7 - Early Access
 - Goal: A paid Early Access on Steam.
-- Scope: Saltmeadow and the first partial opening of a Close, Lanternfell, data mods, director presets, legacy.
+- Scope: Saltmeadow and the first partial opening of a Close, Lanternfell, data mods, director presets, legacy; reconsider a company (SASU or EURL) in place of the micro-entreprise if revenue justifies it.
 - Exit signal: refunds under 8% after the first month.
 
 ## 1.0 - Release
