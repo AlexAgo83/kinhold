@@ -1,0 +1,214 @@
+/* State glyph */
+.kf-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font: var(--type-label);
+	color: var(--ink);
+}
+.kf-state svg {
+	width: 12px;
+	height: 12px;
+	overflow: visible;
+}
+.kf-state--calm svg {
+	fill: var(--state-calm);
+}
+.kf-state--shaken svg {
+	fill: var(--state-shaken);
+	animation: kf-tremor 1.4s steps(2) infinite;
+}
+.kf-state--breaking svg {
+	fill: var(--state-breaking);
+}
+.kf-state--breaking .kf-state__pulse {
+	fill: none;
+	stroke: var(--state-breaking);
+	stroke-width: 1.5;
+	opacity: 0;
+	transform-origin: 6px 6px;
+	animation: kf-pulse 1.6s var(--ease-ink) infinite;
+}
+
+/* Portrait */
+.kf-portrait {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+	padding: 10px 14px 10px 10px;
+	width: min(334px, 100%);
+	transition:
+		transform var(--dur-base) var(--ease-ink),
+		box-shadow var(--dur-base) var(--ease-ink);
+}
+.kf-face {
+	width: 64px;
+	height: 64px;
+	position: relative;
+}
+.kf-face svg {
+	width: 64px;
+	height: 64px;
+	display: block;
+}
+.kf-face .ring-track {
+	fill: none;
+	stroke: var(--surface-300);
+	stroke-width: 4;
+}
+.kf-face .ring {
+	fill: none;
+	stroke-width: 4;
+	stroke-linecap: round;
+	transform: rotate(-90deg);
+	transform-origin: 32px 32px;
+	transition:
+		stroke-dasharray var(--dur-slow) var(--ease-ink),
+		stroke var(--dur-base) var(--ease-ink);
+}
+.kf-portrait__name {
+	font: 700 22px / 24px var(--font-display);
+}
+.kf-portrait__role {
+	font: 400 13px / 16px var(--font-text);
+	color: var(--ink-muted);
+}
+.kf-portrait__line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: center;
+	margin-top: 6px;
+}
+.kf-bond {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font: var(--type-label);
+	color: var(--ink);
+	padding: 1px 7px 1px 4px;
+	border-radius: 999px;
+	background: var(--surface-200);
+}
+.kf-bond svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 1.6;
+	stroke-dasharray: 40;
+}
+.kf-portrait:where(:hover, :focus-within) .kf-bond > :where(svg),
+.kf-portrait-anchor:where(.is-hover) .kf-bond > :where(svg) {
+	animation: kf-draw var(--dur-slow) var(--ease-ink) both;
+}
+
+/* Memory tooltip */
+.kf-tip {
+	width: min(334px, 100%);
+	padding: 16px 16px 14px;
+	transform: rotate(-0.6deg);
+}
+.kf-tip.is-in {
+	animation: kf-ink-in var(--dur-slow) var(--ease-ink);
+}
+.kf-tip:where(.is-in) li {
+	animation: kf-rise var(--dur-base) var(--ease-ink) var(--row-delay) both;
+}
+.kf-tip__title {
+	font: 700 22px / 24px var(--font-display);
+	margin: 0 0 4px;
+}
+.kf-tip__list {
+	margin: 12px 0 0;
+	padding: 12px 0 0;
+	list-style: none;
+	display: grid;
+	gap: 8px;
+	background:
+		linear-gradient(var(--rule), var(--rule)) top / 100% 1px no-repeat;
+	font: 400 14px / 20px var(--font-text);
+}
+.kf-tip__list li {
+	display: grid;
+	grid-template-columns: 14px minmax(0, 1fr);
+	gap: 8px;
+	align-items: baseline;
+}
+.kf-tip__list li span {
+	font-style: italic;
+}
+.kf-tip__list svg {
+	width: 11px;
+	height: 11px;
+}
+.kf-tip__plus {
+	fill: var(--state-calm);
+}
+.kf-tip__minus {
+	fill: var(--state-breaking);
+}
+.kf-spill {
+	font-style: normal;
+	color: var(--spill-ink);
+	font-weight: 600;
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+}
+.kf-spill svg {
+	width: 12px;
+	height: 12px;
+	fill: none;
+	stroke: var(--spill);
+	stroke-width: 2;
+	animation: kf-spill-glint 3s var(--ease-ink) infinite;
+}
+
+.kf-portrait-anchor {
+	position: relative;
+	width: min(326px, 100%);
+}
+.kf-portrait-anchor:has(.kf-tip:not([hidden])) {
+	z-index: 4;
+}
+.kf-portrait-anchor > :where(.kf-tip) {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-start: 0;
+}
+.kf-portrait[data-state="calm"] .kf-face .ring {
+	stroke: var(--state-calm);
+}
+.kf-portrait[data-state="shaken"] .kf-face .ring {
+	stroke: var(--state-shaken);
+}
+.kf-portrait[data-state="breaking"] .kf-face .ring {
+	stroke: var(--state-breaking);
+}
+.kf-portrait:hover,
+.kf-portrait:focus-within,
+.kf-portrait-anchor:where(.is-hover) .kf-portrait {
+	transform: translateY(-2px);
+}
+.kf-bond {
+	border: 0;
+	cursor: pointer;
+}
+.kf-bond:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.kf-tip__list li .kf-spill span {
+	font-style: normal;
+}
+.kf-tip__list li .kf-spill svg {
+	width: 12px;
+	height: 12px;
+}
+@keyframes kf-spill-glint {
+	50% {
+		stroke: var(--spill-ink);
+	}
+}

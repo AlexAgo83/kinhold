@@ -1,10 +1,13 @@
 import type { Translator } from "./catalogs/format-message";
+import { motionSetting } from "./motion";
 import "./shell.css";
 
 export function mountShell(
-	{ locale, formatMessage }: Translator,
+	translator: Translator,
 	version: string,
 ): HTMLCanvasElement {
+	const { locale, formatMessage } = translator;
+	document.body.classList.add("kf-shell");
 	document.documentElement.lang = locale;
 	document.title = formatMessage("title");
 
@@ -14,6 +17,8 @@ export function mountShell(
 	const label = document.createElement("p");
 	label.textContent = formatMessage("version", { version });
 
-	document.body.append(canvas, label);
+	const footer = document.createElement("footer");
+	footer.append(label, motionSetting(translator));
+	document.body.append(canvas, footer);
 	return canvas;
 }

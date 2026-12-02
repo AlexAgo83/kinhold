@@ -1,25 +1,27 @@
 ## task_002_build_the_interface_design_system - Build the interface design system
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: Implementation delivery
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-02 06:41:17
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Implement the approved paper and ink interface in typed DOM components.
 - Keywords: build, interface, design, system
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Building or reviewing a player-facing interface component.
+- Skip when: Working only on simulation, networking, or 3D rendering.
 
 # Definition of Done (DoD)
-- [ ] The backlog scope is implemented.
-- [ ] Acceptance criteria are covered.
-- [ ] Validation passes.
-- [ ] Meaningful waves followed ADR 009: affected docs updated and the repo left commit-ready without automatic commits.
+- [x] The backlog scope is implemented.
+- [x] Acceptance criteria are covered.
+- [x] Local validation passes. GitHub Actions is verified on the published change before merge.
+- [x] Meaningful waves followed ADR 009: affected docs updated and the repo left commit-ready without automatic commits.
 
 # Backlog
 - `item_004_build_the_interface_design_system`
@@ -31,14 +33,21 @@
 - AC4: npm run ci stays within its time budget.
 
 # Plan
-- [ ] Use `python3 -m logics_manager flow progress task task_002_build_the_interface_design_system.md --progress <n>%` during multi-wave work.
-- [ ] Run `python3 -m logics_manager flow finish task task_002_build_the_interface_design_system.md` after implementation.
+- [x] Use `python3 -m logics_manager flow progress task task_002_build_the_interface_design_system.md --progress <n>%` during multi-wave work.
+- [x] Run `python3 -m logics_manager flow finish task task_002_build_the_interface_design_system.md` after implementation.
 
 # Validation
-- (no validation recorded yet)
+- `npm run ci` passed locally, including token parity, contrast, state logic, and the Chromium smoke tests.
+- Captured both themes in Chromium at 1440 px in English and 375 px in French.
+- Finish workflow executed on 2026-12-02.
+- Linked backlog/request close verification passed.
 
 # Report
-- Not started.
+- Shipped the six components and their animated development gallery using generated design tokens and parallel English and French catalogs.
+- Added a persistent reduced-motion setting shared by the shell and gallery.
+- Finished on 2026-12-02.
+- Linked backlog item(s): `item_004_build_the_interface_design_system`
+- Related request(s): `req_001_give_kinfall_an_interface_design_system`
 
 # Links
 - Request: `req_001_give_kinfall_an_interface_design_system`
@@ -49,3 +58,6 @@
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 
+# AC Traceability
+- request-AC1 -> This task. Proof: `src/ui/tokens.test.ts` checks the emitted tokens and contrast, and `src/ui/component-state.test.ts` checks thresholds, shortcuts, and glyphs.
+- request-AC2 -> This task. Proof: `tools/ui-gallery.browser.spec.ts` exercises the six examples, both themes and languages, and reduced motion in Chromium.

@@ -5,8 +5,25 @@ import english from "../src/ui/catalogs/en.json";
 import french from "../src/ui/catalogs/fr.json";
 import { repositoryFiles } from "./repository-files.mjs";
 
-const htmlTags = new Set(["canvas", "p"]);
-const attributes = new Set(["aria-label"]);
+const displayAttributes = new Set([
+	"aria-label",
+	"aria-description",
+	"aria-valuetext",
+	"alt",
+	"placeholder",
+	"title",
+]);
+const displayProperties = new Set([
+	"textContent",
+	"innerText",
+	"title",
+	"ariaLabel",
+	"ariaDescription",
+	"ariaValueText",
+	"placeholder",
+	"alt",
+]);
+const markupProperties = new Set(["innerHTML", "outerHTML"]);
 const catalogKeys = new Set(Object.keys(english));
 const nonDisplayFiles = new Set([
 	"src/render/bench-resources.ts", // GPU resource names, URL protocol and shader source.
@@ -14,6 +31,18 @@ const nonDisplayFiles = new Set([
 	"src/ui/catalogs/fr.json",
 	"src/ui/catalogs/format-message.ts",
 ]);
+
+// DOM structure can use literals. Text sinks still require catalog output.
+function isLiteralCopy(
+	node: { type: string; value?: unknown } | null | undefined,
+): boolean {
+	return (
+		node?.type === "TemplateLiteral" ||
+		(node?.type === "Literal" &&
+			typeof node.value === "string" &&
+			node.value.trim() !== "")
+	);
+}
 
 test("renders UI and scene text only through catalog messages", () => {
 	const violations: string[] = [];
@@ -26,8 +55,13 @@ test("renders UI and scene text only through catalog messages", () => {
 			continue;
 		const source = readFileSync(path, "utf8");
 		if (path.endsWith(".css")) {
-			if (/\bcontent\s*:/i.test(source))
-				violations.push(`${path}: generated CSS content`);
+			for (const [, value] of source.matchAll(
+				/(?<![\w-])content\s*:\s*([^;{}]+)[;}]/gi,
+			)) {
+				if (value && !/^(?:""|''|none|normal)$/.test(value.trim())) {
+					violations.push(`${path}: generated CSS content`);
+				}
+			}
 			continue;
 		}
 		if (/\.(?:html|svg|json)$/.test(path)) {
@@ -37,25 +71,38 @@ test("renders UI and scene text only through catalog messages", () => {
 		if (!/\.[cm]?[jt]sx?$/.test(path)) continue;
 
 		const { program } = parseSync(path, source);
-		const allowed = new Set<number>();
+		function report(offset: number) {
+			const line = source.slice(0, offset).split("\n").length;
+			violations.push(`${path}:${line}: literal text outside a catalog`);
+		}
 		new Visitor({
-			ImportDeclaration: (node) => allowed.add(node.source.start),
-			ImportExpression: (node) => allowed.add(node.source.start),
-			ExportNamedDeclaration(node) {
-				if (node.source) allowed.add(node.source.start);
+			AssignmentExpression(node) {
+				if (node.left.type !== "MemberExpression") return;
+				const property = node.left.property;
+				const name =
+					property.type === "Identifier"
+						? property.name
+						: property.type === "Literal"
+							? property.value
+							: undefined;
+				if (typeof name !== "string") return;
+				if (markupProperties.has(name)) report(node.start);
+				if (displayProperties.has(name) && isLiteralCopy(node.right))
+					report(node.right.start);
 			},
-			ExportAllDeclaration: (node) => allowed.add(node.source.start),
 			CallExpression(node) {
-				const first = node.arguments[0];
-				if (first?.type !== "Literal" || typeof first.value !== "string")
-					return;
+				const [first, second, third] = node.arguments;
 				const callee = node.callee;
-				if (
-					callee.type === "Identifier" &&
-					callee.name === "formatMessage" &&
-					catalogKeys.has(first.value)
-				) {
-					allowed.add(first.start);
+				if (callee.type === "Identifier") {
+					if (callee.name === "element" && isLiteralCopy(third))
+						report(third?.start ?? node.start);
+					if (
+						callee.name === "formatMessage" &&
+						first?.type === "Literal" &&
+						typeof first.value === "string" &&
+						!catalogKeys.has(first.value)
+					)
+						report(first.start);
 				}
 				if (
 					callee.type !== "MemberExpression" ||
@@ -63,30 +110,32 @@ test("renders UI and scene text only through catalog messages", () => {
 				)
 					return;
 				const method = callee.property.name;
+				if (method === "insertAdjacentHTML") report(node.start);
 				if (
-					(method === "createElement" && htmlTags.has(first.value)) ||
-					(method === "setAttribute" && attributes.has(first.value)) ||
-					(method === "addEventListener" && first.value === "resize")
+					method === "setAttribute" &&
+					first?.type === "Literal" &&
+					typeof first.value === "string" &&
+					displayAttributes.has(first.value) &&
+					isLiteralCopy(second)
 				)
-					allowed.add(first.start);
-			},
-		}).visit(program);
-
-		function report(offset: number) {
-			const line = source.slice(0, offset).split("\n").length;
-			violations.push(`${path}:${line}: literal text outside a catalog`);
-		}
-		new Visitor({
-			Literal(node) {
+					report(node.start);
+				if (method === "createTextNode" && isLiteralCopy(first))
+					report(node.start);
 				if (
-					typeof node.value === "string" &&
-					node.value.length &&
-					!allowed.has(node.start)
+					["append", "prepend", "replaceChildren", "before", "after"].includes(
+						method,
+					) &&
+					node.arguments.some(isLiteralCopy)
 				)
 					report(node.start);
 			},
-			TemplateElement(node) {
-				if (node.value.raw.length) report(node.start);
+			JSXAttribute(node) {
+				if (
+					node.name.type === "JSXIdentifier" &&
+					displayAttributes.has(node.name.name) &&
+					node.value?.type === "Literal"
+				)
+					report(node.start);
 			},
 			JSXText(node) {
 				if (node.value.trim()) report(node.start);

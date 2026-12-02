@@ -1,7 +1,7 @@
 ## req_001_give_kinfall_an_interface_design_system - Give Kinfall an interface design system
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
 > Complexity: Medium
@@ -45,4 +45,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-

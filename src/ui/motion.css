@@ -1,0 +1,104 @@
+@keyframes kf-unfold {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scaleY(0.92);
+		clip-path: inset(0 0 100% 0);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		clip-path: inset(0 0 0 0);
+	}
+}
+@keyframes kf-rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes kf-ink-in {
+	from {
+		opacity: 0;
+		clip-path: circle(0% at 12% 0%);
+		transform: rotate(-0.6deg) translateY(4px);
+	}
+	to {
+		opacity: 1;
+		clip-path: circle(150% at 12% 0%);
+		transform: rotate(-0.6deg);
+	}
+}
+@keyframes kf-tremor {
+	0% {
+		transform: translateX(0);
+	}
+	50% {
+		transform: translateX(0.8px);
+	}
+}
+@keyframes kf-pulse {
+	from {
+		transform: scale(1);
+		opacity: 0.9;
+	}
+	to {
+		transform: scale(2.2);
+		opacity: 0;
+	}
+}
+@keyframes kf-throb {
+	50% {
+		filter: brightness(1.25);
+	}
+}
+@keyframes kf-shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -100% 0;
+	}
+}
+@keyframes kf-draw {
+	from {
+		stroke-dashoffset: 40;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+:root[data-reduce-motion],
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+	/* biome-ignore lint/complexity/noImportantStyles: The motion preference overrides every component. */
+	animation: none !important;
+	/* biome-ignore lint/complexity/noImportantStyles: The motion preference overrides every component. */
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* biome-ignore lint/complexity/noImportantStyles: The motion preference overrides every component. */
+		animation: none !important;
+		/* biome-ignore lint/complexity/noImportantStyles: The motion preference overrides every component. */
+		transition: none !important;
+	}
+}
+
+.kf-motion-setting {
+	display: inline-flex;
+	gap: 0.5em;
+	align-items: center;
+}
+.kf-motion-setting input:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
