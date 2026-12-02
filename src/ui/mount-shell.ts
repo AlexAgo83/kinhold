@@ -6,6 +6,7 @@ export function mountShell(
 	translator: Translator,
 	version: string,
 	showCombatLink: boolean,
+	showFooter = true,
 ): HTMLCanvasElement {
 	const { locale, formatMessage } = translator;
 	document.body.classList.add("kf-shell");
@@ -14,6 +15,8 @@ export function mountShell(
 
 	const canvas = document.createElement("canvas");
 	canvas.setAttribute("aria-label", formatMessage("scene"));
+
+	if (!showFooter) return canvas;
 
 	const label = document.createElement("p");
 	label.textContent = formatMessage("version", { version });

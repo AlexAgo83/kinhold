@@ -1,98 +1,129 @@
-import type { PlainMessage, Translator } from "./catalogs/format-message";
+import { button } from "./button";
+import type { Translator } from "./catalogs/format-message";
 import { element } from "./dom";
+import { panel } from "./panel";
 
 type Entry = { line: string; cause: string };
 
 export function mountFerryPanel(
-	{ formatMessage }: Translator,
+	translator: Translator,
 	actions: { objective(): void; choose(value: "help" | "rob"): void },
 ) {
-	const root = element("section", "kf-ferry");
-	const heading = element("h2", "", formatMessage("ferryTitle"));
+	const { formatMessage } = translator;
 	const stats = element("div", "kf-ferry-stats");
 	const rations = element("p");
 	const reputation = element("p");
 	stats.append(rations, reputation);
-	const current = element("p", "kf-ferry-current");
-	current.setAttribute("aria-live", "polite");
-	const cause = element("p", "kf-ferry-cause");
-	const guidance = element("p");
+	const speech = element("p", "kf-ferry-speech");
+	speech.setAttribute("aria-live", "polite");
 	const actionRow = element("div", "kf-ford-control-row");
-	const objective = button("ferryBuild", actions.objective);
-	const help = button("ferryHelp", () => actions.choose("help"));
-	const rob = button("ferryRob", () => actions.choose("rob"));
-	const hints = element("input");
-	hints.type = "checkbox";
-	hints.checked = true;
-	hints.addEventListener("change", () => {
-		guidance.hidden = !hints.checked;
+	const objective = button(translator, {
+		label: "ferryBuild",
+		primary: true,
+		onPress: actions.objective,
 	});
-	const label = element("label");
-	label.append(hints, formatMessage("ferryHints"));
-	actionRow.append(objective, help, rob, label);
-	const notes = element("details", "kf-ferry-notes");
-	const entries = element("ol");
-	notes.append(
-		element("summary", "", formatMessage("ferryChronicle")),
-		entries,
-	);
+	const help = button(translator, {
+		label: "ferryHelp",
+		onPress: () => actions.choose("help"),
+	});
+	const rob = button(translator, {
+		label: "ferryRob",
+		onPress: () => actions.choose("rob"),
+	});
+	actionRow.append(objective.root, help.root, rob.root);
+	const journey = panel(translator, {
+		dismissible: false,
+		title: "ferryTitle",
+		rows: [stats, speech, actionRow],
+	});
+	journey.open();
+
+	const entries = element("ol", "kf-ferry-entries");
 	const fieldNotes = element("details", "kf-ferry-notes");
 	const hintsList = element("ul");
 	fieldNotes.append(
 		element("summary", "", formatMessage("ferryFieldNotes")),
 		hintsList,
 	);
-	root.append(
-		heading,
-		stats,
-		current,
-		cause,
-		guidance,
-		actionRow,
-		notes,
-		fieldNotes,
-	);
-	const seenHints = new Set<string>();
-	let previousEntries: readonly Entry[] = [];
+	const chronicle = panel(translator, {
+		dismissible: false,
+		title: "ferryChronicle",
+		rows: [entries, fieldNotes],
+	});
+	chronicle.open();
 
-	function button(key: PlainMessage, click: () => void) {
-		const node = element("button", "", formatMessage(key));
-		node.type = "button";
-		node.addEventListener("click", click);
-		return node;
-	}
+	const toast = element("div", "kf-ford-toast kf-paper");
+	const current = element("p", "kf-ferry-current");
+	const cause = element("p", "kf-ferry-cause");
+	const copy = element("div");
+	copy.setAttribute("aria-live", "polite");
+	copy.append(current, cause);
+	const dismiss = button(translator, {
+		label: "fordDismissEvent",
+		onPress: () => {
+			toast.hidden = true;
+		},
+	});
+	toast.append(copy, dismiss.root);
+	toast.hidden = true;
+	let notesLength = 0;
+	let previousEntries: readonly Entry[] = [];
+	let currentEvent: Entry | undefined;
+	let guidance: string | undefined;
 
 	function set(node: HTMLElement, text: string) {
 		if (node.textContent !== text) node.textContent = text;
 	}
 
+	function showHints(enabled: boolean) {
+		speech.hidden = !enabled || !guidance;
+	}
+
 	return {
-		root,
-		update(view: {
-			rations: string;
-			reputation: string;
-			current?: Entry;
-			events: readonly Entry[];
-			guidance?: string;
-			objective?: string;
-			choice: boolean;
-		}) {
+		journey: journey.root,
+		chronicle: chronicle.root,
+		toast,
+		showHints,
+		reset() {
+			notesLength = 0;
+			hintsList.replaceChildren();
+			previousEntries = [];
+			currentEvent = undefined;
+		},
+		update(
+			view: {
+				rations: string;
+				reputation: string;
+				current?: Entry;
+				events: readonly Entry[];
+				guidance?: string;
+				notes: readonly string[];
+				objective?: string;
+				choice: boolean;
+			},
+			hintsEnabled: boolean,
+		) {
 			set(rations, view.rations);
 			set(reputation, view.reputation);
-			set(current, view.current?.line ?? "");
-			set(cause, view.current?.cause ?? "");
-			set(guidance, view.guidance ?? "");
-			if (view.events.length === 1 && previousEntries.length > 1) {
-				seenHints.clear();
-				hintsList.replaceChildren();
+			if (
+				view.current &&
+				(currentEvent?.line !== view.current.line ||
+					currentEvent?.cause !== view.current.cause)
+			) {
+				currentEvent = view.current;
+				set(current, view.current.line);
+				set(cause, view.current.cause);
+				toast.hidden = false;
 			}
-			if (view.guidance && !seenHints.has(view.guidance)) {
-				seenHints.add(view.guidance);
-				hintsList.append(element("li", "", view.guidance));
-			}
-			objective.hidden = !view.objective;
-			set(objective, view.objective ?? "");
-			help.hidden = rob.hidden = !view.choice;
+			guidance = view.guidance;
+			set(speech, guidance ?? "");
+			showHints(hintsEnabled);
+			for (const note of view.notes.slice(notesLength))
+				hintsList.append(element("li", "", note));
+			notesLength = view.notes.length;
+			objective.root.hidden = !view.objective;
+			set(objective.control, view.objective ?? "");
+			help.root.hidden = rob.root.hidden = !view.choice;
 			if (
 				previousEntries.length !== view.events.length ||
 				previousEntries.some(
@@ -103,7 +134,7 @@ export function mountFerryPanel(
 			) {
 				previousEntries = view.events;
 				entries.replaceChildren(
-					...view.events.map(({ line, cause }) => {
+					...view.events.toReversed().map(({ line, cause }) => {
 						const item = element("li");
 						item.append(
 							element("p", "", line),

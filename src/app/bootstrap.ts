@@ -13,7 +13,7 @@ export function bootstrap(): void {
 	const query = new URLSearchParams(location.search);
 	const combat = query.get("combat") === "1";
 	const ford = query.get("ford") === "1";
-	const canvas = mountShell(translator, APP_VERSION, !combat && !ford);
+	const canvas = mountShell(translator, APP_VERSION, !combat && !ford, !ford);
 	if (ford) {
 		void import("./ford-session").then(({ startFordSession }) =>
 			startFordSession(canvas, translator),

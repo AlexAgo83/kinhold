@@ -9,12 +9,13 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Indicators reviewed: 2026-12-02 09:08:02
+> Owner: Codex
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: Assemble the playable Ford HUD with the existing design system and bilingual field notes.
 - Keywords: assemble, slice, interface
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Working on the Ford squad, controls, chronicle, pause or settings.
+- Skip when: Changing scenario or combat rules, or working on the deployed playtest build.
 
 # Problem
 - Players need to read the squad, their needs, orders and the chronicle, built only from the design system.
@@ -47,7 +48,13 @@
 - Priority: Medium
 - Rationale: Set by scaffold input or defaulted for grooming.
 
+# Validation and open follow-ups
+- Chromium captures cover English and French at 1280x800 in Parchment and Dusk at 80% and 150% UI scale. The play and settings layouts also have 375px captures in both languages and themes.
+- Review keyboard and pointer navigation, the hint voice, and monochrome recognition of faction bands and combat states during an end-to-end human playtest.
+- Confirm HUD readability and responsiveness on target hardware. The local browser uses software-rendered WebGL.
+- Verify required GitHub Actions checks on the published change before closing this item.
+
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T08:08:02.619368+00:00 | jarvis | f7fedd1131 | Kinhold M1 : interface de la tranche | queued |  |  |
+| 2026-12-02T15:26:48.965128+00:00 | jarvis | f7fedd1131 | Assemble the Ford slice interface | succeeded |  | Local CI and bilingual capture checks passed. Published CI and human playtest follow-ups remain open. |

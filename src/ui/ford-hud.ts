@@ -1,6 +1,11 @@
+import { button as designButton } from "./button";
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { Order } from "./component-state";
-import { element, icon, path } from "./dom";
+import { element } from "./dom";
+import type { mountFerryPanel } from "./ferry-panel";
+import { fordCompany } from "./ford-company";
+import type { FordPreferences } from "./ford-preferences";
+import { fordSettings } from "./ford-settings";
 import "./ford.css";
 import { orderBar } from "./order-bar";
 
@@ -19,28 +24,42 @@ export function mountFordHud(
 		portrait(id: number): void;
 		group(number: number): void;
 		automatic(enabled: boolean): void;
+		language(): void;
+		settings(): void;
 		rules(): void;
 		stance(value: "hold" | "aggressive" | "guard" | "skirmish"): void;
 		formation(value: "line" | "loose"): void;
 		rally(): void;
 		aid(): void;
 	},
-	roster: readonly { id: number; name: PlainMessage }[],
-	scenario: HTMLElement,
+	size: number,
+	scenario: ReturnType<typeof mountFerryPanel>,
+	preferences: FordPreferences,
+	previous?: HTMLElement,
 ) {
 	const { formatMessage } = translator;
 	const root = element("main", "kf-ford");
 	const header = element("header", "kf-ford-header");
 	const home = element("a", "", formatMessage("combatBack"));
 	home.href = "/";
-	header.append(element("h1", "", formatMessage("fordTitle")), home);
+	const settings = fordSettings(
+		translator,
+		preferences,
+		actions.language,
+		actions.automatic,
+		scenario.showHints,
+		actions.settings,
+	);
+	const links = element("div", "kf-ford-control-row");
+	links.append(home, settings.trigger);
+	header.append(element("h1", "", formatMessage("fordTitle")), links);
 	const field = element("div", "kf-ford-field");
 	canvas.tabIndex = 0;
 	canvas.setAttribute("aria-label", formatMessage("fordField"));
 	canvas.setAttribute("aria-describedby", "ford-controls");
 	const box = element("div", "kf-ford-box");
 	box.hidden = true;
-	const camera = element("div", "kf-ford-camera");
+	const camera = element("div", "kf-ford-camera kf-paper");
 	const range = element("span");
 	camera.append(
 		range,
@@ -48,7 +67,7 @@ export function mountFordHud(
 		button("fordZoomIn", () => actions.zoom(-210)),
 		button("fordCentre", actions.centre),
 	);
-	const radial = element("div", "kf-ford-radial");
+	const radial = element("div", "kf-ford-radial kf-paper");
 	radial.setAttribute("role", "group");
 	radial.setAttribute("aria-label", formatMessage("fordRadial"));
 	radial.hidden = true;
@@ -63,20 +82,12 @@ export function mountFordHud(
 	failure.hidden = true;
 	field.append(canvas, camera, box, radial, failure);
 
-	const controls = element("section", "kf-ford-controls");
+	const controls = element("section", "kf-ford-controls kf-paper");
 	const top = element("div", "kf-ford-control-row");
 	const toggle = button("combatPause", actions.pause);
-	toggle.classList.add("kf-ford-pause");
+	toggle.classList.add("kf-ford-pause", "kf-btn--primary");
 	toggle.setAttribute("aria-keyshortcuts", "Space");
 	const pace = element("span");
-	const automatic = element("input");
-	automatic.type = "checkbox";
-	automatic.checked = true;
-	automatic.addEventListener("change", () =>
-		actions.automatic(automatic.checked),
-	);
-	const automaticLabel = element("label");
-	automaticLabel.append(automatic, formatMessage("fordAutomatic"));
 	const rulesToggle = button("fordRules", actions.rules);
 	rulesToggle.setAttribute("aria-controls", "ford-rules");
 	rulesToggle.setAttribute("aria-expanded", "false");
@@ -85,9 +96,7 @@ export function mountFordHud(
 		button("fordSlower", () => actions.speed(-1)),
 		pace,
 		button("fordFaster", () => actions.speed(1)),
-		automaticLabel,
 		rulesToggle,
-		button("fordRestart", actions.restart),
 	);
 
 	const rules = element("div", "kf-ford-control-row");
@@ -124,41 +133,46 @@ export function mountFordHud(
 	rules.append(stanceLabel, formationLabel);
 
 	const orders = orderBar(translator, "move", actions.order);
-	const company = element("div", "kf-ford-portraits");
-	const portraits = roster.map(({ id, name }) => {
-		const node = button(name, () => actions.portrait(id));
-		node.prepend(
-			icon(
-				20,
-				path("M10 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 17v-2a6 5 0 0 1 12 0v2z"),
-			),
-		);
-		company.append(node);
-		return { id, node };
-	});
-	const group = button("fordCompanyGroup", () => actions.group(1));
-	company.prepend(group);
-	const ordersRow = element("div", "kf-ford-orders-row");
-	ordersRow.append(orders.root, company);
+	const company = fordCompany(translator, size, actions.portrait, () =>
+		actions.group(1),
+	);
+	const pauseDetails = element(
+		"div",
+		"kf-ford-control-row kf-ford-pause-details",
+	);
+	const seed = element("p");
+	pauseDetails.append(seed, button("fordRestart", actions.restart));
 	const status = element("p", "kf-ford-status");
 	status.setAttribute("role", "status");
 	const guidance = element("p", "kf-ford-guidance");
+	guidance.hidden = true;
 	const help = element("details", "kf-ford-help");
 	help.id = "ford-controls";
 	help.append(
 		element("summary", "", formatMessage("fordControls")),
+		element("p", "", formatMessage("fordGuidance")),
 		element("p", "", formatMessage("fordControlsUnits")),
 		element("p", "", formatMessage("fordControlsCamera")),
 	);
-	controls.append(top, rules, ordersRow, status, guidance, help);
-	root.append(header, field, scenario, controls);
-	document.body.prepend(root);
+	controls.append(
+		top,
+		rules,
+		orders.root,
+		status,
+		guidance,
+		pauseDetails,
+		help,
+	);
+	const play = element("div", "kf-ford-play");
+	play.append(field, controls);
+	const side = element("aside", "kf-ford-side");
+	side.append(scenario.journey, company.root, scenario.chronicle);
+	root.append(header, play, side, scenario.toast, settings.dialog);
+	if (previous) previous.replaceWith(root);
+	else document.body.prepend(root);
 
 	function button(key: PlainMessage, action: () => void) {
-		const node = element("button", "", formatMessage(key));
-		node.type = "button";
-		node.addEventListener("click", action);
-		return node;
+		return designButton(translator, { label: key, onPress: action }).control;
 	}
 
 	function updateText(node: HTMLElement, value: string) {
@@ -166,6 +180,9 @@ export function mountFordHud(
 	}
 
 	return {
+		root,
+		company,
+		settings: settings.open,
 		fail() {
 			failure.hidden = false;
 		},
@@ -196,9 +213,7 @@ export function mountFordHud(
 			queued: number;
 			order: Order;
 			aiming: boolean;
-			selected: ReadonlySet<number>;
-			controlled?: number;
-			eligible: ReadonlySet<number>;
+			seed: number;
 			finished?: "company" | "raiders" | "draw";
 			canAid: boolean;
 			canRally: boolean;
@@ -207,6 +222,8 @@ export function mountFordHud(
 		}) {
 			const { finished, paused, queued } = view;
 			const queueSize = String(queued);
+			pauseDetails.hidden = !paused;
+			updateText(seed, formatMessage("fordSeed", { seed: String(view.seed) }));
 			if (status.dataset.queuedOrders !== queueSize)
 				status.dataset.queuedOrders = queueSize;
 
@@ -240,24 +257,19 @@ export function mountFordHud(
 						? formatMessage("fordQueued", { count: queueSize })
 						: formatMessage(paused ? "fordPaused" : "fordRunning"),
 			);
-			updateText(
-				guidance,
-				formatMessage(
-					view.aiming
-						? view.order === "attack"
+			guidance.hidden = !view.aiming;
+			if (view.aiming)
+				updateText(
+					guidance,
+					formatMessage(
+						view.order === "attack"
 							? "fordAimAttack"
 							: view.order === "work"
 								? "fordAimWork"
-								: "fordAimMove"
-						: "fordGuidance",
-				),
-			);
+								: "fordAimMove",
+					),
+				);
 			orders.select(view.order);
-			for (const { id, node } of portraits) {
-				node.disabled = !view.eligible.has(id);
-				node.setAttribute("aria-pressed", String(view.controlled === id));
-				node.classList.toggle("kf-ford-selected", view.selected.has(id));
-			}
 		},
 	};
 }

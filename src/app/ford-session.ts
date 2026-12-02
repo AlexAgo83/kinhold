@@ -11,26 +11,34 @@ import { active } from "../sim/combat-movement";
 import type { CombatEvent, CombatPoint } from "../sim/combat-types";
 import { createFerrySurvivors } from "../sim/ferry-survivors";
 import type { FordOrder } from "../sim/ford-tactics";
-import type { Translator } from "../ui/catalogs/format-message";
+import { createSeededUint32 } from "../sim/seeded-random";
+import {
+	createTranslator,
+	type Translator,
+} from "../ui/catalogs/format-message";
 import { mountFerryPanel } from "../ui/ferry-panel";
 import { mountFordHud } from "../ui/ford-hud";
+import { fordPreferences } from "../ui/ford-preferences";
+import { isMotionReduced } from "../ui/motion";
 import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
-import { squadName } from "./squad-narration";
+import { squadPortraitView } from "./squad-view";
 
 const speeds = [0.5, 1, 1.5, 2];
 type Fighter = CombatSnapshot["fighters"][number];
 
 export function startFordSession(
 	canvas: HTMLCanvasElement,
-	translator: Translator,
+	initialTranslator: Translator,
 ) {
 	const setup = fordFieldEncounter();
-	const roster = setup.fighters
-		.filter(({ side }) => side === "company")
-		.map(({ id }) => ({ id, name: squadName(id) }));
+	const roster = setup.fighters.filter(({ side }) => side === "company");
+	const preferences = fordPreferences(initialTranslator.locale);
+	const seedSource = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+	const nextSeed = createSeededUint32(seedSource);
+	let seed = nextSeed();
 	const newScenario = () =>
-		createFerrySurvivors(fordContent, setup, ferrySites, 42);
+		createFerrySurvivors(fordContent, setup, ferrySites, seed);
 	let scenario = newScenario();
 	let combat = scenario.combat;
 	let snapshot = combat.snapshot();
@@ -52,42 +60,73 @@ export function startFordSession(
 		| CombatSnapshot["groups"]["company"]["formation"]
 		| undefined;
 	let previous: number | undefined;
-	const ferryPanel = mountFerryPanel(translator, {
-		objective() {
-			scenario.objective();
-			stancePending = undefined;
-			paint();
-		},
-		choose(value) {
-			scenario.choose(value);
-			paint();
-		},
-	});
-	const hud = mountFordHud(
-		canvas,
-		translator,
-		{
-			pause: () => dispatch({ type: "pause" }),
-			speed: (amount) => dispatch({ type: "speed", amount }),
-			zoom: (amount) => dispatch({ type: "zoom", amount }),
-			centre: () => dispatch({ type: "centre" }),
-			restart: () => dispatch({ type: "restart" }),
-			order: (value) => dispatch({ type: "order", order: value }),
-			portrait: (id) => dispatch({ type: "portrait", id }),
-			group: (number) => dispatch({ type: "group", number }),
-			automatic: (enabled) => dispatch({ type: "automatic", enabled }),
-			rules: () => dispatch({ type: "rules" }),
-			stance: (value) => dispatch({ type: "stance", value }),
-			formation: (value) => dispatch({ type: "formation", value }),
-			rally: () => dispatch({ type: "rally" }),
-			aid: () => dispatch({ type: "aid" }),
-		},
-		roster,
-		ferryPanel.root,
-	);
+	const fieldNotes = new Set<
+		NonNullable<ReturnType<typeof ferryView>["guide"]>
+	>();
+	function mountInterface(previousRoot?: HTMLElement) {
+		const localized = createTranslator([preferences.values.language]);
+		document.documentElement.lang = localized.locale;
+		document.title = localized.formatMessage("title");
+		const scenarioPanel = mountFerryPanel(localized, {
+			objective() {
+				scenario.objective();
+				stancePending = undefined;
+				paint();
+			},
+			choose(value) {
+				scenario.choose(value);
+				paint();
+			},
+		});
+		const hudPanel = mountFordHud(
+			canvas,
+			localized,
+			{
+				pause: () => dispatch({ type: "pause" }),
+				speed: (amount) => dispatch({ type: "speed", amount }),
+				zoom: (amount) => dispatch({ type: "zoom", amount }),
+				centre: () => dispatch({ type: "centre" }),
+				restart: () => dispatch({ type: "restart" }),
+				order: (value) => dispatch({ type: "order", order: value }),
+				portrait: (id) => dispatch({ type: "portrait", id }),
+				group: (number) => dispatch({ type: "group", number }),
+				language() {
+					({
+						localized: translator,
+						scenarioPanel: ferryPanel,
+						hudPanel: hud,
+					} = mountInterface(hud.root));
+					hud.rules(rules);
+					if (view) paint();
+					else hud.fail();
+					hud.settings();
+				},
+				settings() {
+					if (!paused) dispatch({ type: "pause" });
+				},
+				automatic: (enabled) => dispatch({ type: "automatic", enabled }),
+				rules: () => dispatch({ type: "rules" }),
+				stance: (value) => dispatch({ type: "stance", value }),
+				formation: (value) => dispatch({ type: "formation", value }),
+				rally: () => dispatch({ type: "rally" }),
+				aid: () => dispatch({ type: "aid" }),
+			},
+			roster.length,
+			scenarioPanel,
+			preferences,
+			previousRoot,
+		);
+		return { localized, scenarioPanel, hudPanel };
+	}
+	let {
+		localized: translator,
+		scenarioPanel: ferryPanel,
+		hudPanel: hud,
+	} = mountInterface();
 	let view: ReturnType<typeof startFordScene>;
 	try {
-		view = startFordScene(canvas, fordField, origin);
+		view = startFordScene(canvas, fordField, origin, isMotionReduced);
+		view.rig.setAutomatic(preferences.values.automatic);
 	} catch (error) {
 		console.error(error);
 		hud.fail();
@@ -291,6 +330,9 @@ export function startFordSession(
 					});
 				break;
 			case "restart":
+				seed = nextSeed();
+				fieldNotes.clear();
+				ferryPanel.reset();
 				scenario = newScenario();
 				combat = scenario.combat;
 				previousTelegraph.clear();
@@ -330,9 +372,7 @@ export function startFordSession(
 			speed: speeds[speedIndex] ?? 1,
 			order,
 			aiming,
-			selected,
-			controlled,
-			eligible: ids,
+			seed,
 			finished: snapshot.winner,
 			canAid: Boolean(
 				!scenario.openingAid && direct && fieldAidOptions(direct).length,
@@ -346,7 +386,31 @@ export function startFordSession(
 			formation: formationPending ?? company.formation,
 		});
 		const ferry = scenario.snapshot();
-		ferryPanel.update(ferryView(translator, ferry));
+		const journey = ferryView(translator, ferry);
+		if (journey.guide) fieldNotes.add(journey.guide);
+		ferryPanel.update(
+			{
+				...journey,
+				guidance: journey.guide && translator.formatMessage(journey.guide),
+				notes: [...fieldNotes].map((key) => translator.formatMessage(key)),
+			},
+			preferences.values.hints,
+		);
+		hud.company.update({
+			portraits: squadPortraitView(
+				translator,
+				ferry.memories,
+				snapshot.fighters,
+			),
+			selected,
+			controlled,
+			eligible: ids,
+			food: ferry.food,
+			withoutBleeding: snapshot.fighters.filter(
+				(fighter) =>
+					fighter.side === "company" && active(fighter) && !fighter.bleeding,
+			).length,
+		});
 		view.paint(
 			snapshot.fighters,
 			selected,
@@ -412,7 +476,7 @@ export function startFordSession(
 	bindFordInput(
 		canvas,
 		dispatch,
-		hud.box,
+		(start, end) => hud.box(start, end),
 		(point) => view.pick(point).id === undefined,
 	);
 	paint();

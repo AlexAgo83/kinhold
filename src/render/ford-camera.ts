@@ -9,7 +9,7 @@ const clamp = (value: number, min: number, max: number) =>
 export function createFordCamera(
 	initial: CombatPoint,
 	side: number,
-	preferReducedMotion: boolean,
+	reducedMotion: boolean,
 ) {
 	let focus = { ...initial };
 	let distance = 16;
@@ -52,6 +52,13 @@ export function createFordCamera(
 	return {
 		get command() {
 			return zoomGoal >= fieldLimit;
+		},
+		setReducedMotion(value: boolean) {
+			if (value && cue) {
+				cue = undefined;
+				needsFrame = true;
+			}
+			reducedMotion = value;
 		},
 		setAutomatic(value: boolean) {
 			automatic = value;
@@ -118,7 +125,7 @@ export function createFordCamera(
 			zoom(Math.max(zoomGoal, fieldLimit, Math.hypot(width, height) * 2.4));
 		},
 		nudge(point: CombatPoint) {
-			if (automatic && idle >= 2_000 && !preferReducedMotion)
+			if (automatic && idle >= 2_000 && !reducedMotion)
 				cue = { point, time: 0 };
 		},
 		update(ms: number, character: CombatPoint, squad: CombatPoint) {
@@ -126,11 +133,11 @@ export function createFordCamera(
 			const previousDistance = distance;
 			const wasCued = Boolean(cue);
 			idle += ms;
-			zoomTime = Math.min(250, zoomTime + ms);
+			zoomTime = reducedMotion ? 250 : Math.min(250, zoomTime + ms);
 			distance = zoomGoal + (zoomFrom - zoomGoal) * (1 - zoomTime / 250) ** 3;
 			if (snap) {
 				snap.time += ms;
-				const t = preferReducedMotion ? 1 : Math.min(1, snap.time / 400);
+				const t = reducedMotion ? 1 : Math.min(1, snap.time / 400);
 				const eased = 1 - (1 - t) ** 3;
 				const arc = Math.sin(Math.PI * t) * 0.12;
 				focus = {
@@ -146,7 +153,7 @@ export function createFordCamera(
 				if (t === 1) snap = undefined;
 			} else if (automatic && !free) {
 				const target = distance < fieldLimit ? character : squad;
-				const blend = 1 - Math.exp(-ms / 300);
+				const blend = reducedMotion ? 1 : 1 - Math.exp(-ms / 300);
 				focus = {
 					x:
 						Math.abs(target.x - focus.x) < 0.005
