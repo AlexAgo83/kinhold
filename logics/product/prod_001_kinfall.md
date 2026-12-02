@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:05:24
+> Indicators reviewed: 2026-12-02 10:10:57
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -171,6 +171,7 @@ flowchart TD
 - World creation uses separate sliders (hostility, economy, raid warning, the lowest step of the failure ladder, learning budget, free saves or Ironman) with three presets; the first-time preset turns death off for the first ten days. A content notice precedes world creation.
 - The free browser demo lasts 45 to 60 minutes and stops at the bridge toll choice, with a save that carries over to Steam.
 - First-version targets: Steam refunds below 8%; at least 60% of demo players reach the bridge choice and 10% of those wishlist; the first bond or grudge arrives within 30 minutes (median); fewer than 15% of players turn hints off in the first hour; at least one meaningful gain every 1.5 in-game days over the first ten days.
+- Starts (operator decision, 2026-12-02), each with its own way to play: the Ferry Survivors (default: three Lowkin, a cart, two days of food); the Deserter (alone, hunted by a former faction, well armed and friendless); the Debtors (a band of five owing a Tally Gang, with a deadline to pay); the Awakened (a lone Sighborn who glows during Sighs and that every faction covets). More starts can come from mods.
 
 ## Economy and the company
 - Eight resources: food, wood, canvas and fibre, scrap, rope, tools, medicine, spill. Ammunition and armour are items, not resources.
