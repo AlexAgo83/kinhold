@@ -14,3 +14,6 @@ logics/.cache/*
 tools/concept-art/out/
 tools/music/out/
 public/render-assets/
+
+/perf/balance.json
+/perf/balance.md

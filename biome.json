@@ -18,6 +18,7 @@
 			"!!**/playwright-report",
 			"!!docs/design",
 			"!!logics",
+			"!perf/balance.json",
 			"!package-lock.json"
 		]
 	}
