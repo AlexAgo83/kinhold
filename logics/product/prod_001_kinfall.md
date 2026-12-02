@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 00:53:24
+> Indicators reviewed: 2026-12-02 01:36:38
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -130,6 +130,19 @@ flowchart TD
 - Co-op: a captured player plays the escape, never a blank screen; a player with no squad left takes over a recruit near the others; a player who falls behind learns faster until caught up.
 - Free saves by default, an Ironman modifier, and separate settings for limb loss, captivity and death on downing, locked by the host in co-op and shown in the lobby.
 - Content framing: forced labor, never slavery tied to a people; no sexual content; captives are never a currency; systems are shown, not gore; a content notice at world creation and accurate content declarations for stores and ratings.
+
+## Economy and the company
+- Eight resources: food, wood, canvas and fibre, scrap, rope, tools, medicine, spill. Ammunition and armour are items, not resources.
+- Production chains have three tiers at most: gather (forage, farm, fell, salvage), process (rope walk, smoke-house, scrap forge), finish (tools, gear, medicine). Spill is never produced: a tier-3 workshop can only stabilise it (make it safe) or study it (unlock a recipe).
+- Currency: tallies, notched tokens that each faction cuts for itself; tallies of a faction the company has a grudge against are accepted at a discount. Barter remains possible. Each town has a base price per good and a supply modifier between 0.5x and 2x, moved daily by the far simulation; selling in bulk lowers the price of each further unit.
+- Wages and food are the main money sink: one food per member per day, wages every three in-game days rising with skill tier, mentors cost double. Unpaid wages lower loyalty; after two missed paydays members desert, and bonded pairs leave together. Other sinks: repairs, bribes, ransoms, tolls and building wear. Passive income stays small and exposed to risk.
+- Base stages: a mobile camp (3 to 6 members, cooking and repair, tier-1 chains); an outpost (up to about 15 members, tier-2 chains, work roles, storage and one standing order, declared to the faction whose land it is on, which taxes or contests it); a stronghold (up to about 60 members, tier 3, lieutenants who run distant holdings, caravans, spill stabilisation, walls and a garrison to pay).
+- Raid pressure follows what factions can see and want, never total wealth: visible stock (food, spill, walls) times the faction's need (hunger, grudge) times a distance falloff. Wealth stored elsewhere or sold does not count. Scouts announce raids 12 to 24 in-game hours ahead; no raid in the first three days after a site is founded; a defended raid yields loot and captives to ransom.
+- Caravans carry a lieutenant, guards and goods along a route, resolved by the far simulation as success, ambush or detour. An ambush strands a caravan and starts a rescue event instead of wiping it out. Caravans feed the needs of the factions they pass and build reputation.
+- Spill appears only in leak events near the Closes, a few per in-game week across the world, so it cannot be farmed. Unstabilised spill decays and has risky side effects. Only some buyers take it, so every sale chooses which faction to strengthen.
+- Co-op: one company chest pays wages, upkeep and caravans, and each player keeps a personal purse. Spending from the chest above a threshold needs the matching role permission. Buildings belong to whoever placed them; only the owner or an officer dismantles them. An absent player's people keep their roles and wages under standing orders. No raid starts until a player with the defend permission is online, or a 48-hour real-time timer applies the simulated defence.
+- Deliberately left out: shops between players, auction house, banking and interest, more than three tiers, personal money for every NPC, hauling goods by hand between sites, spill farming, raids between players.
+- First-version targets: at day 30, wages and upkeep take 60 to 80% of company income; fewer than 10% of raids within three days of a new site; testers can name the faction and the need behind 80% of raids; richest to poorest purse in a co-op team below 3x at day 20; at least one spill decision per player per in-game week without it feeling like a grind.
 
 # Goals
 - Prove early that the simulation and the rendering are technically feasible at the target scale.
