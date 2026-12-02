@@ -1,6 +1,6 @@
-<img src="docs/media/icon.png" alt="Kinfall icon" width="64" align="left" />
+<img src="docs/media/icon.png" alt="Kinhold icon" width="64" align="left" />
 
-# Kinfall
+# Kinhold
 
 <br clear="left"/>
 
@@ -11,11 +11,11 @@
 
 **Nobody remembers why the ancestors shut themselves in. Everyone has an opinion about opening the door.**
 
-Kinfall is an open-world squad sandbox RPG in 3D that runs in the browser, alone or with up to three friends. You start with nothing, in a huge world that does not wait for you. Your people remember what you put them through.
+Kinhold is an open-world squad sandbox RPG in 3D that runs in the browser, alone or with up to three friends. You start with nothing, in a huge world that does not wait for you. Your people remember what you put them through.
 
-![Kinfall title art: a small squad on a ridge looks toward a sealed city](docs/media/title.jpg)
+![Kinhold title art: a small squad on a ridge looks toward a sealed city](docs/media/title.jpg)
 
-> Kinfall is a code name and the game is in pre-production: the world, the systems and the art direction are designed, and the first technical prototypes are being built. There is nothing to play yet.
+> Kinhold is the working title (the repository keeps its code name, Kinfall) and the game is in pre-production: the world, the systems and the art direction are designed, and the first technical prototypes are being built. There is nothing to play yet.
 
 ---
 
@@ -64,7 +64,7 @@ An immense world, generated from a seed and shaped by hand where it matters, bui
 
 ## Play together
 
-Kinfall is built for one to four players from the first line of code: everyone shares the same world and the same clock. Time speeds up only when everyone agrees, everyone gets a few tactical pauses, and each player commands their own people while the camp and its stores belong to the whole company.
+Kinhold is built for one to four players from the first line of code: everyone shares the same world and the same clock. Time speeds up only when everyone agrees, everyone gets a few tactical pauses, and each player commands their own people while the camp and its stores belong to the whole company.
 
 ## Status
 
@@ -116,7 +116,7 @@ Everything about the project is written down: start with the [documentation inde
 
 ## How it is made
 
-Kinfall is built in TypeScript with Babylon.js and coded by AI agents under the rules in the [technical foundations](logics/architecture/adr_001_technical_foundations.md). The concept art on this page was generated with an image model from the project's own art direction and selected by hand; it shows the intended look, not in-game footage.
+Kinhold is built in TypeScript with Babylon.js and coded by AI agents under the rules in the [technical foundations](logics/architecture/adr_001_technical_foundations.md). The concept art on this page was generated with an image model from the project's own art direction and selected by hand; it shows the intended look, not in-game footage.
 
 ## License
 

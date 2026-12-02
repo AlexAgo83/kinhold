@@ -12,10 +12,11 @@ def strip(parts, h, gap=0):
     s = Image.new("RGB", (sum(i.width for i in ims) + gap * (len(ims) - 1), h), (243, 234, 216)); x = 0
     for i in ims: s.paste(i, (x, 0)); x += i.width + gap
     return s
-save(img("13-title-art", 2), "title.jpg", 1600)
+save(img("13c-title-art-kinhold", 2), "title.jpg", 1600)
 save(img("01-close-thistlewake", 1), "close-thistlewake.jpg", 1400)
 save(img("02-lowkin-hamlet", 2), "lowkin-hamlet.jpg", 1400)
 save(img("03b-tender-watcher", 2), "watcher.jpg", 1400)
 save(strip([("06b-faction-latch", 1), ("07-faction-prisers", 1), ("08-faction-gleaners", 2), ("09-faction-furrow", 1)], 900, 12), "factions.jpg", 1800)
 save(strip([("10-biome-ochre-steps", 2), ("11-biome-saltmeadow", 1), ("12-biome-lanternfell", 1)], 700, 12), "biomes.jpg", 1800)
-ic = img("14b-icon", 2); ic.thumbnail((256, 256)); ic.save(f"{R}/docs/media/icon.png", optimize=True); print("icon.png", os.path.getsize(f"{R}/docs/media/icon.png") // 1024, "KB")
+for src, v, name, size in (("14-icon", 1, "icon.png", 512), ("14b-icon", 2, "icon-small.png", 256)):
+    ic = img(src, v); ic.thumbnail((size, size)); ic.save(f"{R}/docs/media/{name}", optimize=True); print(name, os.path.getsize(f"{R}/docs/media/{name}") // 1024, "KB")

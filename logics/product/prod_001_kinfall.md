@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-02 02:01:21
+> Indicators reviewed: 2026-12-02 02:03:32
 
 # Overview
 Kinfall (code name) is an open-world squad sandbox RPG in 3D for 1 to 4 players. The player starts with nothing in a huge, harsh world that does not revolve around them. There is no chosen hero: a small squad of survivors whose members remember what happened to them grows, possibly, into a company that weighs on living factions. Every faction is defined by one question nobody can answer: what lies behind the Seals, and should they be opened?
@@ -150,6 +150,21 @@ flowchart TD
 - Six minor factions with no stance on the Seals give the roads their daily danger, each with a verb in the simulation: Dust Teeth (raiders), Tally Gangs (fixed-term debt labour, never slavery), Ropeswords (mercenaries), Hillwake (nomads living off the Wanderhills), the Wheelwrights' Compact (merchant guild running the caravans), the Stilled (non-violent Sigh cult).
 - Peoples: humans (the Lowkin) and one people born of the lore, the Sighborn, made by exposure to Sighs near a Close, not by bloodline. They sense and handle spill and are sometimes ignored by Watchers, but glow during Sighs, heal slowly far from a Close and draw Wardens. Each faction treats them differently, and persecution is always a faction's act the player can oppose. No cursed peoples, no innate moral traits, no real-world ethnic or religious coding.
 
+## Camera and controls
+- Detail in `docs/design/camera-and-controls.md`.
+- One continuous zoom axis: Field (4 to 25 m, third person around the controlled character, the default), Command (25 to 120 m, free strategy camera), Overview (120 to 600 m, then the map), plus a photo mode. Transitions are short arcs, never cuts; edge panning is off by default; automatic framing in combat only happens when the player has left the camera alone, and can be turned off.
+- Mouse and keyboard follow strategy conventions (box select, Ctrl + number groups, F1 to F5 orders, a radial menu on Q). The gamepad has no virtual cursor: target lock, paint selection and radial orders. Steam Input action sets cover the Steam Deck. Full remapping, toggles for every hold, and game speed down to 50% in solo.
+- Left out: first-person view and local split screen.
+
+## The first thirty minutes
+- Steam refunds games played under two hours, so the first hour decides whether the game is kept.
+- Five starts: Ferry Survivors (default: three Lowkin at the Thistlewake river crossing), Debt-Bound (starting inside a forced-labour term), Seal-Watch Deserters (former guards hunted by the Latch), Nameless (one person, for veterans), Kin Caravan (the co-op default, one member per player plus one).
+- Default start, minute by minute: a ferry wreck at dusk, a fire to build, a wound to treat, a first night with wolves that can knock someone out but cannot kill, a first standing rule in the morning, the hamlet and the wage counter, then the first story moment: the chronicle records that one member owes another their life, and an elder warns of the toll at the bridge.
+- Hints come from a squad member's voice, only the first time a concept appears, never pausing the game, easy to turn off and collected in field notes. If that member dies or deserts, another takes over.
+- World creation uses separate sliders (hostility, economy, raid warning, the lowest step of the failure ladder, learning budget, free saves or Ironman) with three presets; the first-time preset turns death off for the first ten days. A content notice precedes world creation.
+- The free browser demo lasts 45 to 60 minutes and stops at the bridge toll choice, with a save that carries over to Steam.
+- First-version targets: Steam refunds below 8%; at least 60% of demo players reach the bridge choice and 10% of those wishlist; the first bond or grudge arrives within 30 minutes (median); fewer than 15% of players turn hints off in the first hour; at least one meaningful gain every 1.5 in-game days over the first ten days.
+
 ## Economy and the company
 - Eight resources: food, wood, canvas and fibre, scrap, rope, tools, medicine, spill. Ammunition and armour are items, not resources.
 - Production chains have three tiers at most: gather (forage, farm, fell, salvage), process (rope walk, smoke-house, scrap forge), finish (tools, gear, medicine). Spill is never produced: a tier-3 workshop can only stabilise it (make it safe) or study it (unlock a recipe).
@@ -191,14 +206,13 @@ flowchart TD
 
 # Key product decisions
 - Code name Kinfall, kept for the repository and internal documents. "Kinfall" is already used by another game on Steam (an idle dungeon crawler releasing in early 2027), so it cannot be the release title.
-- Working release title: **Kinhold** (to hold one's own; a hold is also a stronghold), chosen by the operator on 2026-12-02. No game or trademark named Kinhold was found, but the name is used outside games (a family management app, a community project, a photo archive service), so search results are crowded and a lawyer must clear classes 9, 28 and 41 before any announcement. A subtitle from the lore will separate it. Fallback title if clearance fails: Closefall. The title art and the README switch to Kinhold when the repository goes public.
+- Working release title: **Kinhold** (to hold one's own; a hold is also a stronghold), chosen by the operator on 2026-12-02. No game or trademark named Kinhold was found, but the name is used outside games (a family management app, a community project, a photo archive service), so search results are crowded and a lawyer must clear classes 9, 28 and 41 before any announcement. A subtitle from the lore will separate it. Fallback title if clearance fails: Closefall. The README and the title art use Kinhold from 2026-12-02; the repository and its documents keep the code name.
 - Pillars 1 and 2 are the base; the Sealed Inheritance is the lore.
 - Co-op for up to 4 players with shared, controllable time; simulation server always present.
 - Hybrid, seed-based world, immense and extensible.
 - Shared humanoid skeleton and modular characters.
 
 # Open questions
-- The minute-by-minute, hour-by-hour and ten-hour game loop.
 - Art direction details: per-biome grading, UI layout.
 
 # Success signals

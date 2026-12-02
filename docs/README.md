@@ -1,4 +1,6 @@
-# Kinfall documentation index
+# Kinhold documentation index
+
+Kinhold is the working title of the game; Kinfall is the code name kept by the repository and its documents.
 
 One place to find every document of the project. Each kind of knowledge has one home (see the Documentation section of the [technical foundations](../logics/architecture/adr_001_technical_foundations.md)). Documents marked *planned* do not exist yet: they are written with the first change that needs them, and this index is updated in the same change.
 
@@ -18,6 +20,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Faction costumes](design/faction-costumes.md) | Silhouette, colour, tool and mark per faction, sensitivity rule | Current |
 | [Biomes and colour script](design/biomes.md) | Four biomes, times of day, weather | Current |
 | [Creatures, minor factions and peoples](design/creatures-and-peoples.md) | Bestiary in three tiers, six minor factions, the Sighborn, content rules | Current |
+| [Camera and controls](design/camera-and-controls.md) | Camera ranges, mouse and keyboard, gamepad, Steam Deck, accessibility | Current |
 | [Sound direction](design/sound.md) | Lowkin and Saalmun voices, main motif, adaptive music, ambience, Tender signals, interface sounds, reference tracks | Current |
 | [Art direction boards](design/boards/README.md) | Standalone visual boards: mood, shape language, faction costumes, biomes | Current |
 | [Concept art pipeline](../tools/concept-art/README.md) | Prompts, generation script and manifest; full-resolution images in the `art-2026-12-02` pre-release | Current |
