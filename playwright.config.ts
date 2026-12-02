@@ -6,6 +6,15 @@ export default defineConfig({
 	testDir: "./tools",
 	testMatch: "*.browser.spec.ts",
 	fullyParallel: true,
+	projects: [
+		{ name: "pages", testIgnore: "ford.browser.spec.ts" },
+		// The Ford renders a full WebGL scene in SwiftShader; alongside other pages it starves their fixed-clock runs.
+		{
+			name: "ford",
+			testMatch: "ford.browser.spec.ts",
+			dependencies: ["pages"],
+		},
+	],
 	use: {
 		baseURL: url,
 		launchOptions: {
