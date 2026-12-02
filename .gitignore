@@ -11,3 +11,5 @@ logics/.cache/*
 !logics/.cache/.gitkeep
 
 .claude/settings.local.json
+tools/concept-art/out/
+tools/music/out/

@@ -1,0 +1,40 @@
+# Sound direction
+
+Proposed on 2026-12-02, to be confirmed by a first Suno test. The sound of Kinfall follows the same split as its shapes: the Lowkin are human, warm and handmade; the Saalmun are pure, cold and continuous. Most of the time the world is heard, not scored.
+
+## Two voices
+
+| | Lowkin | Saalmun |
+|---|---|---|
+| Character | Human, warm, imperfect, handmade | Pure, cold, continuous, inhuman |
+| Instruments | Hurdy-gurdy, fiddle, cello, wooden flutes, plucked lute, frame drums and hand percussion, low hummed voices | Glass harmonica, bowed metal and singing bowls, sine drones, distant wordless choir, very long reverb |
+| Harmony | Modal (Dorian, Mixolydian), simple melodies that can be sung | Open fifths and slow clusters, no clear key, no pulse |
+| Rhythm | Walking pace, dance at camp, drums in danger | None: sound swells and fades like breath |
+
+The teal of the art direction has a sound: a high, clean, sustained tone. It belongs to the Saalmun alone, like the colour.
+
+## The main theme
+
+One short motif of five notes, the "kin motif", sung or played by Lowkin instruments. It returns in camp songs, on the title screen and when a bond is formed. Its Saalmun inversion, played on glass, is heard near the Closes and during Sighs: the same notes, reversed and stretched, as if the ancestors had kept the original.
+
+## Music that follows the game
+
+- **Silence first.** Exploration is mostly ambience; music comes in episodes (arriving somewhere, dusk, a discovery) and leaves again.
+- **Layers, not tracks.** Each biome has calm, tension and combat layers in the same key and tempo, cross-faded with the game state; an aftermath layer follows each fight.
+- **Per biome.** Thistlewake: fiddle and flute, open and pastoral. Ochre Steps: plucked lute and dry hand drums, heat and space. Saltmeadow: almost nothing, drones and glass, the light made audible. Lanternfell: cello and hummed voices, slow, warm against the cold.
+- **Camp.** Diegetic: someone in the squad plays or hums; a squad with strong bonds sounds fuller.
+
+## Ambience and effects
+
+- Ambience per biome and time of day: wind in grass, river, insects, dust, salt crackling in the heat, pines and wolves at night.
+- Weather changes the mix: rain covers footsteps (and the squad's own noise), fog muffles everything except lanterns and Tenders.
+- **Tenders:** a low ceramic hum while idle, a rising tone on alert (the one to two seconds the player has), a resonant chime before a strike. The sound is a gameplay signal and must stay readable over music.
+- **Sighs:** the Saalmun voice: a swell of glass and choir, felt from far away.
+- **Interface:** paper, ink and wood: a soft paper slide when a panel unfolds, a dry wooden click on press, a pen scratch when a memory is recorded. Quiet and short, matching the motion language of the design system.
+
+## Production rules
+
+- Music is generated with the Suno API on a paid plan that allows commercial use, as instrumentals; every track is recorded in a manifest with its prompt, date and terms, like the concept art.
+- Several variants per biome and layer; one is chosen at runtime and only that one is downloaded. Shipped compressed (AAC or Opus), never as WAV, and stored outside Git history.
+- Gameplay signals (Tenders, alerts, captures) are designed sounds with fixed meanings, never generated music.
+- Generated audio that players hear is declared where stores require it.

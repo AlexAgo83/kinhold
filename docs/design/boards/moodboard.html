@@ -1,0 +1,118 @@
+<title>Kinfall Sunlit Ruin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a mood board for an art direction
+   IDEA a painted field sketchbook from the Broad: one large plate, then biome plates
+   PICTURE a wide sunlit scene: meadow, pale Close, rusted Tender, a squad walking
+   COLOUR fixed world palette: sky, meadow, ochre, terracotta, spill teal on parchment
+   TYPE Cormorant Garamond display + Karla text
+   LAYOUT full-bleed plate with title in the sky corner; then palette band; then 3 biome plates in a row, stacked on phone */
+:root{color-scheme:light;--bg:#f3ead8;--ink:#2a2620;--soft:#6b6253;--rule:#d8cbb0;--teal:#3e8c8a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Karla,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{position:relative;height:min(78svh,720px);min-height:420px}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;top:clamp(18px,4vw,48px);left:max(5vw,16px,env(safe-area-inset-left,0px));max-width:min(560px,86vw)}
+h1{font:700 clamp(40px,6vw,72px)/1.02 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0;color:#24313a}
+.cap p{margin:.4em 0 0;font-size:17px;color:#2d3b44;max-width:30em}
+h2{font:700 clamp(28px,3.4vw,40px)/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:-.01em;margin:0 0 .3em}
+.lead{color:var(--soft);max-width:62ch;margin:0 0 1.4em}
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sw{border-radius:6px;overflow:hidden;border:1px solid var(--rule);background:#fbf6ea}
+.sw i{display:block;height:84px}
+.sw div{padding:10px 12px}
+.sw b{display:block}
+.sw span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.biomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.plate{background:#fbf6ea;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.plate .fig{position:relative;height:220px}
+.plate svg{position:absolute;inset:0;width:100%;height:100%}
+.plate div.t{padding:12px 14px 16px}
+.plate h3{font:700 24px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 .25em}
+.plate p{margin:0;font-size:15px;color:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules b{display:block;font-size:17px}
+.rules p{margin:.2em 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:1.6em}
+@media(max-width:900px){.biomes{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="hero" aria-label="Main plate: a squad crossing a meadow toward a Close">
+  <svg id="hero" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMax slice"></svg>
+  <div class="cap">
+    <h1>Sunlit Ruin</h1>
+    <p>Kinfall, proposed art direction. Warm countryside under a vast sky; the Closes and the Tenders rise from it like megaliths. The light does the work.</p>
+  </div>
+</section>
+
+<section class="band"><div class="wrap">
+  <h2>Base palette</h2>
+  <p class="lead">Five colours carry the world. Teal is reserved for the spill and the Sighs: it is the only cold saturated colour, so anything that comes from the Closes stands out at first glance.</p>
+  <div class="pal" id="pal"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>One colour grade per biome</h2>
+  <p class="lead">Same geometry, different light: each biome shifts the palette through its own colour table, blended at the borders.</p>
+  <div class="biomes" id="biomes"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Rendering rules</h2>
+  <div class="rules">
+    <div><b>Sky and fog</b><p>Gradient sky, distance fog tinted by the sky: far planes grow paler and bluer.</p></div>
+    <div><b>Characters</b><p>Realistic proportions, simple surfaces. Wounds, bandages and dust as decals; fatigue shows in the posture.</p></div>
+    <div><b>Silhouettes</b><p>A light outline that fades with distance keeps the squad readable at 50 m.</p></div>
+    <div><b>Interface</b><p>Parchment and ink; teal appears there only for the spill.</p></div>
+  </div>
+  <p class="note">Indicative vector illustrations drawn for this board: they show the palette, the light and the composition, not the engine's final render.</p>
+</div></section>
+
+<script>
+{
+const P={sky:"#9CC8E0",meadow:"#8DB255",ochre:"#D9A55B",terra:"#B5603F",teal:"#3E8C8A"};
+const names=[["Sky","sky","#9CC8E0"],["Meadow","meadow","#8DB255"],["Ochre","ochre","#D9A55B"],["Terracotta","terra","#B5603F"],["Spill","teal","#3E8C8A"]];
+document.getElementById("pal").innerHTML=names.map(([n,k,h])=>`<div class="sw"><i style="background:${h}"></i><div><b>${n}</b><span>${h}</span></div></div>`).join("");
+
+function rng(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647;}
+function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("");}
+
+function ridge(y,amp,seed,fill,step=40){const r=rng(seed);let d=`M0 720 L0 ${y}`;for(let x=0;x<=1600;x+=step){d+=` L${x} ${(y-amp*(.5+.5*Math.sin(x/170+seed))-r()*amp*.35).toFixed(1)}`;}return`<path d="${d} L1600 720 Z" fill="${fill}"/>`;}
+function steps(y,seed,fill){const r=rng(seed);let d=`M0 720 L0 ${y}`;let x=0,h=y;while(x<1600){const w=90+r()*160;h=y-r()*120;d+=` L${x} ${h.toFixed(0)} L${(x+w).toFixed(0)} ${h.toFixed(0)}`;x+=w;}return`<path d="${d} L1600 720 Z" fill="${fill}"/>`;}
+function close(x,base,s,c){const w=260*s,h=230*s;return`<g><rect x="${x}" y="${base-h}" width="${w}" height="${h}" fill="${c}"/><path d="M${x} ${base-h} Q${x+w/2} ${base-h-110*s} ${x+w} ${base-h}Z" fill="${c}"/><rect x="${x+w*.48}" y="${base-h-60*s}" width="${w*.04}" height="${h+60*s}" fill="${P.teal}" opacity=".55"/><rect x="${x+w*.47}" y="${base-h-60*s}" width="${w*.06}" height="${h+60*s}" fill="${P.teal}" opacity=".12"/></g>`;}
+function tender(x,base,s,c){return`<g stroke="${c}" stroke-width="${7*s}" stroke-linecap="round" fill="none"><path d="M${x} ${base} L${x+40*s} ${base-150*s} L${x+80*s} ${base}"/><path d="M${x+40*s} ${base-150*s} L${x+40*s} ${base-40*s}"/></g><ellipse cx="${x+40*s}" cy="${base-165*s}" rx="${34*s}" ry="${20*s}" fill="${c}"/><circle cx="${x+56*s}" cy="${base-166*s}" r="${6*s}" fill="${P.teal}"/>`;}
+function person(x,base,s,c,pack){return`<g fill="${c}"><circle cx="${x}" cy="${base-58*s}" r="${7*s}"/><path d="M${x-8*s} ${base-50*s} L${x+8*s} ${base-50*s} L${x+6*s} ${base-24*s} L${x-6*s} ${base-24*s}Z"/><path d="M${x-5*s} ${base-25*s} L${x-11*s} ${base}" stroke="${c}" stroke-width="${5*s}" stroke-linecap="round"/><path d="M${x+4*s} ${base-25*s} L${x+9*s} ${base}" stroke="${c}" stroke-width="${5*s}" stroke-linecap="round"/>${pack?`<rect x="${x-17*s}" y="${base-50*s}" width="${10*s}" height="${18*s}" rx="${2*s}"/>`:""}<path d="M${x+7*s} ${base-46*s} L${x+20*s} ${base-70*s}" stroke="${c}" stroke-width="${2.5*s}"/></g>`;}
+function grass(y0,y1,seed,c,n){const r=rng(seed);let g="";for(let i=0;i<n;i++){const x=r()*1600,y=y0+r()*(y1-y0),h=8+r()*16;g+=`M${x.toFixed(0)} ${y.toFixed(0)} l${(r()*6-3).toFixed(1)} ${(-h).toFixed(1)}`;}return`<path d="${g}" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".55"/>`;}
+function sky(id,top,hor,sunX,sunY,sunC){return`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${hor}"/></linearGradient><radialGradient id="${id}g"><stop offset="0" stop-color="${sunC}" stop-opacity=".9"/><stop offset="1" stop-color="${sunC}" stop-opacity="0"/></radialGradient><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hor}" stop-opacity="0"/><stop offset=".5" stop-color="${hor}" stop-opacity=".55"/><stop offset="1" stop-color="${hor}" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="720" fill="url(#${id}s)"/><circle cx="${sunX}" cy="${sunY}" r="260" fill="url(#${id}g)"/><circle cx="${sunX}" cy="${sunY}" r="38" fill="${sunC}"/>`;}
+function fog(id,y,h){return`<rect x="0" y="${y}" width="1600" height="${h}" fill="url(#${id}f)"/>`;}
+
+const hor="#e9e2c8";
+const hero=sky("h","#7fb6d6",hor,1230,250,"#fff3d0")
+ +ridge(430,40,2,mix(P.sky,hor,.55))
+ +close(820,450,1.1,mix("#efe7d6",P.sky,.25))
+ +fog("h",360,140)
+ +ridge(500,55,5,mix(P.meadow,hor,.45))
+ +tender(1240,520,.9,mix(P.terra,"#6a4a3a",.4))
+ +ridge(560,40,9,mix(P.meadow,P.ochre,.25))
+ +fog("h",500,80)
+ +ridge(630,25,13,mix(P.meadow,"#4f6e33",.35),30)
+ +grass(600,720,21,"#4f6e33",420)
+ +[0,1,2,3].map(i=>person(300+i*46,668+(i%2)*6,1.25,"#2f2a24",i!==2)).join("");
+document.getElementById("hero").innerHTML=hero;
+
+const biomes=[
+ {n:"Ochre Steps",d:"Terraced canyons, low warm sun, terracotta shadows.",
+  f:id=>sky(id,"#e8b67a","#f6dfb4",380,230,"#fff0c8")+steps(380,3,mix(P.ochre,"#f6dfb4",.55))+fog(id,300,120)+steps(470,8,mix(P.ochre,P.terra,.35))+steps(570,12,mix(P.terra,"#5a3324",.35))+[0,1,2].map(i=>person(980+i*40,640,1.1,"#2b211b",i!==1)).join("")},
+ {n:"Saltmeadow",d:"White plains, a pale sky with almost no horizon, Sighs visible from afar.",
+  f:id=>sky(id,"#b9d6e6","#f4f1ea",1150,200,"#ffffff")+ridge(470,18,4,"#dfe3df")+close(560,480,.7,"#e9ece8")+fog(id,420,110)+ridge(560,10,7,"#ecebe3",60)+`<ellipse cx="640" cy="560" rx="260" ry="12" fill="${P.teal}" opacity=".18"/>`+[0,1,2,3].map(i=>person(1050+i*38,650,1.05,"#3a3a36",i%2===0)).join("")},
+ {n:"Lanternfell",d:"Highlands at dusk; the spill lanterns turn the town blue.",
+  f:id=>sky(id,"#59708f","#e9a873",300,330,"#ffd49a")+ridge(400,70,6,"#6e6f82")+fog(id,330,120)+ridge(500,60,10,"#4f5a5a")+(()=>{const r=rng(31);let g="";for(let i=0;i<26;i++){const x=780+r()*520,y=470+r()*70;g+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="${i%5?"#ffcf86":P.teal}"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="16" fill="${i%5?"#ffcf86":P.teal}" opacity=".18"/>`;}return g;})()+ridge(600,30,14,"#2f3634",30)+tender(380,640,.8,"#3a2c26")}
+];
+document.getElementById("biomes").innerHTML=biomes.map((b,i)=>`<article class="plate"><div class="fig"><svg viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${b.n}">${b.f("b"+i)}</svg></div><div class="t"><h3>${b.n}</h3><p>${b.d}</p></div></article>`).join("");
+}
+</script>
