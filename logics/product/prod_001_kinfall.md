@@ -128,7 +128,7 @@ flowchart TD
 - No death spiral: event pressure follows wealth and recent losses and eases after a defeat; freed captives and the poor are cheap recruits; a short protective window follows a defeat.
 - Game over only when nobody is left alive or captive; the same world can then continue with a new character, keeping graves and enemies.
 - Co-op: a captured player plays the escape, never a blank screen; a player with no squad left takes over a recruit near the others; a player who falls behind learns faster until caught up.
-- Free saves by default, an Ironman modifier, and separate settings for limb loss, captivity and death on downing, locked by the host in co-op and shown in the lobby.
+- Saves (operator decision, 2026-12-02): chosen at world creation. The default is one continuous autosave with no rollback, so stories keep their weight; free saving and reloading is a world setting for players who want to experiment. Separate settings cover limb loss, captivity and death on downing; in co-op the host locks them all and the lobby shows them.
 - Content framing: forced labor, never slavery tied to a people; no sexual content; captives are never a currency; systems are shown, not gore; a content notice at world creation and accurate content declarations for stores and ratings.
 
 ## Combat
