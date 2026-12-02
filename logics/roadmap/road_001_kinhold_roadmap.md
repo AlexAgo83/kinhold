@@ -1,10 +1,10 @@
 ## road_001_kinhold_roadmap - Kinhold roadmap
 > Date: 2026-12-02
-> Status: Proposed
+> Status: Active
 > Related product: `prod_001_kinfall`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 09:18:07
+> Indicators reviewed: 2026-12-02 09:20:57
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -20,11 +20,13 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 - Goal: A repository agents can work in safely, an interface design system in code, and measured feasibility of the simulation and rendering targets.
 - Scope: repository foundation (`item_001`, done), interface design system (`item_004`), simulation prototype (`item_002`), rendering prototype (`item_003`), the rename to Kinhold.
 - Exit signal: both prototypes report measured numbers with a go, adjust or no-go conclusion; the design system gallery runs in both themes and languages.
+- State: done on 2026-12-02. Simulation go (1.1 ms per tick at p95 for 1,000 agents), rendering go (9.0 ms per frame at p95 on an integrated GPU), design system merged, repository renamed to Kinhold.
 
 ## 0.2 - The Ford playable slice
 - Goal: Prove the game is fun before scaling it: a small valley where systems collide and testers retell stories.
 - Scope: one 500 m valley with a village, a ford and toll post, a raider camp and a ruin; three squad members and about 25 people; villagers who need food, raiders who want loot, wolves; combat v1; reduced memory with a chronicle; failure ladder v1 (knockout, capture, one maiming, death); direct and group control with the Field and Command camera; a minimal event director; the Ferry Survivors start; slice interface from the design system; Fluent localisation in English and French; playtest telemetry; a private playtest build.
 - Request: `req_002_build_the_ford_playable_slice` (items 005 to 012, task 003).
+- State: in development since 2026-12-02; items 005 to 007 done.
 - Exit signal: three rounds of private playtests; at least 60% of testers retell an unprompted story with a named character and a cause; at least 70% can explain a bond or grudge; median voluntary session of 25 minutes or more.
 
 ## 0.3 - Co-op
@@ -77,3 +79,6 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 - Request(s): `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`
 - Backlog item(s): `item_001_lay_the_repository_foundation`, `item_002_measure_the_simulation_at_target_scale`, `item_003_measure_the_rendering_at_target_scale`, `item_004_build_the_interface_design_system`
 - Task(s): `task_001_orchestrate_the_kinfall_feasibility_spikes`, `task_002_build_the_interface_design_system`
+
+# Notes
+- Status changed to Active on 2026-12-02: Milestone 0.1 met its exit signal on 2026-12-02; 0.2 in development

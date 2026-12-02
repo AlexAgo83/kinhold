@@ -1,7 +1,7 @@
 ## req_000_prove_the_technical_feasibility_of_kinfall - Prove the technical feasibility of Kinfall
 > From version: 1.0.0
 > Schema version: 1.0
-> Status: Draft
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
 > Complexity: High
@@ -53,4 +53,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
