@@ -55,7 +55,7 @@
 
 # Open follow-ups
 - Play the opening in the browser at normal speed to assess the timing of the first thirty minutes, the readability of the first-night fight and the toll choice, and the English and French narration in context.
-- Confirm GitHub Actions on the published revision. Close this item with `logics-manager flow close backlog item_010` after the playtest and merge-gate checks.
+- Confirm GitHub Actions on the published revision. Close this item with `logics-manager flow close backlog item_010_run_the_ferry_survivors_scenario_with_a_minimal_director` after the playtest and merge-gate checks.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
