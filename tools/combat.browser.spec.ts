@@ -124,3 +124,36 @@ test("records a seeded rescue in the chronicle and on both portraits", async ({
 	);
 	await expect(chronicle.getByRole("list")).toHaveCount(0);
 });
+
+test("offers both choices after a seeded capture and plays the rescue raid", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await page.goto("/?combat=1");
+	await page.getByLabel("Deployment").selectOption("road");
+	await page.getByLabel("Fight seed", { exact: true }).fill("10");
+	await page.getByRole("button", { name: "Reset fight" }).click();
+	await page.getByRole("button", { name: "Start fight" }).click();
+	await page.clock.runFor(45000);
+
+	await expect(page.getByText("Held at the raider camp")).toHaveCount(2);
+	await page.getByLabel("Give the order to").selectOption({ label: "Odo" });
+	await page.getByLabel("Companion").selectOption({ label: "Varn" });
+	await expect(
+		page.getByRole("button", { name: "Leave behind" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Raid the camp" }).click();
+	await expect(page.getByText("Raider camp", { exact: true })).toBeVisible();
+	await page.clock.runFor(45000);
+
+	await expect(
+		page.getByText("Carried to safety", { exact: true }),
+	).toHaveCount(2);
+	const chronicle = page
+		.getByRole("heading", { name: "Squad chronicle" })
+		.locator("..");
+	await expect(
+		chronicle.getByText(/set out for the raider camp to rescue Varn/i),
+	).toBeVisible();
+	await expect(chronicle.getByText(/went back for Varn/)).toBeVisible();
+});

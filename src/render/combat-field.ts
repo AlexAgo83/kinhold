@@ -79,7 +79,11 @@ export function combatField(
 			line(x, y + 4, x + pose, y - 16 + low, "#1c342d", 14);
 			line(x, y + 1, x + pose, y - 16 + low, color, 9);
 			ellipse(x + pose, y - 22 + low, 5, 5, "#fff1d2");
-			if (!fighter.disarmed) {
+			if (fighter.hand === "woodenHook") {
+				const tip = x + pose + 11 * forward;
+				line(x + pose, y - 10 + low, tip, y - 5 + low, "#d4a36a", 4);
+				line(tip, y - 5 + low, tip, y - 12 + low, "#d4a36a", 3);
+			} else if (!fighter.disarmed) {
 				const reach = { spear: 22, hatchet: 15, cudgel: 13, sling: 9 }[
 					fighter.weapon
 				];
@@ -148,6 +152,14 @@ export function combatField(
 			for (let y = 0; y < scene.height; y++) {
 				ellipse((x + 0.5) * cell, (y + 0.5) * cell, 1, 1, "#bdbb862a");
 			}
+		}
+		if (scene.camp) {
+			const x = (scene.camp.x + 0.5) * cell;
+			const y = (scene.camp.y + 0.5) * cell;
+			ctx.fillStyle = "#735640";
+			ctx.fillRect(x - cell / 2, y - cell, cell, cell * 2);
+			line(x - cell / 2, y - cell, x + cell / 2, y + cell, "#d4a36a", 3);
+			line(x - cell / 2, y + cell, x + cell / 2, y - cell, "#d4a36a", 3);
 		}
 		for (const fighter of [...scene.fighters].sort((a, b) => a.y - b.y)) {
 			unit(

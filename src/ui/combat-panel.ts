@@ -8,6 +8,7 @@ type PanelOptions = {
 	formation(value: string): void;
 	focus(value: string): void;
 	deploy(prepared: boolean): void;
+	preset(protectedStart: boolean): void;
 	toggle(): void;
 	reset(seed: number): void;
 	rally(): void;
@@ -29,10 +30,15 @@ export function mountCombatPanel(
 	const layout = element("div", "kf-combat-layout");
 	const field = element("section", "kf-combat-field");
 	const legend = element("div", "kf-combat-legend");
+	const terrain = element(
+		"span",
+		"kf-combat-rise",
+		formatMessage("combatRise"),
+	);
 	legend.append(
 		element("span", "kf-combat-company", formatMessage("combatCompany")),
 		element("span", "kf-combat-raiders", formatMessage("combatRaiders")),
-		element("span", "kf-combat-rise", formatMessage("combatRise")),
+		terrain,
 	);
 	canvas.setAttribute("aria-label", formatMessage("combatField"));
 	const report = element("p", "kf-combat-impact");
@@ -52,6 +58,9 @@ export function mountCombatPanel(
 	}
 	const deployment = select("combatDeployment", (value) =>
 		orders.deploy(value === "rise"),
+	);
+	const preset = select("failurePreset", (value) =>
+		orders.preset(value === "firstTime"),
 	);
 	const stance = select("combatStance", orders.stance);
 	const formation = select("combatFormation", orders.formation);
@@ -73,6 +82,13 @@ export function mountCombatPanel(
 	});
 	form.append(seedLabel, replay);
 
+	const presetNote = element(
+		"p",
+		"kf-combat-forecast",
+		formatMessage("failureProtectionNote"),
+	);
+	presetNote.id = "world-preset-note";
+	preset.setAttribute("aria-describedby", presetNote.id);
 	const stanceNote = element("p", "kf-combat-forecast");
 	const stanceNotes: Record<string, PlainMessage> = {
 		aggressive: "combatAggressiveNote",
@@ -89,7 +105,15 @@ export function mountCombatPanel(
 	const toggle = button("combatStart", orders.toggle);
 	const rally = button("combatRally", orders.rally);
 	actions.append(toggle, rally);
-	controls.append(fields, stanceNote, forecast, form, actions, status);
+	controls.append(
+		fields,
+		presetNote,
+		stanceNote,
+		forecast,
+		form,
+		actions,
+		status,
+	);
 	layout.append(field, controls);
 
 	const chronicle = element("section", "kf-combat-panel kf-combat-journal");
@@ -130,6 +154,10 @@ export function mountCombatPanel(
 		{ value: "rise", label: formatMessage("combatOnRise") },
 		{ value: "road", label: formatMessage("combatOnRoad") },
 	]);
+	options(preset, [
+		{ value: "firstTime", label: formatMessage("failureFirstTime") },
+		{ value: "standard", label: formatMessage("failureStandard") },
+	]);
 	options(stance, [
 		{ value: "hold", label: formatMessage("combatHold") },
 		{ value: "aggressive", label: formatMessage("combatAggressive") },
@@ -142,7 +170,9 @@ export function mountCombatPanel(
 	]);
 
 	return {
-		reset(prepared: boolean, value: number) {
+		reset(prepared: boolean, value: number, firstTime: boolean) {
+			preset.value = firstTime ? "firstTime" : "standard";
+			presetNote.hidden = !firstTime;
 			deployment.value = prepared ? "rise" : "road";
 			seed.value = String(value);
 			journal.replaceChildren();
@@ -155,6 +185,7 @@ export function mountCombatPanel(
 			if (impact) setText(report, impact);
 		},
 		update(view: {
+			camp: boolean;
 			stance: string;
 			formation: string;
 			focus: string;
@@ -181,6 +212,12 @@ export function mountCombatPanel(
 			setText(status, view.status);
 			setText(toggle, formatMessage(view.toggle));
 			deployment.disabled = !view.ready;
+			preset.disabled = !view.ready;
+			terrain.classList.toggle("kf-combat-camp", view.camp);
+			setText(
+				terrain,
+				formatMessage(view.camp ? "failureRaiderCamp" : "combatRise"),
+			);
 			toggle.disabled = view.finished;
 			stance.disabled = view.finished;
 			formation.disabled = view.finished;

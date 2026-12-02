@@ -36,7 +36,15 @@ type MessageParameters = Record<
 		squadHintDown: { other: string };
 		combatMarker: { id: string };
 		combatFighter: { weapon: string; id: string };
-		combatDown: { target: string };
+		combatDown_headBlow: { target: string };
+		combatDown_bloodLoss: { target: string };
+		combatDown_torsoTrauma: { target: string };
+		failureDay: { day: string };
+		failureCaptureHint: { other: string };
+		failureEscape: { name: string };
+		failureRescueCause: { other: string };
+		failureLeaveCause: { other: string };
+		failureLeaveStory: { other: string };
 		combatResolve: { target: string; morale: string; cause: string };
 		combatMiss: { actor: string; target: string };
 		combatBlock: { actor: string; target: string };

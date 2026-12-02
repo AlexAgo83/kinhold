@@ -5,22 +5,40 @@ import { type SquadPortrait, squadPortraits } from "./squad-portraits";
 import "./squad.css";
 
 type Choice = { id: number; label: string };
-const orders = ["rescue", "leave", "share", "take"] as const;
+const orders = [
+	"rescue",
+	"leave",
+	"share",
+	"take",
+	"bandage",
+	"splint",
+	"treat",
+	"fitHook",
+] as const;
+type SquadOrder = (typeof orders)[number];
 
 export type SquadView = {
 	portraits: readonly SquadPortrait[];
 	chronicle: readonly { line: string; cause: string }[];
 	hints: readonly { key: string; line: string }[];
+	day: number;
+	waiting: boolean;
+	escapees: readonly Choice[];
 	options: readonly (Choice & {
 		share: boolean;
-		injured: readonly Choice[];
+		injured: readonly (Choice & { captured: boolean })[];
+		care: readonly (Choice & { orders: readonly SquadOrder[] })[];
 		companions: readonly (Choice & { share: boolean })[];
 	})[];
 };
 
 export function mountSquadPanel(
 	translator: Translator,
-	order: (kind: (typeof orders)[number], actor: number, target: number) => void,
+	actionsFor: {
+		order(kind: SquadOrder, actor: number, target: number): void;
+		wait(): void;
+		escape(id: number): void;
+	},
 ) {
 	const { formatMessage } = translator;
 	const root = element("div", "kf-squad");
@@ -43,13 +61,23 @@ export function mountSquadPanel(
 		const button = element("button", "", formatMessage(`squadOrder_${kind}`));
 		button.type = "button";
 		button.addEventListener("click", () =>
-			order(kind, Number(actor.value), Number(target.value)),
+			actionsFor.order(kind, Number(actor.value), Number(target.value)),
 		);
 		actions.append(button);
 		return { kind, button };
 	});
 	controls.append(actorLabel, targetLabel, actions);
 	company.append(controls);
+
+	const aftermath = element("div", "kf-squad-orders");
+	const day = element("span");
+	const wait = element("button", "", formatMessage("failureWait"));
+	wait.type = "button";
+	wait.addEventListener("click", actionsFor.wait);
+	const escapeActions = element("div", "kf-combat-actions");
+	aftermath.append(day, wait, escapeActions);
+	company.append(aftermath);
+	let escapeKey: string | undefined;
 
 	const chronicle = element(
 		"section",
@@ -80,22 +108,43 @@ export function mountSquadPanel(
 	function updateButtons() {
 		const actorChoice = choices.find(({ id }) => id === Number(actor.value));
 		const id = Number(target.value);
-		const injured = actorChoice?.injured.some((entry) => entry.id === id);
+		const injured = actorChoice?.injured.find((entry) => entry.id === id);
 		const companion = actorChoice?.companions.find((entry) => entry.id === id);
+		const care = actorChoice?.care.find((entry) => entry.id === id);
 		for (const { kind, button } of buttons) {
 			button.hidden =
-				kind === "rescue" || kind === "leave" ? !injured : !companion;
+				kind === "rescue" || kind === "leave"
+					? !injured
+					: kind === "share" || kind === "take"
+						? !companion
+						: !care?.orders.includes(kind);
 			button.disabled =
 				kind === "take"
 					? !companion?.share
 					: kind === "share" && !actorChoice?.share;
+			if (kind === "rescue") {
+				button.textContent = formatMessage(
+					injured?.captured ? "failureRaid" : "squadOrder_rescue",
+				);
+			}
 		}
 	}
 	function updateTargets() {
 		const choice = choices.find(({ id }) => id === Number(actor.value));
-		const targets = choice ? [...choice.injured, ...choice.companions] : [];
+		const targets = choice
+			? [
+					...new Map(
+						[...choice.injured, ...choice.care, ...choice.companions].map(
+							(entry) => [entry.id, entry],
+						),
+					).values(),
+				]
+			: [];
 		fill(target, targets);
-		controls.hidden = targets.length === 0 && choices.length < 2;
+		controls.hidden = !choices.some(
+			({ injured, companions, care }) =>
+				injured.length || companions.length || care.length,
+		);
 		target.disabled = targets.length === 0;
 		updateButtons();
 	}
@@ -124,6 +173,26 @@ export function mountSquadPanel(
 				updateTargets();
 			}
 			hints.update(squad.hints);
+			aftermath.hidden = squad.day === 1 && !squad.waiting;
+			wait.hidden = !squad.waiting;
+			const dayText = formatMessage("failureDay", { day: String(squad.day) });
+			if (day.textContent !== dayText) day.textContent = dayText;
+			const keyForEscape = JSON.stringify(squad.escapees);
+			if (keyForEscape !== escapeKey) {
+				escapeKey = keyForEscape;
+				escapeActions.replaceChildren(
+					...squad.escapees.map(({ id, label }) => {
+						const button = element(
+							"button",
+							"",
+							formatMessage("failureEscape", { name: label }),
+						);
+						button.type = "button";
+						button.addEventListener("click", () => actionsFor.escape(id));
+						return button;
+					}),
+				);
+			}
 			for (const { line, cause } of squad.chronicle.slice(journalLength)) {
 				const item = element("li");
 				item.append(element("strong", "", line), element("small", "", cause));

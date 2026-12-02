@@ -18,6 +18,7 @@ export function squadView(
 ): SquadView {
 	const { formatMessage } = translator;
 	const name = (id: number) => formatMessage(squadName(id));
+	const casualties = new Map(squad.casualties);
 	const hints: SquadView["hints"][number][] = [];
 	const speak = (key: string, speaker: number, line: string) =>
 		hints.push({
@@ -26,15 +27,23 @@ export function squadView(
 		});
 	if (squad.options.length && squad.fallen.length === 0)
 		speak("orders", 2, formatMessage("squadHintOrders"));
+	const captive = squad.casualties.find(
+		([, state]) => state === "captured",
+	)?.[0];
+	const witness = squad.members.find(({ id }) => !squad.fallen.includes(id));
 	const fallen = squad.fallen[0];
-	if (fallen !== undefined) {
-		const witness = squad.members.find(({ id }) => !squad.fallen.includes(id));
-		if (witness)
-			speak(
-				"down",
-				witness.id,
-				formatMessage("squadHintDown", { other: name(fallen) }),
-			);
+	if (captive !== undefined && witness) {
+		speak(
+			"capture",
+			witness.id,
+			formatMessage("failureCaptureHint", { other: name(captive) }),
+		);
+	} else if (captive === undefined && fallen !== undefined && witness) {
+		speak(
+			"down",
+			witness.id,
+			formatMessage("squadHintDown", { other: name(fallen) }),
+		);
 	}
 	const bond = squad.chronicle.find((entry) => entry.kind === "return");
 	if (bond) speak("bond", bond.memory.speaker, formatMessage("squadHintBond"));
@@ -44,11 +53,19 @@ export function squadView(
 
 	return {
 		hints,
-		options: squad.options.map(({ id, injured, share, companions }) => ({
+		day: squad.day,
+		waiting: squad.waiting,
+		escapees: squad.escapees.map((id) => ({ id, label: name(id) })),
+		options: squad.options.map(({ id, injured, share, companions, care }) => ({
 			id,
 			label: name(id),
 			share,
-			injured: injured.map((id) => ({ id, label: name(id) })),
+			injured: injured.map((id) => ({
+				id,
+				label: name(id),
+				captured: casualties.get(id) === "captured",
+			})),
+			care: care.map((patient) => ({ ...patient, label: name(patient.id) })),
 			companions: companions.map((companion) => ({
 				...companion,
 				label: name(companion.id),
@@ -60,35 +77,56 @@ export function squadView(
 		portraits: squad.members.flatMap(({ id, relations, deserted }) => {
 			const fighter = fighters.find((entry) => entry.id === id);
 			const identity = identities[id as keyof typeof identities];
-			if (!fighter || !identity) return [];
+			if (!identity) return [];
+			const casualty = casualties.get(id);
 			const outcome = squad.resolved.find(([target]) => target === id)?.[1];
-			const state =
-				deserted || (fighter.phase === "down" && outcome !== "rescued")
-					? "breaking"
-					: fighter.morale === "steady"
+			const down = fighter?.phase === "down";
+			const helpless =
+				deserted ||
+				casualty === "captured" ||
+				casualty === "dead" ||
+				casualty === "left" ||
+				(down && casualty === undefined) ||
+				casualty === "down";
+			const state = helpless
+				? "breaking"
+				: fighter?.morale === "shaken"
+					? "shaken"
+					: !fighter || fighter.morale === "steady" || casualty
 						? "calm"
-						: fighter.morale === "shaken"
-							? "shaken"
-							: "breaking";
+						: "breaking";
+			const hand =
+				squad.health.find((member) => member.id === id)?.hand ?? fighter?.hand;
+			const status = {
+				down: "squadDown",
+				captured: outcome === "left" ? "failureCaptiveLeft" : "failureCaptured",
+				left: "squadLeft",
+				rescued: "squadRescued",
+				escaped: "failureEscaped",
+				recovered: "failureRecovered",
+				dead: "failureDead",
+			} as const;
 			return [
 				{
 					id,
 					...identity,
 					name: squadName(id),
-					status: deserted
-						? "squadDeserted"
-						: outcome === "rescued"
-							? "squadRescued"
-							: outcome === "left"
-								? "squadLeft"
-								: fighter.phase === "down"
+					status:
+						deserted && casualty !== "dead"
+							? "squadDeserted"
+							: casualty
+								? status[casualty]
+								: down
 									? "squadDown"
 									: undefined,
+					condition:
+						hand === "lostHand"
+							? "failureLostHand"
+							: hand === "woodenHook"
+								? "failureWoodenHook"
+								: undefined,
 					state,
-					composure:
-						state === "breaking" && (deserted || fighter.phase === "down")
-							? 0
-							: fighter.resolve,
+					composure: helpless ? 0 : (fighter?.resolve ?? 80),
 					bonds: relations.map(({ other, opinion, memories }) => ({
 						name: squadName(other),
 						strength: Math.abs(opinion),

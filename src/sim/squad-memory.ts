@@ -6,6 +6,7 @@ const strengths = {
 	tookShare: -36,
 	sharedRations: 32,
 	sawAllyFall: -12,
+	setOutToRescue: 32,
 	ralliedMe: 16,
 } as const;
 
@@ -16,6 +17,7 @@ export type Memory = {
 	other: number;
 	tick: number;
 	fallTick?: number;
+	captivity?: boolean;
 	leftBehind?: number;
 };
 

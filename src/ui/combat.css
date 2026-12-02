@@ -102,6 +102,9 @@
 .kf-combat-rise {
 	--mark: #9eac80;
 }
+.kf-combat-camp {
+	--mark: #d4a36a;
+}
 
 .kf-combat .kf-combat-impact {
 	min-height: 1.4em;

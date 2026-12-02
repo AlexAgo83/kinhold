@@ -62,7 +62,10 @@ const unarmed: WeaponRule = {
 	recover: 8,
 };
 
+const woodenHook: WeaponRule = { ...unarmed, damage: "pierce", power: 19 };
+
 export function weaponRule(fighter: Fighter): WeaponRule {
+	if (fighter.hand === "woodenHook") return woodenHook;
 	if (
 		fighter.disarmed ||
 		(fighter.weapon === "sling" && fighter.ammunition === 0)

@@ -1,19 +1,21 @@
 ## item_008_implement_the_failure_ladder_version_one - Implement the failure ladder version one
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-02 07:54:30
 
 # AI Context
-- Summary: (unfilled: replace before this doc is used)
+- Summary: The Ford skirmish now leads to field aid, captivity, a camp raid or escape, campfire care, and possible death from untreated critical wounds.
 - Keywords: implement, failure, ladder, version
-- Use when: (unfilled: replace before this doc is used)
-- Skip when: (unfilled: replace before this doc is used)
+- Use when: Checking the aftermath of a defeat or the first-time preset in the standalone Ford skirmish.
+- Skip when: Working on the slice director, ransom, forced labor, or higher prosthesis tiers.
 
 # Problem
 - Losing must tell a story: knockout, capture, a rescue or leave choice, one maiming type and death, with first aid.
@@ -30,7 +32,7 @@
 - AC1: A seeded run where a member is captured offers both rescue and leave, and each choice records a memory.
 
 # AC Traceability
-- request-AC1 -> This backlog slice. Proof: AC1: A seeded run where a member is captured offers both rescue and leave, and each choice records a memory.
+- request-AC1 -> AC1. Seed 10 with Frontal charge captures company members. The scenario in `src/app/failure.scenario.test.ts` replays both choices and checks their memories. The browser smoke in `tools/combat.browser.spec.ts` exercises the choice and the camp raid.
 
 # Decision framing
 - Product framing: Not needed
@@ -49,4 +51,3 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-
