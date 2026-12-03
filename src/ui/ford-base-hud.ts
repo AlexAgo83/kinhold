@@ -110,7 +110,7 @@ export function mountFordBaseHud(
 	}
 
 	// Compact roster: a face, a name, a state; click selects, Shift adds, double click centres.
-	const roster = element("footer", "kf-base-roster");
+	const roster = element("div", "kf-base-roster");
 	const chips = new Map<
 		number,
 		{ root: HTMLButtonElement; state: HTMLElement }
@@ -183,7 +183,9 @@ export function mountFordBaseHud(
 		choice,
 		chronicle.box,
 		controls.box,
+		orders,
 		roster,
+		menu,
 		box,
 	);
 	if (previous) previous.replaceWith(root);
