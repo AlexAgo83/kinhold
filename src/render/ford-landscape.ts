@@ -8,9 +8,10 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
 import { buildFordDressing } from "./ford-dressing";
+import { buildFordFlora, placeFlora } from "./ford-flora";
+import { buildFordGround, groundNoise } from "./ford-ground";
 import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
-import { createTerrain } from "./terrain";
 
 export type FordLandscape = {
 	side: number;
@@ -32,15 +33,48 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 				Math.max(0, 1 - bank / 6)
 		);
 	};
-	const bankTint = Color3.FromHexString("#a7a37d");
-	const stream = createTerrain(scene, 42, 3, 220, field.side, height, {
-		tintAt: (x, z) => (distance(x, z) < 6 ? bankTint : undefined),
-		plantAt: (x, z) => distance(x, z) > 5.5,
-		grassAnchor: { x: field.riverCenter(field.crossing), z: field.crossing },
-		grassScale: 0.32,
-		nearSegments: 48,
+	const { x: ferryX, y: ferryZ } = field.ferry;
+	const sites = field.landmarks;
+	const clamp = (value: number) => Math.max(0, Math.min(1, value));
+	// Trodden earth: the landing clearing, the road through the ford, the sites people use.
+	const trodden = (x: number, z: number) => {
+		let t = clamp(1 - Math.hypot(x - ferryX, z - ferryZ) / 9);
+		const road = Math.abs(z - field.crossing + 1.2 * Math.sin(x / 13));
+		if (Math.abs(x - field.riverCenter(z)) < 60)
+			t = Math.max(t, clamp(1.3 - road / 1.8));
+		for (const site of sites)
+			t = Math.max(
+				t,
+				clamp(
+					1.15 -
+						Math.hypot(x - site.x, z - site.z) /
+							(site.kind === "village" ? 16 : 11),
+				),
+			);
+		const bare = clamp((groundNoise(x, z, 14, 5) - 0.68) / 0.12) * 0.7;
+		return Math.max(t, bare);
+	};
+	const mix = (x: number, z: number): [number, number, number] => {
+		const bed = clamp((5.6 - distance(x, z)) / 1.4);
+		const earth = trodden(x, z) * (1 - bed);
+		return [Math.max(0, 1 - bed - earth), earth, bed];
+	};
+	buildFordGround(scene, field.side, height, mix);
+	const flora = buildFordFlora(scene, {
+		side: field.side,
+		height,
+		mix,
+		river: distance,
+		occupied: (x, z) =>
+			Math.hypot(x - ferryX, z - ferryZ) < 8 ||
+			(Math.abs(z - field.crossing) < 3 && distance(x, z) < 60) ||
+			sites.some(
+				(site) =>
+					Math.hypot(x - site.x, z - site.z) <
+					(site.kind === "village" ? 15 : 10),
+			),
+		centre: { x: field.riverCenter(field.crossing), z: field.crossing },
 	});
-	stream(field.side / 2, field.side / 2, 0, 0);
 
 	const material = (name: string, tint: string) => {
 		const surface = new StandardMaterial(name, scene);
@@ -48,9 +82,18 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 		surface.specularColor.set(0, 0, 0);
 		return surface;
 	};
-	const riverMaterial = material("river", "#5a8e97");
-	riverMaterial.emissiveColor.set(0.055, 0.12, 0.14);
+	// Clear, slightly green water: the pebbled bed shows through, the sky glints on top.
+	const riverMaterial = material("river", "#5d8a84");
+	riverMaterial.emissiveColor.set(0.05, 0.09, 0.09);
+	riverMaterial.alpha = 0.72;
+	riverMaterial.specularColor.set(0.6, 0.6, 0.55);
+	riverMaterial.specularPower = 96;
 	riverMaterial.backFaceCulling = false;
+	const glint = scene.environmentTexture?.clone();
+	if (glint) {
+		glint.level = 0.35;
+		riverMaterial.reflectionTexture = glint;
+	}
 	const river = new Mesh("river", scene);
 	const water = new VertexData();
 	const positions: number[] = [];
@@ -93,8 +136,8 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	ribbon.normals = [];
 	VertexData.ComputeNormals(ribbon.positions, ribbon.indices, ribbon.normals);
 	ribbon.applyToMesh(shallow);
-	const shallows = material("shallow", "#8db7ae");
-	shallows.emissiveColor.set(0.08, 0.13, 0.13);
+	const shallows = material("shallow", "#6f948c");
+	shallows.alpha = 0.45;
 	shallows.backFaceCulling = false;
 	shallow.material = shallows;
 	shallow.isPickable = false;
@@ -103,7 +146,6 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 		field,
 		height,
 	);
-	const { x: ferryX, y: ferryZ } = field.ferry;
 	const ember = fordMaterial(scene, "ember", "#e3843b", false);
 	const flame = (name: string, x: number, ground: number, z: number) => {
 		const mesh = CreateCylinder(
@@ -133,6 +175,55 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	glow.intensity = 0.7;
 	glow.range = 9;
 	glow.setEnabled(false);
+	// Stepping stones across the shallows: real river boulders, set low in the water.
+	const stones: {
+		x: number;
+		y: number;
+		z: number;
+		size: [number, number, number];
+		yaw: number;
+	}[] = [];
+	for (let col = -4; col <= 4; col += 1.4) {
+		for (let row = -3; row <= 3; row += 1.5) {
+			const z = field.crossing + row + 0.3 * Math.sin(col * 3);
+			const x = field.riverCenter(z) + col + 0.35 * Math.sin(row * 2 + col);
+			const r = Math.abs(Math.sin(col * 12.9 + row * 78.2));
+			stones.push({
+				x,
+				y: Math.max(height(x, z), -0.6) - 0.25,
+				z,
+				size: [0.75 + 0.4 * r, 0.45 + 0.15 * r, 0.7 + 0.35 * r],
+				yaw: r * 6.28,
+			});
+		}
+	}
+	// What the company dragged off the wreck: crates, a barrel, a bucket, a basket, a lantern, by a stone hearth.
+	const at = (dx: number, dz: number, yaw: number, scale = 1, lift = 0) => {
+		const x = ferryX + dx;
+		const z = ferryZ + dz;
+		return {
+			x,
+			y: height(x, z) + lift,
+			z,
+			size: [scale, scale, scale] as [number, number, number],
+			yaw,
+		};
+	};
+	const salvage: [string, ReturnType<typeof at>[]][] = [
+		["stone_fire_pit", [at(0, -2, 0.4, 1, -0.05)]],
+		["wooden_crate_01", [at(2.4, 0.9, 0.35), at(2.6, 0.7, 1.9, 1, 0.35)]],
+		["wooden_crate_02", [at(3.4, -0.6, -0.5)]],
+		["wine_barrel_01", [at(1.4, 2.1, 0.2), at(0.6, 2.5, 1.1)]],
+		["wooden_bucket_01", [at(-1.3, -0.9, 0.8)]],
+		["wicker_basket_01", [at(1.8, 0.2, 2.2, 1.3)]],
+		["wooden_lantern_01", [at(2.5, 0.8, 0.3, 1, 0.7)]],
+		["rusted_wheel_rim_01", [at(-3.2, 3.6, 0.9, 2.2)]],
+	];
+	await Promise.all([
+		flora,
+		placeFlora(scene, "boulder_01", stones),
+		...salvage.map(([id, spots]) => placeFlora(scene, id, spots)),
+	]);
 	return {
 		modelCount,
 		followCart(leader: { x: number; y: number }) {
