@@ -319,7 +319,7 @@
 	"baseSpeed2": "×2",
 	"baseSpeed3": "×3",
 	"baseControls": "Commandes",
-	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : y aller (Maj pour enchaîner) · ZQSD ou flèches : déplacer la vue · A et E : tourner la vue · molette ou pincement : zoomer · deux doigts : glisser la vue · Option ou Alt + glisser : tourner · Espace : pause · F : centrer sur la sélection",
+	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : y aller (Maj pour enchaîner) · ZQSD ou flèches : déplacer la vue · A et E : tourner la vue · molette ou pincement : zoomer · deux doigts : glisser la vue · Option ou Alt + glisser : tourner · Espace : pause · F : centrer sur la sélection · C : caméra libre, puis clic molette ou Alt + glisser pour incliner et tourner",
 	"baseClose": "Fermer",
 	"baseLanguage": "English",
 	"baseChoice": "Le hameau attend les vivres du péage. Que fait la compagnie ?",
@@ -397,5 +397,7 @@
 	"baseSaved": "Partie sauvegardée",
 	"baseSaveFailed": "Sauvegarde impossible",
 	"menuContinue": "Charger une partie",
-	"menuSavedOn": "Jour {day}, {hour} h"
+	"menuSavedOn": "Jour {day}, {hour} h",
+	"settingsFreeCamera": "Caméra libre (jusqu’à l’horizon)",
+	"settingsInputFreeCamera": "C, puis clic molette ou Alt + glisser"
 }

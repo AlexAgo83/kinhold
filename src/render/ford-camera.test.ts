@@ -49,3 +49,21 @@ test("drag pan moves the ground with the pointer and centre glides to a point", 
 	rig.centre({ x: 10, y: 20 });
 	expect(settle(rig).target).toEqual({ x: 10, y: 20 });
 });
+
+test("the free camera tilts down to the horizon, comes to eye level and switches back", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+	const strategic = settle(rig);
+	rig.toggleFree();
+	expect(settle(rig).pitch).toBeCloseTo(strategic.pitch, 3);
+	rig.orbit(0, -2_000);
+	rig.zoom(-4_000);
+	const low = settle(rig);
+	expect(low.pitch).toBeLessThan(0.05);
+	expect(low.distance).toBe(1.5);
+	expect(rig.command).toBe(false);
+	rig.zoom(4_000);
+	expect(rig.command).toBe(false);
+	rig.toggleFree();
+	expect(rig.command).toBe(true);
+	expect(settle(rig).pitch).toBeGreaterThan(55 * (Math.PI / 180));
+});

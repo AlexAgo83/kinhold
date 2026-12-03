@@ -8,9 +8,10 @@ export type FordAction =
 	| { type: "group"; number: number; assign?: boolean }
 	| { type: "pause" }
 	| { type: "speed"; value: number }
-	| { type: "zoom" | "orbit"; amount: number }
+	| { type: "zoom"; amount: number }
+	| { type: "orbit"; amount: number; tilt?: number }
 	| { type: "pan"; delta: CombatPoint }
-	| { type: "centre" | "selectAll" };
+	| { type: "centre" | "selectAll" | "freeCamera" };
 
 // Physical key codes, so ZQSD on AZERTY and WASD on QWERTY are the same keys.
 const pan: Record<string, [number, number]> = {
@@ -84,6 +85,7 @@ export function bindFordInput(
 		)
 			action = { type: "pause" };
 		else if (code === "KeyF" || code === "Home") action = { type: "centre" };
+		else if (code === "KeyC") action = { type: "freeCamera" };
 		else if (code === "Digit0" || code === "Backquote")
 			action = { type: "speed", value: 0 };
 		else if (code === "F1") action = { type: "speed", value: 1 };
@@ -147,7 +149,7 @@ export function bindFordInput(
 		drag.moved = true;
 		const delta = { x: end.x - drag.last.x, y: end.y - drag.last.y };
 		drag.last = end;
-		if (drag.rotate) send({ type: "orbit", amount: delta.x });
+		if (drag.rotate) send({ type: "orbit", amount: delta.x, tilt: delta.y });
 		else if (drag.button === 2) send({ type: "pan", delta });
 		else if (drag.button === 0) showBox(drag.start, end);
 	});

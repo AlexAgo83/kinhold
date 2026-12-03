@@ -93,6 +93,7 @@ const controls: readonly [PlainMessage, PlainMessage][] = [
 	["settingsTurn", "settingsInputTurn"],
 	["settingsZoom", "settingsInputWheel"],
 	["settingsFocus", "settingsInputFocus"],
+	["settingsFreeCamera", "settingsInputFreeCamera"],
 	["settingsSelectAll", "settingsInputSelectAll"],
 	["settingsGroups", "settingsInputGroups"],
 	["settingsPause", "settingsInputPause"],

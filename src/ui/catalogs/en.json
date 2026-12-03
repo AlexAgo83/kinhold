@@ -319,7 +319,7 @@
 	"baseSpeed2": "×2",
 	"baseSpeed3": "×3",
 	"baseControls": "Controls",
-	"baseControlsHelp": "Left click: select · drag: box select · right click: go there (Shift to queue) · WASD or arrows: move the view · Q and E: turn the view · wheel or pinch: zoom · two fingers: slide the view · Option or Alt + drag: turn · Space: pause · F: centre on the selection",
+	"baseControlsHelp": "Left click: select · drag: box select · right click: go there (Shift to queue) · WASD or arrows: move the view · Q and E: turn the view · wheel or pinch: zoom · two fingers: slide the view · Option or Alt + drag: turn · Space: pause · F: centre on the selection · C: free camera, then middle or Alt + drag to tilt and turn",
 	"baseClose": "Close",
 	"baseLanguage": "Français",
 	"baseChoice": "The hamlet waits on the toll's stores. What does the company do?",
@@ -397,5 +397,7 @@
 	"baseSaved": "Game saved",
 	"baseSaveFailed": "Could not save",
 	"menuContinue": "Load game",
-	"menuSavedOn": "Day {day}, {hour}:00"
+	"menuSavedOn": "Day {day}, {hour}:00",
+	"settingsFreeCamera": "Free camera (tilt down to the horizon)",
+	"settingsInputFreeCamera": "C, then middle or Alt + drag"
 }

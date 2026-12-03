@@ -275,7 +275,10 @@ export async function startFordSession(
 				view.rig.zoom(action.amount);
 				return;
 			case "orbit":
-				view.rig.orbit(action.amount);
+				view.rig.orbit(action.amount, action.tilt);
+				return;
+			case "freeCamera":
+				view.rig.toggleFree();
 				return;
 			case "pan":
 				view.rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);

@@ -3,8 +3,21 @@ import type { CombatPoint } from "../sim/combat-types";
 const fieldLimit = 25;
 const minimum = 5;
 const maximum = 120;
+/** In the free camera the player can come down to about eye level. */
+const freeMinimum = 1.5;
+const degrees = Math.PI / 180;
 const clamp = (value: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, value));
+
+/** Strategic view: closer means lower, farther means more from above. */
+function strategicPitch(distance: number) {
+	const d = Math.max(distance, minimum);
+	return (
+		(d < fieldLimit
+			? 22 + 33 * ((d - minimum) / (fieldLimit - minimum)) ** 1.6
+			: 55 + (20 * (d - fieldLimit)) / (maximum - fieldLimit)) * degrees
+	);
+}
 
 /** A free strategy camera: the player moves it, nothing pulls it away. */
 export function createFordCamera(
@@ -20,6 +33,10 @@ export function createFordCamera(
 	let keys = { x: 0, y: 0, turn: 0 };
 	let velocity = { x: 0, y: 0 };
 	let snap: { from: CombatPoint; to: CombatPoint; time: number } | undefined;
+	// Strategic view: the zoom sets the tilt. Free view: the player tilts, down to the horizon.
+	let free = false;
+	let pitch = strategicPitch(distance);
+	let freePitch = pitch;
 	let needsFrame = true;
 
 	function move(dx: number, dy: number) {
@@ -36,7 +53,17 @@ export function createFordCamera(
 
 	return {
 		get command() {
-			return zoomGoal >= fieldLimit;
+			return !free && zoomGoal >= fieldLimit;
+		},
+		get free() {
+			return free;
+		},
+		/** Switches between the strategic view and the free camera, keeping the current view. */
+		toggleFree() {
+			free = !free;
+			freePitch = pitch;
+			if (!free) zoomGoal = clamp(zoomGoal, minimum, maximum);
+			needsFrame = true;
 		},
 		setReducedMotion(value: boolean) {
 			reducedMotion = value;
@@ -44,12 +71,18 @@ export function createFordCamera(
 		setAutomatic(_value: boolean) {},
 		/** Wheel or pinch: positive zooms out. */
 		zoom(amount: number) {
-			zoomGoal = clamp(zoomGoal * Math.exp(amount * 0.0015), minimum, maximum);
+			zoomGoal = clamp(
+				zoomGoal * Math.exp(amount * 0.0015),
+				free ? freeMinimum : minimum,
+				maximum,
+			);
 			needsFrame = true;
 		},
-		/** Drag rotation in pixels. */
-		orbit(dx: number) {
+		/** Drag rotation in pixels; in the free camera a vertical drag tilts it. */
+		orbit(dx: number, dy = 0) {
 			yawGoal += dx * 0.008;
+			if (free)
+				freePitch = clamp(freePitch + dy * 0.005, 2 * degrees, 85 * degrees);
 			needsFrame = true;
 		},
 		/** Drag or two-finger pan in pixels: the ground follows the pointer. */
@@ -104,20 +137,24 @@ export function createFordCamera(
 				};
 				if (t === 1) snap = undefined;
 			}
-			const pitch =
-				((distance < fieldLimit
-					? 22 + 33 * ((distance - minimum) / (fieldLimit - minimum)) ** 1.6
-					: 55 + (20 * (distance - fieldLimit)) / (maximum - fieldLimit)) *
-					Math.PI) /
-				180;
+			const strategic = strategicPitch(distance);
+			const pitchGoal = free ? freePitch : strategic;
+			const previousPitch = pitch;
+			pitch += (pitchGoal - pitch) * blend;
+			if (Math.abs(pitchGoal - pitch) < 0.0005) pitch = pitchGoal;
 			const changed =
 				needsFrame ||
 				previous.x !== focus.x ||
 				previous.y !== focus.y ||
 				previous.distance !== distance ||
-				previous.yaw !== yaw;
+				previous.yaw !== yaw ||
+				previousPitch !== pitch;
 			needsFrame =
-				Boolean(snap) || keys.x !== 0 || keys.y !== 0 || keys.turn !== 0;
+				Boolean(snap) ||
+				keys.x !== 0 ||
+				keys.y !== 0 ||
+				keys.turn !== 0 ||
+				pitch !== pitchGoal;
 			return { target: focus, distance, pitch, yaw, changed };
 		},
 	};
