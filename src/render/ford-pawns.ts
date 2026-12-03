@@ -92,18 +92,45 @@ const wolfClips = {
 	stagger: "Idle_HitReact1",
 	down: "Death",
 };
+// Generated figures carry motion-captured clips under these names; older figures lack some and fall back.
+const figureClips = (figure: AssetContainer) => {
+	const has = (name: string) =>
+		figure.animationGroups.some((group) => group.name === name);
+	const or = (name: string, fallback: string) => (has(name) ? name : fallback);
+	const strike = or("Strike", "Idle");
+	return {
+		idle: "Idle",
+		walk: "Walk",
+		run: or("Run", "Walk"),
+		windUp: strike,
+		strike,
+		stagger: or("Stagger", "Idle"),
+		down: or("Death", "Idle"),
+	};
+};
 type Pose = keyof typeof humanoidClips;
 
 export function fordPawnModels(
 	scene: Scene,
 	people: AssetContainer,
 	wolves: AssetContainer,
+	statues: AssetContainer[] = [],
 ) {
 	const fabrics = factionCloth(scene);
+	let statueIndex = 0;
 	return (kind: FordPawn, parent: TransformNode) => {
+		// Experiment: generated characters stand in for the company pawns.
+		const figure =
+			kind === "company" && statues.length
+				? statues[statueIndex++ % statues.length]
+				: undefined;
 		const wolf = kind === "wolf";
-		const asset = wolf ? wolves : people;
-		const clips = wolf ? wolfClips : humanoidClips;
+		const asset = figure ?? (wolf ? wolves : people);
+		const clips = figure
+			? figureClips(figure)
+			: wolf
+				? wolfClips
+				: humanoidClips;
 		const model = new TransformNode(kind, scene);
 		model.parent = parent;
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
@@ -111,8 +138,23 @@ export function fordPawnModels(
 		const spawned = asset.instantiateModelsToScene(undefined, false, {
 			doNotInstantiate: true,
 		});
-		for (const root of spawned.rootNodes) root.parent = model;
-		if (!wolf) tintPawn(model, fabrics[kind]);
+		if (figure) {
+			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
+			const inner = new TransformNode("figure", scene);
+			inner.parent = model;
+			for (const root of spawned.rootNodes) root.parent = inner;
+			const { min, max } = inner.getHierarchyBoundingVectors(true);
+			const scale = 1.8 / (max.y - min.y);
+			inner.scaling.setAll(scale);
+			inner.position.set(
+				-((min.x + max.x) / 2) * scale,
+				-min.y * scale,
+				-((min.z + max.z) / 2) * scale,
+			);
+		} else {
+			for (const root of spawned.rootNodes) root.parent = model;
+			if (!wolf) tintPawn(model, fabrics[kind]);
+		}
 		for (const mesh of model.getChildMeshes()) {
 			mesh.isPickable = false;
 			if (mesh instanceof Mesh && mesh.skeleton) {

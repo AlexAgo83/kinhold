@@ -21,13 +21,21 @@ export function bootstrap(): void {
 		void import("../ui/gallery").then(({ mountGallery }) => mountGallery());
 		return;
 	}
-	if (import.meta.env.DEV && location.pathname === "/model-viewer") {
+	if (
+		(import.meta.env.DEV && location.pathname === "/model-viewer") ||
+		new URLSearchParams(location.search).get("viewer") === "1"
+	) {
 		void Promise.all([
 			import("../ui/model-viewer"),
 			import("../render/model-preview"),
 			import("../render/model-manifest"),
-		]).then(([{ mountModelViewer }, { modelPreview }, { modelManifest }]) =>
-			mountModelViewer(modelManifest, modelPreview),
+		]).then(
+			([
+				{ mountModelViewer },
+				{ modelPreview },
+				{ modelManifest, generatedModels },
+			]) =>
+				mountModelViewer([...generatedModels, ...modelManifest], modelPreview),
 		);
 		return;
 	}

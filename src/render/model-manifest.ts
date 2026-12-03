@@ -291,6 +291,26 @@ export type ModelId =
  */
 export const generatedModels = [
 	{
+		id: "woman-average-outfit",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
+		output: "assets/ford/woman-average-outfit.glb",
+		sha256: "e7476e93f9f54fc4cf00723608fdbbdc0b17bb2dde09e6239a927efaa11fd84b",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "man-average-outfit",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
+		output: "assets/ford/man-average-outfit.glb",
+		sha256: "d92b1b990c53e1d79fa4ac335f5010967449f3047109e3205a9bfc747a689955",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
 		id: "gen-boat",
 		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
 		author: "Kinhold",

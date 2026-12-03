@@ -46,10 +46,12 @@ export async function startFordScene(
 	camera.maxZ = 1_500;
 	camera.fov = 0.93;
 	const rig = createFordCamera(initial, field.side, isMotionReduced());
-	const [landscape, people, wolves] = await Promise.all([
+	const [landscape, people, wolves, woman, man] = await Promise.all([
 		buildFordLandscape(scene, field),
 		loadModel(scene, "adventurer"),
 		loadModel(scene, "wolf"),
+		loadModel(scene, "woman-average-outfit"),
+		loadModel(scene, "man-average-outfit"),
 	]).catch((error: unknown) => {
 		engine.dispose();
 		throw error;
@@ -59,7 +61,7 @@ export async function startFordScene(
 		: undefined;
 	const material = (name: string, tint: string) =>
 		fordMaterial(scene, name, tint, false);
-	const makePawn = fordPawnModels(scene, people, wolves);
+	const makePawn = fordPawnModels(scene, people, wolves, [woman, man]);
 	const overlay = fordMapOverlay(canvas);
 	const residents = new Map<
 		number,
@@ -443,11 +445,13 @@ export async function startFordScene(
 					...Array.from(residents, (pair) => unitLabel(pair, pair[1].kind)),
 				],
 			);
-			if (sceneReady && !canvas.dataset.ready) {
+			// Shaders and textures finish in the background: keep drawing until all of them can be shown.
+			const settled = scene.isReady(true);
+			if (sceneReady && settled && !canvas.dataset.ready) {
 				canvas.dataset.models = String(landscape.modelCount + 2);
 				canvas.dataset.ready = "true";
 			}
-			dirty = false;
+			dirty = !settled;
 		},
 	};
 }
