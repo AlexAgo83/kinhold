@@ -8,6 +8,9 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { outfitNodes, wear } from "./figure-equipment";
+import { proportionFigure } from "./figure-proportions";
+import { figureLook } from "./figure-variety";
 
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
@@ -76,6 +79,8 @@ export function tintPawn(root: TransformNode, material: StandardMaterial) {
 
 const humanoidClips = {
 	idle: "Idle",
+	work: "Idle",
+	rest: "Idle",
 	walk: "Walk",
 	run: "Run",
 	windUp: "Sword_Slash",
@@ -85,6 +90,8 @@ const humanoidClips = {
 };
 const wolfClips = {
 	idle: "Idle",
+	work: "Idle",
+	rest: "Idle",
 	walk: "Walk",
 	run: "Gallop",
 	windUp: "Idle_2_HeadLow",
@@ -92,14 +99,16 @@ const wolfClips = {
 	stagger: "Idle_HitReact1",
 	down: "Death",
 };
-// Generated figures carry motion-captured clips under these names; older figures lack some and fall back.
-const figureClips = (figure: AssetContainer) => {
+// Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
+const figureClips = (figure: AssetContainer, work: string, rest: string) => {
 	const has = (name: string) =>
 		figure.animationGroups.some((group) => group.name === name);
 	const or = (name: string, fallback: string) => (has(name) ? name : fallback);
 	const strike = or("Strike", "Idle");
 	return {
 		idle: "Idle",
+		work,
+		rest,
 		walk: "Walk",
 		run: or("Run", "Walk"),
 		windUp: strike,
@@ -108,26 +117,34 @@ const figureClips = (figure: AssetContainer) => {
 		down: or("Death", "Idle"),
 	};
 };
-type Pose = keyof typeof humanoidClips;
+export type Pose = keyof typeof humanoidClips;
 
 export function fordPawnModels(
 	scene: Scene,
 	people: AssetContainer,
 	wolves: AssetContainer,
-	statues: AssetContainer[] = [],
+	figures: AssetContainer[] = [],
 ) {
 	const fabrics = factionCloth(scene);
-	let statueIndex = 0;
-	return (kind: FordPawn, parent: TransformNode) => {
-		// Experiment: generated characters stand in for the company pawns.
-		const figure =
-			kind === "company" && statues.length
-				? statues[statueIndex++ % statues.length]
-				: undefined;
+	let unnamed = 1_000_000;
+	return (kind: FordPawn, parent: TransformNode, seed = unnamed++) => {
 		const wolf = kind === "wolf";
+		// People are drawn from the generated base bodies: a seed fixes body, face, hair and garments.
+		const figure =
+			!wolf && figures.length ? figures[seed % figures.length] : undefined;
+		const parts = figure && {
+			heads: names(figure, "head-"),
+			hairs: names(figure, "hair-"),
+			beards: names(figure, "beard-"),
+			clips: figure.animationGroups.map(({ name }) => name),
+		};
+		const look =
+			figure && parts && !wolf
+				? figureLook(seed, kind, parts, parts.beards.length > 0)
+				: undefined;
 		const asset = figure ?? (wolf ? wolves : people);
 		const clips = figure
-			? figureClips(figure)
+			? figureClips(figure, look?.work ?? "Idle", look?.rest ?? "Idle")
 			: wolf
 				? wolfClips
 				: humanoidClips;
@@ -151,6 +168,15 @@ export function fordPawnModels(
 				-min.y * scale,
 				-((min.z + max.z) / 2) * scale,
 			);
+			if (look) {
+				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
+				const shift = proportionFigure(
+					model,
+					spawned.animationGroups,
+					look.proportions,
+				);
+				if (shift !== undefined) model.position.y += shift;
+			}
 		} else {
 			for (const root of spawned.rootNodes) root.parent = model;
 			if (!wolf) tintPawn(model, fabrics[kind]);
@@ -192,7 +218,12 @@ export function fordPawnModels(
 					group.start(true);
 					group.pause();
 				}
-				const loop = pose === "idle" || pose === "walk" || pose === "run";
+				const loop =
+					pose === "idle" ||
+					pose === "work" ||
+					pose === "rest" ||
+					pose === "walk" ||
+					pose === "run";
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				const start = pose === "strike" && !wolf ? 0.27 : 0;
@@ -227,4 +258,19 @@ export function fordPawnModels(
 			},
 		};
 	};
+}
+
+/** Names of a figure file's swappable pieces with a given prefix (head-, hair-, beard-). */
+function names(figure: AssetContainer, prefix: string) {
+	return [
+		...new Set(
+			figure.transformNodes
+				.map(({ name }) => name)
+				.concat(figure.meshes.map(({ name }) => name))
+				.filter(
+					(name) => name.startsWith(prefix) && !name.includes("_primitive"),
+				)
+				.map((name) => name.slice(prefix.length)),
+		),
+	];
 }

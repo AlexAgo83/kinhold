@@ -22,6 +22,8 @@ type AmbientPawn = {
 	id: number;
 	point: CombatPoint;
 	kind: "villager" | "raider";
+	/** What the resident is doing in the valley simulation, when standing still: work or rest. */
+	activity?: string;
 };
 
 type Fighter = CombatSnapshot["fighters"][number];
@@ -70,6 +72,7 @@ export async function startFordScene(
 			kind: FordPawn;
 			animation: ReturnType<typeof makePawn>;
 			moved: boolean;
+			activity?: string;
 		}
 	>();
 	let identity = (_kind: FordPawn, _id: number) => "";
@@ -106,11 +109,12 @@ export async function startFordScene(
 		dirty = true;
 	});
 
-	function createPawn({ side, kind }: Fighter) {
+	function createPawn({ id, side, kind }: Fighter) {
 		const root = new TransformNode("pawn", scene);
 		const appearance: FordPawn =
 			kind === "wolf" ? "wolf" : side === "company" ? "company" : "raider";
-		const animation = makePawn(appearance, root);
+		// Fighters and residents draw their looks from separate seed ranges.
+		const animation = makePawn(appearance, root, 500_000 + id);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
@@ -212,7 +216,7 @@ export async function startFordScene(
 				resident.root.dispose();
 				residents.delete(id);
 			}
-			for (const { id, kind, point: place } of ambient) {
+			for (const { id, kind, activity, point: place } of ambient) {
 				let resident = residents.get(id);
 				if (!resident) {
 					const root = new TransformNode("resident", scene);
@@ -220,11 +224,13 @@ export async function startFordScene(
 					resident = {
 						root,
 						kind,
-						animation: makePawn(kind, root),
+						animation: makePawn(kind, root, id),
 						moved: false,
+						activity,
 					};
 					residents.set(id, resident);
 				}
+				resident.activity = activity;
 				const next = point(place.x, place.y, 0);
 				const delta = next.subtract(resident.root.position);
 				resident.moved = delta.lengthSquared() > 0;
@@ -407,7 +413,13 @@ export async function startFordScene(
 				if (distance < 110) {
 					dirty =
 						resident.animation.pose(
-							resident.moved ? "walk" : "idle",
+							resident.moved
+								? "walk"
+								: resident.activity === "work"
+									? "work"
+									: resident.activity === "rest"
+										? "rest"
+										: "idle",
 							distance < 37 ? elapsed : 0,
 							reduced,
 						) || dirty;
