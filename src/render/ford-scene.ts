@@ -36,7 +36,8 @@ export async function startFordScene(
 	isMotionReduced: () => boolean,
 	benchmark = false,
 ) {
-	const engine = new Engine(canvas, true);
+	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
+	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	if (engine.webGLVersion < 2) {
 		engine.dispose();
 		throw new Error("The Ford requires WebGL 2.");
@@ -404,13 +405,17 @@ export async function startFordScene(
 							: locomotion;
 				dirty = animation.pose(pose, elapsed, reduced) || dirty;
 			}
+			let near = 0;
+			let nearest = Infinity;
 			for (const resident of residents.values()) {
 				const distance = Math.hypot(
 					resident.root.position.x - view.target.x,
 					resident.root.position.z - view.target.y,
 				);
 				resident.root.setEnabled(distance < 110);
+				nearest = Math.min(nearest, distance);
 				if (distance < 110) {
+					near += 1;
 					dirty =
 						resident.animation.pose(
 							resident.moved
@@ -425,6 +430,8 @@ export async function startFordScene(
 						) || dirty;
 				}
 			}
+			// Resident counts, read by real-input browser tests.
+			canvas.dataset.residents = `${residents.size} ${near} ${Math.round(nearest)}`;
 			if (!dirty && !view.changed) return;
 			const target = point(view.target.x, view.target.y, 1.15);
 			const span = Math.cos(view.pitch) * view.distance;

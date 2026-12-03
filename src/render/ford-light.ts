@@ -130,15 +130,23 @@ export function fordLight(scene: Scene) {
 	return (hour: number) => {
 		const daylight = hour >= 6 && hour < 18;
 		const twilight = hour === 0 || hour === 5 || hour === 18;
-		sun.intensity = daylight ? 2.4 : twilight ? 1.9 : 0.25;
-		ambient.intensity = daylight ? 0.55 : twilight ? 0.5 : 0.22;
-		scene.environmentIntensity = daylight ? 0.75 : twilight ? 0.65 : 0.15;
+		// Night is moonlit, not black: the player must still read the ground and the people.
+		sun.intensity = daylight ? 2.4 : twilight ? 1.9 : 1.1;
+		ambient.intensity = daylight ? 0.55 : twilight ? 0.5 : 0.42;
+		ambient.diffuse = Color3.FromHexString(
+			daylight || twilight ? "#b9cbe6" : "#7f95c8",
+		);
+		scene.environmentIntensity = daylight ? 0.75 : twilight ? 0.65 : 0.4;
+		backdrop.level = daylight ? 1 : twilight ? 0.75 : 0.35;
+		scene.fogColor = Color3.FromHexString(
+			daylight ? "#cfdbe6" : twilight ? "#c9b8a8" : "#3a4660",
+		);
 		sun.diffuse = Color3.FromHexString(
-			daylight ? "#ffe2b0" : twilight ? "#ffe0b0" : "#9fb4ff",
+			daylight ? "#ffe2b0" : twilight ? "#ffe0b0" : "#a9bcf0",
 		);
 		sun.direction.set(
 			hour === 18 ? 0.6 : -0.5,
-			daylight ? -1.1 : twilight ? -0.95 : -0.3,
+			daylight ? -1.1 : twilight ? -0.95 : -0.9,
 			0.6,
 		);
 	};

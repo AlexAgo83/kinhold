@@ -21,7 +21,8 @@ import { loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
 
 export function modelPreview(canvas: HTMLCanvasElement) {
-	const engine = new Engine(canvas, true);
+	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
+	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
 	scene.useRightHandedSystem = true;
 	const camera = new ArcRotateCamera(

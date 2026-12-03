@@ -160,7 +160,11 @@ export function fordPawnModels(
 			const inner = new TransformNode("figure", scene);
 			inner.parent = model;
 			for (const root of spawned.rootNodes) root.parent = inner;
-			const { min, max } = inner.getHierarchyBoundingVectors(true);
+			// The bounds come back in world space: residents are placed before they are built, so measure from the model.
+			const base = model.computeWorldMatrix(true).getTranslation();
+			const bounds = inner.getHierarchyBoundingVectors(true);
+			const min = bounds.min.subtract(base);
+			const max = bounds.max.subtract(base);
 			const scale = 1.8 / (max.y - min.y);
 			inner.scaling.setAll(scale);
 			inner.position.set(
