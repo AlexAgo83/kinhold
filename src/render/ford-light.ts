@@ -1,4 +1,4 @@
-import { benchOff } from "./bench-off";
+import { benchOff, watchFinishes } from "./bench-off";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
@@ -92,8 +92,7 @@ export function fordLight(scene: Scene) {
 		// Loaders rename a mesh right after adding it: decide once the name is final. A hidden instance source
 		// left in the list would cast the shadow of every one of its instances.
 		queueMicrotask(() => {
-			if (casts(mesh) && !benchOff("shadows"))
-				shadows.addShadowCaster(mesh, false);
+			if (casts(mesh)) shadows.addShadowCaster(mesh, false);
 		});
 	};
 	for (const mesh of scene.meshes) register(mesh);
@@ -105,7 +104,7 @@ export function fordLight(scene: Scene) {
 			camera,
 		]);
 		pipeline.fxaaEnabled = true;
-		pipeline.bloomEnabled = !benchOff("bloom");
+		pipeline.bloomEnabled = true;
 		pipeline.bloomThreshold = 0.82;
 		pipeline.bloomWeight = 0.18;
 		pipeline.bloomKernel = 48;
@@ -120,8 +119,7 @@ export function fordLight(scene: Scene) {
 		grade.vignetteColor.set(0.12, 0.08, 0.04, 0);
 		let occlusion: SSAO2RenderingPipeline | undefined;
 		try {
-			if (!benchOff("ssao"))
-				occlusion = new SSAO2RenderingPipeline("ford-ao", scene, 0.5, [camera]);
+			occlusion = new SSAO2RenderingPipeline("ford-ao", scene, 0.5, [camera]);
 		} catch (error) {
 			// Ambient occlusion is a finish, not a requirement.
 			console.warn("Ambient occlusion unavailable", error);
@@ -132,6 +130,20 @@ export function fordLight(scene: Scene) {
 			occlusion.samples = 16;
 			occlusion.maxZ = 160;
 		}
+		// The player's settings, now and whenever they change in game.
+		const manager = scene.postProcessRenderPipelineManager;
+		let occluding = Boolean(occlusion);
+		watchFinishes(() => {
+			sun.shadowEnabled = !benchOff("shadows");
+			pipeline.bloomEnabled = !benchOff("bloom");
+			const wanted = Boolean(occlusion) && !benchOff("ssao");
+			if (occlusion && wanted !== occluding) {
+				if (wanted)
+					manager.attachCamerasToRenderPipeline(occlusion.name, camera);
+				else manager.detachCamerasFromRenderPipeline(occlusion.name, camera);
+				occluding = wanted;
+			}
+		});
 	}
 
 	return (hour: number) => {

@@ -4,6 +4,7 @@ import {
 	fordField,
 	fordFieldEncounter,
 } from "../../content/ford-field";
+import { configureFinishes } from "../render/bench-off";
 import { startFordScene } from "../render/ford-scene";
 import type { CombatSnapshot } from "../sim/combat";
 import { fieldAidOptions } from "../sim/combat-aid";
@@ -22,6 +23,7 @@ import { savedCharacter } from "../ui/character-creator";
 import { mountFordBaseHud } from "../ui/ford-base-hud";
 import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
+import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
@@ -97,6 +99,25 @@ export async function startFordSession(
 	const names = lead ? { varn: lead.name } : {};
 	if (lead) setLeadGender(lead.body === "woman" ? "feminine" : "masculine");
 	let translator = createTranslator([preferences.values.language], names);
+	// The same settings as the main screen; changes made in game apply at once.
+	const settings = loadSettings(translator.locale);
+	function openSettings() {
+		const dialog = settingsDialog(translator, settings, (changed) => {
+			const { graphics } = changed;
+			configureFinishes({
+				off: finishesOff(graphics),
+				vegetation: graphics.vegetation,
+				resolution: graphics.resolution,
+			});
+			if (changed.language !== translator.locale) actions.language();
+		});
+		dialog.addEventListener("close", () => {
+			dialog.remove();
+			canvas.focus({ preventScroll: true });
+		});
+		document.body.append(dialog);
+		dialog.showModal();
+	}
 	const actions = {
 		pause: () => dispatch({ type: "pause" }),
 		speed: (value: number) => dispatch({ type: "speed", value }),
@@ -133,6 +154,7 @@ export async function startFordSession(
 			record({ at: clock, op: "choose", value });
 			paint();
 		},
+		settings: () => openSettings(),
 		save() {
 			const { day, hour } = scenario.snapshot();
 			return writeSave({
@@ -405,7 +427,12 @@ export async function startFordSession(
 		requestAnimationFrame(frame);
 	}
 
-	bindFordInput(canvas, dispatch, (start, end) => hud.box(start, end));
+	bindFordInput(
+		canvas,
+		dispatch,
+		(start, end) => hud.box(start, end),
+		settings.keys,
+	);
 	playtest?.session.companyCreated();
 	paint();
 	canvas.focus({ preventScroll: true });

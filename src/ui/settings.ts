@@ -13,7 +13,35 @@ export type Graphics = {
 	/** Share of the screen's pixels that are drawn, 0.5 to 1. */
 	resolution: number;
 };
-export type Settings = { graphics: Graphics; language: Translator["locale"] };
+/** Rebindable keys, as physical key codes so a layout change keeps them in place. */
+const keyActions = [
+	"up",
+	"down",
+	"left",
+	"right",
+	"turnLeft",
+	"turnRight",
+	"centre",
+	"freeCamera",
+	"pause",
+] as const;
+type KeyBindings = Record<(typeof keyActions)[number], string>;
+const defaultKeys: KeyBindings = {
+	up: "KeyW",
+	down: "KeyS",
+	left: "KeyA",
+	right: "KeyD",
+	turnLeft: "KeyQ",
+	turnRight: "KeyE",
+	centre: "KeyF",
+	freeCamera: "KeyC",
+	pause: "Space",
+};
+export type Settings = {
+	graphics: Graphics;
+	language: Translator["locale"];
+	keys: KeyBindings;
+};
 
 const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 	low: {
@@ -64,12 +92,16 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 	return {
 		graphics,
 		language: language === "en" || language === "fr" ? language : fallback,
+		keys: { ...defaultKeys, ...stored.keys },
 	};
 }
 
 function saveSettings(settings: Settings) {
 	try {
-		localStorage.setItem(key, JSON.stringify({ graphics: settings.graphics }));
+		localStorage.setItem(
+			key,
+			JSON.stringify({ graphics: settings.graphics, keys: settings.keys }),
+		);
 		localStorage.setItem(languageKey, settings.language);
 	} catch {
 		// The choice still applies for this session.
@@ -85,20 +117,42 @@ export function finishesOff({ shadows, occlusion, bloom }: Graphics) {
 	];
 }
 
-// What the Ford's input layer binds today (app/ford-input.ts); rebinding comes with the next input pass.
+const keyNames: Record<(typeof keyActions)[number], PlainMessage> = {
+	up: "settingsKeyUp",
+	down: "settingsKeyDown",
+	left: "settingsKeyLeft",
+	right: "settingsKeyRight",
+	turnLeft: "settingsKeyTurnLeft",
+	turnRight: "settingsKeyTurnRight",
+	centre: "settingsFocus",
+	freeCamera: "settingsFreeCamera",
+	pause: "settingsPause",
+};
+// Mouse and fixed keys of the Ford's input layer (app/ford-input.ts).
 const controls: readonly [PlainMessage, PlainMessage][] = [
 	["settingsSelect", "settingsInputLeftClick"],
 	["settingsOrder", "settingsInputRightClick"],
-	["settingsPan", "settingsInputPan"],
-	["settingsTurn", "settingsInputTurn"],
+	["settingsPan", "settingsInputPanMouse"],
+	["settingsTurn", "settingsInputTurnMouse"],
 	["settingsZoom", "settingsInputWheel"],
-	["settingsFocus", "settingsInputFocus"],
-	["settingsFreeCamera", "settingsInputFreeCamera"],
 	["settingsSelectAll", "settingsInputSelectAll"],
 	["settingsGroups", "settingsInputGroups"],
-	["settingsPause", "settingsInputPause"],
 	["settingsSpeed", "settingsInputSpeed"],
 ];
+
+/** The key's label on the player's own layout when the browser can tell it, else its position. */
+async function keyLabel(code: string) {
+	const keyboard = (
+		navigator as Navigator & {
+			keyboard?: { getLayoutMap(): Promise<Map<string, string>> };
+		}
+	).keyboard;
+	const mapped = await keyboard
+		?.getLayoutMap()
+		.then((map) => map.get(code))
+		.catch(() => undefined);
+	return (mapped ?? code.replace(/^(Key|Digit)/, "")).toUpperCase();
+}
 
 /**
  * Settings dialog: graphics, controls and language. Every change is saved at once and reported
@@ -199,6 +253,41 @@ export function settingsDialog(
 	const keys = element("fieldset");
 	keys.append(element("legend", "", formatMessage("settingsControls")));
 	const list = element("dl", "kf-settings__keys");
+	for (const action of keyActions) {
+		const bind = element("button", "kf-btn kf-settings__key");
+		bind.type = "button";
+		const show = () =>
+			void keyLabel(settings.keys[action]).then((label) => {
+				bind.textContent = label;
+			});
+		show();
+		bind.addEventListener("click", () => {
+			bind.textContent = formatMessage("settingsPressKey");
+			const capture = (event: KeyboardEvent) => {
+				event.preventDefault();
+				event.stopPropagation();
+				window.removeEventListener("keydown", capture, true);
+				if (event.code !== "Escape") {
+					// One action per key: whoever had it before gives it up for this one's old key.
+					const previous = settings.keys[action];
+					for (const other of keyActions)
+						if (settings.keys[other] === event.code)
+							settings.keys[other] = previous;
+					settings.keys[action] = event.code;
+					change();
+				}
+				for (const node of list.querySelectorAll<HTMLButtonElement>(
+					".kf-settings__key",
+				))
+					node.dispatchEvent(new Event("refresh"));
+			};
+			window.addEventListener("keydown", capture, true);
+		});
+		bind.addEventListener("refresh", show);
+		const cell = element("dd");
+		cell.append(bind);
+		list.append(element("dt", "", formatMessage(keyNames[action])), cell);
+	}
 	for (const [action, input] of controls)
 		list.append(
 			element("dt", "", formatMessage(action)),

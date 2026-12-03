@@ -189,21 +189,7 @@ export function fordPawnModels(
 				-((min.z + max.z) / 2) * scale,
 			);
 			if (look) {
-				const outfit = outfitNodes(model);
-				wear(outfit, look.worn, look.head, look.hair, look.beard);
-				// What this person ended up wearing, read by real-input browser tests.
-				model.metadata = {
-					shown: [...outfit.garments, ...outfit.heads, ...outfit.hairs]
-						.filter(([, node]) => node.isEnabled(false))
-						.map(([name]) => name),
-					chosen: Boolean(chosen),
-					look: {
-						hair: look.hair,
-						head: look.head,
-						worn: [...look.worn],
-						build: look.proportions.build,
-					},
-				};
+				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
 				const shift = proportionFigure(
 					model,
 					spawned.animationGroups,

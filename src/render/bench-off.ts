@@ -7,6 +7,15 @@ export function configureFinishes(settings: {
 	resolution: number;
 }) {
 	Object.assign(chosen, settings);
+	for (const listener of listeners) listener();
+}
+
+const listeners = new Set<() => void>();
+/** Runs `apply` now and whenever the settings change; returns a function that stops it. */
+export function watchFinishes(apply: () => void) {
+	listeners.add(apply);
+	apply();
+	return () => listeners.delete(apply);
 }
 
 /** Share of planted vegetation to draw and of screen pixels to render, from the settings. */

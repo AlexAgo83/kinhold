@@ -1,4 +1,9 @@
-import { benchOff, finishScale, measureFrames } from "./bench-off";
+import {
+	benchOff,
+	finishScale,
+	measureFrames,
+	watchFinishes,
+} from "./bench-off";
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -46,9 +51,7 @@ export async function startFordScene(
 	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	// Resolution scale from the settings: fewer pixels drawn, then stretched to the canvas.
-	engine.setHardwareScalingLevel(
-		engine.getHardwareScalingLevel() / finishScale("resolution"),
-	);
+	const densityLevel = engine.getHardwareScalingLevel();
 	if (engine.webGLVersion < 2) {
 		engine.dispose();
 		throw new Error("The Ford requires WebGL 2.");
@@ -103,7 +106,8 @@ export async function startFordScene(
 	let ghosts: LinesMesh | undefined;
 	let dirty = true;
 	let sceneReady = false;
-	const resize = new ResizeObserver(() => {
+	// Render size: the canvas at the screen's density times the resolution setting, capped at 2560 x 1440.
+	function size() {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
 		if (!width || !height) return;
@@ -111,9 +115,18 @@ export async function startFordScene(
 			width > 640
 				? FreeCamera.FOVMODE_VERTICAL_FIXED
 				: FreeCamera.FOVMODE_HORIZONTAL_FIXED;
-		const scale = Math.min(1, 1280 / width, 720 / height);
-		engine.setSize(Math.round(width * scale), Math.round(height * scale));
+		engine.setHardwareScalingLevel(densityLevel / finishScale("resolution"));
+		const level = engine.getHardwareScalingLevel();
+		const scale = Math.min(1, 2560 / (width / level), 1440 / (height / level));
+		engine.setSize(
+			Math.round((width / level) * scale),
+			Math.round((height / level) * scale),
+		);
 		dirty = true;
+	}
+	watchFinishes(size);
+	const resize = new ResizeObserver(() => {
+		size();
 	});
 	resize.observe(canvas);
 	scene.executeWhenReady(() => {
@@ -132,10 +145,6 @@ export async function startFordScene(
 			500_000 + id,
 			lead?.id === id ? lead : undefined,
 		);
-		if (lead?.id === id)
-			canvas.dataset.lead = JSON.stringify(
-				root.getChildTransformNodes(true)[0]?.metadata ?? null,
-			);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },

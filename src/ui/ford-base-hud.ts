@@ -18,6 +18,7 @@ export function mountFordBaseHud(
 		choose(value: "help" | "rob"): void;
 		language(): void;
 		save(): boolean;
+		settings(): void;
 		stance(value: "hold" | "aggressive" | "skirmish"): void;
 		guard(): void;
 		rally(): void;
@@ -71,6 +72,7 @@ export function mountFordBaseHud(
 		chronicleButton,
 		controlsButton,
 		save,
+		button("baseSettings", actions.settings),
 		button("baseLanguage", actions.language),
 		home,
 	);

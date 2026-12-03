@@ -13,37 +13,61 @@ export type FordAction =
 	| { type: "pan"; delta: CombatPoint }
 	| { type: "centre" | "selectAll" | "freeCamera" };
 
-// Physical key codes, so ZQSD on AZERTY and WASD on QWERTY are the same keys.
-const pan: Record<string, [number, number]> = {
-	KeyW: [0, 1],
+// Arrow keys always move the view; the letters come from the player's key settings.
+const arrows: Record<string, [number, number]> = {
 	ArrowUp: [0, 1],
-	KeyS: [0, -1],
 	ArrowDown: [0, -1],
-	KeyA: [-1, 0],
 	ArrowLeft: [-1, 0],
-	KeyD: [1, 0],
 	ArrowRight: [1, 0],
 };
-// Q and E on QWERTY are A and E on AZERTY.
-const turn: Record<string, number> = { KeyQ: -1, KeyE: 1 };
+
+/** Physical key codes for the rebindable actions; read live, so a change in settings applies at once. */
+export type FordKeys = Readonly<
+	Record<
+		| "up"
+		| "down"
+		| "left"
+		| "right"
+		| "turnLeft"
+		| "turnRight"
+		| "centre"
+		| "freeCamera"
+		| "pause",
+		string
+	>
+>;
 
 export function bindFordInput(
 	canvas: HTMLCanvasElement,
 	send: (action: FordAction) => void,
 	showBox: (start?: CombatPoint, end?: CombatPoint) => void,
+	keys: FordKeys,
 ) {
+	const pan = (code: string): [number, number] | undefined =>
+		arrows[code] ??
+		(code === keys.up
+			? [0, 1]
+			: code === keys.down
+				? [0, -1]
+				: code === keys.left
+					? [-1, 0]
+					: code === keys.right
+						? [1, 0]
+						: undefined);
+	const turn = (code: string) =>
+		code === keys.turnLeft ? -1 : code === keys.turnRight ? 1 : 0;
 	const held = new Set<string>();
 	function updateCamera() {
 		let x = 0;
 		let y = 0;
 		let spin = 0;
 		for (const code of held) {
-			const step = pan[code];
+			const step = pan(code);
 			if (step) {
 				x += step[0];
 				y += step[1];
 			}
-			spin += turn[code] ?? 0;
+			spin += turn(code);
 		}
 		send({
 			type: "camera",
@@ -65,7 +89,7 @@ export function bindFordInput(
 		)
 			return;
 		const { code } = event;
-		if (!event.ctrlKey && (code in pan || code in turn)) {
+		if (!event.ctrlKey && (pan(code) || turn(code))) {
 			event.preventDefault();
 			if (!held.has(code)) {
 				held.add(code);
@@ -80,12 +104,13 @@ export function bindFordInput(
 		else if (event.ctrlKey && code === "KeyA") action = { type: "selectAll" };
 		else if (event.ctrlKey) return;
 		else if (
-			code === "Space" &&
+			code === keys.pause &&
 			!(target instanceof HTMLElement && target.closest("button, a"))
 		)
 			action = { type: "pause" };
-		else if (code === "KeyF" || code === "Home") action = { type: "centre" };
-		else if (code === "KeyC") action = { type: "freeCamera" };
+		else if (code === keys.centre || code === "Home")
+			action = { type: "centre" };
+		else if (code === keys.freeCamera) action = { type: "freeCamera" };
 		else if (code === "Digit0" || code === "Backquote")
 			action = { type: "speed", value: 0 };
 		else if (code === "F1") action = { type: "speed", value: 1 };
