@@ -297,7 +297,7 @@ export const generatedModels = [
 		edits:
 			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
 		output: "assets/ford/woman-average-outfit.glb",
-		sha256: "e7476e93f9f54fc4cf00723608fdbbdc0b17bb2dde09e6239a927efaa11fd84b",
+		sha256: "cb17a9f0bd5991844b290b8d1a00aff4e3a0d8210a8038c5aed0450fba332e52",
 		license: "https://stability.ai/community-license-agreement",
 	},
 	{
@@ -307,7 +307,7 @@ export const generatedModels = [
 		edits:
 			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
 		output: "assets/ford/man-average-outfit.glb",
-		sha256: "d92b1b990c53e1d79fa4ac335f5010967449f3047109e3205a9bfc747a689955",
+		sha256: "70ea8966b86a384ba449b1836f027e669994fdef83b48bbf403c22731de3fabf",
 		license: "https://stability.ai/community-license-agreement",
 	},
 	{
