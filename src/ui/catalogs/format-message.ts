@@ -81,6 +81,7 @@ type MessageParameters = Record<
 		modelsSource: { author: string };
 		version: { version: string };
 		creatorStyle: { number: number };
+		menuSavedOn: { day: number; hour: number };
 		fordPace: { speed: string };
 		fordSeed: { seed: string };
 		ferryRations: { food: number; day: number };

@@ -9,6 +9,7 @@ type Entry = {
 	href?: string;
 	onPress?: () => void;
 	disabledReason?: PlainMessage;
+	note?: string;
 };
 
 /**
@@ -20,6 +21,7 @@ export function mountMainMenu(
 	version: string,
 	settings: Settings,
 	onSettings: (settings: Settings) => void,
+	saved?: { day: number; hour: number },
 ) {
 	const { formatMessage } = translator;
 	const root = element("main", "kf-menu");
@@ -37,7 +39,13 @@ export function mountMainMenu(
 	farewell.hidden = true;
 	const entries: Entry[] = [
 		{ label: "menuNewGame", href: "/?new=1" },
-		{ label: "menuLoad", disabledReason: "menuNoSave" },
+		saved
+			? {
+					label: "menuLoad",
+					href: "/?ford=1&load=1",
+					note: formatMessage("menuSavedOn", saved),
+				}
+			: { label: "menuLoad", disabledReason: "menuNoSave" },
 		{ label: "menuMultiplayer", disabledReason: "menuLater" },
 		{ label: "menuStudio", href: "/?viewer=1" },
 		{ label: "menuSettings", onPress: () => dialog.showModal() },
@@ -59,6 +67,8 @@ export function mountMainMenu(
 		if (entry.href) {
 			const link = element("a", "kf-btn kf-menu__item", text);
 			link.href = entry.href;
+			if (entry.note)
+				link.append(element("span", "kf-menu__reason", entry.note));
 			item = link;
 		} else {
 			const button = element("button", "kf-btn kf-menu__item", text);

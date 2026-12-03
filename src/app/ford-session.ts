@@ -25,6 +25,7 @@ import { isMotionReduced } from "../ui/motion";
 import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
+import { type FordSave, type JournalEntry, writeSave } from "./ford-save";
 import type { FordPlaytest } from "./playtest-session";
 import { setLeadGender } from "./squad-narration";
 import { squadPortraitView } from "./squad-view";
@@ -39,6 +40,7 @@ export async function startFordSession(
 	canvas: HTMLCanvasElement,
 	initialTranslator: Translator,
 	playtest?: FordPlaytest,
+	loaded?: FordSave,
 ) {
 	// The player starts alone: their own character, without the ferry's other survivors.
 	const encounter = fordFieldEncounter();
@@ -49,9 +51,34 @@ export async function startFordSession(
 	const preferences =
 		playtest?.preferences ?? fordPreferences(initialTranslator.locale);
 	const seedSource = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-	const seed = createSeededUint32(seedSource)();
+	const seed = loaded?.seed ?? createSeededUint32(seedSource)();
 	const scenario = createFerrySurvivors(fordContent, setup, ferrySites, seed);
 	const combat = scenario.combat;
+	// Everything the player does to the simulation, so a save can replay it from the seed.
+	const journal: JournalEntry[] = [];
+	let clock = 0;
+	function apply(entry: JournalEntry) {
+		if (entry.op === "queue") combat.queue(entry.ids, entry.order);
+		else if (entry.op === "stance") combat.setStance("company", entry.value);
+		else if (entry.op === "guard") scenario.guard();
+		else if (entry.op === "rally") combat.rally("company");
+		else scenario.choose(entry.value);
+	}
+	function record(entry: JournalEntry) {
+		journal.push(entry);
+		apply(entry);
+	}
+	function advance(microseconds: number) {
+		scenario.advance(microseconds);
+		clock += microseconds;
+	}
+	if (loaded) {
+		for (const entry of loaded.journal) {
+			advance(entry.at - clock);
+			record(entry);
+		}
+		advance(loaded.clock - clock);
+	}
 	let snapshot = combat.snapshot();
 	const origin = setup.fighters[0] ?? { x: 250, y: fordField.crossing };
 	let eligible: Fighter[] = [];
@@ -66,7 +93,7 @@ export async function startFordSession(
 	let goals: FerryGoal[] = [];
 
 	// The character made in the creator leads the company as member 1 (Varn by default).
-	const lead = savedCharacter();
+	const lead = loaded ? loaded.character : savedCharacter();
 	const names = lead ? { varn: lead.name } : {};
 	if (lead) setLeadGender(lead.body === "woman" ? "feminine" : "masculine");
 	let translator = createTranslator([preferences.values.language], names);
@@ -84,15 +111,15 @@ export async function startFordSession(
 			paint();
 		},
 		stance(value: "hold" | "aggressive" | "skirmish") {
-			combat.setStance("company", value);
+			record({ at: clock, op: "stance", value });
 			paint();
 		},
 		guard() {
-			scenario.guard();
+			record({ at: clock, op: "guard" });
 			paint();
 		},
 		rally() {
-			combat.rally("company");
+			record({ at: clock, op: "rally" });
 			paint();
 		},
 		retreat() {
@@ -103,8 +130,21 @@ export async function startFordSession(
 			paint();
 		},
 		choose(value: "help" | "rob") {
-			scenario.choose(value);
+			record({ at: clock, op: "choose", value });
 			paint();
+		},
+		save() {
+			const { day, hour } = scenario.snapshot();
+			return writeSave({
+				version: 1,
+				seed,
+				character: lead,
+				clock,
+				journal,
+				savedAt: new Date().toISOString(),
+				day,
+				hour,
+			});
 		},
 		language() {
 			preferences.set("language", translator.locale === "fr" ? "en" : "fr");
@@ -169,7 +209,7 @@ export async function startFordSession(
 	function order(kind: FordOrder["kind"], point: CombatPoint, target?: number) {
 		const ids = selection().map(({ id }) => id);
 		if (!ids.length || snapshot.winner) return;
-		combat.queue(ids, { kind, point, target });
+		record({ at: clock, op: "queue", ids, order: { kind, point, target } });
 	}
 
 	function act(screen: CombatPoint) {
@@ -348,7 +388,7 @@ export async function startFordSession(
 		const elapsed = Math.min(50, Math.max(0, now - (previous ?? now)));
 		previous = now;
 		if (!paused && elapsed) {
-			scenario.advance(Math.floor(elapsed * speed * 1000));
+			advance(Math.floor(elapsed * speed * 1000));
 			if (combat.tick !== snapshot.tick) paint();
 		}
 		view.frame(elapsed, origin, origin, paused);

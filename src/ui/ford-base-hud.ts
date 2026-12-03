@@ -17,6 +17,7 @@ export function mountFordBaseHud(
 		portrait(id: number, add: boolean, double: boolean): void;
 		choose(value: "help" | "rob"): void;
 		language(): void;
+		save(): boolean;
 		stance(value: "hold" | "aggressive" | "skirmish"): void;
 		guard(): void;
 		rally(): void;
@@ -58,9 +59,18 @@ export function mountFordBaseHud(
 	const controlsButton = button("baseControls", () => toggle(controls));
 	const home = element("a", "kf-base-link", formatMessage("combatBack"));
 	home.href = "/";
+	const save = button("baseSave", () => {
+		save.textContent = formatMessage(
+			actions.save() ? "baseSaved" : "baseSaveFailed",
+		);
+		setTimeout(() => {
+			save.textContent = formatMessage("baseSave");
+		}, 2500);
+	});
 	tools.append(
 		chronicleButton,
 		controlsButton,
+		save,
 		button("baseLanguage", actions.language),
 		home,
 	);

@@ -4,6 +4,7 @@ import { mountMainMenu } from "../ui/main-menu";
 import { mountShell } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
 import { startCombatSession } from "./combat-session";
+import { readSave } from "./ford-save";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
@@ -66,9 +67,15 @@ export function bootstrap(): void {
 		return;
 	}
 	if (!combat && !ford && !fordBench) {
-		mountMainMenu(translator, APP_VERSION, settings, (changed) => {
-			if (changed.language !== translator.locale) location.reload();
-		});
+		mountMainMenu(
+			translator,
+			APP_VERSION,
+			settings,
+			(changed) => {
+				if (changed.language !== translator.locale) location.reload();
+			},
+			readSave(),
+		);
 		return;
 	}
 	const { graphics } = settings;
@@ -84,7 +91,12 @@ export function bootstrap(): void {
 		);
 	} else if (ford) {
 		void import("./ford-session").then(({ startFordSession }) =>
-			startFordSession(canvas, translator),
+			startFordSession(
+				canvas,
+				translator,
+				undefined,
+				query.get("load") === "1" ? readSave() : undefined,
+			),
 		);
 	} else {
 		startCombatSession(canvas, translator);

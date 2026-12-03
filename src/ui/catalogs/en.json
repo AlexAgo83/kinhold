@@ -392,5 +392,10 @@
 	"creatorTrousers": "Trousers",
 	"creatorBoots": "Boots",
 	"creatorBack": "Back",
-	"creatorStart": "Start the game"
+	"creatorStart": "Start the game",
+	"baseSave": "Save",
+	"baseSaved": "Game saved",
+	"baseSaveFailed": "Could not save",
+	"menuContinue": "Load game",
+	"menuSavedOn": "Day {day}, {hour}:00"
 }
