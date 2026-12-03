@@ -108,5 +108,6 @@ Measured on 2026-12-03 in headless Edge at 1256 × 628, on both an Intel UHD Gra
 | Before: hidden ground-cover sources cast the shadow of all their instances | 116.6 ms |
 | Ground cover kept out of the shadow map | 83.4 ms |
 | Same, shadows off | 49.9 ms (headless cap at 20 FPS) |
+| Scene readiness checked only until the first full frame (Playwright driving Edge, RTX A2000) | 33.4 ms |
 
-The remaining cost is the CPU walking about 22,000 single plant instances each frame, and photoscanned trees and boulders of 57,000 to 141,000 vertices each.
+Checking every material's readiness each frame took a third of the frame. The remaining cost is the CPU walking about 22,000 single plant instances each frame, and photoscanned trees and boulders of 57,000 to 141,000 vertices each.

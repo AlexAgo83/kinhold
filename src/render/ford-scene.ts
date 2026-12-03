@@ -468,7 +468,8 @@ export async function startFordScene(
 				],
 			);
 			// Shaders and textures finish in the background: keep drawing until all of them can be shown.
-			const settled = scene.isReady(true);
+			// Checking every material is a third of a frame: stop once the scene has been shown whole.
+			const settled = canvas.dataset.ready === "true" || scene.isReady(true);
 			if (sceneReady && settled && !canvas.dataset.ready) {
 				canvas.dataset.models = String(landscape.modelCount + 2);
 				canvas.dataset.ready = "true";
