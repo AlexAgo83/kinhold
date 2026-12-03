@@ -4,7 +4,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
 /** Body sliders for the generated humanoids: ratios around 1, and build from -1 (lean) to 1 (heavy). */
-export const proportionKeys = [
+const proportionKeys = [
 	"build",
 	"height",
 	"legs",

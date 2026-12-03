@@ -17,7 +17,7 @@ export type Fitting = {
 	size: number;
 };
 
-export const fittingKeys = [
+const fittingKeys = [
 	"up",
 	"forward",
 	"side",
