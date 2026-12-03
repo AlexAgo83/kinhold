@@ -117,6 +117,11 @@ export async function startFordSession(
 	} catch (error) {
 		playtest?.session.graphicsError();
 		console.error(error);
+		// Never leave a blank screen: say what failed, in plain words, over the valley.
+		const notice = document.createElement("p");
+		notice.className = "kf-base-error";
+		notice.textContent = `The valley could not be drawn: ${error instanceof Error ? error.message : String(error)}`;
+		hud.root.append(notice);
 		return;
 	}
 
