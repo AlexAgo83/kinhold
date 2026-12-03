@@ -36,7 +36,7 @@ export function mountMainMenu(
 	);
 	farewell.hidden = true;
 	const entries: Entry[] = [
-		{ label: "menuNewGame", href: "/?ford=1" },
+		{ label: "menuNewGame", href: "/?new=1" },
 		{ label: "menuLoad", disabledReason: "menuNoSave" },
 		{ label: "menuMultiplayer", disabledReason: "menuLater" },
 		{ label: "menuStudio", href: "/?viewer=1" },

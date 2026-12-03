@@ -54,6 +54,17 @@ export function bootstrap(): void {
 		);
 		return;
 	}
+	if (query.get("new") === "1") {
+		void Promise.all([
+			import("../ui/character-creator"),
+			import("../render/model-preview"),
+		]).then(([{ mountCharacterCreator }, { modelPreview }]) =>
+			mountCharacterCreator(translator, modelPreview, () => {
+				location.href = "/?ford=1";
+			}),
+		);
+		return;
+	}
 	if (!combat && !ford && !fordBench) {
 		mountMainMenu(translator, APP_VERSION, settings, (changed) => {
 			if (changed.language !== translator.locale) location.reload();

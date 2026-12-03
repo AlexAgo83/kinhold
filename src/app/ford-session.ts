@@ -18,6 +18,7 @@ import {
 	createTranslator,
 	type Translator,
 } from "../ui/catalogs/format-message";
+import { savedCharacter } from "../ui/character-creator";
 import { mountFordBaseHud } from "../ui/ford-base-hud";
 import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
@@ -25,6 +26,7 @@ import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
 import type { FordPlaytest } from "./playtest-session";
+import { setLeadGender } from "./squad-narration";
 import { squadPortraitView } from "./squad-view";
 
 type Fighter = CombatSnapshot["fighters"][number];
@@ -58,7 +60,11 @@ export async function startFordSession(
 	let wipeReported = false;
 	let goals: FerryGoal[] = [];
 
-	let translator = createTranslator([preferences.values.language]);
+	// The character made in the creator leads the company as member 1 (Varn by default).
+	const lead = savedCharacter();
+	const names = lead ? { varn: lead.name } : {};
+	if (lead) setLeadGender(lead.body === "woman" ? "feminine" : "masculine");
+	let translator = createTranslator([preferences.values.language], names);
 	const actions = {
 		pause: () => dispatch({ type: "pause" }),
 		speed: (value: number) => dispatch({ type: "speed", value }),
@@ -97,7 +103,7 @@ export async function startFordSession(
 		},
 		language() {
 			preferences.set("language", translator.locale === "fr" ? "en" : "fr");
-			translator = createTranslator([preferences.values.language]);
+			translator = createTranslator([preferences.values.language], names);
 			document.documentElement.lang = translator.locale;
 			hud = mountFordBaseHud(canvas, translator, actions, hud.root);
 			if (view) localizeFordMap(translator, view);
@@ -112,7 +118,24 @@ export async function startFordSession(
 
 	let view: Awaited<ReturnType<typeof startFordScene>>;
 	try {
-		view = await startFordScene(canvas, fordField, origin, isMotionReduced);
+		view = await startFordScene(
+			canvas,
+			fordField,
+			origin,
+			isMotionReduced,
+			false,
+			lead && {
+				id: 1,
+				figure: lead.body === "woman" ? 0 : 1,
+				look: {
+					proportions: lead.proportions,
+					worn: new Set(lead.worn),
+					head: lead.head,
+					hair: lead.hair,
+					beard: lead.beard,
+				},
+			},
+		);
 		localizeFordMap(translator, view);
 	} catch (error) {
 		playtest?.session.graphicsError();

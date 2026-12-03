@@ -9,6 +9,7 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await page.setViewportSize({ width: 800, height: 650 });
 	await page.goto("/");
 	await page.getByRole("link", { name: "New game", exact: true }).click();
+	await page.getByRole("button", { name: "Start the game" }).click();
 	const canvas = page.locator("canvas[data-ready=true]");
 	await expect(canvas).toBeVisible();
 	const status = page.getByRole("status");

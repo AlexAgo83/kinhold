@@ -16,7 +16,12 @@ import type { FordOrder } from "../sim/ford-tactics";
 import { createFordCamera } from "./ford-camera";
 import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
 import { fordMapOverlay, type MapLabel } from "./ford-map-overlay";
-import { type FordPawn, fordMaterial, fordPawnModels } from "./ford-pawns";
+import {
+	type ChosenLook,
+	type FordPawn,
+	fordMaterial,
+	fordPawnModels,
+} from "./ford-pawns";
 import { loadModel } from "./model-assets";
 
 type AmbientPawn = {
@@ -36,6 +41,7 @@ export async function startFordScene(
 	initial: CombatPoint,
 	isMotionReduced: () => boolean,
 	benchmark = false,
+	lead?: ChosenLook & { id: number },
 ) {
 	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -120,7 +126,16 @@ export async function startFordScene(
 		const appearance: FordPawn =
 			kind === "wolf" ? "wolf" : side === "company" ? "company" : "raider";
 		// Fighters and residents draw their looks from separate seed ranges.
-		const animation = makePawn(appearance, root, 500_000 + id);
+		const animation = makePawn(
+			appearance,
+			root,
+			500_000 + id,
+			lead?.id === id ? lead : undefined,
+		);
+		if (lead?.id === id)
+			canvas.dataset.lead = JSON.stringify(
+				root.getChildTransformNodes(true)[0]?.metadata ?? null,
+			);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },

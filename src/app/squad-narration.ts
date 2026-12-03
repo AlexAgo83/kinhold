@@ -7,7 +7,15 @@ export function squadName(id: number) {
 	return names[id as keyof typeof names] ?? "squadMember";
 }
 
+let leadGender: "feminine" | "masculine" | undefined;
+
+/** The player's own character leads the squad as member 1, with the body chosen in the creator. */
+export function setLeadGender(gender: "feminine" | "masculine") {
+	leadGender = gender;
+}
+
 export function squadGender(id: number) {
+	if (id === 1 && leadGender) return leadGender;
 	if (id === 2 || id === 4) return "feminine";
 	if (id === 1 || id === 3) return "masculine";
 	return "other";

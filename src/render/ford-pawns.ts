@@ -10,7 +10,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { outfitNodes, wear } from "./figure-equipment";
 import { proportionFigure } from "./figure-proportions";
-import { figureLook } from "./figure-variety";
+import { type FigureLook, figureLook } from "./figure-variety";
 
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
@@ -119,6 +119,12 @@ const figureClips = (figure: AssetContainer, work: string, rest: string) => {
 };
 export type Pose = keyof typeof humanoidClips;
 
+/** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
+export type ChosenLook = {
+	figure: number;
+	look: Omit<FigureLook, "work" | "rest">;
+};
+
 export function fordPawnModels(
 	scene: Scene,
 	people: AssetContainer,
@@ -127,21 +133,30 @@ export function fordPawnModels(
 ) {
 	const fabrics = factionCloth(scene);
 	let unnamed = 1_000_000;
-	return (kind: FordPawn, parent: TransformNode, seed = unnamed++) => {
+	return (
+		kind: FordPawn,
+		parent: TransformNode,
+		seed = unnamed++,
+		chosen?: ChosenLook,
+	) => {
 		const wolf = kind === "wolf";
-		// People are drawn from the generated base bodies: a seed fixes body, face, hair and garments.
+		// People are drawn from the generated base bodies: a seed fixes body, face, hair and garments,
+		// unless the player made this person in the creator.
 		const figure =
-			!wolf && figures.length ? figures[seed % figures.length] : undefined;
+			!wolf && figures.length
+				? figures[(chosen?.figure ?? seed) % figures.length]
+				: undefined;
 		const parts = figure && {
 			heads: names(figure, "head-"),
 			hairs: names(figure, "hair-"),
 			beards: names(figure, "beard-"),
 			clips: figure.animationGroups.map(({ name }) => name),
 		};
-		const look =
+		const drawn =
 			figure && parts && !wolf
 				? figureLook(seed, kind, parts, parts.beards.length > 0)
 				: undefined;
+		const look = drawn && chosen ? { ...drawn, ...chosen.look } : drawn;
 		const asset = figure ?? (wolf ? wolves : people);
 		const clips = figure
 			? figureClips(figure, look?.work ?? "Idle", look?.rest ?? "Idle")
@@ -152,7 +167,8 @@ export function fordPawnModels(
 		model.parent = parent;
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
 		if (wolf) model.scaling.setAll(0.44);
-		const spawned = asset.instantiateModelsToScene(undefined, false, {
+		// Keep the source names: outfits and proportions find their pieces and joints by name.
+		const spawned = asset.instantiateModelsToScene((name) => name, false, {
 			doNotInstantiate: true,
 		});
 		if (figure) {
@@ -173,7 +189,21 @@ export function fordPawnModels(
 				-((min.z + max.z) / 2) * scale,
 			);
 			if (look) {
-				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
+				const outfit = outfitNodes(model);
+				wear(outfit, look.worn, look.head, look.hair, look.beard);
+				// What this person ended up wearing, read by real-input browser tests.
+				model.metadata = {
+					shown: [...outfit.garments, ...outfit.heads, ...outfit.hairs]
+						.filter(([, node]) => node.isEnabled(false))
+						.map(([name]) => name),
+					chosen: Boolean(chosen),
+					look: {
+						hair: look.hair,
+						head: look.head,
+						worn: [...look.worn],
+						build: look.proportions.build,
+					},
+				};
 				const shift = proportionFigure(
 					model,
 					spawned.animationGroups,
