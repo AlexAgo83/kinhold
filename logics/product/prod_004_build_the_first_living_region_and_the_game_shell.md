@@ -6,6 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
+> Indicators reviewed: 2026-12-03 23:24:43
 
 # Overview
 Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help or rob" choices) to what `prod_001_kinfall` always described: a living world that exists before the player arrives and goes on after. The player enters a first region with no quest, no marker and no guided goal, and finds their own way, as in Kenshi. Everything built for The Ford that serves this stays: generated adjustable characters, the valley simulation with daily schedules, terrain, light, RTS controls and the image-to-3D pipeline.
@@ -65,6 +66,13 @@ The world is believable because it follows one logic: geology shapes the land, w
 2. Game shell: main screen, new game, save and load, loading screen, character creator from the Studio, Settings.
 3. First region: an eroded 2 by 2 km Thistlewake terrain first (shown from above, then flown over in game), then the city kit and one walled city, roads and farms, residents' daily life, guards, traders, one bandit area, one creature area, factions acting off-screen.
 4. Talking: conversations with NPCs, requests and jobs from people, trading.
+
+# First milestone
+Reached when a player can, in one sitting and with real input:
+- open the game on its main screen and start a new game;
+- make their first character in the creator;
+- arrive in the first region (eroded terrain, biome ground and vegetation, river, the walled city and its people at work) with nothing guided on screen;
+- save, quit, and load that game back where they left it.
 
 # Success signals
 - A new player starts a game, makes a character, and spends twenty minutes in the region without a single instruction on screen, and can say what the city's people were doing.
