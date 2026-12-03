@@ -1,6 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
-import { type SquadPortrait, squadPortraits } from "./squad-portraits";
+import type { SquadPortrait } from "./squad-portraits";
 import "./ford-base.css";
 import "./ford-map.css";
 
@@ -17,6 +17,10 @@ export function mountFordBaseHud(
 		portrait(id: number, add: boolean, double: boolean): void;
 		choose(value: "help" | "rob"): void;
 		language(): void;
+		stance(value: "hold" | "aggressive" | "skirmish"): void;
+		guard(): void;
+		rally(): void;
+		retreat(): void;
 	},
 	previous?: HTMLElement,
 ) {
@@ -105,18 +109,67 @@ export function mountFordBaseHud(
 		target.box.hidden = !open;
 	}
 
+	// Compact roster: a face, a name, a state; click selects, Shift adds, double click centres.
 	const roster = element("footer", "kf-base-roster");
+	const chips = new Map<
+		number,
+		{ root: HTMLButtonElement; state: HTMLElement }
+	>();
 	let lastPortraitClick: { id: number; time: number } | undefined;
-	const updatePortraits = squadPortraits(translator, roster, (id) => {
-		const now = performance.now();
-		const double =
-			lastPortraitClick?.id === id && now - lastPortraitClick.time < 320;
-		lastPortraitClick = double ? undefined : { id, time: now };
-		actions.portrait(id, shiftHeld, double);
+	function chip(entry: SquadPortrait) {
+		const root = element("button", "kf-base-chip");
+		root.type = "button";
+		const face = element("span", "kf-base-face");
+		face.style.background = entry.color;
+		const text = element("span", "kf-base-chip-text");
+		const state = element("span", "kf-base-chip-state");
+		text.append(element("strong", "", formatMessage(entry.name)), state);
+		root.append(face, text);
+		root.addEventListener("click", (event) => {
+			const now = performance.now();
+			const double =
+				lastPortraitClick?.id === entry.id &&
+				now - lastPortraitClick.time < 320;
+			lastPortraitClick = double ? undefined : { id: entry.id, time: now };
+			actions.portrait(entry.id, event.shiftKey, double);
+		});
+		roster.append(root);
+		return { root, state };
+	}
+
+	// Actions that are not a click on the field live on the selection, as in the genre.
+	const orders = element("div", "kf-base-orders");
+	const stanceButtons = (["hold", "aggressive", "skirmish"] as const).map(
+		(value) => {
+			const label = {
+				hold: "combatHold",
+				aggressive: "combatAggressive",
+				skirmish: "combatSkirmish",
+			}[value] as PlainMessage;
+			const control = button(label, () => actions.stance(value));
+			control.dataset.stance = value;
+			return control;
+		},
+	);
+	orders.append(
+		...stanceButtons,
+		button("guard", actions.guard),
+		button("combatRally", actions.rally),
+		button("retreat", actions.retreat),
+	);
+	orders.hidden = true;
+
+	const menu = element("div", "kf-base-menu");
+	menu.setAttribute("role", "menu");
+	menu.hidden = true;
+	const closeMenu = () => {
+		menu.hidden = true;
+	};
+	window.addEventListener("pointerdown", (event) => {
+		if (!menu.hidden && !menu.contains(event.target as Node)) closeMenu();
 	});
-	let shiftHeld = false;
-	roster.addEventListener("pointerdown", (event) => {
-		shiftHeld = event.shiftKey;
+	window.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") closeMenu();
 	});
 
 	const box = element("div", "kf-base-box");
@@ -152,6 +205,26 @@ export function mountFordBaseHud(
 
 	return {
 		root,
+		menu(at: Point, items: readonly { label: string; run(): void }[]) {
+			menu.replaceChildren(
+				...items.map(({ label, run }) => {
+					const item = button(
+						label,
+						() => {
+							closeMenu();
+							run();
+						},
+						true,
+					);
+					item.setAttribute("role", "menuitem");
+					return item;
+				}),
+			);
+			menu.style.left = `${Math.min(at.x, window.innerWidth - 220)}px`;
+			menu.style.top = `${Math.min(at.y, window.innerHeight - 40 * items.length - 12)}px`;
+			menu.hidden = false;
+			(menu.firstElementChild as HTMLElement | null)?.focus();
+		},
 		box(start?: Point, end?: Point) {
 			box.hidden = !start || !end;
 			if (!start || !end) return;
@@ -169,6 +242,7 @@ export function mountFordBaseHud(
 			portraits: readonly SquadPortrait[];
 			selected: ReadonlySet<number>;
 			eligible: ReadonlySet<number>;
+			stance: string;
 		}) {
 			clock.textContent = view.clock;
 			banner.hidden = !view.paused;
@@ -203,10 +277,22 @@ export function mountFordBaseHud(
 					}),
 				);
 			}
-			updatePortraits(view.portraits, {
-				selected: view.selected,
-				eligible: view.eligible,
-			});
+			for (const entry of view.portraits) {
+				const current = chips.get(entry.id) ?? chip(entry);
+				chips.set(entry.id, current);
+				current.state.textContent = formatMessage(entry.status ?? entry.state);
+				current.root.classList.toggle(
+					"kf-base-chip--on",
+					view.selected.has(entry.id),
+				);
+				current.root.disabled = !view.eligible.has(entry.id);
+			}
+			orders.hidden = view.selected.size === 0;
+			for (const control of stanceButtons)
+				control.classList.toggle(
+					"kf-base-btn--on",
+					control.dataset.stance === view.stance,
+				);
 		},
 		reset() {
 			shown.clear();

@@ -9,6 +9,7 @@ import type { CombatSnapshot } from "../sim/combat";
 import { fieldAidOptions } from "../sim/combat-aid";
 import { active } from "../sim/combat-movement";
 import type { CombatPoint } from "../sim/combat-types";
+import type { FerryGoal } from "../sim/ferry-goals";
 import { createFerrySurvivors } from "../sim/ferry-survivors";
 import { FIRST_TIME_PROTECTION_DAYS } from "../sim/ford-failure";
 import type { FordOrder } from "../sim/ford-tactics";
@@ -55,7 +56,7 @@ export async function startFordSession(
 	let speed = 1;
 	let previous: number | undefined;
 	let wipeReported = false;
-	let marker: CombatPoint | undefined;
+	let goals: FerryGoal[] = [];
 
 	let translator = createTranslator([preferences.values.language]);
 	const actions = {
@@ -69,6 +70,25 @@ export async function startFordSession(
 			} else selected = new Set([id]);
 			const fighter = lookup(id);
 			if (double && fighter) view.rig.centre(fighter);
+			paint();
+		},
+		stance(value: "hold" | "aggressive" | "skirmish") {
+			combat.setStance("company", value);
+			paint();
+		},
+		guard() {
+			scenario.guard();
+			paint();
+		},
+		rally() {
+			combat.rally("company");
+			paint();
+		},
+		retreat() {
+			order("retreat", {
+				x: Math.round(origin.x - 10),
+				y: Math.round(origin.y),
+			});
 			paint();
 		},
 		choose(value: "help" | "rob") {
@@ -122,19 +142,49 @@ export async function startFordSession(
 	function act(screen: CombatPoint) {
 		const hit = view.pick(screen);
 		const fighter = lookup(hit.id);
+		const { formatMessage } = translator;
+		const go = (point: CombatPoint) => ({
+			label: formatMessage("baseGoHere"),
+			run: () => {
+				order("move", point);
+				paint();
+			},
+		});
 		if (fighter && fighter.side !== "company" && ready(fighter)) {
 			order("attack", fighter, fighter.id);
 			return;
 		}
 		if (fighter?.side === "company" && fieldAidOptions(fighter).length) {
-			order("work", fighter, fighter.id);
+			hud.menu(screen, [
+				{
+					label: formatMessage("fordAid"),
+					run: () => {
+						order("work", fighter, fighter.id);
+						paint();
+					},
+				},
+				go(fighter),
+			]);
 			return;
 		}
 		const ground = hit.point;
 		if (!ground) return;
-		// Right click on the place a task is done (the wreck, the huts, the toll) works there.
-		if (marker && Math.hypot(ground.x - marker.x, ground.y - marker.y) <= 4) {
-			order("work", marker);
+		// Something to do here (the wreck, the huts, the toll): offer it, as a menu on the place.
+		const tasks = goals.filter(
+			({ point }) => Math.hypot(ground.x - point.x, ground.y - point.y) <= 5,
+		);
+		if (tasks.length) {
+			hud.menu(screen, [
+				...tasks.map(({ kind, point }) => ({
+					label: formatMessage(`ferryGoal_${kind}`),
+					run: () => {
+						if (kind === "rule") scenario.guard();
+						else order("work", point);
+						paint();
+					},
+				})),
+				go(ground),
+			]);
 			return;
 		}
 		if (setup.canWalk(ground)) order("move", ground);
@@ -228,7 +278,9 @@ export async function startFordSession(
 		const ids = new Set(eligible.map(({ id }) => id));
 		for (const id of selected) if (!ids.has(id)) selected.delete(id);
 		const journey = ferryView(translator, ferry, true);
-		marker = journey.marker?.point;
+		goals = [...ferry.goals.pending, ...ferry.goals.open].filter(
+			({ kind }) => !["choice", "pack", "raid", "care", "night"].includes(kind),
+		);
 		hud.update({
 			paused,
 			speed,
@@ -242,6 +294,7 @@ export async function startFordSession(
 			),
 			selected,
 			eligible: ids,
+			stance: snapshot.groups.company.stance,
 		});
 		// No quest marker: the valley speaks through its people and notes, not floating labels.
 		view.paintMap(undefined, fordResidents(scenario, ferry));

@@ -285,5 +285,6 @@
 	"baseControlsHelp": "Left click: select · drag: box select · right click: go there (Shift to queue) · WASD or arrows: move the view · Q and E: turn the view · wheel or pinch: zoom · two fingers: slide the view · Option or Alt + drag: turn · Space: pause · F: centre on the selection",
 	"baseClose": "Close",
 	"baseLanguage": "Français",
-	"baseChoice": "The hamlet waits on the toll's stores. What does the company do?"
+	"baseChoice": "The hamlet waits on the toll's stores. What does the company do?",
+	"baseGoHere": "Go here"
 }
