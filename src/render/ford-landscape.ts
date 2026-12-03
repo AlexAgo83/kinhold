@@ -144,7 +144,7 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	shallows.backFaceCulling = false;
 	shallow.material = shallows;
 	shallow.isPickable = false;
-	const { cart, campfires, modelCount } = await buildFordDressing(
+	const { campfires, modelCount } = await buildFordDressing(
 		scene,
 		field,
 		height,
@@ -229,12 +229,6 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	]);
 	return {
 		modelCount,
-		followCart(leader: { x: number; y: number }) {
-			const nearFerry = Math.hypot(leader.x - ferryX, leader.y - ferryZ) < 7;
-			const x = nearFerry ? ferryX - 2 : leader.x - 2;
-			const z = nearFerry ? ferryZ + 5.2 : leader.y + 2.7;
-			cart.position.set(x, height(x, z), z);
-		},
 		light(lit: boolean, hour: number) {
 			fire.setEnabled(lit);
 			glow.setEnabled(lit);

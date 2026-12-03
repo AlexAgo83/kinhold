@@ -12,7 +12,6 @@ export async function buildFordDressing(
 ) {
 	const ids = [
 		"gen-boat",
-		"gen-cart",
 		"gen-hut-a",
 		"gen-hut-b",
 		"gate",
@@ -76,7 +75,6 @@ export async function buildFordDressing(
 	// The wrecked ferry lies beached and tilted on the bank.
 	const hull = place("gen-boat", ferryX + 4, ferryZ + 3.2, 1, 0.88, -0.1);
 	hull.rotation.z = 0.18;
-	const cart = place("gen-cart", ferryX - 2, ferryZ + 5.2, 1, -0.95);
 
 	const campfires: Vector3[] = [];
 	for (const { x, z, kind } of field.landmarks) {
@@ -161,5 +159,5 @@ export async function buildFordDressing(
 		}
 	}
 
-	return { cart, campfires, modelCount: models.size };
+	return { campfires, modelCount: models.size };
 }

@@ -40,7 +40,12 @@ export async function startFordSession(
 	initialTranslator: Translator,
 	playtest?: FordPlaytest,
 ) {
-	const setup = fordFieldEncounter();
+	// The player starts alone: their own character, without the ferry's other survivors.
+	const encounter = fordFieldEncounter();
+	const setup = {
+		...encounter,
+		fighters: encounter.fighters.filter(({ id }) => id === 1),
+	};
 	const preferences =
 		playtest?.preferences ?? fordPreferences(initialTranslator.locale);
 	const seedSource = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;

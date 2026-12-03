@@ -300,10 +300,6 @@ export async function startFordScene(
 			hour: number,
 		) {
 			landscape.light(fire, hour);
-			const company = fighters.filter(({ side }) => side === "company");
-			const leader =
-				company.find(({ phase }) => phase !== "down") ?? company[0];
-			if (leader) landscape.followCart(leader);
 			for (const [id, pawn] of units) {
 				if (fighters.some((fighter) => fighter.id === id)) continue;
 				pawn.root.dispose();

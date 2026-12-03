@@ -69,7 +69,7 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(seed).not.toHaveText(firstSeed ?? "");
 	const secondSeed = (await seed.textContent())?.split(" ").at(-1);
 	await expect(
-		page.getByText("Day 1 · Cart rations: 6", { exact: false }),
+		page.getByText("Day 1 · Rations: 2", { exact: false }),
 	).toBeVisible();
 	await expect(
 		page.getByRole("region", { name: "On the west bank" }),
