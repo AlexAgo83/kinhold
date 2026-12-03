@@ -78,7 +78,7 @@ export function createFordCamera(
 			const previous = { ...focus, distance, yaw };
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.
-			const speed = 4 + distance * 0.75;
+			const speed = 3 + distance * 0.5;
 			const ease = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.08);
 			velocity = {
 				x: velocity.x + (keys.x * speed - velocity.x) * ease,

@@ -171,15 +171,17 @@ export async function startFordSession(
 		if (!ground) return;
 		// Something to do here (the wreck, the huts, the toll): offer it, as a menu on the place.
 		const tasks = goals.filter(
-			({ point }) => Math.hypot(ground.x - point.x, ground.y - point.y) <= 5,
+			({ kind, point }) =>
+				kind !== "wound" &&
+				kind !== "rule" &&
+				Math.hypot(ground.x - point.x, ground.y - point.y) <= 4,
 		);
 		if (tasks.length) {
 			hud.menu(screen, [
 				...tasks.map(({ kind, point }) => ({
 					label: formatMessage(`ferryGoal_${kind}`),
 					run: () => {
-						if (kind === "rule") scenario.guard();
-						else order("work", point);
+						order("work", point);
 						paint();
 					},
 				})),
