@@ -143,6 +143,8 @@ export async function startFordScene(
 			warning,
 			appearance,
 			goal: Vector3.Zero(),
+			heading: 0,
+			movedAt: -Infinity,
 		};
 	}
 
@@ -285,8 +287,17 @@ export async function startFordScene(
 					units.set(fighter.id, pawn);
 				}
 				const next = point(fighter.x, fighter.y, 0);
+				if (!pawn.goal.equalsWithEpsilon(next, 0.01))
+					pawn.movedAt = performance.now();
 				pawn.goal.copyFrom(next);
-				pawn.root.rotation.y = Math.atan2(fighter.facing.x, fighter.facing.y);
+				// Face the way the pawn actually travels; fall back to the simulation facing at rest.
+				const travel = next.subtract(pawn.root.position);
+				pawn.heading =
+					Math.hypot(travel.x, travel.z) > 0.05
+						? Math.atan2(travel.x, travel.z)
+						: fighter.phase === "idle"
+							? pawn.heading
+							: Math.atan2(fighter.facing.x, fighter.facing.y);
 				pawn.striking =
 					fighter.phase === "strike" ||
 					(fighter.phase === "recover" && pawn.striking);
@@ -352,17 +363,26 @@ export async function startFordScene(
 					pawn;
 				const remaining = Vector3.DistanceSquared(root.position, goal);
 				if (remaining) {
-					if (reduced || remaining < 0.0004) root.position.copyFrom(goal);
+					const gap = Math.sqrt(remaining);
+					// Walk at a steady pace toward the latest cell, catching up smoothly when behind.
+					const step = Math.max(
+						(3.4 * ms) / 1000,
+						gap * (1 - Math.exp(-ms / 260)),
+					);
+					if (reduced || gap <= step || gap > 6) root.position.copyFrom(goal);
 					else
-						Vector3.LerpToRef(
-							root.position,
-							goal,
-							1 - Math.exp(-ms / 55),
-							root.position,
-						);
+						Vector3.LerpToRef(root.position, goal, step / gap, root.position);
 					dirty = true;
 				}
-				const moving = remaining >= 0.0004;
+				let turn = pawn.heading - root.rotation.y;
+				turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+				if (Math.abs(turn) > 0.001) {
+					root.rotation.y += reduced ? turn : turn * (1 - Math.exp(-ms / 90));
+					dirty = true;
+				}
+				// Keep the walk cycle between cells so steps read as one continuous walk.
+				const moving =
+					remaining >= 0.0025 || performance.now() - pawn.movedAt < 450;
 				const locomotion = moving
 					? morale === "rout" || (appearance === "wolf" && phase === "approach")
 						? "run"

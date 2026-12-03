@@ -1,122 +1,116 @@
 import type { CombatPoint } from "../sim/combat-types";
-import { type Order, orderForShortcut } from "../ui/component-state";
 
 export type FordAction =
-	| { type: "move"; direction?: CombatPoint }
-	| {
-			type: "select" | "selectType" | "context";
-			point: CombatPoint;
-			add?: boolean;
-	  }
+	| { type: "camera"; x: number; y: number; turn: number }
+	| { type: "select"; point: CombatPoint; add?: boolean; double?: boolean }
+	| { type: "command"; point: CombatPoint; queue?: boolean }
 	| { type: "box"; start: CombatPoint; end: CombatPoint; add: boolean }
-	| { type: "portrait"; id: number }
-	| { type: "group"; number: number; assign?: boolean; centre?: boolean }
-	| { type: "order"; order: Order }
-	| { type: "pause"; centre?: boolean }
-	| { type: "speed" | "zoom" | "orbit"; amount: number }
+	| { type: "group"; number: number; assign?: boolean }
+	| { type: "pause" }
+	| { type: "speed"; value: number }
+	| { type: "zoom" | "orbit"; amount: number }
 	| { type: "pan"; delta: CombatPoint }
-	| { type: "automatic" | "radial"; enabled: boolean }
-	| { type: "rules" | "cycle" | "centre" | "rally" | "aid" | "restart" }
-	| { type: "stance"; value: "hold" | "aggressive" | "guard" | "skirmish" }
-	| { type: "formation"; value: "line" | "loose" };
+	| { type: "centre" | "selectAll" };
+
+// Physical key codes, so ZQSD on AZERTY and WASD on QWERTY are the same keys.
+const pan: Record<string, [number, number]> = {
+	KeyW: [0, 1],
+	ArrowUp: [0, 1],
+	KeyS: [0, -1],
+	ArrowDown: [0, -1],
+	KeyA: [-1, 0],
+	ArrowLeft: [-1, 0],
+	KeyD: [1, 0],
+	ArrowRight: [1, 0],
+};
+// Q and E on QWERTY are A and E on AZERTY.
+const turn: Record<string, number> = { KeyQ: -1, KeyE: 1 };
 
 export function bindFordInput(
 	canvas: HTMLCanvasElement,
 	send: (action: FordAction) => void,
 	showBox: (start?: CombatPoint, end?: CombatPoint) => void,
-	isEmpty: (point: CombatPoint) => boolean,
 ) {
-	const keys = new Set<string>();
-	const movement = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
-	let lastGroup: { number: number; time: number } | undefined;
-
-	function updateMovement() {
-		const x = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
-		const y = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
-		send({ type: "move", direction: x || y ? { x, y } : undefined });
+	const held = new Set<string>();
+	function updateCamera() {
+		let x = 0;
+		let y = 0;
+		let spin = 0;
+		for (const code of held) {
+			const step = pan[code];
+			if (step) {
+				x += step[0];
+				y += step[1];
+			}
+			spin += turn[code] ?? 0;
+		}
+		send({
+			type: "camera",
+			x: Math.sign(x),
+			y: Math.sign(y),
+			turn: Math.sign(spin),
+		});
 	}
 
 	window.addEventListener("keydown", (event) => {
 		const target = event.target;
 		if (
 			event.defaultPrevented ||
-			event.altKey ||
 			event.metaKey ||
+			event.altKey ||
 			(target instanceof HTMLElement &&
 				(target.isContentEditable ||
 					target.closest("input, select, textarea, dialog")))
 		)
 			return;
-		const { code, key } = event;
-		const order = orderForShortcut(key);
-		const group = /^Digit[1-9]$/.test(code)
-			? Number(code.slice(-1))
-			: /^[1-9]$/.test(key)
-				? Number(key)
-				: undefined;
-		let action: FordAction | undefined;
-		if (group) {
-			const centre =
-				!event.ctrlKey &&
-				lastGroup?.number === group &&
-				event.timeStamp - lastGroup.time <= 300;
-			if (!event.repeat)
-				lastGroup =
-					centre || event.ctrlKey
-						? undefined
-						: { number: group, time: event.timeStamp };
-			action = { type: "group", number: group, assign: event.ctrlKey, centre };
-		} else if (event.ctrlKey) {
-			return;
-		} else if (movement.has(code)) {
+		const { code } = event;
+		if (!event.ctrlKey && (code in pan || code in turn)) {
 			event.preventDefault();
-			if (!event.repeat) {
-				keys.add(code);
-				updateMovement();
+			if (!held.has(code)) {
+				held.add(code);
+				updateCamera();
 			}
 			return;
-		} else if (order) {
-			action = { type: "order", order };
-		} else if (
-			code === "Space" &&
-			(!(target instanceof HTMLElement) || !target.closest("button, a"))
-		) {
-			action = { type: "pause", centre: true };
-		} else if (key === "+" || key === "=" || key === "-") {
-			action = { type: "speed", amount: key === "-" ? -1 : 1 };
-		} else if (code === "KeyQ") {
-			action = { type: "radial", enabled: true };
-		} else if (code === "KeyR") {
-			action = { type: "rules" };
-		} else if (code === "Escape" && target === canvas) {
-			canvas.blur();
-			return;
-		} else if (code === "Tab" && target === canvas && !event.shiftKey) {
-			action = { type: "cycle" };
 		}
+		let action: FordAction | undefined;
+		const digit = /^Digit([1-9])$/.exec(code)?.[1];
+		if (digit)
+			action = { type: "group", number: Number(digit), assign: event.ctrlKey };
+		else if (event.ctrlKey && code === "KeyA") action = { type: "selectAll" };
+		else if (event.ctrlKey) return;
+		else if (
+			code === "Space" &&
+			!(target instanceof HTMLElement && target.closest("button, a"))
+		)
+			action = { type: "pause" };
+		else if (code === "KeyF" || code === "Home") action = { type: "centre" };
+		else if (code === "Digit0" || code === "Backquote")
+			action = { type: "speed", value: 0 };
+		else if (code === "F1") action = { type: "speed", value: 1 };
+		else if (code === "F2") action = { type: "speed", value: 2 };
+		else if (code === "F3") action = { type: "speed", value: 3 };
 		if (!action) return;
 		event.preventDefault();
 		if (!event.repeat) send(action);
 	});
 	window.addEventListener("keyup", ({ code }) => {
-		if (keys.delete(code)) updateMovement();
-		if (code === "KeyQ") send({ type: "radial", enabled: false });
+		if (held.delete(code)) updateCamera();
 	});
 	window.addEventListener("blur", () => {
-		keys.clear();
-		updateMovement();
-		send({ type: "radial", enabled: false });
+		held.clear();
+		updateCamera();
 	});
 
 	let drag:
 		| {
 				pointer: number;
 				button: number;
+				rotate: boolean;
 				start: CombatPoint;
 				last: CombatPoint;
 				moved: boolean;
-				pan: boolean;
 				add: boolean;
+				queue: boolean;
 		  }
 		| undefined;
 	let lastClick: { point: CombatPoint; time: number } | undefined;
@@ -126,18 +120,20 @@ export function bindFordInput(
 	}
 	canvas.addEventListener("pointerdown", (event) => {
 		if (drag || event.button > 2) return;
-		if (event.button === 1) event.preventDefault();
+		event.preventDefault();
 		const start = at(event);
 		canvas.focus({ preventScroll: true });
 		canvas.setPointerCapture(event.pointerId);
 		drag = {
 			pointer: event.pointerId,
 			button: event.button,
+			// Middle drag, or Alt/Option with a primary drag, rotates: trackpads have no middle button.
+			rotate: event.button === 1 || (event.button === 0 && event.altKey),
 			start,
 			last: start,
 			moved: false,
-			pan: event.button === 2 && isEmpty(start),
 			add: event.shiftKey,
+			queue: event.shiftKey,
 		};
 	});
 	canvas.addEventListener("pointermove", (event) => {
@@ -151,9 +147,9 @@ export function bindFordInput(
 		drag.moved = true;
 		const delta = { x: end.x - drag.last.x, y: end.y - drag.last.y };
 		drag.last = end;
-		if (drag.button === 1) send({ type: "orbit", amount: delta.x });
-		if (drag.pan) send({ type: "pan", delta });
-		if (drag.button === 0) showBox(drag.start, end);
+		if (drag.rotate) send({ type: "orbit", amount: delta.x });
+		else if (drag.button === 2) send({ type: "pan", delta });
+		else if (drag.button === 0) showBox(drag.start, end);
 	});
 	canvas.addEventListener("pointerup", (event) => {
 		if (!drag || drag.pointer !== event.pointerId) return;
@@ -161,30 +157,28 @@ export function bindFordInput(
 		drag = undefined;
 		showBox();
 		const point = at(event);
+		if (current.rotate) return;
 		if (current.button === 0) {
-			const double =
-				lastClick &&
-				event.timeStamp - lastClick.time < 300 &&
-				Math.hypot(point.x - lastClick.point.x, point.y - lastClick.point.y) <
-					8;
-			if (current.moved)
+			if (current.moved) {
 				send({
 					type: "box",
 					start: current.start,
 					end: point,
 					add: current.add,
 				});
-			else
-				send({
-					type: double ? "selectType" : "select",
-					point,
-					add: current.add,
-				});
-			lastClick =
-				current.moved || double ? undefined : { point, time: event.timeStamp };
+				lastClick = undefined;
+				return;
+			}
+			const double =
+				lastClick !== undefined &&
+				event.timeStamp - lastClick.time < 320 &&
+				Math.hypot(point.x - lastClick.point.x, point.y - lastClick.point.y) <
+					8;
+			send({ type: "select", point, add: current.add, double });
+			lastClick = double ? undefined : { point, time: event.timeStamp };
 		}
 		if (current.button === 2 && !current.moved)
-			send({ type: "context", point });
+			send({ type: "command", point, queue: current.queue });
 	});
 	function cancel(event: PointerEvent) {
 		if (drag?.pointer !== event.pointerId) return;
@@ -198,14 +192,38 @@ export function bindFordInput(
 		"wheel",
 		(event) => {
 			event.preventDefault();
-			const pixels =
+			const unit =
 				event.deltaMode === 1
 					? 16
 					: event.deltaMode === 2
 						? canvas.clientHeight
 						: 1;
-			send({ type: "zoom", amount: event.deltaY * pixels });
+			const kind = classifyWheel(event);
+			if (kind === "pinch")
+				send({ type: "zoom", amount: event.deltaY * unit * 4 });
+			else if (kind === "scroll")
+				send({ type: "pan", delta: { x: -event.deltaX, y: -event.deltaY } });
+			else send({ type: "zoom", amount: event.deltaY * unit });
 		},
 		{ passive: false },
 	);
+}
+
+/**
+ * Browsers report a trackpad pinch as a wheel event with ctrlKey. A trackpad scrolls in fine
+ * pixel steps and often sideways; a mouse wheel in coarse notches.
+ */
+export function classifyWheel(event: {
+	ctrlKey: boolean;
+	deltaMode: number;
+	deltaX: number;
+	deltaY: number;
+}) {
+	if (event.ctrlKey) return "pinch";
+	return event.deltaMode === 0 &&
+		(event.deltaX !== 0 ||
+			Math.abs(event.deltaY) < 40 ||
+			!Number.isInteger(event.deltaY))
+		? "scroll"
+		: "wheel";
 }
