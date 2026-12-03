@@ -4,6 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { finishScale } from "./bench-off";
 import { groundNoise } from "./ford-ground";
 import { seeded } from "./terrain";
 
@@ -332,7 +333,9 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 		// shortcut: the lighter far models are not used yet (trees vanished behind them); add them back with a working LOD.
 		void far;
 		for (const part of parts) part.addLODLevel(plant.reach, null);
-		const density = plant.ground ? plant.density * 0.5 : plant.density;
+		const density =
+			(plant.ground ? plant.density * 0.5 : plant.density) *
+			finishScale("vegetation");
 		const perChunk = density * chunk * chunk;
 		for (let row = 0; row < cells; row++) {
 			for (let col = 0; col < cells; col++) {

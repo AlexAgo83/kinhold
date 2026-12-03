@@ -130,7 +130,14 @@ export function mountModelViewer<Id extends string>(
 	applyTheme();
 	const gallery = element("a", "", msg("gallery"));
 	gallery.href = "/ui-gallery";
-	header.append(element("h1", "", msg("modelsTitle")), gallery, theme.label);
+	const back = element("a", "", msg("menuBack"));
+	back.href = "/";
+	header.append(
+		element("h1", "", msg("modelsTitle")),
+		back,
+		gallery,
+		theme.label,
+	);
 	controls.append(
 		model.label,
 		light.label,

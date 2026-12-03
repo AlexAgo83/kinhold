@@ -17,16 +17,6 @@ export type Fitting = {
 	size: number;
 };
 
-const fittingKeys = [
-	"up",
-	"forward",
-	"side",
-	"tilt",
-	"lean",
-	"turn",
-	"size",
-] as const;
-
 type Prop = {
 	node: TransformNode;
 	position: Vector3;

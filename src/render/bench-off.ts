@@ -1,8 +1,27 @@
-/** Switch to measure what one finish costs on the real build: `?off=ssao,shadows` (or dots). */
+const chosen = { off: [] as readonly string[], vegetation: 1, resolution: 1 };
+
+/** The player's graphics settings, applied by the next scene that starts. */
+export function configureFinishes(settings: {
+	off: readonly string[];
+	vegetation: number;
+	resolution: number;
+}) {
+	Object.assign(chosen, settings);
+}
+
+/** Share of planted vegetation to draw and of screen pixels to render, from the settings. */
+export function finishScale(name: "vegetation" | "resolution") {
+	return chosen[name];
+}
+
+/** Whether a finish is off, by the player's settings or `?off=ssao,shadows` (commas or dots) when measuring. */
 export function benchOff(feature: string) {
-	return (new URLSearchParams(location.search).get("off") ?? "")
-		.split(/[,.]/)
-		.includes(feature);
+	return (
+		chosen.off.includes(feature) ||
+		(new URLSearchParams(location.search).get("off") ?? "")
+			.split(/[,.]/)
+			.includes(feature)
+	);
 }
 
 /** With `?off=measure`, logs the median frame time over eight seconds and the GPU, for runs without a test driver. */

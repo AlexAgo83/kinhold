@@ -1,6 +1,8 @@
-import { startEmptyScene } from "../render/empty-scene";
+import { configureFinishes } from "../render/bench-off";
 import { createTranslator } from "../ui/catalogs/format-message";
+import { mountMainMenu } from "../ui/main-menu";
 import { mountShell } from "../ui/mount-shell";
+import { finishesOff, loadSettings } from "../ui/settings";
 import { startCombatSession } from "./combat-session";
 import { APP_VERSION } from "./version";
 
@@ -39,17 +41,32 @@ export function bootstrap(): void {
 		);
 		return;
 	}
-	const translator = createTranslator(navigator.languages);
+	const settings = loadSettings(createTranslator(navigator.languages).locale);
+	const translator = createTranslator([settings.language]);
 	const query = new URLSearchParams(location.search);
 	const combat = query.get("combat") === "1";
 	const ford = query.get("ford") === "1";
 	const fordBench = import.meta.env.DEV && query.get("bench") === "ford";
-	const canvas = mountShell(
-		translator,
-		APP_VERSION,
-		!combat && !ford && !fordBench,
-		!ford && !fordBench,
-	);
+	if (query.get("bench") === "1") {
+		const canvas = mountShell(translator, APP_VERSION);
+		void import("../render/bench-scene").then(({ startBenchScene }) =>
+			startBenchScene(canvas, query),
+		);
+		return;
+	}
+	if (!combat && !ford && !fordBench) {
+		mountMainMenu(translator, APP_VERSION, settings, (changed) => {
+			if (changed.language !== translator.locale) location.reload();
+		});
+		return;
+	}
+	const { graphics } = settings;
+	configureFinishes({
+		off: finishesOff(graphics),
+		vegetation: graphics.vegetation,
+		resolution: graphics.resolution,
+	});
+	const canvas = mountShell(translator, APP_VERSION, !ford && !fordBench);
 	if (fordBench) {
 		void import("./ford-bench").then(({ startFordBench }) =>
 			startFordBench(canvas),
@@ -58,9 +75,7 @@ export function bootstrap(): void {
 		void import("./ford-session").then(({ startFordSession }) =>
 			startFordSession(canvas, translator),
 		);
-	} else if (combat) {
-		startCombatSession(canvas, translator);
 	} else {
-		startEmptyScene(canvas);
+		startCombatSession(canvas, translator);
 	}
 }

@@ -73,7 +73,7 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(
-		page.getByRole("link", { name: "The Ford", exact: true }),
+		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Model viewer" })).toHaveCount(
 		0,

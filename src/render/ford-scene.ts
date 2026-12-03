@@ -1,4 +1,4 @@
-import { benchOff, measureFrames } from "./bench-off";
+import { benchOff, finishScale, measureFrames } from "./bench-off";
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -39,6 +39,10 @@ export async function startFordScene(
 ) {
 	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
+	// Resolution scale from the settings: fewer pixels drawn, then stretched to the canvas.
+	engine.setHardwareScalingLevel(
+		engine.getHardwareScalingLevel() / finishScale("resolution"),
+	);
 	if (engine.webGLVersion < 2) {
 		engine.dispose();
 		throw new Error("The Ford requires WebGL 2.");
