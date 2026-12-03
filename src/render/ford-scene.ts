@@ -1,3 +1,4 @@
+import { benchOff, measureFrames } from "./bench-off";
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -217,7 +218,9 @@ export async function startFordScene(
 				resident.root.dispose();
 				residents.delete(id);
 			}
-			for (const { id, kind, activity, point: place } of ambient) {
+			for (const { id, kind, activity, point: place } of benchOff("residents")
+				? []
+				: ambient) {
 				let resident = residents.get(id);
 				if (!resident) {
 					const root = new TransformNode("resident", scene);
@@ -469,6 +472,7 @@ export async function startFordScene(
 			if (sceneReady && settled && !canvas.dataset.ready) {
 				canvas.dataset.models = String(landscape.modelCount + 2);
 				canvas.dataset.ready = "true";
+				measureFrames(canvas);
 			}
 			dirty = !settled;
 		},

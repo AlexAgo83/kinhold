@@ -6,6 +6,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { benchOff } from "./bench-off";
 import { resources } from "./bench-resources";
 import { buildFordDressing } from "./ford-dressing";
 import { buildFordFlora, placeFlora } from "./ford-flora";
@@ -60,21 +61,23 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 		return [Math.max(0, 1 - bed - earth), earth, bed];
 	};
 	buildFordGround(scene, field.side, height, mix);
-	const flora = buildFordFlora(scene, {
-		side: field.side,
-		height,
-		mix,
-		river: distance,
-		occupied: (x, z) =>
-			Math.hypot(x - ferryX, z - ferryZ) < 8 ||
-			(Math.abs(z - field.crossing) < 3 && distance(x, z) < 60) ||
-			sites.some(
-				(site) =>
-					Math.hypot(x - site.x, z - site.z) <
-					(site.kind === "village" ? 15 : 10),
-			),
-		centre: { x: field.riverCenter(field.crossing), z: field.crossing },
-	});
+	const flora = benchOff("flora")
+		? Promise.resolve()
+		: buildFordFlora(scene, {
+				side: field.side,
+				height,
+				mix,
+				river: distance,
+				occupied: (x, z) =>
+					Math.hypot(x - ferryX, z - ferryZ) < 8 ||
+					(Math.abs(z - field.crossing) < 3 && distance(x, z) < 60) ||
+					sites.some(
+						(site) =>
+							Math.hypot(x - site.x, z - site.z) <
+							(site.kind === "village" ? 15 : 10),
+					),
+				centre: { x: field.riverCenter(field.crossing), z: field.crossing },
+			});
 
 	const material = (name: string, tint: string) => {
 		const surface = new StandardMaterial(name, scene);

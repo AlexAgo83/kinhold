@@ -80,7 +80,8 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 		if (!meshes.includes(mesh as Mesh)) mesh.dispose();
 	if (!meshes.length) throw new Error(`Flora model ${id} has no geometry.`);
 	for (const part of meshes) {
-		part.name = id;
+		// Ground cover never casts a shadow (see ford-light): its sources carry the same prefix as its instances.
+		part.name = flatLight ? `ground-cover-${id}` : id;
 		if (flatLight) {
 			// Grass lit from above reads like the meadow instead of dark blades against the sun.
 			const count = part.getTotalVertices();
