@@ -273,9 +273,12 @@ export async function startFordScene(
 					id = marker.id;
 				}
 			}
+			// Babylon divides picking coordinates by the hardware scaling level (screen density and the
+			// resolution setting), so hand it render pixels already multiplied back by that level.
+			const level = engine.getHardwareScalingLevel();
 			const ray = scene.createPickingRay(
-				(target.x * engine.getRenderWidth()) / canvas.clientWidth,
-				(target.y * engine.getRenderHeight()) / canvas.clientHeight,
+				(target.x * engine.getRenderWidth() * level) / canvas.clientWidth,
+				(target.y * engine.getRenderHeight() * level) / canvas.clientHeight,
 				world,
 				camera,
 			);
