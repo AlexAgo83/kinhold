@@ -1,0 +1,81 @@
+## prod_004_build_the_first_living_region_and_the_game_shell - Build the first living region and the game shell
+> Date: 2026-12-03
+> Status: Proposed
+> Related request: (none yet)
+> Related backlog: (none yet)
+> Related task: (none yet)
+> Related architecture: (none yet)
+> Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
+
+# Overview
+Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help or rob" choices) to what `prod_001_kinfall` always described: a living world that exists before the player arrives and goes on after. The player enters a first region with no quest, no marker and no guided goal, and finds their own way, as in Kenshi. Everything built for The Ford that serves this stays: generated adjustable characters, the valley simulation with daily schedules, terrain, light, RTS controls and the image-to-3D pipeline.
+
+# Goals
+- A game shell: main screen (New game, Load game, Multiplayer greyed out for later, Studio, Settings, Quit), saving and loading in the browser, a loading screen, and a character creator built from the Studio.
+- One first region, small but believable, that lives without the player:
+  - a walled city with gates, guards, traders, craftspeople and residents who follow their day;
+  - roads, farms and outlying hamlets;
+  - a bandit area and a creature area;
+  - factions that cross paths, trade and fight whether the player watches or not.
+- Social contact instead of abstract actions: the player talks to a person, who may ask for help, offer work or sell; nothing floats above a place.
+- Smooth on a mid-range GPU: 60 FPS measured, at the screen's real resolution.
+
+# Non-goals
+- A whole continent: one region proves the feel before any expansion.
+- Multiplayer: the menu shows it greyed out; the save format and simulation stay ready for it.
+- Quests, markers, objective lists and scripted directors.
+- Ford missions or content made only to test a concept.
+
+# Scope and guardrails
+- In:
+  - the game shell;
+  - the character creator;
+  - the first region and its city;
+  - modular wall and building kit;
+  - NPC daily life and factions;
+  - talking to NPCs;
+  - performance budget.
+- Out:
+  - other regions;
+  - the Seals storyline beyond hints;
+  - multiplayer networking.
+- Art keeps the Sunlit Ruin direction and the illustrations as the target; no low-poly look.
+- Every playable step is played with real input on a GPU, with captures, before it is shown.
+
+# Key product decisions
+- The world is simulated whether the player is there or not. Agents far from the camera run on the coarse valley simulation; near the camera they are drawn and animated in full.
+- Cities are built from a modular kit (wall segments, towers, gates, houses, stalls) placed by rules. They are not single generated meshes, so that walls can be long, entered and fought over.
+- People come from the two adjustable base bodies, with a seeded look per person, faction clothing and tools in hand.
+- Terrain comes from simulated erosion and every ground, plant, river and road follows from its maps; nothing is painted against that logic.
+- Interaction is social: a right-click on a person opens a conversation. Requests, jobs and trade come from people with names and reasons.
+- The Ford scenario, its director and its floating choices are retired once the first region plays. Their simulation and render code is reused.
+
+# Terrain and vegetation
+The world is believable because it follows one logic: geology shapes the land, water runs down and carves it, plants grow where water is, and people settle where life is possible.
+- Relief: a seeded heightmap eroded offline by simulation (rain, runoff, scree), written in house and run on a GPU, so valleys, gullies and fans look formed rather than drawn. Each biome has its own landforms (Thistlewake: valley and river; Ochre Steps: terraces and canyons; Lanternfell: plateaus). Landmarks (mesas, cliffs, Closes) are placed by hand on top.
+- Ground: the erosion run also gives slope, moisture, flow and deposition maps, which choose grass, earth, rock, sand or mud. Photographed CC0 textures, projected on three axes on cliffs, with large-scale variation against tiling.
+- Cliffs and rocks: a kit of decimated photoscanned cliff faces and rocks placed on steep slopes.
+- Vegetation: placed from the same maps (trees near water, bushes on slopes, short grass on ridges), in groves with edges. Drawn in GPU batches, grass only near the camera, impostors for distant trees.
+- Water: rivers follow the flow map and lakes fill hollows.
+- Human geography: roads follow valleys, farms sit near water, cities hold defensible spots and crossings, all derived from the same maps.
+- Atmosphere: per-biome grading and fog for each time of day, as in `prod_001_kinfall`.
+
+# Phases
+1. Finish the open Ford points: residents visible (done), night light (done), screen resolution (done), measured performance pass.
+2. Game shell: main screen, new game, save and load, loading screen, character creator from the Studio, Settings.
+3. First region: an eroded 2 by 2 km Thistlewake terrain first (shown from above, then flown over in game), then the city kit and one walled city, roads and farms, residents' daily life, guards, traders, one bandit area, one creature area, factions acting off-screen.
+4. Talking: conversations with NPCs, requests and jobs from people, trading.
+
+# Success signals
+- A new player starts a game, makes a character, and spends twenty minutes in the region without a single instruction on screen, and can say what the city's people were doing.
+- Coming back to a place after a game day shows something changed that the player did not cause.
+- 60 FPS median on a mid-range desktop GPU at screen resolution, measured.
+
+# Open questions
+- Region size for the first proof (1 to 2 km a side is proposed).
+- The first city's identity: which faction holds it, and how it relates to the Seals.
+- How much the player's starting character is shaped (one person, or a small group as in Kenshi's starts).
+
+# References
+- Product vision: `prod_001_kinfall`
+- Superseded slice: `prod_003_build_the_ford_playable_slice`
