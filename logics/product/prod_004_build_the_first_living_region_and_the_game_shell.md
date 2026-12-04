@@ -6,7 +6,7 @@
 > Related task: (none yet)
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-03 23:26:15
+> Indicators reviewed: 2026-12-04 01:57:18
 
 # Overview
 Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help or rob" choices) to what `prod_001_kinfall` always described: a living world that exists before the player arrives and goes on after. The player enters a first region with no quest, no marker and no guided goal, and finds their own way, as in Kenshi. Everything built for The Ford that serves this stays: generated adjustable characters, the valley simulation with daily schedules, terrain, light, RTS controls and the image-to-3D pipeline.
@@ -53,6 +53,10 @@ Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help 
 
 # Terrain and vegetation
 The world is believable because it follows one logic: geology shapes the land, water runs down and carves it, plants grow where water is, and people settle where life is possible.
+- One continuous world at two scales, never a patchwork of separate maps:
+  - a coarse world map (about 50 m per point, over 1,000 km²), generated once from the seed, fixes the skeleton: ranges, biomes, the great rivers (eroded at that scale), cities and roads;
+  - detailed tiles of about 1 km (1 to 2 m per point) start from the world map, add fine relief and their own erosion, and are computed with an apron of about 100 m over their neighbours, then blended, so no seam shows; rivers come from the world map and run across tiles unbroken;
+  - tiles stream around the camera with levels of detail and a floating origin; key places are generated ahead and retouched by hand, the rest is generated on demand from the seed and cached; a save stores the seed and the player's changes only.
 - Relief: a seeded heightmap eroded offline by simulation (rain, runoff, scree), written in house and run on a GPU, so valleys, gullies and fans look formed rather than drawn. Each biome has its own landforms (Thistlewake: valley and river; Ochre Steps: terraces and canyons; Lanternfell: plateaus). Landmarks (mesas, cliffs, Closes) are placed by hand on top.
 - Ground: the erosion run also gives slope, moisture, flow and deposition maps, which choose grass, earth, rock, sand or mud. Photographed CC0 textures, projected on three axes on cliffs, with large-scale variation against tiling.
 - Cliffs and rocks: a kit of decimated photoscanned cliff faces and rocks placed on steep slopes.
