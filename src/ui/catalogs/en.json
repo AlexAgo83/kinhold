@@ -411,5 +411,13 @@
 	"loadingCreator": "Preparing your character…",
 	"creatorSkin": "Skin",
 	"creatorHairColour": "Hair colour",
-	"creatorTone": "Tone {number}"
+	"creatorTone": "Tone {number}",
+	"creatorIdle": "Standing pose",
+	"creatorIdlePrevious": "Previous pose",
+	"creatorIdleNext": "Next pose",
+	"creatorIdleStanding": "Standing",
+	"creatorIdleFoldArms": "Arms folded",
+	"creatorIdleTalk": "Talking",
+	"creatorIdleLantern": "Holding a lantern",
+	"creatorIdleDrink": "Drinking"
 }

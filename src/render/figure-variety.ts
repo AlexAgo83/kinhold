@@ -25,6 +25,15 @@ export type FigureLook = {
 	hairTone: number;
 };
 
+/** The standing poses a person can hold when doing nothing, plain standing first. */
+export const idlePoses = [
+	"Idle",
+	"FoldArms",
+	"Talk",
+	"HoldLantern",
+	"Drink",
+] as const;
+
 /** Small deterministic generator, so a resident keeps the same look at every visit. */
 function random(seed: number) {
 	let state = (seed * 2654435761) >>> 0 || 1;
@@ -78,10 +87,7 @@ export function figureLook(
 			pick(have(["Chop", "Harvest", "KneelWork", "Plant", "Water"])) ?? "Idle",
 		rest: pick(have(["Sit", "Talk", "FoldArms", "Idle"])) ?? "Idle",
 		// Half stand plainly; the others fold their arms, talk or shift as they wait.
-		idle:
-			next() < 0.5
-				? "Idle"
-				: (pick(have(["FoldArms", "Talk", "HoldLantern", "Drink"])) ?? "Idle"),
+		idle: next() < 0.5 ? "Idle" : (pick(have(idlePoses.slice(1))) ?? "Idle"),
 		skin: Math.floor(next() * 6),
 		hairTone: Math.floor(next() * 6),
 	};

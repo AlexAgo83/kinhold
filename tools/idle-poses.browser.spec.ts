@@ -1,0 +1,80 @@
+import { expect, test } from "@playwright/test";
+
+const poses = [
+	["Idle", "Debout"],
+	["FoldArms", "Bras croisés"],
+	["Talk", "En pleine discussion"],
+	["HoldLantern", "Lanterne à la main"],
+	["Drink", "En train de boire"],
+] as const;
+
+test("cycles the standing poses in the character creator and keeps the choice", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto("/");
+	await page
+		.getByRole("link", { name: "Nouvelle partie", exact: true })
+		.click();
+	const preview = page.getByLabel("Aperçu du personnage");
+	await expect(preview).toHaveAttribute("data-ready", "true", {
+		timeout: 60_000,
+	});
+	const pose = page.getByRole("group", { name: "Pose au repos" });
+	const name = pose.locator("output");
+	await expect(name).toHaveText("Debout");
+	await expect(preview).toHaveAttribute("data-clip", "Idle");
+	const next = pose.getByRole("button", { name: "Pose suivante" });
+	// Forward with the mouse through every pose and back to the first.
+	for (const [clip, label] of [...poses.slice(1), poses[0]]) {
+		const before = await preview.screenshot();
+		await next.click();
+		await expect(name).toHaveText(label);
+		await expect(preview).toHaveAttribute("data-clip", clip);
+		await expect
+			.poll(async () => (await preview.screenshot()).equals(before))
+			.toBe(false);
+	}
+	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
+	await next.focus();
+	await page.keyboard.press("ArrowLeft");
+	await expect(name).toHaveText("En train de boire");
+	await page.keyboard.press("ArrowLeft");
+	await expect(name).toHaveText("Lanterne à la main");
+	await expect(preview).toHaveAttribute("data-clip", "HoldLantern");
+	// The arrows still move a slider without changing the pose.
+	await page.getByRole("slider", { name: "Taille" }).press("ArrowRight");
+	await expect(name).toHaveText("Lanterne à la main");
+	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
+	await page.getByRole("button", { name: "Commencer la partie" }).click();
+	await expect(page).toHaveURL(/\?region=1$/);
+	expect(
+		await page.evaluate(
+			() => JSON.parse(localStorage.getItem("kinfall.character") ?? "{}").idle,
+		),
+	).toBe("HoldLantern");
+	expect(errors).toEqual([]);
+});
+
+test("lists and plays every standing pose in the studio", async ({ page }) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto("/?viewer=1&lang=en");
+	const canvas = page.getByLabel("Model orbit preview");
+	const picker = page.getByRole("combobox", { name: "Model", exact: true });
+	await picker.selectOption("man-average-outfit");
+	await expect(canvas).toHaveAttribute("data-model", "man-average-outfit", {
+		timeout: 60_000,
+	});
+	const animation = page.getByRole("combobox", {
+		name: "Animation",
+		exact: true,
+	});
+	for (const [clip] of poses) {
+		await expect(animation.locator(`option[value="${clip}"]`)).toHaveCount(1);
+		await animation.selectOption(clip);
+		await expect(canvas).toHaveAttribute("data-clip", clip);
+	}
+	expect(errors).toEqual([]);
+});

@@ -127,7 +127,7 @@ export type Pose = keyof typeof humanoidClips;
 /** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
 export type ChosenLook = {
 	figure: number;
-	look: Omit<FigureLook, "work" | "rest" | "idle">;
+	look: Omit<FigureLook, "work" | "rest" | "idle"> & { idle?: string };
 };
 
 export function fordPawnModels(
