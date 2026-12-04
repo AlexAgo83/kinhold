@@ -1,4 +1,3 @@
-import { idlePoses } from "../render/figure-variety";
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element, icon, path } from "./dom";
 import "./design-system";
@@ -65,13 +64,16 @@ const hairSwatches = [
 	"#a8a39c",
 ];
 
-const idleNames: Record<(typeof idlePoses)[number], PlainMessage> = {
+// The standing poses the figure models carry, plain standing first.
+const idleNames = {
 	Idle: "creatorIdleStanding",
 	FoldArms: "creatorIdleFoldArms",
 	Talk: "creatorIdleTalk",
 	HoldLantern: "creatorIdleLantern",
 	Drink: "creatorIdleDrink",
-};
+} satisfies Record<string, PlainMessage>;
+type IdlePose = keyof typeof idleNames;
+const idlePoses = Object.keys(idleNames) as IdlePose[];
 
 const characterKey = "kinfall.character";
 
@@ -249,7 +251,7 @@ export function mountCharacterCreator(
 	form.append(looks);
 
 	// Cycle the standing poses with the buttons or the left and right arrows.
-	let idles: (typeof idlePoses)[number][] = ["Idle"];
+	let idles: IdlePose[] = ["Idle"];
 	const pose = element("div", "kf-creator__row kf-creator__pose");
 	pose.setAttribute("role", "group");
 	pose.setAttribute("aria-label", msg("creatorIdle"));
