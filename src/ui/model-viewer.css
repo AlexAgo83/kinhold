@@ -70,3 +70,45 @@ body:has(.kf-models) {
 	color: inherit;
 	text-underline-offset: 0.18em;
 }
+.kf-models__step {
+	min-height: 2.45rem;
+	padding-inline: 0.8rem;
+	border: 1px solid var(--ink-muted);
+	border-radius: 0.3rem;
+	background: var(--surface-100);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.kf-models__proportions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	align-items: center;
+	margin: 0;
+	border: 1px solid currentColor;
+	border-radius: 0.4rem;
+	padding: 0.4rem 0.8rem;
+}
+
+.kf-models__proportions[hidden] {
+	display: none;
+}
+
+.kf-models__proportions output {
+	min-width: 3.2rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.kf-models__toggles {
+	display: flex;
+	gap: 0.8rem;
+}
+
+.kf-models__readout {
+	flex-basis: 100%;
+	font-size: 0.8rem;
+	opacity: 0.8;
+	overflow-wrap: anywhere;
+}

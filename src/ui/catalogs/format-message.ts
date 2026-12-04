@@ -80,6 +80,9 @@ type MessageParameters = Record<
 		modelsTriangles: { count: string };
 		modelsSource: { author: string };
 		version: { version: string };
+		creatorStyle: { number: number };
+		creatorTone: { number: number };
+		menuSavedOn: { day: number; hour: number };
 		fordPace: { speed: string };
 		fordSeed: { seed: string };
 		ferryRations: { food: number; day: number };
@@ -99,7 +102,11 @@ type MessageParameters = Record<
 	};
 export type PlainMessage = Exclude<Message, keyof MessageParameters>;
 
-export function createTranslator(preferences: readonly string[]) {
+/** `names` replaces fixed messages such as a squad member's name with the player's own words. */
+export function createTranslator(
+	preferences: readonly string[],
+	names: Partial<Record<FixedMessage, string>> = {},
+) {
 	let locale: Locale = "en";
 	for (const preference of preferences) {
 		const language = new Intl.Locale(preference).language;
@@ -119,6 +126,8 @@ export function createTranslator(preferences: readonly string[]) {
 		): string {
 			const parameters: Record<string, string | number> = args[0] ?? {};
 			if (isEventMessage(key)) return formatEvent(locale, key, parameters);
+			const named = names[key as FixedMessage];
+			if (named !== undefined) return named;
 			return catalogs[locale][key as FixedMessage].replace(
 				/\{(\w+)\}/g,
 				(placeholder, name: string) => {

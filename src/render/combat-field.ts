@@ -11,8 +11,13 @@ export function combatField(
 	canvas.width = 880;
 	canvas.height = 480;
 	const context = canvas.getContext("2d");
-	if (!context) return () => {};
+	const terrain = document.createElement("canvas");
+	terrain.width = canvas.width;
+	terrain.height = canvas.height;
+	const ground = terrain.getContext("2d");
+	if (!context || !ground) return () => {};
 	const ctx = context;
+	let previous: Pick<CombatSnapshot, "width" | "height" | "rise"> | undefined;
 
 	function line(
 		x: number,
@@ -143,16 +148,29 @@ export function combatField(
 
 	return (scene: CombatSnapshot, hit?: Hit) => {
 		const cell = canvas.width / scene.width;
-		ctx.fillStyle = "#354e3e";
-		ctx.fillRect(0, 0, canvas.width, canvas.height);
-		ctx.fillStyle = "#5b7050";
-		for (const { x, y } of scene.rise)
-			ctx.fillRect(x * cell, y * cell, cell, cell);
-		for (let x = 0; x < scene.width; x++) {
-			for (let y = 0; y < scene.height; y++) {
-				ellipse((x + 0.5) * cell, (y + 0.5) * cell, 1, 1, "#bdbb862a");
+		const { width, height, rise } = scene;
+		if (
+			!previous ||
+			previous.width !== width ||
+			previous.height !== height ||
+			previous.rise !== rise
+		) {
+			ground.fillStyle = "#354e3e";
+			ground.fillRect(0, 0, terrain.width, terrain.height);
+			ground.fillStyle = "#5b7050";
+			for (const { x, y } of rise)
+				ground.fillRect(x * cell, y * cell, cell, cell);
+			ground.fillStyle = "#bdbb862a";
+			for (let x = 0; x < width; x++) {
+				for (let y = 0; y < height; y++) {
+					ground.beginPath();
+					ground.arc((x + 0.5) * cell, (y + 0.5) * cell, 1, 0, Math.PI * 2);
+					ground.fill();
+				}
 			}
+			previous = { width, height, rise };
 		}
+		ctx.drawImage(terrain, 0, 0);
 		if (scene.camp) {
 			const x = (scene.camp.x + 0.5) * cell;
 			const y = (scene.camp.y + 0.5) * cell;

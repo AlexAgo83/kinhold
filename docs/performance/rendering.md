@@ -93,3 +93,21 @@ Run `npm run bench:render -- ford`. The tool verifies the local models and write
 ### Integrated GPU verification
 
 Open `/?bench=ford` on the development server in hardware-accelerated Chromium with the same uncapped settings used above. Keep the tab visible until `window.kinfallRenderBench.status` is `complete` and check that `window.kinfallRenderBench.result.gpuClass` is `hardware`. Record the renderer class, sample count, median and p95 in this section and compare the uncapped p95 with the 16.7 ms budget. This dressed scene still needs an integrated GPU run. The hardware measurements above apply to the 300-character prototype.
+
+## Measuring the Ford in a real browser
+
+Open the game with `?ford=1&off=<switches>`, switches separated by commas or dots:
+
+- `measure` logs `kinfall-measure ... median=<ms> gpu=<renderer>` to the console eight seconds after the scene is ready. It needs no test driver, so it works in a headless browser that only writes its console log (`--enable-logging`).
+- `shadows`, `ssao`, `bloom`, `flora` and `residents` switch one finish off; `cascade2` uses two shadow cascades over 100 m instead of three over 180 m.
+
+Measured on 2026-12-03 in headless Edge at 1256 × 628, on both an Intel UHD Graphics 770 and an RTX A2000 (same figures, so the frame is CPU-bound):
+
+| Build | Median frame time |
+| --- | ---: |
+| Before: hidden ground-cover sources cast the shadow of all their instances | 116.6 ms |
+| Ground cover kept out of the shadow map | 83.4 ms |
+| Same, shadows off | 49.9 ms (headless cap at 20 FPS) |
+| Scene readiness checked only until the first full frame (Playwright driving Edge, RTX A2000) | 33.4 ms |
+
+Checking every material's readiness each frame took a third of the frame. The remaining cost is the CPU walking about 22,000 single plant instances each frame, and photoscanned trees and boulders of 57,000 to 141,000 vertices each.

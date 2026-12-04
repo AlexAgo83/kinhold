@@ -17,7 +17,7 @@ export function startPlaytest(state: string, build: string) {
 		createTranslator(navigator.languages).locale,
 	);
 	const translator = () => createTranslator([preferences.values.language]);
-	const canvas = mountShell(translator(), build, false, false);
+	const canvas = mountShell(translator(), build, false);
 	document.title = translator().formatMessage("playtestTitle");
 	const replyOptions = {
 		build,

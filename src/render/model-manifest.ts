@@ -281,4 +281,73 @@ export const modelManifest = [
 	},
 ] as const;
 
-export type ModelId = (typeof modelManifest)[number]["id"];
+export type ModelId =
+	| (typeof modelManifest)[number]["id"]
+	| (typeof generatedModels)[number]["id"];
+
+/**
+ * Figures and props generated for Kinhold: images made for the project, turned to 3D with Stability AI SPAR3D.
+ * The 3D step is covered by the Stability AI Community License, not CC0.
+ */
+export const generatedModels = [
+	{
+		id: "woman-average-outfit",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
+		output: "assets/ford/woman-average-outfit.glb",
+		sha256: "1a1ec64a917d30c99d6fb182b6cf8e80fde9dc232d5ad78dd262d0140f3cba06",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "man-average-outfit",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept images generated for Kinhold with the OpenAI image API (base body in an A-pose, then one garment, face or hairstyle per image), turned to 3D with Stability AI SPAR3D, rigged in Blender, animated with clips retargeted from the Quaternius Universal Animation Library (CC0), build shape keys projected from lean and heavy variants, garments built as shells of the body, textures resized to 1024 px WebP and geometry quantized.",
+		output: "assets/ford/man-average-outfit.glb",
+		sha256: "4b440cb4bf78b8d9a0420cf94ca0894f3942945ff7173907079ceb6cee77b741",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "gen-boat",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept image generated for Kinhold with an image model, turned to 3D with Stability AI SPAR3D.",
+		output: "assets/ford/gen-boat.glb",
+		sha256: "6edfe6bc72beb05889df4164010721cb7ceb89d7e8e6d12923663057128edb64",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "gen-cart",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept image generated for Kinhold with an image model, turned to 3D with Stability AI SPAR3D.",
+		output: "assets/ford/gen-cart.glb",
+		sha256: "b35f7b4d7d09136a2ebd8ce494b88adffe4f4a203fff5b8ea84feaf89c1b305a",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "gen-hut-a",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept image generated for Kinhold with an image model, turned to 3D with Stability AI SPAR3D.",
+		output: "assets/ford/gen-hut-a.glb",
+		sha256: "cf78859c0907d8ae1b39b7fa30a6c6b78a3c4f3e057ae1d0cc359d7fcdf06d01",
+		license: "https://stability.ai/community-license-agreement",
+	},
+	{
+		id: "gen-hut-b",
+		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
+		author: "Kinhold",
+		edits:
+			"Concept image generated for Kinhold with an image model, turned to 3D with Stability AI SPAR3D.",
+		output: "assets/ford/gen-hut-b.glb",
+		sha256: "0434c45f79fd4b8310d915b3289888bb3e8fa731da4816aedbee3b08ec7f2802",
+		license: "https://stability.ai/community-license-agreement",
+	},
+] as const;

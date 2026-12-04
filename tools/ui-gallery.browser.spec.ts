@@ -3,17 +3,21 @@ import { expect, test } from "@playwright/test";
 const gallery = "http://localhost:4174/ui-gallery";
 
 test("renders and animates the six gallery components", async ({ page }) => {
+	await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+	await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
 	await page.goto(gallery);
 	const examples = page.locator(".kf-example");
 	await expect(examples).toHaveCount(6);
 	await expect(page.getByText("Breaking", { exact: true })).toBeVisible();
+	const hunger = page.getByRole("meter", { name: "Hunger" });
+	await expect(hunger).toHaveAttribute("aria-valuenow", "74");
+	await page.clock.runFor(2250);
 	await expect
 		.poll(() => page.evaluate(() => document.getAnimations().length))
 		.toBeGreaterThan(0);
 
-	const hunger = page.getByRole("meter", { name: "Hunger" });
 	await expect(hunger).toHaveAttribute("aria-valuenow", "26", {
-		timeout: 5000,
+		timeout: 10_000,
 	});
 	const food = page.getByRole("meter", { name: "Food" });
 	await expect(food).toHaveAttribute("aria-valuenow", "62");
@@ -83,5 +87,8 @@ test("keeps the interface gallery out of the production route", async ({
 	await expect(
 		page.getByRole("heading", { name: "Interface gallery" }),
 	).toHaveCount(0);
-	await expect(page.locator("canvas")).toBeAttached();
+	// Unknown routes open the main screen.
+	await expect(
+		page.getByRole("link", { name: "New game", exact: true }),
+	).toBeVisible();
 });

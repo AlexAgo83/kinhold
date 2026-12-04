@@ -10,6 +10,9 @@ const emailAddress = /\b[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}\b/i;
 const privateDomain =
 	/\b[a-z\d][a-z\d-]*(?:\.[a-z\d][a-z\d-]*)*\.(?:local|lan|internal|corp|intranet|home|localdomain)\b(?![\w-]|\.[\w-])/i;
 
+const privateDomainHint =
+	/\.(?:local|lan|internal|corp|intranet|home|localdomain)\b/i;
+
 function isPrivateAddress(text: string): boolean {
 	const ipv4 = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [];
 	if (
@@ -29,6 +32,8 @@ function isPrivateAddress(text: string): boolean {
 	)
 		return true;
 
+	// Only unique local, link local or loopback addresses are private: skip the full search when none can start.
+	if (!/(?<![\w:])(?:f[cd]|fe[89ab]|::[1])/i.test(text)) return false;
 	const ipv6 = text.match(/(?<![\w:])[a-f\d:]{3,}(?![\w:])/gi) ?? [];
 	return ipv6.some(
 		(value) => isIP(value) === 6 && /^(?:f[cd]|fe[89ab]|::[1]$)/i.test(value),
@@ -44,14 +49,19 @@ test("keeps private identifiers out of repository files", () => {
 		: [];
 	const violations: string[] = [];
 	for (const path of repositoryFiles()) {
-		const bytes = readFileSync(path);
-		const text = bytes.includes(0)
-			? path
-			: `${path}\n${bytes.toString("utf8")}`;
+		// Models, terrain tiles and images hold no text: reading megabytes of them blew the time budget.
+		const bytes = /\.(?:glb|bin|hdr|png|jpe?g|webp|woff2)$/i.test(path)
+			? undefined
+			: readFileSync(path);
+		const text =
+			!bytes || bytes.includes(0) ? path : `${path}\n${bytes.toString("utf8")}`;
 		const findings = [
 			homePath.test(text) && "absolute home path",
-			privateDomain.test(text) && "private network name",
-			emailAddress.test(text) && "email address",
+			// Cheap substring checks first: the full patterns are the slow part of the scan.
+			privateDomainHint.test(text) &&
+				privateDomain.test(text) &&
+				"private network name",
+			text.includes("@") && emailAddress.test(text) && "email address",
 			isPrivateAddress(text) && "private network address",
 			terms.some((term) => text.toLowerCase().includes(term)) &&
 				"local private term",

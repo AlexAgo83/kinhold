@@ -32,7 +32,8 @@ export function startCombatSession(
 	let combat = createSquadCombat(fordEncounter(prepared), seed);
 	let scene = combat.snapshot();
 	let mode: "ready" | "running" | "paused" = "ready";
-	let lastFrame = 0;
+	let lastFrame: number | undefined;
+	let framePending = false;
 	let highlight: { until: number; hit: Hit } | undefined;
 	let hitStopUntil = 0;
 	let slowUntil = 0;
@@ -48,6 +49,8 @@ export function startCombatSession(
 				slowUntil = 0;
 				prompt = false;
 				mode = "running";
+				lastFrame = undefined;
+				scheduleFrame();
 			}
 			paint();
 		},
@@ -76,6 +79,10 @@ export function startCombatSession(
 			toggle() {
 				mode = mode === "running" ? "paused" : "running";
 				if (mode === "paused") prompt = false;
+				else {
+					lastFrame = undefined;
+					scheduleFrame();
+				}
 				paint();
 			},
 			stance(value) {
@@ -223,8 +230,15 @@ export function startCombatSession(
 		);
 	}
 
+	function scheduleFrame() {
+		if (framePending) return;
+		framePending = true;
+		requestAnimationFrame(frame);
+	}
+
 	function frame(now: number) {
-		const previous = lastFrame || now;
+		framePending = false;
+		const previous = lastFrame ?? now;
 		lastFrame = now;
 		let needsPaint = false;
 		if (highlight && now > highlight.until && mode !== "paused") {
@@ -270,9 +284,12 @@ export function startCombatSession(
 		} else if (needsPaint) {
 			paint();
 		}
-		requestAnimationFrame(frame);
+		if (
+			(mode === "running" && !scene.winner) ||
+			(highlight && mode !== "paused")
+		)
+			scheduleFrame();
 	}
 
 	reset(seed);
-	requestAnimationFrame(frame);
 }
