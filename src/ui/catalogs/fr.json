@@ -424,5 +424,8 @@
 	"creatorIdleTalk": "En pleine discussion",
 	"creatorIdleLantern": "Lanterne à la main",
 	"creatorIdleDrink": "En train de boire",
+	"creatorIdleCrouch": "Accroupi",
+	"creatorIdleShakeHead": "Secouant la tête",
+	"creatorIdleNod": "Hochant la tête",
 	"settingsDepthOfField": "Profondeur de champ"
 }

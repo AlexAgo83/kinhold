@@ -71,6 +71,9 @@ const idleNames = {
 	Talk: "creatorIdleTalk",
 	HoldLantern: "creatorIdleLantern",
 	Drink: "creatorIdleDrink",
+	Crouch: "creatorIdleCrouch",
+	ShakeHead: "creatorIdleShakeHead",
+	Nod: "creatorIdleNod",
 } satisfies Record<string, PlainMessage>;
 type IdlePose = keyof typeof idleNames;
 const idlePoses = Object.keys(idleNames) as IdlePose[];

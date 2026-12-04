@@ -8,7 +8,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { outfitNodes, tintFigure, wear } from "./figure-equipment";
+import { bakeHairFit, outfitNodes, tintFigure, wear } from "./figure-equipment";
 import { proportionFigure } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 
@@ -204,7 +204,9 @@ export function fordPawnModels(
 				-((min.z + max.z) / 2) * scale,
 			);
 			if (look) {
-				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
+				const outfit = outfitNodes(model);
+				wear(outfit, look.worn, look.head, look.hair, look.beard);
+				bakeHairFit(outfit);
 				tintFigure(model, look.skin, look.hairTone);
 				const shift = proportionFigure(
 					model,
