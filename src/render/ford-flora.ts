@@ -60,7 +60,19 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 			pbr.roughness = 1;
 			pbr.metallicTexture = null;
 		}
+		// Ground plants are cut-out cards whatever their file says (grass_bermuda_01 ships as OPAQUE):
+		// read the cut-out from the colour texture's alpha.
+		if (flatLight) {
+			const albedo = (
+				material as Material & { albedoTexture?: { hasAlpha: boolean } }
+			).albedoTexture;
+			if (albedo) albedo.hasAlpha = true;
+			(
+				material as Material & { useAlphaFromAlbedoTexture?: boolean }
+			).useAlphaFromAlbedoTexture = true;
+		}
 		if (
+			flatLight ||
 			material.needAlphaBlending() ||
 			material.transparencyMode === Material.MATERIAL_ALPHATEST
 		) {
@@ -96,10 +108,13 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 				new Float32Array(count * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)),
 			);
 			const material = part.material as
-				| (Material & { albedoColor?: Color3 })
+				| (Material & { albedoColor?: Color3; bumpTexture?: unknown })
 				| null;
 			if (material?.albedoColor)
 				material.albedoColor = Color3.FromHexString("#a9cf6a");
+			// The blade's normal map would tilt the flat normals back by each blade's own facing: blades
+			// turned away from the sun went black. Flat-lit ground plants keep their flat normals.
+			if (material) material.bumpTexture = null;
 		}
 		part.isVisible = false;
 		part.isPickable = false;
@@ -175,14 +190,6 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 			reach: 50,
 			ground: true,
 			where: (x, z) => meadow(x, z) * clumps(x, z, 9, 32, 0.6),
-		},
-		{
-			id: "periwinkle_plant",
-			density: 0.05,
-			scale: [1, 1.5],
-			reach: 50,
-			ground: true,
-			where: (x, z) => meadow(x, z) * clumps(x, z, 13, 33, 0.6),
 		},
 		{
 			id: "nettle_plant",
