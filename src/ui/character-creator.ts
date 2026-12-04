@@ -70,6 +70,7 @@ export function mountCharacterCreator(
 	translator: Translator,
 	createPreview: (canvas: HTMLCanvasElement) => Preview,
 	onStart: (character: Character) => void,
+	onReady?: () => void,
 ) {
 	const { formatMessage } = translator;
 	const msg = (key: PlainMessage) => formatMessage(key);
@@ -254,6 +255,7 @@ export function mountCharacterCreator(
 		preview.proportions(character.proportions);
 		dress();
 		preview.play("Idle");
+		onReady?.();
 	}
 	void load();
 	name.focus();

@@ -404,5 +404,8 @@
 	"settingsPressKey": "Appuyez sur une touche…",
 	"settingsInputPanMouse": "Flèches ou glisser clic droit",
 	"settingsInputTurnMouse": "Clic molette ou Alt + glisser",
-	"baseSettings": "Réglages"
+	"baseSettings": "Réglages",
+	"loadingValley": "En route vers la vallée…",
+	"loadingSave": "Retour là où vous en étiez…",
+	"loadingCreator": "Préparation de votre personnage…"
 }

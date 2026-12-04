@@ -1,5 +1,6 @@
 import { configureFinishes } from "../render/bench-off";
 import { createTranslator } from "../ui/catalogs/format-message";
+import { showLoading } from "../ui/loading";
 import { mountMainMenu } from "../ui/main-menu";
 import { mountShell } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
@@ -56,13 +57,19 @@ export function bootstrap(): void {
 		return;
 	}
 	if (query.get("new") === "1") {
+		const loading = showLoading(translator, "loadingCreator");
 		void Promise.all([
 			import("../ui/character-creator"),
 			import("../render/model-preview"),
 		]).then(([{ mountCharacterCreator }, { modelPreview }]) =>
-			mountCharacterCreator(translator, modelPreview, () => {
-				location.href = "/?ford=1";
-			}),
+			mountCharacterCreator(
+				translator,
+				modelPreview,
+				() => {
+					location.href = "/?ford=1";
+				},
+				loading.done,
+			),
 		);
 		return;
 	}
@@ -90,14 +97,24 @@ export function bootstrap(): void {
 			startFordBench(canvas),
 		);
 	} else if (ford) {
-		void import("./ford-session").then(({ startFordSession }) =>
-			startFordSession(
-				canvas,
-				translator,
-				undefined,
-				query.get("load") === "1" ? readSave() : undefined,
-			),
+		const loaded = query.get("load") === "1" ? readSave() : undefined;
+		const loading = showLoading(
+			translator,
+			loaded ? "loadingSave" : "loadingValley",
 		);
+		void import("./ford-session")
+			.then(({ startFordSession }) =>
+				startFordSession(canvas, translator, undefined, loaded),
+			)
+			.finally(() => {
+				// The valley is drawn once every shader and texture can be shown; a drawing error
+				// must stay readable, so the card also goes when the error notice appears.
+				const wait = () =>
+					canvas.dataset.ready || document.querySelector(".kf-base-error")
+						? loading.done()
+						: requestAnimationFrame(wait);
+				wait();
+			});
 	} else {
 		startCombatSession(canvas, translator);
 	}

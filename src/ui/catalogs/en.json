@@ -404,5 +404,8 @@
 	"settingsPressKey": "Press a key…",
 	"settingsInputPanMouse": "Arrows or right drag",
 	"settingsInputTurnMouse": "Middle or Alt + drag",
-	"baseSettings": "Settings"
+	"baseSettings": "Settings",
+	"loadingValley": "Reaching the valley…",
+	"loadingSave": "Finding where you left off…",
+	"loadingCreator": "Preparing your character…"
 }
