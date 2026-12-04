@@ -123,6 +123,15 @@ export function wear(
 	for (const [name, node] of outfit.heads) node.setEnabled(name === head);
 	for (const [name, node] of outfit.hairs) node.setEnabled(name === hair);
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
+	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.
+	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])
+		for (const mesh of [node, ...node.getChildMeshes(false)]) {
+			const targets = (mesh as Partial<AbstractMesh>).morphTargetManager;
+			for (let i = 0; i < (targets?.numTargets ?? 0); i++) {
+				const target = targets?.getTarget(i);
+				if (target) target.influence = target.name === head ? 1 : 0;
+			}
+		}
 	const covered = (name: string) =>
 		worn.has(name) || (name === "head" && !!head && outfit.heads.has(head));
 	for (const { node, under } of outfit.skins)

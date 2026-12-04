@@ -422,5 +422,8 @@
 	"creatorIdleFoldArms": "Arms folded",
 	"creatorIdleTalk": "Talking",
 	"creatorIdleLantern": "Holding a lantern",
-	"creatorIdleDrink": "Drinking"
+	"creatorIdleDrink": "Drinking",
+	"creatorIdleCrouch": "Crouching",
+	"creatorIdleShakeHead": "Shaking the head",
+	"creatorIdleNod": "Nodding"
 }
