@@ -59,7 +59,8 @@ export function buildFordGround(
 			const x = origin.x + col * step;
 			const z = origin.z + row * step;
 			positions.push(x, height(x, z), z);
-			uvs.push(x / side, z / side);
+			// Texture coordinates stay local to the ground, so each tile reads its own mix map whole.
+			uvs.push((x - origin.x) / side, (z - origin.z) / side);
 			// Large soft variations keep the tiling from reading as a pattern.
 			// Three offset octaves keep the variation soft and free of a visible grid.
 			const n =
