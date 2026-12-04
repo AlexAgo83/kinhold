@@ -52,7 +52,10 @@ test("starts a created character in the first region from the main menu", async 
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);
-	await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
+	// The region loads two models and its terrain under SwiftShader beside three other workers: about 3 s alone.
+	await expect(page.locator("canvas[data-ready=true]")).toBeVisible({
+		timeout: 30_000,
+	});
 	await expect(page.locator("canvas")).toBeFocused();
 	expect(errors).toEqual([]);
 });
