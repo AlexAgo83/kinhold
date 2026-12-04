@@ -24,17 +24,18 @@ export default defineConfig({
 			dependencies: ["pages"],
 			workers: 1,
 		},
-		// Thistlewake renders slowly under SwiftShader: its specs run one at a time beside the model sweep.
+		// Thistlewake renders slowly under SwiftShader: its specs run one at a time, after the model sweep, so
+		// two heavy WebGL scenes never share the runner.
 		{
 			name: "region",
 			testMatch: "region.browser.spec.ts",
-			dependencies: ["pages"],
+			dependencies: ["model-viewer"],
 			workers: 1,
 		},
 		{
 			name: "ford",
 			testMatch: "ford.browser.spec.ts",
-			dependencies: ["model-viewer"],
+			dependencies: ["region"],
 		},
 		{
 			name: "playtest",
