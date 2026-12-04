@@ -8,6 +8,9 @@ const poses = [
 	["Talk", "En pleine discussion"],
 	["HoldLantern", "Lanterne à la main"],
 	["Drink", "En train de boire"],
+	["Crouch", "Accroupi"],
+	["ShakeHead", "Secouant la tête"],
+	["Nod", "Hochant la tête"],
 ] as const;
 
 // Exercise the real low preset so SwiftShader has headroom for the creator's animated preview.
@@ -50,13 +53,13 @@ test("cycles the standing poses in the character creator", async ({ page }) => {
 	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
 	await next.focus();
 	await page.keyboard.press("ArrowLeft");
-	await expect(name).toHaveText("En train de boire");
+	await expect(name).toHaveText("Hochant la tête");
 	await page.keyboard.press("ArrowLeft");
-	await expect(name).toHaveText("Lanterne à la main");
-	await expect(preview).toHaveAttribute("data-clip", "HoldLantern");
+	await expect(name).toHaveText("Secouant la tête");
+	await expect(preview).toHaveAttribute("data-clip", "ShakeHead");
 	// The arrows still move a slider without changing the pose.
 	await page.getByRole("slider", { name: "Taille" }).press("ArrowRight");
-	await expect(name).toHaveText("Lanterne à la main");
+	await expect(name).toHaveText("Secouant la tête");
 	expect(errors).toEqual([]);
 });
 
@@ -72,7 +75,7 @@ test("starts the game with the chosen standing pose", async ({ page }) => {
 	const pose = page.getByRole("group", { name: "Pose au repos" });
 	await pose.getByRole("button", { name: "Pose précédente" }).click();
 	await pose.getByRole("button", { name: "Pose précédente" }).click();
-	await expect(pose.locator("output")).toHaveText("Lanterne à la main");
+	await expect(pose.locator("output")).toHaveText("Secouant la tête");
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);
@@ -80,7 +83,7 @@ test("starts the game with the chosen standing pose", async ({ page }) => {
 		await page.evaluate(
 			() => JSON.parse(localStorage.getItem("kinfall.character") ?? "{}").idle,
 		),
-	).toBe("HoldLantern");
+	).toBe("ShakeHead");
 	expect(errors).toEqual([]);
 });
 
