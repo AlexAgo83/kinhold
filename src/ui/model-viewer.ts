@@ -29,6 +29,7 @@ type Model = { id: string; source: string; author: string; license: string };
 type Preview = {
 	show(id: string): Promise<
 		| {
+				drawn: Promise<boolean>;
 				triangles: number;
 				animations: string[];
 				factionPatterns: boolean;
@@ -445,6 +446,7 @@ export function mountModelViewer<Id extends string>(
 					),
 				),
 			);
+			if (!(await result.drawn) || current !== selection) return;
 			status.textContent = "";
 			canvas.dataset.model = entry.id;
 		} catch (error) {
