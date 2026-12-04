@@ -47,106 +47,114 @@ function isLiteralCopy(
 	);
 }
 
-test("renders UI and scene text only through catalog messages", () => {
-	const violations: string[] = [];
-	for (const path of repositoryFiles()) {
-		if (
-			!/^src\/(ui|render)\//.test(path) ||
-			nonDisplayFiles.has(path) ||
-			path.endsWith(".test.ts")
-		)
-			continue;
-		const source = readFileSync(path, "utf8");
-		if (path.endsWith(".css")) {
-			for (const [, value] of source.matchAll(
-				/(?<![\w-])content\s*:\s*([^;{}]+)[;}]/gi,
-			)) {
-				if (value && !/^(?:""|''|none|normal)$/.test(value.trim())) {
-					violations.push(`${path}: generated CSS content`);
+// One test per folder: parsing every source file grows with the code and each half stays in budget.
+test.each(["ui", "render"])(
+	"renders %s text only through catalog messages",
+	(folder) => {
+		const violations: string[] = [];
+		for (const path of repositoryFiles()) {
+			if (
+				!path.startsWith(`src/${folder}/`) ||
+				nonDisplayFiles.has(path) ||
+				path.endsWith(".test.ts")
+			)
+				continue;
+			const source = readFileSync(path, "utf8");
+			if (path.endsWith(".css")) {
+				for (const [, value] of source.matchAll(
+					/(?<![\w-])content\s*:\s*([^;{}]+)[;}]/gi,
+				)) {
+					if (value && !/^(?:""|''|none|normal)$/.test(value.trim())) {
+						violations.push(`${path}: generated CSS content`);
+					}
 				}
+				continue;
 			}
-			continue;
-		}
-		if (/\.(?:html|svg|json)$/.test(path)) {
-			violations.push(`${path}: markup or data outside the catalogs`);
-			continue;
-		}
-		if (!/\.[cm]?[jt]sx?$/.test(path)) continue;
+			if (/\.(?:html|svg|json)$/.test(path)) {
+				violations.push(`${path}: markup or data outside the catalogs`);
+				continue;
+			}
+			if (!/\.[cm]?[jt]sx?$/.test(path)) continue;
 
-		const { program } = parseSync(path, source);
-		function report(offset: number) {
-			const line = source.slice(0, offset).split("\n").length;
-			violations.push(`${path}:${line}: literal text outside a catalog`);
-		}
-		new Visitor({
-			AssignmentExpression(node) {
-				if (node.left.type !== "MemberExpression") return;
-				const property = node.left.property;
-				const name =
-					property.type === "Identifier"
-						? property.name
-						: property.type === "Literal"
-							? property.value
-							: undefined;
-				if (typeof name !== "string") return;
-				if (markupProperties.has(name)) report(node.start);
-				if (displayProperties.has(name) && isLiteralCopy(node.right))
-					report(node.right.start);
-			},
-			CallExpression(node) {
-				const [first, second, third] = node.arguments;
-				const callee = node.callee;
-				if (callee.type === "Identifier") {
-					if (callee.name === "element" && isLiteralCopy(third))
-						report(third?.start ?? node.start);
+			const { program } = parseSync(path, source);
+			function report(offset: number) {
+				const line = source.slice(0, offset).split("\n").length;
+				violations.push(`${path}:${line}: literal text outside a catalog`);
+			}
+			new Visitor({
+				AssignmentExpression(node) {
+					if (node.left.type !== "MemberExpression") return;
+					const property = node.left.property;
+					const name =
+						property.type === "Identifier"
+							? property.name
+							: property.type === "Literal"
+								? property.value
+								: undefined;
+					if (typeof name !== "string") return;
+					if (markupProperties.has(name)) report(node.start);
+					if (displayProperties.has(name) && isLiteralCopy(node.right))
+						report(node.right.start);
+				},
+				CallExpression(node) {
+					const [first, second, third] = node.arguments;
+					const callee = node.callee;
+					if (callee.type === "Identifier") {
+						if (callee.name === "element" && isLiteralCopy(third))
+							report(third?.start ?? node.start);
+						if (
+							callee.name === "formatMessage" &&
+							first?.type === "Literal" &&
+							typeof first.value === "string" &&
+							!catalogKeys.has(first.value)
+						)
+							report(first.start);
+					}
 					if (
-						callee.name === "formatMessage" &&
+						callee.type !== "MemberExpression" ||
+						callee.property.type !== "Identifier"
+					)
+						return;
+					const method = callee.property.name;
+					if (method === "insertAdjacentHTML") report(node.start);
+					if (
+						method === "setAttribute" &&
 						first?.type === "Literal" &&
 						typeof first.value === "string" &&
-						!catalogKeys.has(first.value)
+						displayAttributes.has(first.value) &&
+						isLiteralCopy(second)
 					)
-						report(first.start);
-				}
-				if (
-					callee.type !== "MemberExpression" ||
-					callee.property.type !== "Identifier"
-				)
-					return;
-				const method = callee.property.name;
-				if (method === "insertAdjacentHTML") report(node.start);
-				if (
-					method === "setAttribute" &&
-					first?.type === "Literal" &&
-					typeof first.value === "string" &&
-					displayAttributes.has(first.value) &&
-					isLiteralCopy(second)
-				)
-					report(node.start);
-				if (method === "createTextNode" && isLiteralCopy(first))
-					report(node.start);
-				if (
-					["append", "prepend", "replaceChildren", "before", "after"].includes(
-						method,
-					) &&
-					node.arguments.some(isLiteralCopy)
-				)
-					report(node.start);
-			},
-			JSXAttribute(node) {
-				if (
-					node.name.type === "JSXIdentifier" &&
-					displayAttributes.has(node.name.name) &&
-					node.value?.type === "Literal"
-				)
-					report(node.start);
-			},
-			JSXText(node) {
-				if (node.value.trim()) report(node.start);
-			},
-		}).visit(program);
-	}
-	expect(violations).toEqual([]);
-});
+						report(node.start);
+					if (method === "createTextNode" && isLiteralCopy(first))
+						report(node.start);
+					if (
+						[
+							"append",
+							"prepend",
+							"replaceChildren",
+							"before",
+							"after",
+						].includes(method) &&
+						node.arguments.some(isLiteralCopy)
+					)
+						report(node.start);
+				},
+				JSXAttribute(node) {
+					if (
+						node.name.type === "JSXIdentifier" &&
+						displayAttributes.has(node.name.name) &&
+						node.value?.type === "Literal"
+					)
+						report(node.start);
+				},
+				JSXText(node) {
+					if (node.value.trim()) report(node.start);
+				},
+			}).visit(program);
+		}
+		expect(violations).toEqual([]);
+	},
+);
 
 test("keeps catalog keys and named placeholders in sync", () => {
 	expect(Object.keys(french).sort()).toEqual(Object.keys(english).sort());
