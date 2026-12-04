@@ -16,7 +16,10 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	await expect(picker.locator("option")).toHaveCount(
 		generatedModels.length + modelManifest.length,
 	);
-	await expect(canvas).toHaveAttribute("data-model", "adventurer");
+	// The first model is marked only once SwiftShader has drawn it: about 5 s on a quiet worker.
+	await expect(canvas).toHaveAttribute("data-model", "adventurer", {
+		timeout: 30_000,
+	});
 	const start = await canvas.screenshot();
 	const bounds = await canvas.boundingBox();
 	if (!bounds) throw new Error("Missing model canvas.");
