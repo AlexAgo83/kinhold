@@ -411,5 +411,13 @@
 	"loadingCreator": "Préparation de votre personnage…",
 	"creatorSkin": "Teint",
 	"creatorHairColour": "Couleur des cheveux",
-	"creatorTone": "Teinte {number}"
+	"creatorTone": "Teinte {number}",
+	"creatorIdle": "Pose au repos",
+	"creatorIdlePrevious": "Pose précédente",
+	"creatorIdleNext": "Pose suivante",
+	"creatorIdleStanding": "Debout",
+	"creatorIdleFoldArms": "Bras croisés",
+	"creatorIdleTalk": "En pleine discussion",
+	"creatorIdleLantern": "Lanterne à la main",
+	"creatorIdleDrink": "En train de boire"
 }

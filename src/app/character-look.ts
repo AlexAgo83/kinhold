@@ -12,6 +12,7 @@ export function characterLook(character: Character) {
 			beard: character.beard,
 			skin: character.skin ?? 1,
 			hairTone: character.hairTone ?? 2,
+			idle: character.idle ?? "Idle",
 		},
 	};
 }
