@@ -189,6 +189,7 @@ const smooth = (from: number, to: number, x: number) => {
 	return t * t * (3 - 2 * t);
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const handOver = -Math.sin((15 * Math.PI) / 180);
 const lowest = (10 * Math.PI) / 180;
 const highest = (75 * Math.PI) / 180;
 // The body's bearing, tilted towards the south, at an elevation kept between 10 and 75 degrees.
@@ -212,10 +213,14 @@ const lightDirection = (arc: number, up: number) => {
 export function daylightAt(hour: number) {
 	const angle = ((hour - 6) / 12) * Math.PI;
 	const sunUp = Math.sin(angle);
-	const sunIsUp = sunUp > -0.02;
+	// The sun keeps the light until 15 degrees below the horizon, held low and warm, so dawn and dusk
+	// stay sunlit; the moon takes over deep in the twilight, where a dim hand-over goes unnoticed.
+	const sunIsUp = sunUp > handOver;
 	const arc = sunIsUp ? angle : angle + Math.PI;
 	const up = Math.sin(arc);
-	const rise = smooth(-0.02, 0.3, up);
+	const rise = sunIsUp
+		? smooth(handOver, 0.3, up)
+		: smooth(-handOver, 0.6, up);
 	// Night stays readable: the sky dims to moonlight, never to black.
 	const daylight = smooth(-0.2, 0.25, sunUp);
 	const dusk = smooth(0.35, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
@@ -227,7 +232,7 @@ export function daylightAt(hour: number) {
 		sunColour: sunIsUp
 			? Color3.Lerp(day.sunLow, day.sunHigh, smooth(0, 0.5, up))
 			: day.moon.clone(),
-		// At dawn and dusk both sun and moon sit on the horizon: the sky's glow makes up for them.
+		// Around the hand-over the light is dim: the sky's glow makes up for it.
 		ambient: lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise),
 		ambientColour: Color3.Lerp(day.skyNight, day.skyDay, daylight),
 		environment: lerp(0.4, 0.75, daylight),
