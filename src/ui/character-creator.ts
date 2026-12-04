@@ -279,7 +279,7 @@ export function mountCharacterCreator(
 		preview.play(current);
 	}
 	function cycle(step: number) {
-		const at = idles.findIndex((name) => name === character.idle);
+		const at = idles.indexOf(character.idle as IdlePose);
 		character.idle =
 			idles[(Math.max(at, 0) + step + idles.length) % idles.length];
 		showIdle();
