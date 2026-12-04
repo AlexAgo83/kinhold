@@ -15,6 +15,7 @@ export function orderBar(
 	{ formatMessage }: Translator,
 	initial: Order = "move",
 	onOrder?: (order: Order) => void,
+	available: readonly Order[] = orderKeys,
 ) {
 	const root = element("div", "kf-orders kf-paper");
 	root.setAttribute("role", "toolbar");
@@ -22,8 +23,10 @@ export function orderBar(
 	const plate = element("span", "kf-orders__plate");
 	plate.setAttribute("aria-hidden", "true");
 	root.append(plate);
+	root.style.setProperty("--order-count", String(available.length));
 
-	const controls = orderKeys.map((order, index) => {
+	const controls = available.map((order) => {
+		const index = orderKeys.indexOf(order);
 		const control = element("button", "kf-order");
 		const key = `F${index + 1}`;
 		const shortcut = formatMessage("functionKey", {
@@ -44,8 +47,9 @@ export function orderBar(
 		return control;
 	});
 
-	function select(order: Order) {
-		const selected = orderKeys.indexOf(order);
+	function select(order?: Order) {
+		const selected = order ? available.indexOf(order) : -1;
+		plate.hidden = selected < 0;
 		controls.forEach((control, index) => {
 			control.setAttribute("aria-pressed", String(index === selected));
 		});
@@ -65,7 +69,7 @@ export function orderBar(
 		)
 			return;
 		const order = orderForShortcut(event.key);
-		if (!order) return;
+		if (!order || !available.includes(order)) return;
 		event.preventDefault();
 		if (!event.repeat) issue(order);
 	}

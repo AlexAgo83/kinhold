@@ -8,14 +8,15 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import type { CombatPoint } from "../sim/combat-types";
 import { finishScale, watchFinishes } from "./bench-off";
-import "@babylonjs/core/Culling/ray.js";
 import { resources } from "./bench-resources";
+import { fieldPicking, selectionRing } from "./field-picking";
 import { createFordCamera } from "./ford-camera";
 import { buildFordFlora } from "./ford-flora";
 import { buildFordGround } from "./ford-ground";
 import { fordLight } from "./ford-light";
-import { type ChosenLook, fordPawnModels } from "./ford-pawns";
+import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 
 // One literal URL per file, so the bundler ships each of them.
@@ -79,11 +80,15 @@ type Region = {
  */
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
-	lead?: ChosenLook,
+	lead: ChosenLook | undefined,
+	reducedMotion: () => boolean,
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
 	scene.useRightHandedSystem = true;
+	scene.skipPointerMovePicking = true;
+	scene.skipPointerDownPicking = true;
+	scene.skipPointerUpPicking = true;
 	const camera = new FreeCamera("region-camera", Vector3.Zero(), scene);
 	camera.minZ = 0.15;
 	camera.maxZ = 2_500;
@@ -242,11 +247,18 @@ export async function startRegionScene(
 	const start = { x: span / 2 + 6, z: span / 2 + 6 };
 	player.position.set(start.x, height(start.x, start.z), start.z);
 	const pawn = makePawn("company", player, 1, lead);
-	let goal: { x: number; z: number } | undefined;
+	const ring = selectionRing(scene, player);
+	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
+	ring.setEnabled(false);
+	const { project, ray } = fieldPicking(canvas, scene, camera);
+	const marker = () => project(player.position.add(new Vector3(0, 0.92, 0)));
+	const position = () => ({ x: player.position.x, y: player.position.z });
+	const goals: CombatPoint[] = [];
+	let paused = false;
 	const light = fordLight(scene);
 	light(10);
 	scene.fogDensity = 0.0016;
-	const rig = createFordCamera({ x: span / 2, y: span / 2 }, span, false);
+	const rig = createFordCamera(position(), span, reducedMotion());
 	const densityLevel = engine.getHardwareScalingLevel();
 	const fit = () => {
 		engine.setHardwareScalingLevel(densityLevel / finishScale("resolution"));
@@ -262,23 +274,25 @@ export async function startRegionScene(
 	engine.runRenderLoop(() => {
 		const now = performance.now();
 		const elapsed = Math.min(50, now - before);
+		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before);
 		before = now;
-		// Walk at 1.4 m/s towards the goal, facing it, feet on the ground.
-		if (goal) {
+		const goal = goals[0];
+		const step = (1.4 * elapsed) / 1000;
+		const walking = goal && !paused && step > 0;
+		if (walking) {
 			const dx = goal.x - player.position.x;
-			const dz = goal.z - player.position.z;
+			const dz = goal.y - player.position.z;
 			const distance = Math.hypot(dx, dz);
-			const step = (1.4 * elapsed) / 1000;
-			if (distance <= step) goal = undefined;
-			else {
-				player.position.x += (dx / distance) * step;
-				player.position.z += (dz / distance) * step;
-				player.rotation.y = Math.atan2(dx, dz);
-			}
+			const fraction = distance <= step ? 1 : step / distance;
+			player.position.x += dx * fraction;
+			player.position.z += dz * fraction;
+			if (distance) player.rotation.y = Math.atan2(dx, dz);
 			player.position.y = height(player.position.x, player.position.z);
+			if (distance <= step) goals.shift();
 		}
-		pawn.pose(goal ? "walk" : "idle", elapsed, false);
+		if (!paused)
+			pawn.pose(goals.length ? "walk" : "idle", elapsed, reducedMotion());
 		const target = new Vector3(
 			view.target.x,
 			height(view.target.x, view.target.y) + 1.15,
@@ -297,6 +311,13 @@ export async function startRegionScene(
 		);
 		camera.setTarget(target);
 		scene.render();
+		// World and screen coordinates let the browser smoke test drive the real canvas.
+		canvas.dataset.player = JSON.stringify({
+			position: position(),
+			marker: marker(),
+			destination: goals[0],
+		});
+		canvas.dataset.camera = JSON.stringify(view);
 	});
 	await groundDrawn;
 	canvas.dataset.ready = "true";
@@ -311,22 +332,21 @@ export async function startRegionScene(
 	}).catch((error: unknown) => console.error(error));
 	return {
 		rig,
-		/** Sends the character to the ground under a screen point. */
-		walkTo(screen: { x: number; y: number }) {
-			const level = engine.getHardwareScalingLevel();
-			const ray = scene.createPickingRay(
-				(screen.x * engine.getRenderWidth() * level) / canvas.clientWidth,
-				(screen.y * engine.getRenderHeight() * level) / canvas.clientHeight,
-				null,
-				camera,
-			);
+		marker,
+		player: position,
+		select: (selected: boolean) => ring.setEnabled(selected),
+		pause: (value: boolean) => {
+			paused = value;
+		},
+		walkTo(screen: CombatPoint, queue = false) {
 			const hit = scene.pickWithRay(
-				ray,
+				ray(screen),
 				(mesh) => mesh.name === resources.ground,
 			);
-			if (hit?.pickedPoint)
-				goal = { x: hit.pickedPoint.x, z: hit.pickedPoint.z };
+			if (!hit?.pickedPoint) return false;
+			if (!queue) goals.length = 0;
+			goals.push({ x: hit.pickedPoint.x, y: hit.pickedPoint.z });
+			return true;
 		},
-		player: () => ({ x: player.position.x, y: player.position.z }),
 	};
 }

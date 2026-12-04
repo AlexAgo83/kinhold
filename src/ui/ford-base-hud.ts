@@ -1,7 +1,7 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
+import { fieldHud } from "./field-hud";
 import type { SquadPortrait } from "./squad-portraits";
-import "./ford-base.css";
 import "./ford-map.css";
 
 type Point = { x: number; y: number };
@@ -27,39 +27,16 @@ export function mountFordBaseHud(
 	previous?: HTMLElement,
 ) {
 	const { formatMessage } = translator;
-	const root = element("main", "kf-base");
-	const button = (
-		label: PlainMessage | string,
-		onPress: () => void,
-		raw = false,
-	) => {
-		const control = element(
-			"button",
-			"kf-base-btn",
-			raw ? label : formatMessage(label as PlainMessage),
-		);
-		control.type = "button";
-		control.addEventListener("click", onPress);
-		return control;
-	};
-
-	canvas.tabIndex = 0;
-	canvas.classList.add("kf-base-canvas");
-	canvas.setAttribute("aria-label", formatMessage("fordField"));
-
-	const top = element("header", "kf-base-top");
+	const hud = fieldHud(canvas, translator, "fordField", actions.pause);
+	const { root, button, top, time, tools, returnLink, controls } = hud;
 	const clock = element("p", "kf-base-clock");
-	const time = element("div", "kf-base-time");
-	const pause = button("combatPause", actions.pause);
+	top.prepend(clock);
 	const speeds = [1, 2, 3].map((value) =>
 		button(`baseSpeed${value}` as PlainMessage, () => actions.speed(value)),
 	);
-	time.append(pause, ...speeds);
-	const tools = element("div", "kf-base-tools");
-	const chronicleButton = button("ferryChronicle", () => toggle(chronicle));
+	time.append(...speeds);
+	const chronicleButton = button("ferryChronicle", () => toggle(chronicle.box));
 	const controlsButton = button("baseControls", () => toggle(controls));
-	const home = element("a", "kf-base-link", formatMessage("combatBack"));
-	home.href = "/";
 	const save = button("baseSave", () => {
 		save.textContent = formatMessage(
 			actions.save() ? "baseSaved" : "baseSaveFailed",
@@ -74,13 +51,8 @@ export function mountFordBaseHud(
 		save,
 		button("baseSettings", actions.settings),
 		button("baseLanguage", actions.language),
-		home,
+		returnLink,
 	);
-	top.append(clock, time, tools);
-
-	const banner = element("p", "kf-base-paused", formatMessage("basePaused"));
-	banner.hidden = true;
-
 	const notes = element("div", "kf-base-notes");
 	notes.setAttribute("aria-live", "polite");
 
@@ -92,61 +64,24 @@ export function mountFordBaseHud(
 	);
 	choice.hidden = true;
 
-	const drawer = (title: PlainMessage) => {
-		const box = element("aside", "kf-base-drawer");
-		const head = element("div", "kf-base-drawer-head");
-		head.append(
-			element("h2", "", formatMessage(title)),
-			button("baseClose", () => {
-				box.hidden = true;
-				canvas.focus({ preventScroll: true });
-			}),
-		);
-		const body = element("div", "kf-base-drawer-body");
-		box.append(head, body);
-		box.hidden = true;
-		return { box, body };
-	};
-	const chronicle = drawer("ferryChronicle");
-	const controls = drawer("baseControls");
-	controls.body.append(
-		...formatMessage("baseControlsHelp")
-			.split(" · ")
-			.map((line) => element("p", "", line)),
-	);
-	function toggle(target: { box: HTMLElement }) {
-		const open = target.box.hidden;
+	const chronicle = hud.drawer("ferryChronicle");
+	function toggle(target: HTMLElement) {
+		const open = target.hidden;
 		chronicle.box.hidden = true;
-		controls.box.hidden = true;
-		target.box.hidden = !open;
+		controls.hidden = true;
+		target.hidden = !open;
 	}
 
-	// Compact roster: a face, a name, a state; click selects, Shift adds, double click centres.
 	const roster = element("div", "kf-base-roster");
-	const chips = new Map<
-		number,
-		{ root: HTMLButtonElement; state: HTMLElement }
-	>();
-	let lastPortraitClick: { id: number; time: number } | undefined;
+	const chips = new Map<number, ReturnType<typeof hud.portrait>>();
 	function chip(entry: SquadPortrait) {
-		const root = element("button", "kf-base-chip");
-		root.type = "button";
-		const face = element("span", "kf-base-face");
-		face.style.background = entry.color;
-		const text = element("span", "kf-base-chip-text");
-		const state = element("span", "kf-base-chip-state");
-		text.append(element("strong", "", formatMessage(entry.name)), state);
-		root.append(face, text);
-		root.addEventListener("click", (event) => {
-			const now = performance.now();
-			const double =
-				lastPortraitClick?.id === entry.id &&
-				now - lastPortraitClick.time < 320;
-			lastPortraitClick = double ? undefined : { id: entry.id, time: now };
-			actions.portrait(entry.id, event.shiftKey, double);
-		});
-		roster.append(root);
-		return { root, state };
+		const view = hud.portrait(
+			formatMessage(entry.name),
+			entry.color,
+			(add, double) => actions.portrait(entry.id, add, double),
+		);
+		roster.append(view.root);
+		return view;
 	}
 
 	// Actions that are not a click on the field live on the selection, as in the genre.
@@ -184,22 +119,7 @@ export function mountFordBaseHud(
 		if (event.key === "Escape") closeMenu();
 	});
 
-	const box = element("div", "kf-base-box");
-	box.hidden = true;
-
-	root.append(
-		canvas,
-		top,
-		banner,
-		notes,
-		choice,
-		chronicle.box,
-		controls.box,
-		orders,
-		roster,
-		menu,
-		box,
-	);
+	root.append(notes, choice, chronicle.box, orders, roster, menu);
 	if (previous) previous.replaceWith(root);
 	else document.body.append(root);
 
@@ -239,14 +159,7 @@ export function mountFordBaseHud(
 			menu.hidden = false;
 			(menu.firstElementChild as HTMLElement | null)?.focus();
 		},
-		box(start?: Point, end?: Point) {
-			box.hidden = !start || !end;
-			if (!start || !end) return;
-			box.style.left = `${Math.min(start.x, end.x)}px`;
-			box.style.top = `${Math.min(start.y, end.y)}px`;
-			box.style.width = `${Math.abs(end.x - start.x)}px`;
-			box.style.height = `${Math.abs(end.y - start.y)}px`;
-		},
+		box: hud.box,
 		update(view: {
 			paused: boolean;
 			speed: number;
@@ -259,11 +172,7 @@ export function mountFordBaseHud(
 			stance: string;
 		}) {
 			clock.textContent = view.clock;
-			banner.hidden = !view.paused;
-			pause.textContent = formatMessage(
-				view.paused ? "combatResume" : "combatPause",
-			);
-			pause.classList.toggle("kf-base-btn--on", view.paused);
+			hud.updatePause(view.paused);
 			for (const [index, control] of speeds.entries())
 				control.classList.toggle(
 					"kf-base-btn--on",
@@ -294,12 +203,11 @@ export function mountFordBaseHud(
 			for (const entry of view.portraits) {
 				const current = chips.get(entry.id) ?? chip(entry);
 				chips.set(entry.id, current);
-				current.state.textContent = formatMessage(entry.status ?? entry.state);
-				current.root.classList.toggle(
-					"kf-base-chip--on",
+				current.update(
 					view.selected.has(entry.id),
+					view.eligible.has(entry.id),
+					formatMessage(entry.status ?? entry.state),
 				);
-				current.root.disabled = !view.eligible.has(entry.id);
 			}
 			orders.hidden = view.selected.size === 0;
 			for (const control of stanceButtons)
