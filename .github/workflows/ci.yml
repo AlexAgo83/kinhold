@@ -57,13 +57,17 @@ jobs:
           - name: model-viewer-2
             args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=2/2
           - name: region-1
-            args: --project=region --shard=1/4
+            args: --project=region --shard=1/6
           - name: region-2
-            args: --project=region --shard=2/4
+            args: --project=region --shard=2/6
           - name: region-3
-            args: --project=region --shard=3/4
+            args: --project=region --shard=3/6
           - name: region-4
-            args: --project=region --shard=4/4
+            args: --project=region --shard=4/6
+          - name: region-5
+            args: --project=region --shard=5/6
+          - name: region-6
+            args: --project=region --shard=6/6
           - name: ford
             args: --project=ford
           - name: playtest

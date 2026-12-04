@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import fr from "../src/ui/catalogs/fr.json" with { type: "json" };
 
+// A fresh CI runner loads the Ford's models and compiles its shaders under SwiftShader in well over 5 s.
+const ready = { timeout: 60_000 };
+
 test("queues Ford group orders in tactical pause and resumes them", async ({
 	page,
 }) => {
@@ -9,7 +12,7 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await page.setViewportSize({ width: 800, height: 650 });
 	await page.goto("/?ford=1");
 	const canvas = page.locator("canvas[data-ready=true]");
-	await expect(canvas).toBeVisible();
+	await expect(canvas).toBeVisible(ready);
 	const status = page.getByRole("status");
 	const resume = page.getByRole("button", { name: "Resume", exact: true });
 	const pause = page.getByRole("button", { name: "Pause", exact: true });
@@ -111,7 +114,7 @@ test("queues Ford group orders in tactical pause and resumes them", async ({
 	await expect(
 		page.getByText(fr.fordSeed.replace("{seed}", secondSeed ?? "")),
 	).toBeVisible();
-	await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
+	await expect(page.locator("canvas[data-ready=true]")).toBeVisible(ready);
 	await expect(page.locator(".kf-ferry-speech")).toBeHidden();
 	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
@@ -128,7 +131,7 @@ test("shows the non-modal arrival and passive suggestions at 1280×800 in both l
 		localStorage.setItem("kinfall.ford.theme", "parchment");
 	});
 	await page.goto("/?ford=1");
-	await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
+	await expect(page.locator("canvas[data-ready=true]")).toBeVisible(ready);
 
 	for (const language of ["en", "fr"] as const) {
 		const english = language === "en";
@@ -195,7 +198,7 @@ test("loads the dressed Ford assets in the production scene", async ({
 	await page.setViewportSize({ width: 800, height: 650 });
 	await page.goto("/?ford=1");
 	const canvas = page.locator("canvas[data-ready=true]");
-	await expect(canvas).toHaveAttribute("data-models", "19");
+	await expect(canvas).toHaveAttribute("data-models", "19", ready);
 	for (const asset of [
 		"adventurer",
 		"wolf",
