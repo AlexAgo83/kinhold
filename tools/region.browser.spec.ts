@@ -244,3 +244,166 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await expect(region.portrait).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+async function openRegionSave(page: Page, position: Point) {
+	await page.setViewportSize({ width: 800, height: 600 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.addInitScript((start) => {
+		localStorage.setItem(
+			"kinfall.save",
+			JSON.stringify({
+				version: 2,
+				scene: "region",
+				region: "thistlewake",
+				position: start,
+				heading: 0,
+				day: 1,
+				hour: 10,
+				character: null,
+			}),
+		);
+	}, position);
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	await page.getByLabel("Qualité").selectOption("low");
+	await page.getByRole("button", { name: "Fermer" }).click();
+	await page.getByRole("link", { name: /Charger une partie/ }).click();
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	return canvas;
+}
+
+test("streams a nearby tile as the player walks within reach", async ({
+	page,
+}) => {
+	// At x = 1,572 the eastern tile at x = 3,072 enters the 1,500 m load radius.
+	// Use a save just west of that line so the smoke test can walk at normal speed.
+	const canvas = await openRegionSave(page, { x: 1571.7, y: 1018 });
+	const player = async (): Promise<Player> =>
+		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
+	const tileIds = async () =>
+		(await canvas.getAttribute("data-detail-tile-ids"))?.split(" ");
+	await expect.poll(tileIds, renderWait).toContain("2:0");
+	expect(await tileIds()).not.toContain("3:0");
+	await canvas.evaluate((element) => {
+		const maximum = () => {
+			element.dataset.observedTilePeak = String(
+				Math.max(
+					Number(element.dataset.observedTilePeak ?? 0),
+					Number(element.dataset.detailTiles),
+				),
+			);
+		};
+		maximum();
+		new MutationObserver(maximum).observe(element, {
+			attributes: true,
+			attributeFilter: ["data-detail-tiles"],
+		});
+	});
+	const { marker } = await player();
+	await page.mouse.click(marker.x, marker.y);
+	await page.mouse.click(marker.x, marker.y - 100, { button: "right" });
+	await expect
+		.poll(async () => (await player()).position.x, renderWait)
+		.toBeGreaterThan(1572);
+	await expect.poll(tileIds, renderWait).toContain("3:0");
+	expect(
+		Number(await canvas.getAttribute("data-observed-tile-peak")),
+	).toBeLessThanOrEqual(16);
+});
+
+test("shows land beyond Thistlewake in the four cardinal views", async ({
+	page,
+}, testInfo) => {
+	const canvas = await openRegionSave(page, { x: 4088, y: 4088 });
+	const camera = async (): Promise<Camera & { pitch: number }> =>
+		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
+	const orbit = async (x: number, y: number) => {
+		await page.mouse.move(400, 290);
+		await page.mouse.down({ button: "middle" });
+		await page.mouse.move(400 + x, 290 + y);
+		await page.mouse.up({ button: "middle" });
+	};
+	const capture = async (name: string) => {
+		const png = await canvas.screenshot({
+			path: testInfo.outputPath(`${name}.png`),
+		});
+		await testInfo.attach(name, { body: png, contentType: "image/png" });
+		// In the forward lower half of each view, ground should keep its earthy tint.
+		// This rejects a blank frame or the sky where land should extend past the detail edge.
+		const ground = await page.evaluate(
+			async (data) => {
+				const image = await createImageBitmap(await (await fetch(data)).blob());
+				const surface = new OffscreenCanvas(
+					image.width,
+					image.height,
+				).getContext("2d");
+				if (!surface) throw new Error("Cannot read the horizon screenshot");
+				surface.drawImage(image, 0, 0);
+				const { data: pixels } = surface.getImageData(
+					Math.round(image.width * 0.3),
+					Math.round(image.height * 0.64),
+					Math.round(image.width * 0.4),
+					Math.round(image.height * 0.17),
+				);
+				image.close();
+				let land = 0;
+				for (let i = 0; i < pixels.length; i += 4) {
+					if ((pixels[i + 1] ?? 0) > (pixels[i + 2] ?? 0) + 10) land++;
+				}
+				return land / (pixels.length / 4);
+			},
+			`data:image/png;base64,${png.toString("base64")}`,
+		);
+		expect(ground, name).toBeGreaterThan(0.65);
+	};
+
+	await page.mouse.move(400, 290);
+	await page.mouse.wheel(0, 1600);
+	await expect
+		.poll(async () => (await camera()).distance, renderWait)
+		.toBe(120);
+	const player = async (): Promise<Player> =>
+		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
+	const { marker } = await player();
+	await page.mouse.click(marker.x, marker.y);
+	await page.keyboard.press("Space");
+	await page.mouse.click(400, 180, { button: "right" });
+	await expect
+		.poll(async () => (await player()).destination?.x, renderWait)
+		.toBe(4096);
+	for (const [index, cardinal] of [
+		"east",
+		"north",
+		"west",
+		"south",
+	].entries()) {
+		if (index) {
+			await orbit(196, 0);
+			await expect
+				.poll(async () => (await camera()).yaw, renderWait)
+				.toBeCloseTo(Math.PI / 2 + index * 196 * 0.008, 2);
+		}
+		await capture(`strategic-${cardinal}`);
+	}
+	await page.keyboard.press("KeyC");
+	// Lower the pitch from the far strategic view to a near-horizontal free view.
+	await orbit(0, -250);
+	await expect
+		.poll(async () => (await camera()).pitch, renderWait)
+		.toBeLessThan(0.1);
+	for (const [index, cardinal] of [
+		"south",
+		"east",
+		"north",
+		"west",
+	].entries()) {
+		if (index) {
+			await orbit(196, 0);
+			await expect
+				.poll(async () => (await camera()).yaw, renderWait)
+				.toBeCloseTo(Math.PI / 2 + (3 + index) * 196 * 0.008, 2);
+		}
+		await capture(`free-${cardinal}`);
+	}
+});

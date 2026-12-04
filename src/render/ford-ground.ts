@@ -41,7 +41,13 @@ export function buildFordGround(
 	side: number,
 	height: (x: number, z: number) => number,
 	mix: GroundMix | Texture,
-	tile?: { x: number; z: number; segments: number },
+	tile?: {
+		x: number;
+		z: number;
+		segments: number;
+		edgeHeight?: (x: number, z: number) => number;
+		horizon?: { repeatEvery: number; height: (x: number, z: number) => number };
+	},
 ) {
 	// A region tile sits at its own origin, samples heights in world space across its borders for
 	// seamless normals, and repeats the ground photographs a whole number of times.
@@ -87,35 +93,52 @@ export function buildFordGround(
 		for (let i = 0; i < positions.length; i += 3) {
 			const x = positions[i] ?? 0;
 			const z = positions[i + 2] ?? 0;
-			const dx = height(x + step, z) - height(x - step, z);
-			const dz = height(x, z + step) - height(x, z - step);
+			const border =
+				x === origin.x ||
+				x === origin.x + side ||
+				z === origin.z ||
+				z === origin.z + side;
+			const sample =
+				tile.horizon?.height ?? ((border && tile.edgeHeight) || height);
+			const dx = sample(x + step, z) - sample(x - step, z);
+			const dz = sample(x, z + step) - sample(x, z - step);
 			const length = Math.hypot(dx, 2 * step, dz);
 			data.normals.push(-dx / length, (2 * step) / length, -dz / length);
 		}
 	} else VertexData.ComputeNormals(positions, indices, data.normals);
-	const ground = new Mesh(resources.ground, scene);
+	const ground = new Mesh(
+		tile?.horizon ? "region-horizon" : resources.ground,
+		scene,
+	);
 	data.applyToMesh(ground);
 
 	const mixMap = mix instanceof Texture ? mix : paintMix(scene, side, mix);
 	const material = new TerrainMaterial("ford-ground", scene);
 	material.mixTexture = mixMap;
 	// Each texture covers about 3.5 m of ground, a whole number of times per ground so tiles meet.
-	const tiles = Math.round(side / 3.5);
-	material.diffuseTexture1 = texture("meadow-diff", scene, tiles);
-	material.diffuseTexture2 = texture("path-diff", scene, tiles);
-	material.diffuseTexture3 = texture(
-		"bed-diff",
-		scene,
-		Math.round(tiles * 1.4),
-	);
-	material.bumpTexture1 = texture("meadow-nor", scene, tiles);
-	material.bumpTexture2 = texture("path-nor", scene, tiles);
-	material.bumpTexture3 = texture("bed-nor", scene, Math.round(tiles * 1.4));
+	const repeatEvery = tile?.horizon?.repeatEvery ?? side;
+	const repeats = side / repeatEvery;
+	const tiles = Math.round(repeatEvery / 3.5);
+	const rocks = Math.round(tiles * 1.4) * repeats;
+	material.diffuseTexture1 = texture("meadow-diff", scene, tiles * repeats);
+	material.diffuseTexture2 = texture("path-diff", scene, tiles * repeats);
+	material.diffuseTexture3 = texture("bed-diff", scene, rocks);
+	material.bumpTexture1 = texture("meadow-nor", scene, tiles * repeats);
+	material.bumpTexture2 = texture("path-nor", scene, tiles * repeats);
+	material.bumpTexture3 = texture("bed-nor", scene, rocks);
+	// Coplanar at the playable perimeter: keep the detail samples in front.
+	if (tile?.horizon) material.zOffset = 2;
 	material.specularColor = new Color3(0.04, 0.04, 0.035);
 	material.specularPower = 24;
 	material.maxSimultaneousLights = 4;
 	ground.material = material;
-	ground.receiveShadows = true;
+	const layers = material
+		.getActiveTextures()
+		.filter((layer) => layer !== mixMap);
+	ground.onDisposeObservable.addOnce(() => {
+		for (const layer of layers) layer.dispose();
+	});
+	ground.receiveShadows = !tile?.horizon;
 	return ground;
 }
 

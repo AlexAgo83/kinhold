@@ -1,13 +1,15 @@
 ## item_015_stream_an_edgeless_world_around_thistlewake - Stream an edgeless world around Thistlewake
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: High
 > Theme: World
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-04 21:07:43
 
 # AI Context
 - Summary: Turn the 2 by 2 km Thistlewake square into a place inside a larger world: a coarse world map gives the horizon to the world edge, and detailed 1 km tiles load and unload around the player.
@@ -66,6 +68,14 @@
 
 # Notes
 - Written 2026-12-04 from the operator's next steps; ready for a Jarvis modifier mission.
+
+# Outcome
+- Generated a 32,768 m world and a centred 6,144 m playable area from seed 7. The 36 detail tiles, horizon maps and metadata total 27,431,434 bytes. Existing saves retain their coordinates.
+- Detail tiles stream one per rendered frame, with 1,500 m admission, 2,500 m eviction and a 16-tile cap. Vegetation instances belong to their tiles, and move orders stop at the playable perimeter.
+- The generated data check found 60 identical RGB borders and a maximum shared height step of 0.000 m. Playwright covers a real move across a streaming threshold and records both camera modes in the four cardinal directions at the region perimeter.
+- The SwiftShader start-view median was 45.8 ms against the four-tile baseline of 396.6 ms at 1280 × 720. See `docs/performance/rendering.md` for the setup and `docs/thistlewake-terrain.md` for generation and asset formats.
+- Local `npm run ci` passed, including the complete browser smoke suite. All eight cardinal camera captures were recorded.
+- Follow-up checks are the published GitHub CI gate, the full 2 km walks from the start in all four directions, and a repeat of the comparison on target graphics hardware.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
