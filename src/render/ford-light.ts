@@ -1,3 +1,5 @@
+import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
+import { DepthOfFieldEffectBlurLevel } from "@babylonjs/core/PostProcesses/depthOfFieldEffect.js";
 import { benchOff, watchFinishes } from "./bench-off";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
@@ -88,7 +90,8 @@ export function fordLight(scene: Scene) {
 		!mesh.name.startsWith("ford-water") &&
 		!mesh.name.startsWith("ground-cover");
 	const register = (mesh: AbstractMesh) => {
-		mesh.receiveShadows = true;
+		// The sky sits outside every shadow cascade: sampling one there gave NaN and a black sky.
+		mesh.receiveShadows = mesh.name !== resources.sky;
 		// Loaders rename a mesh right after adding it: decide once the name is final. A hidden instance source
 		// left in the list would cast the shadow of every one of its instances.
 		queueMicrotask(() => {
@@ -130,11 +133,23 @@ export function fordLight(scene: Scene) {
 			occlusion.samples = 16;
 			occlusion.maxZ = 160;
 		}
+		// Depth of field keeps what the camera looks at sharp: a light miniature effect from above,
+		// a soft distance in the free camera. Babylon measures focus in millimetres.
+		pipeline.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Low;
+		pipeline.depthOfField.focalLength = 50;
+		pipeline.depthOfField.fStop = 2.8;
+		scene.onBeforeRenderObservable.add(() => {
+			if (!pipeline.depthOfFieldEnabled || !(camera instanceof TargetCamera))
+				return;
+			pipeline.depthOfField.focusDistance =
+				Vector3.Distance(camera.position, camera.getTarget()) * 1000;
+		});
 		// The player's settings, now and whenever they change in game.
 		const manager = scene.postProcessRenderPipelineManager;
 		let occluding = Boolean(occlusion);
 		watchFinishes(() => {
 			sun.shadowEnabled = !benchOff("shadows");
+			pipeline.depthOfFieldEnabled = !benchOff("dof");
 			pipeline.bloomEnabled = !benchOff("bloom");
 			const wanted = Boolean(occlusion) && !benchOff("ssao");
 			if (occlusion && wanted !== occluding) {
@@ -147,26 +162,87 @@ export function fordLight(scene: Scene) {
 	}
 
 	return (hour: number) => {
-		const daylight = hour >= 6 && hour < 18;
-		const twilight = hour === 0 || hour === 5 || hour === 18;
-		// Night is moonlit, not black: the player must still read the ground and the people.
-		sun.intensity = daylight ? 2.4 : twilight ? 1.9 : 1.1;
-		ambient.intensity = daylight ? 0.55 : twilight ? 0.5 : 0.42;
-		ambient.diffuse = Color3.FromHexString(
-			daylight || twilight ? "#b9cbe6" : "#7f95c8",
-		);
-		scene.environmentIntensity = daylight ? 0.75 : twilight ? 0.65 : 0.4;
-		backdrop.level = daylight ? 1 : twilight ? 0.75 : 0.35;
-		scene.fogColor = Color3.FromHexString(
-			daylight ? "#cfdbe6" : twilight ? "#c9b8a8" : "#3a4660",
-		);
-		sun.diffuse = Color3.FromHexString(
-			daylight ? "#ffe2b0" : twilight ? "#ffe0b0" : "#a9bcf0",
-		);
-		sun.direction.set(
-			hour === 18 ? 0.6 : -0.5,
-			daylight ? -1.1 : twilight ? -0.95 : -0.9,
-			0.6,
-		);
+		const light = daylightAt(hour);
+		sun.direction.copyFrom(light.direction);
+		sun.intensity = light.sun;
+		sun.diffuse = light.sunColour;
+		ambient.intensity = light.ambient;
+		ambient.diffuse = light.ambientColour;
+		scene.environmentIntensity = light.environment;
+		backdrop.level = light.sky;
+		scene.fogColor = light.fog;
+	};
+}
+
+const day = {
+	sunHigh: Color3.FromHexString("#ffe2b0"),
+	sunLow: Color3.FromHexString("#ffa860"),
+	moon: Color3.FromHexString("#a9bcf0"),
+	skyDay: Color3.FromHexString("#b9cbe6"),
+	skyNight: Color3.FromHexString("#7f95c8"),
+	fogDay: Color3.FromHexString("#cfdbe6"),
+	fogDusk: Color3.FromHexString("#d6a982"),
+	fogNight: Color3.FromHexString("#3a4660"),
+};
+const smooth = (from: number, to: number, x: number) => {
+	const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
+	return t * t * (3 - 2 * t);
+};
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const handOver = -Math.sin((15 * Math.PI) / 180);
+// The ground takes almost all its light from this one light (the hemispheric fill barely shows on it),
+// so a grazing dawn sun left it near black: the light never drops below 25 degrees.
+const lowest = (25 * Math.PI) / 180;
+const highest = (75 * Math.PI) / 180;
+// The body's bearing, tilted towards the south, at an elevation kept between 25 and 75 degrees.
+const lightDirection = (arc: number, up: number) => {
+	const x = -Math.cos(arc) - 0.3;
+	const z = 0.45;
+	const across = Math.hypot(x, z);
+	const elevation = Math.min(highest, Math.max(lowest, Math.asin(up)));
+	return new Vector3(
+		(x / across) * Math.cos(elevation),
+		-Math.sin(elevation),
+		(z / across) * Math.cos(elevation),
+	);
+};
+
+/**
+ * Continuous day: the sun rises in the east at 06:00, crosses the southern sky and sets at
+ * 18:00; the moon takes the opposite arc. The one shadow-casting light follows whichever is up,
+ * fading to nothing at the horizon so the hand-over never jumps. `hour` may be fractional.
+ */
+export function daylightAt(hour: number) {
+	const angle = ((hour - 6) / 12) * Math.PI;
+	const sunUp = Math.sin(angle);
+	// The sun keeps the light until 15 degrees below the horizon, held low and warm, so dawn and dusk
+	// stay sunlit; the moon takes over deep in the twilight, where a dim hand-over goes unnoticed.
+	const sunIsUp = sunUp > handOver;
+	const arc = sunIsUp ? angle : angle + Math.PI;
+	const up = Math.sin(arc);
+	const rise = sunIsUp
+		? smooth(handOver, 0.05, up)
+		: smooth(-handOver, 0.6, up);
+	// Night stays readable: the sky dims to moonlight, never to black.
+	const daylight = smooth(-0.2, 0.25, sunUp);
+	const dusk = smooth(0.35, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
+	return {
+		// Light travels from the body towards the ground; keep it 25 degrees up at least so shadows stay finite.
+		// Never straight down either: a vertical light makes the cascade matrices degenerate.
+		direction: lightDirection(arc, up),
+		sun: sunIsUp ? 2.4 * rise : 1.1 * rise,
+		sunColour: sunIsUp
+			? Color3.Lerp(day.sunLow, day.sunHigh, smooth(0, 0.5, up))
+			: day.moon.clone(),
+		// Around the hand-over the light is dim: the sky's glow makes up for it.
+		ambient: lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise),
+		ambientColour: Color3.Lerp(day.skyNight, day.skyDay, daylight),
+		environment: lerp(0.4, 0.75, daylight),
+		sky: lerp(0.35, 1, daylight),
+		fog: Color3.Lerp(
+			Color3.Lerp(day.fogNight, day.fogDay, daylight),
+			day.fogDusk,
+			dusk * 0.6,
+		),
 	};
 }
