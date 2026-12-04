@@ -3,6 +3,7 @@ import {
 	Quaternion,
 	Vector3,
 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
 /** Hand-tuned placement of a prop on its bone, in centimetres and degrees around the figure's own axes. */
