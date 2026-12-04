@@ -39,7 +39,7 @@ export function bootstrap(): void {
 				{ modelPreview },
 				{ modelManifest, generatedModels },
 			]) =>
-				mountModelViewer([...generatedModels, ...modelManifest], modelPreview),
+				mountModelViewer([...modelManifest, ...generatedModels], modelPreview),
 		);
 		return;
 	}

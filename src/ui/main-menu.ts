@@ -25,6 +25,7 @@ export function mountMainMenu(
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
+	document.documentElement.lang = translator.locale;
 	const root = element("main", "kf-menu");
 	const art = element("img", "kf-menu__art");
 	art.src = new URL("../../docs/media/title.jpg", import.meta.url).href;

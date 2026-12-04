@@ -16,8 +16,6 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	await expect(picker.locator("option")).toHaveCount(
 		generatedModels.length + modelManifest.length,
 	);
-	// The generated characters come first; the lighting and pattern checks below use a CC0 figure.
-	await picker.selectOption("adventurer");
 	await expect(canvas).toHaveAttribute("data-model", "adventurer");
 	const start = await canvas.screenshot();
 	const bounds = await canvas.boundingBox();

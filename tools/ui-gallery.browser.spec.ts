@@ -86,6 +86,6 @@ test("keeps the interface gallery out of the production route", async ({
 	).toHaveCount(0);
 	// Unknown routes open the main screen.
 	await expect(
-		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
+		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
 });
