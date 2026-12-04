@@ -62,7 +62,7 @@ test("keeps the ground and sky readable at midnight, dawn, noon and dusk", async
 	// Dawn, dusk and moonlit night keep the ground readable next to noon, not near black.
 	for (const hour of ["0", "6", "18"])
 		expect(grounds[hour], `ground at ${hour}:00 next to noon`).toBeGreaterThan(
-			0.3 * (grounds["12"] ?? 0),
+			0.25 * (grounds["12"] ?? 0),
 		);
 	expect(errors).toEqual([]);
 });

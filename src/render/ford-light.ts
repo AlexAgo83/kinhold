@@ -190,9 +190,11 @@ const smooth = (from: number, to: number, x: number) => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const handOver = -Math.sin((15 * Math.PI) / 180);
-const lowest = (10 * Math.PI) / 180;
+// The ground takes almost all its light from this one light (the hemispheric fill barely shows on it),
+// so a grazing dawn sun left it near black: the light never drops below 25 degrees.
+const lowest = (25 * Math.PI) / 180;
 const highest = (75 * Math.PI) / 180;
-// The body's bearing, tilted towards the south, at an elevation kept between 10 and 75 degrees.
+// The body's bearing, tilted towards the south, at an elevation kept between 25 and 75 degrees.
 const lightDirection = (arc: number, up: number) => {
 	const x = -Math.cos(arc) - 0.3;
 	const z = 0.45;
@@ -219,13 +221,13 @@ export function daylightAt(hour: number) {
 	const arc = sunIsUp ? angle : angle + Math.PI;
 	const up = Math.sin(arc);
 	const rise = sunIsUp
-		? smooth(handOver, 0.3, up)
+		? smooth(handOver, 0.05, up)
 		: smooth(-handOver, 0.6, up);
 	// Night stays readable: the sky dims to moonlight, never to black.
 	const daylight = smooth(-0.2, 0.25, sunUp);
 	const dusk = smooth(0.35, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
 	return {
-		// Light travels from the body towards the ground; keep it above 9 degrees so shadows stay finite.
+		// Light travels from the body towards the ground; keep it 25 degrees up at least so shadows stay finite.
 		// Never straight down either: a vertical light makes the cascade matrices degenerate.
 		direction: lightDirection(arc, up),
 		sun: sunIsUp ? 2.4 * rise : 1.1 * rise,
