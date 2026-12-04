@@ -14,12 +14,12 @@ export default defineConfig({
 	projects: [
 		{
 			name: "pages",
-			testIgnore: /(?:ford|model-viewer|playtest)\.browser\.spec\.ts/,
+			testIgnore: /(?:ford|model-viewer|idle-poses|playtest)\.browser\.spec\.ts/,
 		},
 		// Keep the model sweep and the Ford's WebGL scene from contending for SwiftShader.
 		{
 			name: "model-viewer",
-			testMatch: "model-viewer.browser.spec.ts",
+			testMatch: /(?:model-viewer|idle-poses)\.browser\.spec\.ts/,
 			dependencies: ["pages"],
 			workers: 1,
 		},
