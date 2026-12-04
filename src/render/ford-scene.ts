@@ -85,7 +85,6 @@ export async function startFordScene(
 	const units = new Map<number, ReturnType<typeof createPawn>>();
 	let ghosts: LinesMesh | undefined;
 	let dirty = true;
-	let sceneReady = false;
 	const resize = new ResizeObserver(() => {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
@@ -99,10 +98,6 @@ export async function startFordScene(
 		dirty = true;
 	});
 	resize.observe(canvas);
-	scene.executeWhenReady(() => {
-		sceneReady = true;
-		dirty = true;
-	});
 
 	function createPawn({ side, kind }: Fighter) {
 		const root = new TransformNode("pawn", scene);
@@ -405,6 +400,7 @@ export async function startFordScene(
 				z,
 			);
 			camera.setTarget(target);
+			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
 			const unitLabel = (
 				[id, node]: [number, { root: TransformNode }],
@@ -423,11 +419,15 @@ export async function startFordScene(
 					...Array.from(residents, (pair) => unitLabel(pair, pair[1].kind)),
 				],
 			);
-			if (sceneReady && !canvas.dataset.ready) {
+			// All model containers are loaded. The ground draw makes the map
+			// playable while decorative shaders finish as they become visible.
+			if (!canvas.dataset.ready && landscape.groundDrawn()) {
 				canvas.dataset.models = String(landscape.modelCount + 2);
 				canvas.dataset.ready = "true";
 			}
-			dirty = false;
+			// A paused or reduced-motion scene still needs frames for new shaders.
+			dirty =
+				!canvas.dataset.ready || effectsPending || !engine.areAllEffectsReady();
 		},
 	};
 }

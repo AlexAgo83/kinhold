@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Batch more simulation ticks per rendered frame in long combat scenarios.
+// Complete each seeded encounter on the next animation frame.
 const fastCombatUrl = "http://localhost:4174/?combat=1&fastCombat=1";
 
 test("plays the Ford skirmish with a forecast, narrated hits and a pause prompt", async ({
@@ -90,7 +90,7 @@ test("records a seeded rescue in the chronicle and on both portraits", async ({
 	await page.getByLabel("Fight seed", { exact: true }).fill("1");
 	await page.getByRole("button", { name: "Reset fight" }).click();
 	await page.getByRole("button", { name: "Start fight" }).click();
-	await page.clock.runFor(8000);
+	await page.clock.runFor(32);
 	const company = page
 		.locator(".kf-squad")
 		.getByRole("heading", { name: "The company" })
@@ -137,7 +137,7 @@ test("offers both choices after a seeded capture and plays the rescue raid", asy
 	await page.getByLabel("Fight seed", { exact: true }).fill("10");
 	await page.getByRole("button", { name: "Reset fight" }).click();
 	await page.getByRole("button", { name: "Start fight" }).click();
-	await page.clock.runFor(8000);
+	await page.clock.runFor(32);
 
 	await expect(page.getByText("Held at the raider camp")).toHaveCount(2);
 	await page.getByLabel("Give the order to").selectOption({ label: "Odo" });
@@ -147,7 +147,7 @@ test("offers both choices after a seeded capture and plays the rescue raid", asy
 	).toBeVisible();
 	await page.getByRole("button", { name: "Raid the camp" }).click();
 	await expect(page.getByText("Raider camp", { exact: true })).toBeVisible();
-	await page.clock.runFor(8000);
+	await page.clock.runFor(32);
 
 	await expect(
 		page.getByText("Carried to safety", { exact: true }),
