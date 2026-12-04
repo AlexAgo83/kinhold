@@ -1,43 +1,136 @@
+import { configureFinishes } from "../render/bench-off";
+import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
+import type { CombatPoint } from "../sim/combat-types";
 import type { Translator } from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
-import { loadSettings } from "../ui/settings";
+import { fordPreferences } from "../ui/ford-preferences";
+import { initializeMotion, isMotionReduced } from "../ui/motion";
+import { mountRegionHud } from "../ui/region-hud";
+import { finishesOff, loadSettings } from "../ui/settings";
 import { characterLook } from "./character-look";
-import { bindFordInput } from "./ford-input";
+import {
+	bindFordInput,
+	driveFieldCamera,
+	type FordAction,
+	insideSelection,
+} from "./ford-input";
 
-/** Walk the eroded test region with the game's cameras: no people yet, only the land. */
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
 	translator: Translator,
 ) {
-	canvas.tabIndex = 0;
-	canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%";
-	document.body.append(canvas);
-	// The character made in the creator walks the region.
-	const character = savedCharacter();
-	const { rig, walkTo, player } = await startRegionScene(
-		canvas,
-		character && characterLook(character),
-	);
-	rig.centre(player());
-	bindFordInput(
-		canvas,
-		(action) => {
-			if (action.type === "camera") rig.keys(action.x, action.y, action.turn);
-			else if (action.type === "zoom") rig.zoom(action.amount);
-			else if (action.type === "orbit") rig.orbit(action.amount, action.tilt);
-			else if (action.type === "pan")
-				rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
-			else if (action.type === "freeCamera") rig.toggleFree();
-			else if (action.type === "command") walkTo(action.point);
-			else if (action.type === "centre") rig.centre(player());
-		},
-		() => {},
-		loadSettings(translator.locale).keys,
-	);
-	// No in-game bar yet: Escape goes back to the main screen.
-	window.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") location.href = "/";
+	fordPreferences(translator.locale);
+	initializeMotion();
+	const { graphics, keys } = loadSettings(translator.locale);
+	configureFinishes({
+		off: finishesOff(graphics),
+		vegetation: graphics.vegetation,
+		resolution: graphics.resolution,
 	});
-	canvas.focus();
+	const character = savedCharacter();
+	let selected = false;
+	let aiming = false;
+	let paused = false;
+	const groups = new Set<number>();
+	const hud = mountRegionHud(canvas, translator, character?.name, {
+		pause: () => dispatch({ type: "pause" }),
+		centre: () => dispatch({ type: "centre" }),
+		move: () => {
+			dispatch({ type: "aimMove" });
+			canvas.focus({ preventScroll: true });
+		},
+		select: (add, double) => {
+			if (!view) return;
+			select(!add || !selected);
+			if (double) view.rig.centre(view.player());
+		},
+	});
+	hud.update(paused, selected, aiming);
+
+	let view: Awaited<ReturnType<typeof startRegionScene>>;
+	try {
+		view = await startRegionScene(
+			canvas,
+			character && characterLook(character),
+			isMotionReduced,
+		);
+	} catch (error) {
+		console.error(error);
+		hud.fail();
+		return;
+	}
+
+	function select(value: boolean) {
+		selected = value;
+		aiming = false;
+		view.select(value);
+		hud.update(paused, selected, aiming);
+	}
+
+	function move(point: CombatPoint, queue?: boolean) {
+		if (selected && view.walkTo(point, queue)) aiming = false;
+	}
+
+	function dispatch(action: FordAction) {
+		if (!view) return;
+		if (driveFieldCamera(view.rig, action, canvas.clientHeight, view.player))
+			return;
+
+		switch (action.type) {
+			case "pause":
+				paused = !paused;
+				view.pause(paused);
+				break;
+			case "speed":
+				if (action.value === 0) dispatch({ type: "pause" });
+				return;
+			case "selectAll":
+				return select(true);
+			case "group":
+				if (action.assign) {
+					if (selected) groups.add(action.number);
+					else groups.delete(action.number);
+				} else if (groups.has(action.number)) select(true);
+				return;
+			case "box": {
+				const marker = view.marker();
+				return select(
+					(action.add && selected) ||
+						(marker.visible &&
+							insideSelection(marker, action.start, action.end)),
+				);
+			}
+			case "select": {
+				if (aiming) {
+					move(action.point, action.add);
+					break;
+				}
+				const marker = view.marker();
+				if (
+					marker.visible &&
+					Math.hypot(action.point.x - marker.x, action.point.y - marker.y) <
+						pawnPickRadius
+				) {
+					select(!action.add || !selected);
+					if (action.double) view.rig.centre(view.player());
+				} else if (!action.add) select(false);
+				return;
+			}
+			case "command":
+				move(action.point, action.queue);
+				break;
+			case "aimMove":
+				aiming = selected;
+				break;
+			case "cancel":
+				aiming = false;
+				hud.closeControls();
+				break;
+		}
+		hud.update(paused, selected, aiming);
+	}
+
+	bindFordInput(canvas, dispatch, hud.box, keys, true);
+	canvas.focus({ preventScroll: true });
 }

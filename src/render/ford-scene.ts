@@ -1,14 +1,7 @@
-import {
-	benchOff,
-	finishScale,
-	measureFrames,
-	watchFinishes,
-} from "./bench-off";
-import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder.js";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
@@ -18,7 +11,14 @@ import { Scene } from "@babylonjs/core/scene.js";
 import type { CombatSnapshot } from "../sim/combat";
 import type { CombatPoint } from "../sim/combat-types";
 import type { FordOrder } from "../sim/ford-tactics";
+import {
+	benchOff,
+	finishScale,
+	measureFrames,
+	watchFinishes,
+} from "./bench-off";
 import type { createFerryCamera } from "./ferry-camera";
+import { fieldPicking, pawnPickRadius, selectionRing } from "./field-picking";
 import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
 import { fordMapOverlay, type MapLabel } from "./ford-map-overlay";
 import {
@@ -38,7 +38,6 @@ type AmbientPawn = {
 };
 
 type Fighter = CombatSnapshot["fighters"][number];
-const world = Matrix.Identity();
 
 export async function startFordScene(
 	canvas: HTMLCanvasElement,
@@ -162,13 +161,7 @@ export async function startFordScene(
 			500_000 + id,
 			lead?.id === id ? lead : undefined,
 		);
-		const ring = CreateTorus(
-			"selection",
-			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
-			scene,
-		);
-		ring.parent = root;
-		ring.position.y = 0.12;
+		const ring = selectionRing(scene, root);
 		const innerRing = CreateTorus(
 			"controlled-selection",
 			{ diameter: 0.78, thickness: 0.065, tessellation: 20 },
@@ -205,23 +198,7 @@ export async function startFordScene(
 		return new Vector3(x, landscape.height(x, z) + lift, z);
 	}
 
-	function project(position: Vector3) {
-		const viewport = camera.viewport.toGlobal(
-			engine.getRenderWidth(),
-			engine.getRenderHeight(),
-		);
-		const projected = Vector3.Project(
-			position,
-			world,
-			scene.getTransformMatrix(),
-			viewport,
-		);
-		return {
-			x: (projected.x * canvas.clientWidth) / viewport.width,
-			y: (projected.y * canvas.clientHeight) / viewport.height,
-			visible: projected.z >= 0 && projected.z <= 1,
-		};
-	}
+	const { project, ray } = fieldPicking(canvas, scene, camera);
 
 	function markers() {
 		return [...units.entries()].flatMap(([id, pawn]) => {
@@ -289,7 +266,7 @@ export async function startFordScene(
 			dirty = true;
 		},
 		pick(target: CombatPoint) {
-			let nearest = 19;
+			let nearest = pawnPickRadius;
 			let id: number | undefined;
 			for (const marker of markers()) {
 				const distance = Math.hypot(target.x - marker.x, target.y - marker.y);
@@ -298,17 +275,8 @@ export async function startFordScene(
 					id = marker.id;
 				}
 			}
-			// Babylon divides picking coordinates by the hardware scaling level (screen density and the
-			// resolution setting), so hand it render pixels already multiplied back by that level.
-			const level = engine.getHardwareScalingLevel();
-			const ray = scene.createPickingRay(
-				(target.x * engine.getRenderWidth() * level) / canvas.clientWidth,
-				(target.y * engine.getRenderHeight() * level) / canvas.clientHeight,
-				world,
-				camera,
-			);
 			const pick = scene.pickWithRay(
-				ray,
+				ray(target),
 				(mesh) => landscape.ground(mesh.name) || mesh.name === "river",
 			);
 			const ground = pick?.pickedPoint;
