@@ -5,6 +5,7 @@ import type { Material } from "@babylonjs/core/Materials/material.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { fordLight } from "./ford-light";
@@ -41,6 +42,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	let asset: AssetContainer | undefined;
 	let root: TransformNode | undefined;
 	let request = 0;
+	let finishDraw: ((drawn: boolean) => void) | undefined;
+	let modelDrawn = false;
 	let original = new Map<AbstractMesh, Material>();
 	let clip: string | undefined;
 	let dirty = true;
@@ -61,13 +64,19 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.radius,
 			...camera.target.asArray(),
 		].join();
-		if (dirty || view !== cameraView || clip) scene.render();
+		if (dirty || view !== cameraView || clip || finishDraw) {
+			const effectsPending = !engine.areAllEffectsReady();
+			scene.render();
+			if (modelDrawn) finishDraw?.(true);
+			dirty = effectsPending || !engine.areAllEffectsReady();
+		}
 		cameraView = view;
-		dirty = false;
 	});
 	return {
 		async show(id: ModelId) {
 			const pending = ++request;
+			finishDraw?.(false);
+			delete canvas.dataset.ready;
 			const next = await loadModel(scene, id);
 			if (pending !== request) {
 				next.dispose();
@@ -81,7 +90,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			asset.addAllToScene();
 			root = new TransformNode(id, scene);
 			for (const node of asset.rootNodes) node.parent = root;
-			for (const mesh of root.getChildMeshes()) {
+			const meshes = root.getChildMeshes();
+			for (const mesh of meshes) {
 				mesh.isPickable = false;
 				if (mesh.material?.name === "Faction cloth")
 					original.set(mesh, mesh.material);
@@ -102,11 +112,25 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.beta = 1.24;
 			const idle = asset.animationGroups.find(({ name }) => name === "Idle");
 			idle?.start(true).pause();
-			scene.executeWhenReady(() => {
-				dirty = true;
+			// Resolve after the model reaches a frame. The floor and sky can draw earlier.
+			const drawn = new Promise<boolean>((resolve) => {
+				const observers = meshes
+					.filter((mesh): mesh is Mesh => mesh instanceof Mesh)
+					.map((mesh) =>
+						mesh.onAfterRenderObservable.add(() => {
+							modelDrawn = true;
+						}),
+					);
+				finishDraw = (drawn) => {
+					for (const observer of observers) observer.remove();
+					finishDraw = undefined;
+					modelDrawn = false;
+					if (drawn) canvas.dataset.ready = "true";
+					resolve(drawn);
+				};
 			});
-			dirty = true;
 			return {
+				drawn,
 				triangles: asset.meshes.reduce(
 					(total, mesh) =>
 						total + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3,

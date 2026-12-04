@@ -4,10 +4,13 @@ import "./model-viewer.css";
 
 type Model = { id: string; source: string; author: string; license: string };
 type Preview = {
-	show(
-		id: string,
-	): Promise<
-		| { triangles: number; animations: string[]; factionPatterns: boolean }
+	show(id: string): Promise<
+		| {
+				drawn: Promise<boolean>;
+				triangles: number;
+				animations: string[];
+				factionPatterns: boolean;
+		  }
 		| undefined
 	>;
 	play(name: string | undefined): void;
@@ -142,6 +145,7 @@ export function mountModelViewer<Id extends string>(
 				link(entry.source, msg("modelsSource", { author: entry.author })),
 				link(entry.license, msg("modelsLicense")),
 			);
+			if (!(await result.drawn) || current !== selection) return;
 			status.textContent = "";
 			canvas.dataset.model = entry.id;
 		} catch (error) {
