@@ -18,6 +18,11 @@ export type FigureLook = {
 	beard?: string;
 	work: string;
 	rest: string;
+	/** The standing pose this person falls into when doing nothing. */
+	idle: string;
+	/** Indices into the skin and hair tone tables of figure-equipment. */
+	skin: number;
+	hairTone: number;
 };
 
 /** Small deterministic generator, so a resident keeps the same look at every visit. */
@@ -72,5 +77,12 @@ export function figureLook(
 		work:
 			pick(have(["Chop", "Harvest", "KneelWork", "Plant", "Water"])) ?? "Idle",
 		rest: pick(have(["Sit", "Talk", "FoldArms", "Idle"])) ?? "Idle",
+		// Half stand plainly; the others fold their arms, talk or shift as they wait.
+		idle:
+			next() < 0.5
+				? "Idle"
+				: (pick(have(["FoldArms", "Talk", "HoldLantern", "Drink"])) ?? "Idle"),
+		skin: Math.floor(next() * 6),
+		hairTone: Math.floor(next() * 6),
 	};
 }

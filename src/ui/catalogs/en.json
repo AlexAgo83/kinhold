@@ -407,5 +407,8 @@
 	"baseSettings": "Settings",
 	"loadingValley": "Reaching the valley…",
 	"loadingSave": "Finding where you left off…",
-	"loadingCreator": "Preparing your character…"
+	"loadingCreator": "Preparing your character…",
+	"creatorSkin": "Skin",
+	"creatorHairColour": "Hair colour",
+	"creatorTone": "Tone {number}"
 }

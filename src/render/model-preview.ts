@@ -12,6 +12,7 @@ import {
 	fitProp,
 	outfitNodes,
 	propNodes,
+	tintFigure,
 	wear,
 } from "./figure-equipment";
 import { type Proportions, proportionFigure } from "./figure-proportions";
@@ -187,6 +188,10 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 		tint(kind: keyof typeof fabrics | undefined) {
 			for (const [mesh, material] of original) mesh.material = material;
 			if (kind && root) tintPawn(root, fabrics[kind]);
+			dirty = true;
+		},
+		colour(skin: number, hair: number) {
+			if (root) tintFigure(root, skin, hair);
 			dirty = true;
 		},
 		hour(hour: number) {

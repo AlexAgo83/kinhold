@@ -8,7 +8,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { outfitNodes, wear } from "./figure-equipment";
+import { outfitNodes, tintFigure, wear } from "./figure-equipment";
 import { proportionFigure } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 
@@ -100,13 +100,18 @@ const wolfClips = {
 	down: "Death",
 };
 // Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
-const figureClips = (figure: AssetContainer, work: string, rest: string) => {
+const figureClips = (
+	figure: AssetContainer,
+	work: string,
+	rest: string,
+	idle = "Idle",
+) => {
 	const has = (name: string) =>
 		figure.animationGroups.some((group) => group.name === name);
 	const or = (name: string, fallback: string) => (has(name) ? name : fallback);
 	const strike = or("Strike", "Idle");
 	return {
-		idle: "Idle",
+		idle,
 		work,
 		rest,
 		walk: "Walk",
@@ -122,7 +127,7 @@ export type Pose = keyof typeof humanoidClips;
 /** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
 export type ChosenLook = {
 	figure: number;
-	look: Omit<FigureLook, "work" | "rest">;
+	look: Omit<FigureLook, "work" | "rest" | "idle">;
 };
 
 export function fordPawnModels(
@@ -159,7 +164,12 @@ export function fordPawnModels(
 		const look = drawn && chosen ? { ...drawn, ...chosen.look } : drawn;
 		const asset = figure ?? (wolf ? wolves : people);
 		const clips = figure
-			? figureClips(figure, look?.work ?? "Idle", look?.rest ?? "Idle")
+			? figureClips(
+					figure,
+					look?.work ?? "Idle",
+					look?.rest ?? "Idle",
+					look?.idle,
+				)
 			: wolf
 				? wolfClips
 				: humanoidClips;
@@ -168,9 +178,14 @@ export function fordPawnModels(
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
 		if (wolf) model.scaling.setAll(0.44);
 		// Keep the source names: outfits and proportions find their pieces and joints by name.
-		const spawned = asset.instantiateModelsToScene((name) => name, false, {
-			doNotInstantiate: true,
-		});
+		// Figures own their materials so each person can carry their own skin and hair tones.
+		const spawned = asset.instantiateModelsToScene(
+			(name) => name,
+			Boolean(figure),
+			{
+				doNotInstantiate: true,
+			},
+		);
 		if (figure) {
 			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
 			const inner = new TransformNode("figure", scene);
@@ -190,6 +205,7 @@ export function fordPawnModels(
 			);
 			if (look) {
 				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
+				tintFigure(model, look.skin, look.hairTone);
 				const shift = proportionFigure(
 					model,
 					spawned.animationGroups,

@@ -24,6 +24,7 @@ import { mountFordBaseHud } from "../ui/ford-base-hud";
 import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
+import { characterLook } from "./character-look";
 import { ferryView } from "./ferry-view";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
@@ -191,17 +192,7 @@ export async function startFordSession(
 			origin,
 			isMotionReduced,
 			false,
-			lead && {
-				id: 1,
-				figure: lead.body === "woman" ? 0 : 1,
-				look: {
-					proportions: lead.proportions,
-					worn: new Set(lead.worn),
-					head: lead.head,
-					hair: lead.hair,
-					beard: lead.beard,
-				},
-			},
+			lead && { id: 1, ...characterLook(lead) },
 		);
 		localizeFordMap(translator, view);
 	} catch (error) {

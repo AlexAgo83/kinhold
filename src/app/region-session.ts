@@ -2,6 +2,7 @@ import { startRegionScene } from "../render/region-scene";
 import type { Translator } from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
 import { loadSettings } from "../ui/settings";
+import { characterLook } from "./character-look";
 import { bindFordInput } from "./ford-input";
 
 /** Walk the eroded test region with the game's cameras: no people yet, only the land. */
@@ -16,16 +17,7 @@ export async function startRegionSession(
 	const character = savedCharacter();
 	const { rig, walkTo, player } = await startRegionScene(
 		canvas,
-		character && {
-			figure: character.body === "woman" ? 0 : 1,
-			look: {
-				proportions: character.proportions,
-				worn: new Set(character.worn),
-				head: character.head,
-				hair: character.hair,
-				beard: character.beard,
-			},
-		},
+		character && characterLook(character),
 	);
 	rig.centre(player());
 	bindFordInput(

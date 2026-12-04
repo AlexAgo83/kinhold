@@ -407,5 +407,8 @@
 	"baseSettings": "Réglages",
 	"loadingValley": "En route vers la vallée…",
 	"loadingSave": "Retour là où vous en étiez…",
-	"loadingCreator": "Préparation de votre personnage…"
+	"loadingCreator": "Préparation de votre personnage…",
+	"creatorSkin": "Teint",
+	"creatorHairColour": "Couleur des cheveux",
+	"creatorTone": "Teinte {number}"
 }

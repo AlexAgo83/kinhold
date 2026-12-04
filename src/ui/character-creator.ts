@@ -23,6 +23,9 @@ export type Character = {
 	hair?: string;
 	beard?: string;
 	worn: string[];
+	/** Indices into the renderer's skin and hair tone tables. */
+	skin?: number;
+	hairTone?: number;
 };
 
 type Preview = {
@@ -35,7 +38,25 @@ type Preview = {
 	play(name: string | undefined): void;
 	proportions(values: Proportions): void;
 	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
+	colour(skin: number, hair: number): void;
 };
+// Swatch colours shown for the renderer's six skin and six hair tones.
+const skinSwatches = [
+	"#f1d4bd",
+	"#e2b89a",
+	"#c99a78",
+	"#a97a58",
+	"#7f573e",
+	"#563a2a",
+];
+const hairSwatches = [
+	"#1d1a18",
+	"#3b2a20",
+	"#5a3d2a",
+	"#8a4a26",
+	"#c9a46a",
+	"#a8a39c",
+];
 
 const characterKey = "kinfall.character";
 
@@ -166,6 +187,34 @@ export function mountCharacterCreator(
 		looks.append(node);
 		return { part, select, node };
 	});
+	for (const [part, label, swatches] of [
+		["skin", "creatorSkin", skinSwatches],
+		["hairTone", "creatorHairColour", hairSwatches],
+	] as const) {
+		const group = element("div", "kf-creator__swatches");
+		group.setAttribute("role", "radiogroup");
+		group.setAttribute("aria-label", msg(label));
+		const current = character[part] ?? (part === "skin" ? 1 : 2);
+		swatches.forEach((colour, index) => {
+			const swatch = element("input", "kf-creator__swatch");
+			swatch.type = "radio";
+			swatch.name = part;
+			swatch.checked = index === current;
+			swatch.style.background = colour;
+			swatch.setAttribute(
+				"aria-label",
+				formatMessage("creatorTone", { number: index + 1 }),
+			);
+			swatch.addEventListener("change", () => {
+				character[part] = index;
+				tint();
+			});
+			group.append(swatch);
+		});
+		const row = element("div", "kf-creator__row");
+		row.append(element("span", "", msg(label)), group);
+		looks.append(row);
+	}
 	const clothes = element("div", "kf-creator__clothes");
 	for (const garment of garments) {
 		const box = element("input");
@@ -207,6 +256,9 @@ export function mountCharacterCreator(
 		onStart(character);
 	});
 
+	function tint() {
+		preview.colour(character.skin ?? 1, character.hairTone ?? 2);
+	}
 	function dress() {
 		preview.wear(
 			character.worn,
@@ -254,6 +306,7 @@ export function mountCharacterCreator(
 		}
 		preview.proportions(character.proportions);
 		dress();
+		tint();
 		preview.play("Idle");
 		onReady?.();
 	}

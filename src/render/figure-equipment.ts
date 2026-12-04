@@ -128,3 +128,44 @@ export function wear(
 	for (const { node, under } of outfit.skins)
 		node.setEnabled(!under.some(covered));
 }
+
+/** Skin and hair tones, as multipliers of the generated textures (index 1 and 2 keep them as made). */
+const skinTones = [
+	[1.12, 1.08, 1.02],
+	[1, 1, 1],
+	[0.9, 0.82, 0.74],
+	[0.78, 0.66, 0.55],
+	[0.6, 0.48, 0.38],
+	[0.42, 0.32, 0.26],
+] as const;
+const hairTones = [
+	[0.35, 0.33, 0.32],
+	[0.8, 0.75, 0.72],
+	[1, 1, 1],
+	[1.5, 0.95, 0.65],
+	[2.2, 1.85, 1.25],
+	[1.9, 1.85, 1.8],
+] as const;
+
+/**
+ * Tints a figure's skin (body pieces and faces) and its hair and beard. The figure must own its
+ * materials (spawned with cloned materials), or every person sharing them changes too.
+ */
+export function tintFigure(root: TransformNode, skin: number, hair: number) {
+	const skinTone = skinTones[skin] ?? skinTones[1];
+	const hairTone = hairTones[hair] ?? hairTones[2];
+	for (const mesh of root.getChildMeshes(false)) {
+		let node: { name: string; parent: unknown } | null = mesh;
+		let tone: readonly number[] | undefined;
+		while (node && !tone) {
+			if (/^(skin|head)-/.test(node.name)) tone = skinTone;
+			else if (/^(hair|beard)-/.test(node.name)) tone = hairTone;
+			node = node.parent as typeof node;
+		}
+		const material = mesh.material as {
+			albedoColor?: { set(r: number, g: number, b: number): void };
+		} | null;
+		if (tone && material?.albedoColor)
+			material.albedoColor.set(tone[0] ?? 1, tone[1] ?? 1, tone[2] ?? 1);
+	}
+}

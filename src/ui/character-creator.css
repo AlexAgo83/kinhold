@@ -104,3 +104,25 @@
 		grid-row: 1;
 	}
 }
+
+.kf-creator__swatches {
+	display: flex;
+	gap: var(--space-2);
+}
+
+.kf-creator__swatch {
+	appearance: none;
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	border: 2px solid var(--rule);
+	border-radius: var(--radius-round);
+	cursor: pointer;
+}
+
+.kf-creator__swatch:checked {
+	border-color: var(--ink);
+	box-shadow:
+		0 0 0 2px var(--surface-100),
+		0 0 0 4px var(--ink);
+}
