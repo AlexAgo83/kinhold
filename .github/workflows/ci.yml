@@ -39,7 +39,8 @@ jobs:
       - run: npm run ci -- --no-browser
       - run: git diff --exit-code -- docs/map.md
 
-  # Each WebGL group gets its own runner, so SwiftShader scenes never share a CPU and the groups run side by side.
+  # Each WebGL group gets its own runner, so SwiftShader scenes never share a CPU and the groups run side by side;
+  # the slow serial groups are sharded so no runner carries more than a couple of minutes of scenes.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -51,10 +52,18 @@ jobs:
             args: --project=pages
           - name: daylight
             args: --project=model-viewer tools/daylight.browser.spec.ts
-          - name: model-viewer
-            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts
-          - name: region
-            args: --project=region
+          - name: model-viewer-1
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=1/2
+          - name: model-viewer-2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=2/2
+          - name: region-1
+            args: --project=region --shard=1/4
+          - name: region-2
+            args: --project=region --shard=2/4
+          - name: region-3
+            args: --project=region --shard=3/4
+          - name: region-4
+            args: --project=region --shard=4/4
           - name: ford
             args: --project=ford
           - name: playtest
