@@ -53,8 +53,8 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 		.getByRole("combobox", { name: "Theme", exact: true })
 		.selectOption("dusk");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
-	for (const model of modelManifest) {
-		await picker.selectOption(model.id);
+	for (const [index, model] of modelManifest.entries()) {
+		if (index > 0) await picker.selectOption(model.id);
 		await expect(canvas).toHaveAttribute("data-model", model.id);
 		await expect(page.getByText(/^[1-9][\d,]* triangles$/)).toBeVisible();
 		await expect(

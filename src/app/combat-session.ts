@@ -11,17 +11,17 @@ import { combatNarration } from "./combat-narration";
 import { squadView } from "./squad-view";
 
 type Hit = Extract<CombatEvent, { type: "hit" }>;
+// Simulate a full encounter, including retreat, in one frame for seeded replays.
+const fastEncounterMicroseconds = 123_000_000;
 
 export function startCombatSession(
 	canvas: HTMLCanvasElement,
 	translator: Translator,
 ) {
 	const { formatMessage } = translator;
-	const simulationSpeed =
+	const fastCombat =
 		import.meta.env.DEV &&
-		new URLSearchParams(location.search).get("fastCombat") === "1"
-			? 32
-			: 1;
+		new URLSearchParams(location.search).get("fastCombat") === "1";
 	const narration = combatNarration(translator);
 	const draw = combatField(canvas, (id) =>
 		formatMessage("combatMarker", { id: String(id) }),
@@ -235,7 +235,9 @@ export function startCombatSession(
 			const start = Math.max(now - 50, previous, hitStopUntil);
 			const slowed = Math.max(0, Math.min(now, slowUntil) - start);
 			const events = combat.advance(
-				Math.floor(((now - start) * 1000 - slowed * 700) * simulationSpeed),
+				fastCombat
+					? fastEncounterMicroseconds
+					: Math.floor((now - start) * 1000 - slowed * 700),
 			);
 			const impact =
 				events.findLast(

@@ -41,6 +41,14 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 		nearSegments: 48,
 	});
 	stream(field.side / 2, field.side / 2, 0, 0);
+	let groundDrawn = false;
+	for (const mesh of scene.getMeshesById(resources.ground)) {
+		if (mesh instanceof Mesh) {
+			mesh.onAfterRenderObservable.addOnce(() => {
+				groundDrawn = true;
+			});
+		}
+	}
 
 	const material = (name: string, tint: string) => {
 		const surface = new StandardMaterial(name, scene);
@@ -135,6 +143,7 @@ export async function buildFordLandscape(scene: Scene, field: FordLandscape) {
 	glow.setEnabled(false);
 	return {
 		modelCount,
+		groundDrawn: () => groundDrawn,
 		followCart(leader: { x: number; y: number }) {
 			const nearFerry = Math.hypot(leader.x - ferryX, leader.y - ferryZ) < 7;
 			const x = nearFerry ? ferryX - 2 : leader.x - 2;
