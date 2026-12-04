@@ -1,20 +1,17 @@
-# uv run --with numpy --with numba --with pillow python tools/terrain/erosion.py assets/region/thistlewake [seed]
-# Then format the written region.json with the repo formatter: npx biome format --write <dir>/region.json
-# Eroded terrain prototype for a 2 x 2 km Thistlewake region: a river valley between rolling hills
-# and a few harder ridges, carved by simulated rain (droplet hydraulic erosion) and settled by
-# thermal slumping. Writes the heightmap and the maps the ground and plants will follow.
-import json, math, sys, time
+"""Generate Thistlewake's eroded world map and overlapping detail tiles offline."""
+import argparse
+import json
+import math
+from pathlib import Path
+import time
+
 import numpy as np
 from numba import njit
 from PIL import Image
 
-out = sys.argv[1]
-seed = int(sys.argv[2]) if len(sys.argv) > 2 else 7
-N = 1024                # cells per side
-SIZE = 2048.0           # metres per side (2 m per cell)
+N = 1024
+SIZE = 2048.0
 CELL = SIZE / N
-rng = np.random.default_rng(seed)
-t0 = time.time()
 
 
 def noise(octaves, base, persistence=0.5):
@@ -34,21 +31,6 @@ def noise(octaves, base, persistence=0.5):
         amp *= persistence
         freq *= 2
     return total / norm
-
-
-ys, xs = np.mgrid[0:N, 0:N] / N
-# A valley winding from north to south, about 350 m wide at the floor.
-centre = 0.5 + 0.12 * np.sin(ys * math.pi * 1.6 + 0.6) + 0.05 * np.sin(ys * math.pi * 4.3)
-across = np.abs(xs - centre)
-valley = np.clip(across / 0.36, 0, 1) ** 1.6
-hills = noise(7, 3)
-ridges = 1 - np.abs(noise(5, 4) * 2 - 1)          # sharp crests where rock is harder
-height = 18 + 95 * valley * (0.55 + 0.7 * hills) + 40 * valley * ridges ** 3
-height += 6 * noise(6, 12) - 3                     # small relief everywhere
-height += 22 * (1 - ys)                             # the valley falls from north to south
-hardness = 0.35 + 0.65 * ridges ** 2               # harder rock erodes less
-height = height.astype(np.float64)
-before = height.copy()
 
 
 @njit(cache=True)
@@ -158,145 +140,223 @@ def slump(h, talus, rounds):
 
 
 
-# The river: follow the lowest ground down the valley from north to south and cut a continuous
-# bed that only ever descends, 6 to 10 m wide, with sloping banks; then let a little rain settle it.
-river = np.zeros(N, dtype=int)
-bed = np.zeros(N)
-x = int(centre[0, 0] * N)
-for row in range(N):
-    lo = max(2, x - 6)
-    hi = min(N - 3, x + 7)
-    x = lo + int(np.argmin(height[row, lo:hi]))
-    river[row] = x
-    bed[row] = height[row, x] - 2.5
-for row in range(1, N):
-    bed[row] = min(bed[row], bed[row - 1] - 0.004)
-cols = np.arange(N)
-for row in range(N):
-    distance = np.abs(cols - river[row]) * CELL
-    width = 4 + 1.5 * math.sin(row * 0.013)
-    bank = np.clip((distance - width) / 14, 0, 1)
-    carved = bed[row] + bank * (height[row] - bed[row])
-    height[row] = np.minimum(height[row], carved)
+def original_river():
+    """Locate the original Thistlewake channel before extending it across the world."""
+    ys, xs = np.mgrid[0:N, 0:N] / N
+    # A valley winding from north to south, about 350 m wide at the floor.
+    centre = 0.5 + 0.12 * np.sin(ys * math.pi * 1.6 + 0.6) + 0.05 * np.sin(ys * math.pi * 4.3)
+    across = np.abs(xs - centre)
+    valley = np.clip(across / 0.36, 0, 1) ** 1.6
+    hills = noise(7, 3)
+    ridges = 1 - np.abs(noise(5, 4) * 2 - 1)          # sharp crests where rock is harder
+    height = 18 + 95 * valley * (0.55 + 0.7 * hills) + 40 * valley * ridges ** 3
+    height += 6 * noise(6, 12) - 3                     # small relief everywhere
+    height += 22 * (1 - ys)                             # the valley falls from north to south
 
 
-# Detail tiles: each 1 km tile erodes on its own, with its own rain, over a 128 m apron on its
-# neighbours; the results are blended across the aprons so the seams cannot show. This is how the
-# world will be built: a coarse world map first (here the base field and the river), tiles after.
-TILE = N // 2
+    path = np.empty(N)
+    x = int(centre[0, 0] * N)
+    for row in range(N):
+        lo, hi = max(2, x - 6), min(N - 3, x + 7)
+        x = lo + int(np.argmin(height[row, lo:hi]))
+        path[row] = x * CELL
+    return np.convolve(np.pad(path, 4, mode="edge"), np.ones(9) / 9, mode="valid")
+
+
+TILE = 512
 APRON = 64
-total_h = np.zeros((N, N))
-total_change = np.zeros((N, N))
-total_flow = np.zeros((N, N))
-weights = np.zeros((N, N))
-for ty in range(2):
-    for tx in range(2):
-        y0 = max(0, ty * TILE - APRON)
-        y1 = min(N, (ty + 1) * TILE + APRON)
-        x0 = max(0, tx * TILE - APRON)
-        x1 = min(N, (tx + 1) * TILE + APRON)
-        part = np.ascontiguousarray(height[y0:y1, x0:x1])
-        c, f = erode(part, np.ascontiguousarray(hardness[y0:y1, x0:x1]), 140_000, seed * 10 + ty * 2 + tx, CELL)
-        slump(part, 1.4 * CELL, 12)
-        # Weight 1 inside the tile, falling to 0 at the apron's outer edge (map borders stay 1).
-        wy = np.ones(y1 - y0)
-        wx = np.ones(x1 - x0)
-        for w, start, end, lo, hi in ((wy, y0, y1, ty * TILE, (ty + 1) * TILE), (wx, x0, x1, tx * TILE, (tx + 1) * TILE)):
-            idx = np.arange(start, end)
-            if lo > 0:
-                w *= np.clip((idx - (lo - APRON)) / (2 * APRON), 0, 1)
-            if hi < N:
-                w *= np.clip(((hi + APRON) - idx) / (2 * APRON), 0, 1)
-        w2 = wy[:, None] * wx[None, :]
-        total_h[y0:y1, x0:x1] += part * w2
-        total_change[y0:y1, x0:x1] += c * w2
-        total_flow[y0:y1, x0:x1] += f * w2
-        weights[y0:y1, x0:x1] += w2
-height = total_h / weights
-change = total_change / weights
-flow = total_flow / weights
-river_path = river.copy()
-for row in range(N):
-    flow[row, max(0, river[row] - 2): river[row] + 3] += flow.max()
-print(f"eroded in {time.time() - t0:.0f} s", flush=True)
-
-gy, gx = np.gradient(height, CELL)
-slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-flow_log = np.log1p(flow) / max(np.log1p(flow).max(), 1e-9)
-# Moisture: water that gathers here, plus nearness to the valley floor.
-low = 1 - (height - height.min()) / (height.max() - height.min())
-moisture = np.clip(0.6 * flow_log + 0.5 * low ** 2, 0, 1)
-deposit = np.clip(change, 0, None)
-deposit = deposit / max(deposit.max(), 1e-9)
+WORLD_CELL = 32
+# The horizon mesh takes every fourth sample. Keep the detail perimeter on that lattice.
+HORIZON_STRIDE = 4
+TILE_MIN, TILE_MAX = -2, 4
+WORLD_ORIGIN = int((SIZE - N * WORLD_CELL) / 2)
 
 
-def save(name, array, bits=8):
-    a = np.clip(array, 0, 1)
-    if bits == 16:
-        Image.fromarray((a * 65535).astype(np.uint16)).save(f"{out}/{name}.png")
+def ramp(value):
+    t = np.clip(value, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def surface(field, x, z, cell, origin):
+    """Sample the same triangle split used by both ground meshes."""
+    gx = np.clip((x - origin) / cell, 0, field.shape[1] - 1)
+    gz = np.clip((z - origin) / cell, 0, field.shape[0] - 1)
+    ix = np.minimum(gx.astype(int), field.shape[1] - 2)
+    iz = np.minimum(gz.astype(int), field.shape[0] - 2)
+    fx, fz = gx - ix, gz - iz
+    a, b = field[iz, ix], field[iz, ix + 1]
+    c, d = field[iz + 1, ix], field[iz + 1, ix + 1]
+    return np.where(fx + fz <= 1, a + fx * (b - a) + fz * (c - a),
+                    d + (1 - fx) * (c - d) + (1 - fz) * (b - d))
+
+
+def river_cut(height, x, path, bed, width, bank):
+    distance = np.abs(x - path[:, None])
+    banks = ramp((distance - width) / bank)
+    return np.minimum(height, bed[:, None] + banks * (height - bed[:, None]))
+
+
+def world_field():
+    old_river = original_river()
+    axis = WORLD_ORIGIN + np.arange(N + 1) * WORLD_CELL
+    x, z = axis[None, :], axis[:, None]
+    # Extend the same channel in both directions. The original course controls the central
+    # valley and blends into wide meanders upstream and downstream.
+    north = old_river[0] + 950 * np.sin(axis / 1700)
+    south = old_river[-1] + 1100 * np.sin((axis - SIZE + CELL) / 2300)
+    path = np.where(axis < 0, north, np.where(axis >= SIZE, south,
+                    np.interp(axis, np.arange(N) * CELL, old_river)))
+    across = np.abs(x - path[:, None])
+    central = 1 - ramp((np.abs(z - SIZE / 2) - SIZE / 2) / 1800)
+    valley = ramp(across / (1280 - 550 * central))
+    hills = np.pad(noise(7, 9), (0, 1), mode="edge")
+    ridges = 1 - np.abs(np.pad(noise(5, 6), (0, 1), mode="edge") * 2 - 1)
+    bed = 38 - 0.011 * axis
+    height = bed[:, None] + 3 + valley * (55 + 90 * hills + 55 * ridges ** 3)
+    height += 9 * (hills - 0.5)
+    change, flow = erode(height, 0.35 + 0.65 * ridges ** 2, 900_000, seed, WORLD_CELL)
+    slump(height, 1.4 * WORLD_CELL, 12)
+    height = river_cut(height, x, path, bed + 2, 24, 110)
+    return axis, height, path, bed, change, flow
+
+
+def apron_blend(height):
+    total_h = np.zeros_like(height)
+    total_change = np.zeros_like(height)
+    total_flow = np.zeros_like(height)
+    weights = np.zeros_like(height)
+    indices = np.arange(-APRON, TILE + APRON + 1)
+    taper = ramp((indices + APRON) / (2 * APRON)) * ramp((TILE + APRON - indices) / (2 * APRON))
+    weight = taper[:, None] * taper[None, :]
+    size = len(indices)
+    hardness = np.full((size, size), 0.58)
+    for ty in range(TILE_MAX - TILE_MIN):
+        for tx in range(TILE_MAX - TILE_MIN):
+            section = np.s_[ty * TILE:ty * TILE + size, tx * TILE:tx * TILE + size]
+            part = height[section].copy()
+            change, flow = erode(part, hardness, 140_000, seed * 100 + ty * 6 + tx, CELL)
+            slump(part, 1.4 * CELL, 12)
+            total_h[section] += part * weight
+            total_change[section] += change * weight
+            total_flow[section] += flow * weight
+            weights[section] += weight
+    inner = np.s_[APRON:-APRON, APRON:-APRON]
+    return tuple(total[inner] / weights[inner] for total in (total_h, total_change, total_flow))
+
+
+def ground_mix(height, change, flow, cell, wet):
+    gy, gx = np.gradient(height, cell)
+    slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+    flow_log = np.log1p(flow)
+    flow_log /= max(flow_log.max(), 1e-9)
+    moisture = np.clip(0.6 * flow_log + 0.5 * wet, 0, 1)
+    deposit = np.clip(change, 0, None)
+    deposit /= max(deposit.max(), 1e-9)
+    earth = np.clip(deposit * 1.8 + np.maximum(0.35 - moisture, 0) * 0.8, 0, 0.85)
+    rock = np.clip((slope - 26) / 12 + (flow_log > 0.8) * (flow_log - 0.8) * 10, 0, 1)
+    return earth, rock
+
+
+def write_world():
+    axis, coarse, path, bed, change, flow = world_field()
+    horizon = coarse[::HORIZON_STRIDE, ::HORIZON_STRIDE]
+    horizon_cell = WORLD_CELL * HORIZON_STRIDE
+    extent = (TILE_MAX - TILE_MIN) * TILE
+    start = TILE_MIN * TILE * CELL
+    end = TILE_MAX * TILE * CELL
+    points = start + np.arange(-APRON, extent + APRON + 1) * CELL
+    x, z = points[None, :], points[:, None]
+    channel = np.interp(points, axis, path)
+    levels = np.interp(points, axis, bed)
+    base = surface(coarse, x, z, WORLD_CELL, WORLD_ORIGIN)
+    # Fine relief is defined in one coordinate system before independently eroding each apron.
+    base += 2.4 * np.sin(x / 32 + np.sin(z / 71)) * np.sin(z / 43 + np.sin(x / 89))
+    height, detail_change, detail_flow = apron_blend(river_cut(base, x, channel, levels, 4, 14))
+    inner = points[APRON:-APRON]
+    x, z = inner[None, :], inner[:, None]
+    channel, levels = channel[APRON:-APRON], levels[APRON:-APRON]
+    height = river_cut(height, x, channel, levels, 4, 14)
+    distance = np.abs(x - channel[:, None])
+    edge = np.minimum(np.minimum(x - start, end - x), np.minimum(z - start, end - z))
+    blend = ramp(edge / horizon_cell)
+    far = surface(horizon, x, z, horizon_cell, WORLD_ORIGIN)
+    # Draw the fine terrain above the horizon surface. Lower the horizon under the playable
+    # area so the narrow, cut channel can remain below the broad coarse valley floor.
+    horizon_axis = axis[::HORIZON_STRIDE]
+    hx, hz = horizon_axis[None, :], horizon_axis[:, None]
+    horizon_edge = np.minimum(np.minimum(hx - start, end - hx), np.minimum(hz - start, end - hz))
+    underlay = horizon - 15 * np.clip(horizon_edge / horizon_cell, 0, 1)
+    floor = surface(underlay, x, z, horizon_cell, WORLD_ORIGIN)
+    height = np.maximum(far + blend * (height - far), floor + 0.2 * blend)
+
+    low, high = float(min(coarse.min(), height.min())), float(max(coarse.max(), height.max()))
+
+    def write_height(name, field):
+        ((field - low) * (65535 / (high - low))).round().astype("<u2").tofile(out / name)
+
+    write_height("world.bin", coarse)
+    coarse_distance = np.abs(axis[None, :] - path[:, None])
+    earth, rock = ground_mix(coarse, change, flow, WORLD_CELL, np.exp(-coarse_distance / 300))
+    rock = np.maximum(rock, 0.75 * np.exp(-(coarse_distance / 36) ** 2))
+    world_earth, world_rock = ((layer * 31).round() * 8 for layer in (earth, rock))
+    colour = np.stack([np.full_like(earth, 184), world_earth, world_rock], axis=-1).astype(np.uint8)
+    Image.fromarray(colour).save(out / "world.png", optimize=True)
+
+    earth, rock = ground_mix(height, detail_change, detail_flow, CELL, np.exp(-distance / 135))
+    rock = np.maximum(rock, 1 - ramp((distance - 4.5) / 5))
+    # Blend back to the world colours around the region perimeter. The coarse colour map is
+    # bilinearly filtered, so use the same sample positions as the renderer.
+    def colour_at(layer):
+        u = (x - WORLD_ORIGIN) / (N * WORLD_CELL) * (N + 1) - 0.5
+        v = (z - WORLD_ORIGIN) / (N * WORLD_CELL) * (N + 1) - 0.5
+        i, j = u.astype(int), v.astype(int)
+        fx, fz = u - i, v - j
+        top = layer[j, i] * (1 - fx) + layer[j, i + 1] * fx
+        bottom = layer[j + 1, i] * (1 - fx) + layer[j + 1, i + 1] * fx
+        return top * (1 - fz) + bottom * fz
+
+    fine_earth = blend * ((earth * 31).round() * 8) + (1 - blend) * colour_at(world_earth)
+    fine_rock = blend * ((rock * 31).round() * 8) + (1 - blend) * colour_at(world_rock)
+    mix = np.stack([np.full_like(earth, 184), fine_earth.round(), fine_rock.round()], axis=-1).astype(np.uint8)
+    tiles = []
+    for ty in range(TILE_MIN, TILE_MAX):
+        for tx in range(TILE_MIN, TILE_MAX):
+            i, j = (tx - TILE_MIN) * TILE, (ty - TILE_MIN) * TILE
+            section = np.s_[j:j + TILE + 1, i:i + TILE + 1]
+            name = f"tile-{tx}-{ty}"
+            write_height(f"{name}.bin", height[section])
+            Image.fromarray(mix[section]).save(out / f"{name}-mix.png", optimize=True)
+            tiles.append([tx, ty])
+
+    def water_height(z, level):
+        distance = min(z - start, end - z)
+        return level + 1.2 - (1 - float(ramp(distance / horizon_cell))) * 12
+
+    river = [[round(float(channel[i]), 2), round(float(z), 2),
+              round(water_height(z, levels[i]), 2)] for i, z in enumerate(inner) if i % 4 == 0]
+    region = {
+        "tiles": tiles, "cells": TILE, "cell": CELL, "min": low, "max": high,
+        "start": {"x": SIZE / 2 + 6, "y": SIZE / 2 + 6},
+        "world": {"height": "world.bin", "colour": "world.png", "origin": WORLD_ORIGIN,
+                  "cells": N, "cell": WORLD_CELL, "stride": HORIZON_STRIDE, "inset": 15},
+        "river": river,
+    }
+    (out / "region.json").write_text(json.dumps(region, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Generate the Thistlewake world and its detail tiles.")
+    parser.add_argument("--world", action="store_true", help="write the world and detail assets")
+    parser.add_argument("out", type=Path)
+    parser.add_argument("seed", type=int, nargs="?", default=7)
+    args = parser.parse_args()
+    out, seed = args.out, args.seed
+    rng = np.random.default_rng(seed)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    if args.world:
+        write_world()
+        print(f"Generated world and tiles in {time.time() - t0:.1f} s")
     else:
-        Image.fromarray((a * 255).astype(np.uint8)).save(f"{out}/{name}.png")
-
-
-hmin, hmax = float(height.min()), float(height.max())
-save("height", (height - hmin) / (hmax - hmin), 16)
-save("slope", slope / 60)
-save("flow", flow_log)
-save("moisture", moisture)
-save("deposit", deposit ** 0.5)
-
-# Preview: ground colour from the maps (meadow, dry grass, earth, rock, river), lit from the north-west.
-light = np.array([-1.0, -1.0, 1.4])
-light /= np.linalg.norm(light)
-nx, ny, nz = -gx, -gy, np.ones_like(gx)
-norm = np.sqrt(nx * nx + ny * ny + nz * nz)
-shade = np.clip((nx * light[0] + ny * light[1] + nz * light[2]) / norm, 0, 1)
-meadow = np.array([0.55, 0.70, 0.33])
-dry = np.array([0.80, 0.70, 0.42])
-earth = np.array([0.55, 0.44, 0.30])
-rock = np.array([0.58, 0.56, 0.52])
-water = np.array([0.30, 0.48, 0.58])
-grass_mix = np.clip(moisture * 1.6, 0, 1)[..., None]
-colour = meadow * grass_mix + dry * (1 - grass_mix)
-colour = colour * (1 - deposit[..., None] * 0.6) + earth * deposit[..., None] * 0.6
-rocky = np.clip((slope - 28) / 12, 0, 1)[..., None]
-colour = colour * (1 - rocky) + rock * rocky
-river = np.clip((flow_log - 0.78) / 0.08, 0, 1)[..., None]
-colour = colour * (1 - river) + water * river
-image = colour * (0.35 + 0.75 * shade[..., None])
-Image.fromarray((np.clip(image, 0, 1) * 255).astype(np.uint8)).save(f"{out}/preview.png")
-json.dump(
-    {"seed": seed, "cells": N, "metres": SIZE, "height": [round(hmin, 1), round(hmax, 1)],
-     "carved_m": round(float((before - height).max()), 1), "filled_m": round(float((height - before).max()), 1),
-     "steep_share": round(float((slope > 30).mean()), 3), "seconds": round(time.time() - t0)},
-    open(f"{out}/terrain.json", "w"),
-)
-print(open(f"{out}/terrain.json").read())
-
-# Game data, one file pair per 1 km tile: heights as little-endian uint16 on a 513 x 513 grid
-# (the last row and column repeat the neighbour's first, so tiles meet exactly), and a ground mix
-# map (red meadow, green bare earth, blue rock and river bed) the terrain material blends from.
-# Babylon's terrain material chains blends rather than averaging: red scales the meadow, green
-# is how far to blend towards bare earth, blue how far towards rock and river bed.
-earth_w = np.clip(deposit * 1.8 + np.clip(0.35 - moisture, 0, 1) * 0.8, 0, 0.85)
-bed_w = np.clip(np.clip((slope - 26) / 12, 0, 1) + np.clip((flow_log - 0.8) / 0.1, 0, 1), 0, 1)
-mix = np.stack([np.full_like(earth_w, 0.72), earth_w, bed_w], axis=-1)  # red under 1 tones the bright meadow photo down
-padded = np.pad(height, ((0, 1), (0, 1)), mode="edge")
-for ty in range(2):
-    for tx in range(2):
-        y0, x0 = ty * TILE, tx * TILE
-        tile = padded[y0:y0 + TILE + 1, x0:x0 + TILE + 1]
-        ((tile - hmin) / (hmax - hmin) * 65535).round().astype("<u2").tofile(f"{out}/tile-{tx}-{ty}.bin")
-        Image.fromarray((mix[y0:y0 + TILE, x0:x0 + TILE] * 255).astype(np.uint8)).save(f"{out}/tile-{tx}-{ty}-mix.png")
-# The river for the game: the carved path smoothed (a 9-row running mean removes the pixel steps),
-# one point every 8 m with the water surface 1.2 m above the bed.
-smooth_x = np.convolve(np.pad(river_path.astype(float), 4, mode="edge"), np.ones(9) / 9, mode="valid")
-river_points = [
-    [round(float(smooth_x[r]) * CELL, 2), round(r * CELL, 2), round(float(bed[r]) + 1.2, 2)]
-    for r in range(0, N, 4)
-]
-json.dump(
-    {"tiles": 2, "cells": TILE, "cell": CELL, "min": round(hmin, 3), "max": round(hmax, 3),
-     "river": river_points},
-    open(f"{out}/region.json", "w"),
-)
+        from erosion_preview import write_preview
+        write_preview(out, seed, noise, erode, slump, N, SIZE, CELL)

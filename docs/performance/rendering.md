@@ -111,3 +111,16 @@ Measured on 2026-12-03 in headless Edge at 1256 × 628, on both an Intel UHD Gra
 | Scene readiness checked only until the first full frame (Playwright driving Edge, RTX A2000) | 33.4 ms |
 
 Checking every material's readiness each frame took a third of the frame. The remaining cost is the CPU walking about 22,000 single plant instances each frame, and photoscanned trees and boulders of 57,000 to 141,000 vertices each.
+
+## Thistlewake start view
+
+Open a production build at `/?region=1&off=measure` with the default high graphics preset. Stay in the initial strategic view. The existing measurement switch warms up for three seconds after the first terrain draw, then logs the median interval between render callbacks over eight seconds. Startup streaming and vegetation work during that window count toward the result.
+
+The comparison on 2026-12-04 used the same Linux machine, Chromium with SwiftShader, an uncapped 1280 × 720 drawing buffer, and the same player start. The four-tile baseline was built from `1734a9c` with only the measurement call added at terrain readiness.
+
+| Build | Sampled frames | Median frame time |
+| --- | ---: | ---: |
+| Four-tile baseline | 14 | 396.6 ms |
+| Streamed detail and world horizon | 73 | 45.8 ms |
+
+The streamed start view had an 88.5% lower median frame interval in this software-rendered sample, below the 456.1 ms ceiling for a 15% regression. Repeat the comparison on the target hardware GPU before making a hardware frame-rate claim.
