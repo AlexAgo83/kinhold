@@ -1,7 +1,7 @@
 ## prod_004_build_the_first_living_region_and_the_game_shell - Build the first living region and the game shell
 > Date: 2026-12-03
 > Status: Active
-> Related request: (none yet)
+> Related request: `req_003_reach_the_first_milestone_of_the_living_region`
 > Related backlog: (none yet)
 > Related task: (none yet)
 > Related architecture: (none yet)
@@ -10,6 +10,17 @@
 
 # Overview
 Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help or rob" choices) to what `prod_001_kinfall` always described: a living world that exists before the player arrives and goes on after. The player enters a first region with no quest, no marker and no guided goal, and finds their own way, as in Kenshi. Everything built for The Ford that serves this stays: generated adjustable characters, the valley simulation with daily schedules, terrain, light, RTS controls and the image-to-3D pipeline.
+
+```mermaid
+flowchart LR
+    Menu[Main screen] --> Creator[Character creator]
+    Creator --> Region[Thistlewake region]
+    Region --> Save[Save and load]
+    Menu --> Settings[Settings]
+    Region --> Settings
+    Region --> World[Edgeless world]
+    World --> City[Walled city and people]
+```
 
 # Goals
 - A game shell: main screen (New game, Load game, Multiplayer greyed out for later, Studio, Settings, Quit), saving and loading in the browser, a loading screen, and a character creator built from the Studio.
