@@ -5,7 +5,7 @@ import { distance, type Position, randomIndex } from "./world-map.ts";
 
 export const FORD_TICK_MICROSECONDS = 500_000;
 export const TICKS_PER_HOUR = 40;
-const HOURS_PER_DAY = 24;
+export const HOURS_PER_DAY = 24;
 export const DAY_TICKS = TICKS_PER_HOUR * HOURS_PER_DAY;
 const MEAL_HUNGER = 8;
 const RAID_HUNGER = 16;

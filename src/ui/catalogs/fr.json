@@ -396,6 +396,7 @@
 	"baseSave": "Sauvegarder",
 	"baseSaved": "Partie sauvegardée",
 	"baseSaveFailed": "Sauvegarde impossible",
+	"baseMenu": "Menu",
 	"menuContinue": "Charger une partie",
 	"menuSavedOn": "Jour {day}, {hour} h",
 	"settingsFreeCamera": "Caméra libre (jusqu’à l’horizon)",

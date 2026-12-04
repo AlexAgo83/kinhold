@@ -58,10 +58,17 @@ export function bootstrap(): void {
 		return;
 	}
 	if (query.get("region") === "1") {
+		const saved = query.get("load") === "1" ? readSave() : undefined;
+		const loaded = saved?.version === 2 ? saved : undefined;
 		const canvas = mountShell(translator, APP_VERSION, false);
-		const loading = showLoading(translator, "loadingValley");
+		const loading = showLoading(
+			translator,
+			loaded ? "loadingSave" : "loadingValley",
+		);
 		void import("./region-session")
-			.then(({ startRegionSession }) => startRegionSession(canvas, translator))
+			.then(({ startRegionSession }) =>
+				startRegionSession(canvas, translator, loaded),
+			)
 			.finally(loading.done);
 		return;
 	}
@@ -115,7 +122,8 @@ export function bootstrap(): void {
 			);
 			return;
 		}
-		const loaded = load ? readSave() : undefined;
+		const saved = load ? readSave() : undefined;
+		const loaded = saved?.version === 1 ? saved : undefined;
 		const loading = showLoading(
 			translator,
 			loaded ? "loadingSave" : "loadingValley",

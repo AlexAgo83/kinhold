@@ -1,7 +1,58 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { fordContent } from "../../content/ford";
 import { ferrySites, fordFieldEncounter } from "../../content/ford-field";
 import { createFerrySurvivors } from "../sim/ferry-survivors";
+import {
+	type FordSave,
+	type RegionSave,
+	readSave,
+	writeSave,
+} from "./ford-save";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const fordSave: FordSave = {
+	version: 1,
+	seed: 77,
+	clock: 20_000_000,
+	journal: [{ at: 0, op: "guard" }],
+	savedAt: "2026-01-01T00:00:00.000Z",
+	day: 1,
+	hour: 1,
+};
+
+const regionSave: RegionSave = {
+	version: 2,
+	scene: "region",
+	region: "thistlewake",
+	position: { x: 1006.25, y: 1007.5 },
+	heading: 0.75,
+	day: 2,
+	hour: 14,
+	character: null,
+};
+
+test("reads a version 1 save for the Ford without changing its journal", () => {
+	const getItem = vi.fn(() => JSON.stringify(fordSave));
+	vi.stubGlobal("localStorage", { getItem });
+
+	const saved = readSave();
+	expect(getItem).toHaveBeenCalledWith("kinfall.save");
+	expect(saved?.version).toBe(1);
+	expect(saved).toEqual(fordSave);
+});
+
+test("reports a throwing region write and keeps the previous save readable", () => {
+	vi.stubGlobal("localStorage", {
+		getItem: () => JSON.stringify(fordSave),
+		setItem: () => {
+			throw new DOMException("Storage is full", "QuotaExceededError");
+		},
+	});
+
+	expect(writeSave(regionSave)).toBe(false);
+	expect(readSave()).toEqual(fordSave);
+});
 
 // A save replays the player's orders from the seed: the game must come back identical whether
 // time passed in many small frames or in one jump to each order.
