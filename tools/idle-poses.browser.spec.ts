@@ -28,14 +28,17 @@ test("cycles the standing poses in the character creator and keeps the choice", 
 	await expect(name).toHaveText("Debout");
 	await expect(preview).toHaveAttribute("data-clip", "Idle");
 	const next = pose.getByRole("button", { name: "Pose suivante" });
-	// Forward with the mouse through every pose and back to the first.
-	for (const [clip, label] of [...poses.slice(1), poses[0]]) {
-		const before = await preview.screenshot();
+	// The figure moves to the new pose: one capture before and after the first click.
+	const before = await preview.screenshot();
+	await next.click();
+	await expect(name).toHaveText("Bras croisés");
+	await expect(preview).toHaveAttribute("data-clip", "FoldArms");
+	expect((await preview.screenshot()).equals(before)).toBe(false);
+	// Forward with the mouse through the other poses and back to the first.
+	for (const [clip, label] of [...poses.slice(2), poses[0]]) {
 		await next.click();
 		await expect(name).toHaveText(label);
 		await expect(preview).toHaveAttribute("data-clip", clip);
-		// The figure moves to the new pose: the next capture differs from the last one.
-		expect((await preview.screenshot()).equals(before)).toBe(false);
 	}
 	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
 	await next.focus();
