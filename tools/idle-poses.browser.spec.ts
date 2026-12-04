@@ -34,9 +34,8 @@ test("cycles the standing poses in the character creator and keeps the choice", 
 		await next.click();
 		await expect(name).toHaveText(label);
 		await expect(preview).toHaveAttribute("data-clip", clip);
-		await expect
-			.poll(async () => (await preview.screenshot()).equals(before))
-			.toBe(false);
+		// The figure moves to the new pose: the next capture differs from the last one.
+		expect((await preview.screenshot()).equals(before)).toBe(false);
 	}
 	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
 	await next.focus();
