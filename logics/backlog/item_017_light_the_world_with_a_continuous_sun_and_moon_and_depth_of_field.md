@@ -1,10 +1,10 @@
 ## item_017_light_the_world_with_a_continuous_sun_and_moon_and_depth_of_field - Light the world with a continuous sun and moon and depth of field
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: World
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
@@ -63,6 +63,14 @@
 
 # Notes
 - Written 2026-12-04 from the operator's next steps; ready for a Jarvis modifier mission.
+
+# Outcome
+- `src/render/ford-light.ts`: `daylightAt(hour)` is a pure function of a fractional hour; `fordLight` applies it. The shadow light's elevation is clamped between 10 and 75 degrees (the draft's direction dipped to about 6.6 degrees at the horizon; the new unit test caught it). The sky mesh no longer receives shadows.
+- Depth of field in the default pipeline (low blur, 50 mm, f/2.8, focus on the camera target each frame); Settings > Graphics "Depth of field" / "Profondeur de champ", off in low, on in medium and high; `?off=dof` turns it off.
+- The Ford follows the valley's fractional time (`time` in the ferry snapshot). The region keeps a fixed 10:00 until `item_016` brings its clock.
+- The studio's times of day are now 00:00, 06:00, 12:00 and 18:00, the hours AC2 checks.
+- Proof: `src/render/ford-light.test.ts` (AC1: largest step per game minute under 3% of each channel's peak, no NaN, elevation bounds); `tools/daylight.browser.spec.ts` (AC2 and AC4: sky and ground luminance at the four hours; AC3: the switch persists across a reload, and the capture differs with depth of field on and off).
+- Left open: the region scene creates its camera after its light, so it has no post-processing pipeline at all (no bloom, occlusion or depth of field). Attaching one belongs with the region performance pass, which owns the frame budget.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
