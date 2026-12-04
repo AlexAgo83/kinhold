@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import { posix } from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
 import { expect, test } from "vitest";
@@ -59,7 +59,8 @@ function allowsImport(
 	);
 }
 
-test("enforces layer import directions", () => {
+// Walked at load time like the parse above: the full AST walk alone is near the per-test time budget.
+const layerViolations = (() => {
 	const violations: string[] = [];
 	for (const { path, program, errors } of programs) {
 		if (path !== "src/main.ts" && !Object.hasOwn(dependencies, layer(path))) {
@@ -112,7 +113,11 @@ test("enforces layer import directions", () => {
 			},
 		}).visit(program);
 	}
-	expect(violations).toEqual([]);
+	return violations;
+})();
+
+test("enforces layer import directions", () => {
+	expect(layerViolations).toEqual([]);
 });
 
 test("keeps simulation free of random globals, clocks, DOM and network", () => {
@@ -213,9 +218,15 @@ test("keeps main limited to importing and calling bootstrap", () => {
 test("requires a written reason for files longer than 500 lines", () => {
 	const reasons = readFileSync("docs/file-length-exceptions.md", "utf8");
 	const violations = files.filter((path) => {
-		const bytes = readFileSync(path);
-		if (bytes.includes(0)) return false;
-		const lines = bytes.toString("utf8").replace(/\n$/, "").split("\n").length;
+		// Sniff the first 8 KB for a NUL like git does: reading the large binary assets whole is too slow.
+		const head = Buffer.alloc(8000);
+		const fd = openSync(path, "r");
+		const read = readSync(fd, head, 0, head.length, 0);
+		closeSync(fd);
+		if (head.subarray(0, read).includes(0)) return false;
+		const lines = readFileSync(path, "utf8")
+			.replace(/\n$/, "")
+			.split("\n").length;
 		return (
 			lines > 500 &&
 			!reasons

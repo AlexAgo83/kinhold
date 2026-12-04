@@ -3,6 +3,8 @@ import {
 	Quaternion,
 	Vector3,
 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
 /** Hand-tuned placement of a prop on its bone, in centimetres and degrees around the figure's own axes. */
@@ -123,10 +125,41 @@ export function wear(
 	for (const [name, node] of outfit.heads) node.setEnabled(name === head);
 	for (const [name, node] of outfit.hairs) node.setEnabled(name === hair);
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
+	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.
+	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])
+		for (const mesh of [node, ...node.getChildMeshes(false)]) {
+			const targets = (mesh as Partial<AbstractMesh>).morphTargetManager;
+			for (let i = 0; i < (targets?.numTargets ?? 0); i++) {
+				const target = targets?.getTarget(i);
+				if (target) target.influence = target.name === head ? 1 : 0;
+			}
+		}
 	const covered = (name: string) =>
 		worn.has(name) || (name === "head" && !!head && outfit.heads.has(head));
 	for (const { node, under } of outfit.skins)
 		node.setEnabled(!under.some(covered));
+}
+
+/**
+ * Bakes the chosen face's fit into the worn hair and beard and drops every hair and beard shape key, for
+ * figures that keep their face: live morph targets on each spawned figure slow the scene down.
+ */
+export function bakeHairFit(outfit: ReturnType<typeof outfitNodes>) {
+	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])
+		for (const mesh of [node, ...node.getChildMeshes(false)]) {
+			if (!(mesh instanceof Mesh) || !mesh.morphTargetManager) continue;
+			const targets = mesh.morphTargetManager;
+			for (let i = 0; i < targets.numTargets; i++) {
+				const target = targets.getTarget(i);
+				const positions = target.influence === 1 && target.getPositions();
+				if (positions && node.isEnabled(false)) {
+					// Clones share their geometry with the source: give this figure its own before writing it.
+					mesh.makeGeometryUnique();
+					mesh.setVerticesData("position", positions);
+				}
+			}
+			mesh.morphTargetManager = null;
+		}
 }
 
 /** Skin and hair tones, as multipliers of the generated textures (index 1 and 2 keep them as made). */

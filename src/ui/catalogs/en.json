@@ -424,5 +424,8 @@
 	"creatorIdleTalk": "Talking",
 	"creatorIdleLantern": "Holding a lantern",
 	"creatorIdleDrink": "Drinking",
+	"creatorIdleCrouch": "Crouching",
+	"creatorIdleShakeHead": "Shaking the head",
+	"creatorIdleNod": "Nodding",
 	"settingsDepthOfField": "Depth of field"
 }
