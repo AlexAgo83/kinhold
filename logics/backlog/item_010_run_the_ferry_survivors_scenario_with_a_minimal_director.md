@@ -4,7 +4,7 @@
 > Status: In progress
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 10%
+> Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
@@ -62,4 +62,5 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02T18:59:15.205234+00:00 | jarvis | 4bcc19b4a5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | merged | https://github.com/AlexAgo83/kinhold/pull/37 | Merge SHA: 5c5406d1aab250c07b2bf623f109f23a8e852173 |
 | 2026-12-02T13:31:37.752707+00:00 | jarvis | a495f275d5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | closed |  | Outcome: failed. Jarvis committed the work the agent left uncommitted (`cef9ac78c5e43adc500b46ba0c05e5f6eccf8324`).  Le Ford s’ouvre désormais sur les Rescapés du bac. Trois Lowkins arrivent avec une charrette et deux jours de vivres. Le scénario enchaîne le feu, les soins, une attaque nocturne de loups sans décès, |

@@ -1,4 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import {
+	closeSync,
+	existsSync,
+	openSync,
+	readFileSync,
+	readSync,
+} from "node:fs";
 import { isIP } from "node:net";
 import { expect, test } from "vitest";
 import { repositoryFiles } from "./repository-files.mjs";
@@ -9,6 +15,9 @@ const homePath =
 const emailAddress = /\b[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}\b/i;
 const privateDomain =
 	/\b[a-z\d][a-z\d-]*(?:\.[a-z\d][a-z\d-]*)*\.(?:local|lan|internal|corp|intranet|home|localdomain)\b(?![\w-]|\.[\w-])/i;
+
+const privateDomainHint =
+	/\.(?:local|lan|internal|corp|intranet|home|localdomain)\b/i;
 
 function isPrivateAddress(text: string): boolean {
 	const ipv4 = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [];
@@ -29,6 +38,8 @@ function isPrivateAddress(text: string): boolean {
 	)
 		return true;
 
+	// Only unique local, link local or loopback addresses are private: skip the full search when none can start.
+	if (!/(?<![\w:])(?:f[cd]|fe[89ab]|::[1])/i.test(text)) return false;
 	const ipv6 = text.match(/(?<![\w:])[a-f\d:]{3,}(?![\w:])/gi) ?? [];
 	return ipv6.some(
 		(value) => isIP(value) === 6 && /^(?:f[cd]|fe[89ab]|::[1]$)/i.test(value),
@@ -43,15 +54,31 @@ test("keeps private identifiers out of repository files", () => {
 				.filter(Boolean)
 		: [];
 	const violations: string[] = [];
+	const prefix = Buffer.alloc(4096);
 	for (const path of repositoryFiles()) {
-		const bytes = readFileSync(path);
+		// A NUL byte identifies a binary. Check the prefix first to avoid reading large assets.
+		const descriptor = openSync(path, "r");
+		let bytes: Buffer;
+		try {
+			const length = readSync(descriptor, prefix, 0, prefix.length, 0);
+			const first = prefix.subarray(0, length);
+			bytes =
+				length < prefix.length || first.includes(0)
+					? first
+					: readFileSync(descriptor);
+		} finally {
+			closeSync(descriptor);
+		}
 		const text = bytes.includes(0)
 			? path
 			: `${path}\n${bytes.toString("utf8")}`;
 		const findings = [
 			homePath.test(text) && "absolute home path",
-			privateDomain.test(text) && "private network name",
-			emailAddress.test(text) && "email address",
+			// Cheap substring checks first: the full patterns are the slow part of the scan.
+			privateDomainHint.test(text) &&
+				privateDomain.test(text) &&
+				"private network name",
+			text.includes("@") && emailAddress.test(text) && "email address",
 			isPrivateAddress(text) && "private network address",
 			terms.some((term) => text.toLowerCase().includes(term)) &&
 				"local private term",

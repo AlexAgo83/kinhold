@@ -4,335 +4,311 @@ import {
 	fordField,
 	fordFieldEncounter,
 } from "../../content/ford-field";
+import { configureFinishes } from "../render/bench-off";
+import { createFordCamera } from "../render/ford-camera";
 import { startFordScene } from "../render/ford-scene";
 import type { CombatSnapshot } from "../sim/combat";
 import { fieldAidOptions } from "../sim/combat-aid";
 import { active } from "../sim/combat-movement";
-import type { CombatEvent, CombatPoint } from "../sim/combat-types";
+import type { CombatPoint } from "../sim/combat-types";
+import type { FerryGoal } from "../sim/ferry-goals";
 import { createFerrySurvivors } from "../sim/ferry-survivors";
-import { FIRST_TIME_PROTECTION_DAYS } from "../sim/ford-failure";
 import type { FordOrder } from "../sim/ford-tactics";
 import { createSeededUint32 } from "../sim/seeded-random";
 import {
 	createTranslator,
 	type Translator,
 } from "../ui/catalogs/format-message";
-import { mountFerryPanel } from "../ui/ferry-panel";
-import { mountFordHud } from "../ui/ford-hud";
+import { savedCharacter } from "../ui/character-creator";
+import { mountFordBaseHud } from "../ui/ford-base-hud";
 import { fordPreferences } from "../ui/ford-preferences";
 import { isMotionReduced } from "../ui/motion";
+import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
+import { characterLook } from "./character-look";
 import { ferryView } from "./ferry-view";
-import { fordCombatCamera } from "./ford-combat-camera";
-import { fordDiscovery } from "./ford-discovery";
 import { bindFordInput, type FordAction } from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
-import type { FordPlaytest } from "./playtest-session";
+import { type FordSave, type JournalEntry, writeSave } from "./ford-save";
+import { setLeadGender } from "./squad-narration";
 import { squadPortraitView } from "./squad-view";
 
-const speeds = [0.5, 1, 1.5, 2];
 type Fighter = CombatSnapshot["fighters"][number];
+
+/**
+ * The Ford sandbox starts with the character created by the player.
+ * Left click selects, right click acts, the camera belongs to the player.
+ */
 export async function startFordSession(
 	canvas: HTMLCanvasElement,
 	initialTranslator: Translator,
-	playtest?: FordPlaytest,
+	loaded?: FordSave,
 ) {
-	const setup = fordFieldEncounter();
-	const roster = setup.fighters.filter(({ side }) => side === "company");
-	const preferences =
-		playtest?.preferences ?? fordPreferences(initialTranslator.locale);
+	// The player starts alone: their own character, without the ferry's other survivors.
+	const encounter = fordFieldEncounter();
+	const setup = {
+		...encounter,
+		fighters: encounter.fighters.filter(({ id }) => id === 1),
+	};
+	const preferences = fordPreferences(initialTranslator.locale);
 	const seedSource = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-	const nextSeed = createSeededUint32(seedSource);
-	let seed = nextSeed();
-	const newScenario = () =>
-		createFerrySurvivors(fordContent, setup, ferrySites, seed);
-	let scenario = newScenario();
-	let combat = scenario.combat;
+	const seed = loaded?.seed ?? createSeededUint32(seedSource)();
+	const scenario = createFerrySurvivors(fordContent, setup, ferrySites, seed);
+	const combat = scenario.combat;
+	// Everything the player does to the simulation, so a save can replay it from the seed.
+	const journal: JournalEntry[] = [];
+	let clock = 0;
+	function apply(entry: JournalEntry) {
+		if (entry.op === "queue") combat.queue(entry.ids, entry.order);
+		else if (entry.op === "stance") combat.setStance("company", entry.value);
+		else if (entry.op === "guard") scenario.guard();
+		else if (entry.op === "rally") combat.rally("company");
+		else scenario.choose(entry.value);
+	}
+	function record(entry: JournalEntry) {
+		journal.push(entry);
+		apply(entry);
+	}
+	function advance(microseconds: number) {
+		scenario.advance(microseconds);
+		clock += microseconds;
+	}
+	if (loaded) {
+		for (const entry of loaded.journal) {
+			advance(entry.at - clock);
+			record(entry);
+		}
+		advance(loaded.clock - clock);
+	}
 	let snapshot = combat.snapshot();
 	const origin = setup.fighters[0] ?? { x: 250, y: fordField.crossing };
 	let eligible: Fighter[] = [];
-	let selected = new Set(roster.map(({ id }) => id));
-	const groups = new Map<number, number[]>([[1, [...selected]]]);
-	let controlled: number | undefined = roster[0]?.id;
-	let movement: CombatPoint | undefined;
-	let paused = true;
-	let ended = false;
-	let wipeReported = false;
-	let speedIndex = 1;
-	let order: FordOrder["kind"] = "move";
-	let aiming = false;
-	let rules = false;
-	const combatCamera = fordCombatCamera();
-	let rallyPending = false;
-	let stancePending: CombatSnapshot["groups"]["company"]["stance"] | undefined;
-	let formationPending:
-		| CombatSnapshot["groups"]["company"]["formation"]
-		| undefined;
+	let selected = new Set(
+		setup.fighters.filter(({ side }) => side === "company").map(({ id }) => id),
+	);
+	const groups = new Map<number, number[]>();
+	let paused = false;
+	let speed = 1;
 	let previous: number | undefined;
-	let arrived = true;
-	let openingHidden = false;
-	let chronicleOpen = false;
-	let chronicleRead = 0;
-	const discovery = fordDiscovery(() => {
-		if (!ended && view) paint();
-	});
-	function mountInterface(previousRoot?: HTMLElement) {
-		const localized = createTranslator([preferences.values.language]);
-		document.documentElement.lang = localized.locale;
-		document.title = localized.formatMessage(
-			playtest ? "playtestTitle" : "title",
-		);
-		const scenarioPanel = mountFerryPanel(localized, {
-			dismissArrival() {
-				arrived = false;
-				paint();
-				canvas.focus({ preventScroll: true });
-			},
-			toggleOpening() {
-				openingHidden = !openingHidden;
-				paint();
-			},
-			toggleChronicle() {
-				chronicleOpen = !chronicleOpen;
-				paint();
-			},
-			choose(value) {
-				if (scenario.choose(value)) openingHidden = true;
-				paint();
-			},
+	let goals: FerryGoal[] = [];
+
+	// The character made in the creator leads the company as member 1 (Varn by default).
+	const lead = loaded ? loaded.character : savedCharacter();
+	const names = lead ? { varn: lead.name } : {};
+	if (lead) setLeadGender(lead.body === "woman" ? "feminine" : "masculine");
+	let translator = createTranslator([preferences.values.language], names);
+	// The same settings as the main screen; changes made in game apply at once.
+	const settings = loadSettings(translator.locale);
+	function openSettings() {
+		const dialog = settingsDialog(translator, settings, (changed) => {
+			const { graphics } = changed;
+			configureFinishes({
+				off: finishesOff(graphics),
+				vegetation: graphics.vegetation,
+				resolution: graphics.resolution,
+			});
+			if (changed.language !== translator.locale) actions.language();
 		});
-		const hudPanel = mountFordHud(
-			canvas,
-			localized,
-			{
-				pause: () => dispatch({ type: "pause" }),
-				speed: (amount) => dispatch({ type: "speed", amount }),
-				zoom: (amount) => dispatch({ type: "zoom", amount }),
-				centre: () => dispatch({ type: "centre" }),
-				restart: () => dispatch({ type: "restart" }),
-				order: (value) => dispatch({ type: "order", order: value }),
-				portrait: (id) => dispatch({ type: "portrait", id }),
-				group: (number) => dispatch({ type: "group", number }),
-				language() {
-					({
-						localized: translator,
-						scenarioPanel: ferryPanel,
-						hudPanel: hud,
-					} = mountInterface(hud.root));
-					hud.rules(rules);
-					if (view) {
-						localizeFordMap(translator, view);
-						paint();
-					} else hud.fail();
-					hud.settings();
-				},
-				settings() {
-					if (!paused) dispatch({ type: "pause" });
-				},
-				automatic: (enabled) => dispatch({ type: "automatic", enabled }),
-				rules: () => dispatch({ type: "rules" }),
-				stance: (value) => dispatch({ type: "stance", value }),
-				formation: (value) => dispatch({ type: "formation", value }),
-				rally: () => dispatch({ type: "rally" }),
-				aid: () => dispatch({ type: "aid" }),
-			},
-			roster.length,
-			scenarioPanel,
-			preferences,
-			previousRoot,
-			playtest && {
-				build: playtest.build,
-				privacy: () => playtest.privacy(localized),
-				finish() {
-					if (ended) return;
-					ended = true;
-					paused = true;
-					playtest.retell(localized);
-				},
-			},
-		);
-		return { localized, scenarioPanel, hudPanel };
+		dialog.addEventListener("close", () => {
+			dialog.remove();
+			canvas.focus({ preventScroll: true });
+		});
+		document.body.append(dialog);
+		dialog.showModal();
 	}
-	let {
-		localized: translator,
-		scenarioPanel: ferryPanel,
-		hudPanel: hud,
-	} = mountInterface();
+	const actions = {
+		pause: () => dispatch({ type: "pause" }),
+		speed: (value: number) => dispatch({ type: "speed", value }),
+		portrait(id: number, add: boolean, double: boolean) {
+			if (!eligible.some((fighter) => fighter.id === id)) return;
+			if (add) {
+				if (selected.has(id)) selected.delete(id);
+				else selected.add(id);
+			} else selected = new Set([id]);
+			const fighter = lookup(id);
+			if (double && fighter) rig.centre(fighter);
+			paint();
+		},
+		stance(value: "hold" | "aggressive" | "skirmish") {
+			record({ at: clock, op: "stance", value });
+			paint();
+		},
+		guard() {
+			record({ at: clock, op: "guard" });
+			paint();
+		},
+		rally() {
+			record({ at: clock, op: "rally" });
+			paint();
+		},
+		retreat() {
+			order("retreat", {
+				x: Math.round(origin.x - 10),
+				y: Math.round(origin.y),
+			});
+			paint();
+		},
+		choose(value: "help" | "rob") {
+			record({ at: clock, op: "choose", value });
+			paint();
+		},
+		settings: () => openSettings(),
+		save() {
+			const { day, hour } = scenario.snapshot();
+			return writeSave({
+				version: 1,
+				seed,
+				character: lead,
+				clock,
+				journal,
+				savedAt: new Date().toISOString(),
+				day,
+				hour,
+			});
+		},
+		language() {
+			preferences.set("language", translator.locale === "fr" ? "en" : "fr");
+			translator = createTranslator([preferences.values.language], names);
+			document.documentElement.lang = translator.locale;
+			hud = mountFordBaseHud(canvas, translator, actions, hud.root);
+			if (view) localizeFordMap(translator, view);
+			paint();
+		},
+	};
+	document.documentElement.lang = translator.locale;
+	document.title = translator.formatMessage("title");
+	let hud = mountFordBaseHud(canvas, translator, actions);
+
+	const rig = createFordCamera(origin, fordField.side, isMotionReduced());
 	let view: Awaited<ReturnType<typeof startFordScene>>;
 	try {
-		view = await startFordScene(canvas, fordField, origin, isMotionReduced);
-		view.rig.setAutomatic(preferences.values.automatic);
+		view = await startFordScene(canvas, fordField, rig, isMotionReduced, {
+			lead: lead && { id: 1, ...characterLook(lead) },
+		});
 		localizeFordMap(translator, view);
 	} catch (error) {
-		playtest?.session.graphicsError();
 		console.error(error);
-		hud.fail();
+		// Never leave a blank screen: say what failed, in plain words, over the valley.
+		const notice = document.createElement("p");
+		notice.className = "kf-base-error";
+		notice.textContent = `The valley could not be drawn: ${error instanceof Error ? error.message : String(error)}`;
+		hud.root.append(notice);
+		canvas.dataset.failed = "true";
 		return;
 	}
 
-	function ready(fighter: Fighter) {
-		return active(fighter) && fighter.morale !== "breaking";
-	}
-	function lookup(id: number | undefined) {
-		return snapshot.fighters.find((fighter) => fighter.id === id);
-	}
-
-	function centreOf(fighters: readonly CombatPoint[]) {
-		if (!fighters.length) return origin;
+	const ready = (fighter: Fighter) =>
+		active(fighter) && fighter.morale !== "breaking";
+	const lookup = (id: number | undefined) =>
+		snapshot.fighters.find((fighter) => fighter.id === id);
+	function centreOf(points: readonly CombatPoint[]) {
+		if (!points.length) return origin;
 		return {
-			x:
-				fighters.reduce((sum, fighter) => sum + fighter.x, 0) / fighters.length,
-			y:
-				fighters.reduce((sum, fighter) => sum + fighter.y, 0) / fighters.length,
+			x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+			y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
 		};
 	}
-	function squadCentre() {
-		return centreOf(eligible.filter(({ id }) => selected.has(id)));
-	}
+	const selection = () => eligible.filter(({ id }) => selected.has(id));
 
-	function setControlled(id: number | undefined) {
-		controlled = id;
-		if (id !== undefined) selected = new Set([id]);
-		const fighter = lookup(id);
-		if (fighter) view.rig.centre(fighter);
-	}
-
-	function submit(
-		kind: FordOrder["kind"],
-		point: CombatPoint,
-		target?: number,
-		ids = [...selected],
-	) {
+	function order(kind: FordOrder["kind"], point: CombatPoint, target?: number) {
+		const ids = selection().map(({ id }) => id);
 		if (!ids.length || snapshot.winner) return;
-		combat.queue(ids, { kind, point, target });
-		aiming = false;
+		record({ at: clock, op: "queue", ids, order: { kind, point, target } });
 	}
 
-	function pick(
-		point: CombatPoint,
-		action: "select" | "selectType" | "context",
-		add?: boolean,
-	) {
-		const hit = view.pick(point);
+	function act(screen: CombatPoint) {
+		const hit = view.pick(screen);
 		const fighter = lookup(hit.id);
-		const ground = hit.point;
-		if (action !== "context" && !aiming) {
-			if (fighter?.side === "company" && ready(fighter)) {
-				const matches =
-					action === "selectType"
-						? eligible.filter(({ weapon }) => weapon === fighter.weapon)
-						: [fighter];
-				if (!add) selected.clear();
-				for (const { id } of matches) selected.add(id);
-			} else if (
-				fighter?.side === "raiders" &&
-				ready(fighter) &&
-				controlled !== undefined
-			) {
-				submit("attack", fighter, fighter.id, [controlled]);
-			} else if (!add) selected.clear();
+		const { formatMessage } = translator;
+		const go = (point: CombatPoint) => ({
+			label: formatMessage("baseGoHere"),
+			run: () => {
+				order("move", point);
+				paint();
+			},
+		});
+		if (fighter && fighter.side !== "company" && ready(fighter)) {
+			order("attack", fighter, fighter.id);
 			return;
 		}
-
-		const destination = fighter ?? ground;
-		if (!destination) return;
-		const kind = aiming
-			? order
-			: fighter?.side === "raiders" && ready(fighter)
-				? "attack"
-				: "move";
-		if (kind === "attack") {
-			if (fighter?.side === "raiders" && ready(fighter))
-				submit(kind, fighter, fighter.id);
-		} else if (kind === "work") {
-			if (fighter?.side === "company" && fieldAidOptions(fighter).length)
-				submit(kind, fighter, fighter.id);
-			else if (ground && setup.canWalk(ground)) submit(kind, ground);
-		} else if (setup.canWalk(destination)) {
-			submit(kind, destination);
+		if (fighter?.side === "company" && fieldAidOptions(fighter).length) {
+			hud.menu(screen, [
+				{
+					label: formatMessage("fordAid"),
+					run: () => {
+						order("work", fighter, fighter.id);
+						paint();
+					},
+				},
+				go(fighter),
+			]);
+			return;
 		}
+		const ground = hit.point;
+		if (!ground) return;
+		// Something to do here (the wreck, the huts, the toll): offer it, as a menu on the place.
+		const tasks = goals.filter(
+			({ kind, point }) =>
+				kind !== "wound" &&
+				kind !== "rule" &&
+				Math.hypot(ground.x - point.x, ground.y - point.y) <= 4,
+		);
+		if (tasks.length) {
+			hud.menu(screen, [
+				...tasks.map(({ kind, point }) => ({
+					label: formatMessage(`ferryGoal_${kind}`),
+					run: () => {
+						order("work", point);
+						paint();
+					},
+				})),
+				go(ground),
+			]);
+			return;
+		}
+		if (setup.canWalk(ground)) order("move", ground);
 	}
 
 	function dispatch(action: FordAction) {
-		if (!view || ended) return;
+		if (!view) return;
 		switch (action.type) {
-			case "move":
-				movement = action.direction;
+			case "camera":
+				rig.keys(action.x, action.y, action.turn);
 				return;
 			case "zoom":
-				view.rig.zoom(action.amount);
-				hud.range(view.rig.command);
+				rig.zoom(action.amount);
 				return;
 			case "orbit":
-				view.rig.orbit(action.amount);
+				rig.orbit(action.amount, action.tilt);
+				return;
+			case "freeCamera":
+				rig.toggleFree();
 				return;
 			case "pan":
-				view.rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
-				return;
-			case "automatic":
-				view.rig.setAutomatic(action.enabled);
-				hud.range(view.rig.command);
+				rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
 				return;
 			case "centre":
-				view.rig.centre(
-					view.rig.command ? squadCentre() : (lookup(controlled) ?? origin),
-				);
+				rig.centre(centreOf(selection().length ? selection() : eligible));
 				return;
-			case "radial":
-				hud.radial(action.enabled);
-				return;
-			case "rules":
-				rules = !rules;
-				hud.rules(rules);
-				return;
-			case "stance":
-				stancePending = action.value;
-				break;
-			case "formation":
-				formationPending = action.value;
-				break;
-			case "rally":
-				rallyPending = true;
-				break;
-			case "aid": {
-				const fighter = lookup(controlled);
-				if (
-					fighter &&
-					fieldAidOptions(fighter).length &&
-					controlled !== undefined
-				)
-					submit("work", fighter, controlled, [controlled]);
-				break;
-			}
 			case "pause":
 				paused = !paused;
 				previous = undefined;
-				if (action.centre && view.rig.command) view.rig.centre(squadCentre());
 				break;
 			case "speed":
-				speedIndex = Math.max(
-					0,
-					Math.min(speeds.length - 1, speedIndex + action.amount),
-				);
+				if (action.value === 0) paused = !paused;
+				else {
+					speed = action.value;
+					paused = false;
+				}
+				previous = undefined;
+				break;
+			case "selectAll":
+				selected = new Set(eligible.map(({ id }) => id));
 				break;
 			case "group":
 				if (action.assign) groups.set(action.number, [...selected]);
-				else
-					selected = new Set(
-						groups
-							.get(action.number)
-							?.filter((id) => eligible.some((fighter) => fighter.id === id)),
-					);
-				if (action.centre && selected.size) view.rig.centre(squadCentre());
+				else if (groups.has(action.number))
+					selected = new Set(groups.get(action.number));
 				break;
-			case "portrait":
-				if (eligible.some(({ id }) => id === action.id))
-					setControlled(action.id);
-				break;
-			case "cycle": {
-				const index = eligible.findIndex(({ id }) => id === controlled);
-				setControlled(eligible[(index + 1) % eligible.length]?.id);
-				break;
-			}
 			case "box": {
 				const { start, end } = action;
 				const inside = (value: number, a: number, b: number) =>
@@ -348,178 +324,76 @@ export async function startFordSession(
 				}
 				break;
 			}
-			case "select":
-			case "selectType":
-			case "context":
-				pick(action.point, action.type, action.add);
+			case "select": {
+				const fighter = lookup(view.pick(action.point).id);
+				if (fighter?.side === "company" && ready(fighter)) {
+					if (action.add) {
+						if (selected.has(fighter.id)) selected.delete(fighter.id);
+						else selected.add(fighter.id);
+					} else selected = new Set([fighter.id]);
+					if (action.double) rig.centre(fighter);
+				} else if (!action.add) selected.clear();
 				break;
-			case "order":
-				order = action.order;
-				aiming = Boolean(selected.size);
-				if (order === "guard") submit(order, squadCentre());
-				if (order === "retreat")
-					submit(order, {
-						x: Math.round(Math.min(origin.x - 12, squadCentre().x - 8)),
-						y: fordField.crossing,
-					});
-				break;
-			case "restart":
-				wipeReported = false;
-				playtest?.session.companyCreated();
-				seed = nextSeed();
-				arrived = true;
-				openingHidden = chronicleOpen = false;
-				chronicleRead = 0;
-				discovery.reset();
-				ferryPanel.reset();
-				scenario = newScenario();
-				combat = scenario.combat;
-				combatCamera.reset();
-				controlled = roster[0]?.id;
-				selected = new Set(roster.map(({ id }) => id));
-				groups.clear();
-				groups.set(1, [...selected]);
-				paused = true;
-				rallyPending = false;
-				stancePending = undefined;
-				formationPending = undefined;
-				aiming = false;
-				order = "move";
-				previous = undefined;
-				view.rig.centre(origin);
+			}
+			case "command":
+				act(action.point);
 				break;
 		}
 		paint();
 	}
 
-	function paint(events: readonly CombatEvent[] = []) {
+	function paint() {
 		snapshot = combat.snapshot();
 		const ferry = scenario.snapshot();
-		if (
-			playtest &&
-			ferry.day > FIRST_TIME_PROTECTION_DAYS &&
-			!wipeReported &&
-			roster.every(({ id }) => {
-				const fighter = snapshot.fighters.find(
-					(candidate) => candidate.id === id,
-				);
-				return !fighter || !active(fighter);
-			})
-		) {
-			wipeReported = true;
-			playtest.session.squadWiped();
-		}
-		eligible = snapshot.fighters.filter(
-			(fighter) => fighter.side === "company" && ready(fighter),
-		);
+		const roster = snapshot.fighters.filter(({ side }) => side === "company");
+		eligible = roster.filter(ready);
 		const ids = new Set(eligible.map(({ id }) => id));
 		for (const id of selected) if (!ids.has(id)) selected.delete(id);
-		if (controlled === undefined || !ids.has(controlled))
-			controlled = eligible[0]?.id;
-		const queue = combat.queued();
-		const company = snapshot.groups.company;
-		const direct = lookup(controlled);
+		const journey = ferryView(translator, ferry, true);
+		goals = [...ferry.goals.pending, ...ferry.goals.open].filter(
+			({ kind }) => !["choice", "pack", "raid", "care", "night"].includes(kind),
+		);
 		hud.update({
 			paused,
-			queued: queue.length,
-			speed: speeds[speedIndex] ?? 1,
-			order,
-			aiming,
-			seed,
-			finished: snapshot.winner,
-			canAid: Boolean(direct && fieldAidOptions(direct).length),
-			canRally:
-				eligible.some(({ leader }) => leader) &&
-				snapshot.fighters.some(
-					({ side, morale }) => side === "company" && morale === "breaking",
-				),
-			stance: stancePending ?? company.stance,
-			formation: formationPending ?? company.formation,
-		});
-		const journey = ferryView(translator, ferry, openingHidden);
-		const hints = preferences.values.hints;
-		const withoutBleeding = snapshot.fighters.filter(
-			(fighter) =>
-				fighter.side === "company" && active(fighter) && !fighter.bleeding,
-		).length;
-		discovery.update(ferry, withoutBleeding < roster.length, hints);
-		const cue = discovery.view(translator);
-		if (chronicleOpen) chronicleRead = journey.events.length;
-		ferryPanel.update(
-			{
-				...journey,
-				arrived,
-				openingHidden,
-				showOpeningToggle: ferry.goals.pending.length > 0,
-				chronicleOpen,
-				unread: journey.events.length - chronicleRead,
-				guidance: cue.line,
-				highlightChronicle: cue.kind === "chronicle",
-			},
-			hints,
-		);
-		hud.highlightCompany(hints && Boolean(cue.member || cue.kind === "need"));
-		hud.company.update({
+			speed,
+			clock: `${journey.rations} · ${String(ferry.hour).padStart(2, "0")}:00`,
+			canChoose: journey.choice,
+			entries: journey.events,
 			portraits: squadPortraitView(
 				translator,
 				ferry.memories,
 				snapshot.fighters,
 			),
 			selected,
-			controlled,
 			eligible: ids,
-			food: ferry.food,
-			withoutBleeding,
-			highlightNeeds: hints && cue.kind === "need",
-			highlightMember: hints ? cue.member : undefined,
+			stance: snapshot.groups.company.stance,
 		});
-		view.paintMap(journey.marker, fordResidents(scenario, ferry));
+		// No quest marker: the valley speaks through its people and notes, not floating labels.
+		view.paintMap(undefined, fordResidents(scenario, ferry));
 		view.paint(
 			snapshot.fighters,
 			selected,
-			controlled,
-			paused ? queue : [],
+			undefined,
+			[],
 			ferry.fire,
 			ferry.hour,
 		);
-		combatCamera.update(
-			view.rig,
-			snapshot.fighters,
-			ids,
-			Boolean(ferry.threat),
-			events,
-		);
-		hud.range(view.rig.command);
 	}
 
 	function frame(now: number) {
-		if (ended) return;
-		playtest?.session.frame(now);
 		const elapsed = Math.min(50, Math.max(0, now - (previous ?? now)));
 		previous = now;
 		if (!paused && elapsed) {
-			combat.control(
-				controlled,
-				movement && view.rig.direction(movement.x, movement.y),
-			);
-			if (stancePending === "guard") scenario.guard();
-			else if (stancePending) combat.setStance("company", stancePending);
-			if (formationPending) combat.setFormation("company", formationPending);
-			stancePending = undefined;
-			formationPending = undefined;
-			const rallied = rallyPending ? combat.rally("company") : [];
-			rallyPending = false;
-			const events = scenario.advance(
-				Math.floor(elapsed * (speeds[speedIndex] ?? 1) * 1000),
-			);
-			if (combat.tick !== snapshot.tick || rallied.length)
-				paint([...rallied, ...events]);
+			advance(Math.floor(elapsed * speed * 1000));
+			if (combat.tick !== snapshot.tick) paint();
 		}
-		view.frame(
-			elapsed,
-			lookup(controlled) ?? origin,
-			selected.size ? squadCentre() : centreOf(eligible),
-			paused,
+		view.frame(elapsed, origin, origin, paused);
+		// Screen positions of the company, read by real-input browser tests.
+		canvas.dataset.company = JSON.stringify(
+			view
+				.markers()
+				.filter(({ id }) => eligible.some((fighter) => fighter.id === id))
+				.map(({ id, x, y }) => ({ id, x: Math.round(x), y: Math.round(y) })),
 		);
 		requestAnimationFrame(frame);
 	}
@@ -528,8 +402,9 @@ export async function startFordSession(
 		canvas,
 		dispatch,
 		(start, end) => hud.box(start, end),
-		(point) => view.pick(point).id === undefined,
+		settings.keys,
 	);
 	paint();
+	canvas.focus({ preventScroll: true });
 	requestAnimationFrame(frame);
 }

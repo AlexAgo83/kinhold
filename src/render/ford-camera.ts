@@ -1,110 +1,103 @@
 import type { CombatPoint } from "../sim/combat-types";
 
 const fieldLimit = 25;
-const minimum = 4;
+const minimum = 5;
 const maximum = 120;
+/** In the free camera the player can come down to about eye level. */
+const freeMinimum = 1.5;
+const degrees = Math.PI / 180;
 const clamp = (value: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, value));
 
+/** Strategic view: closer means lower, farther means more from above. */
+function strategicPitch(distance: number) {
+	const d = Math.max(distance, minimum);
+	return (
+		(d < fieldLimit
+			? 22 + 33 * ((d - minimum) / (fieldLimit - minimum)) ** 1.6
+			: 55 + (20 * (d - fieldLimit)) / (maximum - fieldLimit)) * degrees
+	);
+}
+
+/** A free strategy camera: the player moves it, nothing pulls it away. */
 export function createFordCamera(
 	initial: CombatPoint,
 	side: number,
 	reducedMotion: boolean,
 ) {
 	let focus = { ...initial };
-	let distance = 16;
+	let distance = 22;
 	let zoomGoal = distance;
-	let zoomFrom = distance;
-	let zoomTime = 250;
 	let yaw = Math.PI / 2;
+	let yawGoal = yaw;
+	let keys = { x: 0, y: 0, turn: 0 };
+	let velocity = { x: 0, y: 0 };
+	let snap: { from: CombatPoint; to: CombatPoint; time: number } | undefined;
+	// Strategic view: the zoom sets the tilt. Free view: the player tilts, down to the horizon.
 	let free = false;
-	let automatic = true;
-	let idle = 2_000;
-	let snap:
-		| { from: CombatPoint; to: CombatPoint; time: number; automatic: boolean }
-		| undefined;
-	let cue: { point: CombatPoint; time: number } | undefined;
+	let pitch = strategicPitch(distance);
+	let freePitch = pitch;
 	let needsFrame = true;
 
-	function zoom(next: number) {
-		zoomFrom = distance;
-		zoomGoal = clamp(next, minimum, maximum);
-		zoomTime = 0;
-	}
-
-	function touch() {
-		idle = 0;
-		if (snap?.automatic) {
-			zoomGoal = distance;
-			zoomTime = 250;
-		}
+	function move(dx: number, dy: number) {
+		// dx: screen right, dy: screen down, in metres.
+		const right = { x: -Math.cos(yaw), y: Math.sin(yaw) };
+		const forward = { x: Math.sin(yaw), y: Math.cos(yaw) };
+		focus = {
+			x: clamp(focus.x + right.x * dx - forward.x * dy, 0, side),
+			y: clamp(focus.y + right.y * dx - forward.y * dy, 0, side),
+		};
 		snap = undefined;
-		cue = undefined;
-		needsFrame = true;
-	}
-
-	function centre(point: CombatPoint, automatic = false) {
-		free = false;
-		snap = { from: { ...focus }, to: point, time: 0, automatic };
 		needsFrame = true;
 	}
 
 	return {
 		get command() {
-			return zoomGoal >= fieldLimit;
+			return !free && zoomGoal >= fieldLimit;
+		},
+		get free() {
+			return free;
+		},
+		/** Switches between the strategic view and the free camera, keeping the current view. */
+		toggleFree() {
+			free = !free;
+			freePitch = pitch;
+			if (!free) zoomGoal = clamp(zoomGoal, minimum, maximum);
+			needsFrame = true;
 		},
 		setReducedMotion(value: boolean) {
-			if (value && cue) {
-				cue = undefined;
-				needsFrame = true;
-			}
 			reducedMotion = value;
 		},
-		setAutomatic(value: boolean) {
-			automatic = value;
-			if (!value) {
-				if (snap?.automatic) {
-					snap = undefined;
-					zoomGoal = distance;
-					zoomTime = 250;
-				}
-				cue = undefined;
-				needsFrame = true;
-			}
-		},
+		setAutomatic(_value: boolean) {},
+		/** Wheel or pinch: positive zooms out. */
 		zoom(amount: number) {
-			touch();
-			const next = clamp(
+			zoomGoal = clamp(
 				zoomGoal * Math.exp(amount * 0.0015),
-				minimum,
+				free ? freeMinimum : minimum,
 				maximum,
 			);
-			if (next < fieldLimit) free = false;
-			zoom(next);
+			needsFrame = true;
 		},
-		orbit(dx: number) {
-			touch();
-			yaw += dx * 0.008;
+		/** Drag rotation in pixels; in the free camera a vertical drag tilts it. */
+		orbit(dx: number, dy = 0) {
+			yawGoal += dx * 0.008;
+			if (free)
+				freePitch = clamp(freePitch + dy * 0.005, 2 * degrees, 85 * degrees);
+			needsFrame = true;
 		},
+		/** Drag or two-finger pan in pixels: the ground follows the pointer. */
 		pan(dx: number, dy: number, viewHeight: number) {
-			if (zoomGoal < fieldLimit) return;
-			touch();
-			free = true;
-			const scale = distance / Math.max(1, viewHeight);
-			focus.x = clamp(
-				focus.x + (Math.cos(yaw) * dx + Math.sin(yaw) * dy) * scale,
-				0,
-				side,
-			);
-			focus.y = clamp(
-				focus.y + (-Math.sin(yaw) * dx + Math.cos(yaw) * dy) * scale,
-				0,
-				side,
-			);
+			const scale = (distance * 1.1) / Math.max(1, viewHeight);
+			move(-dx * scale, -dy * scale);
+		},
+		/** Held keys: x right, y up (screen), turn clockwise; each -1, 0 or 1. */
+		keys(x: number, y: number, turn: number) {
+			keys = { x, y, turn };
+			needsFrame = true;
 		},
 		centre(point: CombatPoint) {
-			touch();
-			centre(point);
+			snap = { from: { ...focus }, to: { ...point }, time: 0 };
+			needsFrame = true;
 		},
 		direction(horizontal: number, vertical: number) {
 			return {
@@ -112,84 +105,57 @@ export function createFordCamera(
 				y: Math.round(Math.sin(yaw) * horizontal + Math.cos(yaw) * vertical),
 			};
 		},
-		frameFight(points: readonly CombatPoint[]) {
-			if (!automatic || idle < 2_000 || points.length < 2) return;
-			const xs = points.map(({ x }) => x);
-			const ys = points.map(({ y }) => y);
-			const left = Math.min(...xs);
-			const top = Math.min(...ys);
-			const width = Math.max(...xs) - left;
-			const height = Math.max(...ys) - top;
-			const point = { x: left + width / 2, y: top + height / 2 };
-			centre(point, true);
-			zoom(Math.max(zoomGoal, fieldLimit, Math.hypot(width, height) * 2.4));
-		},
-		nudge(point: CombatPoint) {
-			if (automatic && idle >= 2_000 && !reducedMotion)
-				cue = { point, time: 0 };
-		},
-		update(ms: number, character: CombatPoint, squad: CombatPoint) {
-			const previous = focus;
-			const previousDistance = distance;
-			const wasCued = Boolean(cue);
-			idle += ms;
-			zoomTime = reducedMotion ? 250 : Math.min(250, zoomTime + ms);
-			distance = zoomGoal + (zoomFrom - zoomGoal) * (1 - zoomTime / 250) ** 3;
+		frameFight(_points: readonly CombatPoint[]) {},
+		nudge(_point: CombatPoint) {},
+		update(ms: number, _character?: CombatPoint, _squad?: CombatPoint) {
+			const previous = { ...focus, distance, yaw };
+			const seconds = Math.min(0.05, ms / 1000);
+			// Keyboard pan with a short ease in and out, faster when zoomed out.
+			const speed = 3 + distance * 0.5;
+			const ease = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.08);
+			velocity = {
+				x: velocity.x + (keys.x * speed - velocity.x) * ease,
+				y: velocity.y + (keys.y * speed - velocity.y) * ease,
+			};
+			if (Math.abs(velocity.x) < 0.01) velocity.x = 0;
+			if (Math.abs(velocity.y) < 0.01) velocity.y = 0;
+			if (velocity.x || velocity.y)
+				move(velocity.x * seconds, -velocity.y * seconds);
+			yawGoal += keys.turn * 1.8 * seconds;
+			const blend = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.09);
+			yaw += (yawGoal - yaw) * blend;
+			if (Math.abs(yawGoal - yaw) < 0.0005) yaw = yawGoal;
+			distance += (zoomGoal - distance) * blend;
+			if (Math.abs(zoomGoal - distance) < 0.005) distance = zoomGoal;
 			if (snap) {
 				snap.time += ms;
-				const t = reducedMotion ? 1 : Math.min(1, snap.time / 400);
+				const t = reducedMotion ? 1 : Math.min(1, snap.time / 450);
 				const eased = 1 - (1 - t) ** 3;
-				const arc = Math.sin(Math.PI * t) * 0.12;
 				focus = {
-					x:
-						snap.from.x +
-						(snap.to.x - snap.from.x) * eased -
-						(snap.to.y - snap.from.y) * arc,
-					y:
-						snap.from.y +
-						(snap.to.y - snap.from.y) * eased +
-						(snap.to.x - snap.from.x) * arc,
+					x: snap.from.x + (snap.to.x - snap.from.x) * eased,
+					y: snap.from.y + (snap.to.y - snap.from.y) * eased,
 				};
 				if (t === 1) snap = undefined;
-			} else if (automatic && !free) {
-				const target = distance < fieldLimit ? character : squad;
-				const blend = reducedMotion ? 1 : 1 - Math.exp(-ms / 300);
-				focus = {
-					x:
-						Math.abs(target.x - focus.x) < 0.005
-							? target.x
-							: focus.x + (target.x - focus.x) * blend,
-					y:
-						Math.abs(target.y - focus.y) < 0.005
-							? target.y
-							: focus.y + (target.y - focus.y) * blend,
-				};
 			}
-			let target = focus;
-			if (cue) {
-				cue.time += ms;
-				const t = Math.min(1, cue.time / 1_000);
-				const weight = Math.sin(Math.PI * t) * 0.22;
-				target = {
-					x: focus.x + (cue.point.x - focus.x) * weight,
-					y: focus.y + (cue.point.y - focus.y) * weight,
-				};
-				if (t === 1) cue = undefined;
-			}
-			const pitch =
-				((distance < fieldLimit
-					? 15 + 40 * ((distance - minimum) / (fieldLimit - minimum)) ** 2.5
-					: 55 + (20 * (distance - fieldLimit)) / (maximum - fieldLimit)) *
-					Math.PI) /
-				180;
+			const strategic = strategicPitch(distance);
+			const pitchGoal = free ? freePitch : strategic;
+			const previousPitch = pitch;
+			pitch += (pitchGoal - pitch) * blend;
+			if (Math.abs(pitchGoal - pitch) < 0.0005) pitch = pitchGoal;
 			const changed =
 				needsFrame ||
-				wasCued ||
 				previous.x !== focus.x ||
 				previous.y !== focus.y ||
-				previousDistance !== distance;
-			needsFrame = false;
-			return { target, distance, pitch, yaw, changed };
+				previous.distance !== distance ||
+				previous.yaw !== yaw ||
+				previousPitch !== pitch;
+			needsFrame =
+				Boolean(snap) ||
+				keys.x !== 0 ||
+				keys.y !== 0 ||
+				keys.turn !== 0 ||
+				pitch !== pitchGoal;
+			return { target: focus, distance, pitch, yaw, changed };
 		},
 	};
 }

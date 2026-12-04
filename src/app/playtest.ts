@@ -17,7 +17,7 @@ export function startPlaytest(state: string, build: string) {
 		createTranslator(navigator.languages).locale,
 	);
 	const translator = () => createTranslator([preferences.values.language]);
-	const canvas = mountShell(translator(), build, false, false);
+	const canvas = mountShell(translator(), build, false);
 	document.title = translator().formatMessage("playtestTitle");
 	const replyOptions = {
 		build,
@@ -59,9 +59,9 @@ export function startPlaytest(state: string, build: string) {
 
 	const session = playtestSession(build);
 	function enter() {
-		void import("./ford-session").then(({ startFordSession }) => {
+		void import("./ferry-session").then(({ startFerrySession }) => {
 			session.start();
-			startFordSession(canvas, translator(), {
+			startFerrySession(canvas, translator(), {
 				build,
 				preferences,
 				session,

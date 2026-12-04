@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { modelManifest } from "../src/render/model-manifest";
+import { generatedModels, modelManifest } from "../src/render/model-manifest";
 
 test("inspects every CC0 model and previews Ford lighting, animations and faction patterns", async ({
 	page,
@@ -13,8 +13,13 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	).toBeVisible();
 	const canvas = page.getByLabel("Model orbit preview");
 	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await expect(picker.locator("option")).toHaveCount(modelManifest.length);
-	await expect(canvas).toHaveAttribute("data-model", "adventurer");
+	await expect(picker.locator("option")).toHaveCount(
+		generatedModels.length + modelManifest.length,
+	);
+	// The first model is marked only once SwiftShader has drawn it: about 5 s on a quiet worker.
+	await expect(canvas).toHaveAttribute("data-model", "adventurer", {
+		timeout: 30_000,
+	});
 	const start = await canvas.screenshot();
 	const bounds = await canvas.boundingBox();
 	if (!bounds) throw new Error("Missing model canvas.");
@@ -55,7 +60,9 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 	for (const [index, model] of modelManifest.entries()) {
 		if (index > 0) await picker.selectOption(model.id);
-		await expect(canvas).toHaveAttribute("data-model", model.id);
+		await expect(canvas).toHaveAttribute("data-model", model.id, {
+			timeout: 30_000,
+		});
 		await expect(page.getByText(/^[1-9][\d,]* triangles$/)).toBeVisible();
 		await expect(
 			page.getByRole("link", { name: `Source · ${model.author}` }),
@@ -73,7 +80,7 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(
-		page.getByRole("link", { name: "The Ford", exact: true }),
+		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Model viewer" })).toHaveCount(
 		0,

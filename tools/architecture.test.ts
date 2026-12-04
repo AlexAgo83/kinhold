@@ -44,7 +44,7 @@ function allowsImport(
 		}
 		return (
 			(from === "render" &&
-				/^@babylonjs\/(core|loaders)(\/|$)/.test(specifier)) ||
+				/^@babylonjs\/(core|loaders|materials)(\/|$)/.test(specifier)) ||
 			(from === "ui" && specifier === "@fluent/bundle") ||
 			(from === "server" && specifier.startsWith("node:"))
 		);

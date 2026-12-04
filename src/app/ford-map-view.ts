@@ -60,23 +60,27 @@ export function fordResidents(
 	scenario: ReturnType<typeof createFerrySurvivors>,
 	ferry: FerrySnapshot,
 ) {
-	return scenario.sceneAgents().flatMap(({ id, faction, position }) => {
-		if (
-			faction === "wolves" ||
-			(faction === "dustTeeth" && ferry.threat === "raid")
-		)
-			return [];
-		return [
-			{
-				id,
-				kind:
-					faction === "village" ? ("villager" as const) : ("raider" as const),
-				point: {
-					x: position.x * fordField.cell + ((id % 5) - 2) * 1.4,
-					y:
-						position.y * fordField.cell + ((Math.floor(id / 5) % 4) - 1) * 1.45,
+	return scenario
+		.sceneAgents()
+		.flatMap(({ id, faction, position, activity }) => {
+			if (
+				faction === "wolves" ||
+				(faction === "dustTeeth" && ferry.threat === "raid")
+			)
+				return [];
+			return [
+				{
+					id,
+					activity,
+					kind:
+						faction === "village" ? ("villager" as const) : ("raider" as const),
+					point: {
+						x: position.x * fordField.cell + ((id % 5) - 2) * 1.4,
+						y:
+							position.y * fordField.cell +
+							((Math.floor(id / 5) % 4) - 1) * 1.45,
+					},
 				},
-			},
-		];
-	});
+			];
+		});
 }

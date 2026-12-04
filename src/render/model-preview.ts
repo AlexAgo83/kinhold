@@ -8,13 +8,23 @@ import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import {
+	type Fitting,
+	fitProp,
+	outfitNodes,
+	propNodes,
+	tintFigure,
+	wear,
+} from "./figure-equipment";
+import { type Proportions, proportionFigure } from "./figure-proportions";
 import { fordLight } from "./ford-light";
 import { factionCloth, fordMaterial, tintPawn } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
 
 export function modelPreview(canvas: HTMLCanvasElement) {
-	const engine = new Engine(canvas, true);
+	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
+	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
 	scene.useRightHandedSystem = true;
 	const camera = new ArcRotateCamera(
@@ -46,6 +56,9 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	let modelDrawn = false;
 	let original = new Map<AbstractMesh, Material>();
 	let clip: string | undefined;
+	let props = propNodes(undefined);
+	let outfit = outfitNodes(undefined);
+	let speed = 1;
 	let dirty = true;
 	let cameraView = "";
 	const resize = new ResizeObserver(() => {
@@ -110,6 +123,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.upperRadiusLimit = radius * 4;
 			camera.alpha = 0.95;
 			camera.beta = 1.24;
+			props = propNodes(root, 1.8 / size.y);
+			outfit = outfitNodes(root);
 			const idle = asset.animationGroups.find(({ name }) => name === "Idle");
 			idle?.start(true).pause();
 			// Resolve after the model reaches a frame. The floor and sky can draw earlier.
@@ -138,19 +153,69 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 				),
 				animations: asset.animationGroups.map((group) => group.name),
 				factionPatterns: original.size > 0,
+				props: [...props.keys()],
+				garments: [...outfit.garments.keys()],
+				heads: [...outfit.heads.keys()],
+				hairs: [...outfit.hairs.keys()],
+				beards: [...outfit.beards.keys()],
+				proportions: root
+					.getDescendants(false)
+					.some(({ name }) => name === "thigh.L"),
 			};
 		},
 		play(name: string | undefined) {
 			clip = name;
 			for (const group of asset?.animationGroups ?? []) {
 				group.stop();
-				if (group.name === name) group.start(true);
+				if (group.name === name) {
+					group.start(true, speed || 1);
+					if (!speed) group.pause();
+				}
 			}
+			dirty = true;
+		},
+		speed(ratio: number) {
+			speed = ratio;
+			const group = asset?.animationGroups.find(({ name }) => name === clip);
+			if (!group) return;
+			if (ratio) {
+				group.speedRatio = ratio;
+				group.play(true);
+			} else group.pause();
+			dirty = true;
+		},
+		step() {
+			const group = asset?.animationGroups.find(({ name }) => name === clip);
+			const animatable = group?.animatables[0];
+			if (!group || !animatable) return;
+			group.pause();
+			speed = 0;
+			const next = animatable.masterFrame + 1;
+			group.goToFrame(next > group.to ? group.from : next);
+			dirty = true;
+		},
+		proportions(values: Proportions) {
+			if (!root || !asset) return;
+			const shift = proportionFigure(root, asset.animationGroups, values);
+			if (shift !== undefined) root.position.y += shift;
+			dirty = true;
+		},
+		wear(worn: string[], head?: string, hair?: string, beard?: string) {
+			wear(outfit, new Set(worn), head, hair, beard);
+			dirty = true;
+		},
+		fit(name: string, fitting: Fitting) {
+			const prop = props.get(name);
+			if (prop) fitProp(prop, fitting);
 			dirty = true;
 		},
 		tint(kind: keyof typeof fabrics | undefined) {
 			for (const [mesh, material] of original) mesh.material = material;
 			if (kind && root) tintPawn(root, fabrics[kind]);
+			dirty = true;
+		},
+		colour(skin: number, hair: number) {
+			if (root) tintFigure(root, skin, hair);
 			dirty = true;
 		},
 		hour(hour: number) {

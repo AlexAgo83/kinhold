@@ -1,0 +1,128 @@
+.kf-creator {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	grid-template-columns: minmax(300px, 400px) 1fr;
+	background: var(--surface-200);
+	color: var(--ink);
+}
+
+.kf-creator__form {
+	overflow: auto;
+	padding: var(--space-6);
+	display: grid;
+	align-content: start;
+	gap: var(--space-4);
+	accent-color: var(--terracotta);
+}
+
+.kf-creator__form h1 {
+	margin: 0;
+	font: var(--type-heading);
+}
+
+.kf-creator__form fieldset {
+	margin: 0;
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	display: grid;
+	gap: var(--space-2);
+}
+
+.kf-creator__form legend {
+	font: var(--type-label);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.kf-creator__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	font: var(--type-body);
+}
+
+.kf-creator__row[hidden] {
+	display: none;
+}
+
+.kf-creator__row input[type="range"] {
+	width: 50%;
+}
+
+.kf-creator__row input:not([type]),
+.kf-creator__form select {
+	font: var(--type-body);
+	padding: 4px 8px;
+	color: var(--ink);
+	background: var(--surface-100);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+}
+
+.kf-creator__choice,
+.kf-creator__clothes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-4);
+	font: var(--type-body);
+}
+
+.kf-creator__choice label,
+.kf-creator__clothes label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.kf-creator__actions {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.kf-creator__actions .kf-btn {
+	text-decoration: none;
+	font: var(--type-name);
+}
+
+.kf-creator__view {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+@media (max-width: 760px) {
+	.kf-creator {
+		grid-template-columns: 1fr;
+		grid-template-rows: 45vh 1fr;
+	}
+
+	.kf-creator__view {
+		grid-row: 1;
+	}
+}
+
+.kf-creator__swatches {
+	display: flex;
+	gap: var(--space-2);
+}
+
+.kf-creator__swatch {
+	appearance: none;
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	border: 2px solid var(--rule);
+	border-radius: var(--radius-round);
+	cursor: pointer;
+}
+
+.kf-creator__swatch:checked {
+	border-color: var(--ink);
+	box-shadow:
+		0 0 0 2px var(--surface-100),
+		0 0 0 4px var(--ink);
+}

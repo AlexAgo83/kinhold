@@ -233,7 +233,7 @@ fordQueued = { $count ->
        *[other] { $count } ordres en attente. Les lignes pâles montrent le chemin.
     }
 
-ferryRations = Jour { $day } · Rations dans la charrette : { $food }
+ferryRations = Jour { $day } · Rations : { $food }
 
 ferryReputation = Réputation dans la vallée : { $standing }
 
