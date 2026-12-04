@@ -42,6 +42,13 @@ jobs:
       - run: python -m pip install logics-manager==2.24.7
       - run: bash tools/install-gitleaks.sh
       - run: npm run ci
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - run: git diff --exit-code -- docs/map.md
 
   history:

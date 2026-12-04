@@ -35,6 +35,8 @@ export default defineConfig({
 	],
 	use: {
 		baseURL: url,
+		// A CI failure keeps its trace (console, network, DOM) in the uploaded test results.
+		trace: "retain-on-failure",
 		launchOptions: {
 			args: [
 				"--disable-gpu",
