@@ -26,7 +26,12 @@ import { isMotionReduced } from "../ui/motion";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import { characterLook } from "./character-look";
 import { ferryView } from "./ferry-view";
-import { bindFordInput, type FordAction } from "./ford-input";
+import {
+	bindFordInput,
+	driveFieldCamera,
+	type FordAction,
+	insideSelection,
+} from "./ford-input";
 import { fordResidents, localizeFordMap } from "./ford-map-view";
 import { type FordSave, type JournalEntry, writeSave } from "./ford-save";
 import { setLeadGender } from "./squad-narration";
@@ -270,25 +275,13 @@ export async function startFordSession(
 
 	function dispatch(action: FordAction) {
 		if (!view) return;
+		if (
+			driveFieldCamera(rig, action, canvas.clientHeight, () =>
+				centreOf(selection().length ? selection() : eligible),
+			)
+		)
+			return;
 		switch (action.type) {
-			case "camera":
-				rig.keys(action.x, action.y, action.turn);
-				return;
-			case "zoom":
-				rig.zoom(action.amount);
-				return;
-			case "orbit":
-				rig.orbit(action.amount, action.tilt);
-				return;
-			case "freeCamera":
-				rig.toggleFree();
-				return;
-			case "pan":
-				rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
-				return;
-			case "centre":
-				rig.centre(centreOf(selection().length ? selection() : eligible));
-				return;
 			case "pause":
 				paused = !paused;
 				previous = undefined;
@@ -311,13 +304,10 @@ export async function startFordSession(
 				break;
 			case "box": {
 				const { start, end } = action;
-				const inside = (value: number, a: number, b: number) =>
-					value >= Math.min(a, b) && value <= Math.max(a, b);
 				if (!action.add) selected.clear();
 				for (const { id, x, y } of view.markers()) {
 					if (
-						inside(x, start.x, end.x) &&
-						inside(y, start.y, end.y) &&
+						insideSelection({ x, y }, start, end) &&
 						eligible.some((fighter) => fighter.id === id)
 					)
 						selected.add(id);

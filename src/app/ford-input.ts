@@ -1,3 +1,4 @@
+import type { createFordCamera } from "../render/ford-camera";
 import type { CombatPoint } from "../sim/combat-types";
 
 export type FordAction =
@@ -6,7 +7,7 @@ export type FordAction =
 	| { type: "command"; point: CombatPoint; queue?: boolean }
 	| { type: "box"; start: CombatPoint; end: CombatPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
-	| { type: "pause" }
+	| { type: "pause" | "aimMove" | "cancel" }
 	| { type: "speed"; value: number }
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
@@ -42,6 +43,7 @@ export function bindFordInput(
 	send: (action: FordAction) => void,
 	showBox: (start?: CombatPoint, end?: CombatPoint) => void,
 	keys: FordKeys,
+	moveOrder = false,
 ) {
 	const pan = (code: string): [number, number] | undefined =>
 		arrows[code] ??
@@ -113,6 +115,8 @@ export function bindFordInput(
 		else if (code === keys.freeCamera) action = { type: "freeCamera" };
 		else if (code === "Digit0" || code === "Backquote")
 			action = { type: "speed", value: 0 };
+		else if (moveOrder && code === "F1") action = { type: "aimMove" };
+		else if (moveOrder && code === "Escape") action = { type: "cancel" };
 		else if (code === "F1") action = { type: "speed", value: 1 };
 		else if (code === "F2") action = { type: "speed", value: 2 };
 		else if (code === "F3") action = { type: "speed", value: 3 };
@@ -253,4 +257,48 @@ export function classifyWheel(event: {
 			!Number.isInteger(event.deltaY))
 		? "scroll"
 		: "wheel";
+}
+
+/** Apply the field camera actions before dispatching selection and orders. */
+export function driveFieldCamera(
+	rig: ReturnType<typeof createFordCamera>,
+	action: FordAction,
+	height: number,
+	centre: () => CombatPoint,
+) {
+	switch (action.type) {
+		case "camera":
+			rig.keys(action.x, action.y, action.turn);
+			return true;
+		case "zoom":
+			rig.zoom(action.amount);
+			return true;
+		case "orbit":
+			rig.orbit(action.amount, action.tilt);
+			return true;
+		case "pan":
+			rig.pan(action.delta.x, action.delta.y, height);
+			return true;
+		case "centre":
+			rig.centre(centre());
+			return true;
+		case "freeCamera":
+			rig.toggleFree();
+			return true;
+		default:
+			return false;
+	}
+}
+
+export function insideSelection(
+	point: CombatPoint,
+	start: CombatPoint,
+	end: CombatPoint,
+) {
+	return (
+		point.x >= Math.min(start.x, end.x) &&
+		point.x <= Math.max(start.x, end.x) &&
+		point.y >= Math.min(start.y, end.y) &&
+		point.y <= Math.max(start.y, end.y)
+	);
 }

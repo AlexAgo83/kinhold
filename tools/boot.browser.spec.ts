@@ -40,24 +40,129 @@ test("opens on the main screen without console errors", async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
-test("starts a created character in the first region from the main menu", async ({
+type Point = { x: number; y: number };
+type Player = { position: Point; marker: Point; destination?: Point };
+type Camera = { target: Point; yaw: number; distance: number };
+
+test("selects, moves, steers the camera and pauses in Thistlewake", async ({
 	page,
 }) => {
-	// On a CI runner SwiftShader spends about 19 s in the creator preview before the region loads.
-	test.setTimeout(90_000);
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
+	// Exercise the real low preset so SwiftShader has headroom for pointer input
+	// while the browser smoke workers render other scenes.
+	await page.setViewportSize({ width: 960, height: 650 });
 	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await settings.getByLabel("Qualité").selectOption("low");
+	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page
 		.getByRole("link", { name: "Nouvelle partie", exact: true })
 		.click();
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);
-	// The region loads two models and its terrain under SwiftShader beside three other workers: about 3 s alone.
-	await expect(page.locator("canvas[data-ready=true]")).toBeVisible({
-		timeout: 30_000,
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	const renderWait = { timeout: 15_000 };
+	const readPlayer = async (): Promise<Player> =>
+		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
+	const readCamera = async (): Promise<Camera> =>
+		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
+	const portrait = page.getByRole("button", { name: "Avel", exact: true });
+	const move = page.getByRole("button", { name: "Avancer", exact: true });
+	const { position, marker } = await readPlayer();
+	const destinationClick = { x: marker.x + 62, y: marker.y + 15 };
+
+	await expect(portrait).toHaveAttribute("aria-pressed", "false");
+	await expect(move).toBeDisabled();
+	await page.mouse.click(destinationClick.x, destinationClick.y, {
+		button: "right",
 	});
-	await expect(page.locator("canvas")).toBeFocused();
+	expect((await readPlayer()).destination).toBeUndefined();
+	await page.mouse.click(marker.x, marker.y);
+	await expect(portrait).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("Space");
+	const resume = page.getByRole("button", { name: "Reprendre", exact: true });
+	await expect(resume).toBeVisible();
+
+	await page.keyboard.press("F1");
+	await expect(move).toHaveAttribute("aria-pressed", "true");
+	await page.mouse.click(destinationClick.x, destinationClick.y);
+	await expect(move).toHaveAttribute("aria-pressed", "false");
+	await expect
+		.poll(async () => (await readPlayer()).destination, renderWait)
+		.toBeDefined();
+	const destination = (await readPlayer()).destination;
+	expect(destination).toBeDefined();
+	if (!destination) throw new Error("Missing move destination");
+	expect(
+		Math.hypot(destination.x - position.x, destination.y - position.y),
+	).toBeGreaterThan(0.5);
+
+	const initialCamera = await readCamera();
+	await page.keyboard.down("ArrowRight");
+	try {
+		await expect
+			.poll(async () => {
+				const { target } = await readCamera();
+				return Math.hypot(
+					target.x - initialCamera.target.x,
+					target.y - initialCamera.target.y,
+				);
+			}, renderWait)
+			.toBeGreaterThan(0.6);
+	} finally {
+		await page.keyboard.up("ArrowRight");
+	}
+	await page.mouse.move(480, 345);
+	await page.mouse.down({ button: "middle" });
+	await page.mouse.move(550, 345, { steps: 3 });
+	await page.mouse.up({ button: "middle" });
+	await expect
+		.poll(
+			async () => Math.abs((await readCamera()).yaw - initialCamera.yaw),
+			renderWait,
+		)
+		.toBeGreaterThan(0.2);
+	await page.mouse.wheel(0, -320);
+	await expect
+		.poll(async () => (await readCamera()).distance, renderWait)
+		.toBeLessThan(initialCamera.distance - 1);
+
+	expect((await readPlayer()).position).toEqual(position);
+	await page.keyboard.press("Space");
+	await expect
+		.poll(async () => {
+			const player = await readPlayer();
+			return (
+				player.destination !== undefined &&
+				Math.hypot(
+					player.position.x - position.x,
+					player.position.y - position.y,
+				) > 0.1
+			);
+		}, renderWait)
+		.toBe(true);
+	await expect(resume).toBeHidden();
+	await expect
+		.poll(async () => (await readPlayer()).position, { timeout: 30_000 })
+		.toEqual(destination);
+	await expect
+		.poll(async () => (await readPlayer()).destination, renderWait)
+		.toBeUndefined();
+
+	await page.keyboard.press("Home");
+	await expect
+		.poll(async () => (await readCamera()).target, renderWait)
+		.toEqual(destination);
+	const currentMarker = (await readPlayer()).marker;
+	await page.mouse.click(currentMarker.x - 55, currentMarker.y + 20, {
+		button: "right",
+	});
+	await expect
+		.poll(async () => (await readPlayer()).destination, renderWait)
+		.toBeDefined();
 	expect(errors).toEqual([]);
 });

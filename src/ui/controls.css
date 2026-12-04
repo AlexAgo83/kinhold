@@ -174,12 +174,19 @@
 	padding: var(--order-padding);
 	--order-gap: 2px;
 	--order-padding: 6px;
+	--order-count: 5;
 	width: min(342px, 100%);
 	--order-width: calc(
-		(100% - 2 * var(--order-padding) - 4 * var(--order-gap)) /
-		5
+		(
+			100% -
+			2 *
+			var(--order-padding) -
+			(var(--order-count) - 1) *
+			var(--order-gap)
+		) /
+		var(--order-count)
 	);
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(var(--order-count), minmax(0, 1fr));
 }
 
 .kf-orders__plate {
