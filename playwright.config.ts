@@ -10,12 +10,21 @@ export default defineConfig({
 	fullyParallel: true,
 	workers: 4,
 	projects: [
-		{ name: "pages", testIgnore: /(?:ford|playtest)\.browser\.spec\.ts/ },
-		// The Ford renders a full WebGL scene in SwiftShader; alongside other pages it starves their fixed-clock runs.
+		{
+			name: "pages",
+			testIgnore: /(?:ford|model-viewer|playtest)\.browser\.spec\.ts/,
+		},
+		// Keep the model sweep and the Ford's WebGL scene from contending for SwiftShader.
+		{
+			name: "model-viewer",
+			testMatch: "model-viewer.browser.spec.ts",
+			dependencies: ["pages"],
+			workers: 1,
+		},
 		{
 			name: "ford",
 			testMatch: "ford.browser.spec.ts",
-			dependencies: ["pages"],
+			dependencies: ["model-viewer"],
 		},
 		{
 			name: "playtest",
