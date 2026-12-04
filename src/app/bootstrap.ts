@@ -74,7 +74,7 @@ export function bootstrap(): void {
 				translator,
 				modelPreview,
 				() => {
-					location.href = "/?ford=1";
+					location.href = "/?region=1";
 				},
 				loading.done,
 			),

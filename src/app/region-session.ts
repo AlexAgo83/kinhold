@@ -1,5 +1,6 @@
 import { startRegionScene } from "../render/region-scene";
 import type { Translator } from "../ui/catalogs/format-message";
+import { savedCharacter } from "../ui/character-creator";
 import { loadSettings } from "../ui/settings";
 import { bindFordInput } from "./ford-input";
 
@@ -11,7 +12,22 @@ export async function startRegionSession(
 	canvas.tabIndex = 0;
 	canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%";
 	document.body.append(canvas);
-	const { rig } = await startRegionScene(canvas);
+	// The character made in the creator walks the region.
+	const character = savedCharacter();
+	const { rig, walkTo, player } = await startRegionScene(
+		canvas,
+		character && {
+			figure: character.body === "woman" ? 0 : 1,
+			look: {
+				proportions: character.proportions,
+				worn: new Set(character.worn),
+				head: character.head,
+				hair: character.hair,
+				beard: character.beard,
+			},
+		},
+	);
+	rig.centre(player());
 	bindFordInput(
 		canvas,
 		(action) => {
@@ -21,9 +37,15 @@ export async function startRegionSession(
 			else if (action.type === "pan")
 				rig.pan(action.delta.x, action.delta.y, canvas.clientHeight);
 			else if (action.type === "freeCamera") rig.toggleFree();
+			else if (action.type === "command") walkTo(action.point);
+			else if (action.type === "centre") rig.centre(player());
 		},
 		() => {},
 		loadSettings(translator.locale).keys,
 	);
+	// No in-game bar yet: Escape goes back to the main screen.
+	window.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") location.href = "/";
+	});
 	canvas.focus();
 }

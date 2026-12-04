@@ -6,12 +6,17 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { finishScale, watchFinishes } from "./bench-off";
+import "@babylonjs/core/Culling/ray.js";
+import { resources } from "./bench-resources";
 import { createFordCamera } from "./ford-camera";
 import { buildFordFlora } from "./ford-flora";
 import { buildFordGround } from "./ford-ground";
 import { fordLight } from "./ford-light";
+import { type ChosenLook, fordPawnModels } from "./ford-pawns";
+import { loadModel } from "./model-assets";
 
 // One literal URL per file, so the bundler ships each of them.
 const files: Record<string, URL> = {
@@ -72,7 +77,10 @@ type Region = {
  * Ford's sky and light, with the strategy and free cameras. The first step towards the living
  * region: no people or plants yet.
  */
-export async function startRegionScene(canvas: HTMLCanvasElement) {
+export async function startRegionScene(
+	canvas: HTMLCanvasElement,
+	lead?: ChosenLook,
+) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
 	scene.useRightHandedSystem = true;
@@ -229,6 +237,17 @@ export async function startRegionScene(canvas: HTMLCanvasElement) {
 		occupied: () => false,
 		centre: { x: span / 2, z: span / 2 },
 	});
+	// The player's character: the creator's look on its base body, walking where it is sent.
+	const [woman, man] = await Promise.all([
+		loadModel(scene, "woman-average-outfit"),
+		loadModel(scene, "man-average-outfit"),
+	]);
+	const makePawn = fordPawnModels(scene, woman, woman, [woman, man]);
+	const player = new TransformNode("player", scene);
+	const start = { x: span / 2 + 6, z: span / 2 + 6 };
+	player.position.set(start.x, height(start.x, start.z), start.z);
+	const pawn = makePawn("company", player, 1, lead);
+	let goal: { x: number; z: number } | undefined;
 	const light = fordLight(scene);
 	light(10);
 	scene.fogDensity = 0.0016;
@@ -243,8 +262,24 @@ export async function startRegionScene(canvas: HTMLCanvasElement) {
 	let before = performance.now();
 	engine.runRenderLoop(() => {
 		const now = performance.now();
+		const elapsed = Math.min(50, now - before);
 		const view = rig.update(now - before);
 		before = now;
+		// Walk at 1.4 m/s towards the goal, facing it, feet on the ground.
+		if (goal) {
+			const dx = goal.x - player.position.x;
+			const dz = goal.z - player.position.z;
+			const distance = Math.hypot(dx, dz);
+			const step = (1.4 * elapsed) / 1000;
+			if (distance <= step) goal = undefined;
+			else {
+				player.position.x += (dx / distance) * step;
+				player.position.z += (dz / distance) * step;
+				player.rotation.y = Math.atan2(dx, dz);
+			}
+			player.position.y = height(player.position.x, player.position.z);
+		}
+		pawn.pose(goal ? "walk" : "idle", elapsed, false);
 		const target = new Vector3(
 			view.target.x,
 			height(view.target.x, view.target.y) + 1.15,
@@ -266,5 +301,24 @@ export async function startRegionScene(canvas: HTMLCanvasElement) {
 	});
 	await scene.whenReadyAsync();
 	canvas.dataset.ready = "true";
-	return { rig };
+	return {
+		rig,
+		/** Sends the character to the ground under a screen point. */
+		walkTo(screen: { x: number; y: number }) {
+			const level = engine.getHardwareScalingLevel();
+			const ray = scene.createPickingRay(
+				(screen.x * engine.getRenderWidth() * level) / canvas.clientWidth,
+				(screen.y * engine.getRenderHeight() * level) / canvas.clientHeight,
+				null,
+				camera,
+			);
+			const hit = scene.pickWithRay(
+				ray,
+				(mesh) => mesh.name === resources.ground,
+			);
+			if (hit?.pickedPoint)
+				goal = { x: hit.pickedPoint.x, z: hit.pickedPoint.z };
+		},
+		player: () => ({ x: player.position.x, y: player.position.z }),
+	};
 }
