@@ -21,7 +21,7 @@ export function mountMainMenu(
 	version: string,
 	settings: Settings,
 	onSettings: (settings: Settings) => void,
-	saved?: { day: number; hour: number },
+	saved?: { version: 1 | 2; day: number; hour: number },
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
@@ -44,7 +44,7 @@ export function mountMainMenu(
 		saved
 			? {
 					label: "menuLoad",
-					href: "/?ford=1&load=1",
+					href: saved.version === 2 ? "/?region=1&load=1" : "/?ford=1&load=1",
 					note: formatMessage("menuSavedOn", saved),
 				}
 			: { label: "menuLoad", disabledReason: "menuNoSave" },

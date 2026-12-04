@@ -82,6 +82,7 @@ export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	lead: ChosenLook | undefined,
 	reducedMotion: () => boolean,
+	spawn?: { position: CombatPoint; heading: number },
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
@@ -244,8 +245,9 @@ export async function startRegionScene(
 	]);
 	const makePawn = fordPawnModels(scene, woman, woman, [woman, man]);
 	const player = new TransformNode("player", scene);
-	const start = { x: span / 2 + 6, z: span / 2 + 6 };
-	player.position.set(start.x, height(start.x, start.z), start.z);
+	const start = spawn?.position ?? { x: span / 2 + 6, y: span / 2 + 6 };
+	player.position.set(start.x, height(start.x, start.y), start.y);
+	player.rotation.y = spawn?.heading ?? 0;
 	const pawn = makePawn("company", player, 1, lead);
 	const ring = selectionRing(scene, player);
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
@@ -253,6 +255,10 @@ export async function startRegionScene(
 	const { project, ray } = fieldPicking(canvas, scene, camera);
 	const marker = () => project(player.position.add(new Vector3(0, 0.92, 0)));
 	const position = () => ({ x: player.position.x, y: player.position.z });
+	const placement = () => ({
+		position: position(),
+		heading: player.rotation.y,
+	});
 	const goals: CombatPoint[] = [];
 	let paused = false;
 	const light = fordLight(scene);
@@ -313,7 +319,7 @@ export async function startRegionScene(
 		scene.render();
 		// World and screen coordinates let the browser smoke test drive the real canvas.
 		canvas.dataset.player = JSON.stringify({
-			position: position(),
+			...placement(),
 			marker: marker(),
 			destination: goals[0],
 		});
@@ -334,6 +340,7 @@ export async function startRegionScene(
 		rig,
 		marker,
 		player: position,
+		placement,
 		select: (selected: boolean) => ring.setEnabled(selected),
 		pause: (value: boolean) => {
 			paused = value;

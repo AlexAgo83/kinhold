@@ -5,6 +5,15 @@
 .kf-region .kf-base-tools {
 	flex-wrap: wrap;
 }
+.kf-region-feedback {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 14px;
+	text-shadow: 0 1px 2px #000;
+}
+.kf-region-feedback:empty {
+	display: none;
+}
 .kf-region .kf-base-btn,
 .kf-region .kf-base-link,
 .kf-region .kf-base-chip,

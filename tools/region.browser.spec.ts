@@ -3,7 +3,12 @@ import { expect, type Page, test } from "@playwright/test";
 test.use({ locale: "fr-CA" });
 
 type Point = { x: number; y: number };
-type Player = { position: Point; marker: Point; destination?: Point };
+type Player = {
+	position: Point;
+	heading: number;
+	marker: Point;
+	destination?: Point;
+};
 type Camera = { target: Point; yaw: number; distance: number };
 
 // Under SwiftShader every action in the region costs seconds: each test below enters it on its own,
@@ -168,4 +173,72 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 		.poll(async () => (await readPlayer()).destination, renderWait)
 		.toBeDefined();
 	expect(region.errors).toEqual([]);
+});
+
+test("saves and reloads a moved character and keeps region settings", async ({
+	page,
+}) => {
+	const region = await enterRegion(page);
+	const { readPlayer, marker, position, destinationClick, errors } = region;
+	const initialHeading = (await readPlayer()).heading;
+	await page.mouse.click(marker.x, marker.y);
+	await page.mouse.click(destinationClick.x, destinationClick.y, {
+		button: "right",
+	});
+	await expect
+		.poll(async () => {
+			const { position: current } = await readPlayer();
+			return Math.hypot(current.x - position.x, current.y - position.y);
+		}, renderWait)
+		.toBeGreaterThan(0.75);
+	await page.keyboard.press("Space");
+	await expect(region.resume).toBeVisible();
+	const saved = await readPlayer();
+	expect(saved.heading).not.toBe(initialHeading);
+	const clock = page.locator(".kf-base-clock");
+	const savedTime = (await clock.textContent()) ?? "";
+	expect(savedTime).toMatch(/^Jour \d+, \d+ h$/);
+	await page.getByRole("button", { name: "Sauvegarder", exact: true }).click();
+	await expect(
+		page.getByText("Partie sauvegardée", { exact: true }),
+	).toBeVisible();
+
+	const canvas = page.locator("canvas[data-ready=true]");
+	const width = Number(await canvas.getAttribute("width"));
+	const openSettings = page.getByRole("button", {
+		name: "Réglages",
+		exact: true,
+	});
+	await openSettings.click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	const resolution = settings.getByLabel("Échelle de résolution");
+	await resolution.press("Home");
+	await expect(resolution).toHaveValue("0.5");
+	await expect
+		.poll(async () => Number(await canvas.getAttribute("width")), renderWait)
+		.toBeLessThan(width);
+	await settings.getByRole("button", { name: "Fermer" }).click();
+
+	await page.keyboard.press("Escape");
+	await expect(page).toHaveURL("/");
+	await page.reload();
+	await openSettings.click();
+	await expect(resolution).toHaveValue("0.5");
+	await settings.getByRole("button", { name: "Fermer" }).click();
+	const load = page.getByRole("link", { name: /Charger une partie/ });
+	await expect(load).toContainText(savedTime);
+	await load.click();
+	await expect(page).toHaveURL(/\?region=1&load=1$/);
+	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	const restored = await readPlayer();
+	expect(
+		Math.hypot(
+			restored.position.x - saved.position.x,
+			restored.position.y - saved.position.y,
+		),
+	).toBeLessThanOrEqual(0.5);
+	expect(restored.heading).toBe(saved.heading);
+	await expect(clock).toHaveText(savedTime);
+	await expect(region.portrait).toBeVisible();
+	expect(errors).toEqual([]);
 });

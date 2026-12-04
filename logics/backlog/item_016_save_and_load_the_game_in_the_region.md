@@ -1,13 +1,15 @@
 ## item_016_save_and_load_the_game_in_the_region - Save and load the game in the region
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 0%
+> Progress: 100%
 > Complexity: Medium
 > Theme: World
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
+> Owner: Codex
+> Indicators reviewed: 2026-12-04 20:21:55
 
 # AI Context
 - Summary: Let the player save in the region and load back to the same place and hour from the main screen, with a small in-game bar for Save, Settings and Menu.
@@ -61,6 +63,12 @@
 
 # Notes
 - Written 2026-12-04 from the operator's next steps; ready for a Jarvis modifier mission.
+
+# Outcome
+- The single local slot accepts both the Ford's version 1 journal and a version 2 Thistlewake snapshot. Load displays the saved day and hour and opens the corresponding scene.
+- Thistlewake restores the character, position, and heading. A new region session starts at day 1, 10:00, matching the region's opening light. The clock advances at the Ford rate and stops while paused. Loading starts at the saved hour.
+- The region bar uses the field HUD controls and shares the main screen's settings. Save reports success or storage failure in place, and Menu and Escape return to the main screen.
+- The save reader and throwing storage have unit coverage. The region Playwright scenario moves the character, saves, applies a live settings change, returns to the main screen, reloads the page, and verifies the restored state.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
