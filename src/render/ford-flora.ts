@@ -5,6 +5,8 @@ import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
+// Registers the glTF loader the plant models need, whichever scene builds the flora.
+import "./model-assets";
 import { groundNoise } from "./ford-ground";
 import { seeded } from "./terrain";
 
@@ -65,6 +67,9 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 			material.transparencyMode = Material.MATERIAL_ALPHATEST;
 			(material as Material & { alphaCutOff?: number }).alphaCutOff = 0.42;
 			material.backFaceCulling = false;
+			// Leaves and blades are seen from both sides: light the back face too, or it renders black.
+			(material as Material & { twoSidedLighting?: boolean }).twoSidedLighting =
+				true;
 		}
 	}
 	const meshes = container.meshes.filter(

@@ -40,9 +40,13 @@ export function buildFordGround(
 	scene: Scene,
 	side: number,
 	height: (x: number, z: number) => number,
-	mix: GroundMix,
+	mix: GroundMix | Texture,
+	tile?: { x: number; z: number; segments: number },
 ) {
-	const segments = 400;
+	// A region tile sits at its own origin, samples heights in world space across its borders for
+	// seamless normals, and repeats the ground photographs a whole number of times.
+	const segments = tile?.segments ?? 400;
+	const origin = { x: tile?.x ?? 0, z: tile?.z ?? 0 };
 	const step = side / segments;
 	const positions: number[] = [];
 	const uvs: number[] = [];
@@ -52,8 +56,8 @@ export function buildFordGround(
 	const cool = Color3.FromHexString("#c2d1a6");
 	for (let row = 0; row <= segments; row++) {
 		for (let col = 0; col <= segments; col++) {
-			const x = col * step;
-			const z = row * step;
+			const x = origin.x + col * step;
+			const z = origin.z + row * step;
 			positions.push(x, height(x, z), z);
 			uvs.push(x / side, z / side);
 			// Large soft variations keep the tiling from reading as a pattern.
@@ -77,10 +81,44 @@ export function buildFordGround(
 	data.uvs = uvs;
 	data.colors = colors;
 	data.normals = [];
-	VertexData.ComputeNormals(positions, indices, data.normals);
+	if (tile) {
+		// Normals from the height field itself, which reaches past the tile, so edges match the neighbour.
+		for (let i = 0; i < positions.length; i += 3) {
+			const x = positions[i] ?? 0;
+			const z = positions[i + 2] ?? 0;
+			const dx = height(x + step, z) - height(x - step, z);
+			const dz = height(x, z + step) - height(x, z - step);
+			const length = Math.hypot(dx, 2 * step, dz);
+			data.normals.push(-dx / length, (2 * step) / length, -dz / length);
+		}
+	} else VertexData.ComputeNormals(positions, indices, data.normals);
 	const ground = new Mesh(resources.ground, scene);
 	data.applyToMesh(ground);
 
+	const mixMap = mix instanceof Texture ? mix : paintMix(scene, side, mix);
+	const material = new TerrainMaterial("ford-ground", scene);
+	material.mixTexture = mixMap;
+	// Each texture covers about 3.5 m of ground, a whole number of times per ground so tiles meet.
+	const tiles = Math.round(side / 3.5);
+	material.diffuseTexture1 = texture("meadow-diff", scene, tiles);
+	material.diffuseTexture2 = texture("path-diff", scene, tiles);
+	material.diffuseTexture3 = texture(
+		"bed-diff",
+		scene,
+		Math.round(tiles * 1.4),
+	);
+	material.bumpTexture1 = texture("meadow-nor", scene, tiles);
+	material.bumpTexture2 = texture("path-nor", scene, tiles);
+	material.bumpTexture3 = texture("bed-nor", scene, Math.round(tiles * 1.4));
+	material.specularColor = new Color3(0.04, 0.04, 0.035);
+	material.specularPower = 24;
+	material.maxSimultaneousLights = 4;
+	ground.material = material;
+	ground.receiveShadows = true;
+	return ground;
+}
+
+function paintMix(scene: Scene, side: number, mix: GroundMix) {
 	const size = 1024;
 	const pixels = new Uint8Array(size * size * 4);
 	for (let v = 0; v < size; v++) {
@@ -114,21 +152,5 @@ export function buildFordGround(
 	);
 	mixMap.wrapU = Texture.CLAMP_ADDRESSMODE;
 	mixMap.wrapV = Texture.CLAMP_ADDRESSMODE;
-
-	const material = new TerrainMaterial("ford-ground", scene);
-	material.mixTexture = mixMap;
-	// Each texture covers about 3.5 m of ground.
-	const tiles = side / 3.5;
-	material.diffuseTexture1 = texture("meadow-diff", scene, tiles);
-	material.diffuseTexture2 = texture("path-diff", scene, tiles);
-	material.diffuseTexture3 = texture("bed-diff", scene, tiles * 1.4);
-	material.bumpTexture1 = texture("meadow-nor", scene, tiles);
-	material.bumpTexture2 = texture("path-nor", scene, tiles);
-	material.bumpTexture3 = texture("bed-nor", scene, tiles * 1.4);
-	material.specularColor = new Color3(0.04, 0.04, 0.035);
-	material.specularPower = 24;
-	material.maxSimultaneousLights = 4;
-	ground.material = material;
-	ground.receiveShadows = true;
-	return ground;
+	return mixMap;
 }

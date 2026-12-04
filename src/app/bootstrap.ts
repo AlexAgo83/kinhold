@@ -56,6 +56,14 @@ export function bootstrap(): void {
 		);
 		return;
 	}
+	if (query.get("region") === "1") {
+		const canvas = mountShell(translator, APP_VERSION, false);
+		const loading = showLoading(translator, "loadingValley");
+		void import("./region-session")
+			.then(({ startRegionSession }) => startRegionSession(canvas, translator))
+			.finally(loading.done);
+		return;
+	}
 	if (query.get("new") === "1") {
 		const loading = showLoading(translator, "loadingCreator");
 		void Promise.all([
