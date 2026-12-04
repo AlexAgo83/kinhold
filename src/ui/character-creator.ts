@@ -1,5 +1,5 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import { element } from "./dom";
+import { element, icon, path } from "./dom";
 import "./design-system";
 import "./character-creator.css";
 
@@ -26,13 +26,19 @@ export type Character = {
 	/** Indices into the renderer's skin and hair tone tables. */
 	skin?: number;
 	hairTone?: number;
+	/** The standing pose the character holds when doing nothing. */
+	idle?: string;
 };
 
 type Preview = {
-	show(
-		id: "woman-average-outfit" | "man-average-outfit",
-	): Promise<
-		| { heads: string[]; hairs: string[]; beards: string[]; garments: string[] }
+	show(id: "woman-average-outfit" | "man-average-outfit"): Promise<
+		| {
+				heads: string[];
+				hairs: string[];
+				beards: string[];
+				garments: string[];
+				animations: string[];
+		  }
 		| undefined
 	>;
 	play(name: string | undefined): void;
@@ -57,6 +63,17 @@ const hairSwatches = [
 	"#c9a46a",
 	"#a8a39c",
 ];
+
+// The standing poses the figure models carry, plain standing first.
+const idleNames = {
+	Idle: "creatorIdleStanding",
+	FoldArms: "creatorIdleFoldArms",
+	Talk: "creatorIdleTalk",
+	HoldLantern: "creatorIdleLantern",
+	Drink: "creatorIdleDrink",
+} satisfies Record<string, PlainMessage>;
+type IdlePose = keyof typeof idleNames;
+const idlePoses = Object.keys(idleNames) as IdlePose[];
 
 const characterKey = "kinfall.character";
 
@@ -233,6 +250,52 @@ export function mountCharacterCreator(
 	looks.append(clothes);
 	form.append(looks);
 
+	// Cycle the standing poses with the buttons or the left and right arrows.
+	let idles: IdlePose[] = ["Idle"];
+	const pose = element("div", "kf-creator__row kf-creator__pose");
+	pose.setAttribute("role", "group");
+	pose.setAttribute("aria-label", msg("creatorIdle"));
+	const previous = element("button", "kf-btn");
+	const next = element("button", "kf-btn");
+	previous.append(icon(12, path("M8 2 4 6l4 4")));
+	next.append(icon(12, path("M4 2l4 4-4 4")));
+	const poseName = element("output", "kf-creator__pose-name");
+	poseName.setAttribute("aria-live", "polite");
+	for (const [button, label] of [
+		[previous, "creatorIdlePrevious"],
+		[next, "creatorIdleNext"],
+	] as const) {
+		button.type = "button";
+		button.setAttribute("aria-label", msg(label));
+		button.addEventListener("click", () => cycle(button === next ? 1 : -1));
+	}
+	const stepper = element("div", "kf-creator__stepper");
+	stepper.append(previous, poseName, next);
+	pose.append(element("span", "", msg("creatorIdle")), stepper);
+	form.insertBefore(pose, looks);
+	function showIdle() {
+		const current = idles.find((name) => name === character.idle) ?? "Idle";
+		poseName.textContent = msg(idleNames[current]);
+		preview.play(current);
+	}
+	function cycle(step: number) {
+		const at = idles.indexOf(character.idle as IdlePose);
+		character.idle =
+			idles[(Math.max(at, 0) + step + idles.length) % idles.length];
+		showIdle();
+	}
+	root.addEventListener("keydown", (event) => {
+		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+		// Text fields, sliders, lists and radio groups use the arrows themselves.
+		if (
+			event.target instanceof HTMLElement &&
+			event.target.closest("input, select, textarea")
+		)
+			return;
+		event.preventDefault();
+		cycle(event.key === "ArrowRight" ? 1 : -1);
+	});
+
 	const actions = element("div", "kf-creator__actions");
 	const back = element("a", "kf-btn", msg("creatorBack"));
 	back.href = "/";
@@ -307,7 +370,9 @@ export function mountCharacterCreator(
 		preview.proportions(character.proportions);
 		dress();
 		tint();
-		preview.play("Idle");
+		idles = idlePoses.filter((name) => parts.animations.includes(name));
+		if (!idles.length) idles = ["Idle"];
+		showIdle();
 		onReady?.();
 	}
 	void load();

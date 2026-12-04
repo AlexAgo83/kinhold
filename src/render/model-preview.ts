@@ -165,6 +165,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 		},
 		play(name: string | undefined) {
 			clip = name;
+			// Tests and tools read which clip is playing.
+			canvas.dataset.clip = name ?? "";
 			for (const group of asset?.animationGroups ?? []) {
 				group.stop();
 				if (group.name === name) {
