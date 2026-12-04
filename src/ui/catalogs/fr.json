@@ -419,5 +419,6 @@
 	"creatorIdleFoldArms": "Bras croisés",
 	"creatorIdleTalk": "En pleine discussion",
 	"creatorIdleLantern": "Lanterne à la main",
-	"creatorIdleDrink": "En train de boire"
+	"creatorIdleDrink": "En train de boire",
+	"settingsDepthOfField": "Profondeur de champ"
 }

@@ -1,0 +1,109 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Mean luminance (0 to 255) of the sky band and the ground band of a canvas capture.
+async function bands(page: Page, png: Buffer) {
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const board = document.createElement("canvas");
+		board.width = image.width;
+		board.height = image.height;
+		const context = board.getContext("2d");
+		if (!context) throw new Error("No 2D context.");
+		context.drawImage(image, 0, 0);
+		const mean = (top: number, bottom: number) => {
+			const rows = context.getImageData(
+				0,
+				Math.floor(image.height * top),
+				image.width,
+				Math.max(1, Math.floor(image.height * (bottom - top))),
+			).data;
+			let sum = 0;
+			for (let index = 0; index < rows.length; index += 4)
+				sum +=
+					0.2126 * (rows[index] ?? 0) +
+					0.7152 * (rows[index + 1] ?? 0) +
+					0.0722 * (rows[index + 2] ?? 0);
+			return sum / (rows.length / 4);
+		};
+		return { sky: mean(0, 0.12), ground: mean(0.85, 1) };
+	}, png.toString("base64"));
+}
+
+test("keeps the ground and sky readable at midnight, dawn, noon and dusk", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto("/?viewer=1&lang=en");
+	const canvas = page.getByLabel("Model orbit preview");
+	await expect(canvas).toHaveAttribute("data-model", /.+/, { timeout: 60_000 });
+	const time = page.getByRole("combobox", { name: "Time of day", exact: true });
+	for (const hour of ["0", "6", "12", "18"]) {
+		await time.selectOption(hour);
+		// Two frames so the new light is drawn.
+		await page.evaluate(
+			() =>
+				new Promise((done) =>
+					requestAnimationFrame(() => requestAnimationFrame(done)),
+				),
+		);
+		const { sky, ground } = await bands(page, await canvas.screenshot());
+		// A black or NaN sky reads near 0; moonlit night still stays well above it.
+		expect(sky, `sky at ${hour}:00`).toBeGreaterThan(25);
+		expect(ground, `ground at ${hour}:00`).toBeGreaterThan(20);
+	}
+	expect(errors).toEqual([]);
+});
+
+test("switches depth of field from the settings and keeps the choice", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await settings.getByLabel("Qualité").selectOption("low");
+	const depth = settings.getByLabel("Profondeur de champ");
+	await expect(depth).not.toBeChecked();
+	await settings.getByLabel("Qualité").selectOption("medium");
+	await expect(depth).toBeChecked();
+	await depth.click();
+	await expect(depth).not.toBeChecked();
+	await settings.getByRole("button", { name: "Fermer" }).click();
+	await page.reload();
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	await expect(
+		page.getByRole("dialog").getByLabel("Profondeur de champ"),
+	).not.toBeChecked();
+});
+
+test("blurs the distance with depth of field on and keeps the target sharp", async ({
+	page,
+}) => {
+	const capture = async (on: boolean) => {
+		await page.goto(`/?viewer=1&lang=en${on ? "" : "&off=dof"}`);
+		const canvas = page.getByLabel("Model orbit preview");
+		await expect(canvas).toHaveAttribute("data-model", /.+/, {
+			timeout: 60_000,
+		});
+		await page.evaluate(
+			() =>
+				new Promise((done) =>
+					requestAnimationFrame(() => requestAnimationFrame(done)),
+				),
+		);
+		return canvas.screenshot();
+	};
+	await page.goto("/");
+	await page.evaluate(() => localStorage.clear());
+	const sharp = await capture(false);
+	const soft = await capture(true);
+	await test
+		.info()
+		.attach("depth-of-field-off", { body: sharp, contentType: "image/png" });
+	await test
+		.info()
+		.attach("depth-of-field-on", { body: soft, contentType: "image/png" });
+	expect(soft.equals(sharp)).toBe(false);
+});

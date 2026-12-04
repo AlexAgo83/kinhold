@@ -94,10 +94,10 @@ export function mountModelViewer<Id extends string>(
 		models.map(({ id }) => [id, msg(titleKey(id))]),
 	);
 	const light = picker("modelsLight", [
-		["5", msg("modelsDawn")],
+		["6", msg("modelsDawn")],
 		["12", msg("modelsNoon")],
 		["18", msg("modelsDusk")],
-		["22", msg("modelsNight")],
+		["0", msg("modelsNight")],
 	]);
 	light.select.value = "12";
 	const animation = picker("modelsAnimation", []);

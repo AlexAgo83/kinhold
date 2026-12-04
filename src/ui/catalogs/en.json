@@ -419,5 +419,6 @@
 	"creatorIdleFoldArms": "Arms folded",
 	"creatorIdleTalk": "Talking",
 	"creatorIdleLantern": "Holding a lantern",
-	"creatorIdleDrink": "Drinking"
+	"creatorIdleDrink": "Drinking",
+	"settingsDepthOfField": "Depth of field"
 }
