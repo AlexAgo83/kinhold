@@ -1,6 +1,6 @@
 ## prod_004_build_the_first_living_region_and_the_game_shell - Build the first living region and the game shell
 > Date: 2026-12-03
-> Status: Proposed
+> Status: Active
 > Related request: (none yet)
 > Related backlog: (none yet)
 > Related task: (none yet)
@@ -78,6 +78,20 @@ Reached when a player can, in one sitting and with real input:
 - arrive in the first region (eroded terrain, biome ground and vegetation, river, the walled city and its people at work) with nothing guided on screen;
 - save, quit, and load that game back where they left it.
 - open Settings from the main screen and in game: graphics (resolution scale, shadows, ambient occlusion, vegetation density and distance, a quality preset, with the effect visible at once), controls (key bindings, camera and mouse) and language; choices are kept between sessions.
+
+# Progress (2026-12-04)
+- Done:
+  - main screen (new game, load, multiplayer shown as later, Studio, settings, quit), loading screen;
+  - settings: graphics (resolution, shadows, ambient occlusion, vegetation, preset), key bindings with free camera on C, language; kept between sessions;
+  - character creator: body, proportions, face, hairstyle, beard, clothes, six skin and six hair tones; new game goes creator, then region;
+  - Thistlewake: 2 by 2 km eroded terrain in four blended 1 km tiles, river, ground and plants from the erosion maps; the player walks it with RTS controls;
+  - people: seeded skin and hair tones and five standing poses; ten faces and ten hairstyles per body, two beards (hair shells without holes).
+- Not yet:
+  - save and load in the region (the Ford scene saves; the region does not yet);
+  - edgeless world: the coarse world map and tile streaming around the player (next, after characters);
+  - smooth sun and moon cycle and depth of field (shelved patch, to reapply);
+  - region performance (the terrain alone costs about 77 ms per frame on an integrated GPU), river visibility, region HUD;
+  - the walled city, NPC daily life in the region, talking to NPCs.
 
 # Success signals
 - A new player starts a game, makes a character, and spends twenty minutes in the region without a single instruction on screen, and can say what the city's people were doing.
