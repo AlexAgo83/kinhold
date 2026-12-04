@@ -217,7 +217,7 @@ fordQueued = { $count ->
        *[other] Orders waiting: { $count }. Pale lines show the way.
     }
 
-ferryRations = Day { $day } · Cart rations: { $food }
+ferryRations = Day { $day } · Rations: { $food }
 
 ferryReputation = Valley standing: { $standing }
 

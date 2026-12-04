@@ -9,8 +9,7 @@ test("plays the Ford skirmish with a forecast, narrated hits and a pause prompt"
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.clock.install();
-	await page.goto("/");
-	await page.getByRole("link", { name: "Skirmish at the Ford" }).click();
+	await page.goto("/?combat=1");
 	await expect(
 		page.getByRole("heading", { name: "Skirmish at the Ford" }),
 	).toBeVisible();

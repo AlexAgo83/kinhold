@@ -65,6 +65,7 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-01T21:54:13.420291+00:00 | jarvis | b40e35bebb | Kinfall : poser le socle du dépôt | queued |  |  |
 
 # Notes
 - Task `task_001_orchestrate_the_kinfall_feasibility_spikes` was finished via `logics-manager flow finish task` on 2026-12-02.

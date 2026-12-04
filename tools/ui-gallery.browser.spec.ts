@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 const gallery = "http://localhost:4174/ui-gallery";
 
 test("renders and animates the six gallery components", async ({ page }) => {
+	await page.clock.install({ time: 0 });
+	await page.clock.pauseAt(60_000);
 	await page.goto(gallery);
 	const examples = page.locator(".kf-example");
 	await expect(examples).toHaveCount(6);
@@ -12,9 +14,9 @@ test("renders and animates the six gallery components", async ({ page }) => {
 		.toBeGreaterThan(0);
 
 	const hunger = page.getByRole("meter", { name: "Hunger" });
-	await expect(hunger).toHaveAttribute("aria-valuenow", "26", {
-		timeout: 5000,
-	});
+	await expect(hunger).toHaveAttribute("aria-valuenow", "74");
+	await page.clock.runFor(2_250);
+	await expect(hunger).toHaveAttribute("aria-valuenow", "26");
 	const food = page.getByRole("meter", { name: "Food" });
 	await expect(food).toHaveAttribute("aria-valuenow", "62");
 });
@@ -83,5 +85,8 @@ test("keeps the interface gallery out of the production route", async ({
 	await expect(
 		page.getByRole("heading", { name: "Interface gallery" }),
 	).toHaveCount(0);
-	await expect(page.locator("canvas")).toBeAttached();
+	// Unknown routes open the main screen.
+	await expect(
+		page.getByRole("link", { name: "New game", exact: true }),
+	).toBeVisible();
 });

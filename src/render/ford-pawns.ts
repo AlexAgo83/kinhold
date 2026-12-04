@@ -8,6 +8,9 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { outfitNodes, tintFigure, wear } from "./figure-equipment";
+import { proportionFigure } from "./figure-proportions";
+import { type FigureLook, figureLook } from "./figure-variety";
 
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
@@ -76,6 +79,8 @@ export function tintPawn(root: TransformNode, material: StandardMaterial) {
 
 const humanoidClips = {
 	idle: "Idle",
+	work: "Idle",
+	rest: "Idle",
 	walk: "Walk",
 	run: "Run",
 	windUp: "Sword_Slash",
@@ -85,6 +90,8 @@ const humanoidClips = {
 };
 const wolfClips = {
 	idle: "Idle",
+	work: "Idle",
+	rest: "Idle",
 	walk: "Walk",
 	run: "Gallop",
 	windUp: "Idle_2_HeadLow",
@@ -92,27 +99,124 @@ const wolfClips = {
 	stagger: "Idle_HitReact1",
 	down: "Death",
 };
-type Pose = keyof typeof humanoidClips;
+// Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
+const figureClips = (
+	figure: AssetContainer,
+	work: string,
+	rest: string,
+	idle = "Idle",
+) => {
+	const has = (name: string) =>
+		figure.animationGroups.some((group) => group.name === name);
+	const or = (name: string, fallback: string) => (has(name) ? name : fallback);
+	const strike = or("Strike", "Idle");
+	return {
+		idle,
+		work,
+		rest,
+		walk: "Walk",
+		run: or("Run", "Walk"),
+		windUp: strike,
+		strike,
+		stagger: or("Stagger", "Idle"),
+		down: or("Death", "Idle"),
+	};
+};
+export type Pose = keyof typeof humanoidClips;
+
+/** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
+export type ChosenLook = {
+	figure: number;
+	look: Omit<FigureLook, "work" | "rest" | "idle">;
+};
 
 export function fordPawnModels(
 	scene: Scene,
 	people: AssetContainer,
 	wolves: AssetContainer,
+	figures: AssetContainer[] = [],
 ) {
 	const fabrics = factionCloth(scene);
-	return (kind: FordPawn, parent: TransformNode) => {
+	let unnamed = 1_000_000;
+	return (
+		kind: FordPawn,
+		parent: TransformNode,
+		seed = unnamed++,
+		chosen?: ChosenLook,
+	) => {
 		const wolf = kind === "wolf";
-		const asset = wolf ? wolves : people;
-		const clips = wolf ? wolfClips : humanoidClips;
+		// People are drawn from the generated base bodies: a seed fixes body, face, hair and garments,
+		// unless the player made this person in the creator.
+		const figure =
+			!wolf && figures.length
+				? figures[(chosen?.figure ?? seed) % figures.length]
+				: undefined;
+		const parts = figure && {
+			heads: names(figure, "head-"),
+			hairs: names(figure, "hair-"),
+			beards: names(figure, "beard-"),
+			clips: figure.animationGroups.map(({ name }) => name),
+		};
+		const drawn =
+			figure && parts && !wolf
+				? figureLook(seed, kind, parts, parts.beards.length > 0)
+				: undefined;
+		const look = drawn && chosen ? { ...drawn, ...chosen.look } : drawn;
+		const asset = figure ?? (wolf ? wolves : people);
+		const clips = figure
+			? figureClips(
+					figure,
+					look?.work ?? "Idle",
+					look?.rest ?? "Idle",
+					look?.idle,
+				)
+			: wolf
+				? wolfClips
+				: humanoidClips;
 		const model = new TransformNode(kind, scene);
 		model.parent = parent;
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
 		if (wolf) model.scaling.setAll(0.44);
-		const spawned = asset.instantiateModelsToScene(undefined, false, {
-			doNotInstantiate: true,
-		});
-		for (const root of spawned.rootNodes) root.parent = model;
-		if (!wolf) tintPawn(model, fabrics[kind]);
+		// Keep the source names: outfits and proportions find their pieces and joints by name.
+		// Figures own their materials so each person can carry their own skin and hair tones.
+		const spawned = asset.instantiateModelsToScene(
+			(name) => name,
+			Boolean(figure),
+			{
+				doNotInstantiate: true,
+			},
+		);
+		if (figure) {
+			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
+			const inner = new TransformNode("figure", scene);
+			inner.parent = model;
+			for (const root of spawned.rootNodes) root.parent = inner;
+			// The bounds come back in world space: residents are placed before they are built, so measure from the model.
+			const base = model.computeWorldMatrix(true).getTranslation();
+			const bounds = inner.getHierarchyBoundingVectors(true);
+			const min = bounds.min.subtract(base);
+			const max = bounds.max.subtract(base);
+			const scale = 1.8 / (max.y - min.y);
+			inner.scaling.setAll(scale);
+			inner.position.set(
+				-((min.x + max.x) / 2) * scale,
+				-min.y * scale,
+				-((min.z + max.z) / 2) * scale,
+			);
+			if (look) {
+				wear(outfitNodes(model), look.worn, look.head, look.hair, look.beard);
+				tintFigure(model, look.skin, look.hairTone);
+				const shift = proportionFigure(
+					model,
+					spawned.animationGroups,
+					look.proportions,
+				);
+				if (shift !== undefined) model.position.y += shift;
+			}
+		} else {
+			for (const root of spawned.rootNodes) root.parent = model;
+			if (!wolf) tintPawn(model, fabrics[kind]);
+		}
 		for (const mesh of model.getChildMeshes()) {
 			mesh.isPickable = false;
 			if (mesh instanceof Mesh && mesh.skeleton) {
@@ -150,7 +254,12 @@ export function fordPawnModels(
 					group.start(true);
 					group.pause();
 				}
-				const loop = pose === "idle" || pose === "walk" || pose === "run";
+				const loop =
+					pose === "idle" ||
+					pose === "work" ||
+					pose === "rest" ||
+					pose === "walk" ||
+					pose === "run";
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				const start = pose === "strike" && !wolf ? 0.27 : 0;
@@ -185,4 +294,19 @@ export function fordPawnModels(
 			},
 		};
 	};
+}
+
+/** Names of a figure file's swappable pieces with a given prefix (head-, hair-, beard-). */
+function names(figure: AssetContainer, prefix: string) {
+	return [
+		...new Set(
+			figure.transformNodes
+				.map(({ name }) => name)
+				.concat(figure.meshes.map(({ name }) => name))
+				.filter(
+					(name) => name.startsWith(prefix) && !name.includes("_primitive"),
+				)
+				.map((name) => name.slice(prefix.length)),
+		),
+	];
 }

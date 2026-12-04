@@ -86,7 +86,8 @@ export function createFerrySurvivors(
 	const combat = createCombat(
 		setup,
 		seed ^ 0x11a3cbe4,
-		new Map([[patient.id, wound]]),
+		// The first survivor starts wounded only when someone is there to dress the wound.
+		new Map(roster.length > 1 ? [[patient.id, wound]] : []),
 		{
 			aid(kind, actor, target) {
 				if (

@@ -1,6 +1,7 @@
 import { fordField, fordFieldEncounter } from "../../content/ford-field";
 import { resources } from "../render/bench-resources";
 import { percentile } from "../render/bench-scene";
+import { createFordCamera } from "../render/ford-camera";
 import { startFordScene } from "../render/ford-scene";
 import { createCombat } from "../sim/combat";
 
@@ -19,13 +20,10 @@ export async function startFordBench(canvas: HTMLCanvasElement) {
 		canvas.style.width = "1280px";
 		canvas.style.height = "720px";
 		document.body.append(canvas);
-		const view = await startFordScene(
-			canvas,
-			fordField,
-			origin,
-			() => false,
-			true,
-		);
+		const rig = createFordCamera(origin, fordField.side, false);
+		const view = await startFordScene(canvas, fordField, rig, () => false, {
+			benchmark: true,
+		});
 		const destinations = [
 			origin,
 			...fordField.landmarks.map(({ x, z }) => ({ x, y: z })),
@@ -38,7 +36,7 @@ export async function startFordBench(canvas: HTMLCanvasElement) {
 			})),
 		);
 		view.paintMap(undefined, residents);
-		view.rig.zoom(800);
+		rig.zoom(800);
 		const renderer = view.metrics().renderer;
 		const gpuClass =
 			!renderer || resources.maskedRenderer.test(renderer)
@@ -90,7 +88,7 @@ export async function startFordBench(canvas: HTMLCanvasElement) {
 				}
 				view.paint(fighters, new Set(), undefined, [], true, 12);
 			}
-			view.rig.orbit(0.5);
+			rig.orbit(0.5);
 			view.frame(Math.min(now - previous, 50), point, point);
 			const metrics = view.metrics();
 			if (elapsed >= warmupMs && canvas.dataset.ready && metrics.drawCalls) {

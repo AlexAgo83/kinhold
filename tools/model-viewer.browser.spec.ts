@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { modelManifest } from "../src/render/model-manifest";
+import { generatedModels, modelManifest } from "../src/render/model-manifest";
 
 test("inspects every CC0 model and previews Ford lighting, animations and faction patterns", async ({
 	page,
@@ -13,7 +13,9 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	).toBeVisible();
 	const canvas = page.getByLabel("Model orbit preview");
 	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await expect(picker.locator("option")).toHaveCount(modelManifest.length);
+	await expect(picker.locator("option")).toHaveCount(
+		generatedModels.length + modelManifest.length,
+	);
 	await expect(canvas).toHaveAttribute("data-model", "adventurer");
 	const start = await canvas.screenshot();
 	const bounds = await canvas.boundingBox();
@@ -73,7 +75,7 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(
-		page.getByRole("link", { name: "The Ford", exact: true }),
+		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Model viewer" })).toHaveCount(
 		0,

@@ -7,6 +7,7 @@ import type {
 	FieldAid,
 	Fighter,
 } from "./combat-types.ts";
+import { findFieldPath } from "./field-path.ts";
 
 export type FordOrder = {
 	kind: "move" | "attack" | "guard" | "work" | "retreat";
@@ -24,6 +25,7 @@ export type FordOrderEffects = {
 export function createFordTactics(effects?: FordOrderEffects) {
 	const pending = new Map<number, FordOrder>();
 	const orders = new Map<number, FordOrder>();
+	const routes = new Map<number, { key: string; path: CombatPoint[] }>();
 	let controlled: number | undefined;
 	let direction: CombatPoint | undefined;
 
@@ -139,10 +141,39 @@ export function createFordTactics(effects?: FordOrderEffects) {
 					x: Math.max(0, Math.min(setup.width - 1, destination.x)),
 					y: Math.max(0, Math.min(setup.height - 1, destination.y)),
 				};
-				face(fighter, point);
 				fighter.phase = "approach";
 				const { x, y } = fighter;
-				moveToward(fighter, point, fighters, setup, tick, stopWithin, direct);
+				if (direct) {
+					face(fighter, point);
+					moveToward(fighter, point, fighters, setup, tick, stopWithin, true);
+				} else if (range(fighter, point) > stopWithin) {
+					// Follow a real route so walls, the river and teammates never strand a fighter.
+					const key = `${point.x},${point.y}`;
+					let route = routes.get(fighter.id);
+					const next = route?.path[0];
+					if (
+						!route ||
+						route.key !== key ||
+						!next ||
+						range(fighter, next) > 1
+					) {
+						route = {
+							key,
+							path: findFieldPath(
+								fighter,
+								point,
+								setup.width,
+								setup.height,
+								setup.canWalk,
+							),
+						};
+						routes.set(fighter.id, route);
+					}
+					const step = route.path[0] ?? point;
+					face(fighter, step);
+					moveToward(fighter, step, fighters, setup, tick, 0, true);
+					if (fighter.x === step.x && fighter.y === step.y) route.path.shift();
+				}
 				if (x !== fighter.x || y !== fighter.y)
 					effects?.move?.(fighter, fighters, { x, y });
 				return { handled: true };

@@ -1,37 +1,69 @@
 import { expect, test } from "vitest";
 import { createFordCamera } from "./ford-camera";
 
-const start = { x: 20, y: 25 };
-const next = { x: 30, y: 35 };
+const settle = (rig: ReturnType<typeof createFordCamera>, ms = 2_000) => {
+	let view = rig.update(16);
+	for (let t = 16; t < ms; t += 16) view = rig.update(16);
+	return view;
+};
 
-test("zooms through Field and Command on the same axis and keeps a manual pan", () => {
-	const camera = createFordCamera(start, 500, false);
-	camera.zoom(-10_000);
-	expect(camera.update(250, start, next)).toMatchObject({
-		distance: 4,
-		target: start,
-	});
-	camera.zoom(10_000);
-	expect(camera.update(250, start, start).distance).toBe(120);
-	camera.pan(40, 40, 100);
-	const panned = camera.update(250, start, next).target;
-	expect(panned).not.toEqual(next);
-	expect(camera.update(600, start, next).target).toEqual(panned);
-	camera.centre(next);
-	expect(camera.update(400, start, next).target).toEqual(next);
+test("pans at every zoom with held keys and stops when they are released", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+	rig.zoom(-2_000);
+	const close = settle(rig);
+	expect(close.distance).toBe(5);
+	rig.keys(1, 0, 0);
+	const moved = settle(rig, 1_000);
+	expect(
+		Math.hypot(moved.target.x - 100, moved.target.y - 100),
+	).toBeGreaterThan(5);
+	rig.keys(0, 0, 0);
+	const stopped = settle(rig, 1_000);
+	const still = settle(rig, 500);
+	expect(still.target).toEqual(stopped.target);
 });
 
-test("frames an idle fight and respects camera input and the automatic option", () => {
-	const camera = createFordCamera(start, 500, false);
-	camera.orbit(10);
-	camera.frameFight([start, next]);
-	expect(camera.update(400, start, start).distance).toBe(16);
-	camera.update(1_600, start, start);
-	camera.frameFight([start, next]);
-	expect(camera.update(400, start, start).distance).toBeGreaterThan(25);
-	camera.setAutomatic(false);
-	const still = camera.update(16, start, next).target;
-	camera.nudge(next);
-	camera.frameFight([start, { x: 120, y: 155 }]);
-	expect(camera.update(3_000, next, next).target).toEqual(still);
+test("turns with keys and drag, zooms smoothly, and never follows anyone by itself", () => {
+	const rig = createFordCamera({ x: 50, y: 50 }, 500, false);
+	const start = settle(rig);
+	rig.keys(0, 0, 1);
+	const turned = settle(rig, 500);
+	expect(turned.yaw).toBeGreaterThan(start.yaw);
+	rig.keys(0, 0, 0);
+	rig.orbit(-200);
+	expect(settle(rig).yaw).toBeLessThan(turned.yaw);
+	rig.zoom(800);
+	expect(settle(rig).distance).toBeGreaterThan(start.distance);
+	const before = settle(rig).target;
+	expect(rig.update(16, { x: 400, y: 400 }, { x: 400, y: 400 }).target).toEqual(
+		before,
+	);
+});
+
+test("drag pan moves the ground with the pointer and centre glides to a point", () => {
+	const rig = createFordCamera({ x: 200, y: 200 }, 500, true);
+	settle(rig);
+	rig.pan(120, 0, 800);
+	const panned = settle(rig);
+	expect(panned.target).not.toEqual({ x: 200, y: 200 });
+	rig.centre({ x: 10, y: 20 });
+	expect(settle(rig).target).toEqual({ x: 10, y: 20 });
+});
+
+test("the free camera tilts down to the horizon, comes to eye level and switches back", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+	const strategic = settle(rig);
+	rig.toggleFree();
+	expect(settle(rig).pitch).toBeCloseTo(strategic.pitch, 3);
+	rig.orbit(0, -2_000);
+	rig.zoom(-4_000);
+	const low = settle(rig);
+	expect(low.pitch).toBeLessThan(0.05);
+	expect(low.distance).toBe(1.5);
+	expect(rig.command).toBe(false);
+	rig.zoom(4_000);
+	expect(rig.command).toBe(false);
+	rig.toggleFree();
+	expect(rig.command).toBe(true);
+	expect(settle(rig).pitch).toBeGreaterThan(55 * (Math.PI / 180));
 });

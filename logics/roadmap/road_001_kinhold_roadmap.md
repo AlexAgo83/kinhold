@@ -64,7 +64,7 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 ## Art production
 - Goal: Replace placeholder art with the Sunlit Ruin look at final quality, within the rendering budget.
 - Opens: after the playtests of 0.2, alongside 0.3 and 0.4. Before that track, the interim dressing for The Ford uses CC0 animated characters, faction cloth patterns and landmark models with the prototype lighting and grass. See [the interim art notes](../../docs/design/art.md).
-- Scope: a character pipeline on CC0 or MIT base meshes, retouched (generated 3D stays limited to props and ruins, as the product brief requires), the Lowkin and Saalmun shape language, faction costumes with the sensitivity rule, Thistlewake terrain, props and building kits, a core animation set, provenance recorded in THIRD_PARTY.md.
+- Scope: a character pipeline generated in 3D from the illustrations, retouched and rigged (operator decision, 2026-12-03), the Lowkin and Saalmun shape language, faction costumes with the sensitivity rule, Thistlewake terrain, props and building kits, a core animation set, provenance recorded in THIRD_PARTY.md.
 - Exit signal: The Ford re-dressed at final quality with the default preset within its frame budget, and every asset with a recorded source and licence.
 
 ## Content viewers

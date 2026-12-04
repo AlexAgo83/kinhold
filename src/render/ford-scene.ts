@@ -1,3 +1,9 @@
+import {
+	benchOff,
+	finishScale,
+	measureFrames,
+	watchFinishes,
+} from "./bench-off";
 import "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -12,16 +18,23 @@ import { Scene } from "@babylonjs/core/scene.js";
 import type { CombatSnapshot } from "../sim/combat";
 import type { CombatPoint } from "../sim/combat-types";
 import type { FordOrder } from "../sim/ford-tactics";
-import { createFordCamera } from "./ford-camera";
+import type { createFerryCamera } from "./ferry-camera";
 import { buildFordLandscape, type FordLandscape } from "./ford-landscape";
 import { fordMapOverlay, type MapLabel } from "./ford-map-overlay";
-import { type FordPawn, fordMaterial, fordPawnModels } from "./ford-pawns";
+import {
+	type ChosenLook,
+	type FordPawn,
+	fordMaterial,
+	fordPawnModels,
+} from "./ford-pawns";
 import { loadModel } from "./model-assets";
 
 type AmbientPawn = {
 	id: number;
 	point: CombatPoint;
 	kind: "villager" | "raider";
+	/** What the resident is doing in the valley simulation, when standing still: work or rest. */
+	activity?: string;
 };
 
 type Fighter = CombatSnapshot["fighters"][number];
@@ -30,11 +43,22 @@ const world = Matrix.Identity();
 export async function startFordScene(
 	canvas: HTMLCanvasElement,
 	field: FordLandscape,
-	initial: CombatPoint,
+	rig: Pick<
+		ReturnType<typeof createFerryCamera>,
+		"command" | "setReducedMotion" | "update"
+	>,
 	isMotionReduced: () => boolean,
-	benchmark = false,
+	options: {
+		benchmark?: boolean;
+		lead?: ChosenLook & { id: number };
+		ferry?: boolean;
+	} = {},
 ) {
-	const engine = new Engine(canvas, true);
+	const { benchmark, lead, ferry } = options;
+	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
+	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
+	// Resolution scale from the settings: fewer pixels drawn, then stretched to the canvas.
+	const densityLevel = engine.getHardwareScalingLevel();
 	if (engine.webGLVersion < 2) {
 		engine.dispose();
 		throw new Error("The Ford requires WebGL 2.");
@@ -45,11 +69,25 @@ export async function startFordScene(
 	camera.minZ = 0.15;
 	camera.maxZ = 1_500;
 	camera.fov = 0.93;
-	const rig = createFordCamera(initial, field.side, isMotionReduced());
-	const [landscape, people, wolves] = await Promise.all([
-		buildFordLandscape(scene, field),
+	const landscapeModel: Promise<
+		Awaited<ReturnType<typeof buildFordLandscape>> & {
+			followCart?(leader: CombatPoint): void;
+		}
+	> = ferry
+		? import("./ferry-landscape").then(({ buildFerryLandscape }) =>
+				buildFerryLandscape(scene, field),
+			)
+		: buildFordLandscape(scene, field);
+	const [landscape, people, wolves, figures] = await Promise.all([
+		landscapeModel,
 		loadModel(scene, "adventurer"),
 		loadModel(scene, "wolf"),
+		ferry
+			? []
+			: Promise.all([
+					loadModel(scene, "woman-average-outfit"),
+					loadModel(scene, "man-average-outfit"),
+				]),
 	]).catch((error: unknown) => {
 		engine.dispose();
 		throw error;
@@ -59,7 +97,7 @@ export async function startFordScene(
 		: undefined;
 	const material = (name: string, tint: string) =>
 		fordMaterial(scene, name, tint, false);
-	const makePawn = fordPawnModels(scene, people, wolves);
+	const makePawn = fordPawnModels(scene, people, wolves, figures);
 	const overlay = fordMapOverlay(canvas);
 	const residents = new Map<
 		number,
@@ -68,6 +106,7 @@ export async function startFordScene(
 			kind: FordPawn;
 			animation: ReturnType<typeof makePawn>;
 			moved: boolean;
+			activity?: string;
 		}
 	>();
 	let identity = (_kind: FordPawn, _id: number) => "";
@@ -85,7 +124,11 @@ export async function startFordScene(
 	const units = new Map<number, ReturnType<typeof createPawn>>();
 	let ghosts: LinesMesh | undefined;
 	let dirty = true;
-	const resize = new ResizeObserver(() => {
+	scene.onNewMeshAddedObservable.add(() => {
+		dirty = true;
+	});
+	// Render size: the canvas at the screen's density times the resolution setting, capped at 2560 x 1440.
+	function size() {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
 		if (!width || !height) return;
@@ -93,17 +136,32 @@ export async function startFordScene(
 			width > 640
 				? FreeCamera.FOVMODE_VERTICAL_FIXED
 				: FreeCamera.FOVMODE_HORIZONTAL_FIXED;
-		const scale = Math.min(1, 1280 / width, 720 / height);
-		engine.setSize(Math.round(width * scale), Math.round(height * scale));
+		engine.setHardwareScalingLevel(densityLevel / finishScale("resolution"));
+		const level = engine.getHardwareScalingLevel();
+		const scale = Math.min(1, 2560 / (width / level), 1440 / (height / level));
+		engine.setSize(
+			Math.round((width / level) * scale),
+			Math.round((height / level) * scale),
+		);
 		dirty = true;
+	}
+	watchFinishes(size);
+	const resize = new ResizeObserver(() => {
+		size();
 	});
 	resize.observe(canvas);
 
-	function createPawn({ side, kind }: Fighter) {
+	function createPawn({ id, side, kind }: Fighter) {
 		const root = new TransformNode("pawn", scene);
 		const appearance: FordPawn =
 			kind === "wolf" ? "wolf" : side === "company" ? "company" : "raider";
-		const animation = makePawn(appearance, root);
+		// Fighters and residents draw their looks from separate seed ranges.
+		const animation = makePawn(
+			appearance,
+			root,
+			500_000 + id,
+			lead?.id === id ? lead : undefined,
+		);
 		const ring = CreateTorus(
 			"selection",
 			{ diameter: 1.05, thickness: 0.075, tessellation: 20 },
@@ -138,6 +196,8 @@ export async function startFordScene(
 			warning,
 			appearance,
 			goal: Vector3.Zero(),
+			heading: 0,
+			movedAt: -Infinity,
 		};
 	}
 
@@ -175,7 +235,6 @@ export async function startFordScene(
 	}
 
 	return {
-		rig,
 		markers,
 		metrics() {
 			return {
@@ -203,7 +262,9 @@ export async function startFordScene(
 				resident.root.dispose();
 				residents.delete(id);
 			}
-			for (const { id, kind, point: place } of ambient) {
+			for (const { id, kind, activity, point: place } of benchOff("residents")
+				? []
+				: ambient) {
 				let resident = residents.get(id);
 				if (!resident) {
 					const root = new TransformNode("resident", scene);
@@ -211,11 +272,13 @@ export async function startFordScene(
 					resident = {
 						root,
 						kind,
-						animation: makePawn(kind, root),
+						animation: makePawn(kind, root, id),
 						moved: false,
+						activity,
 					};
 					residents.set(id, resident);
 				}
+				resident.activity = activity;
 				const next = point(place.x, place.y, 0);
 				const delta = next.subtract(resident.root.position);
 				resident.moved = delta.lengthSquared() > 0;
@@ -235,9 +298,12 @@ export async function startFordScene(
 					id = marker.id;
 				}
 			}
+			// Babylon divides picking coordinates by the hardware scaling level (screen density and the
+			// resolution setting), so hand it render pixels already multiplied back by that level.
+			const level = engine.getHardwareScalingLevel();
 			const ray = scene.createPickingRay(
-				(target.x * engine.getRenderWidth()) / canvas.clientWidth,
-				(target.y * engine.getRenderHeight()) / canvas.clientHeight,
+				(target.x * engine.getRenderWidth() * level) / canvas.clientWidth,
+				(target.y * engine.getRenderHeight() * level) / canvas.clientHeight,
 				world,
 				camera,
 			);
@@ -262,10 +328,12 @@ export async function startFordScene(
 			hour: number,
 		) {
 			landscape.light(fire, hour);
-			const company = fighters.filter(({ side }) => side === "company");
-			const leader =
-				company.find(({ phase }) => phase !== "down") ?? company[0];
-			if (leader) landscape.followCart(leader);
+			if (landscape.followCart) {
+				const company = fighters.filter(({ side }) => side === "company");
+				const leader =
+					company.find(({ phase }) => phase !== "down") ?? company[0];
+				if (leader) landscape.followCart(leader);
+			}
 			for (const [id, pawn] of units) {
 				if (fighters.some((fighter) => fighter.id === id)) continue;
 				pawn.root.dispose();
@@ -280,8 +348,17 @@ export async function startFordScene(
 					units.set(fighter.id, pawn);
 				}
 				const next = point(fighter.x, fighter.y, 0);
+				if (!pawn.goal.equalsWithEpsilon(next, 0.01))
+					pawn.movedAt = performance.now();
 				pawn.goal.copyFrom(next);
-				pawn.root.rotation.y = Math.atan2(fighter.facing.x, fighter.facing.y);
+				// Face the way the pawn actually travels; fall back to the simulation facing at rest.
+				const travel = next.subtract(pawn.root.position);
+				pawn.heading =
+					Math.hypot(travel.x, travel.z) > 0.05
+						? Math.atan2(travel.x, travel.z)
+						: fighter.phase === "idle"
+							? pawn.heading
+							: Math.atan2(fighter.facing.x, fighter.facing.y);
 				pawn.striking =
 					fighter.phase === "strike" ||
 					(fighter.phase === "recover" && pawn.striking);
@@ -347,17 +424,26 @@ export async function startFordScene(
 					pawn;
 				const remaining = Vector3.DistanceSquared(root.position, goal);
 				if (remaining) {
-					if (reduced || remaining < 0.0004) root.position.copyFrom(goal);
+					const gap = Math.sqrt(remaining);
+					// Walk at a steady pace toward the latest cell, catching up smoothly when behind.
+					const step = Math.max(
+						(3.4 * ms) / 1000,
+						gap * (1 - Math.exp(-ms / 260)),
+					);
+					if (reduced || gap <= step || gap > 6) root.position.copyFrom(goal);
 					else
-						Vector3.LerpToRef(
-							root.position,
-							goal,
-							1 - Math.exp(-ms / 55),
-							root.position,
-						);
+						Vector3.LerpToRef(root.position, goal, step / gap, root.position);
 					dirty = true;
 				}
-				const moving = remaining >= 0.0004;
+				let turn = pawn.heading - root.rotation.y;
+				turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+				if (Math.abs(turn) > 0.001) {
+					root.rotation.y += reduced ? turn : turn * (1 - Math.exp(-ms / 90));
+					dirty = true;
+				}
+				// Keep the walk cycle between cells so steps read as one continuous walk.
+				const moving =
+					remaining >= 0.0025 || performance.now() - pawn.movedAt < 450;
 				const locomotion = moving
 					? morale === "rout" || (appearance === "wolf" && phase === "approach")
 						? "run"
@@ -371,21 +457,33 @@ export async function startFordScene(
 							: locomotion;
 				dirty = animation.pose(pose, elapsed, reduced) || dirty;
 			}
+			let near = 0;
+			let nearest = Infinity;
 			for (const resident of residents.values()) {
 				const distance = Math.hypot(
 					resident.root.position.x - view.target.x,
 					resident.root.position.z - view.target.y,
 				);
 				resident.root.setEnabled(distance < 110);
+				nearest = Math.min(nearest, distance);
 				if (distance < 110) {
+					near += 1;
 					dirty =
 						resident.animation.pose(
-							resident.moved ? "walk" : "idle",
+							resident.moved
+								? "walk"
+								: resident.activity === "work"
+									? "work"
+									: resident.activity === "rest"
+										? "rest"
+										: "idle",
 							distance < 37 ? elapsed : 0,
 							reduced,
 						) || dirty;
 				}
 			}
+			// Resident counts, read by real-input browser tests.
+			canvas.dataset.residents = `${residents.size} ${near} ${Math.round(nearest)}`;
 			if (!dirty && !view.changed) return;
 			const target = point(view.target.x, view.target.y, 1.15);
 			const span = Math.cos(view.pitch) * view.distance;
@@ -419,11 +517,12 @@ export async function startFordScene(
 					...Array.from(residents, (pair) => unitLabel(pair, pair[1].kind)),
 				],
 			);
-			// All model containers are loaded. The ground draw makes the map
-			// playable while decorative shaders finish as they become visible.
+			// The model containers have loaded. The first ground draw makes the map playable
+			// while decorative shaders finish as they become visible.
 			if (!canvas.dataset.ready && landscape.groundDrawn()) {
 				canvas.dataset.models = String(landscape.modelCount + 2);
 				canvas.dataset.ready = "true";
+				measureFrames(canvas);
 			}
 			// A paused or reduced-motion scene still needs frames for new shaders.
 			dirty =
