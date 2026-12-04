@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const { version } = JSON.parse(
 	readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -44,9 +44,9 @@ type Point = { x: number; y: number };
 type Player = { position: Point; marker: Point; destination?: Point };
 type Camera = { target: Point; yaw: number; distance: number };
 
-test("selects, moves, steers the camera and pauses in Thistlewake", async ({
-	page,
-}) => {
+// Under SwiftShader every action in the region costs seconds: each test below enters it on its own,
+// so each part of the player's path has its own budget.
+async function enterRegion(page: Page) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	// Exercise the real low preset so SwiftShader has headroom for pointer input
@@ -65,28 +65,37 @@ test("selects, moves, steers the camera and pauses in Thistlewake", async ({
 	await expect(page).toHaveURL(/\?region=1$/);
 	const canvas = page.locator("canvas[data-ready=true]");
 	await expect(canvas).toBeFocused({ timeout: 65_000 });
-	const renderWait = { timeout: 15_000 };
 	const readPlayer = async (): Promise<Player> =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
 	const readCamera = async (): Promise<Camera> =>
 		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
-	const portrait = page.getByRole("button", { name: "Avel", exact: true });
-	const move = page.getByRole("button", { name: "Avancer", exact: true });
 	const { position, marker } = await readPlayer();
-	const destinationClick = { x: marker.x + 62, y: marker.y + 15 };
+	return {
+		errors,
+		readPlayer,
+		readCamera,
+		position,
+		marker,
+		destinationClick: { x: marker.x + 62, y: marker.y + 15 },
+		portrait: page.getByRole("button", { name: "Avel", exact: true }),
+		move: page.getByRole("button", { name: "Avancer", exact: true }),
+		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
+	};
+}
 
-	await expect(portrait).toHaveAttribute("aria-pressed", "false");
-	await expect(move).toBeDisabled();
-	await page.mouse.click(destinationClick.x, destinationClick.y, {
-		button: "right",
-	});
-	expect((await readPlayer()).destination).toBeUndefined();
+const renderWait = { timeout: 15_000 };
+
+// Select the character, pause, and give a move order with the Move button.
+async function orderMove(
+	page: Page,
+	region: Awaited<ReturnType<typeof enterRegion>>,
+) {
+	const { readPlayer, marker, destinationClick, portrait, move, resume } =
+		region;
 	await page.mouse.click(marker.x, marker.y);
 	await expect(portrait).toHaveAttribute("aria-pressed", "true");
 	await page.keyboard.press("Space");
-	const resume = page.getByRole("button", { name: "Reprendre", exact: true });
 	await expect(resume).toBeVisible();
-
 	await page.keyboard.press("F1");
 	await expect(move).toHaveAttribute("aria-pressed", "true");
 	await page.mouse.click(destinationClick.x, destinationClick.y);
@@ -95,12 +104,35 @@ test("selects, moves, steers the camera and pauses in Thistlewake", async ({
 		.poll(async () => (await readPlayer()).destination, renderWait)
 		.toBeDefined();
 	const destination = (await readPlayer()).destination;
-	expect(destination).toBeDefined();
 	if (!destination) throw new Error("Missing move destination");
+	return destination;
+}
+
+test("selects the character and orders a move while paused in Thistlewake", async ({
+	page,
+}) => {
+	const region = await enterRegion(page);
+	const { readPlayer, position, destinationClick, portrait, move } = region;
+	await expect(portrait).toHaveAttribute("aria-pressed", "false");
+	await expect(move).toBeDisabled();
+	// Nobody selected: a right click orders nothing.
+	await page.mouse.click(destinationClick.x, destinationClick.y, {
+		button: "right",
+	});
+	expect((await readPlayer()).destination).toBeUndefined();
+	const destination = await orderMove(page, region);
 	expect(
 		Math.hypot(destination.x - position.x, destination.y - position.y),
 	).toBeGreaterThan(0.5);
+	// Paused: the order waits.
+	expect((await readPlayer()).position).toEqual(position);
+	expect(region.errors).toEqual([]);
+});
 
+test("steers the camera with the arrows, the middle button and the wheel in Thistlewake", async ({
+	page,
+}) => {
+	const { errors, readCamera, readPlayer, position } = await enterRegion(page);
 	const initialCamera = await readCamera();
 	await page.keyboard.down("ArrowRight");
 	try {
@@ -130,8 +162,17 @@ test("selects, moves, steers the camera and pauses in Thistlewake", async ({
 	await expect
 		.poll(async () => (await readCamera()).distance, renderWait)
 		.toBeLessThan(initialCamera.distance - 1);
-
+	// The camera moves alone: the character stays put.
 	expect((await readPlayer()).position).toEqual(position);
+	expect(errors).toEqual([]);
+});
+
+test("walks to the ordered spot, recentres the camera and takes a right-click order in Thistlewake", async ({
+	page,
+}) => {
+	const region = await enterRegion(page);
+	const { readPlayer, readCamera, position, resume } = region;
+	const destination = await orderMove(page, region);
 	await page.keyboard.press("Space");
 	await expect
 		.poll(async () => {
@@ -164,5 +205,5 @@ test("selects, moves, steers the camera and pauses in Thistlewake", async ({
 	await expect
 		.poll(async () => (await readPlayer()).destination, renderWait)
 		.toBeDefined();
-	expect(errors).toEqual([]);
+	expect(region.errors).toEqual([]);
 });
