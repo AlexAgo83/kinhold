@@ -42,6 +42,7 @@ test("keeps the ground and sky readable at midnight, dawn, noon and dusk", async
 	const canvas = page.getByLabel("Model orbit preview");
 	await expect(canvas).toHaveAttribute("data-model", /.+/, { timeout: 60_000 });
 	const time = page.getByRole("combobox", { name: "Time of day", exact: true });
+	const grounds: Record<string, number> = {};
 	for (const hour of ["0", "6", "12", "18"]) {
 		await time.selectOption(hour);
 		// Two frames so the new light is drawn.
@@ -55,7 +56,14 @@ test("keeps the ground and sky readable at midnight, dawn, noon and dusk", async
 		// A black or NaN sky reads near 0; moonlit night still stays well above it.
 		expect(sky, `sky at ${hour}:00`).toBeGreaterThan(25);
 		expect(ground, `ground at ${hour}:00`).toBeGreaterThan(20);
+		grounds[hour] = ground;
 	}
+	console.log("ground luminance by hour", grounds);
+	// Dawn, dusk and moonlit night keep the ground readable next to noon, not near black.
+	for (const hour of ["0", "6", "18"])
+		expect(grounds[hour], `ground at ${hour}:00 next to noon`).toBeGreaterThan(
+			0.3 * (grounds["12"] ?? 0),
+		);
 	expect(errors).toEqual([]);
 });
 
