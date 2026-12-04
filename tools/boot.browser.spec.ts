@@ -15,7 +15,7 @@ test("opens on the main screen without console errors", async ({ page }) => {
 	});
 
 	await page.goto("/");
-	await expect(page).toHaveTitle("Kinfall");
+	await expect(page).toHaveTitle("Kinhold");
 	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 	await expect(
 		page.getByText(`Version ${version}`, { exact: true }),

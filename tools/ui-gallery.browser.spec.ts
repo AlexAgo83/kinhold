@@ -12,8 +12,9 @@ test("renders and animates the six gallery components", async ({ page }) => {
 		.toBeGreaterThan(0);
 
 	const hunger = page.getByRole("meter", { name: "Hunger" });
+	// The gauge shows 26 for 2.2 s in each 8.8 s cycle: wait over a full cycle on a slow runner.
 	await expect(hunger).toHaveAttribute("aria-valuenow", "26", {
-		timeout: 5000,
+		timeout: 10_000,
 	});
 	const food = page.getByRole("meter", { name: "Food" });
 	await expect(food).toHaveAttribute("aria-valuenow", "62");
@@ -83,5 +84,8 @@ test("keeps the interface gallery out of the production route", async ({
 	await expect(
 		page.getByRole("heading", { name: "Interface gallery" }),
 	).toHaveCount(0);
-	await expect(page.locator("canvas")).toBeAttached();
+	// Unknown routes open the main screen.
+	await expect(
+		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
+	).toBeVisible();
 });

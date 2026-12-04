@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { modelManifest } from "../src/render/model-manifest";
+import { generatedModels, modelManifest } from "../src/render/model-manifest";
 
 test("inspects every CC0 model and previews Ford lighting, animations and faction patterns", async ({
 	page,
@@ -13,7 +13,11 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 	).toBeVisible();
 	const canvas = page.getByLabel("Model orbit preview");
 	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await expect(picker.locator("option")).toHaveCount(modelManifest.length);
+	await expect(picker.locator("option")).toHaveCount(
+		generatedModels.length + modelManifest.length,
+	);
+	// The generated characters come first; the lighting and pattern checks below use a CC0 figure.
+	await picker.selectOption("adventurer");
 	await expect(canvas).toHaveAttribute("data-model", "adventurer");
 	const start = await canvas.screenshot();
 	const bounds = await canvas.boundingBox();
