@@ -45,7 +45,10 @@ const steps = [
 	["Code map", process.execPath, "tools/generate-map.mjs"],
 ];
 
+// GitHub Actions runs the browser projects in their own jobs, one runner each: `npm run ci -- --no-browser` skips them here.
+const browser = !process.argv.includes("--no-browser");
 for (const [label, command, ...args] of steps) {
+	if (label === "Browser smoke" && !browser) continue;
 	const result = spawnSync(command, args, {
 		encoding: "utf8",
 		maxBuffer: 8 * 1024 * 1024,
