@@ -26,8 +26,9 @@ async function openCreator(page: Page) {
 }
 
 test("cycles the standing poses in the character creator", async ({ page }) => {
-	// Eight poses, each a click into a SwiftShader scene at 2 to 4 seconds on CI.
-	test.setTimeout(180_000);
+	// The creator's preview runs near 0.5 frames per second under SwiftShader on a CI runner, so each of the
+	// eight pose clicks takes about ten seconds; the test runs alone on its shard.
+	test.setTimeout(300_000);
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await openCreator(page);
