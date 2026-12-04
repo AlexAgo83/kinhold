@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+test.use({ locale: "fr-CA" });
+
 // Mean luminance (0 to 255) of the sky band and the ground band of a canvas capture.
 async function bands(page: Page, png: Buffer) {
 	return page.evaluate(async (data) => {
