@@ -59,7 +59,8 @@ function allowsImport(
 	);
 }
 
-test("enforces layer import directions", () => {
+// Walked at load time like the parse above: the full AST walk alone is near the per-test time budget.
+const layerViolations = (() => {
 	const violations: string[] = [];
 	for (const { path, program, errors } of programs) {
 		if (path !== "src/main.ts" && !Object.hasOwn(dependencies, layer(path))) {
@@ -112,7 +113,11 @@ test("enforces layer import directions", () => {
 			},
 		}).visit(program);
 	}
-	expect(violations).toEqual([]);
+	return violations;
+})();
+
+test("enforces layer import directions", () => {
+	expect(layerViolations).toEqual([]);
 });
 
 test("keeps simulation free of random globals, clocks, DOM and network", () => {

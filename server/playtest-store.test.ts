@@ -10,6 +10,9 @@ const story = {
 };
 const later = { text: "The cart, and Ilse’s dry sleeve.", voice: null };
 
+// node:sqlite loads its native module on first use: pay that once here, outside the per-test time budget.
+openPlaytestStore(":memory:").close();
+
 test("separates rounds and unlocks each retelling link after 48 hours", () => {
 	const store = openPlaytestStore(":memory:");
 	try {
