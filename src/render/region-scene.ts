@@ -131,7 +131,7 @@ export async function startRegionScene(canvas: HTMLCanvasElement) {
 			buildFordGround(scene, size, height, mix, {
 				x: tx * size,
 				z: ty * size,
-				segments: region.cells,
+				segments: region.cells / 2,
 			});
 		}
 	// Ground layers per point, read back from the mix maps for the plants: the map stores chained
