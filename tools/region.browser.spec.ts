@@ -178,6 +178,8 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 test("saves and reloads a moved character and keeps region settings", async ({
 	page,
 }) => {
+	// It loads Thistlewake twice under SwiftShader: about two minutes on a CI runner.
+	test.setTimeout(180_000);
 	const region = await enterRegion(page);
 	const { readPlayer, marker, position, destinationClick, errors } = region;
 	const initialHeading = (await readPlayer()).heading;
