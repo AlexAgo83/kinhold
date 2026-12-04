@@ -9,6 +9,8 @@ export default defineConfig({
 	testMatch: "*.browser.spec.ts",
 	fullyParallel: true,
 	workers: 4,
+	// WebGL runs on SwiftShader: a CI runner needs well over the 30 s default for model sweeps and region loads.
+	timeout: 120_000,
 	projects: [
 		{
 			name: "pages",
