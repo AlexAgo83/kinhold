@@ -24,6 +24,7 @@ export function createFordCamera(
 	initial: CombatPoint,
 	side: number,
 	reducedMotion: boolean,
+	minimumPosition = 0,
 ) {
 	let focus = { ...initial };
 	let distance = 22;
@@ -44,8 +45,8 @@ export function createFordCamera(
 		const right = { x: -Math.cos(yaw), y: Math.sin(yaw) };
 		const forward = { x: Math.sin(yaw), y: Math.cos(yaw) };
 		focus = {
-			x: clamp(focus.x + right.x * dx - forward.x * dy, 0, side),
-			y: clamp(focus.y + right.y * dx - forward.y * dy, 0, side),
+			x: clamp(focus.x + right.x * dx - forward.x * dy, minimumPosition, side),
+			y: clamp(focus.y + right.y * dx - forward.y * dy, minimumPosition, side),
 		};
 		snap = undefined;
 		needsFrame = true;

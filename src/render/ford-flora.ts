@@ -2,6 +2,7 @@ import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js"
 import { Material } from "@babylonjs/core/Materials/material.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
@@ -36,10 +37,13 @@ export type FloraSite = {
 	/** True where buildings, camps or the ford leave no room for plants. */
 	occupied: (x: number, z: number) => boolean;
 	/** Where the player spends most time: dense planting near, sparse far. */
-	centre: { x: number; z: number };
+	centre?: { x: number; z: number };
+	/** World coordinate of the west and north boundaries. */
+	origin?: number;
 };
 
-const chunk = 32;
+export const floraChunkSize = 32;
+const chunk = floraChunkSize;
 
 async function loadParts(scene: Scene, id: string, flatLight = false) {
 	const url = new URL(`../../assets/ford/flora/${id}.glb`, import.meta.url);
@@ -123,10 +127,12 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 }
 
 /** Scatters photographed plants and rocks over the valley in culled, distance-limited chunks. */
-export async function buildFordFlora(scene: Scene, site: FloraSite) {
+export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 	const { mix, river, occupied, centre } = site;
 	const near = (x: number, z: number, radius: number) =>
-		Math.max(0, 1 - Math.hypot(x - centre.x, z - centre.z) / radius);
+		centre
+			? Math.max(0, 1 - Math.hypot(x - centre.x, z - centre.z) / radius)
+			: 1;
 	const meadow = (x: number, z: number) => {
 		const [grass, earth, bed] = mix(x, z);
 		return grass / (grass + earth + bed || 1);
@@ -139,6 +145,7 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 		cut: number,
 	) => Math.max(0, (groundNoise(x, z, scale, seed) - cut) / (1 - cut));
 	const ring = (x: number, z: number) => {
+		if (!centre) return 0.35;
 		const d = Math.hypot(x - centre.x, z - centre.z);
 		return d > 22 && d < 95 ? 1 : 0.35;
 	};
@@ -326,7 +333,7 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 			where: (x, z) => meadow(x, z) * ring(x, z) * clumps(x, z, 35, 46, 0.5),
 		},
 	];
-	const [sources, farSources] = await Promise.all([
+	const [sources] = await Promise.all([
 		Promise.all(
 			plants.map((plant) => loadParts(scene, plant.id, plant.ground === true)),
 		),
@@ -336,37 +343,43 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 			),
 		),
 	]);
-	const cells = Math.ceil(site.side / chunk);
-	let instances = 0;
-	for (const [p, plant] of plants.entries()) {
-		const parts = sources[p] as Mesh[];
-		// Instances pick their own level of detail by distance; the source mesh itself stays hidden.
-		const far = farSources[p];
-		// shortcut: the lighter far models are not used yet (trees vanished behind them); add them back with a working LOD.
-		void far;
+	const min = (site.origin ?? 0) + 1;
+	const max = (site.origin ?? 0) + site.side - 1;
+	const models = plants.map((plant, index) => {
+		const parts = sources[index] as Mesh[];
+		// The sources stay hidden. Their instances cull using the plant's reach.
 		for (const part of parts) part.addLODLevel(plant.reach, null);
-		const density =
-			(plant.ground ? plant.density * 0.5 : plant.density) *
-			finishScale("vegetation");
-		const perChunk = density * chunk * chunk;
-		for (let row = 0; row < cells; row++) {
-			for (let col = 0; col < cells; col++) {
-				const x0 = col * chunk;
-				const z0 = row * chunk;
-				// Ground cover only near the play area; rocks, bushes and trees everywhere.
+		return { plant, parts };
+	});
+	return {
+		kinds: plants.length,
+		scatter(
+			col: number,
+			row: number,
+			collect?: (instance: InstancedMesh) => void,
+		) {
+			const x0 = col * chunk;
+			const z0 = row * chunk;
+			let instances = 0;
+			for (const [p, { plant, parts }] of models.entries()) {
+				// Ground cover concentrates near the play area.
 				if (
 					plant.ground &&
+					centre &&
 					Math.hypot(x0 + chunk / 2 - centre.x, z0 + chunk / 2 - centre.z) > 150
 				)
 					continue;
+				const density =
+					(plant.ground ? plant.density * 0.5 : plant.density) *
+					finishScale("vegetation");
+				const perChunk = density * chunk * chunk;
 				const tries =
 					Math.floor(perChunk) +
 					(seeded(col, row, p * 7 + 1) < perChunk % 1 ? 1 : 0);
 				for (let i = 0; i < tries; i++) {
 					const x = x0 + seeded(col * 131 + i, row, p * 13 + 2) * chunk;
 					const z = z0 + seeded(col, row * 137 + i, p * 17 + 3) * chunk;
-					if (x <= 1 || z <= 1 || x >= site.side - 1 || z >= site.side - 1)
-						continue;
+					if (x <= min || z <= min || x >= max || z >= max) continue;
 					if (occupied(x, z) || river(x, z) < 4.6) continue;
 					if (seeded(col * 7 + i, row * 11 + i, p * 19 + 4) > plant.where(x, z))
 						continue;
@@ -391,13 +404,23 @@ export async function buildFordFlora(scene: Scene, site: FloraSite) {
 						);
 						instance.isPickable = false;
 						instance.freezeWorldMatrix();
+						collect?.(instance);
 					}
 					instances++;
 				}
 			}
-		}
-	}
-	return { instances, kinds: plants.length };
+			return instances;
+		},
+	};
+}
+
+export async function buildFordFlora(scene: Scene, site: FloraSite) {
+	const flora = await prepareFordFlora(scene, site);
+	const cells = Math.ceil(site.side / chunk);
+	let instances = 0;
+	for (let row = 0; row < cells; row++)
+		for (let col = 0; col < cells; col++) instances += flora.scatter(col, row);
+	return { instances, kinds: flora.kinds };
 }
 
 /** Places one photographed model at chosen spots, for dressing such as stepping stones. */

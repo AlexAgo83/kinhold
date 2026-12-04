@@ -86,16 +86,19 @@ export function fordLight(scene: Scene) {
 	const casts = (mesh: AbstractMesh) =>
 		mesh.name !== resources.ground &&
 		mesh.name !== resources.sky &&
+		mesh.name !== "region-horizon" &&
 		!mesh.name.startsWith("river") &&
 		!mesh.name.startsWith("ford-water") &&
 		!mesh.name.startsWith("ground-cover");
 	const register = (mesh: AbstractMesh) => {
 		// The sky sits outside every shadow cascade: sampling one there gave NaN and a black sky.
-		mesh.receiveShadows = mesh.name !== resources.sky;
+		mesh.receiveShadows =
+			mesh.name !== resources.sky && mesh.name !== "region-horizon";
 		// Loaders rename a mesh right after adding it: decide once the name is final. A hidden instance source
 		// left in the list would cast the shadow of every one of its instances.
 		queueMicrotask(() => {
-			if (casts(mesh)) shadows.addShadowCaster(mesh, false);
+			if (!mesh.isDisposed() && casts(mesh))
+				shadows.addShadowCaster(mesh, false);
 		});
 	};
 	for (const mesh of scene.meshes) register(mesh);
