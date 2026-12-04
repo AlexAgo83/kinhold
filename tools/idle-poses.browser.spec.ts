@@ -10,9 +10,7 @@ const poses = [
 	["Drink", "En train de boire"],
 ] as const;
 
-test("cycles the standing poses in the character creator and keeps the choice", async ({
-	page,
-}) => {
+test("cycles the standing poses in the character creator", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.goto("/");
@@ -50,6 +48,25 @@ test("cycles the standing poses in the character creator and keeps the choice", 
 	// The arrows still move a slider without changing the pose.
 	await page.getByRole("slider", { name: "Taille" }).press("ArrowRight");
 	await expect(name).toHaveText("Lanterne à la main");
+	expect(errors).toEqual([]);
+});
+
+test("starts the game with the chosen standing pose", async ({ page }) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto("/");
+	await page
+		.getByRole("link", { name: "Nouvelle partie", exact: true })
+		.click();
+	await expect(page.getByLabel("Aperçu du personnage")).toHaveAttribute(
+		"data-ready",
+		"true",
+		{ timeout: 60_000 },
+	);
+	const pose = page.getByRole("group", { name: "Pose au repos" });
+	await pose.getByRole("button", { name: "Pose précédente" }).click();
+	await pose.getByRole("button", { name: "Pose précédente" }).click();
+	await expect(pose.locator("output")).toHaveText("Lanterne à la main");
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);
