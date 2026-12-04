@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ locale: "fr-CA" });
+
 const poses = [
 	["Idle", "Debout"],
 	["FoldArms", "Bras croisés"],
