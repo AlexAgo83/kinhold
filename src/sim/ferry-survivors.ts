@@ -390,6 +390,8 @@ export function createFerrySurvivors(
 				threat,
 				day: day(),
 				hour: Math.floor(valleyTick / TICKS_PER_HOUR) % 24,
+				/** The fractional hour of day, so the light follows the minute. */
+				time: (valleyTick / TICKS_PER_HOUR) % 24,
 				events: log.slice(),
 				memories: memory.snapshot(valleyTick),
 			};

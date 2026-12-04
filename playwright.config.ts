@@ -15,26 +15,27 @@ export default defineConfig({
 		{
 			name: "pages",
 			testIgnore:
-				/(?:ford|model-viewer|idle-poses|region|playtest)\.browser\.spec\.ts/,
+				/(?:ford|model-viewer|idle-poses|daylight|region|playtest)\.browser\.spec\.ts/,
 		},
 		// Keep the model sweep and the Ford's WebGL scene from contending for SwiftShader.
 		{
 			name: "model-viewer",
-			testMatch: /(?:model-viewer|idle-poses)\.browser\.spec\.ts/,
+			testMatch: /(?:model-viewer|idle-poses|daylight)\.browser\.spec\.ts/,
 			dependencies: ["pages"],
 			workers: 1,
 		},
-		// Thistlewake renders slowly under SwiftShader: its specs run one at a time beside the model sweep.
+		// Thistlewake renders slowly under SwiftShader: its specs run one at a time, after the model sweep, so
+		// two heavy WebGL scenes never share the runner.
 		{
 			name: "region",
 			testMatch: "region.browser.spec.ts",
-			dependencies: ["pages"],
+			dependencies: ["model-viewer"],
 			workers: 1,
 		},
 		{
 			name: "ford",
 			testMatch: "ford.browser.spec.ts",
-			dependencies: ["model-viewer"],
+			dependencies: ["region"],
 		},
 		{
 			name: "playtest",

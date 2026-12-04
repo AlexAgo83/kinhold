@@ -8,6 +8,7 @@ export type Graphics = {
 	shadows: boolean;
 	occlusion: boolean;
 	bloom: boolean;
+	depthOfField: boolean;
 	/** Share of the planted vegetation that is drawn, 0.25 to 1. */
 	vegetation: number;
 	/** Share of the screen's pixels that are drawn, 0.5 to 1. */
@@ -49,6 +50,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		shadows: false,
 		occlusion: false,
 		bloom: false,
+		depthOfField: false,
 		vegetation: 0.5,
 		resolution: 0.75,
 	},
@@ -57,6 +59,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		shadows: true,
 		occlusion: false,
 		bloom: true,
+		depthOfField: true,
 		vegetation: 0.75,
 		resolution: 1,
 	},
@@ -65,6 +68,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		shadows: true,
 		occlusion: true,
 		bloom: true,
+		depthOfField: true,
 		vegetation: 1,
 		resolution: 1,
 	},
@@ -109,11 +113,17 @@ function saveSettings(settings: Settings) {
 }
 
 /** Finishes the renderer leaves out for these graphics settings. */
-export function finishesOff({ shadows, occlusion, bloom }: Graphics) {
+export function finishesOff({
+	shadows,
+	occlusion,
+	bloom,
+	depthOfField,
+}: Graphics) {
 	return [
 		...(shadows ? [] : ["shadows"]),
 		...(occlusion ? [] : ["ssao"]),
 		...(bloom ? [] : ["bloom"]),
+		...(depthOfField ? [] : ["dof"]),
 	];
 }
 
@@ -190,7 +200,9 @@ export function settingsDialog(
 		return control;
 	};
 	labelled("settingsPreset", preset);
-	const toggles = (["shadows", "occlusion", "bloom"] as const).map((name) => {
+	const toggles = (
+		["shadows", "occlusion", "bloom", "depthOfField"] as const
+	).map((name) => {
 		const box = element("input");
 		box.type = "checkbox";
 		box.dataset.setting = name;
@@ -199,7 +211,9 @@ export function settingsDialog(
 				? "settingsShadows"
 				: name === "occlusion"
 					? "settingsOcclusion"
-					: "settingsBloom",
+					: name === "bloom"
+						? "settingsBloom"
+						: "settingsDepthOfField",
 			box,
 		);
 		return box;

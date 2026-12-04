@@ -366,7 +366,7 @@ export async function startFordSession(
 			undefined,
 			[],
 			ferry.fire,
-			ferry.hour,
+			ferry.time,
 		);
 	}
 

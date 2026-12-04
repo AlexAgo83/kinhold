@@ -2,12 +2,20 @@ import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
 import type { CombatPoint } from "../sim/combat-types";
-import type { Translator } from "../ui/catalogs/format-message";
+import {
+	FORD_TICK_MICROSECONDS,
+	HOURS_PER_DAY,
+	TICKS_PER_HOUR,
+} from "../sim/ford-simulation";
+import {
+	createTranslator,
+	type Translator,
+} from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
 import { fordPreferences } from "../ui/ford-preferences";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { mountRegionHud } from "../ui/region-hud";
-import { finishesOff, loadSettings } from "../ui/settings";
+import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import { characterLook } from "./character-look";
 import {
 	bindFordInput,
@@ -15,27 +23,61 @@ import {
 	type FordAction,
 	insideSelection,
 } from "./ford-input";
+import { type RegionSave, regionId, writeSave } from "./ford-save";
+
+const millisecondsPerHour = (FORD_TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
 	translator: Translator,
+	loaded?: RegionSave,
 ) {
 	fordPreferences(translator.locale);
 	initializeMotion();
-	const { graphics, keys } = loadSettings(translator.locale);
-	configureFinishes({
-		off: finishesOff(graphics),
-		vegetation: graphics.vegetation,
-		resolution: graphics.resolution,
-	});
-	const character = savedCharacter();
+	const settings = loadSettings(translator.locale);
+	function applyGraphics() {
+		const { graphics } = settings;
+		configureFinishes({
+			off: finishesOff(graphics),
+			vegetation: graphics.vegetation,
+			resolution: graphics.resolution,
+		});
+	}
+	applyGraphics();
+	const character = loaded ? loaded.character : (savedCharacter() ?? null);
 	let selected = false;
 	let aiming = false;
 	let paused = false;
+	const startingHour =
+		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
+	let elapsed = 0;
+	let resumedAt = 0;
+	const runningTime = () => performance.now() - resumedAt;
+	function time() {
+		const hour =
+			startingHour +
+			Math.floor(
+				(elapsed + (paused ? 0 : runningTime())) / millisecondsPerHour,
+			);
+		return {
+			day: 1 + Math.floor(hour / HOURS_PER_DAY),
+			hour: hour % HOURS_PER_DAY,
+		};
+	}
 	const groups = new Set<number>();
-	const hud = mountRegionHud(canvas, translator, character?.name, {
+	const actions: Parameters<typeof mountRegionHud>[3] = {
 		pause: () => dispatch({ type: "pause" }),
 		centre: () => dispatch({ type: "centre" }),
+		save: () =>
+			writeSave({
+				version: 2,
+				scene: "region",
+				region: regionId,
+				...view.placement(),
+				...time(),
+				character,
+			}),
+		settings: openSettings,
 		move: () => {
 			dispatch({ type: "aimMove" });
 			canvas.focus({ preventScroll: true });
@@ -45,15 +87,45 @@ export async function startRegionSession(
 			select(!add || !selected);
 			if (double) view.rig.centre(view.player());
 		},
-	});
+	};
+	let hud = mountRegionHud(canvas, translator, character?.name, actions);
 	hud.update(paused, selected, aiming);
+
+	function openSettings() {
+		const dialog = settingsDialog(translator, settings, () => {
+			applyGraphics();
+			if (settings.language === translator.locale) return;
+			translator = createTranslator([settings.language]);
+			document.documentElement.lang = translator.locale;
+			document.title = translator.formatMessage("title");
+			hud = mountRegionHud(
+				canvas,
+				translator,
+				character?.name,
+				actions,
+				hud.root,
+			);
+			hud.update(paused, selected, aiming);
+			hud.clock(time());
+			dialog.close();
+			openSettings();
+		});
+		dialog.addEventListener("close", () => {
+			dialog.remove();
+			if (!document.querySelector("dialog[open]"))
+				canvas.focus({ preventScroll: true });
+		});
+		document.body.append(dialog);
+		dialog.showModal();
+	}
 
 	let view: Awaited<ReturnType<typeof startRegionScene>>;
 	try {
 		view = await startRegionScene(
 			canvas,
-			character && characterLook(character),
+			character ? characterLook(character) : undefined,
 			isMotionReduced,
+			loaded,
 		);
 	} catch (error) {
 		console.error(error);
@@ -79,6 +151,8 @@ export async function startRegionSession(
 
 		switch (action.type) {
 			case "pause":
+				if (paused) resumedAt = performance.now();
+				else elapsed += runningTime();
 				paused = !paused;
 				view.pause(paused);
 				break;
@@ -124,13 +198,24 @@ export async function startRegionSession(
 				aiming = selected;
 				break;
 			case "cancel":
-				aiming = false;
-				hud.closeControls();
-				break;
+				location.href = "/";
+				return;
 		}
 		hud.update(paused, selected, aiming);
 	}
 
-	bindFordInput(canvas, dispatch, hud.box, keys, true);
+	resumedAt = performance.now();
+	function paintClock() {
+		hud.clock(time());
+		requestAnimationFrame(paintClock);
+	}
+	paintClock();
+	bindFordInput(
+		canvas,
+		dispatch,
+		(start, end) => hud.box(start, end),
+		settings.keys,
+		true,
+	);
 	canvas.focus({ preventScroll: true });
 }
