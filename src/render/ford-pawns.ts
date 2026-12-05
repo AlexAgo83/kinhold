@@ -192,6 +192,7 @@ export function fordPawnModels(
 			},
 		);
 		let figureScale = 1;
+		let outfit: ReturnType<typeof outfitNodes> | undefined;
 		if (figure) {
 			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
 			const inner = new TransformNode("figure", scene);
@@ -211,7 +212,7 @@ export function fordPawnModels(
 				-((min.z + max.z) / 2) * scale,
 			);
 			if (look) {
-				const outfit = outfitNodes(model);
+				outfit = outfitNodes(model);
 				wear(outfit, look.worn, look.head, look.hair, look.beard);
 				bakeHairFit(outfit);
 				tintFigure(model, look.skin, look.hairTone);
@@ -326,6 +327,13 @@ export function fordPawnModels(
 						: span * start + seconds * fps;
 				player.sample(group.from + offset, elapsed);
 				return true;
+			},
+			/** Dress the figure in the garments its equipped items show. */
+			// shortcut: the feet keep the sole height measured with the garments worn at spawn (5 mm
+			// higher in boots); rebuild the grounding when bare feet and boots must both stay exact.
+			dress(worn: ReadonlySet<string>) {
+				if (outfit && look)
+					wear(outfit, worn, look.head, look.hair, look.beard);
 			},
 			ground(
 				height: (x: number, z: number) => number,

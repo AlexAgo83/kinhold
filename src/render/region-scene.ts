@@ -284,6 +284,11 @@ export async function startRegionScene(
 				? ("ford" as const)
 				: ("thistlewake" as const),
 		select: (selected: boolean) => ring.setEnabled(selected),
+		dress: (worn: ReadonlySet<string>) => {
+			pawn.dress(worn);
+			canvas.dataset.worn = [...worn].join(" ");
+			scene.render();
+		},
 		timing: timing.read,
 		stats: () => ({
 			...orders.member,

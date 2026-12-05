@@ -23,7 +23,31 @@ export const fieldItems: ItemDefinitions = {
 	boots: { width: 2, height: 1, grams: 1400, slots: ["feet"] },
 };
 
-export function startingInventory(): Inventory {
+/** The figure garment each wearable item shows while it sits in its slot. */
+export const itemGarments: Readonly<Record<string, string>> = {
+	gambeson: "tunic",
+	braies: "trousers",
+	boots: "boots",
+};
+// Free backpack cells for the garments a new character starts without.
+const looseGarments = {
+	gambeson: { x: 0, y: 3 },
+	braies: { x: 2, y: 3 },
+	boots: { x: 4, y: 3 },
+};
+
+/** The garments shown by the items equipped in their slots. */
+export function wornGarments(inventory: Inventory) {
+	return inventory.items.flatMap(({ kind, at }) => {
+		const garment = itemGarments[kind];
+		return garment && typeof at === "string" ? [garment] : [];
+	});
+}
+
+/** Starting gear; a garment the character was made without starts in the backpack. */
+export function startingInventory(
+	worn: readonly string[] = Object.values(itemGarments),
+): Inventory {
 	const locations = {
 		sword: { x: 0, y: 0 },
 		helmet: { x: 1, y: 0 },
@@ -44,10 +68,13 @@ export function startingInventory(): Inventory {
 	return {
 		width: 10,
 		height: 6,
-		items: Object.entries(locations).map(([kind, at]) => ({
-			id: kind,
-			kind,
-			at,
-		})),
+		items: Object.entries(locations).map(([kind, at]) => {
+			const garment = itemGarments[kind];
+			const loose =
+				garment && !worn.includes(garment)
+					? looseGarments[kind as keyof typeof looseGarments]
+					: undefined;
+			return { id: kind, kind, at: loose ?? at };
+		}),
 	};
 }

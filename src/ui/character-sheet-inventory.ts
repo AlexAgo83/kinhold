@@ -8,6 +8,7 @@ import type {
 } from "./character-sheet-model";
 import { slotLabels } from "./character-sheet-profile";
 import { element } from "./dom";
+import { itemIcon } from "./item-icons";
 
 const itemLabels: Record<
 	string,
@@ -166,6 +167,7 @@ export function sheetInventory(
 		for (const [key, button] of slotButtons) {
 			const item = inventory.items.find(({ at }) => at === key);
 			button.replaceChildren(
+				...(item ? itemIcon(item.kind) : []),
 				element("span", "", msg(slotLabels[key])),
 				element("strong", "", item ? itemLabel(item) : msg("sheetEmptySlot")),
 			);
@@ -182,7 +184,10 @@ export function sheetInventory(
 			const { x, y, rotated } = item.at;
 			const { width, height } = inventory.size(item, rotated);
 			const button = element("button", "kf-btn kf-sheet-grid-item");
-			button.append(element("span", "", itemLabel(item, true)));
+			button.append(
+				...itemIcon(item.kind),
+				element("span", "", itemLabel(item, true)),
+			);
 			button.type = "button";
 			button.dataset.item = item.id;
 			button.dataset.kind = item.kind;

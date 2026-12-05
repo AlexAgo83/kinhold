@@ -1,6 +1,7 @@
 import type { Translator } from "./catalogs/format-message";
 import type { Character } from "./character-creator";
 import { element, icon, path } from "./dom";
+import { itemIcon } from "./item-icons";
 import { settingButton, stepper } from "./settings-stepper";
 
 export type Preview = {
@@ -62,10 +63,11 @@ const sliders = [
 	["arms", "creatorArms", 0.8, 1.2],
 	["head", "creatorHead", 0.88, 1.12],
 ] as const;
+// Each garment is the starting item that shows it, with that item's picture.
 const garmentLabels = [
-	["tunic", "creatorTunic"],
-	["trousers", "creatorTrousers"],
-	["boots", "creatorBoots"],
+	["tunic", "creatorTunic", "gambeson"],
+	["trousers", "creatorTrousers", "braies"],
+	["boots", "creatorBoots", "boots"],
 ] as const;
 
 export function creatorFamilies(
@@ -286,11 +288,11 @@ export function creatorFamilies(
 		},
 	);
 
-	const clothes = garmentLabels.map(([garment, label]) => {
+	const clothes = garmentLabels.map(([garment, label, item]) => {
 		const box = element("input");
 		box.type = "checkbox";
 		const row = element("label", "kf-creator__garment");
-		row.append(box, element("span", "", msg(label)));
+		row.append(box, ...itemIcon(item), element("span", "", msg(label)));
 		sections.get("creatorOutfit")?.append(row);
 		box.addEventListener("change", () => {
 			character.worn = garmentLabels

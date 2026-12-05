@@ -183,6 +183,26 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
 	});
 
+	await test.step("the boots come off the feet slot and the figure follows its equipped garments", async () => {
+		const feet = sheet.locator('[data-slot="feet"]');
+		const boots = grid.getByRole("button", { name: "Bottes", exact: true });
+		await expect(feet.locator(".kf-item-icon")).toBeVisible();
+		await startDrag(page, feet, cell(6, 4));
+		await page.mouse.up();
+		await expect(feet).not.toHaveAttribute("data-item");
+		await expect(boots.locator(".kf-item-icon")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers");
+		await page.keyboard.press("i");
+		await startDrag(page, boots, feet);
+		await page.mouse.up();
+		await expect(feet).toHaveAttribute("data-item", "boots");
+		await page.keyboard.press("Escape");
+		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers boots");
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+	});
+
 	await test.step("right-click uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
 		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
 		await expect(sheet.getByText(/guérit en 1 jour/)).toBeVisible();

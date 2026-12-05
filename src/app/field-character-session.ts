@@ -1,4 +1,8 @@
-import { fieldItems, startingInventory } from "../../content/field-inventory";
+import {
+	fieldItems,
+	startingInventory,
+	wornGarments,
+} from "../../content/field-inventory";
 import {
 	attributes,
 	type LevelRise,
@@ -89,11 +93,12 @@ export function fieldCharacterSession(
 			character?.origin ?? "thistlewake",
 			character?.trade ?? "scout",
 		);
-	const inventory = saved?.inventory ?? startingInventory();
+	const inventory = saved?.inventory ?? startingInventory(character?.worn);
 	const training = fieldTraining(profile, inventory, fieldItems, hour, onRise);
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: hour(), profile, inventory }),
+		worn: () => wornGarments(inventory),
 		sheet(name: string, player: () => MapPoint): SheetMember {
 			return {
 				name,
