@@ -13,10 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validation:
+  checks:
     runs-on: ubuntu-latest
-    # The serial Chromium WebGL suites can push the full job past ten minutes.
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,23 +33,76 @@ jobs:
           key: tsc-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/tsconfig.json', 'src/**', 'tools/**', '*.config.ts') }}
           restore-keys: |
             tsc-${{ runner.os }}-
+      - run: npm ci
+      - run: python -m pip install logics-manager==2.24.7
+      - run: bash tools/install-gitleaks.sh
+      - run: npm run ci -- --no-browser
+      - run: git diff --exit-code -- docs/map.md
+
+  # Each WebGL group gets its own runner, so SwiftShader scenes never share a CPU and the groups run side by side;
+  # the slow serial groups are sharded so no runner carries more than a couple of minutes of scenes.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pages
+            args: --project=pages
+          - name: daylight
+            args: --project=model-viewer tools/daylight.browser.spec.ts
+          - name: model-viewer-1
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=1/2
+          - name: model-viewer-2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=2/2
+          - name: region-1
+            args: --project=region --shard=1/7
+          - name: region-2
+            args: --project=region --shard=2/7
+          - name: region-3
+            args: --project=region --shard=3/7
+          - name: region-4
+            args: --project=region --shard=4/7
+          - name: region-5
+            args: --project=region --shard=5/7
+          - name: region-6
+            args: --project=region --shard=6/7
+          - name: region-7
+            args: --project=region --shard=7/7
+    name: browser (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npm exec -- playwright install --with-deps chromium
-      - run: python -m pip install logics-manager==2.24.7
-      - run: bash tools/install-gitleaks.sh
-      - run: npm run ci
+      - run: npm run build
+      - run: npm exec -- playwright test --no-deps ${{ matrix.args }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.name }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
-      - run: git diff --exit-code -- docs/map.md
+
+  # The check main's protection requires: green only when every job above passed (a skipped job fails it).
+  validation:
+    if: always()
+    needs: [checks, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success
 
   history:
     runs-on: ubuntu-latest
