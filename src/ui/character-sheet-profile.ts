@@ -104,21 +104,6 @@ export function sheetProfile(
 ) {
 	const msg = t.formatMessage;
 	const root = element("section", "kf-sheet-profile");
-	const mind = element("div", "kf-sheet-mind");
-	const state = element("strong", `kf-state kf-state--${profile.mind}`);
-	state.append(
-		icon(12, path("M6 1a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z")),
-		msg(({ calm: "sheetMindCalm" } as const)[profile.mind]),
-	);
-	mind.append(
-		state,
-		element(
-			"span",
-			"",
-			msg(({ millRest: "sheetMindMillRest" } as const)[profile.mindReason]),
-		),
-	);
-
 	const doll = element("div", "kf-sheet-doll");
 	const figure = icon(
 		100,
@@ -176,7 +161,7 @@ export function sheetProfile(
 		}),
 	);
 
-	root.append(mind, doll, condition, gauges);
+	root.append(doll, condition, gauges);
 	return root;
 }
 

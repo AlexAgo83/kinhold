@@ -1,0 +1,29 @@
+.kf-pause {
+	position: fixed;
+	width: min(320px, calc(100% - 32px));
+	padding: var(--space-5);
+	color: var(--ink);
+}
+
+.kf-pause::backdrop {
+	background: #171714a8;
+}
+
+.kf-pause h2 {
+	margin: 0 0 var(--space-4);
+	font: 700 32px / 1 var(--font-display);
+}
+
+.kf-pause__actions {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.kf-pause__actions[hidden],
+.kf-pause__feedback:empty {
+	display: none;
+}
+
+.kf-pause p {
+	margin: 0;
+}

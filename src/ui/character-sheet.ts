@@ -3,19 +3,8 @@ import { sheetInventory } from "./character-sheet-inventory";
 import type { SheetMember } from "./character-sheet-model";
 import { sheetCharacteristics, sheetProfile } from "./character-sheet-profile";
 import { element } from "./dom";
+import { origins, trades } from "./character-identity";
 import "./character-sheet.css";
-
-const origins = {
-	thistlewake: "sheetOriginThistlewake",
-	gleaner: "sheetOriginGleaner",
-	ferryman: "sheetOriginFerryman",
-} as const;
-const trades = {
-	scout: "sheetTradeScout",
-	herbalist: "sheetTradeHerbalist",
-	carpenter: "sheetTradeCarpenter",
-	hunter: "sheetTradeHunter",
-} as const;
 
 export function openCharacterSheet(
 	t: Translator,
@@ -74,8 +63,8 @@ export function openCharacterSheet(
 		name.textContent = member.name;
 		details.textContent = msg("sheetIdentity", {
 			age: profile.age,
-			origin: msg(origins[profile.origin]),
-			trade: msg(trades[profile.trade]),
+			origin: msg(origins[profile.origin][member.body]),
+			trade: msg(trades[profile.trade][member.body]),
 		});
 		for (const [position, { tab, pane }] of panes.entries()) {
 			tab.setAttribute("aria-pressed", String(position === index));
