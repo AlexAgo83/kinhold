@@ -38,20 +38,24 @@ test("keeps the ground and sky readable at midnight, dawn, noon and dusk", async
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/?viewer=1&lang=en");
 	const canvas = page.getByLabel("Model orbit preview");
 	await expect(canvas).toHaveAttribute("data-model", /.+/, { timeout: 60_000 });
-	const time = page.getByRole("combobox", { name: "Time of day", exact: true });
+	const time = page.getByRole("group", { name: "Time of day", exact: true });
 	const grounds: Record<string, number> = {};
-	for (const hour of ["0", "6", "12", "18"]) {
-		await time.selectOption(hour);
-		// Two frames so the new light is drawn.
-		await page.evaluate(
-			() =>
-				new Promise((done) =>
-					requestAnimationFrame(() => requestAnimationFrame(done)),
-				),
-		);
+	for (const [hour, name] of [
+		["0", "Night"],
+		["6", "Dawn"],
+		["12", "Noon"],
+		["18", "Dusk"],
+	] as const) {
+		const segment = time.getByRole("button", { name, exact: true });
+		await expect(segment).toBeVisible();
+		const box = await segment.boundingBox();
+		if (!box) throw new Error("Missing lighting control.");
+		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		await expect(canvas).toHaveAttribute("data-hour", hour);
 		const { sky, ground } = await bands(page, await canvas.screenshot());
 		// A black or NaN sky reads near 0; moonlit night still stays well above it.
 		expect(sky, `sky at ${hour}:00`).toBeGreaterThan(25);
@@ -107,6 +111,7 @@ test("switches depth of field from the settings and keeps the choice", async ({
 test("blurs the distance with depth of field on and keeps the target sharp", async ({
 	page,
 }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	const capture = async (on: boolean) => {
 		await page.goto(`/?viewer=1&lang=en${on ? "" : "&off=dof"}`);
 		const canvas = page.getByLabel("Model orbit preview");

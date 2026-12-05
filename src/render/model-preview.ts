@@ -20,8 +20,14 @@ import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
+import { addStudioHat } from "./studio-hat";
 
-export function modelPreview(canvas: HTMLCanvasElement) {
+export function modelPreview(
+	canvas: HTMLCanvasElement,
+	reportFrame?: (
+		frame: { frame: number; length: number; elapsed: number } | undefined,
+	) => void,
+) {
 	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
@@ -39,6 +45,7 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	camera.maxZ = 1500;
 	camera.wheelDeltaPercentage = 0.08;
 	const light = fordLight(scene);
+	if (reportFrame) light(12);
 	const ground = CreateGround(
 		"model-ground",
 		{ width: 300, height: 300 },
@@ -57,6 +64,11 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	let props = propNodes(undefined);
 	let outfit = outfitNodes(undefined);
 	let speed = 1;
+	let studioHour = 12;
+	let groundOffset = 0;
+	let studioProp: ReturnType<typeof props.get>;
+	const activeGroup = () =>
+		asset?.animationGroups.find(({ name }) => name === clip);
 	let dirty = true;
 	let cameraView = "";
 	let framing: "face" | "body" | undefined;
@@ -108,7 +120,12 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.radius,
 			...camera.target.asArray(),
 		].join();
-		if (dirty || view !== cameraView || (clip && !still) || finishDraw) {
+		if (
+			dirty ||
+			view !== cameraView ||
+			(clip && speed && !still) ||
+			finishDraw
+		) {
 			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
 			// Publish the creator camera and morph state once the frame is drawn.
@@ -120,6 +137,27 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 					shoulderWide: String(shoulderTarget?.influence ?? 0),
 				});
 				creatorFrame = undefined;
+			}
+			if (reportFrame) {
+				const group = activeGroup();
+				const rate = group?.targetedAnimations[0]?.animation.framePerSecond;
+				const frame = group?.animatables[0]?.masterFrame;
+				reportFrame(
+					group && rate && frame !== undefined
+						? {
+								frame,
+								length: (group.to - group.from) / rate,
+								elapsed: Math.max(0, (frame - group.from) / rate),
+							}
+						: undefined,
+				);
+				canvas.dataset.hour = String(studioHour);
+				if (studioProp) {
+					studioProp.node.computeWorldMatrix(true);
+					canvas.dataset.propHeight = String(
+						studioProp.node.getAbsolutePosition().y,
+					);
+				}
 			}
 			if (modelDrawn) finishDraw?.(true);
 			dirty = effectsPending || !engine.areAllEffectsReady();
@@ -139,6 +177,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			asset?.dispose();
 			root?.dispose();
 			clip = undefined;
+			studioProp = undefined;
+			delete canvas.dataset.propHeight;
 			asset = next;
 			asset.addAllToScene();
 			root = new TransformNode(id, scene);
@@ -148,7 +188,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			const { min, max } = root.getHierarchyBoundingVectors();
 			const size = max.subtract(min);
 			const radius = size.length() * 1.23;
-			root.position.y = -min.y;
+			groundOffset = -min.y;
+			root.position.y = groundOffset;
 			camera.target.set(
 				(min.x + max.x) / 2,
 				size.y * 0.48,
@@ -158,7 +199,8 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.lowerRadiusLimit = radius * 0.28;
 			camera.upperRadiusLimit = radius * 4;
 			camera.alpha = 0.95;
-			camera.beta = 1.24;
+			camera.beta = reportFrame ? 1.37 : 1.24;
+			if (reportFrame) camera.target.y = size.y * 0.53;
 			center = camera.target.clone();
 			figureHeight = size.y;
 			if (framing) {
@@ -173,6 +215,7 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 				creatorFrame = { ...creatorFrame, model: id, framing };
 				frameFigure();
 			}
+			if (reportFrame) addStudioHat(root, size.y);
 			props = propNodes(root, 1.8 / size.y);
 			outfit = outfitNodes(root);
 			const idle = asset.animationGroups.find(({ name }) => name === "Idle");
@@ -194,13 +237,22 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 					resolve(drawn);
 				};
 			});
+			const triangles = asset.meshes.reduce(
+				(total, mesh) =>
+					total + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3,
+				0,
+			);
+			if (reportFrame) canvas.dataset.triangles = String(triangles);
 			return {
 				drawn,
-				triangles: asset.meshes.reduce(
-					(total, mesh) =>
-						total + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3,
-					0,
-				),
+				triangles,
+				materials: asset.materials.length,
+				textures: asset.textures.length,
+				bones: new Set(
+					asset.skeletons.flatMap(({ bones }) =>
+						bones.map((bone) => bone.getTransformNode() ?? bone),
+					),
+				).size,
 				animations: asset.animationGroups.map((group) => group.name),
 				props: [...props.keys()],
 				garments: [...outfit.garments.keys()],
@@ -224,13 +276,14 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 					group.start(true, speed || 1);
 					if (!speed || still) group.pause();
 					if (still) group.goToFrame((group.from + group.to) / 2);
+					else if (reportFrame && !speed) group.goToFrame(group.from);
 				}
 			}
 			dirty = true;
 		},
 		speed(ratio: number) {
 			speed = ratio;
-			const group = asset?.animationGroups.find(({ name }) => name === clip);
+			const group = activeGroup();
 			if (!group) return;
 			if (ratio) {
 				group.speedRatio = ratio;
@@ -239,7 +292,7 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			dirty = true;
 		},
 		step() {
-			const group = asset?.animationGroups.find(({ name }) => name === clip);
+			const group = activeGroup();
 			const animatable = group?.animatables[0];
 			if (!group || !animatable) return;
 			group.pause();
@@ -265,6 +318,13 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 		fit(name: string, fitting: Fitting) {
 			const prop = props.get(name);
 			if (prop) fitProp(prop, fitting);
+			studioProp = prop;
+			dirty = true;
+		},
+		scale(ratio: number) {
+			if (!root) return;
+			root.scaling.setAll(ratio);
+			root.position.y = groundOffset * ratio;
 			dirty = true;
 		},
 		colour(skin: number, hair: number) {
@@ -283,6 +343,7 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			dirty = true;
 		},
 		hour(hour: number) {
+			studioHour = hour;
 			light(hour);
 			if (framing) creatorFrame = { ...creatorFrame, hour: String(hour) };
 			dirty = true;

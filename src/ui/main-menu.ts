@@ -112,8 +112,6 @@ export function mountMainMenu(
 		}),
 	);
 	nav.append(utilities);
-	for (const [index, row] of Array.from(nav.children).entries())
-		(row as HTMLElement).style.setProperty("--row-delay", `${index * 60}ms`);
 	nav.append(updateNotice(translator, updates).root);
 	main.append(heading, nav, farewell);
 

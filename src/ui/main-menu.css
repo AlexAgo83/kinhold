@@ -63,17 +63,10 @@
 	width: min(400px, 100%);
 	padding: var(--space-6) var(--space-4);
 	color: var(--ink);
-	transform-origin: top left;
-	animation: kf-unfold var(--dur-slow) var(--ease-paper);
 }
 
 .kf-menu__list[hidden] {
 	display: none;
-}
-
-.kf-menu__list > * {
-	animation: kf-rise var(--dur-base) var(--ease-ink)
-		calc(var(--dur-slow) + var(--row-delay)) backwards;
 }
 
 .kf-menu .kf-btn,

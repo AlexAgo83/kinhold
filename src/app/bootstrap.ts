@@ -18,8 +18,14 @@ export function bootstrap(): void {
 			import("../ui/model-viewer"),
 			import("../render/model-preview"),
 			import("../render/model-manifest"),
-		]).then(([{ mountModelViewer }, { modelPreview }, { generatedModels }]) =>
-			mountModelViewer([...generatedModels], modelPreview),
+			import("../render/model-assets"),
+		]).then(
+			([
+				{ mountModelViewer },
+				{ modelPreview },
+				{ studioModels },
+				{ modelSummary },
+			]) => mountModelViewer(studioModels, modelPreview, modelSummary),
 		);
 		return;
 	}
