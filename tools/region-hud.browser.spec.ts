@@ -70,6 +70,9 @@ async function start(page: Page, showcaseHud = false) {
 	}
 	// Keep the real WebGL scene affordable for software rendering in CI.
 	await settings.getByText("Graphismes avancés", { exact: true }).click();
+	await settings
+		.getByLabel("Densité de la végétation (prochaine partie)")
+		.press("Home");
 	await settings.getByLabel("Échelle de résolution").press("Home");
 	await click(
 		page,
