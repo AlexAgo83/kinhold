@@ -1,0 +1,236 @@
+import {
+	expect as assertion,
+	type Locator,
+	type Page,
+	test,
+} from "@playwright/test";
+
+const expect = assertion.configure({ timeout: 0 });
+test.describe.configure({ timeout: 180_000 });
+test.use({
+	locale: "fr-CA",
+	viewport: { width: 1440, height: 900 },
+	reducedMotion: "reduce",
+});
+
+async function point(locator: Locator) {
+	const bounds = await locator.boundingBox();
+	if (!bounds) throw new Error("Missing control bounds");
+	return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+}
+
+async function click(
+	page: Page,
+	locator: Locator,
+	button: "left" | "right" = "left",
+) {
+	const { x, y } = await point(locator);
+	await page.mouse.click(x, y, { button });
+}
+
+async function startDrag(page: Page, from: Locator, to: Locator) {
+	const start = await point(from);
+	const end = await point(to);
+	await page.mouse.move(start.x, start.y);
+	await page.mouse.down();
+	await page.mouse.move(end.x, end.y, { steps: 4 });
+}
+
+async function settings(page: Page) {
+	await click(
+		page,
+		page.getByRole("button", { name: "Réglages", exact: true }),
+	);
+	const dialog = page.getByRole("dialog", { name: "Réglages" });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+async function closeSettings(page: Page, dialog: Locator) {
+	await click(
+		page,
+		dialog.getByRole("button", { name: "Fermer", exact: true }),
+	);
+	await expect(dialog).toBeHidden();
+}
+
+async function scrollBackpack(page: Page, grid: Locator) {
+	await page.mouse.move(190, 600);
+	await page.mouse.wheel(0, 1600);
+	await expect(grid).toBeInViewport();
+}
+
+async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
+	const viewport = page.viewportSize();
+	if (!viewport) throw new Error("Missing capture viewport");
+	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+	await page.screenshot({
+		path: `.jarvis-artifacts/character-sheet-${viewport.width}x${viewport.height}-${theme}${suffix}.png`,
+		animations: "disabled",
+	});
+}
+
+test("opens the character sheet and moves, rotates and equips items with real input", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto("/");
+	const initial = await settings(page);
+	const quality = initial.getByRole("button", {
+		name: "Valeur précédente pour Qualité",
+	});
+	await click(page, quality);
+	await click(page, quality);
+	await click(page, initial.getByText("Graphismes avancés", { exact: true }));
+	await click(
+		page,
+		initial.getByRole("slider", { name: "Échelle de résolution", exact: true }),
+	);
+	await page.keyboard.press("Home");
+	await closeSettings(page, initial);
+
+	await click(
+		page,
+		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
+	);
+	const name = page.getByRole("textbox", { name: "Nom", exact: true });
+	await expect(name).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText("Maëlle");
+	await expect(name).toHaveValue("Maëlle");
+	await expect(page.locator(".kf-loading")).toBeHidden();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\?region=1$/);
+	const canvas = page.locator(".kf-base-canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	await expect(page.locator(".kf-loading")).toBeHidden();
+
+	const sheet = page.getByRole("dialog", {
+		name: "Fiche de personnage et inventaire",
+	});
+	const grid = sheet.getByRole("group", { name: "Sac à dos" });
+	const card = sheet.locator(".kf-sheet-item-card");
+	const helmet = grid.getByRole("button", { name: "Casque", exact: true });
+	const rope = grid.getByRole("button", { name: "Corde", exact: true });
+	const head = sheet.locator('[data-slot="head"]');
+	const cell = (x: number, y: number) =>
+		grid.locator(`[data-x="${x}"][data-y="${y}"]`);
+	const close = sheet.getByRole("button", { name: "Fermer (Échap)" });
+
+	await test.step("I opens and Escape closes the sheet and restores focus", async () => {
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+		await expect(close).toBeFocused();
+		await expect(sheet).toHaveCSS("animation-name", "none");
+		await expect(
+			sheet.getByRole("heading", { name: "Maëlle", exact: true }),
+		).toBeVisible();
+		await expect(
+			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireuse"),
+		).toBeVisible();
+		await expect(
+			sheet.getByText("Charge 18,4 / 30 kg, allure normale"),
+		).toBeVisible();
+		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
+		await expect(sheet.locator(".kf-sheet-doll [data-part]")).toHaveCount(7);
+		await expect(sheet.locator("[data-slot]")).toHaveCount(8);
+		await expect(
+			sheet.getByRole("meter", { name: "Bras gauche" }),
+		).toHaveAttribute("aria-valuenow", "34");
+		await expect(sheet.getByRole("meter", { name: "Tir" })).toHaveAttribute(
+			"aria-valuenow",
+			"6",
+		);
+		await expect(card).toContainText("Épée courte");
+		await expect(card).toContainText("1 × 3 cases");
+		await capture(page, "parchment");
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+		await expect(canvas).toBeFocused();
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+	});
+
+	await test.step("the helmet moves into empty cells and the sword blocks an overlapping drop", async () => {
+		await startDrag(page, helmet, cell(1, 3));
+		await expect(cell(1, 3)).toHaveAttribute("data-target", "valid");
+		await expect(grid.locator('[data-target="valid"]')).toHaveCount(4);
+		await page.mouse.up();
+		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
+		await expect(card).toContainText("Casque");
+		await startDrag(page, helmet, cell(0, 0));
+		await expect(cell(0, 0)).toHaveAttribute("data-target", "invalid");
+		await page.mouse.up();
+		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
+	});
+
+	await test.step("R rotates the rope during a drag and the head slot equips and unequips the helmet", async () => {
+		await startDrag(page, rope, cell(4, 3));
+		await page.keyboard.press("r");
+		await expect(cell(4, 4)).toHaveAttribute("data-target", "valid");
+		await expect(card).toContainText("1 × 2 cases");
+		await page.mouse.up();
+		await expect(rope).toHaveCSS("grid-area", "4 / 5 / span 2 / span 1");
+		await startDrag(page, helmet, head);
+		await expect(head).toHaveAttribute("data-target", "valid");
+		await page.mouse.up();
+		await expect(head).toContainText("Casque");
+		await expect(helmet).toHaveCount(0);
+		await startDrag(page, head, cell(1, 0));
+		await page.mouse.up();
+		await expect(head).toContainText("vide");
+		await expect(helmet).toHaveCSS("grid-area", "1 / 2 / span 2 / span 2");
+		await click(page, helmet);
+		await expect(card).toContainText("2 × 2 cases");
+		await page.keyboard.press("ArrowDown");
+		await expect(cell(1, 1)).toHaveAttribute("data-target", "invalid");
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("Enter");
+		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
+	});
+
+	await test.step("right-click uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
+		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
+		await expect(sheet.getByText(/guérit en 1 jour/)).toBeVisible();
+		await expect(grid.getByRole("button", { name: "Bandes" })).toHaveCount(0);
+		await expect(sheet.getByRole("meter", { name: "Soins" })).toHaveAttribute(
+			"aria-valuenow",
+			"2",
+		);
+		await expect(sheet.locator(".kf-sheet-tick")).toHaveText("▲");
+		await click(page, close);
+		await expect(sheet).toBeHidden();
+		const theme = await settings(page);
+		const nextTheme = theme.getByRole("button", {
+			name: "Valeur suivante pour Thème",
+		});
+		await click(page, nextTheme);
+		await click(page, nextTheme);
+		await closeSettings(page, theme);
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+		await capture(page, "dusk");
+
+		await page.setViewportSize({ width: 375, height: 812 });
+		await capture(page, "dusk");
+		await scrollBackpack(page, grid);
+		await capture(page, "dusk", "-backpack");
+		await page.keyboard.press("Escape");
+		const mobileTheme = await settings(page);
+		await click(
+			page,
+			mobileTheme.getByRole("button", { name: "Valeur précédente pour Thème" }),
+		);
+		await closeSettings(page, mobileTheme);
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+		await capture(page, "parchment");
+		await scrollBackpack(page, grid);
+		await capture(page, "parchment", "-backpack");
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+	});
+	expect(errors).toEqual([]);
+});

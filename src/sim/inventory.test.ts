@@ -1,0 +1,90 @@
+import { expect, test } from "vitest";
+import {
+	canMove,
+	carriedGrams,
+	carryLimit,
+	encumbrance,
+	type Inventory,
+	type ItemDefinitions,
+	itemDefinition,
+	itemSize,
+	moveItem,
+	rotateItem,
+} from "./inventory";
+
+const fieldItems: ItemDefinitions = {
+	sword: { width: 1, height: 3, grams: 1900, slots: ["rightHand"] },
+	helmet: { width: 2, height: 2, grams: 2300, slots: ["head"] },
+	rope: { width: 2, height: 1, grams: 950 },
+	bow: { width: 1, height: 3, grams: 1600, slots: ["rightHand"] },
+};
+
+function startingInventory(): Inventory {
+	return {
+		width: 10,
+		height: 6,
+		items: [
+			{ id: "sword", kind: "sword", at: { x: 0, y: 0 } },
+			{ id: "helmet", kind: "helmet", at: { x: 1, y: 0 } },
+			{ id: "rope", kind: "rope", at: { x: 3, y: 0 } },
+			{ id: "bow", kind: "bow", at: "rightHand" },
+		],
+	};
+}
+
+test("refuses an item that overlaps another item or crosses a grid edge", () => {
+	const inventory = startingInventory();
+	const before = structuredClone(inventory);
+	expect(moveItem(inventory, fieldItems, "helmet", { x: 0, y: 0 })).toBe(false);
+	expect(moveItem(inventory, fieldItems, "helmet", { x: 9, y: 5 })).toBe(false);
+	expect(moveItem(inventory, fieldItems, "helmet", { x: -1, y: 2 })).toBe(
+		false,
+	);
+	expect(inventory).toEqual(before);
+	expect(moveItem(inventory, fieldItems, "helmet", { x: 1, y: 3 })).toBe(true);
+	expect(canMove(inventory, fieldItems, "helmet", { x: 2, y: 3 })).toBe(true);
+});
+
+test("rotation swaps width and height and only commits when the rotated footprint fits", () => {
+	const inventory = startingInventory();
+	const rope = itemDefinition(fieldItems, "rope");
+	const original = { x: 4, y: 5 };
+	const rotated = rotateItem(original);
+	expect(itemSize(rope)).toEqual({ width: 2, height: 1 });
+	expect(itemSize(rope, rotated.rotated)).toEqual({ width: 1, height: 2 });
+	expect(moveItem(inventory, fieldItems, "rope", rotated)).toBe(false);
+	expect(moveItem(inventory, fieldItems, "rope", { ...rotated, y: 4 })).toBe(
+		true,
+	);
+	expect(inventory.items.find(({ id }) => id === "rope")?.at).toEqual({
+		x: 4,
+		y: 4,
+		rotated: true,
+	});
+});
+
+test("equipping frees cells and unequipping requires room in the grid", () => {
+	const inventory = startingInventory();
+	expect(canMove(inventory, fieldItems, "helmet", "feet")).toBe(false);
+	expect(canMove(inventory, fieldItems, "sword", "rightHand")).toBe(false);
+	expect(canMove(inventory, fieldItems, "rope", { x: 1, y: 0 })).toBe(false);
+	expect(moveItem(inventory, fieldItems, "helmet", "head")).toBe(true);
+	expect(moveItem(inventory, fieldItems, "rope", { x: 1, y: 0 })).toBe(true);
+	expect(moveItem(inventory, fieldItems, "helmet", { x: 1, y: 0 })).toBe(false);
+	expect(inventory.items.find(({ id }) => id === "helmet")?.at).toBe("head");
+	expect(moveItem(inventory, fieldItems, "helmet", { x: 1, y: 3 })).toBe(true);
+	expect(canMove(inventory, fieldItems, "helmet", "head")).toBe(true);
+});
+
+test("carried weight includes both grid and equipment and sets an encumbrance tier", () => {
+	const inventory = startingInventory();
+	expect(carriedGrams(inventory, fieldItems)).toBe(6750);
+	expect(moveItem(inventory, fieldItems, "helmet", "head")).toBe(true);
+	expect(carriedGrams(inventory, fieldItems)).toBe(6750);
+	const limit = carryLimit(10);
+	expect(limit).toBe(30_000);
+	expect(encumbrance(23_999, limit)).toBe("normal");
+	expect(encumbrance(24_000, limit)).toBe("burdened");
+	expect(encumbrance(limit, limit)).toBe("burdened");
+	expect(encumbrance(limit + 1, limit)).toBe("overloaded");
+});

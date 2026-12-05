@@ -33,6 +33,8 @@ Five grades: Scrap, Lowkin, Fine, Masterwork, Salvaged Saalmun. The material set
 
 Equipment slots around the character: four body slots (head, torso, legs, feet), one tool slot and two hands, plus the pack on the back. The pack is a grid of cells in which each item takes its own shape (operator decision, 2026-12-05, replacing the earlier "no grid" rule). Its weight still sets the encumbrance tier. See the character sheet in the [interface mockups](interface/README.md).
 
+The playable region starts with a 10 by 6 backpack. The carried weight includes both packed and equipped items. A character is burdened at 80% of their Strength-based limit and overloaded above it. Supplies can be used from the sheet, and equipment moves preserve both occupied cells and weight.
+
 ## Durability and repair
 
 - Gear wears only in combat; gathering wears tools only.
@@ -80,7 +82,7 @@ Every tier can be upgraded in place. Losing a limb becomes a goal that opens a b
 
 ## Left out
 
-Detailed part-by-part smithing, grid inventory, damage conversion, crafting artifacts, more than two armour layers, epidemics, hidden penalties.
+Detailed part-by-part smithing, damage conversion, crafting artifacts, more than two armour layers, epidemics, hidden penalties.
 
 ## First-version targets
 

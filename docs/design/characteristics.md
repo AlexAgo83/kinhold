@@ -58,3 +58,9 @@ Every attribute starts at 10, and every skill at 1. The creator then adds:
 - The four attributes appear as numbers. The skills appear by family, each with a bar and its level.
 - Hovering a skill shows what it changes and the last thing that trained it.
 - A skill that rose in the last in-game day is marked by a small ochre tick.
+
+## Playable region
+
+The field session uses the saved origin and trade when available. New characters and legacy saves without these fields start as Lowkin scouts of Thistlewake. The first squad member trains Agility by running, Toughness by walking with a load, Strength by carrying near the limit or gathering wood, Perception by searching the mill chest, and Medicine by using a bandage. Carry capacity uses Strength. Movement pace uses Agility and the encumbrance tier. Other practice actions are available to simulation callers as their gameplay is added.
+
+Each activity supplies its difficulty and the game hour. Higher levels require increasingly more practice per level. Each level rise records its game hour, emits a journal event and can mark the skill for the following 24 in-game hours. Saving keeps levels, partial experience and the last practice action.

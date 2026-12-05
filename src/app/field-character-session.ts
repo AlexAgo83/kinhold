@@ -1,0 +1,123 @@
+import { fieldItems, startingInventory } from "../../content/field-inventory";
+import {
+	attributes,
+	type LevelRise,
+	maximumLevel,
+	roseToday,
+	skillFamilies,
+} from "../sim/characteristics";
+import {
+	bodyParts,
+	type FieldProfile,
+	healthBand,
+	maximumCondition,
+	needState,
+	needs,
+	partHealth,
+	startingProfile,
+	woundDays,
+} from "../sim/field-character";
+import { fieldTraining } from "../sim/field-training";
+import {
+	canMove,
+	carriedGrams,
+	carryLimit,
+	encumbrance,
+	type Inventory,
+	itemDefinition,
+	itemSize,
+	moveItem,
+	rotateItem,
+	slots,
+} from "../sim/inventory";
+import type { MapPoint } from "../sim/point";
+import type { Character } from "../ui/character-creator";
+import type { SheetMember, SheetProfile } from "../ui/character-sheet-model";
+
+export type FieldCharacterSave = {
+	hour: number;
+	profile: FieldProfile;
+	inventory: Inventory;
+};
+
+function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
+	const days = woundDays(profile, hour);
+	return {
+		age: profile.age,
+		origin: profile.origin,
+		trade: profile.trade,
+		mind: profile.mind,
+		mindReason: profile.mindReason,
+		health: bodyParts.map((part) => {
+			const value = partHealth(profile, part, hour);
+			return { part, value, band: healthBand(value) };
+		}),
+		wound: days ? { part: profile.wound.part, days } : undefined,
+		needs: needs.map((need) => {
+			const value = profile.needs[need];
+			return { need, value, word: needState(need, value) };
+		}),
+		maxCondition: maximumCondition,
+		attributes: attributes.map((statistic) => ({
+			statistic,
+			level: profile.stats[statistic].level,
+		})),
+		families: (
+			Object.keys(skillFamilies) as (keyof typeof skillFamilies)[]
+		).map((family) => ({
+			family,
+			skills: skillFamilies[family].map((statistic) => ({
+				statistic,
+				level: profile.stats[statistic].level,
+				lastUse: profile.stats[statistic].lastUse,
+				improved: roseToday(profile.stats[statistic], hour),
+			})),
+		})),
+		maxLevel: maximumLevel,
+	};
+}
+
+export function fieldCharacterSession(
+	character: Character | null,
+	initialHour: number,
+	saved: FieldCharacterSave | undefined,
+	hour: () => number,
+	onRise: (event: LevelRise, point: MapPoint) => void,
+) {
+	const profile =
+		saved?.profile ??
+		startingProfile(
+			initialHour,
+			character?.origin ?? "thistlewake",
+			character?.trade ?? "scout",
+		);
+	const inventory = saved?.inventory ?? startingInventory();
+	const training = fieldTraining(profile, inventory, fieldItems, hour, onRise);
+	return {
+		...training,
+		save: (): FieldCharacterSave => ({ hour: hour(), profile, inventory }),
+		sheet(name: string, player: () => MapPoint): SheetMember {
+			return {
+				name,
+				profile: () => displayProfile(profile, hour()),
+				inventory: {
+					width: inventory.width,
+					height: inventory.height,
+					slots,
+					items: inventory.items,
+					size: (item, rotated) =>
+						itemSize(itemDefinition(fieldItems, item.kind), rotated),
+					load: () => {
+						const weight = carriedGrams(inventory, fieldItems);
+						const limit = carryLimit(profile.stats.strength.level);
+						return { weight, limit, tier: encumbrance(weight, limit) };
+					},
+					fits: (id, to) => canMove(inventory, fieldItems, id, to),
+					move: (id, to) => moveItem(inventory, fieldItems, id, to),
+					rotate: rotateItem,
+					use: (id) => training.use(id, player()),
+				},
+			};
+		},
+	};
+}

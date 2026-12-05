@@ -20,12 +20,15 @@ import {
 	type Translator,
 } from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
+import { openCharacterSheet } from "../ui/character-sheet";
+import { statisticLabels } from "../ui/character-sheet-profile";
 import { fordPreferences } from "../ui/ford-preferences";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import { characterLook } from "./character-look";
+import { fieldCharacterSession } from "./field-character-session";
 import {
 	bindFordInput,
 	driveFieldCamera,
@@ -65,14 +68,16 @@ export async function startRegionSession(
 	applyGraphics();
 	const character = loaded ? loaded.character : (savedCharacter() ?? null);
 	let selected = false;
+	let sheetOpen = false;
 	let aiming = false;
 	let order: FieldOrder = "move";
 	let speed: GameSpeed = 1;
 	let resume: Exclude<GameSpeed, 0> = 1;
 	let clock: ReturnType<typeof gameClock> | undefined;
 	const startingHour =
+		loaded?.sheet?.hour ??
 		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
-	const gameHours = (elapsed: number) =>
+	const gameHours = (elapsed = clock?.sample(performance.now()) ?? 0) =>
 		startingHour + elapsed / millisecondsPerHour;
 	function time(elapsed = clock?.sample(performance.now()) ?? 0) {
 		const hour = Math.floor(gameHours(elapsed));
@@ -82,11 +87,31 @@ export async function startRegionSession(
 		};
 	}
 	const events: JournalEntry[] = [];
-	function record(event: FieldEvent, point: MapPoint) {
-		events.unshift({ hour: time().hour, message: messages[event], point });
+	function journal(message: JournalEntry["message"], point: MapPoint) {
+		events.unshift({ hour: time().hour, message, point });
 		if (events.length > 3) events.pop();
 		hud.journal(events);
 	}
+	function record(event: FieldEvent, point: MapPoint) {
+		journal(messages[event], point);
+		if (event === "search") fieldCharacter.search(point);
+	}
+	const fieldCharacter = fieldCharacterSession(
+		character,
+		startingHour,
+		loaded?.sheet,
+		gameHours,
+		(event, point) =>
+			journal(
+				(msg) =>
+					msg("sheetLevelRise", {
+						name: character?.name ?? msg("varn"),
+						statistic: msg(statisticLabels[event.statistic]),
+						level: event.level,
+					}),
+				point,
+			),
+	);
 	const groups = new Set<number>();
 	const actions: Parameters<typeof mountRegionHud>[3] = {
 		speed: (value) => dispatch({ type: "speed", value }),
@@ -103,6 +128,7 @@ export async function startRegionSession(
 					...view.placement(),
 					...time(),
 					character,
+					sheet: fieldCharacter.save(),
 				},
 				view.savePlace(),
 			),
@@ -162,7 +188,8 @@ export async function startRegionSession(
 				elapsed: (now) => clock?.sample(now) ?? 0,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
-				orders: fieldOrders(),
+				sheetOpen: () => sheetOpen,
+				orders: fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete),
 				event: record,
 			},
 		);
@@ -267,6 +294,27 @@ export async function startRegionSession(
 				aiming = order !== "wait";
 				if (!aiming) view.wait();
 				break;
+			case "sheet": {
+				hud.closePanel();
+				sheetOpen = true;
+				const previousSpeed = speed;
+				setSpeed(0);
+				openCharacterSheet(
+					translator,
+					[
+						fieldCharacter.sheet(
+							character?.name ?? translator.formatMessage("varn"),
+							view.player,
+						),
+					],
+					() => {
+						sheetOpen = false;
+						setSpeed(previousSpeed);
+						update();
+					},
+				);
+				break;
+			}
 			case "cancel":
 				if (hud.closePanel()) return;
 				if (aiming) {

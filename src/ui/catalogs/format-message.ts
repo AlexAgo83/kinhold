@@ -8,6 +8,13 @@ const fr: Record<FixedMessage, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
 type MessageParameters = {
+	sheetIdentity: { age: number; origin: string; trade: string };
+	sheetWound: { part: string; days: number };
+	sheetWoundOneDay: { part: string; days: number };
+	sheetLastUse: { effect: string; practice: string };
+	sheetLevelRise: { name: string; statistic: string; level: number };
+	sheetLoad: { weight: string; limit: string; tier: string };
+	sheetSize: { width: number; height: number };
 	hudFrameSummary: { fps: string; time: string };
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };

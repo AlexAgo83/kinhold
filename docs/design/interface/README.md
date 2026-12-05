@@ -141,6 +141,8 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
 - With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rope and it becomes 1×2. Drag the helmet to the "Tête" slot of the paper doll and it is equipped.
 - I opens the sheet and Escape closes it.
 
+The [character sheet browser spec](../../../tools/region-character-sheet.browser.spec.ts) drives opening, closing, moves, rejected overlaps, rotation, equipment and supplies with mouse and keyboard input. It captures Parchment and Dusk at 1440 by 900 and 375 by 812. The sheet temporarily pauses the field and restores its previous speed on close. It shows the current squad, which starts with one member in the playable region. Inventory, wound and training state travel with the region save. The [inventory](../../../src/sim/inventory.test.ts) and [characteristics](../../../src/sim/characteristics.test.ts) tests exercise the simulation rules headlessly.
+
 ## 4. Character creator
 
 ![Creator](creator.png)

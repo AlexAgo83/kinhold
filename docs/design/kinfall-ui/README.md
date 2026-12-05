@@ -57,3 +57,5 @@ The interface is alive, never soft. Motion is ink and paper: things settle with 
 Button, Panel, Portrait, Gauge, OrderBar and MemoryTooltip are the first set. Their styles live in `components.css` and use only these tokens; each has a README with its rules.
 
 The [character creator](../interface/README.md#4-character-creator) uses a dark family rail, parchment panels for family controls and identity, and a compact parchment toolbar over the 3D preview. On narrow screens the rail runs across the top and the preview, family controls and identity stack below it.
+
+The [character sheet](../interface/README.md#3-character-sheet-and-inventory) uses a parchment dialog with a sticky header and three columns. The condition, characteristics and backpack stack on narrow screens. Equipment slots pair labels with the paper doll and its dashed lines. Backpack cells mark a valid or invalid footprint with the state colours and a spoken status. Both motion preferences apply to the sheet entrance and its low-health pulse.

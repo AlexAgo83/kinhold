@@ -98,7 +98,9 @@ export function performancePanel({ locale, formatMessage }: Translator) {
 
 export type JournalEntry = {
 	hour: number;
-	message: PlainMessage;
+	message:
+		| PlainMessage
+		| ((formatMessage: Translator["formatMessage"]) => string);
 	point: { x: number; y: number };
 };
 
@@ -123,7 +125,13 @@ export function fieldJournal(
 					row.style.setProperty("--row-delay", `${index * 60}ms`);
 					row.append(
 						element("span", "", formatMessage("hudEventHour", { hour })),
-						element("span", "", formatMessage(message)),
+						element(
+							"span",
+							"",
+							typeof message === "string"
+								? formatMessage(message)
+								: message(formatMessage),
+						),
 					);
 					row.addEventListener("click", () => go(point));
 					return row;
