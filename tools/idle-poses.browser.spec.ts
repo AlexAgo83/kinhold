@@ -59,6 +59,15 @@ test("cycles the standing poses in the character creator", async ({ page }) => {
 		await expect(name).toHaveText(label);
 		await expect(preview).toHaveAttribute("data-clip", clip);
 	}
+	// The separate movement preview does not save a locomotion clip as a rest pose.
+	const movement = page.getByRole("group", { name: "Mouvement dans l’aperçu" });
+	const nextMovement = movement.getByRole("button", {
+		name: /^Valeur suivante/,
+	});
+	for (const clip of ["Walk", "Run", "Idle"]) {
+		await nextMovement.click();
+		await expect(preview).toHaveAttribute("data-clip", clip);
+	}
 	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
 	await next.focus();
 	await page.keyboard.press("ArrowLeft");

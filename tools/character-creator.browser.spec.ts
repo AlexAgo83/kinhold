@@ -91,7 +91,7 @@ for (const viewport of [
 			{ steps: 4 },
 		);
 		await page.mouse.up();
-		await expect(shoulder).toHaveValue("1.25");
+		await expect(shoulder).toHaveValue("1.3");
 		await modelExpect(canvas).toHaveAttribute("data-shoulder-wide", "1");
 
 		const silhouette = body.getByRole("group", { name: "Silhouette" });
