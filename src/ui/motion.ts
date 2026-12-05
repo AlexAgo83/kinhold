@@ -29,7 +29,7 @@ export function isMotionReduced(): boolean {
 	);
 }
 
-function setReducedMotion(reduced: boolean, persist = true): void {
+export function setReducedMotion(reduced: boolean, persist = true): void {
 	document.documentElement.toggleAttribute("data-reduce-motion", reduced);
 	if (persist) {
 		try {

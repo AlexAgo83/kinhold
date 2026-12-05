@@ -18,6 +18,13 @@ type MessageParameters = {
 	creatorStyle: { number: number };
 	creatorTone: { number: number };
 	menuSavedOn: { day: number; hour: number };
+	menuContinueNote: { name: string; day: number; hour: number; place: string };
+	menuSaveCount: { count: number };
+	menuManualSave: { age: string };
+	menuAutomaticSave: { age: string };
+	settingsPrevious: { label: string };
+	settingsBinding: { label: string; value: string };
+	settingsNext: { label: string };
 	fordPace: { speed: string };
 	fordSeed: { seed: string };
 	ferryCartRations: { food: number; day: number };

@@ -20,7 +20,12 @@ async function openCreator(page: Page) {
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	await settings.getByLabel("Qualité").selectOption("low");
+	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
+	const previousQuality = quality.getByRole("button", {
+		name: "Valeur précédente pour Qualité",
+	});
+	await previousQuality.click();
+	await previousQuality.click();
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page
 		.getByRole("link", { name: "Nouvelle partie", exact: true })

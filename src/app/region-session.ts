@@ -32,7 +32,7 @@ export async function startRegionSession(
 	translator: Translator,
 	loaded?: RegionSave,
 ) {
-	fordPreferences(translator.locale);
+	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
 	const settings = loadSettings(translator.locale);
 	function applyGraphics() {
@@ -69,14 +69,17 @@ export async function startRegionSession(
 		pause: () => dispatch({ type: "pause" }),
 		centre: () => dispatch({ type: "centre" }),
 		save: () =>
-			writeSave({
-				version: 2,
-				scene: "region",
-				region: regionId,
-				...view.placement(),
-				...time(),
-				character,
-			}),
+			writeSave(
+				{
+					version: 2,
+					scene: "region",
+					region: regionId,
+					...view.placement(),
+					...time(),
+					character,
+				},
+				view.savePlace(),
+			),
 		settings: openSettings,
 		move: () => {
 			dispatch({ type: "aimMove" });
@@ -92,7 +95,7 @@ export async function startRegionSession(
 	hud.update(paused, selected, aiming);
 
 	function openSettings() {
-		const dialog = settingsDialog(translator, settings, () => {
+		const dialog = settingsDialog(translator, settings, preferences, () => {
 			applyGraphics();
 			if (settings.language === translator.locale) return;
 			translator = createTranslator([settings.language]);
@@ -126,6 +129,7 @@ export async function startRegionSession(
 			character ? characterLook(character) : undefined,
 			isMotionReduced,
 			loaded,
+			() => settings.frameLimit,
 		);
 	} catch (error) {
 		console.error(error);
@@ -206,7 +210,9 @@ export async function startRegionSession(
 
 	resumedAt = performance.now();
 	function paintClock() {
-		hud.clock(time());
+		const current = time();
+		preferences.setGameHour(current.hour);
+		hud.clock(current);
 		requestAnimationFrame(paintClock);
 	}
 	paintClock();

@@ -14,19 +14,28 @@ type Player = {
 };
 type Camera = { target: Point; yaw: number; distance: number };
 
+// Use the low preset to give SwiftShader room for pointer input.
+async function setLowQuality(page: Page) {
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
+	const previousQuality = quality.getByRole("button", {
+		name: "Valeur précédente pour Qualité",
+	});
+	await previousQuality.click();
+	await previousQuality.click();
+	await expect(quality).toContainText("Basse");
+	await settings.getByRole("button", { name: "Fermer" }).click();
+}
+
 // Under SwiftShader every action in the region costs seconds: each test below enters it on its own,
 // so each part of the player's path has its own budget.
 async function enterRegion(page: Page) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	// Exercise the real low preset so SwiftShader has headroom for pointer input
-	// while the browser smoke workers render other scenes.
 	await page.setViewportSize({ width: 960, height: 650 });
 	await page.goto("/");
-	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	const settings = page.getByRole("dialog", { name: "Réglages" });
-	await settings.getByLabel("Qualité").selectOption("low");
-	await settings.getByRole("button", { name: "Fermer" }).click();
+	await setLowQuality(page);
 	await page
 		.getByRole("link", { name: "Nouvelle partie", exact: true })
 		.click();
@@ -215,6 +224,8 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	});
 	await openSettings.click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
+	const advanced = settings.getByText("Graphismes avancés", { exact: true });
+	await advanced.click();
 	const resolution = settings.getByLabel("Échelle de résolution");
 	await resolution.press("Home");
 	await expect(resolution).toHaveValue("0.5");
@@ -227,12 +238,16 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await expect(page).toHaveURL("/");
 	await page.reload();
 	await openSettings.click();
+	await advanced.click();
 	await expect(resolution).toHaveValue("0.5");
 	await settings.getByRole("button", { name: "Fermer" }).click();
-	const load = page.getByRole("link", { name: /Charger une partie/ });
+	await page.getByRole("button", { name: /^Charger une partie/ }).click();
+	const load = page
+		.getByRole("dialog", { name: "Charger une partie" })
+		.getByRole("link");
 	await expect(load).toContainText(savedTime);
 	await load.click();
-	await expect(page).toHaveURL(/\?region=1&load=1$/);
+	await expect(page).toHaveURL(/\?region=1&load=1&slot=.+$/);
 	await expect(canvas).toBeFocused({ timeout: 65_000 });
 	const restored = await readPlayer();
 	expect(
@@ -266,10 +281,12 @@ async function openRegionSave(page: Page, position: Point) {
 		);
 	}, position);
 	await page.goto("/");
-	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	await page.getByLabel("Qualité").selectOption("low");
-	await page.getByRole("button", { name: "Fermer" }).click();
-	await page.getByRole("link", { name: /Charger une partie/ }).click();
+	await setLowQuality(page);
+	await page.getByRole("button", { name: /^Charger une partie/ }).click();
+	await page
+		.getByRole("dialog", { name: "Charger une partie" })
+		.getByRole("link")
+		.click();
 	const canvas = page.locator("canvas[data-ready=true]");
 	await expect(canvas).toBeFocused({ timeout: 65_000 });
 	return canvas;
