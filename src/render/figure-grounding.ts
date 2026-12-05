@@ -72,6 +72,73 @@ function solveLeg(
 	aim(shin, point(ankle).subtract(movedKnee), goal.subtract(movedKnee));
 }
 
+/**
+ * Keep a standing figure's soles level: stretch the leg whose sole sits higher until it meets
+ * the other, leaving the foot's own angle. Legs of a resized figure bend unequally in a pose,
+ * so changing their length lifts one foot. `soles` gives the lowest sole height on the -x and
+ * +x sides of the drawn figure.
+ */
+export function figureFeetLevel(root: TransformNode) {
+	const find = (name: string) =>
+		root.getChildTransformNodes().find((node) => node.name === name);
+	const legs = (["L", "R"] as const).map((side) => ({
+		thigh: find(`thigh.${side}`),
+		shin: find(`shin.${side}`),
+		ankle: find(`foot.${side}`),
+	}));
+	// A held pose is not resampled between calls: undo the last stretch before measuring again.
+	let last: { joint: TransformNode; before: Quaternion; after: Quaternion }[] =
+		[];
+	return (soles: () => readonly [number, number]) => {
+		for (const { joint, before, after } of last)
+			if (joint.rotationQuaternion?.equalsWithEpsilon(after, 1e-6))
+				joint.rotationQuaternion.copyFrom(before);
+		last = [];
+		const [left, right] = legs;
+		if (!left || !right) return;
+		const joints = [left.thigh, left.shin, right.thigh, right.shin].filter(
+			(joint) => joint !== undefined,
+		);
+		const before = joints.map((joint) => joint.rotationQuaternion?.clone());
+		const forward = root.getDirection(Vector3.Forward()).normalize();
+		// The foot turns with the shin, so its sole moves less than the ankle: measure again.
+		for (let pass = 0; pass < 3; pass++) {
+			const [minus, plus] = soles();
+			if (!Number.isFinite(minus) || !Number.isFinite(plus)) return;
+			const sole = (ankle: TransformNode) =>
+				point(ankle).x < point(root).x ? minus : plus;
+			if (!left.ankle || !right.ankle) return;
+			const drop = sole(left.ankle) - sole(right.ankle);
+			const [high, low] = drop > 0 ? [left, right] : [right, left];
+			if (
+				Math.abs(drop) < 0.0005 ||
+				!high.thigh ||
+				!high.shin ||
+				!high.ankle ||
+				!low.ankle
+			)
+				break;
+			const goal = point(high.ankle);
+			goal.y -= Math.abs(drop);
+			solveLeg(high.thigh, high.shin, high.ankle, goal, forward);
+			// A leg already straight cannot reach further: bend the other one by what is left.
+			const rest = point(high.ankle).y - goal.y;
+			if (rest > 0.0005 && low.thigh && low.shin) {
+				const lift = point(low.ankle);
+				lift.y += rest;
+				solveLeg(low.thigh, low.shin, low.ankle, lift, forward);
+			}
+		}
+		last = joints.flatMap((joint, i) => {
+			const rotation = joint.rotationQuaternion;
+			const start = before[i];
+			return rotation && start
+				? [{ joint, before: start, after: rotation.clone() }]
+				: [];
+		});
+	};
+}
+
 export function figureGrounding(
 	root: TransformNode,
 	scale: number,

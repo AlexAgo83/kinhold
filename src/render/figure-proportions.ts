@@ -37,21 +37,29 @@ export function figureProportions(
 	const joint = (name: string) => nodes.get(name);
 	if (!joint("thigh.L") || !joint("upperarm.L") || !joint("head"))
 		return undefined;
-	// The shoulder slider moves the upper arms out along their clavicles from their rest offset.
-	const arms = new Map(
-		["upperarm.L", "upperarm.R"].flatMap((name) => {
-			const node = joint(name);
-			return node ? [[node, node.position.clone()] as const] : [];
-		}),
+	// Lengths move joints along their parent bone instead of scaling it: a scaled parent
+	// shears a bent child, which lifted one foot off the ground. Each joint keeps its rest offset.
+	const lengths = {
+		shoulders: ["upperarm.L", "upperarm.R"],
+		arms: ["forearm.L", "forearm.R", "hand.L", "hand.R"],
+		legs: ["shin.L", "shin.R", "foot.L", "foot.R"],
+	} as const;
+	const rests = new Map(
+		Object.values(lengths).flatMap((names) =>
+			names.flatMap((name) => {
+				const node = joint(name);
+				return node ? [[node, node.position.clone()] as const] : [];
+			}),
+		),
 	);
-	// Sampled exports key a constant scale (and the arms' offset) on each joint. A running group
+	// Sampled exports key a constant scale and offset on each joint. A running group
 	// retains those animations even if they are removed from its target list.
 	for (const group of groups)
 		for (const target of [...group.targetedAnimations])
 			if (
 				target.animation.targetProperty === "scaling" ||
 				(target.animation.targetProperty === "position" &&
-					arms.has(target.target))
+					rests.has(target.target))
 			)
 				group.removeTargetedAnimation(target.animation);
 	/** Scale a bone by `length` along its length axis and `girth` across it; children inherit both. */
@@ -75,12 +83,20 @@ export function figureProportions(
 	function apply(values: Proportions, scale = 1) {
 		const girth = 1 + GIRTH * values.build;
 		for (const side of ["L", "R"]) {
-			shape(`thigh.${side}`, values.legs, girth);
-			shape(`upperarm.${side}`, values.arms, girth);
+			// The shin takes the inverse: a girth the feet inherited would tilt their soles apart.
+			shape(`thigh.${side}`, 1, girth);
+			shape(`shin.${side}`, 1, 1 / girth);
+			shape(`upperarm.${side}`, 1, girth);
 		}
-		// Scaling the clavicle would shrink the arm with it: move the arm instead and keep its size.
-		for (const [node, rest] of arms)
-			node.position.copyFrom(rest).scaleInPlace(values.shoulders);
+		for (const [key, names] of Object.entries(lengths))
+			for (const name of names) {
+				const node = joint(name);
+				const rest = node && rests.get(node);
+				if (node && rest)
+					node.position
+						.copyFrom(rest)
+						.scaleInPlace(values[key as keyof typeof lengths]);
+			}
 		// Build thickens the waist; the chest above takes the inverse so the ribcage, arms and head keep their size.
 		shape("spine_02", 1, girth);
 		shape("chest", 1, 1 / girth);

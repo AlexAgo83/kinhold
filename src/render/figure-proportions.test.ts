@@ -82,7 +82,19 @@ test("moves the arms and hands with the shoulders and keeps their size", () => {
 	scene.getEngine().dispose();
 });
 
-test("thickens limbs and waist with build but keeps the chest and head", () => {
+test("lengthens the legs by moving the knee and ankle, keeping the foot's size", () => {
+	const { scene, shape, at, size } = rig();
+	shape.apply(base);
+	const ankle = at("foot.L").y;
+	shape.apply({ ...base, legs: 0.8, build: 1 });
+	expect(at("foot.L").y).toBeCloseTo(1 - 0.9 * 0.8, 5);
+	expect(ankle).toBeCloseTo(0.1, 5);
+	for (const axis of ["x", "y", "z"] as const)
+		expect(size("foot.L")[axis]).toBeCloseTo(1, 5);
+	scene.getEngine().dispose();
+});
+
+test("thickens the thighs, upper arms and waist with build but keeps the chest, head and feet", () => {
 	const { scene, shape, at, size } = rig();
 	shape.apply(base);
 	const head = at("head");
@@ -92,7 +104,7 @@ test("thickens limbs and waist with build but keeps the chest and head", () => {
 		expect(size("thigh.L").x).toBeCloseTo(girth, 5);
 		expect(size("thigh.L").y).toBeCloseTo(1, 5);
 		expect(size("spine_02").x).toBeCloseTo(girth, 5);
-		for (const name of ["chest", "head"])
+		for (const name of ["chest", "head", "foot.L"])
 			for (const axis of ["x", "y", "z"] as const)
 				expect(size(name)[axis], `${name} ${axis}`).toBeCloseTo(1, 5);
 		expect(at("head").y).toBeCloseTo(head.y, 5);

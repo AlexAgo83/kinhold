@@ -16,6 +16,7 @@ import {
 	tintFigure,
 	wear,
 } from "./figure-equipment";
+import { figureFeetLevel } from "./figure-grounding";
 import {
 	fitPreviewBody,
 	measurePreviewFigure,
@@ -64,6 +65,7 @@ export function modelPreview(
 	let asset: AssetContainer | undefined;
 	let root: TransformNode | undefined;
 	let shape: ReturnType<typeof figureProportions>;
+	let levelFeet: ReturnType<typeof figureFeetLevel> | undefined;
 	let request = 0;
 	let finishDraw: ((drawn: boolean) => void) | undefined;
 	let modelDrawn = false;
@@ -173,6 +175,12 @@ export function modelPreview(
 				// Measure the current skinned pose at zero root translation. The old
 				// ankle delta depended on the last sampled pose and skipped sole motion.
 				root.position.y = 0;
+				const figure = root;
+				const skeletons = asset.skeletons;
+				levelFeet?.(() => {
+					for (const skeleton of skeletons) skeleton.prepare(true);
+					return measurePreviewFigure(figure, false, true).soles;
+				});
 				for (const skeleton of asset.skeletons) skeleton.prepare(true);
 				bounds = measurePreviewFigure(root, refit || updatePlacement);
 				groundOffset = -bounds.min.y / root.scaling.y;
@@ -271,6 +279,7 @@ export function modelPreview(
 			updatePlacement = false;
 			groundOffset = -min.y;
 			root.position.y = ground.position.y + groundOffset;
+			levelFeet = shape && figureFeetLevel(root);
 			camera.target.set(
 				(min.x + max.x) / 2,
 				size.y * 0.48,

@@ -220,8 +220,8 @@ for (const viewport of [
 				.poll(async () => (await appearance()).skin)
 				.not.toBe(previous.face.skin);
 			previous = { sliders: await values(), face: await appearance() };
-			expect(previous.face.head).toBeTruthy();
-			expect(previous.face.head).not.toBe(beforeSecond.face.head);
+			expect(previous.face.hair).toBeTruthy();
+			expect(previous.face.hair).not.toBe(beforeSecond.face.hair);
 			expect(previous.face.hairTone).not.toBe(beforeSecond.face.hairTone);
 			for (const [index, value] of previous.sliders.entries())
 				expect(value).not.toBe(beforeSecond.sliders[index]);

@@ -41,7 +41,7 @@ The current creator uses height 0.88–1.12, shoulders 0.75–1.30, legs and arm
 
 The runtime hides the skin panels enclosed by worn garments. The Blender rebuild projects the four body shape keys from the neck triangles onto all ten face choices on each rig. It feathers the back-of-neck color in the texture and replaces the fused fingers with separate hand-weighted geometry. The pose build uses the same retargeter as the original preview. It samples at 60 Hz and seals loop endpoints after glTF export. The source packs cover the existing library animation names other than ShakeHead, whose original clip is retained because neither free Standard pack has a matching action.
 
-Walk uses `Walk_Loop` and Run uses `Jog_Fwd_Loop`. Measured ankle travel is 0.658 and 1.337 rig units per cycle, respectively, averaged across both bodies. The region advances locomotion by display distance divided by scaled stride length. The creator previews the same clips at walking and running pace in place.
+Walk uses `Walk_Loop` and Run uses `Jog_Fwd_Loop`. Measured ankle travel on the Quaternius base is 1.284 and 3.08 rig units per cycle, respectively, between 10 and 39 percent of the walk cycle and 12 and 32 percent of the run cycle, averaged across both feet. The region advances locomotion by display distance divided by scaled stride length. The creator previews the same clips at walking and running pace in place.
 
 ### Garment fit
 
