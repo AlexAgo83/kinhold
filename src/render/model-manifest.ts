@@ -1,4 +1,13 @@
-export type ModelId = (typeof generatedModels)[number]["id"];
+export type ModelCategory = "characters" | "buildings" | "flora" | "objects";
+export type StudioModel = {
+	id: string;
+	output: string;
+	source: string;
+	author: string;
+	license: string;
+	category?: ModelCategory;
+};
+export type ModelId = (typeof studioModels)[number]["id"];
 
 /**
  * Figures and props generated for Kinhold: images made for the project, turned to 3D with Stability AI SPAR3D.
@@ -7,6 +16,7 @@ export type ModelId = (typeof generatedModels)[number]["id"];
 export const generatedModels = [
 	{
 		id: "woman-average-outfit",
+		category: "characters",
 		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
 		author: "Kinhold",
 		edits:
@@ -17,6 +27,7 @@ export const generatedModels = [
 	},
 	{
 		id: "man-average-outfit",
+		category: "characters",
 		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
 		author: "Kinhold",
 		edits:
@@ -26,3 +37,22 @@ export const generatedModels = [
 		license: "https://stability.ai/community-license-agreement",
 	},
 ] as const;
+
+const floraModels = (
+	["fern_02", "nettle_plant", "shrub_02", "boulder_01", "rock_07"] as const
+).map(
+	(id) =>
+		({
+			id,
+			category: "flora",
+			output: `assets/ford/flora/${id}.glb`,
+			source: `https://polyhaven.com/a/${id}`,
+			author: "Poly Haven",
+			license: "https://creativecommons.org/publicdomain/zero/1.0/",
+		}) satisfies StudioModel,
+);
+
+export const studioModels = [
+	...generatedModels,
+	...floraModels,
+] satisfies readonly StudioModel[];

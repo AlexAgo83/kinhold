@@ -110,21 +110,35 @@ test("starts the game with the chosen standing pose", async ({ page }) => {
 test("lists and plays every standing pose in the studio", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	await page.goto("/?viewer=1&lang=en");
-	const canvas = page.getByLabel("Model orbit preview");
-	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await picker.selectOption("man-average-outfit");
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/?viewer=1&lang=fr");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit", {
+		timeout: 60_000,
+	});
+	const click = async (target: ReturnType<Page["getByRole"]>) => {
+		await expect(target).toBeVisible();
+		const box = await target.boundingBox();
+		if (!box) throw new Error("Missing studio control.");
+		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	};
+	await click(
+		page.getByRole("button", { name: /^Homme moyen, vêtements séparés/ }),
+	);
 	await expect(canvas).toHaveAttribute("data-model", "man-average-outfit", {
 		timeout: 60_000,
 	});
-	const animation = page.getByRole("combobox", {
-		name: "Animation",
-		exact: true,
-	});
-	for (const [clip] of poses) {
-		await expect(animation.locator(`option[value="${clip}"]`)).toHaveCount(1);
-		await animation.selectOption(clip);
+	const animations = page.getByRole("tabpanel");
+	await click(page.getByRole("button", { name: "Lire", exact: true }));
+	for (const [clip, label] of poses) {
+		const button = animations.getByRole("button", {
+			name: clip === "Idle" ? "Repos" : label,
+			exact: true,
+		});
+		await click(button);
 		await expect(canvas).toHaveAttribute("data-clip", clip);
+		await expect(button).toHaveAttribute("aria-pressed", "true");
 	}
 	expect(errors).toEqual([]);
 });

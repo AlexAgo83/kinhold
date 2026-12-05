@@ -19,8 +19,6 @@ export type SheetIdentity = {
 
 export type SheetProfile = SheetIdentity & {
 	age: number;
-	mind: "calm";
-	mindReason: "millRest";
 	health: readonly {
 		part: Part;
 		value: number;
@@ -72,6 +70,7 @@ export type SheetInventory = {
 
 export type SheetMember = {
 	name: string;
+	body: "man" | "woman";
 	profile(): SheetProfile;
 	inventory: SheetInventory;
 };

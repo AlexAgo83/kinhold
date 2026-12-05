@@ -137,7 +137,12 @@ export function bindFordInput(
 		else if (code === "KeyH") action = { type: "order", order: "wait" };
 		if (!action) return;
 		event.preventDefault();
-		if (!event.repeat) send(action);
+		if (event.repeat) return;
+		if (action.type === "cancel" && held.size) {
+			held.clear();
+			updateCamera();
+		}
+		send(action);
 	});
 	window.addEventListener("keyup", ({ code }) => {
 		if (held.delete(code)) updateCamera();

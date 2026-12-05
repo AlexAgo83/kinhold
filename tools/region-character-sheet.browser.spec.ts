@@ -127,7 +127,7 @@ test("opens the character sheet and moves, rotates and equips items with real in
 			sheet.getByRole("heading", { name: "Maëlle", exact: true }),
 		).toBeVisible();
 		await expect(
-			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireuse"),
+			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireur"),
 		).toBeVisible();
 		await expect(
 			sheet.getByText("Charge 18,4 / 30 kg, allure normale"),
