@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+<rect width="900" height="900" fill="#f3ead8"/>
+<rect x="30" y="30" width="840.0" height="840.0" fill="#8db255"/>
+<polygon points="30,30 870,30 870,135 660,214 608,292 398,266 188,292 30,266" fill="#6e7a6c"/>
+<polygon points="870,135 870,870 634,870 608,660 581,502 608,292 660,214" fill="#ecebe3"/>
+<polygon points="30,608 240,634 398,581 581,608 634,870 30,870" fill="#d9a55b"/>
+<polygon points="109,109 214,82 266,161 161,214" fill="#4f5a4a" opacity=".6"/>
+<polygon points="450,712 555,686 581,791 476,818" fill="#b5603f" opacity=".5"/>
+<polygon points="135,686 240,673 266,791 161,818" fill="#b5603f" opacity=".5"/>
+<ellipse cx="345.0" cy="95.625" rx="36.75" ry="21.0" fill="#6f9fc0"/>
+<ellipse cx="738.75" cy="607.5" rx="52.5" ry="31.5" fill="#cfe3e6"/>
+<g stroke="#fbf6ea" stroke-opacity=".35" stroke-width="1"><line x1="30.0" y1="30" x2="30.0" y2="870.0"/><line x1="30" y1="30.0" x2="870.0" y2="30.0"/><line x1="135.0" y1="30" x2="135.0" y2="870.0"/><line x1="30" y1="135.0" x2="870.0" y2="135.0"/><line x1="240.0" y1="30" x2="240.0" y2="870.0"/><line x1="30" y1="240.0" x2="870.0" y2="240.0"/><line x1="345.0" y1="30" x2="345.0" y2="870.0"/><line x1="30" y1="345.0" x2="870.0" y2="345.0"/><line x1="450.0" y1="30" x2="450.0" y2="870.0"/><line x1="30" y1="450.0" x2="870.0" y2="450.0"/><line x1="555.0" y1="30" x2="555.0" y2="870.0"/><line x1="30" y1="555.0" x2="870.0" y2="555.0"/><line x1="660.0" y1="30" x2="660.0" y2="870.0"/><line x1="30" y1="660.0" x2="870.0" y2="660.0"/><line x1="765.0" y1="30" x2="765.0" y2="870.0"/><line x1="30" y1="765.0" x2="870.0" y2="765.0"/><line x1="870.0" y1="30" x2="870.0" y2="870.0"/><line x1="30" y1="870.0" x2="870.0" y2="870.0"/></g>
+<path d="M82,818 L240,608 L450,424 L608,266 L818,82" fill="none" stroke="#5a7d33" stroke-width="6" stroke-dasharray="2 10" stroke-linecap="round"/>
+<path d="M345,30 L358,109 L319,214 L345,292 L306,371 L319,424 L345,476 L332,555 L358,634 L345,712 L371,791 L371,870" fill="none" stroke="#3f7aa8" stroke-width="7" stroke-linejoin="round"/>
+<path d="M529,266 L476,345 L398,411 L345,476" fill="none" stroke="#3f7aa8" stroke-width="3.5"/>
+<path d="M30,463 L161,450 L266,476 L327,482 L424,476 L529,502 L660,516 L739,476 L870,450" fill="none" stroke="#5f4630" stroke-width="5"/>
+<path d="M327,482 L306,345 L345,240 L371,135" fill="none" stroke="#5f4630" stroke-width="3" stroke-dasharray="8 5"/>
+<path d="M327,482 L292,581 L266,686 L266,739" fill="none" stroke="#5f4630" stroke-width="3" stroke-dasharray="8 5"/>
+<rect x="213.75" y="318.75" width="210.0" height="210.0" fill="none" stroke="#b5603f" stroke-width="4" stroke-dasharray="12 6"/>
+<circle cx="712.5" cy="345.0" r="34.125" fill="#f4f1ea" stroke="#3aa59a" stroke-width="3"/>
+<g transform="translate(371,135)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">1</text></g><g transform="translate(476,371)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">2</text></g><g transform="translate(660,516)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">3</text></g><g transform="translate(712,345)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">4</text></g><g transform="translate(266,739)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">5</text></g><g transform="translate(450,686)"><circle r="13" fill="#2a2620" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">6</text></g><g transform="translate(319,424)"><circle r="13" fill="#b5603f" stroke="#fbf6ea" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fbf6ea" style="font:700 13px Karla,sans-serif">7</text></g>
+<g style="font:700 18px 'Cormorant Garamond',Georgia,serif" fill="#2a2620">
+<text x="82.5" y="240.0" fill="#f3ead8">LANTERNFELL</text>
+<text x="686.25" y="765.0">SALTMEADOW</text>
+<text x="56.25" y="843.75">OCHRE STEPS</text>
+<text x="56.25" y="371.25">THISTLEWAKE</text>
+</g>
+<text x="219.0" y="308.25" style="font:600 13px Karla,sans-serif" fill="#8c4a2f">starting region, 8 × 8 km</text>
+<g transform="translate(660.0 849.0)"><rect x="-8" y="-20" width="121.0" height="30" fill="#f3ead8" opacity=".9"/><line x1="0" y1="0" x2="105.0" y2="0" stroke="#2a2620" stroke-width="4"/><text x="52.5" y="-6" text-anchor="middle" style="font:600 12px Karla,sans-serif" fill="#2a2620">4 km</text></g>
+</svg>
