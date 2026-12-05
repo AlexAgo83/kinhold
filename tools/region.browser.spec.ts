@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { setLowQuality } from "./region-browser-settings";
 
 // Each shard enters the region cold under SwiftShader: give every walk, save and turn of the camera the same room.
 test.describe.configure({ timeout: 180_000 });
@@ -13,24 +14,6 @@ type Player = {
 	destination?: Point;
 };
 type Camera = { target: Point; yaw: number; distance: number };
-
-// Use the low preset to give SwiftShader room for pointer input.
-async function setLowQuality(page: Page, minimumResolution = false) {
-	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	const settings = page.getByRole("dialog", { name: "Réglages" });
-	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
-	const previousQuality = quality.getByRole("button", {
-		name: "Valeur précédente pour Qualité",
-	});
-	await previousQuality.click();
-	await previousQuality.click();
-	await expect(quality).toContainText("Basse");
-	if (minimumResolution) {
-		await settings.getByText("Graphismes avancés", { exact: true }).click();
-		await settings.getByLabel("Échelle de résolution").press("Home");
-	}
-	await settings.getByRole("button", { name: "Fermer" }).click();
-}
 
 async function enterRegion(page: Page, minimumResolution = false) {
 	const errors: string[] = [];
