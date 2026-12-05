@@ -1,0 +1,216 @@
+"""Assemble one Kinfall figure GLB from the Quaternius base character, outfit, hair and animation packs.
+
+Run through Blender 4.5 LTS:
+  blender -b --python-exit-code 1 -P tools/animation/build_quaternius.py -- SEX PACKS_DIR OUTPUT.glb
+SEX is man or woman. PACKS_DIR holds the extracted Standard archives listed in THIRD_PARTY.md.
+The base body and the animations share one skeleton, so the clips play as made, without retargeting.
+"""
+
+import bpy
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_figures import PACKS
+from figure_glb import seal_loops
+from retarget import MAP
+
+FPS = 60
+TEXTURE_SIZE = 1024
+HAIR = (0.5, 0.36, 0.25)
+# Bones the game names, and the pack clip ShakeHead takes (the libraries have no other head shake).
+BONES = {source: name for name, source in MAP.items()}
+CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHead": "Idle_No_Loop"}
+LOOPS = {name for name, key in CLIPS.items() if key.endswith("_Loop")} | {"Drink"}
+# Which garment hides each region of the bare body, from the bone that weighs most on a face.
+REGIONS = (
+    ("skin-tunic", ("spine_", "clavicle_")),
+    ("skin-trousers", ("pelvis", "thigh_")),
+    ("skin-boots+trousers", ("calf_",)),
+    ("skin-boots", ("foot_", "ball_")),
+)
+LOOKS = {
+    "man": {"outfit": "Male_Peasant", "body": "Superhero_Male_FullBody", "skin": "T_Superhero_Male_Ligh.png",
+            "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
+            "beard": {"full": "Hair_Beard"}, "sleeves": ()},
+    "woman": {"outfit": "Female_Peasant", "body": "Superhero_Female_FullBody", "skin": "T_Superhero_Female_Light_BaseColor.png",
+              "hair": {"buzz": "Hair_BuzzedFemale", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
+              # Her tunic has long sleeves: the bare arms hide under it, the hands stay.
+              "beard": {}, "sleeves": ("upperarm_", "lowerarm_")},
+}
+
+
+def find(root, name):
+    return next(p for p in root.rglob(name) if "FBX" not in str(p))
+
+
+def bring(path, rig):
+    """Import a glTF rigged to the shared skeleton and bind its meshes to the figure's rig."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = set(bpy.data.objects) - before
+    meshes = [o for o in new if o.type == "MESH" and o.name != "Icosphere" and not o.name.startswith("Icosphere")]
+    for o in new - set(meshes):
+        if rig is None and o.type == "ARMATURE":
+            rig = o
+        else:
+            bpy.data.objects.remove(o, do_unlink=True)
+    for mesh in meshes:
+        for modifier in mesh.modifiers:
+            if modifier.type == "ARMATURE":
+                modifier.object = rig
+        mesh.parent = rig
+    return rig, meshes
+
+
+def join(objects, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    objects[0].name = objects[0].data.name = name
+    return objects[0]
+
+
+def keep_faces(obj, wanted):
+    """Delete every face of obj for which wanted(face) is false."""
+    import bmesh
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if not wanted(f)], context="FACES")
+    mesh.to_mesh(obj.data)
+    mesh.free()
+
+
+def split_body(body, sleeves=()):
+    """Cut the bare body into the panels each garment encloses; the head, neck, hands and, unless the
+    tunic has long sleeves, the arms always show."""
+    groups = {g.index: g.name for g in body.vertex_groups}
+
+    def region(face):
+        weight = {}
+        for v in face.verts:
+            for g in body.data.vertices[v.index].groups:
+                name = groups[g.group]
+                key = "skin-tunic" if name.startswith(sleeves) else next(
+                    (r for r, bones in REGIONS if name.startswith(bones)), "skin")
+                weight[key] = weight.get(key, 0) + g.weight
+        return max(weight, key=weight.get) if weight else "skin"
+
+    import bmesh
+    mesh = bmesh.new()
+    mesh.from_mesh(body.data)
+    owner = [region(f) for f in mesh.faces]
+    mesh.free()
+    for name in ["skin", *(r for r, _ in REGIONS)]:
+        piece = body.copy()
+        piece.data = body.data.copy()
+        bpy.context.scene.collection.objects.link(piece)
+        keep_faces(piece, lambda f, name=name: owner[f.index] == name)
+        piece.name = piece.data.name = name
+    bpy.data.objects.remove(body, do_unlink=True)
+
+
+def rename_paths(action):
+    for layer in action.layers:
+        for strip in layer.strips:
+            for slot in action.slots:
+                bag = strip.channelbag(slot)
+                for curve in bag.fcurves if bag else ():
+                    for source, name in BONES.items():
+                        curve.data_path = curve.data_path.replace(f'"{source}"', f'"{name}"')
+
+
+def build(sex, packs, output):
+    look = LOOKS[sex]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = FPS
+    rig, parts = bring(find(packs, f"{look['outfit']}.gltf"), None)
+    by = {o.name.rsplit("_", 1)[-1]: o for o in parts}
+    # The outfit's arm piece holds bracers and bare hands: keep the bracers, the body supplies the hands.
+    arms = by["Arms"]
+    cloth = [i for i, m in enumerate(arms.data.materials) if "Peasant" in m.name]
+    keep_faces(arms, lambda f: f.material_index in cloth)
+    join([by["Body"], arms], "garment-tunic")
+    by["Legs"].name = "garment-trousers"
+    by["Feet"].name = "garment-boots"
+    _, body = bring(find(packs, f"{look['body']}.gltf"), rig)
+    for o in body:
+        if o.name.lower().startswith("superhero"):
+            skin = bpy.data.images.load(str(find(packs, look["skin"])))
+            for material in o.data.materials:
+                for node in material.node_tree.nodes:
+                    # Start from the light skin texture: the game's tone multipliers darken it.
+                    if node.type == "TEX_IMAGE" and node.image and "Dark" in node.image.name:
+                        node.image = skin
+            split_body(o, look["sleeves"])
+        else:
+            o.name = o.data.name = o.name.lower()
+    for kind in ("hair", "beard"):
+        for style, source in look[kind].items():
+            _, meshes = bring(find(packs, f"{source}.gltf"), rig)
+            join(meshes, f"{kind}-{style}")
+    for material in bpy.data.materials:
+        # Two normal maps the packs reference are missing; an exported texture without an image breaks loaders.
+        for node in list(material.node_tree.nodes if material.node_tree else ()):
+            image = node.image if node.type == "TEX_IMAGE" else False
+            if image is None or image and not image.packed_file and not Path(bpy.path.abspath(image.filepath)).is_file():
+                material.node_tree.nodes.remove(node)
+    for image in bpy.data.images:
+        if image.name.startswith("T_Hair") and "Normal" not in image.name:
+            # The hair textures are grey, made for tinting: bake a mid brown that the game's hair tones scale.
+            pixels = list(image.pixels)
+            for i in range(0, len(pixels), 4):
+                pixels[i:i + 3] = (pixels[i] * HAIR[0], pixels[i + 1] * HAIR[1], pixels[i + 2] * HAIR[2])
+            image.pixels = pixels
+        if image.size[0] > TEXTURE_SIZE:
+            image.scale(TEXTURE_SIZE, TEXTURE_SIZE * image.size[1] // image.size[0])
+    for source, name in BONES.items():
+        rig.data.bones[source].name = name
+    rig.name = "rig"
+
+    rig.animation_data_create()
+    for path in sorted(packs.rglob("UAL*_Standard.glb")):
+        before_objects, before_actions = set(bpy.data.objects), set(bpy.data.actions)
+        bpy.ops.import_scene.gltf(filepath=str(path))
+        for o in set(bpy.data.objects) - before_objects:
+            bpy.data.objects.remove(o, do_unlink=True)
+        for action in set(bpy.data.actions) - before_actions:
+            names = [name for name, key in CLIPS.items() if key == action.name]
+            if not names:
+                bpy.data.actions.remove(action)
+                continue
+            rename_paths(action)
+            action.name = names[0]
+            for extra in names[1:]:
+                action.copy().name = extra
+    for name in LOOPS:
+        # The packs' loops end a hair away from their first pose: close them exactly before sampling.
+        action = bpy.data.actions[name]
+        for layer in action.layers:
+            for strip in layer.strips:
+                for slot in action.slots:
+                    for curve in strip.channelbag(slot).fcurves:
+                        keys = curve.keyframe_points
+                        if len(keys) > 1:
+                            keys[-1].co.y = keys[0].co.y
+    for name in CLIPS:
+        action = bpy.data.actions[name]
+        track = rig.animation_data.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, int(action.frame_range[0]), action)
+        track.mute = True
+    bpy.ops.export_scene.gltf(
+        filepath=str(output), export_image_format="WEBP",
+        export_animation_mode="NLA_TRACKS", export_frame_range=False,
+        export_force_sampling=True, export_optimize_animation_size=True,
+    )
+    seal_loops(output, LOOPS)
+
+
+if __name__ == "__main__":
+    sex, packs, output = sys.argv[sys.argv.index("--") + 1:]
+    build(sex, Path(packs).resolve(), Path(output).resolve())

@@ -60,3 +60,18 @@ blender -b --python-exit-code 1 -P tools/animation/render_figure_proof.py -- rep
 The garment repair uses NumPy, Pillow and SciPy. Repeat for the woman model with `proof-woman` as its render directory. With Pillow installed, run `python3 tools/animation/make_figure_boards.py . docs/design` from the repository root if both proof folders are there. The first argument can also point to a separate render directory. After replacing the two game GLBs, update their SHA-256 values in the manifest and asset credits.
 
 The exported shoulder keys slide the arm vertices about 4 cm sideways but leave the rebuilt hands at rest, and no key moves the upperarm joint, so the hands came off the wrists at both shoulder bounds. `src/render/figure-proportions.ts` fixes this at load: inside the two shoulder keys, each arm becomes rigid (its vertices keep only the torso share of the key), and the upperarm joint takes the measured arm shift instead, so the arm, hand and sleeve follow the joint. Build keys still shape the arms; they move the shoulder by about 1 cm and are left as exported.
+
+### Quaternius base (current figures)
+
+The SPAR3D figures above were replaced: their sparse meshes and the retargeting between their rig and the animation library made limbs bend unconvincingly. The game figures are now assembled from Quaternius packs released under CC0: the Universal Base Characters body and head, the peasant outfit and hairstyles from Modular Character Outfits - Fantasy, and the two Universal Animation Library packs. Body, outfit and clips share one skeleton, so the clips play as made.
+
+`tools/animation/build_quaternius.py` keeps the game's naming contract: it renames the mapped bones (`pelvis` to `hips`, `upperarm_l` to `upperarm.L` and so on), cuts the bare body into the `skin-*` panels each garment encloses, names the outfit pieces `garment-tunic`, `garment-trousers` and `garment-boots`, binds the hairstyles as `hair-*` and the beard as `beard-full`, and exports the game's clip names from the library clips, ShakeHead taking `Idle_No_Loop`. The free packs carry one head per body, so the face picker is hidden. The build bakes a mid brown into the grey hair textures for the hair tones to scale, starts the skin from the light texture, and scales textures to 1024 px.
+
+Extract the Standard archives listed in the asset credits into one folder, then, with Blender 4.5 LTS:
+
+```sh
+blender -b --python-exit-code 1 -P tools/animation/build_quaternius.py -- man packs assets/ford/man-average-outfit.glb
+blender -b --python-exit-code 1 -P tools/animation/build_quaternius.py -- woman packs assets/ford/woman-average-outfit.glb
+```
+
+Update the SHA-256 values in the manifest and asset credits afterwards. The body sliders still drive the old shape keys, which the new bodies lack; they move to bone scaling next.

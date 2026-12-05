@@ -26,7 +26,7 @@ test("lists every generated model", () => {
 	);
 });
 
-// One test per model: hashing both 30 MB figures in one test exceeds the per-test budget.
+// One test per model: hashing both figures in one test exceeds the per-test budget.
 test.each(generatedModels)(
 	"verifies $id and its license",
 	({ id, output, source, author, license, sha256 }) => {
@@ -34,8 +34,8 @@ test.each(generatedModels)(
 		expect(output).toBe(`assets/ford/${id}.glb`);
 		expect(new URL(source).protocol).toBe("https:");
 		expect(author).toBeTruthy();
-		// The 3D step runs SPAR3D, whose outputs fall under the Stability AI Community License.
-		expect(license).toBe("https://stability.ai/community-license-agreement");
+		// The figures are assembled from Quaternius packs released under CC0.
+		expect(license).toBe("https://creativecommons.org/publicdomain/zero/1.0/");
 		expect(
 			createHash("sha256").update(readFileSync(output)).digest("hex"),
 		).toBe(sha256);
@@ -43,13 +43,13 @@ test.each(generatedModels)(
 			.split("\n")
 			.find((line) => line.startsWith(`| \`${output}\` |`));
 		expect(row).toContain(source);
-		expect(row).toContain("Stability AI Community License");
+		expect(row).toContain("CC0 1.0 Universal");
 		expect(row).toContain(sha256);
 	},
 );
 
 test.each(generatedModels)(
-	"ships dense, closed loops and neck shape keys on all faces of $id",
+	"ships dense, closed loops and every outfit piece of $id",
 	({ id, output }) => {
 		const loops = [
 			"Idle",
@@ -119,15 +119,19 @@ test.each(generatedModels)(
 				}
 				expect(sampled, `${id} ${name}`).toBe(true);
 			}
-			const faces = asset.nodes.filter(({ name }) =>
-				name.startsWith("head-face-"),
-			);
-			expect(faces).toHaveLength(10);
-			for (const { name, mesh } of faces)
-				expect(
-					asset.meshes[mesh ?? -1]?.extras?.targetNames,
-					`${id} ${name}`,
-				).toEqual(["lean", "heavy", "shoulders-narrow", "shoulders-wide"]);
+			const names = asset.nodes.map(({ name }) => name);
+			for (const piece of [
+				"garment-tunic",
+				"garment-trousers",
+				"garment-boots",
+				"skin",
+				"skin-tunic",
+				"skin-trousers",
+				"skin-boots",
+				"skin-boots+trousers",
+			])
+				expect(names, `${id} ${piece}`).toContain(piece);
+			expect(names.filter((name) => name.startsWith("hair-"))).toHaveLength(4);
 		}
 	},
 );
