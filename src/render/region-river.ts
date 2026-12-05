@@ -1,0 +1,132 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { Region } from "./region-terrain";
+
+export function riverDistance(path: Region["river"], x: number, z: number) {
+	let best = Number.POSITIVE_INFINITY;
+	const index = Math.round((z - (path[0]?.[1] ?? 0)) / 8);
+	for (
+		let i = Math.max(1, index - 3);
+		i <= Math.min(path.length - 1, index + 3);
+		i++
+	) {
+		const [ax = 0, az = 0] = path[i - 1] ?? [];
+		const [bx = 0, bz = 0] = path[i] ?? [];
+		const dx = bx - ax;
+		const dz = bz - az;
+		const t = Math.max(
+			0,
+			Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)),
+		);
+		best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+	}
+	return best;
+}
+
+function currentTexture(scene: Scene) {
+	const width = 64;
+	const length = 128;
+	const texels = new Uint8Array(width * length * 4);
+	for (let row = 0; row < length; row++) {
+		const v = (2 * Math.PI * row) / length;
+		for (let col = 0; col < width; col++) {
+			const u = (col / (width - 1)) * 2 - 1;
+			const ripple =
+				Math.sin(v * 7 + 4 * u + Math.sin(v * 2 + u * 13)) *
+				Math.sin(v * 3 - u * 23);
+			const foam = Math.max(0, ripple - 0.6) * 22;
+			const shallow = Math.abs(u) ** 2 * 24;
+			texels.set(
+				[39 + shallow + foam, 99 + shallow + foam, 116 + foam, 255],
+				(row * width + col) * 4,
+			);
+		}
+	}
+	const texture = RawTexture.CreateRGBATexture(
+		texels,
+		width,
+		length,
+		scene,
+		true,
+		false,
+		Texture.TRILINEAR_SAMPLINGMODE,
+	);
+	texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+	texture.wrapV = Texture.WRAP_ADDRESSMODE;
+	return texture;
+}
+
+/** The channel metadata records the carved flow line and surface elevation from the erosion pass. */
+export function buildRegionRiver(scene: Scene, path: Region["river"]) {
+	const material = new StandardMaterial("river", scene);
+	const current = currentTexture(scene);
+	material.diffuseTexture = current;
+	material.emissiveColor.set(0.025, 0.085, 0.11);
+	material.specularColor.set(0.1, 0.14, 0.16);
+	material.specularPower = 64;
+	material.alpha = 0.8;
+	material.backFaceCulling = false;
+
+	// Use a cross section at each map sample. The ribbon extends into the
+	// generated banks so the relief itself determines the wet shoreline.
+	let along = 0;
+	let previous: [number, number, number] | undefined;
+	const reach = 18;
+	// Keep the water above shallow rises left by the coarser world underlay.
+	const surfaceOffset = 1.65;
+	const chunk = 32;
+	for (let start = 0; start < path.length - 1; start += chunk) {
+		const positions: number[] = [];
+		const indices: number[] = [];
+		const uvs: number[] = [];
+		const end = Math.min(start + chunk, path.length - 1);
+		const sections = 4;
+		for (let j = 0; j <= (end - start) * sections; j++) {
+			const i = Math.min(end - 1, start + Math.floor(j / sections));
+			const a = path[i];
+			const b = path[i + 1];
+			if (!a || !b) continue;
+			const t = (start * sections + j - i * sections) / sections;
+			const before = path[i - 1]?.[0] ?? a[0];
+			const after = path[i + 2]?.[0] ?? b[0];
+			const startSlope = (b[0] - before) / 2;
+			const endSlope = (after - a[0]) / 2;
+			const x =
+				a[0] +
+				(b[0] - a[0]) * t * t * (3 - 2 * t) +
+				startSlope * t * (1 - t) ** 2 +
+				endSlope * t * t * (t - 1);
+			const z = a[1] + (b[1] - a[1]) * t;
+			const y = a[2] + (b[2] - a[2]) * t + surfaceOffset;
+			if (previous) along += Math.hypot(x - previous[0], z - previous[1]);
+			previous = [x, z, y];
+			positions.push(x - reach, y, z, x + reach, y, z);
+			uvs.push(0, along / 12, 1, along / 12);
+			const k = j * 2;
+			if (k) indices.push(k - 2, k - 1, k, k - 1, k + 1, k);
+		}
+
+		const mesh = new Mesh("river-surface", scene);
+		const data = new VertexData();
+		data.positions = positions;
+		data.indices = indices;
+		data.uvs = uvs;
+		data.normals = [];
+		VertexData.ComputeNormals(positions, indices, data.normals);
+		data.applyToMesh(mesh);
+		mesh.material = material;
+		mesh.isPickable = false;
+		mesh.freezeWorldMatrix();
+	}
+	let flow = 0;
+	return (elapsed: number, reducedMotion: boolean) => {
+		if (reducedMotion) return;
+		// Subtract distance in the texture lookup to carry ripples towards lower elevations (+Z).
+		flow = (flow + elapsed * 0.00015) % 1;
+		current.vOffset = -flow;
+	};
+}

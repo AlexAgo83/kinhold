@@ -47,6 +47,14 @@ export function buildFordGround(
 		segments: number;
 		edgeHeight?: (x: number, z: number) => number;
 		horizon?: { repeatEvery: number; height: (x: number, z: number) => number };
+		patch?: {
+			u: number;
+			v: number;
+			scale: number;
+			edgeSteps: number;
+			tileSize: number;
+		};
+		material?: TerrainMaterial;
 	},
 ) {
 	// A region tile sits at its own origin, samples heights in world space across its borders for
@@ -54,34 +62,70 @@ export function buildFordGround(
 	const segments = tile?.segments ?? 400;
 	const origin = { x: tile?.x ?? 0, z: tile?.z ?? 0 };
 	const step = side / segments;
+	const patch = tile?.patch;
 	const positions: number[] = [];
 	const uvs: number[] = [];
 	const colors: number[] = [];
 	const indices: number[] = [];
 	const warm = Color3.FromHexString("#e2e8cc");
 	const cool = Color3.FromHexString("#c2d1a6");
-	for (let row = 0; row <= segments; row++) {
-		for (let col = 0; col <= segments; col++) {
-			const x = origin.x + col * step;
-			const z = origin.z + row * step;
-			positions.push(x, height(x, z), z);
-			// Texture coordinates stay local to the ground, so each tile reads its own mix map whole.
-			uvs.push((x - origin.x) / side, (z - origin.z) / side);
-			// Large soft variations keep the tiling from reading as a pattern.
-			// Three offset octaves keep the variation soft and free of a visible grid.
-			const n =
-				0.5 * groundNoise(x + 17.3, z * 0.93 + 41.1, 61, 11) +
-				0.3 * groundNoise(z + 5.7, x * 1.07 + 13.9, 23, 12) +
-				0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
-			const tint = Color3.Lerp(cool, warm, n);
-			colors.push(tint.r, tint.g, tint.b, 1);
-			if (row && col) {
-				const i = row * (segments + 1) + col;
-				const above = i - segments - 1;
-				indices.push(above - 1, above, i - 1, above, i, i - 1);
+	const vertex = (col: number, row: number) => {
+		const index = positions.length / 3;
+		const x = origin.x + col * step;
+		const z = origin.z + row * step;
+		positions.push(x, height(x, z), z);
+		uvs.push(
+			(patch?.u ?? 0) + (col / segments) * (patch?.scale ?? 1),
+			(patch?.v ?? 0) + (row / segments) * (patch?.scale ?? 1),
+		);
+		const n =
+			0.5 * groundNoise(x + 17.3, z * 0.93 + 41.1, 61, 11) +
+			0.3 * groundNoise(z + 5.7, x * 1.07 + 13.9, 23, 12) +
+			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
+		const tint = Color3.Lerp(cool, warm, n);
+		colors.push(tint.r, tint.g, tint.b, 1);
+		return index;
+	};
+	const edgeSteps = patch?.edgeSteps ?? 1;
+	for (let row = 0; row <= segments; row++)
+		for (let col = 0; col <= segments; col++) vertex(col, row);
+	for (let row = 0; row < segments; row++) {
+		for (let col = 0; col < segments; col++) {
+			const a = row * (segments + 1) + col;
+			const b = a + 1;
+			const c = a + segments + 1;
+			const d = c + 1;
+			if (
+				edgeSteps === 1 ||
+				(row && col && row < segments - 1 && col < segments - 1)
+			) {
+				indices.push(a, b, c, b, d, c);
+				continue;
 			}
+			// The coarse patch keeps all fine samples along its perimeter. Fan each
+			// edge cell to its centre so either neighbour can change LOD independently.
+			const rim = [a];
+			for (let i = 1; row === 0 && i < edgeSteps; i++)
+				rim.push(vertex(col + i / edgeSteps, row));
+			rim.push(b);
+			for (let i = 1; col === segments - 1 && i < edgeSteps; i++)
+				rim.push(vertex(col + 1, row + i / edgeSteps));
+			rim.push(d);
+			for (let i = 1; row === segments - 1 && i < edgeSteps; i++)
+				rim.push(vertex(col + 1 - i / edgeSteps, row + 1));
+			rim.push(c);
+			for (let i = 1; col === 0 && i < edgeSteps; i++)
+				rim.push(vertex(col, row + 1 - i / edgeSteps));
+			const middle = vertex(col + 0.5, row + 0.5);
+			for (let i = 0; i < rim.length; i++)
+				indices.push(
+					rim[i] as number,
+					rim[(i + 1) % rim.length] as number,
+					middle,
+				);
 		}
 	}
+
 	const data = new VertexData();
 	data.positions = positions;
 	data.indices = indices;
@@ -93,17 +137,19 @@ export function buildFordGround(
 		for (let i = 0; i < positions.length; i += 3) {
 			const x = positions[i] ?? 0;
 			const z = positions[i + 2] ?? 0;
-			const border =
-				x === origin.x ||
-				x === origin.x + side ||
-				z === origin.z ||
-				z === origin.z + side;
+			const border = patch
+				? x % patch.tileSize === 0 || z % patch.tileSize === 0
+				: x === origin.x ||
+					x === origin.x + side ||
+					z === origin.z ||
+					z === origin.z + side;
 			const sample =
 				tile.horizon?.height ?? ((border && tile.edgeHeight) || height);
-			const dx = sample(x + step, z) - sample(x - step, z);
-			const dz = sample(x, z + step) - sample(x, z - step);
-			const length = Math.hypot(dx, 2 * step, dz);
-			data.normals.push(-dx / length, (2 * step) / length, -dz / length);
+			const span = step / edgeSteps;
+			const dx = sample(x + span, z) - sample(x - span, z);
+			const dz = sample(x, z + span) - sample(x, z - span);
+			const length = Math.hypot(dx, 2 * span, dz);
+			data.normals.push(-dx / length, (2 * span) / length, -dz / length);
 		}
 	} else VertexData.ComputeNormals(positions, indices, data.normals);
 	const ground = new Mesh(
@@ -112,34 +158,56 @@ export function buildFordGround(
 	);
 	data.applyToMesh(ground);
 
-	const mixMap = mix instanceof Texture ? mix : paintMix(scene, side, mix);
+	if (tile?.material) ground.material = tile.material;
+	else {
+		const mixMap = mix instanceof Texture ? mix : paintMix(scene, side, mix);
+		const material = fordGroundMaterial(
+			scene,
+			mixMap,
+			side,
+			!tile?.horizon,
+			tile?.horizon?.repeatEvery,
+		);
+		if (tile?.horizon) material.zOffset = 2;
+		ground.material = material;
+		ground.onDisposeObservable.addOnce(() =>
+			disposeFordGroundMaterial(material),
+		);
+	}
+	ground.receiveShadows = !tile?.horizon;
+	return ground;
+}
+
+/** The distant surface keeps the photographs and erosion weights, with no normal-map reads. */
+export function fordGroundMaterial(
+	scene: Scene,
+	mixMap: Texture,
+	side: number,
+	detail: boolean,
+	repeatEvery = side,
+) {
 	const material = new TerrainMaterial("ford-ground", scene);
 	material.mixTexture = mixMap;
-	// Each texture covers about 3.5 m of ground, a whole number of times per ground so tiles meet.
-	const repeatEvery = tile?.horizon?.repeatEvery ?? side;
 	const repeats = side / repeatEvery;
 	const tiles = Math.round(repeatEvery / 3.5);
 	const rocks = Math.round(tiles * 1.4) * repeats;
 	material.diffuseTexture1 = texture("meadow-diff", scene, tiles * repeats);
 	material.diffuseTexture2 = texture("path-diff", scene, tiles * repeats);
 	material.diffuseTexture3 = texture("bed-diff", scene, rocks);
-	material.bumpTexture1 = texture("meadow-nor", scene, tiles * repeats);
-	material.bumpTexture2 = texture("path-nor", scene, tiles * repeats);
-	material.bumpTexture3 = texture("bed-nor", scene, rocks);
-	// Coplanar at the playable perimeter: keep the detail samples in front.
-	if (tile?.horizon) material.zOffset = 2;
+	if (detail) {
+		material.bumpTexture1 = texture("meadow-nor", scene, tiles * repeats);
+		material.bumpTexture2 = texture("path-nor", scene, tiles * repeats);
+		material.bumpTexture3 = texture("bed-nor", scene, rocks);
+	}
 	material.specularColor = new Color3(0.04, 0.04, 0.035);
 	material.specularPower = 24;
-	material.maxSimultaneousLights = 4;
-	ground.material = material;
-	const layers = material
-		.getActiveTextures()
-		.filter((layer) => layer !== mixMap);
-	ground.onDisposeObservable.addOnce(() => {
-		for (const layer of layers) layer.dispose();
-	});
-	ground.receiveShadows = !tile?.horizon;
-	return ground;
+	return material;
+}
+
+export function disposeFordGroundMaterial(material: TerrainMaterial) {
+	for (const texture of material.getActiveTextures())
+		if (texture !== material.mixTexture) texture.dispose();
+	material.dispose();
 }
 
 function paintMix(scene: Scene, side: number, mix: GroundMix) {

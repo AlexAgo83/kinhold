@@ -22,7 +22,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
 
 /** Photographic sky, warm sun with soft shadows, haze and a filmic grade, after the illustrations. */
-export function fordLight(scene: Scene) {
+export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	const url = new URL("../../assets/ford/ground/sky.hdr", import.meta.url);
 	const sky = new HDRCubeTexture(
 		url.href,
@@ -69,12 +69,20 @@ export function fordLight(scene: Scene) {
 	scene.fogColor = Color3.FromHexString("#cfdbe6");
 
 	// Cascades where the browser supports them, one plain shadow map otherwise.
+	const reducedCascades = Boolean(regionViewDistance) || benchOff("cascade2");
 	const shadows = CascadedShadowGenerator.IsSupported
 		? new CascadedShadowGenerator(2048, sun)
 		: new ShadowGenerator(2048, sun);
 	if (shadows instanceof CascadedShadowGenerator) {
-		shadows.numCascades = benchOff("cascade2") ? 2 : 3;
-		shadows.shadowMaxZ = benchOff("cascade2") ? 100 : 180;
+		shadows.numCascades = reducedCascades ? 2 : 3;
+		shadows.shadowMaxZ = reducedCascades ? 100 : 180;
+		if (regionViewDistance) {
+			scene.onBeforeRenderObservable.add(() => {
+				// Quantize the split range to keep tiny zoom changes from moving the shadows.
+				const reach = Math.ceil((regionViewDistance() + 55) / 20) * 20;
+				if (shadows.shadowMaxZ !== reach) shadows.shadowMaxZ = reach;
+			});
+		}
 		shadows.lambda = 0.85;
 		shadows.stabilizeCascades = true;
 	}
@@ -89,7 +97,8 @@ export function fordLight(scene: Scene) {
 		mesh.name !== "region-horizon" &&
 		!mesh.name.startsWith("river") &&
 		!mesh.name.startsWith("ford-water") &&
-		!mesh.name.startsWith("ground-cover");
+		!mesh.name.startsWith("ground-cover") &&
+		(!regionViewDistance || (mesh.isVisible && mesh.name !== "tree-impostor"));
 	const register = (mesh: AbstractMesh) => {
 		// The sky sits outside every shadow cascade: sampling one there gave NaN and a black sky.
 		mesh.receiveShadows =
@@ -97,8 +106,13 @@ export function fordLight(scene: Scene) {
 		// Loaders rename a mesh right after adding it: decide once the name is final. A hidden instance source
 		// left in the list would cast the shadow of every one of its instances.
 		queueMicrotask(() => {
-			if (!mesh.isDisposed() && casts(mesh))
+			if (!mesh.isDisposed() && casts(mesh)) {
 				shadows.addShadowCaster(mesh, false);
+				if (regionViewDistance)
+					mesh.onDisposeObservable.addOnce(() =>
+						shadows.removeShadowCaster(mesh, false),
+					);
+			}
 		});
 	};
 	for (const mesh of scene.meshes) register(mesh);

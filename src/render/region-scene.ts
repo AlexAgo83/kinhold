@@ -1,10 +1,6 @@
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type { CombatPoint } from "../sim/combat-types";
@@ -15,8 +11,9 @@ import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
-
 import { buildRegionHorizon } from "./region-horizon";
+import { profileRegion } from "./region-profile";
+import { buildRegionRiver, riverDistance } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
 
@@ -52,73 +49,16 @@ export async function startRegionScene(
 			Number(a.getMesh() === horizon.mesh) -
 			Number(b.getMesh() === horizon.mesh),
 	);
-	// The river: a ribbon of water over the carved bed, along the smoothed path.
-	const path = region.river;
-	const riverDistance = (x: number, z: number) => {
-		let best = Number.POSITIVE_INFINITY;
-		// The path has one point per 8 m of z: only the few around z matter.
-		const index = Math.round((z - regionMin) / 8);
-		for (
-			let i = Math.max(1, index - 3);
-			i <= Math.min(path.length - 1, index + 3);
-			i++
-		) {
-			const [ax = 0, az = 0] = path[i - 1] ?? [];
-			const [bx = 0, bz = 0] = path[i] ?? [];
-			const dx = bx - ax;
-			const dz = bz - az;
-			const t = Math.max(
-				0,
-				Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)),
-			);
-			best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
-		}
-		return best;
-	};
 	const tiles = await createRegionTiles(
 		scene,
 		canvas,
 		region,
 		horizon,
 		start,
-		riverDistance,
+		(x, z) => riverDistance(region.river, x, z),
 	);
 	const { height } = tiles;
-	const water = new StandardMaterial("river", scene);
-	water.diffuseColor = Color3.FromHexString("#5d8a84");
-	water.emissiveColor.set(0.05, 0.09, 0.09);
-	water.specularColor.set(0.6, 0.6, 0.55);
-	water.specularPower = 96;
-	water.alpha = 0.72;
-	water.backFaceCulling = false;
-	const ribbon = new VertexData();
-	const positions: number[] = [];
-	const indices: number[] = [];
-	for (const [i, [x = 0, z = 0, y = 0]] of path.entries()) {
-		const [nx = x, nz = z] = path[Math.min(i + 1, path.length - 1)] ?? [];
-		const [px = x, pz = z] = path[Math.max(i - 1, 0)] ?? [];
-		const along = Math.hypot(nx - px, nz - pz) || 1;
-		const sideX = (nz - pz) / along;
-		const sideZ = -(nx - px) / along;
-		const width = 4.5;
-		positions.push(
-			x - sideX * width,
-			y,
-			z - sideZ * width,
-			x + sideX * width,
-			y,
-			z + sideZ * width,
-		);
-		if (i)
-			indices.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
-	}
-	ribbon.positions = positions;
-	ribbon.indices = indices;
-	ribbon.normals = [];
-	VertexData.ComputeNormals(positions, indices, ribbon.normals);
-	const river = new Mesh("river", scene);
-	ribbon.applyToMesh(river);
-	river.material = water;
+	const flow = buildRegionRiver(scene, region.river);
 	// The player's character: the creator's look on its base body, walking where it is sent.
 	const [woman, man] = await Promise.all([
 		loadModel(scene, "woman-average-outfit"),
@@ -141,7 +81,8 @@ export async function startRegionScene(
 	});
 	const goals: CombatPoint[] = [];
 	let paused = false;
-	const light = fordLight(scene);
+	let viewDistance = 22;
+	const light = fordLight(scene, () => viewDistance);
 	light(10);
 	scene.fogDensity = 0.00055;
 	const rig = createFordCamera(
@@ -161,12 +102,22 @@ export async function startRegionScene(
 	const groundDrawn = new Promise<void>((resolve) => {
 		ready = resolve;
 	});
+	const profile = profileRegion(scene, canvas);
 	let before = performance.now();
 	engine.runRenderLoop(() => {
+		if (profile?.held) return;
 		const now = performance.now();
 		const elapsed = Math.min(50, now - before);
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before);
+		const fixed = profile?.view;
+		if (fixed)
+			Object.assign(view, {
+				target: { x: fixed.x, y: fixed.z },
+				yaw: fixed.yaw,
+				pitch: fixed.pitch,
+				distance: fixed.distance,
+			});
 		before = now;
 		const goal = goals[0];
 		const step = (1.4 * elapsed) / 1000;
@@ -193,6 +144,8 @@ export async function startRegionScene(
 			height(view.target.x, view.target.y) + 1.15,
 			view.target.y,
 		);
+		viewDistance = view.distance;
+		flow(elapsed, reducedMotion());
 		const reach = Math.cos(view.pitch) * view.distance;
 		const x = target.x - reach * Math.sin(view.yaw);
 		const z = target.z - reach * Math.cos(view.yaw);
@@ -205,16 +158,18 @@ export async function startRegionScene(
 			z,
 		);
 		camera.setTarget(target);
-		const ground = tiles.stream(position());
-		if (ground && !canvas.dataset.ready)
-			ground.onAfterRenderObservable.addOnce(() => {
-				if (canvas.dataset.ready) return;
-				canvas.dataset.ready = "true";
-				measureFrames(canvas);
-				ready();
-			});
-		tiles.dress(view.target, Boolean(ground));
-		scene.render();
+		const ground = tiles.stream(position(), { x, y: z });
+		if (!canvas.dataset.ready)
+			for (const patch of ground ?? [])
+				patch.onAfterRenderObservable.addOnce(() => {
+					if (canvas.dataset.ready) return;
+					canvas.dataset.ready = "true";
+					measureFrames(canvas);
+					ready();
+				});
+		tiles.dress(x, camera.position.y, z, Boolean(ground));
+		if (profile && canvas.dataset.ready) profile.render(now);
+		else scene.render();
 		// World and screen coordinates let the browser smoke test drive the real canvas.
 		canvas.dataset.player = JSON.stringify({
 			...placement(),

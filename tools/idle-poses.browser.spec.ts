@@ -15,6 +15,8 @@ const poses = [
 
 // Exercise the real low preset so SwiftShader has headroom for the creator's animated preview.
 async function openCreator(page: Page) {
+	// Keep the animated preview small enough for software WebGL to process real input.
+	await page.setViewportSize({ width: 375, height: 640 });
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
@@ -26,8 +28,8 @@ async function openCreator(page: Page) {
 }
 
 test("cycles the standing poses in the character creator", async ({ page }) => {
-	// Eight poses, each a click into a SwiftShader scene at 2 to 4 seconds on CI.
-	test.setTimeout(180_000);
+	// Allow the real input sequence and both captures to finish on software CI.
+	test.setTimeout(360_000);
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await openCreator(page);

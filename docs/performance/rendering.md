@@ -124,3 +124,58 @@ The comparison on 2026-12-04 used the same Linux machine, Chromium with SwiftSha
 | Streamed detail and world horizon | 73 | 45.8 ms |
 
 The streamed start view had an 88.5% lower median frame interval in this software-rendered sample, below the 456.1 ms ceiling for a 15% regression. Repeat the comparison on the target hardware GPU before making a hardware frame-rate claim.
+
+## Thistlewake camera route
+
+The route starts at the player, crosses to an overhead view of the channel, and ends low above the eastern bank with the distant landscape in view. The runner advances through the same coordinates, yaw, pitch and zoom on each build. It uses the high preset at device pixel ratio 1 and waits for the region to draw before collecting samples. The 1080p route takes 90 camera steps in hardware mode and 48 under SwiftShader after warm-up. The first step establishes the interval clock.
+
+Build and serve the two revisions separately. The baseline for this comparison is `e060009`, with only the profiling hook from `src/render/region-profile.ts` and its camera and render-loop call sites applied. Run the runner from the candidate checkout against each server:
+
+```sh
+KINFALL_BENCH_URL=http://localhost:4183 node tools/bench-region.mjs before
+KINFALL_BENCH_URL=http://localhost:4184 node tools/bench-region.mjs after
+```
+
+The runner rejects the software fallback in these runs. Use `--headed` on a worker with a display, or set `KINFALL_BENCH_CHANNEL` to an installed Playwright browser channel. The native render target should read 1920 × 1080 in both JSON reports. Record the hardware renderer, frame median and p95 in milliseconds, and their reciprocal FPS. The hardware acceptance criterion is a median of 16.67 ms or lower, equivalent to at least 60 FPS.
+
+Add `--passes` to repeat the route with terrain hidden, terrain replaced by plain lit shading, vegetation hidden, shadows disabled, and post-processing disabled. These runs report CPU submission time and asynchronous WebGL elapsed queries where supported. Compare each ablation to the full pass at the same resolution. Their deltas overlap because a hidden mesh can also remove work from shadows, depth and ambient occlusion. CPU submission time includes any waits in the driver. Timings from SwiftShader describe the software rasterizer. The JSON reports include the count of valid timer samples.
+
+Use `--software` for SwiftShader, `--compact` for the optional 640 × 360 diagnostic pass, and `--captures-only` for paired desktop and 375 px captures in light and dark. Captures and JSON reports are written under `.jarvis-artifacts/`. The software captures use 75% render scale with ambient occlusion and depth of field disabled. The three camera positions show the near meadow, the channel, and the low view across the banks.
+
+The worker exposed no graphics device or display and Chromium reported SwiftShader even when started with GPU enabled. The native-resolution hardware before-and-after measurement and 60 FPS acceptance remain open. The older 77 ms integrated-GPU terrain-only observation used a different scene and is not the baseline of this route.
+
+### Software measurements
+
+Both 1920 × 1080 runs used the high preset, the same Chromium SwiftShader build, the same CPU affinity and 47 frame intervals. Other jobs were active on the worker. Absolute times were dominated by software rasterization and scheduling.
+
+| Build | Frame median | Frame p95 | FPS at median | FPS at p95 frame time | CPU submission median | CPU submission p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 4,447.0 ms | 13,437.2 ms | 0.22 | 0.07 | 25.3 ms | 9,714.6 ms |
+| After | 3,892.2 ms | 11,423.4 ms | 0.26 | 0.09 | 26.2 ms | 3,140.1 ms |
+
+The median and p95 frame intervals fell by 12% and 15% respectively. Median CPU submission was slightly higher. The software renderer reported occasional submission stalls in both builds.
+
+The baseline pass profile used the same route at 640 × 360 with 23 frame intervals per variant. Each row gives the elapsed time for the remaining frame after changing one pass. The GPU elapsed query measured SwiftShader and collected the sample counts below.
+
+| Baseline variant | Frame median | CPU submission median | GPU timer median | GPU samples |
+| --- | ---: | ---: | ---: | ---: |
+| All passes | 2,600.7 ms | 18.7 ms | 2,401.9 ms | 5 |
+| Terrain hidden | 1,515.5 ms | 19.3 ms | 1,752.7 ms | 5 |
+| Plain terrain shading | 2,400.6 ms | 18.6 ms | 2,373.6 ms | 6 |
+| Vegetation hidden | 907.5 ms | 1.7 ms | 936.5 ms | 4 |
+| Shadows disabled | 1,609.1 ms | 16.3 ms | 1,488.7 ms | 4 |
+| Post-processing disabled | 4,517.2 ms | 16.3 ms | 3,699.2 ms | 5 |
+
+Vegetation had the largest measured effect, followed by shadows and the terrain draw. The plain-shading result was close to the full pass. Disabling post-processing was slower in this sample and needs a repeat on hardware. The small GPU sample counts and concurrent load limit the precision of the ablations.
+
+### LOD and vegetation
+
+The detailed tiles split into 256 m patches with 4 m near samples, 8 m samples along nearby banks and 16 m samples elsewhere. Coarser patches retain the 4 m edge samples, so neighbours can change LOD independently. The distant surface keeps the erosion colours and photographic diffuse layers and skips the three normal maps.
+
+Nearby plants keep the existing models and seeded placements. Grass is limited to nearby chunks, and far trees use alpha-cutout cards baked from the same tree models. Each vegetation batch owns its thin-instance vertex attributes because Babylon stores them on the geometry. The shadow range follows the zoom in 20 m increments using two cascades.
+
+The river ribbon follows the exported erosion channel. The water material advances along the channel's accumulated distance, and the painted relief defines the visible banks. The surface sits slightly above the channel samples to clear shallow rises in the terrain underlay through the playable valley.
+
+### Matched views
+
+The 24 captures use the same three camera poses before and after the change at 1280 × 800 and 375 × 800 in light and dark. In the first desktop pose, the central 640 × 330 crop around the character changes by a mean absolute 0.05 red, 0.04 green, and 0.02 blue levels on the 0–255 scale in both themes. The other poses show the visible shoreline and the low view across the river. The browser smoke check uses pointer-wheel zoom and keyboard panning and checks that the rendered frame contains both water and land.
