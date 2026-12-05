@@ -7,10 +7,6 @@ const capturesOnly = options.includes("--captures-only");
 const captures = capturesOnly || options.includes("--captures");
 const passes = options.includes("--passes");
 const compact = options.includes("--compact");
-const selected = options
-	.find((option) => option.startsWith("--only="))
-	?.slice(7)
-	.split(",");
 const out = ".jarvis-artifacts";
 await mkdir(out, { recursive: true });
 
@@ -100,6 +96,11 @@ const size =
 		: { width: 1920, height: 1080 };
 const results = {};
 try {
+	const selected = options
+		.find((option) => option.startsWith("--only="))
+		?.slice(7)
+		.split(",");
+
 	const routeModes = selected ?? (passes ? Object.keys(modes) : ["full"]);
 	for (const mode of capturesOnly ? [] : routeModes) {
 		if (!Object.hasOwn(modes, mode)) throw new Error(`Unknown pass: ${mode}`);

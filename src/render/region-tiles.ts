@@ -250,7 +250,7 @@ export async function createRegionTiles(
 		live++;
 		report();
 	}
-	function stream(player: MapPoint, camera: MapPoint, deadline: number) {
+	function updateDetail(camera: MapPoint) {
 		if (
 			!lastCamera ||
 			Math.hypot(camera.x - lastCamera.x, camera.y - lastCamera.y) >= 8
@@ -258,6 +258,9 @@ export async function createRegionTiles(
 			lastCamera = camera;
 			for (const tile of tiles) tile.ground?.update(camera);
 		}
+		return lastCamera;
+	}
+	function stream(player: MapPoint, camera: MapPoint, deadline: number) {
 		if (player.x !== lastPlayer?.x || player.y !== lastPlayer?.y) rank(player);
 		requestTiles(performance.now());
 		const built: Mesh[] = [];
@@ -291,6 +294,7 @@ export async function createRegionTiles(
 
 	return {
 		height,
+		updateDetail,
 		stream,
 		dress: (x: number, y: number, z: number, deadline: number) =>
 			dress(x, y, z, height(x, z), revision, deadline),

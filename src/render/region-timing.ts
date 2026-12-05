@@ -38,13 +38,9 @@ export type RegionFrame = {
 	systems: ReturnType<typeof systemCosts>;
 };
 
-export function regionTiming(
-	scene: Scene,
-	player: TransformNode,
-	canvas: HTMLCanvasElement,
-) {
+export function regionTiming(scene: Scene, player: TransformNode) {
 	const engine = scene.getEngine();
-	const gl = canvas.getContext("webgl2");
+	const gl = engine.getRenderingCanvas()?.getContext("webgl2");
 	const timer = gl?.getExtension("EXT_disjoint_timer_query_webgl2");
 	const queries: { query: WebGLQuery; frame: RegionFrame }[] = [];
 	let current: RegionFrame | undefined;

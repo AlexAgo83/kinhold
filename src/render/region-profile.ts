@@ -3,13 +3,18 @@ import type { Scene } from "@babylonjs/core/scene.js";
 
 import type { RegionFrame, RegionTiming } from "./region-timing";
 
-export function profileRegion(
-	scene: Scene,
-	canvas: HTMLCanvasElement,
-	timing: RegionTiming,
-) {
+export function profileRegion(scene: Scene, canvas: HTMLCanvasElement) {
 	const mode = new URLSearchParams(location.search).get("regionProfile");
 	if (!mode) return;
+	return (timing: RegionTiming) => createProfile(scene, canvas, mode, timing);
+}
+
+function createProfile(
+	scene: Scene,
+	canvas: HTMLCanvasElement,
+	mode: string,
+	timing: RegionTiming,
+) {
 	if (mode === "post") scene.postProcessesEnabled = false;
 	const gl = canvas.getContext("webgl2");
 	const info = gl?.getExtension("WEBGL_debug_renderer_info");
