@@ -110,8 +110,6 @@ export function mountMainMenu(
 		}),
 	);
 	nav.append(utilities);
-	for (const [index, row] of Array.from(nav.children).entries())
-		(row as HTMLElement).style.setProperty("--row-delay", `${index * 60}ms`);
 	main.append(heading, nav, farewell);
 
 	const footer = element("footer", "kf-menu__footer");

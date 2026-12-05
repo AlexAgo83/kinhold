@@ -46,8 +46,6 @@ function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
 		age: profile.age,
 		origin: profile.origin,
 		trade: profile.trade,
-		mind: profile.mind,
-		mindReason: profile.mindReason,
 		health: bodyParts.map((part) => {
 			const value = partHealth(profile, part, hour);
 			return { part, value, band: healthBand(value) };
@@ -99,6 +97,7 @@ export function fieldCharacterSession(
 		sheet(name: string, player: () => MapPoint): SheetMember {
 			return {
 				name,
+				body: character?.body ?? "man",
 				profile: () => displayProfile(profile, hour()),
 				inventory: {
 					width: inventory.width,

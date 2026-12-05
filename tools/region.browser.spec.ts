@@ -221,7 +221,13 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await settings.getByRole("button", { name: "Fermer" }).click();
 
 	await expect(canvas).toBeFocused();
+	// Escape now opens the pause menu; quitting from it returns home, confirming if progress is unsaved.
 	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Quitter vers l’accueil" }).click();
+	const discard = page.getByRole("button", {
+		name: "Quitter sans sauvegarder",
+	});
+	if (await discard.isVisible()) await discard.click();
 	await expect(page).toHaveURL("/");
 	await page.reload();
 	await openSettings.click();
