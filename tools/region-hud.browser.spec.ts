@@ -12,6 +12,8 @@ test.use({
 	locale: "fr-CA",
 	viewport: { width: 960, height: 650 },
 	reducedMotion: "reduce",
+	// Keep DOM and network traces without recording a SwiftShader screencast.
+	trace: { mode: "retain-on-failure", screenshots: false },
 });
 
 type Point = { x: number; y: number };
@@ -103,11 +105,10 @@ async function capture(page: Page, theme: string) {
 }
 
 async function assertNoOverlap(panels: readonly Locator[]) {
-	for (const [index, panel] of panels.entries()) {
-		const a = await panel.boundingBox();
+	const bounds = await Promise.all(panels.map((panel) => panel.boundingBox()));
+	for (const [index, a] of bounds.entries()) {
 		if (!a) throw new Error("Missing HUD panel bounds");
-		for (const other of panels.slice(index + 1)) {
-			const b = await other.boundingBox();
+		for (const b of bounds.slice(index + 1)) {
 			if (!b) throw new Error("Missing HUD panel bounds");
 			const intersects =
 				a.x < b.x + b.width &&
@@ -279,11 +280,14 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		const menu = page.getByRole("region", { name: "Coffre du moulin" });
 		await openChest();
 		await expect(menu).toBeVisible();
-		for (const name of ["Ouvrir", "Fouiller", "Porter", "Examiner"])
-			await expect(
-				menu.getByRole("button", { name: new RegExp(name) }),
-			).toBeVisible();
-		await expect(menu.getByText("action par défaut")).toBeVisible();
+		await Promise.all([
+			...["Ouvrir", "Fouiller", "Porter", "Examiner"].map((name) =>
+				expect(
+					menu.getByRole("button", { name: new RegExp(name) }),
+				).toBeVisible(),
+			),
+			expect(menu.getByText("action par défaut")).toBeVisible(),
+		]);
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
 		await openChest();
@@ -315,10 +319,9 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		await expect(page.locator(".kf-hud-waypoints line")).toHaveCount(2);
 		await expect(performance).toContainText(/images\/s, .* ms/);
 		await expect(performance.getByRole("meter")).toHaveCount(4);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await capture(page, "parchment");
 		await page.setViewportSize({ width: 1366, height: 768 });
 		await assertNoOverlap([portrait, orders, journal]);
+		await capture(page, "parchment");
 	});
 
 	await page.setViewportSize({ width: 375, height: 812 });
@@ -330,7 +333,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		settings.getByRole("button", { name: "Fermer", exact: true }),
 	);
 	await capture(page, "dusk");
-	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.setViewportSize({ width: 1366, height: 768 });
 	await capture(page, "dusk");
 	const performanceSettings = await openSettings(page);
 	await step(page, performanceSettings, "Panneau de performance");

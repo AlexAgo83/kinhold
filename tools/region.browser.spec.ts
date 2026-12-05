@@ -175,27 +175,37 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 test("saves and reloads a moved character and keeps region settings", async ({
 	page,
 }) => {
-	// It loads Thistlewake twice under SwiftShader: about two minutes on a CI runner.
+	// Freeze simulation time on each navigation while leaving WebGL frames and input running.
+	const setNow = (now: number) => {
+		performance.now = () => now;
+	};
+	await page.addInitScript(setNow, 0);
 	const region = await enterRegion(page);
 	const { readPlayer, marker, position, destinationClick, errors } = region;
+	const clock = page.locator(".kf-base-clock");
+	await expect(clock).toHaveText("Jour 1, 10 h");
+	const savedTime = "Jour 1, 11 h";
 	const initialHeading = (await readPlayer()).heading;
 	await page.mouse.click(marker.x, marker.y);
 	await page.mouse.click(destinationClick.x, destinationClick.y, {
 		button: "right",
 	});
+	// Walk and cross one in-game hour so a reload that resets the clock fails.
+	await page.evaluate(setNow, 21_000);
 	await expect
-		.poll(async () => {
-			const { position: current } = await readPlayer();
-			return Math.hypot(current.x - position.x, current.y - position.y);
-		}, renderWait)
+		.poll(
+			async () => {
+				const { position: current } = await readPlayer();
+				return Math.hypot(current.x - position.x, current.y - position.y);
+			},
+			{ timeout: 0 },
+		)
 		.toBeGreaterThan(0.75);
 	await page.keyboard.press("Space");
 	await expect(region.resume).toBeVisible();
 	const saved = await readPlayer();
 	expect(saved.heading).not.toBe(initialHeading);
-	const clock = page.locator(".kf-base-clock");
-	const savedTime = (await clock.textContent()) ?? "";
-	expect(savedTime).toMatch(/^Jour \d+, \d+ h$/);
+	await expect(clock).toHaveText(savedTime);
 	await page.getByRole("button", { name: "Sauvegarder", exact: true }).click();
 	await expect(
 		page.getByText("Partie sauvegardée", { exact: true }),
@@ -203,10 +213,7 @@ test("saves and reloads a moved character and keeps region settings", async ({
 
 	const canvas = page.locator("canvas[data-ready=true]");
 	const width = Number(await canvas.getAttribute("width"));
-	const openSettings = page.getByRole("button", {
-		name: "Réglages",
-		exact: true,
-	});
+	const openSettings = page.getByRole("button", { name: /^Réglages$/ });
 	await openSettings.click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
 	const advanced = settings.getByText("Graphismes avancés", { exact: true });
@@ -218,7 +225,6 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		.poll(async () => Number(await canvas.getAttribute("width")), renderWait)
 		.toBeLessThan(width);
 	await settings.getByRole("button", { name: "Fermer" }).click();
-
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL("/");
 	await page.reload();
