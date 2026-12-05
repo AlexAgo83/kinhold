@@ -27,6 +27,29 @@ The same correction applies to every standing clip (Idle, FoldArms, Talk, HoldLa
 - **Hands.** The hands are mittens with fused fingers, and the forearms show flat facets.
 - **Slider bounds.** Nothing breaks at the bounds, but Carrure, Jambes, Bras and Tête barely change the silhouette ([extremes board](character-slider-extremes.png)).
 
-## Slider bounds
+## Original slider bounds
 
-Current bounds in `src/ui/character-creator-families.ts`: height 0.90 to 1.10 (155 to 189 cm), shoulders 0.80 to 1.25, legs, arms and head 0.85 to 1.15. They can widen as long as the figure stays credible at both ends.
+The original bounds in `src/ui/character-creator-families.ts`: height 0.90 to 1.10 (155 to 189 cm), shoulders 0.80 to 1.25, legs, arms and head 0.85 to 1.15. They can widen as long as the figure stays credible at both ends.
+
+## Rebuilt figures
+
+![Rebuilt standing pose, front, sides and back on both bodies](character-idle-relaxed-rebuilt.png)
+
+![All six creator sliders at both ends on both rebuilt bodies](character-slider-extremes-rebuilt.png)
+
+The current creator uses height 0.88–1.12, shoulders 0.75–1.30, legs and arms 0.80–1.20, head 0.88–1.12 and build −1 to +1. The [man detail board](character-detail-man-rebuilt.png) and [woman detail board](character-detail-woman-rebuilt.png) show the raised-arm garment checks, the back of the neck at both build and shoulder limits, the hand, and frames from Walk and Run. The [standing clips board](character-standing-clips-rebuilt.png) shows representative frames from FoldArms, Talk, HoldLantern and Drink. Drawings earlier in this document record the approved reference and the original defects.
+
+The runtime keeps skin behind the garment edges. The Blender rebuild projects the four body shape keys from the neck triangles onto all ten face choices on each rig. It feathers the back-of-neck color in the texture and replaces the fused fingers with separate hand-weighted geometry. The pose build uses the same retargeter as the original preview. It samples at 60 Hz and seals loop endpoints after glTF export. The source packs cover the existing library animation names other than ShakeHead, whose original clip is retained because neither free Standard pack has a matching action.
+
+Walk uses `Walk_Loop` and Run uses `Jog_Fwd_Loop`. Measured ankle travel is 0.658 and 1.337 rig units per cycle, respectively, averaged across both bodies. The region advances locomotion by display distance divided by scaled stride length. The creator previews the same clips at walking and running pace in place.
+
+### Regenerate the GLBs and boards
+
+Start with the pre-rebuild models at revision `569b9326f7fe340bc1c41c20ffd7c4b492b2d914`. Download the free Standard archives from the two [sources in the asset credits](../../THIRD_PARTY.md) and extract each in-place GLB from its `Unreal-Godot` folder. Use Blender 4.5 LTS and keep the original model and the output path separate.
+
+```sh
+blender -b --python-exit-code 1 -P tools/animation/build_figures.py -- original-man.glb UAL1_Standard.glb UAL2_Standard.glb rebuilt-man.glb
+blender -b --python-exit-code 1 -P tools/animation/render_figure_proof.py -- rebuilt-man.glb proof-man
+```
+
+Repeat for the woman model with `proof-woman` as its render directory. With Pillow installed, run `python3 tools/animation/make_figure_boards.py . docs/design` from the repository root if both proof folders are there. The first argument can also point to a separate render directory. After replacing the two game GLBs, update their SHA-256 values in the manifest and asset credits.

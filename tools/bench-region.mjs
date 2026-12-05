@@ -7,6 +7,7 @@ const capturesOnly = options.includes("--captures-only");
 const captures = capturesOnly || options.includes("--captures");
 const passes = options.includes("--passes");
 const compact = options.includes("--compact");
+const near = options.includes("--near");
 const out = ".jarvis-artifacts";
 await mkdir(out, { recursive: true });
 
@@ -28,11 +29,19 @@ const modes = {
 	shadows: "shadows",
 	post: "ssao,bloom,dof",
 };
-const views = [
+const regionViews = [
 	{ x: 1030, z: 1030, distance: 22, yaw: Math.PI / 2, pitch: 0.84 },
 	{ x: 1084, z: 1035, distance: 45, yaw: Math.PI / 2, pitch: 1.03 },
 	{ x: 1110, z: 1070, distance: 92, yaw: 2.4, pitch: 0.15 },
 ];
+// Keep the character in the foot IK range for the whole measurement.
+const views = near
+	? [
+			{ x: 1030, z: 1030, distance: 12, yaw: Math.PI / 2, pitch: 0.68 },
+			{ x: 1032, z: 1030, distance: 18, yaw: Math.PI / 2, pitch: 0.8 },
+			{ x: 1034, z: 1032, distance: 26, yaw: 2.4, pitch: 0.65 },
+		]
+	: regionViews;
 const percentile = (values, p) => {
 	values.sort((a, b) => a - b);
 	return values.length
@@ -47,7 +56,7 @@ async function open(mode, viewport, colorScheme, capture = false) {
 	const page = await browser.newPage({
 		viewport,
 		colorScheme,
-		reducedMotion: "reduce",
+		reducedMotion: near ? "no-preference" : "reduce",
 	});
 	if (capture && software) {
 		await page.addInitScript(() => {
