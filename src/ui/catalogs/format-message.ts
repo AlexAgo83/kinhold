@@ -23,6 +23,17 @@ type MessageParameters = {
 	combatChance: { chance: string };
 	combatBreakForecast: { count: string; limb: string };
 	modelsTriangles: { count: string };
+	modelsOneAnimation: { count: string };
+	modelsAnimationCount: { count: string };
+	modelsRowMetrics: { geometry: string; animations: string };
+	modelsOverBudget: { count: string };
+	modelsCrowdBudget: { count: string };
+	modelsMegabytes: { value: string };
+	modelsCentimeters: { value: string };
+	modelsDegrees: { value: string };
+	modelsPercent: { value: string };
+	modelsSeconds: { value: string };
+	modelsUnnamedClip: { index: number };
 	modelsSource: { author: string };
 	version: { version: string };
 	creatorCentimeters: { value: string };
