@@ -29,7 +29,8 @@ export default defineConfig({
 		// two heavy WebGL scenes never share the runner.
 		{
 			name: "region",
-			testMatch: /region(?:-hud|-character-sheet|-feet|-loot)?\.browser\.spec\.ts/,
+			testMatch:
+				/region(?:-hud|-character-sheet|-feet|-loot)?\.browser\.spec\.ts/,
 			dependencies: ["model-viewer"],
 			workers: 1,
 		},
