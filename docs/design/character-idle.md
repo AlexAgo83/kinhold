@@ -58,3 +58,5 @@ blender -b --python-exit-code 1 -P tools/animation/render_figure_proof.py -- rep
 ```
 
 The garment repair uses NumPy, Pillow and SciPy. Repeat for the woman model with `proof-woman` as its render directory. With Pillow installed, run `python3 tools/animation/make_figure_boards.py . docs/design` from the repository root if both proof folders are there. The first argument can also point to a separate render directory. After replacing the two game GLBs, update their SHA-256 values in the manifest and asset credits.
+
+The exported shoulder keys slide the arm vertices about 4 cm sideways but leave the rebuilt hands at rest, and no key moves the upperarm joint, so the hands came off the wrists at both shoulder bounds. `src/render/figure-proportions.ts` fixes this at load: inside the two shoulder keys, each arm becomes rigid (its vertices keep only the torso share of the key), and the upperarm joint takes the measured arm shift instead, so the arm, hand and sleeve follow the joint. Build keys still shape the arms; they move the shoulder by about 1 cm and are left as exported.
