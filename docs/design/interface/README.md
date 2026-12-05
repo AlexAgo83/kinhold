@@ -158,15 +158,15 @@ File: `src/ui/character-creator.ts`.
   - Title "Corps" and the line "Les proportions, toujours crédibles entre leurs bornes."
   - Then the controls:
     - the stepper "Silhouette" (Homme / Femme, with "1 / 2");
-    - the sliders "Corpulence" (sec, moyen, massif), "Taille" (shown in cm, 0,90 to 1,10), "Carrure" (0,80 to 1,25), "Jambes", "Bras" and "Tête" (0,85 to 1,15).
-  - Each slider shows its bounds under it and its value on the right.
+    - the sliders "Corpulence" (sec, moyen, massif), "Taille" (in metres), "Carrure", "Jambes", "Bras" and "Tête" (as percentages).
+  - Each slider shows localized bounds below the track and its current value beside the label. Keyboard and pointer changes update the displayed and accessible values.
   - The other families keep their existing controls, regrouped the same way.
 - **Preview.**
   - The hint "Glisser pour tourner, molette pour zoomer".
   - A floating bar: rotate left, "Visage", "Corps entier", "Jour", rotate right. "Visage" and "Corps entier" frame the camera, and "Jour" cycles day, dusk and night lighting.
 - **Right panel.**
   - "Nom" (text field), and "Pose au repos" (a stepper over the idle poses).
-  - "Au hasard" and "Annuler".
+  - "Au hasard" draws a silhouette, proportions, face, hair, beard where available, and both tones. "Annuler" restores the character before the latest draw.
   - "Modèles enregistrés" (a list of saved presets).
   - "Commencer la partie" (the action button) and "Retour à l'accueil".
 - Switching family slides the panel in. Slider changes update the preview within one frame.
@@ -175,9 +175,9 @@ File: `src/ui/character-creator.ts`.
 - With the real mouse, drag the Carrure slider to its maximum: the preview's chest widens, and the head and the arms keep their size (reuse the existing proportions test).
 - Click the Silhouette right chevron: the preview switches body.
 - Click "Visage": the camera frames the head.
-- "Au hasard" changes at least three values, and "Annuler" restores them.
+- Two presses of "Au hasard" update the preview face on both draws, and "Annuler" restores the first draw.
 
-The [creator browser spec](../../../tools/character-creator.browser.spec.ts) drives both layouts with mouse and keyboard input. It checks the rendered shoulder morph at the slider maximum, the loaded body after a silhouette change, the orbit camera's target and radius for face framing, and the values before and after randomizing and undoing. It captures Parchment and Dusk at 1440 by 900 and 375 by 812. The [proportions test](../../../src/render/figure-proportions.test.ts) checks that the shoulder morph leaves the head and arms at their original size.
+The [creator browser spec](../../../tools/character-creator.browser.spec.ts) drives both layouts with mouse and keyboard input. It checks the rendered shoulder morph at the slider maximum, the loaded body after a silhouette change, the orbit camera's target and radius for face framing, the preview and slider state after randomizing and undoing, and the height value during a drag and after a keyboard adjustment. It captures Parchment and Dusk at 1366 by 900 and 375 by 812. The [proportions test](../../../src/render/figure-proportions.test.ts) checks that the shoulder morph leaves the head and arms at their original size.
 
 Saved presets reuse the last character submitted from the creator and characters from game saves. Selecting a preset copies its values into the current draft. The Origin family shows Thistlewake, the available starting region.
 

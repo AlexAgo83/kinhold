@@ -18,7 +18,7 @@ async function mouseClick(page: Page, locator: Locator) {
 }
 
 for (const viewport of [
-	{ width: 1440, height: 900 },
+	{ width: 1366, height: 900 },
 	{ width: 375, height: 812 },
 ]) {
 	test(`uses the character creator at ${viewport.width}px`, async ({
@@ -40,6 +40,7 @@ for (const viewport of [
 			"data-model",
 			"man-average-outfit",
 		);
+		await modelExpect(canvas).toHaveAttribute("data-head-style", /\S+/);
 		await expect(creator.locator("select")).toHaveCount(0);
 		const body = creator.getByRole("region", { name: "Corps", exact: true });
 		await expect(body).toHaveCSS("animation-name", "none");
@@ -181,6 +182,16 @@ for (const viewport of [
 				inputs.map((input) => (input as HTMLInputElement).value),
 			);
 		const original = await values();
+		const appearance = () =>
+			canvas.evaluate(({ dataset }) => ({
+				model: dataset.model,
+				head: dataset.headStyle,
+				hair: dataset.hairStyle,
+				beard: dataset.beardStyle,
+				skin: dataset.skin,
+				hairTone: dataset.hairTone,
+			}));
+		const originalAppearance = await appearance();
 		const name = creator.getByRole("textbox", { name: "Nom" });
 		const random = creator.getByRole("button", { name: "Au hasard" });
 		if (viewport.width === 375) {
@@ -197,13 +208,52 @@ for (const viewport of [
 			for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
 			await expect(random).toBeFocused();
 		}
-		await mouseClick(page, random);
-		expect(
-			(await values()).filter((value, index) => value !== original[index])
-				.length,
-		).toBeGreaterThanOrEqual(3);
+		if (viewport.width !== 375) await random.scrollIntoViewIfNeeded();
+		let previous = { sliders: original, face: originalAppearance };
+		let beforeSecond = previous;
+		for (let press = 0; press < 2; press++) {
+			beforeSecond = previous;
+			await modelExpect(random).toBeEnabled();
+			await mouseClick(page, random);
+			await modelExpect
+				.poll(async () => (await appearance()).skin)
+				.not.toBe(previous.face.skin);
+			previous = { sliders: await values(), face: await appearance() };
+			expect(previous.face.head).toBeTruthy();
+			expect(previous.face.head).not.toBe(beforeSecond.face.head);
+			expect(previous.face.hairTone).not.toBe(beforeSecond.face.hairTone);
+			for (const [index, value] of previous.sliders.entries())
+				expect(value).not.toBe(beforeSecond.sliders[index]);
+		}
 		await mouseClick(page, creator.getByRole("button", { name: "Annuler" }));
-		expect(await values()).toEqual(original);
+		await modelExpect.poll(appearance).toEqual(beforeSecond.face);
+		expect(await values()).toEqual(beforeSecond.sliders);
+
+		const height = body.getByRole("slider", { name: "Taille" });
+		const heightReading = height.locator("..").locator(".kf-creator__reading");
+		await height.scrollIntoViewIfNeeded();
+		const track = await bounds(height);
+		const y = track.y + track.height / 2;
+		await page.mouse.move(track.x + track.width / 2, y);
+		await page.mouse.down();
+		await page.mouse.move(track.x + track.width - 1, y, { steps: 4 });
+		const maximum = Number(await height.getAttribute("max"));
+		const step = Number(await height.getAttribute("step"));
+		const meters = (ratio: number) =>
+			new Intl.NumberFormat("fr", {
+				style: "unit",
+				unit: "meter",
+				minimumFractionDigits: 2,
+				maximumFractionDigits: 2,
+			}).format(ratio * 1.72);
+		const maximumReading = meters(maximum);
+		await expect(heightReading).toHaveText(maximumReading);
+		await expect(height).toHaveAttribute("aria-valuetext", maximumReading);
+		await page.mouse.up();
+		await page.keyboard.press("ArrowLeft");
+		const keyboardReading = meters(maximum - step);
+		await expect(heightReading).toHaveText(keyboardReading);
+		await expect(height).toHaveAttribute("aria-valuetext", keyboardReading);
 
 		await page.keyboard.press("Escape");
 		await expect(page).toHaveURL("/");
