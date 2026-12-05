@@ -17,24 +17,24 @@ export const generatedModels = [
 	{
 		id: "woman-average-outfit",
 		category: "characters",
-		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
-		author: "Kinhold",
+		source: "https://quaternius.com/packs/universalbasecharacters.html",
+		author: "Quaternius",
 		edits:
-			"Kinfall concept images turned to 3D with Stability AI SPAR3D. A Blender rebuild projects body shape keys onto the face necks, repairs the neck textures, smooths the forearms and models separate relaxed fingers. The Quaternius Universal Animation Library Standard packs supply the 60 Hz retargeted clips, including relaxed standing clips and an in-place walk and jog. Garments are body shells, and hairstyles and beards are fitted to each face with shape keys. Textures are WebP.",
+			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the female base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, and the hairstyles rigged to the head bone. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/woman-average-outfit.glb",
-		sha256: "9d4e4b578f7e07f6c61e56458e242be934757d1d53638bfb5228a01dc7e567b9",
-		license: "https://stability.ai/community-license-agreement",
+		sha256: "bb5a85e4be64c16eea0636794b32121a59e11ab291b252c2f1d3a4949117e8f7",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 	{
 		id: "man-average-outfit",
 		category: "characters",
-		source: "https://huggingface.co/stabilityai/stable-point-aware-3d",
-		author: "Kinhold",
+		source: "https://quaternius.com/packs/universalbasecharacters.html",
+		author: "Quaternius",
 		edits:
-			"Kinfall concept images turned to 3D with Stability AI SPAR3D. A Blender rebuild projects body shape keys onto the face necks, repairs the neck textures, smooths the forearms and models separate relaxed fingers. The Quaternius Universal Animation Library Standard packs supply the 60 Hz retargeted clips, including relaxed standing clips and an in-place walk and jog. Garments are body shells, and hairstyles and beards are fitted to each face with shape keys. Textures are WebP.",
+			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the male base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, and the hairstyles rigged to the head bone. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/man-average-outfit.glb",
-		sha256: "f556666649ce6857d1369d51dd73ab2b9991b29115e6813d504068779057b2a5",
-		license: "https://stability.ai/community-license-agreement",
+		sha256: "a94369d3acae0a9931c1e6756c72dbfc8855713bd06109bbd03a271fb795220f",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 ] as const;
 

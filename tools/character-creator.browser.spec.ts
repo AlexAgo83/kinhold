@@ -40,7 +40,8 @@ for (const viewport of [
 			"data-model",
 			"man-average-outfit",
 		);
-		await modelExpect(canvas).toHaveAttribute("data-head-style", /\S+/);
+		// The base characters carry one face and several hair styles.
+		await modelExpect(canvas).toHaveAttribute("data-hair-style", /\S+/);
 		await expect(creator.locator("select")).toHaveCount(0);
 		const body = creator.getByRole("region", { name: "Corps", exact: true });
 		await expect(body).toHaveCSS("animation-name", "none");
@@ -219,8 +220,8 @@ for (const viewport of [
 				.poll(async () => (await appearance()).skin)
 				.not.toBe(previous.face.skin);
 			previous = { sliders: await values(), face: await appearance() };
-			expect(previous.face.head).toBeTruthy();
-			expect(previous.face.head).not.toBe(beforeSecond.face.head);
+			expect(previous.face.hair).toBeTruthy();
+			expect(previous.face.hair).not.toBe(beforeSecond.face.hair);
 			expect(previous.face.hairTone).not.toBe(beforeSecond.face.hairTone);
 			for (const [index, value] of previous.sliders.entries())
 				expect(value).not.toBe(beforeSecond.sliders[index]);

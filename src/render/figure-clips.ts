@@ -104,4 +104,4 @@ export const locomotion = (name: string | undefined) =>
 	name === "Walk" || name === "Run";
 
 // Ankle travel per cycle, in the exported rig's units.
-export const gaitStride = (name: string) => (name === "Run" ? 1.337 : 0.658);
+export const gaitStride = (name: string) => (name === "Run" ? 3.08 : 1.284);
