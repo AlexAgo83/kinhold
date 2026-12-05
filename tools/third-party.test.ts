@@ -19,20 +19,18 @@ test("requires a source and license for every asset", () => {
 	expect(missing).toEqual([]);
 });
 
-test("verifies the generated models and their license", () => {
-	const table = readFileSync("THIRD_PARTY.md", "utf8");
+test("lists every generated model", () => {
 	// Models sit at the top of assets/ford; flora and ground textures in its folders have table rows only.
 	expect(generatedModels.map(({ output }) => output).toSorted()).toEqual(
 		repositoryFiles().filter((path) => /^assets\/ford\/[^/]+\.glb$/.test(path)),
 	);
-	for (const {
-		id,
-		output,
-		source,
-		author,
-		license,
-		sha256,
-	} of generatedModels) {
+});
+
+// One test per model: hashing both 30 MB figures in one test exceeds the per-test budget.
+test.each(generatedModels)(
+	"verifies $id and its license",
+	({ id, output, source, author, license, sha256 }) => {
+		const table = readFileSync("THIRD_PARTY.md", "utf8");
 		expect(output).toBe(`assets/ford/${id}.glb`);
 		expect(new URL(source).protocol).toBe("https:");
 		expect(author).toBeTruthy();
@@ -47,5 +45,89 @@ test("verifies the generated models and their license", () => {
 		expect(row).toContain(source);
 		expect(row).toContain("Stability AI Community License");
 		expect(row).toContain(sha256);
-	}
-});
+	},
+);
+
+test.each(generatedModels)(
+	"ships dense, closed loops and neck shape keys on all faces of $id",
+	({ id, output }) => {
+		const loops = [
+			"Idle",
+			"FoldArms",
+			"Talk",
+			"HoldLantern",
+			"Drink",
+			"Walk",
+			"Run",
+		];
+		{
+			const glb = readFileSync(output);
+			const length = glb.readUInt32LE(12);
+			const binary = 28 + length;
+			const asset = JSON.parse(glb.toString("utf8", 20, 20 + length)) as {
+				nodes: { name: string; mesh?: number }[];
+				meshes: { extras?: { targetNames: string[] } }[];
+				animations: {
+					name: string;
+					samplers: { input: number; output: number }[];
+				}[];
+				accessors: {
+					count: number;
+					type: string;
+					bufferView: number;
+					byteOffset?: number;
+				}[];
+				bufferViews: { byteOffset?: number; byteStride?: number }[];
+			};
+			const channel = (index: number, components: number) => {
+				const accessor = asset.accessors[index];
+				if (!accessor) throw Error(`Missing accessor ${index}`);
+				const view = asset.bufferViews[accessor.bufferView];
+				if (!view) throw Error(`Missing buffer view ${accessor.bufferView}`);
+				const size = components * 4;
+				const start =
+					binary + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+				const stride = view.byteStride ?? size;
+				return { count: accessor.count, start, stride, size };
+			};
+			for (const name of loops) {
+				const clip = asset.animations.find((clip) => clip.name === name);
+				if (!clip) throw Error(`Missing ${id} ${name}`);
+				let sampled = false;
+				for (const sampler of clip.samplers) {
+					const input = channel(sampler.input, 1);
+					if (input.count > 2) {
+						sampled = true;
+						for (let i = 1; i < input.count; i++) {
+							const at = input.start + i * input.stride;
+							const step =
+								glb.readFloatLE(at) - glb.readFloatLE(at - input.stride);
+							if (step > 1 / 60 + 0.00001)
+								throw Error(`Sparse keys in ${id} ${name}`);
+						}
+					}
+					const components =
+						asset.accessors[sampler.output]?.type === "VEC4" ? 4 : 3;
+					const data = channel(sampler.output, components);
+					const end = data.start + data.stride * (data.count - 1);
+					if (
+						!glb
+							.subarray(data.start, data.start + data.size)
+							.equals(glb.subarray(end, end + data.size))
+					)
+						throw Error(`Open loop in ${id} ${name}`);
+				}
+				expect(sampled, `${id} ${name}`).toBe(true);
+			}
+			const faces = asset.nodes.filter(({ name }) =>
+				name.startsWith("head-face-"),
+			);
+			expect(faces).toHaveLength(10);
+			for (const { name, mesh } of faces)
+				expect(
+					asset.meshes[mesh ?? -1]?.extras?.targetNames,
+					`${id} ${name}`,
+				).toEqual(["lean", "heavy", "shoulders-narrow", "shoulders-wide"]);
+		}
+	},
+);

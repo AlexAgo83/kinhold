@@ -59,6 +59,15 @@ test("cycles the standing poses in the character creator", async ({ page }) => {
 		await expect(name).toHaveText(label);
 		await expect(preview).toHaveAttribute("data-clip", clip);
 	}
+	// The separate movement preview does not save a locomotion clip as a rest pose.
+	const movement = page.getByRole("group", { name: "Mouvement dans l’aperçu" });
+	const nextMovement = movement.getByRole("button", {
+		name: /^Valeur suivante/,
+	});
+	for (const clip of ["Walk", "Run", "Idle"]) {
+		await nextMovement.click();
+		await expect(preview).toHaveAttribute("data-clip", clip);
+	}
 	// Back with the keyboard: the left arrow from the stepper wraps to the last pose.
 	await next.focus();
 	await page.keyboard.press("ArrowLeft");
@@ -101,7 +110,9 @@ test("starts the game with the chosen standing pose", async ({ page }) => {
 test("lists and plays every standing pose in the studio", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	await page.setViewportSize({ width: 1440, height: 900 });
+	// Keep the playing preview small enough for software WebGL to process real input: at 1440 px a CI runner
+	// spends about 2 s per frame on the rebuilt figures.
+	await page.setViewportSize({ width: 375, height: 812 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/?viewer=1&lang=fr");
 	const canvas = page.getByLabel("Aperçu orbital du modèle");
@@ -110,6 +121,7 @@ test("lists and plays every standing pose in the studio", async ({ page }) => {
 	});
 	const click = async (target: ReturnType<Page["getByRole"]>) => {
 		await expect(target).toBeVisible();
+		await target.scrollIntoViewIfNeeded();
 		const box = await target.boundingBox();
 		if (!box) throw new Error("Missing studio control.");
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

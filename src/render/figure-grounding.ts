@@ -1,0 +1,236 @@
+import {
+	Matrix,
+	Quaternion,
+	Vector3,
+} from "@babylonjs/core/Maths/math.vector.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+
+type Height = (x: number, z: number) => number;
+const point = (node: TransformNode) =>
+	node.computeWorldMatrix(true).getTranslation();
+const clamp = (n: number, min: number, max: number) =>
+	Math.max(min, Math.min(max, n));
+
+// Rotate in the joint's parent space. This also accounts for the nonuniform
+// bone scale applied by the creator's leg-length slider.
+function aim(joint: TransformNode, from: Vector3, to: Vector3) {
+	const parent = joint.parent as TransformNode;
+	const inverse = Matrix.Invert(parent.computeWorldMatrix(true));
+	const a = Vector3.TransformNormal(from, inverse).normalize();
+	const b = Vector3.TransformNormal(to, inverse).normalize();
+	if (a.lengthSquared() < 0.5 || b.lengthSquared() < 0.5) return;
+	const turn = Quaternion.FromUnitVectorsToRef(a, b, new Quaternion());
+	const rotation = joint.rotationQuaternion;
+	if (rotation) turn.multiplyToRef(rotation, rotation);
+}
+
+function terrainNormal(height: Height, x: number, z: number) {
+	const step = 0.09;
+	return new Vector3(
+		height(x - step, z) - height(x + step, z),
+		2 * step,
+		height(x, z - step) - height(x, z + step),
+	).normalize();
+}
+
+function solveLeg(
+	thigh: TransformNode,
+	shin: TransformNode,
+	ankle: TransformNode,
+	goal: Vector3,
+	forward: Vector3,
+) {
+	const hip = point(thigh);
+	const knee = point(shin);
+	const current = point(ankle);
+	const axis = goal.subtract(hip);
+	const upper = Vector3.Distance(hip, knee);
+	const lower = Vector3.Distance(knee, current);
+	const reach = clamp(
+		axis.length(),
+		Math.abs(upper - lower) + 0.001,
+		upper + lower - 0.001,
+	);
+	axis.normalize();
+	// The animated knee gives the plane for the bend. Very straight legs
+	// use the character's forward direction so the knee never flips backward.
+	const bend = knee.subtract(hip);
+	bend.subtractInPlace(axis.scale(Vector3.Dot(bend, axis)));
+	if (bend.lengthSquared() < 0.0001)
+		bend
+			.copyFrom(forward)
+			.subtractInPlace(axis.scale(Vector3.Dot(forward, axis)));
+	bend.normalize();
+	const along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
+	const desiredKnee = hip
+		.add(axis.scale(along))
+		.addInPlace(
+			bend.scale(Math.sqrt(Math.max(0, upper * upper - along * along))),
+		);
+	aim(thigh, knee.subtract(hip), desiredKnee.subtract(hip));
+	const movedKnee = point(shin);
+	aim(shin, point(ankle).subtract(movedKnee), goal.subtract(movedKnee));
+}
+
+export function figureGrounding(
+	root: TransformNode,
+	scale: number,
+	boots: boolean,
+) {
+	const find = (name: string) =>
+		root.getChildTransformNodes().find((node) => node.name === name);
+	const hips = find("hips");
+	if (!hips) return;
+	const legs = (["L", "R"] as const).flatMap((side) => {
+		const thigh = find(`thigh.${side}`);
+		const shin = find(`shin.${side}`);
+		const ankle = find(`foot.${side}`);
+		if (
+			!thigh?.rotationQuaternion ||
+			!shin?.rotationQuaternion ||
+			!ankle?.rotationQuaternion
+		)
+			return [];
+		const inverse = Matrix.Invert(ankle.computeWorldMatrix(true));
+		return [
+			{
+				side,
+				thigh,
+				shin,
+				ankle,
+				up: Vector3.TransformNormal(Vector3.Up(), inverse).normalize(),
+				// Bind ankle to sole, measured on the clothed and bare meshes.
+				sole: Vector3.TransformNormal(
+					new Vector3(0, -(boots ? 0.05 : 0.041) * scale, 0),
+					inverse,
+				),
+				bind: ankle.rotationQuaternion.clone(),
+				plant: undefined as Vector3 | undefined,
+			},
+		];
+	});
+	if (legs.length !== 2) return;
+
+	const joints = legs.flatMap(({ thigh, shin, ankle }) => [thigh, shin, ankle]);
+	const rotations = joints.map(() => new Quaternion());
+	const hipPosition = new Vector3();
+	let adjusted = false;
+	let lastGait: string | undefined;
+	let lastForward: Vector3 | undefined;
+	return {
+		restore() {
+			if (!adjusted) return;
+			hips.position.copyFrom(hipPosition);
+			for (const [i, joint] of joints.entries()) {
+				const rotation = rotations[i];
+				if (rotation) joint.rotationQuaternion?.copyFrom(rotation);
+			}
+			adjusted = false;
+		},
+		release() {
+			for (const leg of legs) leg.plant = undefined;
+		},
+		solve(
+			height: Height,
+			gait: string | undefined,
+			phase: number,
+			blending: boolean,
+		) {
+			const forward = root.getDirection(Vector3.Forward()).normalize();
+			if (
+				lastGait !== gait ||
+				blending ||
+				(lastForward && Vector3.Dot(lastForward, forward) < 0.7)
+			)
+				this.release();
+			lastGait = gait;
+			lastForward = forward;
+			hipPosition.copyFrom(hips.position);
+			for (const [i, joint] of joints.entries()) {
+				const rotation = joint.rotationQuaternion;
+				if (rotation) rotations[i]?.copyFrom(rotation);
+			}
+			adjusted = true;
+			const feet = legs.map((leg) => {
+				const a = point(leg.ankle);
+				const cycle = (phase + (leg.side === "L" ? 0 : 0.5)) % 1;
+				const stance =
+					gait === "Walk"
+						? cycle >= 0.02 && cycle <= 0.54
+						: gait === "Run"
+							? cycle >= 0.1 && cycle <= 0.34
+							: true;
+				const planted = Boolean(gait && stance && !blending);
+				const animatedSole = Vector3.TransformCoordinates(
+					leg.sole,
+					leg.ankle.getWorldMatrix(),
+				);
+				if (planted) leg.plant ??= animatedSole.clone();
+				else leg.plant = undefined;
+				const { x, z } = leg.plant ?? animatedSole;
+				const ground = height(x, z);
+				const normal = terrainNormal(height, x, z);
+				const lower = Math.max(0, animatedSole.y - ground);
+				const sole = new Vector3(x, ground + (stance ? 0 : lower), z);
+				const target = sole.add(normal.scale(leg.sole.length() * scale));
+				return { leg, a, stance, planted, sole, target, normal };
+			});
+
+			// Lower the hips for the foot with the largest gap, and leave the
+			// original lift on the swing foot.
+			const requiredDrop = feet
+				.filter(({ stance }) => stance)
+				.map(({ leg, a, target }) => {
+					const hip = point(leg.thigh);
+					const knee = point(leg.shin);
+					const reach =
+						Vector3.Distance(hip, knee) + Vector3.Distance(knee, a) - 0.004;
+					const horizontal = Math.hypot(target.x - hip.x, target.z - hip.z);
+					const reachableY =
+						target.y +
+						Math.sqrt(Math.max(0, reach * reach - horizontal * horizontal));
+					return Math.min(target.y - a.y, reachableY - hip.y);
+				});
+			const drop = Math.max(-0.22, Math.min(0, ...requiredDrop));
+			const hipParent = hips.parent as TransformNode;
+			hips.position.addInPlace(
+				Vector3.TransformNormal(
+					new Vector3(0, drop, 0),
+					Matrix.Invert(hipParent.computeWorldMatrix(true)),
+				),
+			);
+			for (const { leg, target, stance, normal } of feet) {
+				if (!stance && drop === 0) continue;
+				solveLeg(leg.thigh, leg.shin, leg.ankle, target, forward);
+				// Start at the bind foot pitch, then align its up axis to the sampled slope.
+				if (!stance || !leg.ankle.rotationQuaternion) continue;
+				const animated = leg.ankle.rotationQuaternion;
+				const bindUp = leg.up.rotateByQuaternionToRef(leg.bind, new Vector3());
+				const parent = leg.ankle.parent as TransformNode;
+				const localNormal = Vector3.TransformNormal(
+					normal,
+					Matrix.Invert(parent.computeWorldMatrix(true)),
+				).normalize();
+				const align = Quaternion.FromUnitVectorsToRef(
+					bindUp,
+					localNormal,
+					new Quaternion(),
+				);
+				align.multiplyToRef(leg.bind, animated);
+			}
+			return () =>
+				feet.map(({ leg, planted }) => {
+					const actual = Vector3.TransformCoordinates(
+						leg.sole,
+						leg.ankle.computeWorldMatrix(true),
+					);
+					return {
+						side: leg.side,
+						planted,
+						height: height(actual.x, actual.z),
+						error: Math.abs(actual.y - height(actual.x, actual.z)),
+					};
+				});
+		},
+	};
+}

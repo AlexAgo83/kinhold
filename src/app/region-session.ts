@@ -28,6 +28,7 @@ import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
+import type { UpdateControls } from "../ui/update-notice";
 import { characterLook } from "./character-look";
 import { fieldCharacterSession } from "./field-character-session";
 import {
@@ -53,6 +54,7 @@ const messages = {
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
 	translator: Translator,
+	updates: UpdateControls | undefined,
 	loaded?: RegionSave,
 ) {
 	const preferences = fordPreferences(translator.locale);
@@ -135,7 +137,13 @@ export async function startRegionSession(
 		go: (point) => view?.rig.centre(point, true),
 		interact: (action) => view?.interact(action),
 	};
-	let hud = mountRegionHud(canvas, translator, character?.name, actions);
+	let hud = mountRegionHud(
+		canvas,
+		translator,
+		character?.name,
+		actions,
+		updates,
+	);
 
 	let savedProgress: string | undefined;
 	function currentSave(): RegionSave {
@@ -193,6 +201,7 @@ export async function startRegionSession(
 				translator,
 				character?.name,
 				actions,
+				updates,
 				hud.root,
 			);
 			hud.journal(events);
