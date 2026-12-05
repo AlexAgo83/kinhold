@@ -19,20 +19,18 @@ test("requires a source and license for every asset", () => {
 	expect(missing).toEqual([]);
 });
 
-test("verifies the generated models and their license", () => {
-	const table = readFileSync("THIRD_PARTY.md", "utf8");
+test("lists every generated model", () => {
 	// Models sit at the top of assets/ford; flora and ground textures in its folders have table rows only.
 	expect(generatedModels.map(({ output }) => output).toSorted()).toEqual(
 		repositoryFiles().filter((path) => /^assets\/ford\/[^/]+\.glb$/.test(path)),
 	);
-	for (const {
-		id,
-		output,
-		source,
-		author,
-		license,
-		sha256,
-	} of generatedModels) {
+});
+
+// One test per model: hashing both 30 MB figures in one test exceeds the per-test budget.
+test.each(generatedModels)(
+	"verifies $id and its license",
+	({ id, output, source, author, license, sha256 }) => {
+		const table = readFileSync("THIRD_PARTY.md", "utf8");
 		expect(output).toBe(`assets/ford/${id}.glb`);
 		expect(new URL(source).protocol).toBe("https:");
 		expect(author).toBeTruthy();
@@ -47,8 +45,8 @@ test("verifies the generated models and their license", () => {
 		expect(row).toContain(source);
 		expect(row).toContain("Stability AI Community License");
 		expect(row).toContain(sha256);
-	}
-});
+	},
+);
 
 test("ships dense, closed character loops and neck shape keys on all faces", () => {
 	const loops = [
