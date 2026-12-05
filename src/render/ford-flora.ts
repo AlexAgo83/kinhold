@@ -1,8 +1,11 @@
 import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Material } from "@babylonjs/core/Materials/material.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
-import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
+import {
+	Matrix,
+	Quaternion,
+	Vector3,
+} from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
@@ -23,8 +26,8 @@ type Plant = {
 	ground?: boolean;
 	sink?: number;
 	tilt?: number;
-	/** A lighter model drawn beyond 70 m. */
-	far?: string;
+	/** Can use a distant tree impostor. */
+	tree?: boolean;
 };
 
 export type FloraSite = {
@@ -40,6 +43,7 @@ export type FloraSite = {
 	centre?: { x: number; z: number };
 	/** World coordinate of the west and north boundaries. */
 	origin?: number;
+	waterClearance?: number;
 };
 
 export const floraChunkSize = 32;
@@ -307,7 +311,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		},
 		{
 			id: "island_tree_01",
-			far: "island_tree_01_far",
+			tree: true,
 			density: 0.0012,
 			scale: [1.6, 2.3],
 			reach: 300,
@@ -316,7 +320,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		},
 		{
 			id: "island_tree_02",
-			far: "island_tree_02_far",
+			tree: true,
 			density: 0.001,
 			scale: [1.8, 2.6],
 			reach: 300,
@@ -325,7 +329,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		},
 		{
 			id: "tree_small_02",
-			far: "tree_small_02_far",
+			tree: true,
 			density: 0.001,
 			scale: [1.5, 2.2],
 			reach: 300,
@@ -333,16 +337,9 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			where: (x, z) => meadow(x, z) * ring(x, z) * clumps(x, z, 35, 46, 0.5),
 		},
 	];
-	const [sources] = await Promise.all([
-		Promise.all(
-			plants.map((plant) => loadParts(scene, plant.id, plant.ground === true)),
-		),
-		Promise.all(
-			plants.map((plant) =>
-				plant.far ? loadParts(scene, plant.far) : undefined,
-			),
-		),
-	]);
+	const sources = await Promise.all(
+		plants.map((plant) => loadParts(scene, plant.id, plant.ground === true)),
+	);
 	const min = (site.origin ?? 0) + 1;
 	const max = (site.origin ?? 0) + site.side - 1;
 	const models = plants.map((plant, index) => {
@@ -351,102 +348,108 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		for (const part of parts) part.addLODLevel(plant.reach, null);
 		return { plant, parts };
 	});
+	function scatter(
+		col: number,
+		row: number,
+		place: (
+			part: Mesh,
+			plant: Plant,
+			position: Vector3,
+			size: number,
+			rotation: Quaternion,
+		) => void,
+		select?: (plant: Plant, sources: Mesh[]) => Mesh[],
+	) {
+		const x0 = col * chunk;
+		const z0 = row * chunk;
+		let instances = 0;
+		for (const [p, model] of models.entries()) {
+			const { plant } = model;
+			const parts = select?.(plant, model.parts) ?? model.parts;
+			if (!parts.length) continue;
+			// Ground cover concentrates near the play area.
+			if (
+				plant.ground &&
+				centre &&
+				Math.hypot(x0 + chunk / 2 - centre.x, z0 + chunk / 2 - centre.z) > 150
+			)
+				continue;
+			const density =
+				(plant.ground ? plant.density * 0.5 : plant.density) *
+				finishScale("vegetation");
+			const perChunk = density * chunk * chunk;
+			const tries =
+				Math.floor(perChunk) +
+				(seeded(col, row, p * 7 + 1) < perChunk % 1 ? 1 : 0);
+			for (let i = 0; i < tries; i++) {
+				const x = x0 + seeded(col * 131 + i, row, p * 13 + 2) * chunk;
+				const z = z0 + seeded(col, row * 137 + i, p * 17 + 3) * chunk;
+				if (x <= min || z <= min || x >= max || z >= max) continue;
+				if (occupied(x, z) || river(x, z) < (site.waterClearance ?? 4.6))
+					continue;
+				if (seeded(col * 7 + i, row * 11 + i, p * 19 + 4) > plant.where(x, z))
+					continue;
+				const r = seeded(i, col * 31 + row, p * 23 + 5);
+				const size = plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r;
+				const tilt = (plant.tilt ?? 0.08) * (r - 0.5);
+				const rotation = Quaternion.RotationYawPitchRoll(
+					r * 6283.1,
+					tilt,
+					tilt * 0.7,
+				);
+				const position = new Vector3(
+					x,
+					site.height(x, z) - (plant.sink ?? 0.02) * size,
+					z,
+				);
+				for (const part of parts) place(part, plant, position, size, rotation);
+				instances++;
+			}
+		}
+		return instances;
+	}
 	return {
 		kinds: plants.length,
-		scatter(
+		scatter(col: number, row: number) {
+			return scatter(col, row, (part, plant, position, size, rotation) => {
+				const instance = part.createInstance(
+					`${plant.ground ? "ground-cover" : "flora"}-${plant.id}`,
+				);
+				instance.rotationQuaternion = rotation.clone();
+				instance.scaling.setAll(size);
+				instance.position.copyFrom(position);
+				instance.isPickable = false;
+				instance.freezeWorldMatrix();
+			});
+		},
+		batches(
 			col: number,
 			row: number,
-			collect?: (instance: InstancedMesh) => void,
+			visible: (plant: {
+				reach: number;
+				ground?: boolean;
+				tree?: boolean;
+			}) => boolean,
+			impostor?: (id: string) => Mesh[],
 		) {
-			const x0 = col * chunk;
-			const z0 = row * chunk;
-			let instances = 0;
-			for (const [p, { plant, parts }] of models.entries()) {
-				// Ground cover concentrates near the play area.
-				if (
-					plant.ground &&
-					centre &&
-					Math.hypot(x0 + chunk / 2 - centre.x, z0 + chunk / 2 - centre.z) > 150
-				)
-					continue;
-				const density =
-					(plant.ground ? plant.density * 0.5 : plant.density) *
-					finishScale("vegetation");
-				const perChunk = density * chunk * chunk;
-				const tries =
-					Math.floor(perChunk) +
-					(seeded(col, row, p * 7 + 1) < perChunk % 1 ? 1 : 0);
-				for (let i = 0; i < tries; i++) {
-					const x = x0 + seeded(col * 131 + i, row, p * 13 + 2) * chunk;
-					const z = z0 + seeded(col, row * 137 + i, p * 17 + 3) * chunk;
-					if (x <= min || z <= min || x >= max || z >= max) continue;
-					if (occupied(x, z) || river(x, z) < 4.6) continue;
-					if (seeded(col * 7 + i, row * 11 + i, p * 19 + 4) > plant.where(x, z))
-						continue;
-					const r = seeded(i, col * 31 + row, p * 23 + 5);
-					const size = plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r;
-					const tilt = (plant.tilt ?? 0.08) * (r - 0.5);
-					const rotation = Quaternion.RotationYawPitchRoll(
-						r * 6283.1,
-						tilt,
-						tilt * 0.7,
-					);
-					for (const part of parts) {
-						const instance = part.createInstance(
-							`${plant.ground ? "ground-cover" : "flora"}-${plant.id}`,
-						);
-						instance.rotationQuaternion = rotation.clone();
-						instance.scaling.setAll(size);
-						instance.position.set(
-							x,
-							site.height(x, z) - (plant.sink ?? 0.02) * size,
-							z,
-						);
-						instance.isPickable = false;
-						instance.freezeWorldMatrix();
-						collect?.(instance);
-					}
-					instances++;
-				}
-			}
-			return instances;
+			const matrices = new Map<Mesh, number[]>();
+			const transform = Matrix.Identity();
+			scatter(
+				col,
+				row,
+				(part, _plant, position, size, rotation) => {
+					const buffer = matrices.get(part) ?? [];
+					if (!matrices.has(part)) matrices.set(part, buffer);
+					const scale = new Vector3(size, size, size);
+					Matrix.ComposeToRef(scale, rotation, position, transform);
+					buffer.push(...transform.m);
+				},
+				(plant, parts) => {
+					if (!visible(plant)) return [];
+					return plant.tree && impostor ? impostor(plant.id) : parts;
+				},
+			);
+			return matrices;
 		},
 	};
-}
-
-export async function buildFordFlora(scene: Scene, site: FloraSite) {
-	const flora = await prepareFordFlora(scene, site);
-	const cells = Math.ceil(site.side / chunk);
-	let instances = 0;
-	for (let row = 0; row < cells; row++)
-		for (let col = 0; col < cells; col++) instances += flora.scatter(col, row);
-	return { instances, kinds: flora.kinds };
-}
-
-/** Places one photographed model at chosen spots, for dressing such as stepping stones. */
-export async function placeFlora(
-	scene: Scene,
-	id: string,
-	spots: readonly {
-		x: number;
-		y: number;
-		z: number;
-		size: [number, number, number];
-		yaw: number;
-	}[],
-) {
-	const parts = await loadParts(scene, id);
-	for (const spot of spots)
-		for (const part of parts) {
-			const instance = part.createInstance(`flora-${id}`);
-			instance.rotationQuaternion = Quaternion.RotationYawPitchRoll(
-				spot.yaw,
-				0,
-				0,
-			);
-			instance.scaling.set(...spot.size);
-			instance.position.set(spot.x, spot.y, spot.z);
-			instance.isPickable = false;
-			instance.freezeWorldMatrix();
-		}
 }

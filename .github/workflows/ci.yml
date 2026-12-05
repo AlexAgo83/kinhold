@@ -57,21 +57,19 @@ jobs:
           - name: model-viewer-2
             args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=2/2
           - name: region-1
-            args: --project=region --shard=1/6
+            args: --project=region --shard=1/7
           - name: region-2
-            args: --project=region --shard=2/6
+            args: --project=region --shard=2/7
           - name: region-3
-            args: --project=region --shard=3/6
+            args: --project=region --shard=3/7
           - name: region-4
-            args: --project=region --shard=4/6
+            args: --project=region --shard=4/7
           - name: region-5
-            args: --project=region --shard=5/6
+            args: --project=region --shard=5/7
           - name: region-6
-            args: --project=region --shard=6/6
-          - name: ford
-            args: --project=ford
-          - name: playtest
-            args: --project=playtest
+            args: --project=region --shard=6/7
+          - name: region-7
+            args: --project=region --shard=7/7
     name: browser (${{ matrix.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

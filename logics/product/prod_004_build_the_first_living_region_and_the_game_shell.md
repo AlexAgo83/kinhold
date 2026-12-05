@@ -1,9 +1,9 @@
 ## prod_004_build_the_first_living_region_and_the_game_shell - Build the first living region and the game shell
 > Date: 2026-12-03
 > Status: Active
-> Related request: `req_003_reach_the_first_milestone_of_the_living_region`
-> Related backlog: (none yet)
-> Related task: (none yet)
+> Related request: `req_004_optimize_thistlewake_rendering_and_reveal_its_river`
+> Related backlog: `item_018_optimize_thistlewake_rendering_and_reveal_its_river`
+> Related task: `task_005_optimize_thistlewake_rendering_and_reveal_its_river`
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
 > Indicators reviewed: 2026-12-04 01:57:18
@@ -96,13 +96,12 @@ Reached when a player can, in one sitting and with real input:
   - main screen (new game, load, multiplayer shown as later, Studio, settings, quit), loading screen;
   - settings: graphics (resolution, shadows, ambient occlusion, vegetation, preset), key bindings with free camera on C, language; kept between sessions;
   - character creator: body, proportions, face, hairstyle, beard, clothes, six skin and six hair tones; new game goes creator, then region;
-  - Thistlewake: 2 by 2 km eroded terrain in four blended 1 km tiles, river, ground and plants from the erosion maps; the player can select their character, issue movement orders, steer the camera and pause with the field HUD;
+  - Thistlewake streams 1 km erosion tiles over a continuous world and supports region saves, movement, camera controls, and pause.
+  - The region renderer uses stitched terrain LODs, reduced distant ground sampling, chunked GPU vegetation, tree impostors, and view-sized shadow cascades. The river surface moves along the mapped channel. See [the rendering measurements](../../docs/performance/rendering.md).
   - people: seeded skin and hair tones and five standing poses; ten faces and ten hairstyles per body, two beards (hair shells without holes).
 - Not yet:
-  - save and load in the region (the Ford scene saves; the region does not yet);
-  - edgeless world: the coarse world map and tile streaming around the player (next, after characters);
   - smooth sun and moon cycle and depth of field (shelved patch, to reapply);
-  - region performance (the terrain alone costs about 77 ms per frame on an integrated GPU), river visibility;
+  - 60 FPS median acceptance on a mid-range desktop GPU at native resolution. The earlier integrated-GPU terrain-only observation was about 77 ms per frame.
   - the walled city, NPC daily life in the region, talking to NPCs.
 
 # Success signals
@@ -116,5 +115,8 @@ Reached when a player can, in one sitting and with real input:
 - How much the player's starting character is shaped (one person, or a small group as in Kenshi's starts).
 
 # References
+- Milestone request `req_003_reach_the_first_milestone_of_the_living_region`
 - Product vision: `prod_001_kinfall`
 - Superseded slice: `prod_003_build_the_ford_playable_slice`
+- Product back-reference: `item_018_optimize_thistlewake_rendering_and_reveal_its_river`
+- Task back-reference: `task_005_optimize_thistlewake_rendering_and_reveal_its_river`

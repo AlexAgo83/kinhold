@@ -1,16 +1,7 @@
 {
 	"entry": [
-		"src/main.ts",
-		"tools/balance/worker.ts",
-		"tools/balance/{scenarios,fixtures}/*.scenario.ts",
-		"tools/{bench-render,fetch-render-assets}.mjs",
+		"tools/bench-region.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs"
 	],
-	"project": [
-		"src/**/*.ts",
-		"tools/**/*.{ts,mjs}",
-		"server/**/*.ts",
-		"content/**/*.ts",
-		"*.config.ts"
-	]
+	"project": ["src/**/*.ts", "tools/**/*.{ts,mjs}", "*.config.ts"]
 }

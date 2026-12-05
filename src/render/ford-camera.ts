@@ -1,4 +1,4 @@
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 
 const fieldLimit = 25;
 const minimum = 5;
@@ -21,7 +21,7 @@ function strategicPitch(distance: number) {
 
 /** A free strategy camera: the player moves it, nothing pulls it away. */
 export function createFordCamera(
-	initial: CombatPoint,
+	initial: MapPoint,
 	side: number,
 	reducedMotion: boolean,
 	minimumPosition = 0,
@@ -33,7 +33,7 @@ export function createFordCamera(
 	let yawGoal = yaw;
 	let keys = { x: 0, y: 0, turn: 0 };
 	let velocity = { x: 0, y: 0 };
-	let snap: { from: CombatPoint; to: CombatPoint; time: number } | undefined;
+	let snap: { from: MapPoint; to: MapPoint; time: number } | undefined;
 	// Strategic view: the zoom sets the tilt. Free view: the player tilts, down to the horizon.
 	let free = false;
 	let pitch = strategicPitch(distance);
@@ -96,7 +96,7 @@ export function createFordCamera(
 			keys = { x, y, turn };
 			needsFrame = true;
 		},
-		centre(point: CombatPoint) {
+		centre(point: MapPoint) {
 			snap = { from: { ...focus }, to: { ...point }, time: 0 };
 			needsFrame = true;
 		},
@@ -106,9 +106,9 @@ export function createFordCamera(
 				y: Math.round(Math.sin(yaw) * horizontal + Math.cos(yaw) * vertical),
 			};
 		},
-		frameFight(_points: readonly CombatPoint[]) {},
-		nudge(_point: CombatPoint) {},
-		update(ms: number, _character?: CombatPoint, _squad?: CombatPoint) {
+		frameFight(_points: readonly MapPoint[]) {},
+		nudge(_point: MapPoint) {},
+		update(ms: number, _character?: MapPoint, _squad?: MapPoint) {
 			const previous = { ...focus, distance, yaw };
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.

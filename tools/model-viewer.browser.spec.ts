@@ -1,23 +1,21 @@
 import { expect, test } from "@playwright/test";
-import { generatedModels, modelManifest } from "../src/render/model-manifest";
+import { generatedModels } from "../src/render/model-manifest";
 
-test("inspects every CC0 model and previews Ford lighting, animations and faction patterns", async ({
+test("inspects every figure and previews lighting and animations", async ({
 	page,
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 375, height: 900 });
-	await page.goto("http://localhost:4174/model-viewer?lang=en");
+	await page.goto("/?viewer=1&lang=en");
 	await expect(
 		page.getByRole("heading", { name: "Model viewer" }),
 	).toBeVisible();
 	const canvas = page.getByLabel("Model orbit preview");
 	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await expect(picker.locator("option")).toHaveCount(
-		generatedModels.length + modelManifest.length,
-	);
+	await expect(picker.locator("option")).toHaveCount(generatedModels.length);
 	// The first model is marked only once SwiftShader has drawn it: about 5 s on a quiet worker.
-	await expect(canvas).toHaveAttribute("data-model", "adventurer", {
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit", {
 		timeout: 30_000,
 	});
 	const start = await canvas.screenshot();
@@ -38,16 +36,13 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 		"Idle",
 		"Walk",
 		"Run",
-		"Sword_Slash",
-		"HitRecieve",
+		"Strike",
+		"Stagger",
 		"Death",
-		"Carry",
+		"CarryWalk",
 	])
 		await expect(animation.locator(`option[value="${clip}"]`)).toHaveCount(1);
 	await animation.selectOption("Walk");
-	await page
-		.getByRole("combobox", { name: "Faction pattern", exact: true })
-		.selectOption("raider");
 	const lighting = page.getByRole("combobox", {
 		name: "Time of day",
 		exact: true,
@@ -58,18 +53,12 @@ test("inspects every CC0 model and previews Ford lighting, animations and factio
 		.getByRole("combobox", { name: "Theme", exact: true })
 		.selectOption("dusk");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
-	for (const [index, model] of modelManifest.entries()) {
+	for (const [index, model] of generatedModels.entries()) {
 		if (index > 0) await picker.selectOption(model.id);
 		await expect(canvas).toHaveAttribute("data-model", model.id, {
 			timeout: 30_000,
 		});
 		await expect(page.getByText(/^[1-9][\d,]* triangles$/)).toBeVisible();
-		await expect(
-			page.getByRole("link", { name: `Source · ${model.author}` }),
-		).toHaveAttribute("href", model.source);
-		await expect(
-			page.getByRole("link", { name: "CC0 1.0 licence" }),
-		).toHaveAttribute("href", model.license);
 	}
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
 		375,

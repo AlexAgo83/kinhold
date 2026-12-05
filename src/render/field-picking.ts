@@ -4,7 +4,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 
 const world = Matrix.Identity();
 
@@ -34,7 +34,7 @@ export function fieldPicking(
 				visible: point.z >= 0 && point.z <= 1,
 			};
 		},
-		ray(point: CombatPoint) {
+		ray(point: MapPoint) {
 			// Babylon divides by hardware scaling, so convert CSS pixels back to that input space.
 			const level = engine.getHardwareScalingLevel();
 			return scene.createPickingRay(
