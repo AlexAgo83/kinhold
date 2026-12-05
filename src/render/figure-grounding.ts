@@ -117,6 +117,8 @@ export function figureGrounding(
 	let adjusted = false;
 	let lastGait: string | undefined;
 	let lastForward: Vector3 | undefined;
+	let drop = 0;
+	let lastSolve: number | undefined;
 	return {
 		restore() {
 			if (!adjusted) return;
@@ -191,7 +193,15 @@ export function figureGrounding(
 						Math.sqrt(Math.max(0, reach * reach - horizontal * horizontal));
 					return Math.min(target.y - a.y, reachableY - hip.y);
 				});
-			const drop = Math.max(-0.22, Math.min(0, ...requiredDrop));
+			const now = performance.now();
+			drop = easeHipDrop(
+				drop,
+				requiredDrop.length
+					? Math.max(-0.22, Math.min(0, ...requiredDrop))
+					: drop,
+				lastSolve === undefined ? 0 : now - lastSolve,
+			);
+			lastSolve = now;
 			const hipParent = hips.parent as TransformNode;
 			hips.position.addInPlace(
 				Vector3.TransformNormal(
@@ -233,4 +243,14 @@ export function figureGrounding(
 				});
 		},
 	};
+}
+
+/**
+ * Hips drop at once so a stance foot always reaches the ground, and rise back over about
+ * 80 ms. Without the ease the body popped up whenever the stance foot changed, and during a
+ * run's flight phase, when no foot is in stance and the target is held.
+ */
+export function easeHipDrop(current: number, target: number, ms: number) {
+	if (target <= current || ms <= 0) return target;
+	return current + (target - current) * (1 - Math.exp(-Math.min(ms, 100) / 80));
 }
