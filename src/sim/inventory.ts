@@ -95,6 +95,49 @@ export function moveItem(
 	return true;
 }
 
+/** First free cell for an item kind, upright before rotated, row by row. */
+export function firstFit(
+	inventory: Inventory,
+	definitions: ItemDefinitions,
+	kind: string,
+): GridPosition | undefined {
+	const probe = { id: "\0probe", kind, at: { x: 0, y: 0 } };
+	const trial = { ...inventory, items: [...inventory.items, probe] };
+	for (const rotated of [false, true])
+		for (let y = 0; y < inventory.height; y++)
+			for (let x = 0; x < inventory.width; x++) {
+				const at = rotated ? { x, y, rotated } : { x, y };
+				if (canMove(trial, definitions, probe.id, at)) return at;
+			}
+	return undefined;
+}
+
+/** Moves an item to another inventory, at a cell or the first free one. */
+export function transferItem(
+	from: Inventory,
+	to: Inventory,
+	definitions: ItemDefinitions,
+	id: string,
+	at?: GridPosition,
+) {
+	const index = from.items.findIndex((entry) => entry.id === id);
+	const item = from.items[index];
+	if (!item) return false;
+	const trial = {
+		...to,
+		items: [...to.items, { ...item, at: { x: 0, y: 0 } }],
+	};
+	const target = at
+		? canMove(trial, definitions, id, at)
+			? at
+			: undefined
+		: firstFit(to, definitions, item.kind);
+	if (!target) return false;
+	from.items.splice(index, 1);
+	to.items.push({ ...item, at: { ...target } });
+	return true;
+}
+
 export function rotateItem(position: GridPosition): GridPosition {
 	return { ...position, rotated: !position.rotated };
 }

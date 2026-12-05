@@ -20,6 +20,9 @@ type MessageParameters = {
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };
 	hudKeyHint: { label: string; key: string };
+	lootLoad: { weight: string; limit: string };
+	hudEventTook: { item: string };
+	hudEventPackFull: { item: string };
 	combatMarker: { id: string };
 	failureDay: { day: string };
 	combatChance: { chance: string };

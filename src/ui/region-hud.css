@@ -370,15 +370,6 @@
 	z-index: 3;
 	color: var(--ink);
 }
-.kf-hud-chest {
-	position: absolute;
-	opacity: 0;
-	pointer-events: none;
-}
-.kf-hud-chest:focus-visible {
-	opacity: 1;
-	transform: translate(-50%, -50%);
-}
 .kf-hud-waypoints,
 .kf-region .kf-hud-waypoints svg {
 	position: absolute;

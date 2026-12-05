@@ -3,12 +3,7 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import type {
-	ChestAction,
-	FieldEvent,
-	fieldOrders,
-	TravelOrder,
-} from "../sim/field-orders";
+import type { FieldEvent, fieldOrders, TravelOrder } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -18,8 +13,8 @@ import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
-import { regionChest } from "./region-chest";
 import { buildRegionHorizon } from "./region-horizon";
+import { regionLootModels } from "./region-loot";
 import { profileRegion } from "./region-profile";
 import { buildRegionRiver, riverDistance } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
@@ -40,6 +35,12 @@ export async function startRegionScene(
 		sheetOpen(): boolean;
 		orders: ReturnType<typeof fieldOrders>;
 		event(event: FieldEvent, point: MapPoint): void;
+		/** Loot still lying around, placed in metres from the region start. */
+		loot: readonly {
+			id: string;
+			kind: "chest" | "bag" | "item";
+			offset: MapPoint;
+		}[];
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -106,13 +107,31 @@ export async function startRegionScene(
 	});
 	const { orders } = game;
 	const { goals } = orders;
-	const chestPoint = { x: region.start.x + 6, y: region.start.y - 5 };
-	const chest = regionChest(
+	const loot = regionLootModels(
 		scene,
-		chestPoint,
-		height(chestPoint.x, chestPoint.y),
+		game.loot.map(({ id, kind, offset }) => ({
+			id,
+			kind,
+			point: { x: region.start.x + offset.x, y: region.start.y + offset.y },
+		})),
+		height,
 		player,
 	);
+	// Loot within this many metres can be opened or picked up without walking.
+	const reach = 2.5;
+	const near = (id: string) => {
+		const point = loot.position(id);
+		return Boolean(
+			point &&
+				Math.hypot(point.x - player.position.x, point.y - player.position.z) <=
+					reach,
+		);
+	};
+	const lootMarkers = () =>
+		loot.ids().flatMap((id) => {
+			const centre = loot.centre(id);
+			return centre ? [{ id, near: near(id), ...project(centre) }] : [];
+		});
 	let viewDistance = 22;
 	const light = fordLight(scene, () => viewDistance);
 	light(game.hour(0));
@@ -269,17 +288,22 @@ export async function startRegionScene(
 			destination: goals[0]?.point,
 		});
 		canvas.dataset.camera = JSON.stringify(view);
-		canvas.dataset.chest = JSON.stringify({
-			...project(chest.centre),
-			position: chest.position,
-		});
+		canvas.dataset.loot = JSON.stringify(
+			lootMarkers().map((marker) => ({
+				...marker,
+				position: loot.position(marker.id),
+			})),
+		);
 		timing.end();
 	});
 	await groundDrawn;
 	return {
 		rig,
 		marker,
-		chestMarker: () => project(chest.centre),
+		lootMarkers,
+		lootNear: near,
+		lootPosition: loot.position,
+		removeLoot: loot.remove,
 		player: position,
 		placement,
 		savePlace: () =>
@@ -306,20 +330,18 @@ export async function startRegionScene(
 						project(new Vector3(x, height(x, y) + 0.15, y)),
 					)
 				: [],
-		chestAt(screen: MapPoint) {
+		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),
 				(mesh) =>
-					chest.picks(mesh) ||
+					loot.picks(mesh) ||
 					mesh.name === resources.ground ||
 					mesh === horizon.mesh,
 			);
-			return Boolean(hit?.pickedMesh && chest.picks(hit.pickedMesh));
+			return hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
 		},
-		interact(action: ChestAction) {
-			chest.act(action);
-			game.event(action, chest.position);
-		},
+		/** Plays a loot action on its model; the session writes the journal. */
+		interact: loot.act,
 		wait: orders.wait,
 		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
 			const pointer = ray(screen);
