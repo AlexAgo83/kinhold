@@ -37,7 +37,6 @@ type MessageParameters = {
 	modelsUnnamedClip: { index: number };
 	modelsSource: { author: string };
 	version: { version: string };
-	creatorCentimeters: { value: string };
 	creatorChoiceCount: { index: number; total: number };
 	creatorStyle: { number: number };
 	creatorTone: { number: number };

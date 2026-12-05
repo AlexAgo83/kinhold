@@ -7,38 +7,37 @@ export type Preview = {
 	frame(mode: "face" | "body"): void;
 	rotate(radians: number): void;
 	hour(hour: number): void;
-	show(id: "woman-average-outfit" | "man-average-outfit"): Promise<
-		| {
-				heads: string[];
-				hairs: string[];
-				beards: string[];
-
-				animations: string[];
-		  }
-		| undefined
-	>;
+	show(
+		id: "woman-average-outfit" | "man-average-outfit",
+	): Promise<(FaceStyles & { animations: string[] }) | undefined>;
 	play(name: string | undefined, still: boolean): void;
 	proportions(values: Character["proportions"]): void;
 	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
 	colour(skin: number, hair: number): void;
 };
 // Swatch colours shown for the renderer's six skin and six hair tones.
-const skinSwatches = [
-	"#f1d4bd",
-	"#e2b89a",
-	"#c99a78",
-	"#a97a58",
-	"#7f573e",
-	"#563a2a",
-];
-const hairSwatches = [
-	"#1d1a18",
-	"#3b2a20",
-	"#5a3d2a",
-	"#8a4a26",
-	"#c9a46a",
-	"#a8a39c",
-];
+const appearanceTones = [
+	[
+		"skin",
+		"creatorSkin",
+		"creatorFace",
+		["#f1d4bd", "#e2b89a", "#c99a78", "#a97a58", "#7f573e", "#563a2a"],
+		1,
+	],
+	[
+		"hairTone",
+		"creatorHairColour",
+		"creatorLooks",
+		["#1d1a18", "#3b2a20", "#5a3d2a", "#8a4a26", "#c9a46a", "#a8a39c"],
+		2,
+	],
+] as const;
+
+type FaceStyles = {
+	heads: string[];
+	hairs: string[];
+	beards: string[];
+};
 
 const families = [
 	[
@@ -139,8 +138,11 @@ export function creatorFamilies(
 	}
 	body?.append(silhouette.root);
 
-	const decimal = new Intl.NumberFormat(translator.locale, {
+	const meters = new Intl.NumberFormat(translator.locale, {
+		style: "unit",
+		unit: "meter",
 		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
 	});
 	const percent = new Intl.NumberFormat(translator.locale, {
 		style: "percent",
@@ -158,9 +160,21 @@ export function creatorFamilies(
 		const reading = element("span", "kf-creator__reading");
 		const bounds = element("div", "kf-creator__bounds");
 		const build = key === "build";
+		function format(value: number) {
+			if (key === "height") return meters.format(value * 1.72);
+			if (build)
+				return msg(
+					value < -1 / 3
+						? "creatorLean"
+						: value > 1 / 3
+							? "creatorHeavy"
+							: "creatorMedium",
+				);
+			return percent.format(value);
+		}
 		bounds.append(
-			element("span", "", build ? msg("creatorLean") : decimal.format(min)),
-			element("span", "", build ? msg("creatorHeavy") : decimal.format(max)),
+			element("span", "", format(min)),
+			element("span", "", format(max)),
 		);
 		row.append(title, reading, input, bounds);
 		body?.append(row);
@@ -168,20 +182,7 @@ export function creatorFamilies(
 			input.value = String(character.proportions[key] ?? (build ? 0 : 1));
 			const value = Number(input.value);
 			character.proportions[key] = value;
-			const display =
-				key === "height"
-					? msg("creatorCentimeters", {
-							value: String(Math.round(value * 172)),
-						})
-					: build
-						? msg(
-								value < -1 / 3
-									? "creatorLean"
-									: value > 1 / 3
-										? "creatorHeavy"
-										: "creatorMedium",
-							)
-						: percent.format(value);
+			const display = format(value);
 			reading.textContent = display;
 			input.setAttribute("aria-valuetext", display);
 			input.style.setProperty(
@@ -256,36 +257,34 @@ export function creatorFamilies(
 	function tint() {
 		preview.colour(character.skin ?? 1, character.hairTone ?? 2);
 	}
-	const tones = (
-		[
-			["skin", "creatorSkin", "creatorFace", skinSwatches, 1],
-			["hairTone", "creatorHairColour", "creatorLooks", hairSwatches, 2],
-		] as const
-	).map(([part, label, family, swatches, fallback]) => {
-		const current = () => character[part] ?? fallback;
-		const tone = stepper(
-			translator,
-			label,
-			swatches.map((_, index) => [
-				index,
-				msg("creatorTone", { number: index + 1 }),
-			]),
-			current,
-			(value) => {
-				character[part] = value;
-				update();
-				tint();
-			},
-		);
-		function update() {
-			tone.update();
-			const swatch = element("span", "kf-creator__swatch");
-			swatch.style.background = swatches[current()] ?? swatches[fallback] ?? "";
-			tone.value.prepend(swatch);
-		}
-		sections.get(family)?.append(tone.root);
-		return update;
-	});
+	const tones = appearanceTones.map(
+		([part, label, family, swatches, fallback]) => {
+			const current = () => character[part] ?? fallback;
+			const tone = stepper(
+				translator,
+				label,
+				swatches.map((_, index) => [
+					index,
+					msg("creatorTone", { number: index + 1 }),
+				]),
+				current,
+				(value) => {
+					character[part] = value;
+					update();
+					tint();
+				},
+			);
+			function update() {
+				tone.update();
+				const swatch = element("span", "kf-creator__swatch");
+				swatch.style.background =
+					swatches[current()] ?? swatches[fallback] ?? "";
+				tone.value.prepend(swatch);
+			}
+			sections.get(family)?.append(tone.root);
+			return update;
+		},
+	);
 
 	const clothes = garmentLabels.map(([garment, label]) => {
 		const box = element("input");
@@ -318,30 +317,25 @@ export function creatorFamilies(
 	// Keep saved face choices until the corresponding model offers its styles.
 	updateSilhouette();
 	for (const update of [...ranges, ...tones, ...clothes]) update();
+	let styles: FaceStyles;
 	return {
 		rail,
 		panel,
 		apply,
-		offer(parts: { heads: string[]; hairs: string[]; beards: string[] }) {
+		offer(parts: FaceStyles, randomize = false) {
+			styles = parts;
 			const offered = {
 				head: parts.heads,
 				hair: parts.hairs,
 				beard: parts.beards,
 			};
 			for (const picker of pickers) picker.offer(offered[picker.part]);
+			if (randomize) randomizeAppearance(character, styles);
 			apply();
 		},
 		randomize() {
-			for (const [key, , min, max] of sliders) {
-				const steps = Math.round((max - min) * 100);
-				const current = Math.round((character.proportions[key] - min) * 100);
-				const other =
-					(current + 1 + Math.floor(Math.random() * steps)) % (steps + 1);
-				character.proportions[key] =
-					Math.round((min + other / 100) * 100) / 100;
-			}
-			for (const update of ranges) update();
-			preview.proportions(character.proportions);
+			randomizeAppearance(character, styles);
+			apply();
 		},
 	};
 }
@@ -349,3 +343,38 @@ export function creatorFamilies(
 function percentCSS(ratio: number) {
 	return `${ratio * 100}%`;
 }
+
+export function randomizeAppearance(character: Character, styles: FaceStyles) {
+	for (const [key, , min, max] of sliders) {
+		const steps = Math.round((max - min) * 100);
+		const current = Math.round((character.proportions[key] - min) * 100);
+		const next = differentIndex(steps + 1, current);
+		character.proportions[key] = (Math.round(min * 100) + next) / 100;
+	}
+
+	character.head = otherStyle(styles.heads, character.head);
+	character.hair = otherStyle(styles.hairs, character.hair);
+	character.beard = otherStyle([undefined, ...styles.beards], character.beard);
+	for (const [key, , , swatches, fallback] of appearanceTones)
+		character[key] = differentIndex(
+			swatches.length,
+			character[key] ?? fallback,
+		);
+}
+
+function otherStyle(
+	options: readonly (string | undefined)[],
+	current?: string,
+) {
+	return options[differentIndex(options.length, options.indexOf(current))];
+}
+
+function differentIndex(count: number, current: number) {
+	if (count <= 1) return 0;
+	if (!Number.isInteger(current) || current < 0 || current >= count)
+		return Math.floor(Math.random() * count);
+	const next = Math.floor(Math.random() * (count - 1));
+	return next < current ? next : next + 1;
+}
+
+export { sliders as proportionSliders };
