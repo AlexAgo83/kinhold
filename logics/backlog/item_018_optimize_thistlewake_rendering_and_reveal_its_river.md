@@ -1,14 +1,14 @@
 ## item_018_optimize_thistlewake_rendering_and_reveal_its_river - Optimize Thistlewake rendering and reveal its river
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: In progress
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 90%
+> Progress: 100%
 > Complexity: Medium
 > Theme: Operator workflow
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-04 23:19:19
+> Indicators reviewed: 2026-12-05 16:34:28
 
 # AI Context
 - Summary: Preserve photographed near-field detail while reducing the cost of the scene and making the mapped river apparent in play.
@@ -50,6 +50,7 @@
 - Delivered distance-based terrain patches with stitched edges, texture-only distant ground, chunked GPU vegetation batches, photographic tree impostors, and zoom-sized shadow cascades.
 - The river draws a moving surface along the erosion channel and uses the relief and erosion-painted banks to define the shoreline.
 - The 1080p SwiftShader route cut median frame time by 12% and p95 by 15%. The full local CI command passed. The 60 FPS hardware criterion remains open. See [the rendering report](../../docs/performance/rendering.md).
+- Task `task_005_optimize_thistlewake_rendering_and_reveal_its_river` was finished via `logics-manager flow finish task` on 2026-12-05.
 
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |

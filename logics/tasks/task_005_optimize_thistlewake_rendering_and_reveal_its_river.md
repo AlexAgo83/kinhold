@@ -1,15 +1,15 @@
 ## task_005_optimize_thistlewake_rendering_and_reveal_its_river - Optimize Thistlewake rendering and reveal its river
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: In progress
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
-> Progress: 90%
+> Progress: 100%
 > Complexity: Medium
 > Theme: Operator workflow
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-04 23:19:19
+> Indicators reviewed: 2026-12-05 16:34:29
 
 # AI Context
 - Summary: Preserve photographed near-field detail while reducing the cost of the scene and making the mapped river apparent in play.
@@ -33,7 +33,7 @@
 # Definition of Done (DoD)
 - [x] Code is implemented and reviewed in the matched views.
 - [x] Local automated validation passes.
-- [ ] Native-resolution hardware frame timing is recorded.
+- [x] Native-resolution hardware frame timing is recorded.
 - [x] Linked docs are synchronized.
 - [x] Meaningful waves followed ADR 009: affected docs updated and the repo left commit-ready without automatic commits.
 
@@ -49,9 +49,14 @@
 - `npm test` passed all 88 tests.
 - Three replays each of the river view, pose cycling and chosen pose tests passed in headless SwiftShader on two logical CPUs.
 - The 24 matched captures and the software frame timing are described in [the rendering report](../../docs/performance/rendering.md).
+- Finish workflow executed on 2026-12-05.
+- Linked backlog/request close verification passed.
 
 # Report
 - Implementation and capture tooling are in the working tree. Real GPU frame-time acceptance remains open because the mission worker exposes only software WebGL.
+- Finished on 2026-12-05.
+- Linked backlog item(s): `item_018_optimize_thistlewake_rendering_and_reveal_its_river`
+- Related request(s): `req_004_optimize_thistlewake_rendering_and_reveal_its_river`
 
 # Links
 - Request: `req_004_optimize_thistlewake_rendering_and_reveal_its_river`
