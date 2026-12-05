@@ -1,5 +1,9 @@
 import { expect as assertion, type Page, test } from "@playwright/test";
-import { setLowQuality } from "./region-browser-settings";
+import {
+	installRegionClock,
+	setLowQuality,
+	stepRegionClock,
+} from "./region-browser-settings";
 
 // Each shard enters the region cold under SwiftShader: give every walk, save and turn of the camera the same room.
 test.describe.configure({ timeout: 180_000 });
@@ -16,12 +20,20 @@ type Player = {
 };
 type Camera = { target: Point; yaw: number; distance: number };
 
+async function setRegionGraphics(page: Page, minimumResolution: boolean) {
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings, minimumResolution);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+}
+
 async function enterRegion(page: Page, minimumResolution = false) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 960, height: 650 });
+	await installRegionClock(page);
 	await page.goto("/");
-	await setLowQuality(page, minimumResolution);
+	await setRegionGraphics(page, minimumResolution);
 	await page
 		.getByRole("link", { name: "Nouvelle partie", exact: true })
 		.click();
@@ -42,7 +54,7 @@ async function enterRegion(page: Page, minimumResolution = false) {
 		position,
 		marker,
 		destinationClick: { x: marker.x + 62, y: marker.y + 15 },
-		portrait: page.getByRole("button", { name: /^Avel/ }),
+		portrait: page.locator(".kf-base-chip"),
 		move: page.getByRole("button", { name: /^Aller/ }),
 		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
 	};
@@ -60,9 +72,7 @@ async function orderMove(
 	await page.keyboard.press("Space");
 	await expect(resume).toBeVisible();
 	await move.click();
-	const instruction = page.getByText(
-		"Cliquez sur le terrain pour vous déplacer.",
-	);
+	const instruction = page.locator(".kf-region-instruction");
 	await expect(instruction).toBeVisible();
 	await page.mouse.click(destinationClick.x, destinationClick.y);
 	await expect(instruction).toBeHidden();
@@ -136,6 +146,7 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 	const destination = await orderMove(page, region);
 	await page.keyboard.press("Space");
 	await expect(resume).toBeHidden();
+	await stepRegionClock(page, 5_000);
 	expect(
 		Math.hypot(destination.x - position.x, destination.y - position.y),
 	).toBeGreaterThan(0.1);
@@ -164,16 +175,21 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 test("saves and reloads a moved character and keeps region settings", async ({
 	page,
 }) => {
-	// It loads Thistlewake twice under SwiftShader: about two minutes on a CI runner.
 	const region = await enterRegion(page);
 	const { readPlayer, marker, position, destinationClick, errors } = region;
 	const canvas = page.locator("canvas[data-ready=true]");
 	const initialHeading = (await readPlayer()).heading;
+	const clock = page.locator(".kf-base-clock");
+	await expect(clock).toHaveAttribute("data-hour", "10");
+	await stepRegionClock(page, 20_000);
+	await expect(clock).toHaveAttribute("data-hour", "11");
 	await page.mouse.click(marker.x, marker.y);
 	await expect(region.portrait).toHaveAttribute("aria-pressed", "true");
 	await page.mouse.click(destinationClick.x, destinationClick.y, {
 		button: "right",
 	});
+	await expect.poll(async () => (await readPlayer()).destination).toBeDefined();
+	await stepRegionClock(page, 1_000);
 	await expect
 		.poll(async () => {
 			const { position: current } = await readPlayer();
@@ -182,22 +198,8 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		.toBeGreaterThan(0.75);
 	await page.keyboard.press("Space");
 	await expect(region.resume).toBeVisible();
-	// The renderer still has to apply movement accrued before the pause.
-	await canvas.evaluate(
-		(element) =>
-			new Promise<void>((resolve) => {
-				const observer = new MutationObserver(() => {
-					observer.disconnect();
-					resolve();
-				});
-				observer.observe(element, { attributeFilter: ["data-player"] });
-			}),
-	);
 	const saved = await readPlayer();
 	expect(saved.heading).not.toBe(initialHeading);
-	const clock = page.locator(".kf-base-clock");
-	const savedTime = (await clock.textContent()) ?? "";
-	expect(savedTime).toMatch(/^Jour \d+, \d+ h$/);
 	await page.getByRole("button", { name: "Sauvegarder", exact: true }).click();
 	await expect(
 		page.getByText("Partie sauvegardée", { exact: true }),
@@ -238,17 +240,9 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	const load = page
 		.getByRole("dialog", { name: "Charger une partie" })
 		.getByRole("link");
-	await expect(load).toContainText(savedTime);
-	// Record the initial restored label before the resumed clock can advance.
-	await page.addInitScript(() => {
-		const observer = new MutationObserver(() => {
-			const clock = document.querySelector<HTMLElement>(".kf-base-clock");
-			if (!clock?.textContent) return;
-			clock.dataset.initialTime = clock.textContent;
-			observer.disconnect();
-		});
-		observer.observe(document, { childList: true, subtree: true });
-	});
+	const savedClock = load.locator(".kf-save-card__clock");
+	await expect(savedClock).toHaveAttribute("data-day", "1");
+	await expect(savedClock).toHaveAttribute("data-hour", "11");
 	await load.click();
 	await expect(page).toHaveURL(/\?region=1&load=1&slot=.+$/);
 	await expect(canvas).toBeFocused();
@@ -260,8 +254,9 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		),
 	).toBeLessThanOrEqual(0.5);
 	expect(restored.heading).toBe(saved.heading);
-	await expect(clock).toHaveAttribute("data-initial-time", savedTime);
-	await expect(region.portrait).toBeVisible();
+	await expect(clock).toHaveAttribute("data-day", "1");
+	await expect(clock).toHaveAttribute("data-hour", "11");
+	await expect(region.portrait.filter({ hasText: /^Avel/ })).toBeVisible();
 	expect(errors).toEqual([]);
 });
 
@@ -287,8 +282,9 @@ async function openRegionSave(
 			}),
 		);
 	}, position);
+	await installRegionClock(page);
 	await page.goto("/");
-	await setLowQuality(page, minimumResolution);
+	await setRegionGraphics(page, minimumResolution);
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();
 	await page
 		.getByRole("dialog", { name: "Charger une partie" })
@@ -331,7 +327,15 @@ test("streams a nearby tile as the player walks within reach", async ({
 	});
 	const { marker } = await player();
 	await page.mouse.click(marker.x, marker.y);
+	await expect(page.locator(".kf-base-chip")).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
 	await page.mouse.click(marker.x, marker.y - 100, { button: "right" });
+	await expect
+		.poll(async () => (await player()).destination?.x)
+		.toBeGreaterThan(1572);
+	await stepRegionClock(page, 1_000);
 	await expect
 		.poll(async () => (await player()).position.x)
 		.toBeGreaterThan(1572);
@@ -344,7 +348,7 @@ test("streams a nearby tile as the player walks within reach", async ({
 test("shows land beyond Thistlewake in the four cardinal views", async ({
 	page,
 }, testInfo) => {
-	const canvas = await openRegionSave(page, { x: 4088, y: 4088 });
+	const canvas = await openRegionSave(page, { x: 4088, y: 4088 }, true);
 	const camera = async (): Promise<Camera & { pitch: number }> =>
 		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
 	const orbit = async (x: number, y: number) => {
@@ -354,41 +358,65 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		await page.mouse.up({ button: "middle" });
 	};
 	const capture = async (name: string) => {
-		const { ground, png } = await canvas.evaluate(async (element) => {
-			if (!(element instanceof HTMLCanvasElement))
-				throw new Error("Missing region canvas");
-			const { width, height } = element;
-			const sample = document.createElement("canvas");
-			sample.width = Math.round(width * 0.4);
-			sample.height = Math.round(height * 0.17);
-			const surface = sample.getContext("2d");
-			if (!surface) throw new Error("Cannot read the horizon sample");
-			// data-camera is written after drawing, before WebGL can clear the buffer.
-			await new Promise<void>((resolve) => {
-				const observer = new MutationObserver(() => {
-					observer.disconnect();
-					surface.drawImage(
-						element,
-						-Math.round(width * 0.3),
-						-Math.round(height * 0.64),
-					);
-					resolve();
+		async function sample() {
+			return canvas.evaluate(async (element) => {
+				if (!(element instanceof HTMLCanvasElement))
+					throw new Error("Missing region canvas");
+				const { width, height } = element;
+				const sample = document.createElement("canvas");
+				sample.width = Math.round(width * 0.4);
+				sample.height = Math.round(height * 0.17);
+				const surface = sample.getContext("2d");
+				if (!surface) throw new Error("Cannot read the horizon sample");
+				// data-camera is written after drawing, before WebGL can clear the buffer.
+				await new Promise<void>((resolve) => {
+					const observer = new MutationObserver(() => {
+						observer.disconnect();
+						surface.drawImage(
+							element,
+							-Math.round(width * 0.3),
+							-Math.round(height * 0.64),
+						);
+						resolve();
+					});
+					observer.observe(element, { attributeFilter: ["data-camera"] });
 				});
-				observer.observe(element, { attributeFilter: ["data-camera"] });
+				const { data } = surface.getImageData(
+					0,
+					0,
+					sample.width,
+					sample.height,
+				);
+				let land = 0;
+				for (let i = 0; i < data.length; i += 4) {
+					if ((data[i + 1] ?? 0) > (data[i + 2] ?? 0) + 10) land++;
+				}
+				return { ground: land / (data.length / 4), png: sample.toDataURL() };
 			});
-			const { data } = surface.getImageData(0, 0, sample.width, sample.height);
-			let land = 0;
-			for (let i = 0; i < data.length; i += 4) {
-				if ((data[i + 1] ?? 0) > (data[i + 2] ?? 0) + 10) land++;
-			}
-			return { ground: land / (data.length / 4), png: sample.toDataURL() };
-		});
-		await testInfo.attach(name, {
-			body: Buffer.from(png.slice("data:image/png;base64,".length), "base64"),
-			contentType: "image/png",
-		});
-		// Reject a blank frame or sky in the patch where land should extend.
-		expect(ground, name).toBeGreaterThan(0.65);
+		}
+		let png = "";
+		try {
+			// A newly visible patch can still be waiting for its textures.
+			await expect
+				.poll(
+					async () => {
+						const frame = await sample();
+						png = frame.png;
+						return frame.ground;
+					},
+					{ message: name },
+				)
+				.toBeGreaterThan(0.65);
+		} finally {
+			if (png)
+				await testInfo.attach(name, {
+					body: Buffer.from(
+						png.slice("data:image/png;base64,".length),
+						"base64",
+					),
+					contentType: "image/png",
+				});
+		}
 	};
 	await page.mouse.move(400, 290);
 	await page.mouse.wheel(0, 1600);

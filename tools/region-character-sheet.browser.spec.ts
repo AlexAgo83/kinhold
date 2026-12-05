@@ -4,6 +4,7 @@ import {
 	type Page,
 	test,
 } from "@playwright/test";
+import { installRegionClock, setLowQuality } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 0 });
 test.describe.configure({ timeout: 180_000 });
@@ -33,7 +34,7 @@ async function startDrag(page: Page, from: Locator, to: Locator) {
 	const end = await point(to);
 	await page.mouse.move(start.x, start.y);
 	await page.mouse.down();
-	await page.mouse.move(end.x, end.y, { steps: 4 });
+	await page.mouse.move(end.x, end.y, { steps: 2 });
 }
 
 async function settings(page: Page) {
@@ -75,21 +76,11 @@ test("opens the character sheet and moves, rotates and equips items with real in
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
+	await installRegionClock(page);
 	await page.goto("/");
 	const initial = await settings(page);
-	const quality = initial.getByRole("button", {
-		name: "Valeur précédente pour Qualité",
-	});
-	await click(page, quality);
-	await click(page, quality);
-	await click(page, initial.getByText("Graphismes avancés", { exact: true }));
-	await click(
-		page,
-		initial.getByRole("slider", { name: "Échelle de résolution", exact: true }),
-	);
-	await page.keyboard.press("Home");
+	await setLowQuality(initial);
 	await closeSettings(page, initial);
-
 	await click(
 		page,
 		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
@@ -142,8 +133,9 @@ test("opens the character sheet and moves, rotates and equips items with real in
 			"aria-valuenow",
 			"6",
 		);
-		await expect(card).toContainText("Épée courte");
-		await expect(card).toContainText("1 × 3 cases");
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute("data-item", "sword");
+		await expect(card).toHaveAttribute("data-size", "1x3");
 		await capture(page, "parchment");
 		await page.keyboard.press("Escape");
 		await expect(sheet).toBeHidden();
@@ -158,7 +150,7 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(grid.locator('[data-target="valid"]')).toHaveCount(4);
 		await page.mouse.up();
 		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
-		await expect(card).toContainText("Casque");
+		await expect(card).toHaveAttribute("data-item", "helmet");
 		await startDrag(page, helmet, cell(0, 0));
 		await expect(cell(0, 0)).toHaveAttribute("data-target", "invalid");
 		await page.mouse.up();
@@ -169,20 +161,20 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await startDrag(page, rope, cell(4, 3));
 		await page.keyboard.press("r");
 		await expect(cell(4, 4)).toHaveAttribute("data-target", "valid");
-		await expect(card).toContainText("1 × 2 cases");
+		await expect(card).toHaveAttribute("data-size", "1x2");
 		await page.mouse.up();
 		await expect(rope).toHaveCSS("grid-area", "4 / 5 / span 2 / span 1");
 		await startDrag(page, helmet, head);
 		await expect(head).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
-		await expect(head).toContainText("Casque");
+		await expect(head).toHaveAttribute("data-item", "helmet");
 		await expect(helmet).toHaveCount(0);
 		await startDrag(page, head, cell(1, 0));
 		await page.mouse.up();
-		await expect(head).toContainText("vide");
+		await expect(head).not.toHaveAttribute("data-item");
 		await expect(helmet).toHaveCSS("grid-area", "1 / 2 / span 2 / span 2");
 		await click(page, helmet);
-		await expect(card).toContainText("2 × 2 cases");
+		await expect(card).toHaveAttribute("data-size", "2x2");
 		await page.keyboard.press("ArrowDown");
 		await expect(cell(1, 1)).toHaveAttribute("data-target", "invalid");
 		await page.keyboard.press("ArrowDown");

@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const { version, commit } = JSON.parse(
-	readFileSync(new URL("../dist/version.json", import.meta.url), "utf8"),
+	readFileSync(
+		new URL("../.cache/browser-dist/version.json", import.meta.url),
+		"utf8",
+	),
 );
 
 test.use({ locale: "fr-CA" });

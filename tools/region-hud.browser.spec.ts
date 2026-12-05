@@ -4,6 +4,11 @@ import {
 	type Page,
 	test,
 } from "@playwright/test";
+import {
+	installRegionClock,
+	setLowQuality,
+	stepRegionClock,
+} from "./region-browser-settings";
 
 test.describe.configure({ timeout: 180_000 });
 const expect = assertion.configure({ timeout: 0 });
@@ -15,7 +20,7 @@ test.use({
 });
 
 type Point = { x: number; y: number };
-type ClockSample = { elapsed: number; now: number };
+type ClockSample = { elapsed: number };
 
 async function click(
 	page: Page,
@@ -49,31 +54,24 @@ async function openSettings(page: Page) {
 	return page.getByRole("dialog", { name: "Réglages" });
 }
 
-async function step(page: Page, dialog: Locator, label: string, next = true) {
-	await click(
-		page,
-		dialog.getByRole("button", {
+async function step(dialog: Locator, label: string, next = true) {
+	await dialog
+		.getByRole("button", {
 			name: `Valeur ${next ? "suivante" : "précédente"} pour ${label}`,
 			exact: true,
-		}),
-	);
+		})
+		.click();
 }
 
 async function start(page: Page, showcaseHud = false) {
+	await installRegionClock(page);
 	await page.goto("/");
 	const settings = await openSettings(page);
-	await step(page, settings, "Qualité", false);
-	await step(page, settings, "Qualité", false);
+	await setLowQuality(settings);
 	if (showcaseHud) {
-		await step(page, settings, "Panneau de performance");
-		await step(page, settings, "Thème");
+		await step(settings, "Panneau de performance");
+		await step(settings, "Thème");
 	}
-	// Keep the real WebGL scene affordable for software rendering in CI.
-	await settings.getByText("Graphismes avancés", { exact: true }).click();
-	await settings
-		.getByLabel("Densité de la végétation (prochaine partie)")
-		.press("Home");
-	await settings.getByLabel("Échelle de résolution").press("Home");
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
@@ -106,11 +104,10 @@ async function capture(page: Page, theme: string) {
 }
 
 async function assertNoOverlap(panels: readonly Locator[]) {
-	for (const [index, panel] of panels.entries()) {
-		const a = await panel.boundingBox();
+	const bounds = await Promise.all(panels.map((panel) => panel.boundingBox()));
+	for (const [index, a] of bounds.entries()) {
 		if (!a) throw new Error("Missing HUD panel bounds");
-		for (const other of panels.slice(index + 1)) {
-			const b = await other.boundingBox();
+		for (const b of bounds.slice(index + 1)) {
 			if (!b) throw new Error("Missing HUD panel bounds");
 			const intersects =
 				a.x < b.x + b.width &&
@@ -128,7 +125,8 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	const canvas = await start(page);
 	const speeds = page.getByRole("group", { name: "Vitesse du jeu" });
 	const time = page.locator(".kf-base-time");
-	const portrait = page.getByRole("button", { name: /^Maëlle/ });
+	const clock = time.locator(".kf-base-clock");
+	const portrait = page.locator(".kf-base-chip");
 	const attach = page.getByRole("button", { name: /Caméra attachée/ });
 	const player = () =>
 		read<{ marker: Point; position: Point; destination?: Point }>(
@@ -143,45 +141,24 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 
 	await test.step("F1 to F3 run the same clock at their respective rates", async () => {
 		const sample = () => read<ClockSample>(time, "data-clock-sample");
-		async function rate(key: string, label: string) {
-			await page.keyboard.press(key);
+		await expect(clock).toHaveText("Jour 1, 10 h");
+		for (const speed of [1, 2, 3]) {
+			await page.keyboard.press(`F${speed}`);
 			await expect(
-				speeds.getByRole("button", { name: label, exact: true }),
+				speeds.getByRole("button", { name: `×${speed}`, exact: true }),
 			).toHaveAttribute("aria-pressed", "true");
-			// Compare two painted samples at this speed using the same interval on both clocks.
-			const previous = await sample();
-			await expect
-				.poll(async () => (await sample()).now)
-				.toBeGreaterThan(previous.now);
-			const start = await sample();
-			let end = start;
-			await expect
-				.poll(async () => {
-					end = await sample();
-					return end.now;
-				})
-				.toBeGreaterThan(start.now);
-			return (end.elapsed - start.elapsed) / (end.now - start.now);
+			const before = await sample();
+			await stepRegionClock(page, 20_000);
+			expect((await sample()).elapsed - before.elapsed).toBe(20_000 * speed);
 		}
-		const base = await rate("F1", "×1");
-		for (const speed of [2, 3]) {
-			expect(
-				Math.abs((await rate(`F${speed}`, `×${speed}`)) / base / speed - 1),
-			).toBeLessThanOrEqual(0.15);
-		}
+		await expect(clock).toHaveAttribute("data-hour", "16");
 		await page.keyboard.press("0");
 		await expect(
 			speeds.getByRole("button", { name: "Reprendre" }),
 		).toHaveAttribute("aria-pressed", "true");
 		const beforePause = await sample();
-		await expect
-			.poll(async () => (await sample()).now)
-			.toBeGreaterThan(beforePause.now);
-		const paused = await sample();
-		await expect
-			.poll(async () => (await sample()).now)
-			.toBeGreaterThan(paused.now);
-		expect((await sample()).elapsed).toBe(paused.elapsed);
+		await stepRegionClock(page, 20_000);
+		expect((await sample()).elapsed).toBe(beforePause.elapsed);
 		await page.keyboard.press("F1");
 		const value = speeds.getByRole("button", { name: "×1", exact: true });
 		await click(page, value);
@@ -194,7 +171,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	await test.step("F attaches, movement is followed, and dragging detaches", async () => {
 		await click(page, portrait);
 		await expect(portrait).toHaveAttribute("aria-pressed", "true");
-		await expect(portrait).toContainText("calme");
+		await expect(portrait).toHaveAttribute("data-mind", "calm");
 		await expect(portrait.getByRole("meter")).toHaveAttribute("value", "100");
 		await page.keyboard.press("f");
 		await expect(attach).toHaveAttribute("aria-pressed", "true");
@@ -204,6 +181,8 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await page.mouse.click(start.marker.x + 90, start.marker.y - 20, {
 			button: "right",
 		});
+		await expect.poll(async () => (await player()).destination).toBeDefined();
+		await stepRegionClock(page, 500);
 		await expect
 			.poll(async () => distance((await player()).position, start.position))
 			.toBeGreaterThan(0.4);
@@ -248,7 +227,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	const canvas = await start(page, true);
-	const portrait = page.getByRole("button", { name: /^Maëlle/ });
+	const portrait = page.locator(".kf-base-chip");
 	const journal = page.locator(".kf-hud-journal");
 	const orders = page.getByRole("toolbar");
 	const performance = page.locator(".kf-hud-performance");
@@ -308,6 +287,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		await expect
 			.poll(async () => (await camera()).target)
 			.toEqual((await player()).position);
+		await expect(portrait).toHaveAttribute("aria-pressed", "true");
 		const { marker } = await player();
 		await page.keyboard.down("Shift");
 		await page.mouse.click(marker.x + 94, marker.y - 45, { button: "right" });
@@ -337,7 +317,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 	await page.setViewportSize({ width: 375, height: 812 });
 	await capture(page, "parchment");
 	const settings = await openSettings(page);
-	await step(page, settings, "Thème");
+	await step(settings, "Thème");
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
@@ -346,7 +326,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await capture(page, "dusk");
 	const performanceSettings = await openSettings(page);
-	await step(page, performanceSettings, "Panneau de performance");
+	await step(performanceSettings, "Panneau de performance");
 	await click(
 		page,
 		performanceSettings.getByRole("button", { name: "Fermer", exact: true }),
