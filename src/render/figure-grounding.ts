@@ -92,6 +92,10 @@ export function figureGrounding(
 		)
 			return [];
 		const inverse = Matrix.Invert(ankle.computeWorldMatrix(true));
+		// The figure is built in its bind pose standing on its lowest point, the bare sole;
+		// a boot sole sits a little higher.
+		const ankleHeight =
+			point(ankle).y - point(root).y - (boots ? 0.005 * scale : 0);
 		return [
 			{
 				side,
@@ -99,11 +103,8 @@ export function figureGrounding(
 				shin,
 				ankle,
 				up: Vector3.TransformNormal(Vector3.Up(), inverse).normalize(),
-				// Bind ankle to sole, measured on the clothed and bare meshes.
-				sole: Vector3.TransformNormal(
-					new Vector3(0, -(boots ? 0.05 : 0.041) * scale, 0),
-					inverse,
-				),
+				height: ankleHeight,
+				sole: Vector3.TransformNormal(new Vector3(0, -ankleHeight, 0), inverse),
 				bind: ankle.rotationQuaternion.clone(),
 				plant: undefined as Vector3 | undefined,
 			},
@@ -174,7 +175,7 @@ export function figureGrounding(
 				const normal = terrainNormal(height, x, z);
 				const lower = Math.max(0, animatedSole.y - ground);
 				const sole = new Vector3(x, ground + (stance ? 0 : lower), z);
-				const target = sole.add(normal.scale(leg.sole.length() * scale));
+				const target = sole.add(normal.scale(leg.height));
 				return { leg, a, stance, planted, sole, target, normal };
 			});
 

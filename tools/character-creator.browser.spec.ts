@@ -40,7 +40,8 @@ for (const viewport of [
 			"data-model",
 			"man-average-outfit",
 		);
-		await modelExpect(canvas).toHaveAttribute("data-head-style", /\S+/);
+		// The base characters carry one face and several hair styles.
+		await modelExpect(canvas).toHaveAttribute("data-hair-style", /\S+/);
 		await expect(creator.locator("select")).toHaveCount(0);
 		const body = creator.getByRole("region", { name: "Corps", exact: true });
 		await expect(body).toHaveCSS("animation-name", "none");

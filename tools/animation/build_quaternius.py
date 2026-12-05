@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_figures import PACKS
+from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from retarget import MAP
 
@@ -124,6 +124,52 @@ def rename_paths(action):
                         curve.data_path = curve.data_path.replace(f'"{source}"', f'"{name}"')
 
 
+def level_feet(rig, action):
+    """The packs' standing clips hold the right foot about 7 mm above the left. On every frame,
+    stretch the higher leg in its own bend plane until its ball meets the other, keeping the
+    foot's angle, so both soles rest on the ground."""
+    from mathutils import Matrix
+    rig.animation_data.action = action
+    rig.animation_data.action_slot = action.slots[0]
+    bones = rig.pose.bones
+    layer = bpy.context.view_layer
+
+    def turn(bone, pivot, a, b):
+        bone.matrix = Matrix.Translation(pivot) @ a.rotation_difference(b).to_matrix().to_4x4() \
+            @ Matrix.Translation(-pivot) @ bone.matrix
+        layer.update()
+
+    first, last = (int(f) for f in action.frame_range)
+    for frame in range(first, last + 1):
+        bpy.context.scene.frame_set(frame)
+        balls = {side: bones[f"ball_{side.lower()}"].head.z for side in "LR"}
+        high = max(balls, key=balls.get)
+        drop = balls[high] - min(balls.values())
+        if drop < 0.001:
+            continue
+        thigh, shin, foot = (bones[f"{part}.{high}"] for part in ("thigh", "shin", "foot"))
+        hip, knee, ankle = thigh.head.copy(), shin.head.copy(), foot.head.copy()
+        keep = foot.matrix.copy()
+        goal = ankle.copy()
+        goal.z -= drop
+        upper, lower = (knee - hip).length, (ankle - knee).length
+        axis = goal - hip
+        reach = min(axis.length, upper + lower - 1e-4)
+        axis.normalize()
+        bend = (knee - hip) - axis * (knee - hip).dot(axis)
+        bend.normalize()
+        along = (upper * upper - lower * lower + reach * reach) / (2 * reach)
+        target_knee = hip + axis * along + bend * max(0, upper * upper - along * along) ** 0.5
+        turn(thigh, hip, knee - hip, target_knee - hip)
+        turn(shin, shin.head.copy(), foot.head - shin.head, goal - shin.head)
+        keep.translation = foot.head
+        foot.matrix = keep
+        layer.update()
+        for bone in (thigh, shin, foot):
+            bone.keyframe_insert("rotation_quaternion", frame=frame)
+    rig.animation_data.action = None
+
+
 def build(sex, packs, output):
     look = LOOKS[sex]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -187,6 +233,8 @@ def build(sex, packs, output):
             action.name = names[0]
             for extra in names[1:]:
                 action.copy().name = extra
+    for name in STANDING:
+        level_feet(rig, bpy.data.actions[name])
     for name in LOOPS:
         # The packs' loops end a hair away from their first pose: close them exactly before sampling.
         action = bpy.data.actions[name]

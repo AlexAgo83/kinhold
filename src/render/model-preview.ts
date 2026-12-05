@@ -6,7 +6,6 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
-import type { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
@@ -98,7 +97,6 @@ export function modelPreview(
 				hairTone?: string;
 		  }
 		| undefined;
-	let shoulderTarget: MorphTarget | null | undefined;
 	let head: TransformNode | undefined;
 
 	function frameFigure(bounds: PreviewBounds) {
@@ -197,7 +195,7 @@ export function modelPreview(
 					alpha: String(camera.alpha),
 					targetY: String(camera.target.y),
 					radius: String(camera.radius),
-					shoulderWide: String(shoulderTarget?.influence ?? 0),
+					shoulderWide: String(shape?.shoulderWide ?? 0),
 					headStyle: visibleStyle(outfit.heads),
 					hairStyle: visibleStyle(outfit.hairs),
 					beardStyle: visibleStyle(outfit.beards),
@@ -289,11 +287,6 @@ export function modelPreview(
 				head = root
 					.getChildTransformNodes()
 					.find(({ name }) => name === "head");
-				shoulderTarget = meshes
-					.map((mesh) =>
-						mesh.morphTargetManager?.getTargetByName("shoulders-wide"),
-					)
-					.find((target) => target);
 				creatorFrame = { ...creatorFrame, model: id, framing };
 				refit = true;
 			}
