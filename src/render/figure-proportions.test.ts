@@ -1,11 +1,14 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
+import { MorphTargetManager } from "@babylonjs/core/Morph/morphTargetManager.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
 import { proportionFigure } from "./figure-proportions";
 
-test("widens the shoulders without resizing the head or the arms", () => {
+test("widens the shoulders through shape keys, never the head or the arms", () => {
 	const scene = new Scene(new NullEngine());
 	const node = (name: string, parent: TransformNode | null, y: number) => {
 		const joint = new TransformNode(name, scene);
@@ -27,6 +30,13 @@ test("widens the shoulders without resizing the head or the arms", () => {
 		node(`foot.${side}`, node(`thigh.${side}`, hips, -0.5), -0.5);
 	}
 	const arm = scene.getTransformNodeByName("upperarm.L") as TransformNode;
+	const body = new Mesh("skin", scene);
+	body.parent = root;
+	body.morphTargetManager = new MorphTargetManager(scene);
+	for (const name of ["shoulders-narrow", "shoulders-wide"])
+		body.morphTargetManager.addTarget(new MorphTarget(name, 0, scene));
+	const influence = (name: string) =>
+		body.morphTargetManager?.getTargetByName(name)?.influence;
 	const size = (joint = head) => {
 		root.computeWorldMatrix(true);
 		for (const joint of root.getDescendants(false) as TransformNode[])
@@ -39,16 +49,17 @@ test("widens the shoulders without resizing the head or the arms", () => {
 	proportionFigure(root, [], { ...values, shoulders: 1 });
 	const before = size();
 	const armBefore = size(arm);
-	proportionFigure(root, [], { ...values, shoulders: 1.3 });
+	proportionFigure(root, [], { ...values, shoulders: 1.25 });
 	const after = size();
 	const armAfter = size(arm);
-	expect(after.x).toBeCloseTo(before.x, 5);
-	expect(after.y).toBeCloseTo(before.y, 5);
-	expect(after.z).toBeCloseTo(before.z, 5);
-	for (const axis of ["x", "y", "z"] as const)
+	for (const axis of ["x", "y", "z"] as const) {
+		expect(after[axis]).toBeCloseTo(before[axis], 5);
 		expect(armAfter[axis]).toBeCloseTo(armBefore[axis], 5);
-	expect(arm.position.x).toBeCloseTo(0.15 * 1.3, 5);
-	proportionFigure(root, [], { ...values, shoulders: 1 });
-	expect(arm.position.x).toBeCloseTo(0.15, 5);
+	}
+	expect(influence("shoulders-wide")).toBeCloseTo(1, 5);
+	expect(influence("shoulders-narrow")).toBe(0);
+	proportionFigure(root, [], { ...values, shoulders: 0.9 });
+	expect(influence("shoulders-narrow")).toBeCloseTo(0.5, 5);
+	expect(influence("shoulders-wide")).toBe(0);
 	scene.getEngine().dispose();
 });

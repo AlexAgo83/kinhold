@@ -176,8 +176,20 @@ export function mountCharacterCreator(
 		const input = element("input");
 		input.type = "range";
 		const build = key === "build";
-		input.min = build ? "-1" : key === "height" ? "0.9" : "0.85";
-		input.max = build ? "1" : key === "height" ? "1.1" : "1.15";
+		input.min = build
+			? "-1"
+			: key === "height"
+				? "0.9"
+				: key === "shoulders"
+					? "0.8"
+					: "0.85";
+		input.max = build
+			? "1"
+			: key === "height"
+				? "1.1"
+				: key === "shoulders"
+					? "1.25"
+					: "1.15";
 		input.step = "0.01";
 		input.value = String(character.proportions[key]);
 		input.addEventListener("input", () => {

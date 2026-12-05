@@ -73,16 +73,9 @@ export function proportionFigure(
 		stretch(`thigh.${side}`, values.legs, "length");
 		stretch(`upperarm.${side}`, values.arms, "length");
 	}
-	// Shoulder width moves the arm roots out along the chest's width instead of scaling the chest: a scaled
-	// parent would shear the rotated arms thicker and resize the head through the neck.
-	for (const side of ["L", "R"]) {
-		const arm = joint(`upperarm.${side}`);
-		if (!arm) continue;
-		const rest = ((arm.metadata ??= {}).restX ??= arm.position.x);
-		arm.position.x = rest * values.shoulders;
-	}
 	stretch("head", values.head, "all");
-	// Build blends the body and every garment between its lean and heavy shape keys.
+	// Build and shoulders blend the body and every garment between shape keys made in Blender: the shoulder keys
+	// widen the chest to 0.8 and 1.25 while the neck and arms keep their size, which no bone scale can do.
 	for (const mesh of root.getChildMeshes(false) as AbstractMesh[]) {
 		const targets = mesh.morphTargetManager;
 		if (!targets) continue;
@@ -90,6 +83,10 @@ export function proportionFigure(
 			const target = targets.getTarget(i);
 			if (target.name === "lean") target.influence = Math.max(0, -values.build);
 			if (target.name === "heavy") target.influence = Math.max(0, values.build);
+			if (target.name === "shoulders-narrow")
+				target.influence = Math.max(0, (1 - values.shoulders) / 0.2);
+			if (target.name === "shoulders-wide")
+				target.influence = Math.max(0, (values.shoulders - 1) / 0.25);
 		}
 	}
 	root.scaling.copyFrom(new Vector3(1, 1, 1).scale(values.height));
