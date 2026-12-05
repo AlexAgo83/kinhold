@@ -275,7 +275,6 @@
 	"creatorUndo": "Annuler",
 	"creatorPresets": "Modèles enregistrés",
 	"creatorNoPresets": "Aucun modèle enregistré.",
-	"creatorCentimeters": "{value} cm",
 	"creatorShouldersNarrow": "Étroites",
 	"creatorShouldersWide": "Larges",
 	"creatorChoiceCount": "{index} / {total}",

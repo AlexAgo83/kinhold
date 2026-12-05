@@ -29,4 +29,4 @@ The same correction applies to every standing clip (Idle, FoldArms, Talk, HoldLa
 
 ## Slider bounds
 
-Current bounds in `src/ui/character-creator-families.ts`: height 0.90 to 1.10 (155 to 189 cm), shoulders 0.80 to 1.25, legs, arms and head 0.85 to 1.15. They can widen as long as the figure stays credible at both ends.
+Current bounds in `src/ui/character-creator-appearance.ts`: height 0.90 to 1.10 (1.55 to 1.89 m), shoulders 0.80 to 1.25, legs, arms and head 0.85 to 1.15. They can widen as long as the figure stays credible at both ends.

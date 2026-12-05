@@ -140,9 +140,15 @@ export function mountCharacterCreator(
 	});
 	undo.disabled = true;
 	const random = settingButton(msg("creatorRandom"), () => {
+		if (loading) return;
 		beforeRandom = structuredClone(character);
 		undo.disabled = false;
-		families.randomize();
+		if (Math.random() < 0.5) {
+			character.body = character.body === "man" ? "woman" : "man";
+			void load(true);
+		} else {
+			families.randomize();
+		}
 	});
 	const edits = element("div", "kf-creator__edits");
 	edits.append(random, undo);
@@ -184,7 +190,7 @@ export function mountCharacterCreator(
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const trimmed = name.value.trim();
-		if (!trimmed) return;
+		if (!trimmed || loading) return;
 		character.name = trimmed;
 		try {
 			localStorage.setItem(characterKey, JSON.stringify(character));
@@ -223,13 +229,17 @@ export function mountCharacterCreator(
 
 	let loading = true;
 	let request = 0;
-	async function load() {
+	async function load(randomize = false) {
 		const pending = ++request;
 		loading = true;
+		random.setAttribute("aria-disabled", "true");
+		start.disabled = true;
 		const parts = await preview.show(`${character.body}-average-outfit`);
 		if (!parts || pending !== request) return;
 		loading = false;
-		families.offer(parts);
+		families.offer(parts, randomize);
+		random.removeAttribute("aria-disabled");
+		start.disabled = false;
 		const available = idlePoses.filter((pose) =>
 			parts.animations.includes(pose),
 		);

@@ -75,7 +75,13 @@ export function modelPreview(
 	let center: Vector3 | undefined;
 	let figureHeight = 1;
 	let creatorFrame:
-		| { model?: ModelId; framing?: "face" | "body"; hour?: string }
+		| {
+				model?: ModelId;
+				framing?: "face" | "body";
+				hour?: string;
+				skin?: string;
+				hairTone?: string;
+		  }
 		| undefined;
 	let shoulderTarget: MorphTarget | null | undefined;
 	let head: TransformNode | undefined;
@@ -128,13 +134,18 @@ export function modelPreview(
 		) {
 			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
-			// Publish the creator camera and morph state once the frame is drawn.
+			// Publish the creator preview state once the frame is drawn.
 			if (creatorFrame) {
+				const visibleStyle = (styles: typeof outfit.heads) =>
+					[...styles].find(([, node]) => node.isEnabled(false))?.[0] ?? "";
 				Object.assign(canvas.dataset, creatorFrame, {
 					alpha: String(camera.alpha),
 					targetY: String(camera.target.y),
 					radius: String(camera.radius),
 					shoulderWide: String(shoulderTarget?.influence ?? 0),
+					headStyle: visibleStyle(outfit.heads),
+					hairStyle: visibleStyle(outfit.hairs),
+					beardStyle: visibleStyle(outfit.beards),
 				});
 				creatorFrame = undefined;
 			}
@@ -313,6 +324,7 @@ export function modelPreview(
 		},
 		wear(worn: string[], head?: string, hair?: string, beard?: string) {
 			wear(outfit, new Set(worn), head, hair, beard);
+			if (framing) creatorFrame ??= {};
 			dirty = true;
 		},
 		fit(name: string, fitting: Fitting) {
@@ -329,6 +341,12 @@ export function modelPreview(
 		},
 		colour(skin: number, hair: number) {
 			if (root) tintFigure(root, skin, hair);
+			if (framing)
+				creatorFrame = {
+					...creatorFrame,
+					skin: String(skin),
+					hairTone: String(hair),
+				};
 			dirty = true;
 		},
 		frame(mode: "face" | "body") {
