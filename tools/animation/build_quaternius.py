@@ -69,6 +69,24 @@ def bring(path, rig):
     return rig, meshes
 
 
+def bind_to_head(obj, rig):
+    """Pack hairstyles are plain meshes: skin every vertex to the head bone so they follow it."""
+    world = obj.matrix_world.copy()
+    obj.parent = None
+    obj.matrix_world = world
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+    obj.vertex_groups.clear()
+    obj.vertex_groups.new(name="Head").add(range(len(obj.data.vertices)), 1.0, "REPLACE")
+    for modifier in [m for m in obj.modifiers if m.type == "ARMATURE"]:
+        obj.modifiers.remove(modifier)
+    obj.modifiers.new("Armature", "ARMATURE").object = rig
+
+
 def join(objects, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
@@ -240,7 +258,7 @@ def build(sex, packs, output):
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)
             if HAIR_BODY[source] != sex:
                 refit(meshes, heads[HAIR_BODY[source]], heads[sex])
-            join(meshes, f"{kind}-{style}")
+            bind_to_head(join(meshes, f"{kind}-{style}"), rig)
     for material in bpy.data.materials:
         # Two normal maps the packs reference are missing; an exported texture without an image breaks loaders.
         for node in list(material.node_tree.nodes if material.node_tree else ()):
