@@ -1,5 +1,9 @@
 import { expect as assertion, test } from "@playwright/test";
-import { setLowQuality } from "./region-browser-settings";
+import {
+	installRegionClock,
+	setLowQuality,
+	stepRegionClock,
+} from "./region-browser-settings";
 
 // Like the other region specs: the region loads cold under SwiftShader, well past the 5 s assertion default.
 test.describe.configure({ timeout: 180_000 });
@@ -16,10 +20,13 @@ type Player = {
 test("keeps both stance feet within 3 cm while walking across a slope", async ({
 	page,
 }) => {
-	await page.clock.install();
+	await installRegionClock(page);
 	await page.setViewportSize({ width: 640, height: 480 });
 	await page.goto("/");
-	await setLowQuality(page, true);
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
 	await page.evaluate(() => {
 		const settings = JSON.parse(
 			localStorage.getItem("kinfall.settings") ?? "{}",
@@ -53,16 +60,12 @@ test("keeps both stance feet within 3 cm while walking across a slope", async ({
 		})
 		.toBeDefined();
 
-	// Advance simulation time explicitly, independent of Chromium's rendering speed. The game is paused, so the
-	// jump costs nothing; a slow SwiftShader frame can outlast a short lead and make the target time past.
-	await page.clock.pauseAt(
-		new Date(await page.evaluate(() => Date.now() + 10_000)),
-	);
+	// Step the simulation clock explicitly, independent of Chromium's rendering speed.
 	await page.keyboard.press("Space");
 	type Foot = { side: string; planted: boolean; error: number; height: number };
 	const planted: Foot[] = [];
 	for (let i = 0; i < 24; i++) {
-		await page.clock.fastForward(64);
+		await stepRegionClock(page, 64);
 		const feet: Foot[] = JSON.parse(
 			(await canvas.getAttribute("data-feet")) ?? "[]",
 		);
