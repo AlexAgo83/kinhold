@@ -1,3 +1,4 @@
+import { REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
 
 export type GameSpeed = 0 | 1 | 2 | 3;
@@ -71,7 +72,10 @@ export function fieldOrders(
 				let remaining = tick;
 				while (remaining > 0 && goals[0]) {
 					const goal = goals[0];
-					const pace = (goal.order === "run" ? 3.2 : 1.4) * paceFactor();
+					const pace =
+						(goal.order === "run" ? 3.2 : 1.4) *
+						REAL_PER_SIMULATION *
+						paceFactor();
 					const dx = goal.point.x - point.x;
 					const dy = goal.point.y - point.y;
 					const distance = Math.hypot(dx, dy);
