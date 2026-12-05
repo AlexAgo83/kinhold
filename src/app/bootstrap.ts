@@ -5,6 +5,7 @@ import { mountMainMenu } from "../ui/main-menu";
 import { initializeMotion } from "../ui/motion";
 import { mountShell } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
+import { startClientUpdates } from "./client-update";
 import { listSaves, readSave } from "./ford-save";
 import { APP_VERSION } from "./version";
 
@@ -22,6 +23,7 @@ export function bootstrap(): void {
 		);
 		return;
 	}
+	const updates = startClientUpdates();
 	const settings = loadSettings(createTranslator(navigator.languages).locale);
 	const translator = createTranslator([settings.language]);
 	const query = new URLSearchParams(location.search);
@@ -38,7 +40,7 @@ export function bootstrap(): void {
 		);
 		void import("./region-session")
 			.then(({ startRegionSession }) =>
-				startRegionSession(canvas, translator, loaded),
+				startRegionSession(canvas, translator, updates, loaded),
 			)
 			.finally(loading.done);
 		return;
@@ -83,7 +85,7 @@ export function bootstrap(): void {
 	if (saves[0]) preferences.setGameHour(saves[0].save.hour);
 	mountMainMenu(
 		translator,
-		APP_VERSION,
+		`${APP_VERSION} · ${import.meta.env.KINFALL_COMMIT}`,
 		settings,
 		preferences,
 		saves.map(({ save, ...slot }) => ({
@@ -92,5 +94,6 @@ export function bootstrap(): void {
 			day: save.day,
 			hour: save.hour,
 		})),
+		updates,
 	);
 }

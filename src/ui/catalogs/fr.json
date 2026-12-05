@@ -1,6 +1,8 @@
 {
 	"title": "Kinhold",
 	"version": "Version {version}",
+	"updateAvailable": "Une nouvelle version est disponible",
+	"updateApply": "Mettre à jour",
 	"scene": "Scène de Kinfall",
 	"reduceMotion": "Réduire les animations",
 	"parchment": "Parchemin",

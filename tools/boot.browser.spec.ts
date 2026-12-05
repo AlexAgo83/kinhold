@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const { version } = JSON.parse(
-	readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+const { version, commit } = JSON.parse(
+	readFileSync(new URL("../dist/version.json", import.meta.url), "utf8"),
 );
 
 test.use({ locale: "fr-CA" });
@@ -18,7 +18,9 @@ test("opens on the main screen without console errors", async ({ page }) => {
 	await expect(page).toHaveTitle("Kinhold");
 	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 	await expect(
-		page.getByText(`Version ${version}`, { exact: true }),
+		page.getByText(`Version ${version} · ${commit.slice(0, 7)}`, {
+			exact: true,
+		}),
 	).toBeVisible();
 	await expect(
 		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
