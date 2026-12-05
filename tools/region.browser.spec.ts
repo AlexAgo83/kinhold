@@ -405,3 +405,72 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		await capture(`free-${cardinal}`);
 	}
 });
+
+test("shows the river between distinct banks after zooming out in Thistlewake", async ({
+	page,
+}) => {
+	const canvas = await openRegionSave(page, { x: 1084, y: 1032 });
+	const camera = async (): Promise<Camera> =>
+		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
+	await page.keyboard.down("ArrowLeft");
+	try {
+		await expect
+			.poll(async () => (await camera()).target.y, renderWait)
+			.toBeLessThan(1031);
+	} finally {
+		await page.keyboard.up("ArrowLeft");
+	}
+	await page.keyboard.press("Home");
+	await expect
+		.poll(async () => (await camera()).target, renderWait)
+		.toEqual({ x: 1084, y: 1032 });
+	await page.mouse.move(400, 300);
+	await page.mouse.wheel(0, 1000);
+	await expect
+		.poll(async () => (await camera()).distance, renderWait)
+		.toBeGreaterThan(90);
+	const shoreline = async () => {
+		const png = await canvas.screenshot();
+		return page.evaluate(
+			async (data) => {
+				const image = await createImageBitmap(await (await fetch(data)).blob());
+				const surface = new OffscreenCanvas(
+					image.width,
+					image.height,
+				).getContext("2d");
+				if (!surface) throw new Error("Cannot read the river screenshot");
+				surface.drawImage(image, 0, 0);
+				const { data: pixels } = surface.getImageData(
+					Math.round(image.width * 0.25),
+					Math.round(image.height * 0.28),
+					Math.round(image.width * 0.5),
+					Math.round(image.height * 0.45),
+				);
+				image.close();
+				let water = 0;
+				let land = 0;
+				let unlit = 0;
+				for (let i = 0; i < pixels.length; i += 4) {
+					const r = pixels[i] ?? 0;
+					const g = pixels[i + 1] ?? 0;
+					const b = pixels[i + 2] ?? 0;
+					if (b > r + 18 && g > r + 21) water++;
+					if (g > b + 12 && r > b + 8) land++;
+					if (Math.max(r, g, b) < 12) unlit++;
+				}
+				return {
+					water: (water * 4) / pixels.length,
+					land: (land * 4) / pixels.length,
+					unlit: (unlit * 4) / pixels.length,
+				};
+			},
+			`data:image/png;base64,${png.toString("base64")}`,
+		);
+	};
+	await expect
+		.poll(async () => (await shoreline()).water, renderWait)
+		.toBeGreaterThan(0.035);
+	const view = await shoreline();
+	expect(view.land).toBeGreaterThan(0.4);
+	expect(view.unlit).toBeLessThan(0.015);
+});

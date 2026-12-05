@@ -1,11 +1,9 @@
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
-import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { CombatPoint } from "../sim/combat-types";
-import { benchOff, finishScale } from "./bench-off";
-import { floraChunkSize, prepareFordFlora } from "./ford-flora";
-import { buildFordGround, type GroundMix } from "./ford-ground";
+import type { GroundMix } from "./ford-ground";
+import { createRegionFlora } from "./region-flora";
+import { buildRegionGround, patchDistance as distance } from "./region-ground";
 import type { buildRegionHorizon } from "./region-horizon";
 import {
 	clamp,
@@ -21,12 +19,6 @@ const loadRadius = 1500;
 const unloadRadius = 2500;
 const capacity = 16;
 const key = (x: number, z: number) => `${x}:${z}`;
-const distance = (point: CombatPoint, x: number, z: number, size: number) =>
-	Math.hypot(
-		point.x - clamp(point.x, x, x + size),
-		point.y - clamp(point.y, z, z + size),
-	);
-
 async function loadTile(
 	region: Region,
 	{ x, z }: TilePosition,
@@ -92,8 +84,7 @@ type Tile = TilePosition & {
 	controller?: AbortController;
 	retryAt?: number;
 	data?: Awaited<ReturnType<typeof loadTile>>;
-	mesh?: Mesh;
-	plants: Map<string, { x: number; z: number; instances: InstancedMesh[] }>;
+	ground?: ReturnType<typeof buildRegionGround>;
 };
 
 export async function createRegionTiles(
@@ -105,7 +96,6 @@ export async function createRegionTiles(
 	river: (x: number, z: number) => number,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
-	const detailCells = region.cells / detailedStride;
 	function tileAt(x: number, z: number) {
 		const inside = (value: number) =>
 			Math.floor(clamp(value, regionMin, regionMax - 0.001) / tileSize);
@@ -115,7 +105,6 @@ export async function createRegionTiles(
 		x,
 		z,
 		id: key(x, z),
-		plants: new Map(),
 	}));
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));
 	const first = byKey.get(tileAt(start.x, start.y));
@@ -127,27 +116,29 @@ export async function createRegionTiles(
 			return horizon.height(x, z);
 		return tile?.data?.height(x, z) ?? horizon.height(x, z);
 	};
-	let flora: Awaited<ReturnType<typeof prepareFordFlora>> | undefined;
-	if (!benchOff("flora")) {
-		void prepareFordFlora(scene, {
+	const walkable = (x: number, z: number) =>
+		Boolean(byKey.get(tileAt(x, z))?.ground);
+	const dress = createRegionFlora(
+		scene,
+		{
 			side: regionMax - regionMin,
 			height,
 			mix: (x, z) => byKey.get(tileAt(x, z))?.data?.mix(x, z) ?? [1, 0, 0],
 			river,
 			occupied: () => false,
 			origin: regionMin,
-		})
-			.then((result) => {
-				flora = result;
-			})
-			.catch((error: unknown) => console.error(error));
-	}
+			waterClearance: 6.5,
+		},
+		walkable,
+	);
+	let revision = 0;
 	let live = 0;
 	canvas.dataset.detailTiles = "0";
 	const report = () => {
+		revision++;
 		canvas.dataset.detailTiles = String(live);
 		canvas.dataset.detailTileIds = tiles
-			.filter((tile) => tile.mesh)
+			.filter((tile) => tile.ground)
 			.map((tile) => tile.id)
 			.join(" ");
 	};
@@ -156,20 +147,25 @@ export async function createRegionTiles(
 		tile.controller = undefined;
 		tile.data = undefined;
 		tile.retryAt = undefined;
-		if (tile.mesh) {
-			tile.mesh.dispose(false, true);
-			tile.mesh = undefined;
+		if (tile.ground) {
+			tile.ground.dispose();
+			tile.ground = undefined;
 			live--;
 			report();
 		}
-		for (const { instances } of tile.plants.values())
-			for (const instance of instances) instance.dispose();
-		tile.plants.clear();
 	};
 
 	let lastPlayer: CombatPoint | undefined;
 	let ranked: { tile: Tile; gap: number }[] = [];
-	function stream(player: CombatPoint) {
+	let lastCamera: CombatPoint | undefined;
+	function stream(player: CombatPoint, camera: CombatPoint) {
+		if (
+			!lastCamera ||
+			Math.hypot(camera.x - lastCamera.x, camera.y - lastCamera.y) >= 8
+		) {
+			lastCamera = camera;
+			for (const tile of tiles) tile.ground?.update(camera);
+		}
 		if (player.x !== lastPlayer?.x || player.y !== lastPlayer.y) {
 			lastPlayer = player;
 			ranked = tiles
@@ -205,12 +201,12 @@ export async function createRegionTiles(
 					}
 				});
 		}
-		const next = nearby.find(({ tile }) => tile.data && !tile.mesh)?.tile;
+		const next = nearby.find(({ tile }) => tile.data && !tile.ground)?.tile;
 		const data = next?.data;
 		if (!next || !data) return undefined;
 		if (live >= capacity) {
 			const furthest = ranked.findLast(
-				({ tile, gap }) => tile.mesh && gap > loadRadius,
+				({ tile, gap }) => tile.ground && gap > loadRadius,
 			);
 			if (!furthest) return undefined;
 			release(furthest.tile);
@@ -218,66 +214,27 @@ export async function createRegionTiles(
 		const mix = new Texture(regionAsset(data.mixName), scene, true, false);
 		mix.wrapU = Texture.CLAMP_ADDRESSMODE;
 		mix.wrapV = Texture.CLAMP_ADDRESSMODE;
-		next.mesh = buildFordGround(scene, tileSize, data.height, mix, {
-			x: next.x * tileSize,
-			z: next.z * tileSize,
-			segments: detailCells,
-			edgeHeight: horizon.edgeHeight,
-		});
-		next.mesh.freezeWorldMatrix();
+		next.ground = buildRegionGround(
+			scene,
+			region,
+			next.x * tileSize,
+			next.z * tileSize,
+			data.height,
+			horizon.edgeHeight,
+			mix,
+			camera,
+			river,
+		);
 		live++;
 		report();
-		return next.mesh;
+		return next.ground.meshes;
 	}
 
-	// Scatter only in nearby chunks and keep their instances with the terrain tile that owns them.
-	function dress(view: CombatPoint, built: boolean) {
-		if (!flora || finishScale("vegetation") === 0) return;
-		const size = floraChunkSize;
-		const reach = 128;
-		for (const tile of tiles) {
-			for (const [id, { x, z, instances }] of tile.plants) {
-				if (distance(view, x * size, z * size, size) <= reach + size) continue;
-				for (const instance of instances) instance.dispose();
-				tile.plants.delete(id);
-			}
-		}
-		if (built) return;
-		let nearest = reach;
-		let next: { tile: Tile; x: number; z: number; id: string } | undefined;
-		for (
-			let z = Math.floor((view.y - reach) / size);
-			z <= Math.floor((view.y + reach) / size);
-			z++
-		) {
-			for (
-				let x = Math.floor((view.x - reach) / size);
-				x <= Math.floor((view.x + reach) / size);
-				x++
-			) {
-				const tile = byKey.get(
-					key(
-						Math.floor((x * size) / tileSize),
-						Math.floor((z * size) / tileSize),
-					),
-				);
-				const id = key(x, z);
-				if (!tile?.mesh || tile.plants.has(id)) continue;
-				const gap = distance(view, x * size, z * size, size);
-				if (gap >= nearest) continue;
-				nearest = gap;
-				next = { tile, x, z, id };
-			}
-		}
-		if (!next) return;
-		const instances: InstancedMesh[] = [];
-		flora.scatter(next.x, next.z, (instance) => instances.push(instance));
-		next.tile.plants.set(next.id, { x: next.x, z: next.z, instances });
-	}
 	return {
 		height,
 		stream,
-		dress,
-		walkable: (x: number, z: number) => Boolean(byKey.get(tileAt(x, z))?.mesh),
+		dress: (x: number, y: number, z: number, building: boolean) =>
+			dress(x, y, z, height(x, z), revision, building),
+		walkable,
 	};
 }

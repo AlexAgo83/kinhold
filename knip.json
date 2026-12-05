@@ -3,7 +3,7 @@
 		"src/main.ts",
 		"tools/balance/worker.ts",
 		"tools/balance/{scenarios,fixtures}/*.scenario.ts",
-		"tools/{bench-render,fetch-render-assets}.mjs",
+		"tools/{bench-region,bench-render,fetch-render-assets}.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs"
 	],
 	"project": [
