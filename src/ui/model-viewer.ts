@@ -131,11 +131,7 @@ export function mountModelViewer<Id extends string>(
 	applyTheme();
 	const back = element("a", "", msg("menuBack"));
 	back.href = "/";
-	header.append(
-		element("h1", "", msg("modelsTitle")),
-		back,
-		theme.label,
-	);
+	header.append(element("h1", "", msg("modelsTitle")), back, theme.label);
 	controls.append(
 		model.label,
 		light.label,
