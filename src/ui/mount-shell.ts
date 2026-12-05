@@ -9,6 +9,7 @@ export function mountShell(
 ): HTMLCanvasElement {
 	const { locale, formatMessage } = translator;
 	document.body.classList.add("kf-shell");
+	behaveLikeAGame();
 	document.documentElement.lang = locale;
 	document.title = formatMessage("title");
 
@@ -24,4 +25,19 @@ export function mountShell(
 	footer.append(label, motionSetting(translator));
 	document.body.append(canvas, footer);
 	return canvas;
+}
+
+/** A game, not a page: no page zoom from ctrl+wheel or pinch, no native drag of buttons and images. */
+function behaveLikeAGame() {
+	addEventListener(
+		"wheel",
+		(event) => {
+			if (event.ctrlKey) event.preventDefault();
+		},
+		{ passive: false },
+	);
+	// Safari reports a trackpad pinch as gesture events, not ctrl+wheel.
+	for (const type of ["gesturestart", "gesturechange"])
+		addEventListener(type, (event) => event.preventDefault());
+	addEventListener("dragstart", (event) => event.preventDefault());
 }

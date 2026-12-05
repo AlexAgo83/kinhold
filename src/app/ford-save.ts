@@ -94,11 +94,16 @@ export function readSave(id?: string): RegionSave | undefined {
 	return (id ? slots.find((slot) => slot.id === id) : slots[0])?.save;
 }
 
+// randomUUID exists only in secure contexts; the game is also served over plain http on a LAN.
+const slotId = () =>
+	crypto.randomUUID?.() ??
+	`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 /** One new slot per manual save. The legacy slot remains readable in its original key. */
 export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 	try {
 		const slot: SaveSlot = {
-			id: crypto.randomUUID(),
+			id: slotId(),
 			save,
 			savedAt: Date.now(),
 			kind: "manual",

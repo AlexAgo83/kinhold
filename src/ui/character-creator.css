@@ -161,11 +161,6 @@
 	--row-delay: 480ms;
 }
 
-.kf-creator :is(button, a, input):focus-visible,
-.kf-creator :is(.kf-creator__family, .kf-creator__details) > :focus-within {
-	animation: none;
-}
-
 .kf-creator h1 {
 	margin: 0 0 var(--space-1);
 	font: var(--type-title);
