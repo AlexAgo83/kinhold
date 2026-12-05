@@ -55,9 +55,9 @@ test("widens the shoulders through shape keys, never the head or the arms", () =
 	proportionFigure(root, [], { ...values, shoulders: 1 });
 	const before = joints.map(size);
 	for (const [shoulders, wide, narrow] of [
-		[1.25, 1, 0],
-		[0.9, 0, 0.5],
-		[0.8, 0, 1],
+		[1.3, 1, 0],
+		[0.875, 0, 0.5],
+		[0.75, 0, 1],
 	] as const) {
 		proportionFigure(root, [], { ...values, shoulders });
 		joints.map(size).forEach((scale, index) => {
