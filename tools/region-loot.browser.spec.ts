@@ -10,7 +10,8 @@ import {
 	stepRegionClock,
 } from "./region-browser-settings";
 
-test.describe.configure({ timeout: 180_000 });
+// Three walks on a software renderer: CI needs more than the shared 180 s.
+test.describe.configure({ timeout: 360_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 test.use({
@@ -71,8 +72,8 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 	};
 	// Walk in game time until the panel or the journal shows the result.
 	const walkUntil = async (done: () => Promise<boolean>) => {
-		for (let step = 0; step < 40 && !(await done()); step++)
-			await stepRegionClock(page, 500);
+		for (let step = 0; step < 20 && !(await done()); step++)
+			await stepRegionClock(page, 1000);
 		expect(await done()).toBe(true);
 	};
 

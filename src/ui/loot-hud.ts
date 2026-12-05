@@ -11,7 +11,7 @@ export type LootAction = "open" | "search" | "carry" | "examine" | "take";
 export type LootKind = "chest" | "bag" | "item";
 type Side = "box" | "pack";
 type GridItem = { id: string; kind: string; at: SheetCell | string };
-export type LootGrid = {
+type LootGrid = {
 	width: number;
 	height: number;
 	items: readonly GridItem[];
