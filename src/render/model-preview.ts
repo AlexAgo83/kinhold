@@ -17,7 +17,13 @@ import {
 	tintFigure,
 	wear,
 } from "./figure-equipment";
-import { type Proportions, proportionFigure } from "./figure-proportions";
+import {
+	fitPreviewBody,
+	measurePreviewFigure,
+	type PreviewBounds,
+	projectPreviewBounds,
+} from "./figure-preview-bounds";
+import { figureProportions, type Proportions } from "./figure-proportions";
 import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
 import { loadModel } from "./model-assets";
@@ -58,6 +64,7 @@ export function modelPreview(
 	ground.isPickable = false;
 	let asset: AssetContainer | undefined;
 	let root: TransformNode | undefined;
+	let shape: ReturnType<typeof figureProportions>;
 	let request = 0;
 	let finishDraw: ((drawn: boolean) => void) | undefined;
 	let modelDrawn = false;
@@ -72,11 +79,14 @@ export function modelPreview(
 	let previousFrame = performance.now();
 	let studioHour = 12;
 	let groundOffset = 0;
+	let studioScale = 1;
+	let updatePlacement = false;
+	let refit = false;
+	let previewRevision = 0;
 	let studioProp: ReturnType<typeof props.get>;
 	let dirty = true;
 	let cameraView = "";
 	let framing: "face" | "body" | undefined;
-	let center: Vector3 | undefined;
 	let figureHeight = 1;
 	let strideScale = 1;
 	let creatorFrame:
@@ -91,8 +101,8 @@ export function modelPreview(
 	let shoulderTarget: MorphTarget | null | undefined;
 	let head: TransformNode | undefined;
 
-	function frameFigure() {
-		if (!center || !framing) return;
+	function frameFigure(bounds: PreviewBounds) {
+		if (!framing) return;
 		const frameHeight = figureHeight * (root?.scaling.y ?? 1);
 		camera.inertialRadiusOffset = 0;
 		camera.inertialPanningX = 0;
@@ -104,13 +114,11 @@ export function modelPreview(
 			camera.target.y += frameHeight * 0.045;
 			camera.radius = frameHeight * 0.45;
 		} else {
-			const landscape = canvas.clientWidth > canvas.clientHeight;
-			camera.target.set(
-				center.x,
-				frameHeight * (landscape ? 0.45 : 0.5),
-				center.z,
+			fitPreviewBody(
+				camera,
+				bounds,
+				engine.getRenderWidth() / engine.getRenderHeight(),
 			);
-			camera.radius = frameHeight * (landscape ? 1.75 : 1.57);
 		}
 		camera.lowerRadiusLimit = frameHeight * 0.22;
 		dirty = true;
@@ -120,6 +128,10 @@ export function modelPreview(
 		const height = canvas.clientHeight;
 		const scale = Math.min(1, 960 / width, 640 / height);
 		engine.setSize(Math.round(width * scale), Math.round(height * scale));
+		if (framing) {
+			refit = true;
+			creatorFrame ??= {};
+		}
 		dirty = true;
 	});
 	resize.observe(canvas);
@@ -152,6 +164,29 @@ export function modelPreview(
 				cursor = (cursor + (elapsed * fps * rate * speed) / 1000) % span;
 				player.sample(group.from + cursor, elapsed);
 			}
+			let bounds: PreviewBounds | undefined;
+			if (
+				root &&
+				asset &&
+				(updatePlacement ||
+					refit ||
+					(framing && clip === "Idle" && !still && speed))
+			) {
+				// Measure the current skinned pose at zero root translation. The old
+				// ankle delta depended on the last sampled pose and skipped sole motion.
+				root.position.y = 0;
+				for (const skeleton of asset.skeletons) skeleton.prepare(true);
+				bounds = measurePreviewFigure(root, refit || updatePlacement);
+				groundOffset = -bounds.min.y / root.scaling.y;
+				root.position.y = ground.position.y + groundOffset * root.scaling.y;
+				bounds.min.y += root.position.y;
+				bounds.max.y += root.position.y;
+				updatePlacement = false;
+			}
+			if (refit && bounds) {
+				frameFigure(bounds);
+				refit = false;
+			}
 			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
 			// Publish the creator preview state once the frame is drawn.
@@ -167,6 +202,19 @@ export function modelPreview(
 					hairStyle: visibleStyle(outfit.hairs),
 					beardStyle: visibleStyle(outfit.beards),
 				});
+				if (import.meta.env.MODE === "browser-test") {
+					if (root && framing === "body") {
+						const drawnBounds = measurePreviewFigure(root, true, true);
+						const groundError = (y: number) =>
+							(Math.abs(y - ground.position.y) * 1.72) / figureHeight;
+						canvas.dataset.geometry = JSON.stringify({
+							groundError: groundError(drawnBounds.min.y),
+							soleErrors: drawnBounds.soles.map(groundError),
+							viewport: projectPreviewBounds(camera, drawnBounds),
+						});
+					}
+					canvas.dataset.previewRevision = String(++previewRevision);
+				}
 				creatorFrame = undefined;
 			}
 			if (reportFrame) {
@@ -216,12 +264,15 @@ export function modelPreview(
 			root = new TransformNode(id, scene);
 			for (const node of asset.rootNodes) node.parent = root;
 			const meshes = root.getChildMeshes();
+			shape = figureProportions(root, asset.animationGroups);
 			for (const mesh of meshes) mesh.isPickable = false;
 			const { min, max } = root.getHierarchyBoundingVectors();
 			const size = max.subtract(min);
 			const radius = size.length() * 1.23;
+			studioScale = 1;
+			updatePlacement = false;
 			groundOffset = -min.y;
-			root.position.y = groundOffset;
+			root.position.y = ground.position.y + groundOffset;
 			camera.target.set(
 				(min.x + max.x) / 2,
 				size.y * 0.48,
@@ -233,7 +284,6 @@ export function modelPreview(
 			camera.alpha = 0.95;
 			camera.beta = reportFrame ? 1.37 : 1.24;
 			if (reportFrame) camera.target.y = size.y * 0.53;
-			center = camera.target.clone();
 			figureHeight = size.y;
 			if (framing) {
 				head = root
@@ -245,7 +295,7 @@ export function modelPreview(
 					)
 					.find((target) => target);
 				creatorFrame = { ...creatorFrame, model: id, framing };
-				frameFigure();
+				refit = true;
 			}
 			if (reportFrame) addStudioHat(root, size.y);
 			props = propNodes(root, 1.8 / size.y);
@@ -292,9 +342,7 @@ export function modelPreview(
 				heads: [...outfit.heads.keys()],
 				hairs: [...outfit.hairs.keys()],
 				beards: [...outfit.beards.keys()],
-				proportions: root
-					.getDescendants(false)
-					.some(({ name }) => name === "thigh.L"),
+				proportions: Boolean(shape),
 			};
 		},
 		play(name: string | undefined, holdPose = false) {
@@ -312,6 +360,7 @@ export function modelPreview(
 			);
 			player.select(group, blend);
 			if (group) {
+				if (framing && name === "Idle") updatePlacement = true;
 				if (still) cursor = (group.to - group.from) / 2;
 				player.sample(group.from + cursor, 0, still);
 			}
@@ -330,19 +379,22 @@ export function modelPreview(
 			dirty = true;
 		},
 		proportions(values: Proportions) {
-			if (!root || !asset) return;
+			if (!shape) return;
 			strideScale = values.height * values.legs;
-			const shift = proportionFigure(root, asset.animationGroups, values);
-			if (shift !== undefined) root.position.y += shift;
+			shape.apply(values, studioScale);
+			updatePlacement = true;
 			if (framing) {
-				if (creatorFrame?.model) frameFigure();
+				refit = true;
 				creatorFrame ??= {};
 			}
 			dirty = true;
 		},
 		wear(worn: string[], head?: string, hair?: string, beard?: string) {
 			wear(outfit, new Set(worn), head, hair, beard);
-			if (framing) creatorFrame ??= {};
+			if (framing) {
+				refit = true;
+				creatorFrame ??= {};
+			}
 			dirty = true;
 		},
 		fit(name: string, fitting: Fitting) {
@@ -353,8 +405,9 @@ export function modelPreview(
 		},
 		scale(ratio: number) {
 			if (!root) return;
-			root.scaling.setAll(ratio);
-			root.position.y = groundOffset * ratio;
+			root.scaling.scaleInPlace(ratio / studioScale);
+			studioScale = ratio;
+			root.position.y = ground.position.y + groundOffset * root.scaling.y;
 			dirty = true;
 		},
 		colour(skin: number, hair: number) {
@@ -370,7 +423,8 @@ export function modelPreview(
 		frame(mode: "face" | "body") {
 			framing = mode;
 			creatorFrame = { ...creatorFrame, framing };
-			frameFigure();
+			refit = true;
+			dirty = true;
 		},
 		rotate(radians: number) {
 			camera.inertialAlphaOffset = 0;

@@ -14,7 +14,7 @@ import {
 } from "./figure-clips";
 import { bakeHairFit, outfitNodes, tintFigure, wear } from "./figure-equipment";
 import { figureGrounding } from "./figure-grounding";
-import { proportionFigure } from "./figure-proportions";
+import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
@@ -215,12 +215,12 @@ export function fordPawnModels(
 				wear(outfit, look.worn, look.head, look.hair, look.beard);
 				bakeHairFit(outfit);
 				tintFigure(model, look.skin, look.hairTone);
-				const shift = proportionFigure(
-					model,
-					spawned.animationGroups,
-					look.proportions,
-				);
-				if (shift !== undefined) model.position.y += shift;
+				const shape = figureProportions(model, spawned.animationGroups);
+				if (shape) {
+					const ankleHeight = shape.ankleHeight();
+					shape.apply(look.proportions);
+					model.position.y += ankleHeight - shape.ankleHeight();
+				}
 			}
 		} else {
 			for (const root of spawned.rootNodes) root.parent = model;

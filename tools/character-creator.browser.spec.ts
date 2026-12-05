@@ -18,7 +18,7 @@ async function mouseClick(page: Page, locator: Locator) {
 }
 
 for (const viewport of [
-	{ width: 1366, height: 900 },
+	{ width: 1366, height: 800 },
 	{ width: 375, height: 812 },
 ]) {
 	test(`uses the character creator at ${viewport.width}px`, async ({
@@ -259,3 +259,169 @@ for (const viewport of [
 		await expect(page).toHaveURL("/");
 	});
 }
+
+test("keeps the standing figure grounded and framed through repeated body input", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1366, height: 800 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/?new=1");
+	const canvas = page.getByLabel("Aperçu du personnage");
+	const body = page.getByRole("region", { name: "Corps", exact: true });
+	const sliders = body.getByRole("slider");
+	const revision = () => canvas.getAttribute("data-preview-revision");
+	const changed = async (before: string | null) => {
+		await modelExpect.poll(revision).not.toBe(before);
+	};
+	let standingStill = false;
+	async function checkFigure() {
+		const sample = await canvas.getAttribute("data-geometry");
+		if (!sample) throw new Error("Missing geometry for the drawn preview");
+		const { groundError, soleErrors, viewport } = JSON.parse(sample);
+		expect(groundError).toBeLessThanOrEqual(0.01);
+		if (standingStill) {
+			expect(soleErrors).toHaveLength(2);
+			for (const error of soleErrors) {
+				expect(typeof error).toBe("number");
+				expect(error).toBeLessThanOrEqual(0.01);
+			}
+		}
+		expect(viewport.x).toBeLessThan(1);
+		expect(viewport.y).toBeLessThan(1);
+	}
+	const maintainPose = async (change: () => Promise<unknown>) => {
+		const before = await revision();
+		await change();
+		await changed(before);
+		await checkFigure();
+	};
+	await modelExpect(canvas).toHaveAttribute("data-ready", "true");
+	await modelExpect(canvas).toHaveAttribute("data-preview-revision", /\d+/);
+	const build = body.getByRole("slider", { name: "Corpulence" });
+	const { x, y, width, height } = await bounds(build);
+	const row = y + height / 2;
+	await page.mouse.move(x + width / 2, row);
+	await page.mouse.down();
+	for (const [position, value] of [
+		[x + width - 1, "1"],
+		[x + 1, "-1"],
+		[x + width / 2, /^0(?:\.01)?$/],
+	] as const) {
+		await maintainPose(async () => {
+			await page.mouse.move(position, row, { steps: 12 });
+			await modelExpect(build).toHaveValue(value);
+		});
+	}
+	await page.mouse.up();
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	standingStill = true;
+	await maintainPose(() =>
+		build.evaluate((element) => {
+			const input = element as HTMLInputElement;
+			input.value = "0";
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		}),
+	);
+
+	const frame = (name: string) =>
+		page
+			.getByRole("group", { name: "Commandes de l’aperçu" })
+			.getByRole("button", { name, exact: true });
+	const random = page.getByRole("button", { name: "Au hasard" });
+	const nextBody = body.getByRole("button", {
+		name: "Valeur suivante pour Silhouette",
+	});
+	for (const model of ["man", "woman"]) {
+		if (model === "woman") {
+			await page.reload();
+			await modelExpect(canvas).toHaveAttribute("data-ready", "true");
+			await nextBody.click();
+		}
+		await modelExpect(canvas).toHaveAttribute(
+			"data-model",
+			`${model}-average-outfit`,
+		);
+		await modelExpect(canvas).toHaveAttribute("data-ready", "true");
+
+		async function capture(state: string) {
+			await checkFigure();
+			for (const [mode, label] of [
+				["body", "Corps entier"],
+				["face", "Visage"],
+			] as const) {
+				await frame(label).click();
+				await modelExpect(canvas).toHaveAttribute("data-framing", mode);
+				await page.screenshot({
+					path: join(
+						".jarvis-artifacts",
+						`creator-1366x800-${model}-${state}-${mode}.png`,
+					),
+					animations: "disabled",
+				});
+			}
+			await frame("Corps entier").click();
+			await modelExpect(canvas).toHaveAttribute("data-framing", "body");
+		}
+		await capture("default");
+
+		const initial = await sliders.evaluateAll((inputs) =>
+			inputs.map((input) => (input as HTMLInputElement).value),
+		);
+		for (const bound of ["min", "max"] as const) {
+			for (const slider of await sliders.all()) {
+				await maintainPose(() =>
+					slider.evaluate((element, bound) => {
+						const input = element as HTMLInputElement;
+						for (let event = 0; event < 16; event++) {
+							input.value =
+								input[
+									event % 2 === 0 ? (bound === "min" ? "max" : "min") : bound
+								];
+							input.dispatchEvent(new Event("input", { bubbles: true }));
+						}
+					}, bound),
+				);
+			}
+			await capture(bound);
+		}
+
+		// Keep the current silhouette for both recorded rerolls and seed the
+		// remaining draws so the proof images stay reproducible.
+		for (let roll = 1; roll <= 2; roll++) {
+			await maintainPose(() =>
+				random.evaluate((button, roll) => {
+					const realRandom = Math.random;
+					let seed = roll;
+					let first = true;
+					Math.random = () => {
+						if (first) {
+							first = false;
+							return 0.75;
+						}
+						seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+						return seed / 2 ** 32;
+					};
+					try {
+						(button as HTMLButtonElement).click();
+					} finally {
+						Math.random = realRandom;
+					}
+				}, roll),
+			);
+			await modelExpect(canvas).toHaveAttribute(
+				"data-model",
+				`${model}-average-outfit`,
+			);
+			await capture(`random-${roll}`);
+		}
+		await maintainPose(() =>
+			sliders.evaluateAll((inputs, initial) => {
+				for (const [index, control] of inputs.entries()) {
+					const input = control as HTMLInputElement;
+					input.value = initial[index] ?? input.value;
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+				}
+			}, initial),
+		);
+	}
+});

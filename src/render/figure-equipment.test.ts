@@ -61,3 +61,35 @@ test("bakes the worn hair's fit and drops the shape keys of every hairstyle", ()
 	expect(long?.morphTargetManager).toBeNull();
 	scene.getEngine().dispose();
 });
+
+test("hides covered skin and restores it when the garment is removed", () => {
+	const scene = new Scene(new NullEngine());
+	const root = new TransformNode("root", scene);
+	const part = (name: string) => {
+		const mesh = new Mesh(name, scene);
+		mesh.parent = root;
+		return mesh;
+	};
+	const shirt = part("garment-tunic");
+	const torso = part("skin-tunic");
+	const waist = part("skin-trousers+tunic");
+	const arm = part("skin");
+	const outfit = outfitNodes(root);
+	wear(outfit, new Set(["tunic"]));
+	expect([shirt, torso, waist, arm].map((mesh) => mesh.isEnabled())).toEqual([
+		true,
+		false,
+		false,
+		true,
+	]);
+	wear(outfit, new Set(["trousers"]));
+	expect([shirt, torso, waist, arm].map((mesh) => mesh.isEnabled())).toEqual([
+		false,
+		true,
+		false,
+		true,
+	]);
+	wear(outfit, new Set());
+	expect(waist.isEnabled()).toBe(true);
+	scene.getEngine().dispose();
+});

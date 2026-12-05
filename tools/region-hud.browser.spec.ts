@@ -148,7 +148,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 				speeds.getByRole("button", { name: `×${speed}`, exact: true }),
 			).toHaveAttribute("aria-pressed", "true");
 			const before = await sample();
-			await stepRegionClock(page, 20_000);
+			await stepRegionClock(page, 60_000);
 			expect((await sample()).elapsed - before.elapsed).toBe(20_000 * speed);
 		}
 		await expect(clock).toHaveAttribute("data-hour", "16");
@@ -157,7 +157,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 			speeds.getByRole("button", { name: "Reprendre" }),
 		).toHaveAttribute("aria-pressed", "true");
 		const beforePause = await sample();
-		await stepRegionClock(page, 20_000);
+		await stepRegionClock(page, 60_000);
 		expect((await sample()).elapsed).toBe(beforePause.elapsed);
 		await page.keyboard.press("F1");
 		const value = speeds.getByRole("button", { name: "×1", exact: true });
@@ -182,7 +182,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 			button: "right",
 		});
 		await expect.poll(async () => (await player()).destination).toBeDefined();
-		await stepRegionClock(page, 500);
+		await stepRegionClock(page, 1_500);
 		await expect
 			.poll(async () => distance((await player()).position, start.position))
 			.toBeGreaterThan(0.4);

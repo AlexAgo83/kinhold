@@ -23,7 +23,7 @@
 # Scope
 - In:
   - A region save in `src/app/ford-save.ts` (or a sibling module): version 2 with `scene: "region"`, region id, player position and heading, day and hour, and the character; version 1 saves still load the Ford unchanged.
-  - A region game clock using the Ford's constants (`FORD_TICK_MICROSECONDS` and `TICKS_PER_HOUR` in `src/sim/ford-simulation.ts`, so 20 real seconds per game hour), shown as day and hour.
+  - A region game clock shown as day and hour. At speed 1 it advances one game hour per 60 real seconds, or one game day per 24 real minutes. The simulation still advances the same amount per game hour.
   - An in-game bar in the region reusing `src/ui/ford-base-hud.ts` styles: Save, Settings (the existing settings dialog), Menu; Escape keeps going to the menu.
   - Main screen Load shows the region save's day and hour and opens the region at the saved place when the latest save is a region save.
 - Out:

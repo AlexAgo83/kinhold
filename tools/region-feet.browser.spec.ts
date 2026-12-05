@@ -65,7 +65,7 @@ test("keeps both stance feet within 3 cm while walking across a slope", async ({
 	type Foot = { side: string; planted: boolean; error: number; height: number };
 	const planted: Foot[] = [];
 	for (let i = 0; i < 24; i++) {
-		await stepRegionClock(page, 64);
+		await stepRegionClock(page, 192);
 		const feet: Foot[] = JSON.parse(
 			(await canvas.getAttribute("data-feet")) ?? "[]",
 		);

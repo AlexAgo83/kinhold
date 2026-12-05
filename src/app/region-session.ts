@@ -10,8 +10,7 @@ import {
 import {
 	gameClock,
 	HOURS_PER_DAY,
-	TICK_MICROSECONDS,
-	TICKS_PER_HOUR,
+	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import {
@@ -39,7 +38,6 @@ import {
 } from "./ford-input";
 import { type RegionSave, regionId, writeSave } from "./ford-save";
 
-const millisecondsPerHour = (TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
 const messages = {
 	arrived: "hudEventArrival",
 	ordered: "hudEventOrder",
@@ -86,7 +84,7 @@ export async function startRegionSession(
 		loaded?.sheet?.hour ??
 		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
 	const gameHours = (elapsed = clock?.sample(clockNow()) ?? 0) =>
-		startingHour + elapsed / millisecondsPerHour;
+		startingHour + elapsed / SIMULATION_MILLISECONDS_PER_HOUR;
 	function time(elapsed = clock?.sample(clockNow()) ?? 0) {
 		const hour = Math.floor(gameHours(elapsed));
 		return {

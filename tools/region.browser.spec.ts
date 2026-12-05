@@ -146,7 +146,7 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 	const destination = await orderMove(page, region);
 	await page.keyboard.press("Space");
 	await expect(resume).toBeHidden();
-	await stepRegionClock(page, 5_000);
+	await stepRegionClock(page, 15_000);
 	expect(
 		Math.hypot(destination.x - position.x, destination.y - position.y),
 	).toBeGreaterThan(0.1);
@@ -181,7 +181,7 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	const initialHeading = (await readPlayer()).heading;
 	const clock = page.locator(".kf-base-clock");
 	await expect(clock).toHaveAttribute("data-hour", "10");
-	await stepRegionClock(page, 20_000);
+	await stepRegionClock(page, 60_000);
 	await expect(clock).toHaveAttribute("data-hour", "11");
 	await page.mouse.click(marker.x, marker.y);
 	await expect(region.portrait).toHaveAttribute("aria-pressed", "true");
@@ -189,7 +189,7 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		button: "right",
 	});
 	await expect.poll(async () => (await readPlayer()).destination).toBeDefined();
-	await stepRegionClock(page, 1_000);
+	await stepRegionClock(page, 3_000);
 	await expect
 		.poll(async () => {
 			const { position: current } = await readPlayer();
@@ -335,7 +335,7 @@ test("streams a nearby tile as the player walks within reach", async ({
 	await expect
 		.poll(async () => (await player()).destination?.x)
 		.toBeGreaterThan(1572);
-	await stepRegionClock(page, 1_000);
+	await stepRegionClock(page, 3_000);
 	await expect
 		.poll(async () => (await player()).position.x)
 		.toBeGreaterThan(1572);

@@ -39,9 +39,13 @@ The original bounds in `src/ui/character-creator-families.ts`: height 0.90 to 1.
 
 The current creator uses height 0.88–1.12, shoulders 0.75–1.30, legs and arms 0.80–1.20, head 0.88–1.12 and build −1 to +1. The [man detail board](character-detail-man-rebuilt.png) and [woman detail board](character-detail-woman-rebuilt.png) show the raised-arm garment checks, the back of the neck at both build and shoulder limits, the hand, and frames from Walk and Run. The [standing clips board](character-standing-clips-rebuilt.png) shows representative frames from FoldArms, Talk, HoldLantern and Drink. Drawings earlier in this document record the approved reference and the original defects.
 
-The runtime keeps skin behind the garment edges. The Blender rebuild projects the four body shape keys from the neck triangles onto all ten face choices on each rig. It feathers the back-of-neck color in the texture and replaces the fused fingers with separate hand-weighted geometry. The pose build uses the same retargeter as the original preview. It samples at 60 Hz and seals loop endpoints after glTF export. The source packs cover the existing library animation names other than ShakeHead, whose original clip is retained because neither free Standard pack has a matching action.
+The runtime hides the skin panels enclosed by worn garments. The Blender rebuild projects the four body shape keys from the neck triangles onto all ten face choices on each rig. It feathers the back-of-neck color in the texture and replaces the fused fingers with separate hand-weighted geometry. The pose build uses the same retargeter as the original preview. It samples at 60 Hz and seals loop endpoints after glTF export. The source packs cover the existing library animation names other than ShakeHead, whose original clip is retained because neither free Standard pack has a matching action.
 
 Walk uses `Walk_Loop` and Run uses `Jog_Fwd_Loop`. Measured ankle travel is 0.658 and 1.337 rig units per cycle, respectively, averaged across both bodies. The region advances locomotion by display distance divided by scaled stride length. The creator previews the same clips at walking and running pace in place.
+
+### Garment fit
+
+The original capture baked skin colors at the neckline and cuff borders into the tunic atlas and at the waist into the trousers atlas. The garment repair fills those texels from nearby cloth, reshapes the tunic openings, folds the collar and cuffs inward to overlap the exposed skin, and tucks the lower edge of each swappable neck into the body. The repair preserves the skin weights and adjusts the relative neck morph deltas with the base shape. The creator grounds the currently posed soles and fits the full-body camera to the visible figure after an edit.
 
 ### Regenerate the GLBs and boards
 
@@ -49,7 +53,8 @@ Start with the pre-rebuild models at revision `569b9326f7fe340bc1c41c20ffd7c4b49
 
 ```sh
 blender -b --python-exit-code 1 -P tools/animation/build_figures.py -- original-man.glb UAL1_Standard.glb UAL2_Standard.glb rebuilt-man.glb
-blender -b --python-exit-code 1 -P tools/animation/render_figure_proof.py -- rebuilt-man.glb proof-man
+python3 tools/animation/repair_garments.py rebuilt-man.glb repaired-man.glb
+blender -b --python-exit-code 1 -P tools/animation/render_figure_proof.py -- repaired-man.glb proof-man
 ```
 
-Repeat for the woman model with `proof-woman` as its render directory. With Pillow installed, run `python3 tools/animation/make_figure_boards.py . docs/design` from the repository root if both proof folders are there. The first argument can also point to a separate render directory. After replacing the two game GLBs, update their SHA-256 values in the manifest and asset credits.
+The garment repair uses NumPy, Pillow and SciPy. Repeat for the woman model with `proof-woman` as its render directory. With Pillow installed, run `python3 tools/animation/make_figure_boards.py . docs/design` from the repository root if both proof folders are there. The first argument can also point to a separate render directory. After replacing the two game GLBs, update their SHA-256 values in the manifest and asset credits.

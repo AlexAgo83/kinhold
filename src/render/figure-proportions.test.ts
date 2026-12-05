@@ -6,7 +6,7 @@ import { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { MorphTargetManager } from "@babylonjs/core/Morph/morphTargetManager.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { proportionFigure } from "./figure-proportions";
+import { figureProportions } from "./figure-proportions";
 
 test("widens the shoulders through shape keys, never the head or the arms", () => {
 	const scene = new Scene(new NullEngine());
@@ -52,14 +52,16 @@ test("widens the shoulders through shape keys, never the head or the arms", () =
 		return scale;
 	};
 	const values = { build: 0, height: 1, legs: 1, arms: 1, head: 1 };
-	proportionFigure(root, [], { ...values, shoulders: 1 });
+	const shape = figureProportions(root, []);
+	if (!shape) throw new Error("Missing figure rig");
+	shape.apply({ ...values, shoulders: 1 });
 	const before = joints.map(size);
 	for (const [shoulders, wide, narrow] of [
 		[1.3, 1, 0],
 		[0.875, 0, 0.5],
 		[0.75, 0, 1],
 	] as const) {
-		proportionFigure(root, [], { ...values, shoulders });
+		shape.apply({ ...values, shoulders });
 		joints.map(size).forEach((scale, index) => {
 			for (const axis of ["x", "y", "z"] as const)
 				expect(scale[axis]).toBeCloseTo(before[index]?.[axis] ?? NaN, 5);
