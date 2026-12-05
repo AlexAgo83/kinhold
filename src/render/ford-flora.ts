@@ -411,7 +411,8 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				);
 				const position = new Vector3(
 					x,
-					site.height(x, z) - (plant.sink ?? 0.02) * size,
+					seatHeight(site.height, x, z, footprint * size) -
+						(plant.sink ?? 0.02) * size,
 					z,
 				);
 				place(parts, plant, position, size, rotation);
@@ -451,4 +452,23 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			);
 		},
 	};
+}
+
+// Fraction of a plant's scale its base spreads from the stem, used to seat it on a slope.
+const footprint = 0.4;
+
+/** The lowest ground under a plant's base, so its downhill edge never floats on a slope. */
+export function seatHeight(
+	height: (x: number, z: number) => number,
+	x: number,
+	z: number,
+	radius: number,
+) {
+	return Math.min(
+		height(x, z),
+		height(x + radius, z),
+		height(x - radius, z),
+		height(x, z + radius),
+		height(x, z - radius),
+	);
 }
