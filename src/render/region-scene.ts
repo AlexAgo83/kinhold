@@ -85,7 +85,12 @@ export async function startRegionScene(
 	const player = new TransformNode("player", scene);
 	player.position.set(start.x, height(start.x, start.y), start.y);
 	player.rotation.y = spawn?.heading ?? 0;
-	const pawn = makePawn("company", player, 1, lead);
+	// Interpolate the displayed model between the movement simulation's ticks.
+	// Animation follows the distance this model actually moves on screen.
+	const figure = new TransformNode("player-figure", scene);
+	figure.position.copyFrom(player.position);
+	figure.rotation.y = player.rotation.y;
+	const pawn = makePawn("company", figure, 1, lead);
 	const ring = selectionRing(scene, player);
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
 	ring.setEnabled(false);
@@ -129,7 +134,8 @@ export async function startRegionScene(
 		ready = resolve;
 	});
 	const profile = profileRegion(scene, canvas);
-	const timing = regionTiming(scene, player);
+	const timing = regionTiming(scene, figure);
+	const inspectFeet = new URLSearchParams(location.search).has("inspectFeet");
 	let before = performance.now();
 	let beforeGame = game.elapsed(before);
 	let appliedLimit: number | undefined;
@@ -152,6 +158,8 @@ export async function startRegionScene(
 		const elapsed = currentGame - beforeGame;
 		beforeGame = currentGame;
 		timing.measure("characters", () => {
+			const priorX = figure.position.x;
+			const priorZ = figure.position.z;
 			if (elapsed > 0 && goals.length) {
 				const next = orders.advance(
 					elapsed,
@@ -164,6 +172,16 @@ export async function startRegionScene(
 				player.position.set(x, height(x, y), y);
 			}
 			const task = orders.task;
+			const reduced = reducedMotion();
+			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
+			figure.position.x += (player.position.x - priorX) * weight;
+			figure.position.z += (player.position.z - priorZ) * weight;
+			figure.position.y = height(figure.position.x, figure.position.z);
+			figure.rotation.y = player.rotation.y;
+			const distance = Math.hypot(
+				figure.position.x - priorX,
+				figure.position.z - priorZ,
+			);
 			const pose = goals.length
 				? task === "run"
 					? "run"
@@ -171,7 +189,7 @@ export async function startRegionScene(
 				: task === "working" || task === "gathering"
 					? "work"
 					: "idle";
-			pawn.pose(pose, elapsed, reducedMotion());
+			pawn.pose(pose, elapsed, reduced, distance);
 		});
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before, position());
@@ -204,6 +222,12 @@ export async function startRegionScene(
 			z,
 		);
 		camera.setTarget(target);
+		timing.measure("characters", () => {
+			const near =
+				Vector3.DistanceSquared(camera.position, figure.position) <= 40 ** 2;
+			const feet = pawn.ground(height, near, reducedMotion());
+			if (inspectFeet && feet) canvas.dataset.feet = JSON.stringify(feet());
+		});
 		const ground = timing.measure("terrain", () =>
 			tiles.stream(position(), { x, y: z }),
 		);

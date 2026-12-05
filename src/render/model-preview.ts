@@ -1,3 +1,4 @@
+import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -7,6 +8,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
 	type Fitting,
 	fitProp,
@@ -64,16 +66,19 @@ export function modelPreview(
 	let props = propNodes(undefined);
 	let outfit = outfitNodes(undefined);
 	let speed = 1;
+	const player = figureClips();
+	let group: AnimationGroup | undefined;
+	let cursor = 0;
+	let previousFrame = performance.now();
 	let studioHour = 12;
 	let groundOffset = 0;
 	let studioProp: ReturnType<typeof props.get>;
-	const activeGroup = () =>
-		asset?.animationGroups.find(({ name }) => name === clip);
 	let dirty = true;
 	let cameraView = "";
 	let framing: "face" | "body" | undefined;
 	let center: Vector3 | undefined;
 	let figureHeight = 1;
+	let strideScale = 1;
 	let creatorFrame:
 		| {
 				model?: ModelId;
@@ -119,6 +124,9 @@ export function modelPreview(
 	});
 	resize.observe(canvas);
 	engine.runRenderLoop(() => {
+		const now = performance.now();
+		const elapsed = now - previousFrame;
+		previousFrame = now;
 		camera.update();
 		const view = [
 			camera.alpha,
@@ -129,9 +137,21 @@ export function modelPreview(
 		if (
 			dirty ||
 			view !== cameraView ||
-			(clip && speed && !still) ||
+			(clip && !still && speed) ||
 			finishDraw
 		) {
+			if (group && !still && speed) {
+				const span = group.to - group.from;
+				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
+				const pace = clip === "Run" ? 3.2 : 1.4;
+				const rate =
+					framing && locomotion(clip) && clip
+						? (pace * span) /
+							(gaitStride(clip) * (1.8 / figureHeight) * strideScale * fps)
+						: 1;
+				cursor = (cursor + (elapsed * fps * rate * speed) / 1000) % span;
+				player.sample(group.from + cursor, elapsed);
+			}
 			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
 			// Publish the creator preview state once the frame is drawn.
@@ -150,9 +170,8 @@ export function modelPreview(
 				creatorFrame = undefined;
 			}
 			if (reportFrame) {
-				const group = activeGroup();
 				const rate = group?.targetedAnimations[0]?.animation.framePerSecond;
-				const frame = group?.animatables[0]?.masterFrame;
+				const frame = group ? group.from + cursor : undefined;
 				reportFrame(
 					group && rate && frame !== undefined
 						? {
@@ -185,6 +204,8 @@ export function modelPreview(
 				next.dispose();
 				return;
 			}
+			player.select(undefined, false);
+			group = undefined;
 			asset?.dispose();
 			root?.dispose();
 			clip = undefined;
@@ -229,8 +250,9 @@ export function modelPreview(
 			if (reportFrame) addStudioHat(root, size.y);
 			props = propNodes(root, 1.8 / size.y);
 			outfit = outfitNodes(root);
-			const idle = asset.animationGroups.find(({ name }) => name === "Idle");
-			idle?.start(true).pause();
+			group = asset.animationGroups.find(({ name }) => name === "Idle");
+			player.select(group, false);
+			if (group) player.sample(group.from, 0);
 			// Resolve after the model reaches a frame. The floor and sky can draw earlier.
 			const drawn = new Promise<boolean>((resolve) => {
 				const observers = meshes
@@ -276,44 +298,40 @@ export function modelPreview(
 			};
 		},
 		play(name: string | undefined, holdPose = false) {
+			const blend =
+				!holdPose && Boolean(speed) && (locomotion(clip) || locomotion(name));
+			// The Studio restarts a clip it re-selects while paused, as Babylon playback did.
+			if (clip !== name || (reportFrame && !speed)) cursor = 0;
 			clip = name;
 			still = holdPose;
 			if (framing) camera.inertia = still ? 0 : 0.9;
 			// Tests and tools read which clip is playing.
 			canvas.dataset.clip = name ?? "";
-			for (const group of asset?.animationGroups ?? []) {
-				group.stop();
-				if (group.name === name) {
-					group.start(true, speed || 1);
-					if (!speed || still) group.pause();
-					if (still) group.goToFrame((group.from + group.to) / 2);
-					else if (reportFrame && !speed) group.goToFrame(group.from);
-				}
+			group = asset?.animationGroups.find(
+				(candidate) => candidate.name === name,
+			);
+			player.select(group, blend);
+			if (group) {
+				if (still) cursor = (group.to - group.from) / 2;
+				player.sample(group.from + cursor, 0, still);
 			}
 			dirty = true;
 		},
 		speed(ratio: number) {
 			speed = ratio;
-			const group = activeGroup();
-			if (!group) return;
-			if (ratio) {
-				group.speedRatio = ratio;
-				group.play(true);
-			} else group.pause();
 			dirty = true;
 		},
 		step() {
-			const group = activeGroup();
-			const animatable = group?.animatables[0];
-			if (!group || !animatable) return;
-			group.pause();
+			if (!group) return;
 			speed = 0;
-			const next = animatable.masterFrame + 1;
-			group.goToFrame(next > group.to ? group.from : next);
+			const span = group.to - group.from;
+			cursor = cursor + 1 > span ? 0 : cursor + 1;
+			player.sample(group.from + cursor, 0, true);
 			dirty = true;
 		},
 		proportions(values: Proportions) {
 			if (!root || !asset) return;
+			strideScale = values.height * values.legs;
 			const shift = proportionFigure(root, asset.animationGroups, values);
 			if (shift !== undefined) root.position.y += shift;
 			if (framing) {

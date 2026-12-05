@@ -108,6 +108,21 @@ export function mountCharacterCreator(
 	nameRow.append(element("span", "", msg("creatorName")), name);
 
 	const idles: [IdlePose, string][] = [["Idle", msg(idleNames.Idle)]];
+	type PreviewGait = "idle" | "Walk" | "Run";
+	let previewGait: PreviewGait = "idle";
+	const movementOptions: [PreviewGait, string][] = [
+		["idle", msg("creatorIdleStanding")],
+	];
+	const movement = stepper(
+		translator,
+		"creatorMovement",
+		movementOptions,
+		() => previewGait,
+		(value) => {
+			previewGait = value;
+			showIdle();
+		},
+	);
 	const idle = stepper(
 		translator,
 		"creatorIdle",
@@ -118,6 +133,7 @@ export function mountCharacterCreator(
 			"Idle",
 		(value) => {
 			character.idle = value;
+			previewGait = "idle";
 			showIdle();
 		},
 		undefined,
@@ -125,8 +141,12 @@ export function mountCharacterCreator(
 	);
 	function showIdle() {
 		idle.update();
+		movement.update();
 		preview.play(
-			idles.find(([pose]) => pose === character.idle)?.[0] ?? idles[0]?.[0],
+			previewGait === "idle"
+				? (idles.find(([pose]) => pose === character.idle)?.[0] ??
+						idles[0]?.[0])
+				: previewGait,
 			isMotionReduced(),
 		);
 	}
@@ -172,7 +192,7 @@ export function mountCharacterCreator(
 	} else {
 		presets.append(element("p", "", msg("creatorNoPresets")));
 	}
-	details.append(nameRow, idle.root, edits, presets);
+	details.append(nameRow, idle.root, movement.root, edits, presets);
 
 	const actions = element("div", "kf-creator__actions");
 	const start = element(
@@ -204,6 +224,7 @@ export function mountCharacterCreator(
 	});
 
 	function restore(preset: Character) {
+		previewGait = "idle";
 		const bodyChanged = preset.body !== character.body;
 		Object.assign(character, {
 			origin: undefined,
@@ -250,6 +271,13 @@ export function mountCharacterCreator(
 				(pose): [IdlePose, string] => [pose, msg(idleNames[pose])],
 			),
 		);
+		movementOptions.splice(1);
+		if (parts.animations.includes("Walk"))
+			movementOptions.push(["Walk", msg("creatorMovementWalk")]);
+		if (parts.animations.includes("Run"))
+			movementOptions.push(["Run", msg("creatorMovementRun")]);
+		if (!movementOptions.some(([value]) => value === previewGait))
+			previewGait = "idle";
 		showIdle();
 		onReady?.();
 	}

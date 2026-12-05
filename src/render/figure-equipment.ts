@@ -111,8 +111,8 @@ export function outfitNodes(root: TransformNode | undefined) {
 }
 
 /**
- * Shows the worn garments, the chosen head and hairstyle, and hides the skin under any of them
- * (the body's own head, skin-head, hides while a head is worn).
+ * Shows the worn outfit and retains the skin behind garment openings.
+ * A swappable head replaces the body’s own head.
  */
 export function wear(
 	outfit: ReturnType<typeof outfitNodes>,
@@ -134,10 +134,10 @@ export function wear(
 				if (target) target.influence = target.name === head ? 1 : 0;
 			}
 		}
-	const covered = (name: string) =>
-		worn.has(name) || (name === "head" && !!head && outfit.heads.has(head));
 	for (const { node, under } of outfit.skins)
-		node.setEnabled(!under.some(covered));
+		node.setEnabled(
+			!(under.includes("head") && head && outfit.heads.has(head)),
+		);
 }
 
 /**
@@ -191,7 +191,8 @@ export function tintFigure(root: TransformNode, skin: number, hair: number) {
 		let node: { name: string; parent: unknown } | null = mesh;
 		let tone: readonly number[] | undefined;
 		while (node && !tone) {
-			if (/^(skin|head)-/.test(node.name)) tone = skinTone;
+			if (node.name === "skin" || /^(skin|head)-/.test(node.name))
+				tone = skinTone;
 			else if (/^(hair|beard)-/.test(node.name)) tone = hairTone;
 			node = node.parent as typeof node;
 		}

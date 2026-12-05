@@ -92,7 +92,7 @@ for (const viewport of [
 			{ steps: 4 },
 		);
 		await page.mouse.up();
-		await expect(shoulder).toHaveValue("1.25");
+		await expect(shoulder).toHaveValue("1.3");
 		await modelExpect(canvas).toHaveAttribute("data-shoulder-wide", "1");
 
 		const silhouette = body.getByRole("group", { name: "Silhouette" });
@@ -192,8 +192,23 @@ for (const viewport of [
 				hairTone: dataset.hairTone,
 			}));
 		const originalAppearance = await appearance();
+		const name = creator.getByRole("textbox", { name: "Nom" });
 		const random = creator.getByRole("button", { name: "Au hasard" });
-		await random.scrollIntoViewIfNeeded();
+		if (viewport.width === 375) {
+			// Tab through the controls so the browser scrolls the identity pane into view.
+			for (
+				let step = 0;
+				step < 24 &&
+				!(await name.evaluate((node) => node === document.activeElement));
+				step++
+			)
+				await page.keyboard.press("Tab");
+			await expect(name).toBeFocused();
+			// Name, then the pose and movement steppers (three buttons each), then "Au hasard".
+			for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
+			await expect(random).toBeFocused();
+		}
+		if (viewport.width !== 375) await random.scrollIntoViewIfNeeded();
 		let previous = { sliders: original, face: originalAppearance };
 		let beforeSecond = previous;
 		for (let press = 0; press < 2; press++) {

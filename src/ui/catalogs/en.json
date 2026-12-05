@@ -1,6 +1,8 @@
 {
 	"title": "Kinhold",
 	"version": "Version {version}",
+	"updateAvailable": "A new version is available",
+	"updateApply": "Update",
 	"scene": "Kinfall scene",
 	"reduceMotion": "Reduce motion",
 	"parchment": "Parchment",
@@ -308,6 +310,9 @@
 	"creatorSkin": "Skin",
 	"creatorHairColour": "Hair colour",
 	"creatorTone": "Tone {number}",
+	"creatorMovement": "Preview movement",
+	"creatorMovementWalk": "Walking",
+	"creatorMovementRun": "Running",
 	"creatorIdle": "Standing pose",
 	"creatorIdlePrevious": "Previous pose",
 	"creatorIdleNext": "Next pose",

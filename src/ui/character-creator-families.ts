@@ -56,11 +56,11 @@ type Family = (typeof families)[number][0];
 
 const sliders = [
 	["build", "creatorBuild", -1, 1],
-	["height", "creatorHeight", 0.9, 1.1],
-	["shoulders", "creatorShoulders", 0.8, 1.25],
-	["legs", "creatorLegs", 0.85, 1.15],
-	["arms", "creatorArms", 0.85, 1.15],
-	["head", "creatorHead", 0.85, 1.15],
+	["height", "creatorHeight", 0.88, 1.12],
+	["shoulders", "creatorShoulders", 0.75, 1.3],
+	["legs", "creatorLegs", 0.8, 1.2],
+	["arms", "creatorArms", 0.8, 1.2],
+	["head", "creatorHead", 0.88, 1.12],
 ] as const;
 const garmentLabels = [
 	["tunic", "creatorTunic"],
