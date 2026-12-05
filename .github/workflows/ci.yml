@@ -53,9 +53,9 @@ jobs:
           - name: daylight
             args: --project=model-viewer tools/daylight.browser.spec.ts
           - name: model-viewer-1
-            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=1/2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --shard=1/2
           - name: model-viewer-2
-            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts --shard=2/2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --shard=2/2
           - name: region-1
             args: --project=region --shard=1/7
           - name: region-2

@@ -1,5 +1,9 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import { element, icon, path } from "./dom";
+import { creatorFamilies, type Preview } from "./character-creator-families";
+import { creatorPreviewPane } from "./character-creator-preview";
+import { element } from "./dom";
+import { isMotionReduced, onMotionChange } from "./motion";
+import { settingButton, stepper } from "./settings-stepper";
 import "./design-system";
 import "./character-creator.css";
 
@@ -30,40 +34,6 @@ export type Character = {
 	idle?: string;
 };
 
-type Preview = {
-	show(id: "woman-average-outfit" | "man-average-outfit"): Promise<
-		| {
-				heads: string[];
-				hairs: string[];
-				beards: string[];
-				garments: string[];
-				animations: string[];
-		  }
-		| undefined
-	>;
-	play(name: string | undefined): void;
-	proportions(values: Proportions): void;
-	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
-	colour(skin: number, hair: number): void;
-};
-// Swatch colours shown for the renderer's six skin and six hair tones.
-const skinSwatches = [
-	"#f1d4bd",
-	"#e2b89a",
-	"#c99a78",
-	"#a97a58",
-	"#7f573e",
-	"#563a2a",
-];
-const hairSwatches = [
-	"#1d1a18",
-	"#3b2a20",
-	"#5a3d2a",
-	"#8a4a26",
-	"#c9a46a",
-	"#a8a39c",
-];
-
 // The standing poses the figure models carry, plain standing first.
 const idleNames = {
 	Idle: "creatorIdleStanding",
@@ -89,308 +59,189 @@ export function savedCharacter(): Character | undefined {
 	}
 }
 
-const sliderNames: Record<(typeof proportionKeys)[number], PlainMessage> = {
-	build: "creatorBuild",
-	height: "creatorHeight",
-	legs: "creatorLegs",
-	arms: "creatorArms",
-	shoulders: "creatorShoulders",
-	head: "creatorHead",
-};
-const garmentNames: Record<(typeof garments)[number], PlainMessage> = {
-	tunic: "creatorTunic",
-	trousers: "creatorTrousers",
-	boots: "creatorBoots",
-};
-
-/**
- * First-character creator: name, body, proportions, face, hair, beard and starting clothes, with
- * the figure turning in a live preview. `onStart` receives the saved character.
- */
+/** Edits the player's first character and passes it to the game when submitted. */
 export function mountCharacterCreator(
 	translator: Translator,
 	createPreview: (canvas: HTMLCanvasElement) => Preview,
 	onStart: (character: Character) => void,
 	onReady?: () => void,
+	savedPresets: readonly Character[] = [],
 ) {
-	const { formatMessage } = translator;
-	const msg = (key: PlainMessage) => formatMessage(key);
-	const character: Character = savedCharacter() ?? {
-		name: "Varn",
-		body: "man",
-		proportions: {
-			build: 0,
-			height: 1,
-			legs: 1,
-			arms: 1,
-			shoulders: 1,
-			head: 1,
-		},
-		worn: [...garments],
-	};
+	const { formatMessage: msg } = translator;
+	const latest = savedCharacter();
+	const character: Character = latest
+		? structuredClone(latest)
+		: {
+				name: msg("varn"),
+				body: "man",
+				proportions: {
+					build: 0,
+					height: 1,
+					legs: 1,
+					arms: 1,
+					shoulders: 1,
+					head: 1,
+				},
+				worn: [...garments],
+			};
 	const root = element("main", "kf-creator");
-	const form = element("form", "kf-creator__form kf-paper");
-	form.append(element("h1", "", msg("creatorTitle")));
-	const canvas = element("canvas", "kf-creator__view");
-	canvas.setAttribute("aria-label", msg("creatorPreview"));
-	root.append(form, canvas);
+	root.setAttribute("aria-label", msg("creatorTitle"));
+	const form = element("form", "kf-creator__form");
+	root.append(form);
 	document.body.append(root);
-	const preview = createPreview(canvas);
+	const pane = creatorPreviewPane(translator, form, createPreview);
+	const preview = pane.preview;
+	const families = creatorFamilies(translator, character, preview, load);
+	const identity = element("section", "kf-creator__identity kf-paper");
+	const details = element("div", "kf-creator__details");
 
-	const row = (label: PlainMessage, control: HTMLElement) => {
-		const node = element("label", "kf-creator__row");
-		node.append(element("span", "", msg(label)), control);
-		return node;
-	};
 	const name = element("input");
 	name.required = true;
 	name.maxLength = 24;
 	name.value = character.name;
 	name.autocomplete = "off";
-	form.append(row("creatorName", name));
-
-	const body = element("fieldset", "kf-creator__choice");
-	body.append(element("legend", "", msg("creatorBody")));
-	for (const [value, label] of [
-		["woman", "creatorWoman"],
-		["man", "creatorMan"],
-	] as const) {
-		const option = element("label");
-		const radio = element("input");
-		radio.type = "radio";
-		radio.name = "body";
-		radio.value = value;
-		radio.checked = character.body === value;
-		radio.addEventListener("change", () => {
-			character.body = value;
-			void load();
-		});
-		option.append(radio, element("span", "", msg(label)));
-		body.append(option);
-	}
-	form.append(body);
-
-	const shape = element("fieldset");
-	shape.append(element("legend", "", msg("creatorShape")));
-	for (const key of proportionKeys) {
-		const input = element("input");
-		input.type = "range";
-		const build = key === "build";
-		input.min = build
-			? "-1"
-			: key === "height"
-				? "0.9"
-				: key === "shoulders"
-					? "0.8"
-					: "0.85";
-		input.max = build
-			? "1"
-			: key === "height"
-				? "1.1"
-				: key === "shoulders"
-					? "1.25"
-					: "1.15";
-		input.step = "0.01";
-		input.value = String(character.proportions[key]);
-		input.addEventListener("input", () => {
-			character.proportions[key] = Number(input.value);
-			preview.proportions(character.proportions);
-		});
-		shape.append(row(sliderNames[key], input));
-	}
-	form.append(shape);
-
-	const looks = element("fieldset");
-	looks.append(element("legend", "", msg("creatorLooks")));
-	const pickers = (["head", "hair", "beard"] as const).map((part) => {
-		const select = element("select");
-		select.addEventListener("change", () => {
-			character[part] = select.value || undefined;
-			dress();
-		});
-		const node = row(
-			part === "head"
-				? "creatorFace"
-				: part === "hair"
-					? "creatorHair"
-					: "creatorBeard",
-			select,
-		);
-		looks.append(node);
-		return { part, select, node };
+	name.addEventListener("input", () => {
+		character.name = name.value;
 	});
-	for (const [part, label, swatches] of [
-		["skin", "creatorSkin", skinSwatches],
-		["hairTone", "creatorHairColour", hairSwatches],
-	] as const) {
-		const group = element("div", "kf-creator__swatches");
-		group.setAttribute("role", "radiogroup");
-		group.setAttribute("aria-label", msg(label));
-		const current = character[part] ?? (part === "skin" ? 1 : 2);
-		swatches.forEach((colour, index) => {
-			const swatch = element("input", "kf-creator__swatch");
-			swatch.type = "radio";
-			swatch.name = part;
-			swatch.checked = index === current;
-			swatch.style.background = colour;
-			swatch.setAttribute(
-				"aria-label",
-				formatMessage("creatorTone", { number: index + 1 }),
-			);
-			swatch.addEventListener("change", () => {
-				character[part] = index;
-				tint();
-			});
-			group.append(swatch);
-		});
-		const row = element("div", "kf-creator__row");
-		row.append(element("span", "", msg(label)), group);
-		looks.append(row);
-	}
-	const clothes = element("div", "kf-creator__clothes");
-	for (const garment of garments) {
-		const box = element("input");
-		box.type = "checkbox";
-		box.checked = character.worn.includes(garment);
-		box.addEventListener("change", () => {
-			character.worn = garments.filter((g) =>
-				g === garment ? box.checked : character.worn.includes(g),
-			);
-			dress();
-		});
-		const label = element("label");
-		label.append(box, element("span", "", msg(garmentNames[garment])));
-		clothes.append(label);
-	}
-	looks.append(clothes);
-	form.append(looks);
+	const nameRow = element("label", "kf-creator__name");
+	nameRow.append(element("span", "", msg("creatorName")), name);
 
-	// Cycle the standing poses with the buttons or the left and right arrows.
-	let idles: IdlePose[] = ["Idle"];
-	const pose = element("div", "kf-creator__row kf-creator__pose");
-	pose.setAttribute("role", "group");
-	pose.setAttribute("aria-label", msg("creatorIdle"));
-	const previous = element("button", "kf-btn");
-	const next = element("button", "kf-btn");
-	previous.append(icon(12, path("M8 2 4 6l4 4")));
-	next.append(icon(12, path("M4 2l4 4-4 4")));
-	const poseName = element("output", "kf-creator__pose-name");
-	poseName.setAttribute("aria-live", "polite");
-	for (const [button, label] of [
-		[previous, "creatorIdlePrevious"],
-		[next, "creatorIdleNext"],
-	] as const) {
-		button.type = "button";
-		button.setAttribute("aria-label", msg(label));
-		button.addEventListener("click", () => cycle(button === next ? 1 : -1));
-	}
-	const stepper = element("div", "kf-creator__stepper");
-	stepper.append(previous, poseName, next);
-	pose.append(element("span", "", msg("creatorIdle")), stepper);
-	form.insertBefore(pose, looks);
+	const idles: [IdlePose, string][] = [["Idle", msg(idleNames.Idle)]];
+	const idle = stepper(
+		translator,
+		"creatorIdle",
+		idles,
+		() =>
+			idles.find(([pose]) => pose === character.idle)?.[0] ??
+			idles[0]?.[0] ??
+			"Idle",
+		(value) => {
+			character.idle = value;
+			showIdle();
+		},
+		undefined,
+		{ previous: "creatorIdlePrevious", next: "creatorIdleNext" },
+	);
 	function showIdle() {
-		const current = idles.find((name) => name === character.idle) ?? "Idle";
-		poseName.textContent = msg(idleNames[current]);
-		preview.play(current);
+		idle.update();
+		preview.play(
+			idles.find(([pose]) => pose === character.idle)?.[0] ?? idles[0]?.[0],
+			isMotionReduced(),
+		);
 	}
-	function cycle(step: number) {
-		const at = idles.indexOf(character.idle as IdlePose);
-		character.idle =
-			idles[(Math.max(at, 0) + step + idles.length) % idles.length];
-		showIdle();
-	}
-	root.addEventListener("keydown", (event) => {
-		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-		// Text fields, sliders, lists and radio groups use the arrows themselves.
-		if (
-			event.target instanceof HTMLElement &&
-			event.target.closest("input, select, textarea")
-		)
-			return;
-		event.preventDefault();
-		cycle(event.key === "ArrowRight" ? 1 : -1);
+
+	let beforeRandom: Character | undefined;
+	const undo = settingButton(msg("creatorUndo"), () => {
+		if (beforeRandom) {
+			restore(beforeRandom);
+			random.focus();
+		}
 	});
+	undo.disabled = true;
+	const random = settingButton(msg("creatorRandom"), () => {
+		beforeRandom = structuredClone(character);
+		undo.disabled = false;
+		families.randomize();
+	});
+	const edits = element("div", "kf-creator__edits");
+	edits.append(random, undo);
+
+	const presets = element("div", "kf-creator__presets");
+	presets.append(element("h2", "", msg("creatorPresets")));
+	const distinct = new Map(
+		[...(latest ? [latest] : []), ...savedPresets].map((preset) => [
+			JSON.stringify(preset),
+			preset,
+		]),
+	);
+	if (distinct.size) {
+		const list = element("ul");
+		for (const preset of distinct.values()) {
+			const item = element("li");
+			item.append(settingButton(preset.name, () => restore(preset)));
+			list.append(item);
+		}
+		presets.append(list);
+	} else {
+		presets.append(element("p", "", msg("creatorNoPresets")));
+	}
+	details.append(nameRow, idle.root, edits, presets);
 
 	const actions = element("div", "kf-creator__actions");
-	const back = element("a", "kf-btn", msg("creatorBack"));
-	back.href = "/";
 	const start = element(
 		"button",
 		"kf-btn kf-btn--primary",
 		msg("creatorStart"),
 	);
 	start.type = "submit";
-	actions.append(back, start);
-	form.append(actions);
+	const back = element("a", "", msg("creatorBack"));
+	back.href = "/";
+	actions.append(start, back);
+	identity.append(details, actions);
+	form.append(families.rail, families.panel, pane.root, identity);
+
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
-		character.name = name.value.trim();
-		if (!character.name) return;
+		const trimmed = name.value.trim();
+		if (!trimmed) return;
+		character.name = trimmed;
 		try {
 			localStorage.setItem(characterKey, JSON.stringify(character));
 		} catch {
-			// The game still starts with this character for the session.
+			// The game can still start in the current session.
 		}
 		onStart(character);
 	});
+	root.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") location.href = back.href;
+	});
 
-	function tint() {
-		preview.colour(character.skin ?? 1, character.hairTone ?? 2);
-	}
-	function dress() {
-		preview.wear(
-			character.worn,
-			character.head,
-			character.hair,
-			character.beard,
-		);
-	}
-	async function load() {
-		const parts = await preview.show(`${character.body}-average-outfit`);
-		if (!parts) return;
-		const offered = {
-			head: parts.heads,
-			hair: parts.hairs,
-			beard: parts.beards,
-		};
-		for (const { part, select, node } of pickers) {
-			const list = offered[part];
-			// A head or hairstyle is always worn; a beard may be left off.
-			const choices = part === "beard" ? ["", ...list] : list;
-			select.replaceChildren(
-				...choices.map((value, index) => {
-					const option = element(
-						"option",
-						"",
-						value
-							? formatMessage("creatorStyle", {
-									number: part === "beard" ? index : index + 1,
-								})
-							: msg("creatorNone"),
-					);
-					option.value = value;
-					return option;
-				}),
-			);
-			const current = character[part];
-			character[part] =
-				current && list.includes(current)
-					? current
-					: part === "beard"
-						? undefined
-						: list[0];
-			select.value = character[part] ?? "";
-			node.hidden = list.length === 0;
+	function restore(preset: Character) {
+		const bodyChanged = preset.body !== character.body;
+		Object.assign(character, {
+			head: undefined,
+			hair: undefined,
+			beard: undefined,
+			skin: undefined,
+			hairTone: undefined,
+			idle: undefined,
+			...structuredClone(preset),
+		});
+		name.value = character.name;
+		beforeRandom = undefined;
+		undo.disabled = true;
+		if (bodyChanged || loading) {
+			void load();
+		} else {
+			families.apply();
+			showIdle();
 		}
-		preview.proportions(character.proportions);
-		dress();
-		tint();
-		idles = idlePoses.filter((name) => parts.animations.includes(name));
-		if (!idles.length) idles = ["Idle"];
+	}
+
+	let loading = true;
+	let request = 0;
+	async function load() {
+		const pending = ++request;
+		loading = true;
+		const parts = await preview.show(`${character.body}-average-outfit`);
+		if (!parts || pending !== request) return;
+		loading = false;
+		families.offer(parts);
+		const available = idlePoses.filter((pose) =>
+			parts.animations.includes(pose),
+		);
+		idles.splice(
+			0,
+			idles.length,
+			...(available.length ? available : (["Idle"] as const)).map(
+				(pose): [IdlePose, string] => [pose, msg(idleNames[pose])],
+			),
+		);
 		showIdle();
 		onReady?.();
 	}
+	onMotionChange(showIdle);
+	name.focus({ preventScroll: true });
 	void load();
-	name.focus();
 	return root;
 }

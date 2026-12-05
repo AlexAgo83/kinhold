@@ -15,12 +15,13 @@ export default defineConfig({
 		{
 			name: "pages",
 			testIgnore:
-				/(?:model-viewer|idle-poses|daylight|region(?:-hud)?)\.browser\.spec\.ts/,
+				/(?:model-viewer|character-creator|idle-poses|daylight|region(?:-hud)?)\.browser\.spec\.ts/,
 		},
 		// Keep the model sweep and the region's WebGL scene from contending for SwiftShader.
 		{
 			name: "model-viewer",
-			testMatch: /(?:model-viewer|idle-poses|daylight)\.browser\.spec\.ts/,
+			testMatch:
+				/(?:model-viewer|character-creator|idle-poses|daylight)\.browser\.spec\.ts/,
 			dependencies: ["pages"],
 			workers: 1,
 		},

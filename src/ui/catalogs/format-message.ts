@@ -18,6 +18,8 @@ type MessageParameters = {
 	modelsTriangles: { count: string };
 	modelsSource: { author: string };
 	version: { version: string };
+	creatorCentimeters: { value: string };
+	creatorChoiceCount: { index: number; total: number };
 	creatorStyle: { number: number };
 	creatorTone: { number: number };
 	menuSavedOn: { day: number; hour: number };

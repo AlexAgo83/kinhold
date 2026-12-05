@@ -1,0 +1,210 @@
+import { join } from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+test.use({ locale: "fr-CA", reducedMotion: "reduce", colorScheme: "light" });
+
+const modelExpect = expect.configure({ timeout: 60_000 });
+
+async function bounds(locator: Locator) {
+	await expect(locator).toBeInViewport();
+	const box = await locator.boundingBox();
+	if (!box) throw new Error("Missing bounds for mouse target");
+	return box;
+}
+
+async function mouseClick(page: Page, locator: Locator) {
+	const { x, y, width, height } = await bounds(locator);
+	await page.mouse.click(x + width / 2, y + height / 2);
+}
+
+for (const viewport of [
+	{ width: 1440, height: 900 },
+	{ width: 375, height: 812 },
+]) {
+	test(`uses the character creator at ${viewport.width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize(viewport);
+		await page.goto("/?new=1");
+		const canvas = page.getByLabel("Aperçu du personnage");
+		const creator = page.getByRole("main", { name: "Création du personnage" });
+		const rail = creator.getByRole("navigation", {
+			name: "Familles de création",
+		});
+		const preview = creator.getByRole("group", {
+			name: "Commandes de l’aperçu",
+		});
+		await modelExpect(canvas).toHaveAttribute("data-ready", "true");
+		await expect(page.locator(".kf-loading")).toHaveCount(0);
+		await modelExpect(canvas).toHaveAttribute(
+			"data-model",
+			"man-average-outfit",
+		);
+		await expect(creator.locator("select")).toHaveCount(0);
+		const body = creator.getByRole("region", { name: "Corps", exact: true });
+		await expect(body).toHaveCSS("animation-name", "none");
+
+		for (const theme of ["parchment", "dusk"] as const) {
+			await page.emulateMedia({
+				colorScheme: theme === "parchment" ? "light" : "dark",
+			});
+			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+			await page.screenshot({
+				path: join(
+					".jarvis-artifacts",
+					`creator-${viewport.width}x${viewport.height}-${theme}.png`,
+				),
+				animations: "disabled",
+			});
+		}
+
+		const selected = rail.getByRole("button", { name: "Corps", exact: true });
+		await mouseClick(page, selected);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Shift+Tab");
+		await expect(selected).toBeFocused();
+		await expect(selected).toHaveCSS("outline-width", "2px");
+
+		const shoulder = body.getByRole("slider", { name: "Carrure" });
+		if (viewport.width === 375) {
+			for (
+				let step = 0;
+				step < 15 &&
+				!(await shoulder.evaluate(
+					(control) => control === document.activeElement,
+				));
+				step++
+			) {
+				await page.keyboard.press("Tab");
+			}
+		}
+		const slider = await bounds(shoulder);
+		await modelExpect(canvas).toHaveAttribute("data-shoulder-wide", "0");
+		await page.mouse.move(
+			slider.x + slider.width * 0.45,
+			slider.y + slider.height / 2,
+		);
+		await page.mouse.down();
+		await page.mouse.move(
+			slider.x + slider.width - 1,
+			slider.y + slider.height / 2,
+			{ steps: 4 },
+		);
+		await page.mouse.up();
+		await expect(shoulder).toHaveValue("1.25");
+		await modelExpect(canvas).toHaveAttribute("data-shoulder-wide", "1");
+
+		const silhouette = body.getByRole("group", { name: "Silhouette" });
+		await mouseClick(
+			page,
+			silhouette.getByRole("button", {
+				name: "Valeur suivante pour Silhouette",
+			}),
+		);
+		await expect(silhouette).toContainText("Femme");
+		await modelExpect(canvas).toHaveAttribute(
+			"data-model",
+			"woman-average-outfit",
+		);
+		await page.keyboard.press("ArrowRight");
+		await expect(silhouette).toContainText("Homme");
+		await modelExpect(canvas).toHaveAttribute(
+			"data-model",
+			"man-average-outfit",
+		);
+		await modelExpect(canvas).toHaveAttribute("data-ready", "true");
+
+		if (viewport.width === 375) {
+			await page.mouse.move(350, 720);
+			await page.mouse.wheel(0, -740);
+			await expect(selected).toBeInViewport();
+		}
+		const bodyRadius = Number(await canvas.getAttribute("data-radius"));
+		const bodyTarget = Number(await canvas.getAttribute("data-target-y"));
+		await mouseClick(
+			page,
+			preview.getByRole("button", { name: "Visage", exact: true }),
+		);
+		await modelExpect(canvas).toHaveAttribute("data-framing", "face");
+		expect(Number(await canvas.getAttribute("data-radius"))).toBeLessThan(
+			bodyRadius,
+		);
+		expect(Number(await canvas.getAttribute("data-target-y"))).toBeGreaterThan(
+			bodyTarget,
+		);
+		await mouseClick(
+			page,
+			preview.getByRole("button", { name: "Corps entier", exact: true }),
+		);
+		await modelExpect(canvas).toHaveAttribute("data-framing", "body");
+		const angle = async () => Number(await canvas.getAttribute("data-alpha"));
+		const initialAngle = await angle();
+		await mouseClick(
+			page,
+			preview.getByRole("button", { name: "Tourner à gauche" }),
+		);
+		await modelExpect.poll(angle).toBeLessThan(initialAngle);
+		await mouseClick(
+			page,
+			preview.getByRole("button", { name: "Tourner à droite" }),
+		);
+		await modelExpect.poll(angle).toBeCloseTo(initialAngle, 5);
+		for (const [current, next, hour] of [
+			["Jour", "Crépuscule", "18.5"],
+			["Crépuscule", "Nuit", "1"],
+			["Nuit", "Jour", "14"],
+		] as const) {
+			await mouseClick(
+				page,
+				preview.getByRole("button", { name: current, exact: true }),
+			);
+			await expect(
+				preview.getByRole("button", { name: next, exact: true }),
+			).toBeVisible();
+			await modelExpect(canvas).toHaveAttribute("data-hour", hour);
+		}
+
+		for (const family of ["Visage", "Pilosité", "Tenue", "Origine"]) {
+			await mouseClick(
+				page,
+				rail.getByRole("button", { name: family, exact: true }),
+			);
+			await expect(
+				creator.getByRole("region", { name: family, exact: true }),
+			).toBeVisible();
+		}
+		await mouseClick(page, selected);
+
+		const sliders = body.getByRole("slider");
+		const values = () =>
+			sliders.evaluateAll((inputs) =>
+				inputs.map((input) => (input as HTMLInputElement).value),
+			);
+		const original = await values();
+		const name = creator.getByRole("textbox", { name: "Nom" });
+		const random = creator.getByRole("button", { name: "Au hasard" });
+		if (viewport.width === 375) {
+			// Tab through the controls so the browser scrolls the identity pane into view.
+			for (
+				let step = 0;
+				step < 24 &&
+				!(await name.evaluate((node) => node === document.activeElement));
+				step++
+			)
+				await page.keyboard.press("Tab");
+			await expect(name).toBeFocused();
+			for (let step = 0; step < 4; step++) await page.keyboard.press("Tab");
+			await expect(random).toBeFocused();
+		}
+		await mouseClick(page, random);
+		expect(
+			(await values()).filter((value, index) => value !== original[index])
+				.length,
+		).toBeGreaterThanOrEqual(3);
+		await mouseClick(page, creator.getByRole("button", { name: "Annuler" }));
+		expect(await values()).toEqual(original);
+
+		await page.keyboard.press("Escape");
+		await expect(page).toHaveURL("/");
+	});
+}
