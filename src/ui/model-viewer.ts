@@ -65,7 +65,7 @@ export function mountModelViewer<Id extends string>(
 				: navigator.languages,
 	);
 	document.documentElement.lang = locale;
-	document.title = msg("modelsTitle");
+	document.title = msg("menuGameName");
 	const main = element("main", "kf-models");
 	const header = element("header", "kf-models__header");
 	const controls = element("div", "kf-models__controls");
