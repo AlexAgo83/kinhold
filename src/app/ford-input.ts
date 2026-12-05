@@ -8,7 +8,7 @@ export type FordAction =
 	| { type: "command"; point: MapPoint; queue?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
-	| { type: "pause" | "cancel" | "attach" }
+	| { type: "pause" | "cancel" | "attach" | "sheet" }
 	| { type: "order"; order: FieldOrder }
 	| { type: "speed"; value: GameSpeed }
 	| { type: "zoom"; amount: number }
@@ -92,6 +92,17 @@ export function bindFordInput(
 		)
 			return;
 		const { code } = event;
+		if (!event.ctrlKey && code === "KeyI") {
+			event.preventDefault();
+			if (!event.repeat) {
+				if (held.size) {
+					held.clear();
+					updateCamera();
+				}
+				send({ type: "sheet" });
+			}
+			return;
+		}
 		if (!event.ctrlKey && (pan(code) || turn(code))) {
 			event.preventDefault();
 			if (!held.has(code)) {

@@ -1,6 +1,7 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorPreviewPane } from "./character-creator-preview";
+import type { SheetIdentity } from "./character-sheet-model";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
 import { settingButton, stepper } from "./settings-stepper";
@@ -19,7 +20,7 @@ type Proportions = Record<(typeof proportionKeys)[number], number>;
 const garments = ["tunic", "trousers", "boots"] as const;
 
 /** The player's first character, as the creator saves it for the game to read. */
-export type Character = {
+export type Character = Partial<SheetIdentity> & {
 	name: string;
 	body: "woman" | "man";
 	proportions: Proportions;
@@ -199,6 +200,8 @@ export function mountCharacterCreator(
 	function restore(preset: Character) {
 		const bodyChanged = preset.body !== character.body;
 		Object.assign(character, {
+			origin: undefined,
+			trade: undefined,
 			head: undefined,
 			hair: undefined,
 			beard: undefined,

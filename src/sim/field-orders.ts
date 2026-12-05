@@ -13,14 +13,21 @@ export type FieldEvent =
 	| ChestAction;
 type Waypoint = { point: MapPoint; order: TravelOrder };
 
-export function fieldOrders() {
+export function fieldOrders(
+	paceFactor: () => number = () => 1,
+	onComplete?: (order: TravelOrder, distance: number, point: MapPoint) => void,
+) {
 	const goals: Waypoint[] = [];
 	let pending = 0;
+	let traveled = 0;
 	const tick = 50;
 	let task: FieldTask = "idle";
 	const member = { health: 100, mind: "calm" as const, wood: 0 };
-	function reach(): FieldEvent {
+	function reach(point: MapPoint): FieldEvent {
 		const completed = goals.shift();
+		if (completed && traveled > 0)
+			onComplete?.(completed.order, traveled, point);
+		traveled = 0;
 		task = completed?.order === "work" ? "working" : "idle";
 		if (completed?.order === "gather") {
 			member.wood++;
@@ -38,12 +45,14 @@ export function fieldOrders() {
 		wait() {
 			goals.length = 0;
 			pending = 0;
+			traveled = 0;
 			task = "wait";
 		},
 		add(point: MapPoint, order: TravelOrder, queue: boolean) {
 			if (!queue) {
 				goals.length = 0;
 				pending = 0;
+				traveled = 0;
 			}
 			goals.push({ point, order });
 		},
@@ -62,7 +71,7 @@ export function fieldOrders() {
 				let remaining = tick;
 				while (remaining > 0 && goals[0]) {
 					const goal = goals[0];
-					const pace = goal.order === "run" ? 3.2 : 1.4;
+					const pace = (goal.order === "run" ? 3.2 : 1.4) * paceFactor();
 					const dx = goal.point.x - point.x;
 					const dy = goal.point.y - point.y;
 					const distance = Math.hypot(dx, dy);
@@ -79,8 +88,9 @@ export function fieldOrders() {
 						break;
 					}
 					point = next;
+					traveled += Math.min(distance, step);
 					if (distance) heading = Math.atan2(dx, dy);
-					if (arrived) onReach(reach(), point);
+					if (arrived) onReach(reach(point), point);
 					remaining -= arrived ? (distance * 1000) / pace : remaining;
 				}
 			}

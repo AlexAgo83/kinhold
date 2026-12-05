@@ -1,0 +1,61 @@
+import { type LevelRise, type Practice, train } from "./characteristics";
+import { type FieldProfile, useSupply } from "./field-character";
+import type { TravelOrder } from "./field-orders";
+import {
+	carriedGrams,
+	carryLimit,
+	encumbrance,
+	type Inventory,
+	type ItemDefinitions,
+	itemDefinition,
+} from "./inventory";
+import type { MapPoint } from "./point";
+
+export function fieldTraining(
+	profile: FieldProfile,
+	inventory: Inventory,
+	definitions: ItemDefinitions,
+	hour: () => number,
+	onRise: (event: LevelRise, point: MapPoint) => void,
+) {
+	let weight = carriedGrams(inventory, definitions);
+	const limit = () => carryLimit(profile.stats.strength.level);
+	function practice(action: Practice, difficulty: number, point: MapPoint) {
+		train(profile.stats, action, difficulty, hour(), (event) =>
+			onRise(event, point),
+		);
+	}
+	return {
+		paceFactor() {
+			const agility = profile.stats.agility.level;
+			const tier = encumbrance(weight, limit());
+			const loadFactor =
+				tier === "normal" ? 1 : tier === "burdened" ? 0.8 : 0.55;
+			return (1 + (agility - 10) / 200) * loadFactor;
+		},
+		complete(order: TravelOrder, distance: number, point: MapPoint) {
+			const effort = Math.min(3, distance / 12);
+			const load = weight / limit();
+			if (order === "run") practice("run", effort, point);
+			if (load >= 0.8) practice("carry", effort * load, point);
+			else if (load >= 0.5) practice("loadedWalk", effort * load, point);
+			if (order === "gather") practice("chop", 1, point);
+			if (order === "work" && profile.needs.fatigue > 40)
+				practice("tiredWork", 1, point);
+		},
+		search(point: MapPoint) {
+			practice("search", 1, point);
+		},
+		use(id: string, point: MapPoint) {
+			const index = inventory.items.findIndex((item) => item.id === id);
+			const item = inventory.items[index];
+			if (!item) return false;
+			const { grams, use: supply } = itemDefinition(definitions, item.kind);
+			if (!supply || !useSupply(profile, supply, hour())) return false;
+			inventory.items.splice(index, 1);
+			weight -= grams;
+			if (supply === "treat") practice("treat", 1.5, point);
+			return true;
+		},
+	};
+}

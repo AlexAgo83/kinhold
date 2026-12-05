@@ -2,6 +2,8 @@ import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
 
+import type { FieldCharacterSave } from "./field-character-session";
+
 export const regionId = "thistlewake";
 
 export type RegionSave = {
@@ -13,6 +15,7 @@ export type RegionSave = {
 	day: number;
 	hour: number;
 	character: Character | null;
+	sheet?: FieldCharacterSave;
 };
 
 export type SaveSlot = {

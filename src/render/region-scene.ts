@@ -36,6 +36,7 @@ export async function startRegionScene(
 		elapsed(now: number): number;
 		hour(elapsed: number): number;
 		measure(): boolean;
+		sheetOpen(): boolean;
 		orders: ReturnType<typeof fieldOrders>;
 		event(event: FieldEvent, point: MapPoint): void;
 	},
@@ -115,7 +116,9 @@ export async function startRegionScene(
 		regionMin,
 	);
 	const densityLevel = engine.getHardwareScalingLevel();
+	let redraw = true;
 	const fit = () => {
+		redraw = true;
 		engine.setHardwareScalingLevel(densityLevel / finishScale("resolution"));
 		engine.resize();
 	};
@@ -133,6 +136,12 @@ export async function startRegionScene(
 	engine.runRenderLoop(() => {
 		if (profile?.held) return;
 		const now = performance.now();
+		// The modal sheet leaves a still view of the region behind it.
+		if (game.sheetOpen() && !redraw) {
+			before = now;
+			return;
+		}
+		redraw = false;
 		const fps = frameLimit();
 		if (fps !== appliedLimit) {
 			engine.maxFPS = fps || undefined;
