@@ -90,3 +90,24 @@ test("attachment follows the member through orbit and detaches on pan", () => {
 	rig.keys(1, 0, 0);
 	expect(rig.attached).toBe(false);
 });
+
+test("an attached camera trails a moving member smoothly and settles on it", () => {
+	const start = { x: 100, y: 100 };
+	const rig = createFordCamera(start, 500, false);
+	rig.toggleAttached(start);
+	settle(rig);
+	// The member advances in uneven steps; the camera must not repeat them.
+	let member = start;
+	let last = rig.update(16, member).target;
+	for (let frame = 0; frame < 60; frame++) {
+		if (frame % 6 === 0) member = { x: member.x + 0.3, y: member.y };
+		const { target } = rig.update(16, member);
+		expect(target.x - last.x).toBeLessThan(0.12);
+		expect(target.x).toBeLessThanOrEqual(member.x);
+		last = target;
+	}
+	let still = rig.update(16, member);
+	for (let t = 0; t < 3_000; t += 16) still = rig.update(16, member);
+	expect(still.target).toEqual(member);
+	expect(still.changed).toBe(false);
+});

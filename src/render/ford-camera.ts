@@ -129,6 +129,7 @@ export function createFordCamera(
 		nudge(_point: MapPoint) {},
 		update(ms: number, character?: MapPoint, _squad?: MapPoint) {
 			const previous = { ...focus, distance, yaw };
+			let trailing = false;
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.
 			const speed = 3 + distance * 0.5;
@@ -157,7 +158,17 @@ export function createFordCamera(
 					y: snap.from.y + (snap.to.y - snap.from.y) * eased,
 				};
 				if (t === 1) snap = undefined;
-			} else if (attached && character) focus = { ...character };
+			} else if (attached && character) {
+				// Trail the character with a short exponential lag: a camera nailed to it repeats every step of its motion.
+				const follow = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.15);
+				focus = {
+					x: focus.x + (character.x - focus.x) * follow,
+					y: focus.y + (character.y - focus.y) * follow,
+				};
+				if (Math.hypot(character.x - focus.x, character.y - focus.y) < 0.002)
+					focus = { ...character };
+				trailing = focus.x !== character.x || focus.y !== character.y;
+			}
 			const strategic = strategicPitch(distance);
 			const pitchGoal = free ? freePitch : strategic;
 			const previousPitch = pitch;
@@ -172,6 +183,7 @@ export function createFordCamera(
 				previousPitch !== pitch;
 			needsFrame =
 				Boolean(snap) ||
+				trailing ||
 				keys.x !== 0 ||
 				keys.y !== 0 ||
 				keys.turn !== 0 ||
