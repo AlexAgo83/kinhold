@@ -1,0 +1,91 @@
+import type { MapPoint } from "./point";
+
+export type GameSpeed = 0 | 1 | 2 | 3;
+export type FieldOrder = "move" | "run" | "gather" | "work" | "wait";
+export type TravelOrder = Exclude<FieldOrder, "wait">;
+export type ChestAction = "open" | "search" | "carry" | "examine";
+type FieldTask = FieldOrder | "idle" | "gathering" | "working";
+export type FieldEvent =
+	| "arrived"
+	| "ordered"
+	| "reached"
+	| "wood"
+	| ChestAction;
+type Waypoint = { point: MapPoint; order: TravelOrder };
+
+export function fieldOrders() {
+	const goals: Waypoint[] = [];
+	let pending = 0;
+	const tick = 50;
+	let task: FieldTask = "idle";
+	const member = { health: 100, mind: "calm" as const, wood: 0 };
+	function reach(): FieldEvent {
+		const completed = goals.shift();
+		task = completed?.order === "work" ? "working" : "idle";
+		if (completed?.order === "gather") {
+			member.wood++;
+			task = "gathering";
+			return "wood";
+		}
+		return "reached";
+	}
+	return {
+		goals,
+		get task() {
+			return goals[0]?.order ?? task;
+		},
+		member,
+		wait() {
+			goals.length = 0;
+			pending = 0;
+			task = "wait";
+		},
+		add(point: MapPoint, order: TravelOrder, queue: boolean) {
+			if (!queue) {
+				goals.length = 0;
+				pending = 0;
+			}
+			goals.push({ point, order });
+		},
+		advance(
+			elapsed: number,
+			position: MapPoint,
+			walkable: (x: number, y: number) => boolean,
+			onReach: (event: FieldEvent, point: MapPoint) => void,
+		) {
+			let point = position;
+			let heading: number | undefined;
+			pending += elapsed;
+			// Sweep complete locomotion ticks even when a frame is delayed.
+			while (pending >= tick && goals.length) {
+				pending -= tick;
+				let remaining = tick;
+				while (remaining > 0 && goals[0]) {
+					const goal = goals[0];
+					const pace = goal.order === "run" ? 3.2 : 1.4;
+					const dx = goal.point.x - point.x;
+					const dy = goal.point.y - point.y;
+					const distance = Math.hypot(dx, dy);
+					const step = (pace * remaining) / 1000;
+					const arrived = distance <= step;
+					const next = arrived
+						? goal.point
+						: {
+								x: point.x + (dx * step) / distance,
+								y: point.y + (dy * step) / distance,
+							};
+					if (!walkable(next.x, next.y)) {
+						pending %= tick;
+						break;
+					}
+					point = next;
+					if (distance) heading = Math.atan2(dx, dy);
+					if (arrived) onReach(reach(), point);
+					remaining -= arrived ? (distance * 1000) / pace : remaining;
+				}
+			}
+			if (!goals.length) pending = 0;
+			return { point, heading };
+		},
+	};
+}

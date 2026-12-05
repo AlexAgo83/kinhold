@@ -96,6 +96,10 @@ Files: `src/ui/region-hud.ts`, `src/ui/field-hud.ts`, `src/ui/order-bar.ts`, `sr
 - Shift+right-click twice: two numbered waypoints appear.
 - Bounding boxes of the portraits, the order bar and the journal do not intersect at 1366 by 768.
 
+The [HUD browser spec](../../../tools/region-hud.browser.spec.ts) drives the speed, camera, chest, waypoints and journal with mouse and keyboard input. It measures the clock over at least two seconds of game time and checks panel separation at 1366 by 768. It captures Parchment and Dusk at 1440 by 900 and 375 by 812.
+
+The playable region starts with the player's single member. The portrait uses that member's live field task and starting health and mind state. The mill chest is a permanent scene prop near the Ford spawn. Journal entries record actual orders, arrivals and interactions for the current session. The performance bars show CPU work for terrain and river updates, character movement and poses, and main-pass draw submissions for terrain, characters and grass. The shadow bar measures CPU time in the shadow-map pass. The graph samples the interval between rendered frames.
+
 ## 3. Character sheet and inventory
 
 ![Character](character.png)

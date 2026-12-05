@@ -1,4 +1,5 @@
 import type { createFordCamera } from "../render/ford-camera";
+import type { FieldOrder, GameSpeed } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 
 export type FordAction =
@@ -7,8 +8,9 @@ export type FordAction =
 	| { type: "command"; point: MapPoint; queue?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
-	| { type: "pause" | "aimMove" | "cancel" }
-	| { type: "speed"; value: number }
+	| { type: "pause" | "cancel" | "attach" }
+	| { type: "order"; order: FieldOrder }
+	| { type: "speed"; value: GameSpeed }
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
 	| { type: "pan"; delta: MapPoint }
@@ -43,7 +45,6 @@ export function bindFordInput(
 	send: (action: FordAction) => void,
 	showBox: (start?: MapPoint, end?: MapPoint) => void,
 	keys: FordKeys,
-	moveOrder = false,
 ) {
 	const pan = (code: string): [number, number] | undefined =>
 		arrows[code] ??
@@ -106,20 +107,23 @@ export function bindFordInput(
 		else if (event.ctrlKey && code === "KeyA") action = { type: "selectAll" };
 		else if (event.ctrlKey) return;
 		else if (
-			code === keys.pause &&
+			(code === keys.pause || code === "Space") &&
 			!(target instanceof HTMLElement && target.closest("button, a"))
 		)
 			action = { type: "pause" };
-		else if (code === keys.centre || code === "Home")
-			action = { type: "centre" };
+		else if (code === keys.centre) action = { type: "attach" };
+		else if (code === "Home") action = { type: "centre" };
 		else if (code === keys.freeCamera) action = { type: "freeCamera" };
 		else if (code === "Digit0" || code === "Backquote")
 			action = { type: "speed", value: 0 };
-		else if (moveOrder && code === "F1") action = { type: "aimMove" };
-		else if (moveOrder && code === "Escape") action = { type: "cancel" };
+		else if (code === "Escape") action = { type: "cancel" };
 		else if (code === "F1") action = { type: "speed", value: 1 };
 		else if (code === "F2") action = { type: "speed", value: 2 };
 		else if (code === "F3") action = { type: "speed", value: 3 };
+		else if (code === "KeyR") action = { type: "order", order: "run" };
+		else if (code === "KeyG") action = { type: "order", order: "gather" };
+		else if (code === "KeyT") action = { type: "order", order: "work" };
+		else if (code === "KeyH") action = { type: "order", order: "wait" };
 		if (!action) return;
 		event.preventDefault();
 		if (!event.repeat) send(action);
@@ -280,7 +284,7 @@ export function driveFieldCamera(
 			rig.pan(action.delta.x, action.delta.y, height);
 			return true;
 		case "centre":
-			rig.centre(centre());
+			rig.centre(centre(), true);
 			return true;
 		case "freeCamera":
 			rig.toggleFree();

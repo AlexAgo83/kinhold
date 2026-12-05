@@ -19,13 +19,7 @@ export function gaugeState(
 	return danger !== undefined && value < danger ? "low" : "normal";
 }
 
-export const orderKeys = [
-	"move",
-	"attack",
-	"guard",
-	"work",
-	"retreat",
-] as const;
+const orderKeys = ["move", "attack", "guard", "work", "retreat"] as const;
 export type Order = (typeof orderKeys)[number];
 
 export function orderForShortcut(key: string): Order | undefined {

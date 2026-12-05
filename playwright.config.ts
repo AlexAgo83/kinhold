@@ -15,7 +15,7 @@ export default defineConfig({
 		{
 			name: "pages",
 			testIgnore:
-				/(?:model-viewer|idle-poses|daylight|region)\.browser\.spec\.ts/,
+				/(?:model-viewer|idle-poses|daylight|region(?:-hud)?)\.browser\.spec\.ts/,
 		},
 		// Keep the model sweep and the region's WebGL scene from contending for SwiftShader.
 		{
@@ -28,7 +28,7 @@ export default defineConfig({
 		// two heavy WebGL scenes never share the runner.
 		{
 			name: "region",
-			testMatch: "region.browser.spec.ts",
+			testMatch: /region(?:-hud)?\.browser\.spec\.ts/,
 			dependencies: ["model-viewer"],
 			workers: 1,
 		},
