@@ -41,7 +41,7 @@ One continuous zoom axis, with no mode switch to remember:
 
 ### Playable Thistlewake region
 
-The rebindable F action toggles attachment and centres on the selected member when enabled. The camera follows that member with the active zoom and pitch, trailing it by a short exponential lag (0.15 s) so it glides instead of repeating each step; with reduced motion it stays locked on the member. Orbit remains available while attached. Panning with held keys, right drag or a trackpad detaches the camera. Home and the Centre button frame the squad, the compass resets north, and C switches to the free camera.
+The rebindable F action toggles attachment and centres on the selected member when enabled. The camera follows that member with the active zoom and pitch, trailing it by a short exponential lag (0.15 s) so it glides instead of repeating each step; with reduced motion it stays locked on the member. The member's figure turns toward a new heading the shorter way round, easing over about 120 ms of game time instead of snapping; with reduced motion it faces the new heading at once. Orbit remains available while attached. Panning with held keys, right drag or a trackpad detaches the camera. Home and the Centre button frame the squad, the compass resets north, and C switches to the free camera.
 
 Space toggles pause and restores the previous running speed. 0 pauses. F1, F2 and F3 set the clock, field movement and world animations to ×1, ×2 and ×3. Right-click on the ground issues the active order and Shift+right-click adds it to the queue. R, G, T and H select Run, Gather, Work and Wait. A plain right-click on the mill chest opens its actions. Journal entries centre the camera on the recorded event and detach it from the squad.
 

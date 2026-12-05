@@ -13,6 +13,7 @@ import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
 import { fieldPicking, selectionRing } from "./field-picking";
+import { turnToward } from "./figure-facing";
 import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
@@ -185,7 +186,12 @@ export async function startRegionScene(
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
 			figure.position.y = height(figure.position.x, figure.position.z);
-			figure.rotation.y = player.rotation.y;
+			figure.rotation.y = turnToward(
+				figure.rotation.y,
+				player.rotation.y,
+				elapsed,
+				reduced,
+			);
 			const distance = Math.hypot(
 				figure.position.x - priorX,
 				figure.position.z - priorZ,
