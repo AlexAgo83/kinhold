@@ -39,6 +39,13 @@ The invite-only playtest build: consent, text and voice retellings reopened afte
 - Docs: `docs/playtest.md` describes the protocol and the Render setup.
 - Tests: `tools/playtest.browser.spec.ts`, `server/playtest-store.test.ts`.
 
+## Fluent narration
+
+The Ford, ferry, squad and combat narration was written in Fluent for French plural, gender and article agreement. Nothing reads it any more, so the bundle and its dependency went with those topics. Bring it back with the narration it serves.
+
+- Code: `src/ui/catalogs/events.ts`, `src/ui/catalogs/event-keys.ts`, `src/ui/catalogs/en.ftl`, `src/ui/catalogs/fr.ftl`, the event branch of `src/ui/catalogs/format-message.ts` and the `@fluent/bundle` dependency.
+- Tests: the Fluent cases of `src/ui/catalogs/format-message.test.ts` and `tools/localization.test.ts`.
+
 ## Interface gallery and benches
 
 - The `/ui-gallery` page and its components: `src/ui/gallery.ts`, `src/ui/gallery-portraits.ts`, `src/ui/gallery.css`, `src/ui/button.ts`, `src/ui/panel.ts`, `src/ui/gauge.ts`, `src/ui/glyph.ts`; test `tools/ui-gallery.browser.spec.ts`. The design tokens and themes stay.
