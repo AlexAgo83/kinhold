@@ -144,6 +144,27 @@ Use `--software` for SwiftShader, `--compact` for the optional 640 × 360 diagno
 
 The worker exposed no graphics device or display and Chromium reported SwiftShader even when started with GPU enabled. The native-resolution hardware before-and-after measurement and 60 FPS acceptance remain open. The older 77 ms integrated-GPU terrain-only observation used a different scene and is not the baseline of this route.
 
+### Hardware measurement (RTX A2000, 2026-12-05)
+
+Headless Chromium under WSL reaches the GPU through Mesa's D3D12 driver. Select the discrete card explicitly, or it picks the integrated one:
+
+```sh
+GALLIUM_DRIVER=d3d12 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA KINFALL_BENCH_URL=http://localhost:4183 node tools/bench-region.mjs rtx-a2000 --passes
+```
+
+The report then names `D3D12 (NVIDIA RTX A2000 12GB)`. Build `60b3f44`, high preset, 1920 × 1080, 89 frame intervals per pass, worker otherwise idle.
+
+| Pass | Frame median | Frame p95 | FPS at median | GPU timer median |
+| --- | ---: | ---: | ---: | ---: |
+| All passes | 9.5 ms | 32.2 ms | 105 | 6.55 ms |
+| Terrain hidden | 11.6 ms | 32.1 ms | 86 | 5.77 ms |
+| Plain terrain shading | 12.3 ms | 32.7 ms | 81 | 6.41 ms |
+| Vegetation hidden | 1.3 ms | 72.1 ms | 769 | 2.75 ms |
+| Shadows disabled | 8.3 ms | 35.7 ms | 120 | 5.44 ms |
+| Post-processing disabled | 11.6 ms | 31.8 ms | 86 | 3.95 ms |
+
+The median meets the 16.67 ms criterion with the GPU at 40% of the budget. The frame is CPU-bound: CPU submission tracks the frame time, and hiding vegetation removes about 8 ms of it. The p95 of about 32 ms is the visible defect: one frame in twenty takes two vsync intervals while the camera moves, most likely tile streaming and vegetation dressing. The vegetation-hidden p95 rests on only 16 GPU samples. The terrain and post-processing passes came out slower than the full pass, so differences of a few milliseconds between passes are within run-to-run noise.
+
 ### Software measurements
 
 Both 1920 × 1080 runs used the high preset, the same Chromium SwiftShader build, the same CPU affinity and 47 frame intervals. Other jobs were active on the worker. Absolute times were dominated by software rasterization and scheduling.
