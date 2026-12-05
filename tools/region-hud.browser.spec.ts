@@ -221,18 +221,12 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
-test("opens the chest, queues waypoints and lays out the HUD panels", async ({
-	page,
-}) => {
+// Each test enters the region cold under SwiftShader: two halves keep each one well inside its budget.
+test("opens the chest from the world and dismisses it", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	const canvas = await start(page, true);
-	const portrait = page.locator(".kf-base-chip");
 	const journal = page.locator(".kf-hud-journal");
-	const orders = page.getByRole("toolbar");
-	const performance = page.locator(".kf-hud-performance");
-	const player = () =>
-		read<{ marker: Point; position: Point }>(canvas, "data-player");
 	const camera = () =>
 		read<{ target: Point; distance: number; yaw: number }>(
 			canvas,
@@ -281,6 +275,34 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		await page.mouse.wheel(0, -480);
 		await expect.poll(async () => (await camera()).distance).toBeCloseTo(22);
 	});
+
+	expect(errors).toEqual([]);
+});
+
+test("queues waypoints and lays out the HUD panels in both themes", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	const canvas = await start(page, true);
+	const portrait = page.locator(".kf-base-chip");
+	const journal = page.locator(".kf-hud-journal");
+	const orders = page.getByRole("toolbar");
+	const performance = page.locator(".kf-hud-performance");
+	const player = () =>
+		read<{ marker: Point; position: Point }>(canvas, "data-player");
+	const camera = () =>
+		read<{ target: Point; distance: number; yaw: number }>(
+			canvas,
+			"data-camera",
+		);
+
+	await page.keyboard.press("0");
+	await click(
+		page,
+		page.getByRole("button", { name: "Orienter vers le nord" }),
+	);
+	await expect.poll(async () => (await camera()).yaw).toBeCloseTo(0);
 
 	await test.step("two Shift right-clicks draw numbered dots and keep the bottom panels separate", async () => {
 		await click(page, portrait, { clickCount: 2 });
