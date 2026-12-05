@@ -1,0 +1,168 @@
+# Interface mockups, December 2026
+
+Approved mockups for the four interface slices of Thistlewake. Each slice is one mission. This page is the brief: build what the capture shows, with the texts, behaviour and checks below. The Kinfall rules in [kinfall-ui](../kinfall-ui/README.md) (tokens, parchment panels, ink motion, mind-state glyphs) apply everywhere.
+
+Captures are 1440 by 900 px with animations frozen at their end state. French texts are quoted as shown; add the English text to `en.json` under the same key. Every string goes through the catalogs.
+
+## Shared rules
+
+- **Steppers, not dropdowns.** Every choice among a few values is a stepper: a left chevron, the value, a right chevron, all three buttons at least 44 px high. Clicking a chevron or pressing Left/Right on the focused row changes the value and wraps at both ends. No `<select>` remains in these screens.
+- **Motion.** Panels unfold from their anchored edge in 420 ms with `--ease-paper`. Their rows rise 60 ms apart. Hover sweeps ink across a row in 240 ms, and a press sinks it 2 px. `prefers-reduced-motion` and the Animations setting turn every animation off, and the screen stays complete.
+- **Keyboard.** Every control is reachable with Tab, has a visible focus ring (`focus` token, 2 px), and Escape closes the top panel.
+- **Tests.** Each slice adds a Playwright spec that drives the screen with real mouse clicks and key presses (`page.mouse`, `page.keyboard`), never `element.click()` or direct calls. It saves a capture at 1440 by 900 and 375 by 812 for review.
+
+## 1. Home and menus
+
+![Home](main.png) ![Load](load.png) ![Settings](settings.png)
+
+**Home** (`src/ui/main-menu.ts`)
+- Background: `menu-background.jpg` (move it to `assets/ui/` and list it in `THIRD_PARTY.md` as original art generated for Kinhold from `tools/concept-art/prompts/13d-title-art-menu.txt`). It covers the screen, and a slow 40 s pan and zoom alternates back and forth. A dark gradient from the left keeps the text legible.
+- Title "Kinhold" in Cormorant Garamond 700, 112 px. Subtitle in italics: "Thistlewake, à la fin de l'été". The title fades in from wide letter spacing in 900 ms.
+- Menu sheet, top to bottom:
+  - "Continuer", an ochre `action` row with the line "Maëlle, jour 4, 14 h, près du gué". The line reads the latest save; with no save, the row is hidden and "Nouvelle partie" becomes the action row.
+  - "Nouvelle partie" opens the creator.
+  - "Charger une partie" with "N sauvegardes" on the right.
+  - "Studio" with "personnages et modèles" on the right; it opens the existing model viewer.
+  - "Multijoueur" greyed with "plus tard", not focusable.
+  - Then a rule and two small rows: "Réglages" (gear icon) and "Quitter" (exit icon).
+- The sheet unfolds, then the rows rise 60 ms apart.
+- Footer: the version on the left ("Version " followed by `APP_VERSION` from `src/app/version.ts`; the capture shows a placeholder) and "Entrée pour continuer, Échap pour revenir". On the right, a "Français" language button and a theme button.
+- Enter triggers the action row.
+
+**Load** (new screen)
+- Background: the home picture blurred (5 px) and darkened.
+- Title "Charger une partie" and a "Retour à l'accueil" button.
+- One card per save, three per row, dealt in with a 80 ms stagger. Each card has:
+  - a small landscape whose sky colour follows the save's in-game hour (day blue, dusk amber, night slate);
+  - the character name, "Jour N, H h", the place, and "Sauvegarde automatique|manuelle, il y a …".
+- Hover lifts a card by 6 px. Click or Enter loads the save.
+
+**Settings** (`src/ui/settings.ts`)
+- Same blurred background, with one centred sheet.
+- Left rail with four tabs: "Affichage", "Contrôles", "Son", "Jeu".
+- Affichage rows, each with its hint line and a stepper:
+  - "Qualité": "Ombres, herbe et distance de vue";
+  - "Échelle de l'interface": "De 75 à 150 %";
+  - "Thème": "Parchemin le jour, crépuscule la nuit";
+  - "Images par seconde": "Limite pour économiser la batterie";
+  - "Panneau de performance": "Temps d'image et coût par système";
+  - "Animations": "Coupées si le système le demande".
+- Buttons: "Valeurs par défaut" and "Fermer" (the action button).
+- Keep every existing setting. Move the ones that are not shown into the tab where they belong.
+
+**Checks**
+- With the real mouse: click "Charger une partie", see the cards, then click "Retour à l'accueil".
+- Open Réglages. Change Qualité twice with the right chevron, then once with the keyboard Right arrow, and reload: the value persists.
+- Escape closes Réglages.
+
+## 2. In-game HUD
+
+![HUD](hud.png)
+
+Files: `src/ui/region-hud.ts`, `src/ui/field-hud.ts`, `src/ui/order-bar.ts`, `src/app/region-session.ts` and the render camera.
+
+- **Time, top centre.**
+  - "Jour 4, 14 h" with "Fin d'été, ciel clair" below.
+  - A segmented control: pause, "×1", "×2", "×3"; the active segment is ink.
+  - Keys: Space or 0 pauses, F1, F2 and F3 set ×1, ×2 and ×3.
+  - Defect to fix: `region-session.ts` drops every speed except 0, so F1 to F3 do nothing today. The game clock must really run at 2 and 3 times speed, simulation and animation alike.
+- **Attached camera, top left.** A "Caméra attachée" toggle with its key "F". F is the `centre` binding today: it becomes the attach toggle, and attaching also centres, so nothing is lost. The binding stays editable in Contrôles.
+  - When it is on, the camera follows the selected character, keeps its zoom and pitch, and the player can still rotate it.
+  - Panning with the mouse or the keyboard detaches it.
+  - Below it, two buttons: "Recentrer" (home icon) frames the squad, and the compass resets north.
+- **Performance panel, top right.** It is shown when the Panneau de performance setting is on.
+  - Header "Performance", with "58 images/s, 17,2 ms" on the right.
+  - A frame-time graph over the last 120 frames, with a dashed 16.7 ms line.
+  - Bars for "Terrain", "Personnages", "Herbe" and "Ombres" in ms, measured, not invented.
+- **Portraits, bottom left.** One card per squad member:
+  - a coloured portrait, the name, the mind-state glyph and word (for example "● calme" or "▲ ébranlé"), a health bar, and the current task ("Marche vers le moulin", "Suit Maëlle", "Ramasse du bois");
+  - click selects the member, double-click centres the camera on them, Shift+click adds them to the selection.
+- **Order bar, bottom centre, after the portraits.**
+  - Orders "Aller" (clic droit), "Courir" (R), "Ramasser" (G), "Travailler" (T) and "Attendre" (H), with the key under each label.
+  - The active order is an ink plate that slides between orders.
+  - It must not overlap the portraits or the journal at 1366 px and wider.
+- **Queued orders.** Shift+right-click adds a waypoint. Queued waypoints show as numbered dots joined by a dashed line from the character.
+- **Context menu.** Right-click on an object opens a parchment menu titled with the object name ("Coffre du moulin"), with "Ouvrir" (marked "action par défaut"), "Fouiller", "Porter" and "Examiner". Escape or a click outside closes it.
+- **Journal, bottom right.**
+  - "Journal" with "Cliquer pour y aller" on the right, and the last three events, each with its hour.
+  - Clicking an event moves the camera to where it happened.
+
+**Checks**
+- Press F2 with the real keyboard: the clock advances twice as fast as at ×1, measured over 2 s of game time with a tolerance of 15 %.
+- Press F to attach the camera, move the character with a right-click: the camera follows. Drag to pan: the camera detaches.
+- Right-click the chest: the menu opens, and Escape closes it.
+- Shift+right-click twice: two numbered waypoints appear.
+- Bounding boxes of the portraits, the order bar and the journal do not intersect at 1366 by 768.
+
+## 3. Character sheet and inventory
+
+![Character](character.png)
+
+Kenshi is the reference. This is a new panel opened with I (C stays the free camera; double-click on a portrait keeps centring the camera), and closed with Escape or "×".
+
+- **Header.**
+  - The name ("Maëlle") and "27 ans, Lowkin de Thistlewake, éclaireuse".
+  - One tab per squad member on the right, and a close button.
+- **Left column.**
+  - Mind state with its glyph and its reason ("Calme", "a dormi au moulin, mange à sa faim").
+  - A body figure whose seven parts (tête, torse, ventre, bras gauche, bras droit, jambe gauche, jambe droite) are coloured by health: green at 80 % and above, amber below, red below 40 %. A bar for each part sits beside the figure.
+  - A wound note ("Bras gauche : entaille bandée, guérit en 2 jours. Porte moins lourd en attendant.").
+  - Needs as gauges with a word: "Faim" (rassasiée), "Fatigue" (reposée), "Moral" (confiante).
+- **Middle column.**
+  - Four attributes: "Force", "Endurance", "Agilité", "Perception".
+  - Skills by group, each a bar and a number:
+    - "Combat": Épée, Arc, Parade;
+    - "Survie": Pister, Soins, Cuisine;
+    - "Travail": Fouille, Bûcheronnage, Construction.
+- **Right column, equipment.** Eight slots: "Tête", "Torse", "Jambes", "Pieds", "Arme", "Seconde", "Ceinture", "Dos". An empty slot reads "vide" on a darker ground.
+- **Right column, backpack ("Sac à dos").** A Diablo-style grid of 10 by 6 cells, with "Charge 18,4 / 30 kg" above it.
+  - Each item covers w by h cells: a short sword 1×3, a helmet 2×2, a rope 2×1, a water skin 1×2, rations 3×1, arrows 1×3, herbs and bandages 1×1, a notebook 1×2.
+  - Labels are clipped inside their cells.
+  - Dragging moves an item; it only drops where it fits, and the target cells show green or red while dragging.
+  - R rotates the dragged item.
+  - Dragging to an equipment slot equips it if the slot accepts it.
+  - Clicking selects an item and shows its card below the grid: name, size ("1 × 3 cases"), description, and the hint "Glisser pour ranger, R pour tourner, clic droit pour utiliser".
+- **Model.** The grid, the item sizes, fitting, rotation and equipping live in `src/sim/` as deterministic code with unit tests. The UI only renders and sends moves. Items and their sizes come from `content/`.
+- Every number on the sheet comes from the character's real state. Where the simulation has no value yet (skills, needs), add it to the character model with the defaults shown, rather than hard-coding it in the UI.
+
+**Checks**
+- Unit tests:
+  - an item that does not fit is refused;
+  - rotation swaps w and h;
+  - equipping frees the cells.
+- With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rope and it becomes 1×2. Drag the helmet to "Tête" and it is equipped.
+- I opens the sheet and Escape closes it.
+
+## 4. Character creator
+
+![Creator](creator.png)
+
+File: `src/ui/character-creator.ts`.
+
+- **Layout.**
+  - Left: a dark family rail with icons and labels: "Corps", "Visage", "Pilosité", "Tenue", "Origine", and "+ familles à venir" at the bottom.
+  - Centre-left: the selected family's panel.
+  - Centre: the live 3D preview, filling its pane.
+  - Right: identity and actions.
+- **Corps panel.**
+  - Title "Corps" and the line "Les proportions, toujours crédibles entre leurs bornes."
+  - Then the controls:
+    - the stepper "Silhouette" (Homme / Femme, with "1 / 2");
+    - the sliders "Corpulence" (sec, moyen, massif), "Taille" (shown in cm, 0,90 to 1,10), "Carrure" (0,80 to 1,25), "Jambes", "Bras" and "Tête" (0,85 to 1,15).
+  - Each slider shows its bounds under it and its value on the right.
+  - The other families keep their existing controls, regrouped the same way.
+- **Preview.**
+  - The hint "Glisser pour tourner, molette pour zoomer".
+  - A floating bar: rotate left, "Visage", "Corps entier", "Jour", rotate right. "Visage" and "Corps entier" frame the camera, and "Jour" cycles day, dusk and night lighting.
+- **Right panel.**
+  - "Nom" (text field), and "Pose au repos" (a stepper over the idle poses).
+  - "Au hasard" and "Annuler".
+  - "Modèles enregistrés" (a list of saved presets).
+  - "Commencer la partie" (the action button) and "Retour à l'accueil".
+- Switching family slides the panel in. Slider changes update the preview within one frame.
+
+**Checks**
+- With the real mouse, drag the Carrure slider to its maximum: the preview's chest widens, and the head and the arms keep their size (reuse the existing proportions test).
+- Click the Silhouette right chevron: the preview switches body.
+- Click "Visage": the camera frames the head.
+- "Au hasard" changes at least three values, and "Annuler" restores them.
