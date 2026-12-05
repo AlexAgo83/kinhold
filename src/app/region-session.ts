@@ -1,12 +1,12 @@
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
-import type { CombatPoint } from "../sim/combat-types";
 import {
-	FORD_TICK_MICROSECONDS,
 	HOURS_PER_DAY,
+	TICK_MICROSECONDS,
 	TICKS_PER_HOUR,
-} from "../sim/ford-simulation";
+} from "../sim/game-clock";
+import type { MapPoint } from "../sim/point";
 import {
 	createTranslator,
 	type Translator,
@@ -25,7 +25,7 @@ import {
 } from "./ford-input";
 import { type RegionSave, regionId, writeSave } from "./ford-save";
 
-const millisecondsPerHour = (FORD_TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
+const millisecondsPerHour = (TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -140,7 +140,7 @@ export async function startRegionSession(
 		hud.update(paused, selected, aiming);
 	}
 
-	function move(point: CombatPoint, queue?: boolean) {
+	function move(point: MapPoint, queue?: boolean) {
 		if (selected && view.walkTo(point, queue)) aiming = false;
 	}
 

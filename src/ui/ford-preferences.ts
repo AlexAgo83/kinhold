@@ -55,5 +55,3 @@ export function fordPreferences(defaultLanguage: Preferences["language"]) {
 		},
 	};
 }
-
-export type FordPreferences = ReturnType<typeof fordPreferences>;

@@ -7,7 +7,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
 import { fieldPicking, selectionRing } from "./field-picking";
@@ -25,7 +25,7 @@ export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	lead: ChosenLook | undefined,
 	reducedMotion: () => boolean,
-	spawn?: { position: CombatPoint; heading: number },
+	spawn?: { position: MapPoint; heading: number },
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
@@ -139,7 +139,7 @@ export async function startRegionScene(
 		position: position(),
 		heading: player.rotation.y,
 	});
-	const goals: CombatPoint[] = [];
+	const goals: MapPoint[] = [];
 	let paused = false;
 	const light = fordLight(scene);
 	light(10);
@@ -233,7 +233,7 @@ export async function startRegionScene(
 		pause: (value: boolean) => {
 			paused = value;
 		},
-		walkTo(screen: CombatPoint, queue = false) {
+		walkTo(screen: MapPoint, queue = false) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
 				pointer,

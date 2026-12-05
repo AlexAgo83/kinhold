@@ -40,8 +40,8 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Rendering prototype](../logics/backlog/item_003_measure_the_rendering_at_target_scale.md) | Streamed terrain, 300 characters; result in [the rendering report](performance/rendering.md) | Done: go |
 | [Design system request](../logics/request/req_001_give_kinfall_an_interface_design_system.md) and [backlog](../logics/backlog/item_004_build_the_interface_design_system.md) | Turning the design system into code | Done |
 | [Roadmap](../logics/roadmap/road_001_kinhold_roadmap.md) | Milestones 0.1 to 1.0 with scope and exit signals | Current |
-| [The Ford playable slice](../logics/request/req_002_build_the_ford_playable_slice.md) | Milestone 0.2: request, eight backlog items, orchestration task | In development |
-| [The Ford private playtest](playtest.md) | Recruitment, session prompts, EU deployment, retention, and exports | Current |
+| [The Ford playable slice](../logics/request/req_002_build_the_ford_playable_slice.md) | Milestone 0.2: request, eight backlog items, orchestration task | Retired for Thistlewake |
+| [Retired work](retired.md) | What the December 2026 cleanup removed (the Ford, combat, squad, playtest, gallery) and how to restore it | Current |
 | [Logics index](../logics/INDEX.md) | Every request, backlog item and task | Generated |
 
 ## Reference

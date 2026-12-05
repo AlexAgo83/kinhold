@@ -129,14 +129,11 @@ export function mountModelViewer<Id extends string>(
 			: "parchment";
 	theme.select.onchange = applyTheme;
 	applyTheme();
-	const gallery = element("a", "", msg("gallery"));
-	gallery.href = "/ui-gallery";
 	const back = element("a", "", msg("menuBack"));
 	back.href = "/";
 	header.append(
 		element("h1", "", msg("modelsTitle")),
 		back,
-		gallery,
 		theme.label,
 	);
 	controls.append(

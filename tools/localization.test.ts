@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { FluentBundle, FluentResource } from "@fluent/bundle";
 import { parseSync, Visitor } from "oxc-parser";
 import { expect, test } from "vitest";
-import { telemetryNames } from "../src/net/playtest-protocol";
 import english from "../src/ui/catalogs/en.json";
 import { eventKeys } from "../src/ui/catalogs/event-keys";
 import french from "../src/ui/catalogs/fr.json";
@@ -255,14 +254,4 @@ test("keeps all Fluent IDs and references valid in English and French", () => {
 		}
 	}
 	expect(coverage[0]).toEqual(coverage[1]);
-});
-
-test("names every accepted playtest event in both privacy notices", () => {
-	for (const catalog of [english, french]) {
-		expect(
-			Object.keys(catalog)
-				.filter((key) => key.startsWith("playtestEvent_"))
-				.sort(),
-		).toEqual(telemetryNames.map((name) => `playtestEvent_${name}`).sort());
-	}
 });

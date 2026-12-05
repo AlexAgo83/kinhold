@@ -15,7 +15,7 @@ type HitParameters = {
 	damage: string;
 	amount: number;
 };
-export type SquadMemoryMessage = Extract<
+type SquadMemoryMessage = Extract<
 	Message,
 	`squadMemory_${string}` | "squadWitnessedLeave"
 >;
@@ -34,7 +34,7 @@ type FerryEventParameters = Record<
 	| "helper",
 	number | string
 >;
-export type SquadMemoryValues = {
+type SquadMemoryValues = {
 	other: string;
 	subject: string;
 	otherGender: string;

@@ -2,7 +2,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 import { benchOff, finishScale } from "./bench-off";
 import { floraChunkSize, prepareFordFlora } from "./ford-flora";
 import { buildFordGround, type GroundMix } from "./ford-ground";
@@ -21,7 +21,7 @@ const loadRadius = 1500;
 const unloadRadius = 2500;
 const capacity = 16;
 const key = (x: number, z: number) => `${x}:${z}`;
-const distance = (point: CombatPoint, x: number, z: number, size: number) =>
+const distance = (point: MapPoint, x: number, z: number, size: number) =>
 	Math.hypot(
 		point.x - clamp(point.x, x, x + size),
 		point.y - clamp(point.y, z, z + size),
@@ -101,7 +101,7 @@ export async function createRegionTiles(
 	canvas: HTMLCanvasElement,
 	region: Region,
 	horizon: Awaited<ReturnType<typeof buildRegionHorizon>>,
-	start: CombatPoint,
+	start: MapPoint,
 	river: (x: number, z: number) => number,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
@@ -167,9 +167,9 @@ export async function createRegionTiles(
 		tile.plants.clear();
 	};
 
-	let lastPlayer: CombatPoint | undefined;
+	let lastPlayer: MapPoint | undefined;
 	let ranked: { tile: Tile; gap: number }[] = [];
-	function stream(player: CombatPoint) {
+	function stream(player: MapPoint) {
 		if (player.x !== lastPlayer?.x || player.y !== lastPlayer.y) {
 			lastPlayer = player;
 			ranked = tiles
@@ -231,7 +231,7 @@ export async function createRegionTiles(
 	}
 
 	// Scatter only in nearby chunks and keep their instances with the terrain tile that owns them.
-	function dress(view: CombatPoint, built: boolean) {
+	function dress(view: MapPoint, built: boolean) {
 		if (!flora || finishScale("vegetation") === 0) return;
 		const size = floraChunkSize;
 		const reach = 128;
