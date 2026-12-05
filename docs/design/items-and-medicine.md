@@ -31,7 +31,7 @@ Five grades: Scrap, Lowkin, Fine, Masterwork, Salvaged Saalmun. The material set
 
 ## Inventory
 
-Slots and weight, no grid: four body slots, one tool slot, two hands, then a pack whose weight sets the encumbrance tier.
+Equipment slots around the character: four body slots (head, torso, legs, feet), one tool slot and two hands, plus the pack on the back. The pack is a grid of cells in which each item takes its own shape (operator decision, 2026-12-05, replacing the earlier "no grid" rule). Its weight still sets the encumbrance tier. See the character sheet in the [interface mockups](interface/README.md).
 
 ## Durability and repair
 
