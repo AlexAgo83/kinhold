@@ -55,6 +55,8 @@ Captures are 1440 by 900 px with animations frozen at their end state. French te
 - Open Réglages. Change Qualité twice with the right chevron, then once with the keyboard Right arrow, and reload: the value persists.
 - Escape closes Réglages.
 
+The browser checks in [home-menu.browser.spec.ts](../../../tools/home-menu.browser.spec.ts) cover both viewport sizes and capture Home, Load and Settings in Parchment and Dusk. The [region smoke checks](../../../tools/region.browser.spec.ts) also load a legacy save through the card screen after selecting low graphics with the Quality stepper.
+
 ## 2. In-game HUD
 
 ![HUD](hud.png)
