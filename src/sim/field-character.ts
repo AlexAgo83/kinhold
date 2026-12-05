@@ -24,8 +24,6 @@ export function startingProfile(hour: number, origin: Origin, trade: Trade) {
 		age: 27,
 		origin,
 		trade,
-		mind: "calm" as const,
-		mindReason: "millRest" as const,
 		health: {
 			head: 100,
 			torso: 92,

@@ -1,8 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect as assertion, type Page, test } from "@playwright/test";
 import { setLowQuality } from "./region-browser-settings";
 
 // Each shard enters the region cold under SwiftShader: give every walk, save and turn of the camera the same room.
 test.describe.configure({ timeout: 180_000 });
+const expect = assertion.configure({ timeout: 0 });
 
 test.use({ locale: "fr-CA" });
 
@@ -28,7 +29,7 @@ async function enterRegion(page: Page, minimumResolution = false) {
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);
 	const canvas = page.locator("canvas[data-ready=true]");
-	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	await expect(canvas).toBeFocused();
 	const readPlayer = async (): Promise<Player> =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
 	const readCamera = async (): Promise<Camera> =>
@@ -46,8 +47,6 @@ async function enterRegion(page: Page, minimumResolution = false) {
 		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
 	};
 }
-
-const renderWait = { timeout: 15_000 };
 
 // Select the character, pause, and give a move order with the Move button.
 async function orderMove(
@@ -67,9 +66,7 @@ async function orderMove(
 	await expect(instruction).toBeVisible();
 	await page.mouse.click(destinationClick.x, destinationClick.y);
 	await expect(instruction).toBeHidden();
-	await expect
-		.poll(async () => (await readPlayer()).destination, renderWait)
-		.toBeDefined();
+	await expect.poll(async () => (await readPlayer()).destination).toBeDefined();
 	const destination = (await readPlayer()).destination;
 	if (!destination) throw new Error("Missing move destination");
 	return destination;
@@ -110,7 +107,7 @@ test("steers the camera with the arrows, the middle button and the wheel in This
 					target.x - initialCamera.target.x,
 					target.y - initialCamera.target.y,
 				);
-			}, renderWait)
+			})
 			.toBeGreaterThan(0.6);
 	} finally {
 		await page.keyboard.up("ArrowRight");
@@ -120,14 +117,11 @@ test("steers the camera with the arrows, the middle button and the wheel in This
 	await page.mouse.move(550, 345, { steps: 3 });
 	await page.mouse.up({ button: "middle" });
 	await expect
-		.poll(
-			async () => Math.abs((await readCamera()).yaw - initialCamera.yaw),
-			renderWait,
-		)
+		.poll(async () => Math.abs((await readCamera()).yaw - initialCamera.yaw))
 		.toBeGreaterThan(0.2);
 	await page.mouse.wheel(0, -320);
 	await expect
-		.poll(async () => (await readCamera()).distance, renderWait)
+		.poll(async () => (await readCamera()).distance)
 		.toBeLessThan(initialCamera.distance - 1);
 	// The camera moves alone: the character stays put.
 	expect((await readPlayer()).position).toEqual(position);
@@ -146,13 +140,10 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 		Math.hypot(destination.x - position.x, destination.y - position.y),
 	).toBeGreaterThan(0.1);
 	await expect
-		.poll(
-			async () => {
-				const { position, destination } = await readPlayer();
-				return { position, destination };
-			},
-			{ timeout: 0 },
-		)
+		.poll(async () => {
+			const { position, destination } = await readPlayer();
+			return { position, destination };
+		})
 		.toEqual({ position: destination, destination: undefined });
 
 	// Keep the next order pending until its destination can be read from a frame.
@@ -160,15 +151,13 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 	await expect(resume).toBeVisible();
 	await page.keyboard.press("Home");
 	await expect
-		.poll(async () => (await readCamera()).target, { timeout: 0 })
+		.poll(async () => (await readCamera()).target)
 		.toEqual(destination);
 	const currentMarker = (await readPlayer()).marker;
 	await page.mouse.click(currentMarker.x - 55, currentMarker.y + 20, {
 		button: "right",
 	});
-	await expect
-		.poll(async () => (await readPlayer()).destination, { timeout: 0 })
-		.toBeDefined();
+	await expect.poll(async () => (await readPlayer()).destination).toBeDefined();
 	expect(region.errors).toEqual([]);
 });
 
@@ -178,8 +167,10 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	// It loads Thistlewake twice under SwiftShader: about two minutes on a CI runner.
 	const region = await enterRegion(page);
 	const { readPlayer, marker, position, destinationClick, errors } = region;
+	const canvas = page.locator("canvas[data-ready=true]");
 	const initialHeading = (await readPlayer()).heading;
 	await page.mouse.click(marker.x, marker.y);
+	await expect(region.portrait).toHaveAttribute("aria-pressed", "true");
 	await page.mouse.click(destinationClick.x, destinationClick.y, {
 		button: "right",
 	});
@@ -187,10 +178,21 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		.poll(async () => {
 			const { position: current } = await readPlayer();
 			return Math.hypot(current.x - position.x, current.y - position.y);
-		}, renderWait)
+		})
 		.toBeGreaterThan(0.75);
 	await page.keyboard.press("Space");
 	await expect(region.resume).toBeVisible();
+	// The renderer still has to apply movement accrued before the pause.
+	await canvas.evaluate(
+		(element) =>
+			new Promise<void>((resolve) => {
+				const observer = new MutationObserver(() => {
+					observer.disconnect();
+					resolve();
+				});
+				observer.observe(element, { attributeFilter: ["data-player"] });
+			}),
+	);
 	const saved = await readPlayer();
 	expect(saved.heading).not.toBe(initialHeading);
 	const clock = page.locator(".kf-base-clock");
@@ -201,7 +203,6 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		page.getByText("Partie sauvegardée", { exact: true }),
 	).toBeVisible();
 
-	const canvas = page.locator("canvas[data-ready=true]");
 	const width = Number(await canvas.getAttribute("width"));
 	const openSettings = page.getByRole("button", {
 		name: "Réglages",
@@ -215,11 +216,18 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await resolution.press("Home");
 	await expect(resolution).toHaveValue("0.5");
 	await expect
-		.poll(async () => Number(await canvas.getAttribute("width")), renderWait)
+		.poll(async () => Number(await canvas.getAttribute("width")))
 		.toBeLessThan(width);
 	await settings.getByRole("button", { name: "Fermer" }).click();
 
+	await expect(canvas).toBeFocused();
+	// Escape now opens the pause menu; quitting from it returns home, confirming if progress is unsaved.
 	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Quitter vers l’accueil" }).click();
+	const discard = page.getByRole("button", {
+		name: "Quitter sans sauvegarder",
+	});
+	if (await discard.isVisible()) await discard.click();
 	await expect(page).toHaveURL("/");
 	await page.reload();
 	await openSettings.click();
@@ -231,9 +239,19 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		.getByRole("dialog", { name: "Charger une partie" })
 		.getByRole("link");
 	await expect(load).toContainText(savedTime);
+	// Record the initial restored label before the resumed clock can advance.
+	await page.addInitScript(() => {
+		const observer = new MutationObserver(() => {
+			const clock = document.querySelector<HTMLElement>(".kf-base-clock");
+			if (!clock?.textContent) return;
+			clock.dataset.initialTime = clock.textContent;
+			observer.disconnect();
+		});
+		observer.observe(document, { childList: true, subtree: true });
+	});
 	await load.click();
 	await expect(page).toHaveURL(/\?region=1&load=1&slot=.+$/);
-	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	await expect(canvas).toBeFocused();
 	const restored = await readPlayer();
 	expect(
 		Math.hypot(
@@ -242,7 +260,7 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		),
 	).toBeLessThanOrEqual(0.5);
 	expect(restored.heading).toBe(saved.heading);
-	await expect(clock).toHaveText(savedTime);
+	await expect(clock).toHaveAttribute("data-initial-time", savedTime);
 	await expect(region.portrait).toBeVisible();
 	expect(errors).toEqual([]);
 });
@@ -277,7 +295,7 @@ async function openRegionSave(
 		.getByRole("link")
 		.click();
 	const canvas = page.locator("canvas[data-ready=true]");
-	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	await expect(canvas).toBeFocused();
 	return canvas;
 }
 
@@ -293,8 +311,7 @@ test("streams a nearby tile as the player walks within reach", async ({
 	const tileIds = async () =>
 		(await canvas.getAttribute("data-detail-tile-ids"))?.split(" ");
 	// Detail tiles arrive across frames after the first ground draw. Use the test's overall timeout.
-	const streamingWait = { timeout: 0 };
-	await expect.poll(tileIds, streamingWait).toContain("2:0");
+	await expect.poll(tileIds).toContain("2:0");
 	expect((await player()).position).toEqual(start);
 	expect(await tileIds()).not.toContain("3:0");
 	await canvas.evaluate((element) => {
@@ -316,9 +333,9 @@ test("streams a nearby tile as the player walks within reach", async ({
 	await page.mouse.click(marker.x, marker.y);
 	await page.mouse.click(marker.x, marker.y - 100, { button: "right" });
 	await expect
-		.poll(async () => (await player()).position.x, streamingWait)
+		.poll(async () => (await player()).position.x)
 		.toBeGreaterThan(1572);
-	await expect.poll(tileIds, streamingWait).toContain("3:0");
+	await expect.poll(tileIds).toContain("3:0");
 	expect(
 		Number(await canvas.getAttribute("data-observed-tile-peak")),
 	).toBeLessThanOrEqual(16);
@@ -375,18 +392,14 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	};
 	await page.mouse.move(400, 290);
 	await page.mouse.wheel(0, 1600);
-	await expect
-		.poll(async () => (await camera()).distance, renderWait)
-		.toBe(120);
+	await expect.poll(async () => (await camera()).distance).toBe(120);
 	const player = async (): Promise<Player> =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
 	const { marker } = await player();
 	await page.mouse.click(marker.x, marker.y);
 	await page.keyboard.press("Space");
 	await page.mouse.click(400, 180, { button: "right" });
-	await expect
-		.poll(async () => (await player()).destination?.x, renderWait)
-		.toBe(4096);
+	await expect.poll(async () => (await player()).destination?.x).toBe(4096);
 	for (const [index, cardinal] of [
 		"east",
 		"north",
@@ -396,7 +409,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		if (index) {
 			await orbit(196, 0);
 			await expect
-				.poll(async () => (await camera()).yaw, renderWait)
+				.poll(async () => (await camera()).yaw)
 				.toBeCloseTo(Math.PI / 2 + index * 196 * 0.008, 2);
 		}
 		await capture(`strategic-${cardinal}`);
@@ -404,9 +417,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	await page.keyboard.press("KeyC");
 	// Lower the pitch from the far strategic view to a near-horizontal free view.
 	await orbit(0, -250);
-	await expect
-		.poll(async () => (await camera()).pitch, renderWait)
-		.toBeLessThan(0.1);
+	await expect.poll(async () => (await camera()).pitch).toBeLessThan(0.1);
 	for (const [index, cardinal] of [
 		"south",
 		"east",
@@ -416,7 +427,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		if (index) {
 			await orbit(196, 0);
 			await expect
-				.poll(async () => (await camera()).yaw, renderWait)
+				.poll(async () => (await camera()).yaw)
 				.toBeCloseTo(Math.PI / 2 + (3 + index) * 196 * 0.008, 2);
 		}
 		await capture(`free-${cardinal}`);
@@ -431,21 +442,17 @@ test("shows the river between distinct banks after zooming out in Thistlewake", 
 		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
 	await page.keyboard.down("ArrowLeft");
 	try {
-		await expect
-			.poll(async () => (await camera()).target.y, renderWait)
-			.toBeLessThan(1031);
+		await expect.poll(async () => (await camera()).target.y).toBeLessThan(1031);
 	} finally {
 		await page.keyboard.up("ArrowLeft");
 	}
 	await page.keyboard.press("Home");
 	await expect
-		.poll(async () => (await camera()).target, renderWait)
+		.poll(async () => (await camera()).target)
 		.toEqual({ x: 1084, y: 1032 });
 	await page.mouse.move(400, 300);
 	await page.mouse.wheel(0, 1000);
-	await expect
-		.poll(async () => (await camera()).distance, renderWait)
-		.toBeGreaterThan(90);
+	await expect.poll(async () => (await camera()).distance).toBeGreaterThan(90);
 	const shoreline = async () => {
 		const png = await canvas.screenshot();
 		return page.evaluate(
@@ -485,7 +492,7 @@ test("shows the river between distinct banks after zooming out in Thistlewake", 
 		);
 	};
 	await expect
-		.poll(async () => (await shoreline()).water, renderWait)
+		.poll(async () => (await shoreline()).water)
 		.toBeGreaterThan(0.035);
 	const view = await shoreline();
 	expect(view.land).toBeGreaterThan(0.4);

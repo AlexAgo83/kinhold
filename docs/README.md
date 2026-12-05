@@ -25,6 +25,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Social systems](design/social.md) | Interaction verbs, templated text, recruitment, reputation, haggling | Current |
 | [Characteristics](design/characteristics.md) | Attributes, skills, training by use, starting values | Current |
 | [Thistlewake plan](design/thistlewake-plan.md) | Thistlewake in the Broad, regenerated relief by zone, fourteen places with coordinates, tracks and horizon | Current |
+| [Character idle and model defects](design/character-idle.md) | Relaxed idle reference, retarget method, holes, head seam, hands, slider bounds | Current |
 | [Items, medicine and prosthetics](design/items-and-medicine.md) | Weapons, armour, quality, inventory, spill artifacts, healing, prosthetics | Current |
 | [Inside the Closes and long-term goals](design/closes-and-long-term.md) | Partial openings, ambitions, legacy, stealth | Current |
 | [Sound direction](design/sound.md) | Lowkin and Saalmun voices, main motif, adaptive music, ambience, Tender signals, interface sounds, reference tracks | Current |

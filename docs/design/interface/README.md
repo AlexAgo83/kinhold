@@ -213,3 +213,9 @@ File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the c
 - Press pause: the playhead stops. Press one frame forward: it moves by one frame.
 - The facts table of the man model shows the triangle count that `model-preview.ts` reports.
 - Keep `tools/idle-poses.browser.spec.ts` ("lists and plays every standing pose in the studio") green, retargeted to the new controls if needed.
+
+The Studio manifest includes the two generated character rigs and a selection of licensed Thistlewake plants and rocks. Buildings and Objects show an empty state while their assets are unavailable. Entries without a category belong to Objects. The Studio reads row counts and file sizes from the GLB metadata and measures the selected model's geometry, materials, textures and rig in the preview. The starting triangle budgets are 30,000 for characters, 15,000 for buildings and 5,000 each for flora and objects.
+
+The equipment tab reads the same per-model fitting data as the previous viewer. Characters without an exported hat get a procedural fitting sample in the Studio. Reset restores the selected item's starting placement and keeps its visibility. Save writes the current fitting, including visibility, to the existing store. The animation setting and system preference disable the interface motion and start the preview paused. The transport remains available for deliberate clip playback and stepping.
+
+The [Studio browser spec](../../../tools/model-viewer.browser.spec.ts) checks manifest filtering, preview facts, hat fitting and persistence, and rendered playback with mouse and keyboard input. It saves Parchment and Dusk captures at 1440 by 900 and 375 by 812. The [standing poses spec](../../../tools/idle-poses.browser.spec.ts) exercises each standing clip in the Studio, and the [daylight spec](../../../tools/daylight.browser.spec.ts) checks the four lights through their segments.

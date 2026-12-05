@@ -24,6 +24,7 @@ import { openCharacterSheet } from "../ui/character-sheet";
 import { statisticLabels } from "../ui/character-sheet-profile";
 import { fordPreferences } from "../ui/ford-preferences";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
+import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
@@ -119,19 +120,7 @@ export async function startRegionSession(
 		attach: () => dispatch({ type: "attach" }),
 		centre: () => dispatch({ type: "centre" }),
 		north: () => view?.rig.north(),
-		save: () =>
-			writeSave(
-				{
-					version: 2,
-					scene: "region",
-					region: regionId,
-					...view.placement(),
-					...time(),
-					character,
-					sheet: fieldCharacter.save(),
-				},
-				view.savePlace(),
-			),
+		save,
 		settings: openSettings,
 		order: (value) => {
 			dispatch({ type: "order", order: value });
@@ -148,11 +137,55 @@ export async function startRegionSession(
 	};
 	let hud = mountRegionHud(canvas, translator, character?.name, actions);
 
+	let savedProgress: string | undefined;
+	function currentSave(): RegionSave {
+		return {
+			version: 2,
+			scene: "region",
+			region: regionId,
+			...view.placement(),
+			...time(),
+			character,
+			sheet: fieldCharacter.save(),
+		};
+	}
+	function progress(snapshot: RegionSave) {
+		const sheet = snapshot.sheet;
+		// Elapsed time counts as progress once a whole in-game minute has passed.
+		return JSON.stringify({
+			...snapshot,
+			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
+		});
+	}
+	function save() {
+		const snapshot = currentSave();
+		if (!writeSave(snapshot, view.savePlace())) return false;
+		savedProgress = progress(snapshot);
+		return true;
+	}
+
+	let speedBeforeMenu: GameSpeed = 1;
+	const pause = pauseMenu({
+		resume: () => {
+			setSpeed(speedBeforeMenu);
+			update();
+			canvas.focus({ preventScroll: true });
+		},
+		save,
+		settings: openSettings,
+		hasUnsavedProgress: () => progress(currentSave()) !== savedProgress,
+		quit: () => {
+			location.href = "/";
+		},
+	});
+	pause.translate(translator);
+
 	function openSettings() {
 		const dialog = settingsDialog(translator, settings, preferences, () => {
 			applyGraphics();
 			if (settings.language === translator.locale) return;
 			translator = createTranslator([settings.language]);
+			pause.translate(translator);
 			document.documentElement.lang = translator.locale;
 			document.title = translator.formatMessage("title");
 			hud = mountRegionHud(
@@ -169,7 +202,10 @@ export async function startRegionSession(
 		});
 		dialog.addEventListener("close", () => {
 			dialog.remove();
-			if (!document.querySelector("dialog[open]"))
+			if (
+				!document.querySelector(".kf-settings[open]") &&
+				!pause.focusSettings()
+			)
 				canvas.focus({ preventScroll: true });
 		});
 		document.body.append(dialog);
@@ -321,12 +357,15 @@ export async function startRegionSession(
 					aiming = false;
 					break;
 				}
-				location.href = "/";
-				return;
+				speedBeforeMenu = speed;
+				setSpeed(0);
+				pause.open();
+				break;
 		}
 		update();
 	}
 
+	if (loaded) savedProgress = progress(currentSave());
 	clock = gameClock(performance.now());
 	record("arrived", view.player());
 	let performancePaint = -Infinity;
