@@ -174,7 +174,9 @@ export async function startRegionSession(
 		save,
 		settings: openSettings,
 		hasUnsavedProgress: () => progress(currentSave()) !== savedProgress,
-		quit: () => { location.href = "/"; },
+		quit: () => {
+			location.href = "/";
+		},
 	});
 	pause.translate(translator);
 
@@ -200,7 +202,10 @@ export async function startRegionSession(
 		});
 		dialog.addEventListener("close", () => {
 			dialog.remove();
-			if (!document.querySelector(".kf-settings[open]") && !pause.focusSettings())
+			if (
+				!document.querySelector(".kf-settings[open]") &&
+				!pause.focusSettings()
+			)
 				canvas.focus({ preventScroll: true });
 		});
 		document.body.append(dialog);

@@ -1,9 +1,9 @@
 import type { Translator } from "./catalogs/format-message";
+import { origins, trades } from "./character-identity";
 import { sheetInventory } from "./character-sheet-inventory";
 import type { SheetMember } from "./character-sheet-model";
 import { sheetCharacteristics, sheetProfile } from "./character-sheet-profile";
 import { element } from "./dom";
-import { origins, trades } from "./character-identity";
 import "./character-sheet.css";
 
 export function openCharacterSheet(

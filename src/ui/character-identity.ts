@@ -1,10 +1,16 @@
 import type { PlainMessage } from "./catalogs/format-message";
 import type { SheetIdentity, SheetMember } from "./character-sheet-model";
 
-type Labels<Key extends string> = Record<Key, Record<SheetMember["body"], PlainMessage>>;
+type Labels<Key extends string> = Record<
+	Key,
+	Record<SheetMember["body"], PlainMessage>
+>;
 
 export const origins = {
-	thistlewake: { man: "sheetOriginThistlewake", woman: "sheetOriginThistlewake" },
+	thistlewake: {
+		man: "sheetOriginThistlewake",
+		woman: "sheetOriginThistlewake",
+	},
 	gleaner: { man: "sheetOriginGleaner", woman: "sheetOriginGleanerWoman" },
 	ferryman: { man: "sheetOriginFerryman", woman: "sheetOriginFerrymanWoman" },
 } as const satisfies Labels<SheetIdentity["origin"]>;

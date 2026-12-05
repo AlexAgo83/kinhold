@@ -43,7 +43,9 @@ export function pauseMenu(actions: {
 		menu.append(
 			resume,
 			settingButton(msg("baseSave"), () => {
-				feedback.textContent = msg(actions.save() ? "baseSaved" : "baseSaveFailed");
+				feedback.textContent = msg(
+					actions.save() ? "baseSaved" : "baseSaveFailed",
+				);
 			}),
 			settings,
 			quit,
