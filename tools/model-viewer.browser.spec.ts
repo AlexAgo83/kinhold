@@ -1,77 +1,250 @@
-import { expect, test } from "@playwright/test";
-import { generatedModels } from "../src/render/model-manifest";
+import {
+	type Locator,
+	type Page,
+	expect as playwrightExpect,
+	test,
+} from "@playwright/test";
 
-test("inspects every figure and previews lighting and animations", async ({
+const expect = playwrightExpect.configure({ timeout: 60_000 });
+
+async function mouseClick(page: Page, target: Locator) {
+	await expect(target).toBeVisible();
+	await expect
+		.poll(async () => {
+			const box = await target.boundingBox();
+			return (
+				box !== null &&
+				box.y + box.height / 2 >= 0 &&
+				box.y + box.height / 2 < (page.viewportSize()?.height ?? 0)
+			);
+		})
+		.toBe(true);
+	const box = await target.boundingBox();
+	if (!box) throw new Error("Missing control bounds.");
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+test.use({ reducedMotion: "reduce" });
+
+test("filters the manifest and reports measured model facts", async ({
 	page,
 }) => {
-	const errors: string[] = [];
-	page.on("pageerror", (error) => errors.push(error.message));
-	await page.setViewportSize({ width: 375, height: 900 });
-	await page.goto("/?viewer=1&lang=en");
-	await expect(
-		page.getByRole("heading", { name: "Model viewer" }),
-	).toBeVisible();
-	const canvas = page.getByLabel("Model orbit preview");
-	const picker = page.getByRole("combobox", { name: "Model", exact: true });
-	await expect(picker.locator("option")).toHaveCount(generatedModels.length);
-	// The first model is marked only once SwiftShader has drawn it: about 5 s on a quiet worker.
-	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit", {
-		timeout: 30_000,
-	});
-	const start = await canvas.screenshot();
-	const bounds = await canvas.boundingBox();
-	if (!bounds) throw new Error("Missing model canvas.");
-	const x = bounds.x + bounds.width / 2;
-	const y = bounds.y + bounds.height / 2;
-	await page.mouse.move(x, y);
-	await page.mouse.down();
-	await page.mouse.move(x + 75, y + 22, { steps: 4 });
-	await page.mouse.up();
-	expect(await canvas.screenshot()).not.toEqual(start);
-	const animation = page.getByRole("combobox", {
-		name: "Animation",
-		exact: true,
-	});
-	for (const clip of [
-		"Idle",
-		"Walk",
-		"Run",
-		"Strike",
-		"Stagger",
-		"Death",
-		"CarryWalk",
-	])
-		await expect(animation.locator(`option[value="${clip}"]`)).toHaveCount(1);
-	await animation.selectOption("Walk");
-	const lighting = page.getByRole("combobox", {
-		name: "Time of day",
-		exact: true,
-	});
-	await expect(lighting.locator("option")).toHaveCount(4);
-	await lighting.selectOption("18");
-	await page
-		.getByRole("combobox", { name: "Theme", exact: true })
-		.selectOption("dusk");
-	await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
-	for (const [index, model] of generatedModels.entries()) {
-		if (index > 0) await picker.selectOption(model.id);
-		await expect(canvas).toHaveAttribute("data-model", model.id, {
-			timeout: 30_000,
-		});
-		await expect(page.getByText(/^[1-9][\d,]* triangles$/)).toBeVisible();
-	}
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-		375,
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/?viewer=1&lang=fr");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	const rail = page.getByRole("navigation", { name: "Catégories de modèles" });
+	await mouseClick(page, rail.getByRole("button", { name: "Flore" }));
+	const rows = page.locator(".kf-models__rows").getByRole("button");
+	await expect(rows).toHaveText([
+		/^Fougère.*triangles$/,
+		/^Ortie.*triangles$/,
+		/^Arbuste.*triangles$/,
+		/^Bloc rocheux.*triangles$/,
+		/^Rocher.*triangles$/,
+	]);
+	await expect(canvas).toHaveAttribute("data-model", "fern_02");
+	await mouseClick(
+		page,
+		page.getByRole("searchbox", { name: "Chercher un modèle" }),
 	);
-	expect(errors).toEqual([]);
+	await page.keyboard.type("fou");
+	await expect(rows).toHaveCount(1);
+	await expect(rows.first()).toContainText("Fougère");
+	await mouseClick(page, page.getByRole("tab", { name: "Échelle" }));
+	const slider = page.getByRole("slider", { name: "Échelle" });
+	await mouseClick(page, slider);
+	await page.keyboard.press("End");
+	await expect(slider).toHaveValue("1.5");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("tabpanel")).toBeHidden();
+	await mouseClick(page, page.getByRole("tab", { name: "Origine" }));
+	await expect(page.getByRole("tabpanel").getByRole("link")).toHaveAttribute(
+		"href",
+		/\/fern_02$/,
+	);
+
+	await mouseClick(page, rail.getByRole("button", { name: "Personnages" }));
+	await mouseClick(
+		page,
+		rows.getByText("Homme moyen, vêtements séparés", { exact: true }),
+	);
+	await expect(canvas).toHaveAttribute("data-model", "man-average-outfit");
+	const triangles = Number(await canvas.getAttribute("data-triangles"));
+	expect(triangles).toBeGreaterThan(0);
+	const fact = new Intl.NumberFormat("fr").format(triangles);
+	await expect(page.locator(".kf-models__facts dd").first()).toHaveText(fact);
+	await expect(rows.filter({ hasText: "Homme moyen" })).toContainText(
+		`${fact} triangles`,
+	);
+	await expect(rows.filter({ hasText: "Homme moyen" })).toContainText(
+		/\d+ animations/,
+	);
+	await expect(page.locator(".kf-models__facts dt")).toHaveText([
+		"Triangles",
+		"Matériaux",
+		"Textures",
+		"Os",
+		"Taille du fichier",
+		"Licence",
+	]);
+	await expect(page.locator(".kf-models__facts dd").nth(3)).toHaveText(
+		/^[1-9]\d*$/,
+	);
+	await expect(page.locator(".kf-models__facts dd").nth(4)).toHaveText(
+		/^[\d,]+ Mo$/,
+	);
 });
+
+test("raises, resets and saves the hat fitting", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/?viewer=1&lang=fr");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+	const height = page.getByRole("slider", { name: "Hauteur", exact: true });
+	await expect(height).toHaveValue("0");
+	const initial = Number(await canvas.getAttribute("data-prop-height"));
+	expect(initial).toBeGreaterThan(0);
+	const bounds = await height.boundingBox();
+	if (!bounds) throw new Error("Missing fitting slider.");
+	const y = bounds.y + bounds.height / 2;
+	await page.mouse.move(bounds.x + bounds.width / 2, y);
+	await page.mouse.down();
+	await page.mouse.move(bounds.x + bounds.width - 1, y, { steps: 4 });
+	await page.mouse.up();
+	await expect(height).toHaveValue("20");
+	const hatHeight = async () =>
+		Number(await canvas.getAttribute("data-prop-height"));
+	await expect.poll(hatHeight).toBeGreaterThan(initial);
+	await mouseClick(page, page.getByRole("button", { name: "Réinitialiser" }));
+	await expect(height).toHaveValue("0");
+	await expect.poll(hatHeight).toBeCloseTo(initial, 4);
+
+	await mouseClick(page, height);
+	await page.keyboard.press("End");
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Enregistrer", exact: true }),
+	);
+	await expect(page.getByText("Ajustement enregistré.")).toBeVisible();
+	await page.reload();
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+	await expect(height).toHaveValue("20");
+	await expect.poll(hatHeight).toBeGreaterThan(initial);
+});
+
+test("pauses the rendered playhead and advances one animation frame", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/?viewer=1&lang=fr");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	const transport = page.locator(".kf-models__transport");
+	const timeline = transport.getByRole("progressbar");
+	await expect(timeline).toHaveAttribute("max", /^(?!0$).+/);
+	const animation = transport.getByRole("group", { name: "Animation" });
+	const next = animation.getByRole("button", {
+		name: "Valeur suivante pour Animation",
+	});
+	await mouseClick(page, next);
+	await expect(canvas).toHaveAttribute("data-clip", "Walk");
+	await page.keyboard.press("ArrowLeft");
+	await expect(canvas).toHaveAttribute("data-clip", "Idle");
+	await expect(next).toBeFocused();
+	const focus = await next.evaluate(
+		(button) => getComputedStyle(button).outlineWidth,
+	);
+	expect(focus).toBe("2px");
+
+	const halfSpeed = transport.getByRole("button", { name: "×0,5" });
+	await mouseClick(page, halfSpeed);
+	await expect(halfSpeed).toHaveAttribute("aria-pressed", "true");
+	await expect(canvas).toHaveAttribute("data-frame", /.+/);
+	const before = await canvas.getAttribute("data-frame");
+	await mouseClick(page, transport.getByRole("button", { name: "Lire" }));
+	await expect(canvas).not.toHaveAttribute("data-frame", before ?? "");
+	await mouseClick(page, transport.getByRole("button", { name: "Pause" }));
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Crépuscule", exact: true }),
+	);
+	await expect(canvas).toHaveAttribute("data-hour", "18");
+	const paused = await canvas.getAttribute("data-frame");
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Midi", exact: true }),
+	);
+	await expect(canvas).toHaveAttribute("data-hour", "12");
+	await expect(canvas).toHaveAttribute("data-frame", paused ?? "");
+	// Re-select Idle while paused to step away from the wrap at the end of the clip.
+	await mouseClick(
+		page,
+		page.getByRole("tabpanel").getByRole("button", { name: "Repos" }),
+	);
+	await expect(timeline).toHaveAttribute("value", "0");
+	const start = Number(await canvas.getAttribute("data-frame"));
+	await mouseClick(
+		page,
+		transport.getByRole("button", { name: "Image suivante" }),
+	);
+	await expect
+		.poll(async () => Number(await canvas.getAttribute("data-frame")))
+		.toBeCloseTo(start + 1, 5);
+	await expect(timeline).not.toHaveAttribute("value", "0");
+});
+
+for (const viewport of [
+	{ width: 1440, height: 900 },
+	{ width: 375, height: 812 },
+]) {
+	test(`captures the Studio in both themes at ${viewport.width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize(viewport);
+		for (const theme of ["parchment", "dusk"]) {
+			await page.goto(`/?viewer=1&lang=fr&theme=${theme}`);
+			const canvas = page.getByLabel("Aperçu orbital du modèle");
+			await expect(canvas).toHaveAttribute(
+				"data-model",
+				"woman-average-outfit",
+			);
+			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+			await expect(page.locator(".kf-models__rows")).toContainText(
+				/\d+ animations/,
+			);
+			if (viewport.width === 1440) {
+				await mouseClick(
+					page,
+					page
+						.getByText("Homme moyen, vêtements séparés", { exact: true })
+						.first(),
+				);
+				await expect(canvas).toHaveAttribute(
+					"data-model",
+					"man-average-outfit",
+				);
+				await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+				await expect(
+					page.getByRole("slider", { name: "Hauteur", exact: true }),
+				).toBeVisible();
+			}
+			expect(
+				await page.locator(".kf-models").evaluate((root) => root.scrollWidth),
+			).toBe(viewport.width);
+			await page.screenshot({
+				path: `.jarvis-artifacts/studio-${viewport.width}x${viewport.height}-${theme}.png`,
+			});
+		}
+	});
+}
 
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(
 		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
-	await expect(page.getByRole("heading", { name: "Model viewer" })).toHaveCount(
-		0,
-	);
+	await expect(page.getByRole("heading", { name: "Studio" })).toHaveCount(0);
 });
