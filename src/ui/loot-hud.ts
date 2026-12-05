@@ -132,7 +132,8 @@ export function lootHud(
 					const box = created.getBoundingClientRect();
 					showContext(marker.id, { x: box.right, y: box.top });
 				});
-				root.append(created);
+				// Right above the scene, so menus and the loot panel cover the markers.
+				canvas.after(created);
 				markers.set(marker.id, created);
 				button = created;
 			}
