@@ -1,5 +1,6 @@
 {
 	"entry": [
+		"tools/bench-region.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs"
 	],
 	"project": ["src/**/*.ts", "tools/**/*.{ts,mjs}", "*.config.ts"]

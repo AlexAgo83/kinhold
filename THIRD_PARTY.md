@@ -98,8 +98,10 @@ The [model manifest](src/render/model-manifest.ts) records pinned upstream files
 | `assets/ford/flora/grass_bermuda_01.glb` | https://polyhaven.com/a/grass_bermuda_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `bd41c35e6e6ea13e3dc9be3c183ca7d3d934f8da4d01b840e0b16e720c293870` |
 | `assets/ford/flora/grass_medium_01.glb` | https://polyhaven.com/a/grass_medium_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `19d4573629ab12c740fb24ac3a7b37952571f949a3a7d092ad6ecd8cb35b1310` |
 | `assets/ford/flora/grass_medium_02.glb` | https://polyhaven.com/a/grass_medium_02 | Poly Haven, CC0 1.0 Universal, SHA-256 `dfc3e4cc5bbb5ec142ff8995592843d8062f19147a3a56d3370a88282fd1cdab` |
+| `assets/ford/flora/island_tree_01-impostor.png` | https://polyhaven.com/a/island_tree_01 | Poly Haven, CC0 1.0 Universal, orthographic bake of the local tree GLB, SHA-256 `048337e712a7bbbd9bc56f206485a4c4bed2450269095e1b2c2dbf7861594476` |
 | `assets/ford/flora/island_tree_01.glb` | https://polyhaven.com/a/island_tree_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `31120d1b44fc0642898d6b3afcb42aa9746a6bec06c07c07045a0e16d9c16b62` |
 | `assets/ford/flora/island_tree_01_far.glb` | https://polyhaven.com/a/island_tree_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `39fd0327dfc265876150176ae10278fffca1a14edcee611e12b1eb92f5834853` |
+| `assets/ford/flora/island_tree_02-impostor.png` | https://polyhaven.com/a/island_tree_02 | Poly Haven, CC0 1.0 Universal, orthographic bake of the local tree GLB, SHA-256 `486cf0fa8f4b9d2484c71aca46899f966e957d9c60a17c4da492e31bfb9901b3` |
 | `assets/ford/flora/island_tree_02.glb` | https://polyhaven.com/a/island_tree_02 | Poly Haven, CC0 1.0 Universal, SHA-256 `7a4b6affb4377b40c07795428cbc12ab66fe08b0ca000e8f735e1bb30dd1176c` |
 | `assets/ford/flora/island_tree_02_far.glb` | https://polyhaven.com/a/island_tree_02 | Poly Haven, CC0 1.0 Universal, SHA-256 `b6eebbad463cf68b9db982b4519c419410027181b22971b9d938a43dce6ebb01` |
 | `assets/ford/flora/nettle_plant.glb` | https://polyhaven.com/a/nettle_plant | Poly Haven, CC0 1.0 Universal, SHA-256 `067f9027ac4d5cc9bebdacea352089fd329542a01722a2e17ffad1ed817a6f74` |
@@ -110,6 +112,7 @@ The [model manifest](src/render/model-manifest.ts) records pinned upstream files
 | `assets/ford/flora/shrub_03.glb` | https://polyhaven.com/a/shrub_03 | Poly Haven, CC0 1.0 Universal, SHA-256 `a2ef6ce06cb341200e93d32cfc275cae43026d9d6af340fc1ad19e652a0af432` |
 | `assets/ford/flora/shrub_04.glb` | https://polyhaven.com/a/shrub_04 | Poly Haven, CC0 1.0 Universal, SHA-256 `68c2efc815b48f433464033f6281d3226939166df7a0f3a22d3a47cf54f0c7fb` |
 | `assets/ford/flora/stone_01.glb` | https://polyhaven.com/a/stone_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `e5c26cfb94eade0da78737d41d2c5a4c5699a25370562d97b87483136e7f2a84` |
+| `assets/ford/flora/tree_small_02-impostor.png` | https://polyhaven.com/a/tree_small_02 | Poly Haven, CC0 1.0 Universal, orthographic bake of the local tree GLB, SHA-256 `b5c8d73072708553460b8d9f69bbcaf28b082b32457f57ede1daa8860a4b2cf3` |
 | `assets/ford/flora/tree_small_02.glb` | https://polyhaven.com/a/tree_small_02 | Poly Haven, CC0 1.0 Universal, SHA-256 `982f4bd556a45e2512038fb9c5a0fed32be9a59ada3e6ab7761bb2a79affd093` |
 | `assets/ford/flora/tree_small_02_far.glb` | https://polyhaven.com/a/tree_small_02 | Poly Haven, CC0 1.0 Universal, SHA-256 `4a23284723d04635e7c52e661009e1319abee94de4d6544d839cbacf1255cdf0` |
 | `assets/ford/flora/tree_stump_01.glb` | https://polyhaven.com/a/tree_stump_01 | Poly Haven, CC0 1.0 Universal, SHA-256 `ccb7e8aba04e4da008a3fdece2981ceac7bc5e5fd887a49be994761b983e55cc` |
