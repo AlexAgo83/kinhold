@@ -1,16 +1,24 @@
-/** One simulation tick, in microseconds: 40 ticks make an in-game hour. */
-export const TICK_MICROSECONDS = 500_000;
-export const TICKS_PER_HOUR = 40;
-export const HOURS_PER_DAY = 24;
-
 import type { GameSpeed } from "./field-orders";
+
+const TICK_MICROSECONDS = 500_000;
+const TICKS_PER_HOUR = 40;
+export const SIMULATION_MILLISECONDS_PER_HOUR =
+	(TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
+const REAL_MILLISECONDS_PER_HOUR = 60_000;
+export const HOURS_PER_DAY = 24;
 
 export function gameClock(start: number) {
 	let speed: GameSpeed = 1;
 	let last = start;
 	let game = 0;
 	function sample(now: number) {
-		return game + (now - last) * speed;
+		// Keep the simulation time base used by movement and the calendar.
+		return (
+			game +
+			(now - last) *
+				speed *
+				(SIMULATION_MILLISECONDS_PER_HOUR / REAL_MILLISECONDS_PER_HOUR)
+		);
 	}
 	return {
 		sample,

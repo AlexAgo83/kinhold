@@ -111,7 +111,7 @@ export function outfitNodes(root: TransformNode | undefined) {
 }
 
 /**
- * Shows the worn outfit and retains the skin behind garment openings.
+ * Shows the worn outfit and hides the skin panels enclosed by its shells.
  * A swappable head replaces the body’s own head.
  */
 export function wear(
@@ -136,7 +136,11 @@ export function wear(
 		}
 	for (const { node, under } of outfit.skins)
 		node.setEnabled(
-			!(under.includes("head") && head && outfit.heads.has(head)),
+			!under.some((name) =>
+				name === "head"
+					? Boolean(head && outfit.heads.has(head))
+					: worn.has(name),
+			),
 		);
 }
 
