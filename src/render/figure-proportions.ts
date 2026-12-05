@@ -74,6 +74,16 @@ export function proportionFigure(
 		stretch(`upperarm.${side}`, values.arms, "length");
 	}
 	stretch("chest", values.shoulders, "across");
+	// Children inherit the chest's scale: undo it at the neck so shoulders never resize the head. The neck rests
+	// unrotated in the chest's frame, so the inverse matches axis for axis.
+	const chest = joint("chest");
+	const neck = joint("neck");
+	if (chest && neck)
+		neck.scaling.set(
+			1 / chest.scaling.x,
+			1 / chest.scaling.y,
+			1 / chest.scaling.z,
+		);
 	stretch("head", values.head, "all");
 	// Build blends the body and every garment between its lean and heavy shape keys.
 	for (const mesh of root.getChildMeshes(false) as AbstractMesh[]) {
