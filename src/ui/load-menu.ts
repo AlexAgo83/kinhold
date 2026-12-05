@@ -61,6 +61,8 @@ function saveCard(translator: Translator, save: MenuSave, index: number) {
 		"kf-save-card__clock",
 		formatMessage("menuSavedOn", save),
 	);
+	clock.dataset.day = String(save.day);
+	clock.dataset.hour = String(save.hour);
 	const place = element("span", "", savePlace(translator, save, true));
 	const stamp = element(
 		"small",

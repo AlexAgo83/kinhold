@@ -77,12 +77,17 @@ export async function startRegionSession(
 	let speed: GameSpeed = 1;
 	let resume: Exclude<GameSpeed, 0> = 1;
 	let clock: ReturnType<typeof gameClock> | undefined;
+	const testClock =
+		import.meta.env.MODE === "browser-test"
+			? window.kinfallTestClock
+			: undefined;
+	const clockNow = (now = performance.now()) => testClock?.now ?? now;
 	const startingHour =
 		loaded?.sheet?.hour ??
 		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
-	const gameHours = (elapsed = clock?.sample(performance.now()) ?? 0) =>
+	const gameHours = (elapsed = clock?.sample(clockNow()) ?? 0) =>
 		startingHour + elapsed / millisecondsPerHour;
-	function time(elapsed = clock?.sample(performance.now()) ?? 0) {
+	function time(elapsed = clock?.sample(clockNow()) ?? 0) {
 		const hour = Math.floor(gameHours(elapsed));
 		return {
 			day: 1 + Math.floor(hour / HOURS_PER_DAY),
@@ -230,7 +235,7 @@ export async function startRegionSession(
 			loaded,
 			() => settings.frameLimit,
 			{
-				elapsed: (now) => clock?.sample(now) ?? 0,
+				elapsed: (now) => clock?.sample(clockNow(now)) ?? 0,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				sheetOpen: () => sheetOpen,
@@ -275,7 +280,7 @@ export async function startRegionSession(
 
 	function setSpeed(next: GameSpeed) {
 		if (next === speed) return;
-		clock?.setSpeed(next, performance.now());
+		clock?.setSpeed(next, clockNow());
 		speed = next;
 		if (next !== 0) resume = next;
 	}
@@ -375,15 +380,16 @@ export async function startRegionSession(
 	}
 
 	if (loaded) savedProgress = progress(currentSave());
-	clock = gameClock(performance.now());
+	clock = gameClock(clockNow());
 	record("arrived", view.player());
 	let performancePaint = -Infinity;
 	function paint() {
 		const now = performance.now();
-		const elapsed = clock?.sample(now) ?? 0;
+		const sampleTime = clockNow(now);
+		const elapsed = clock?.sample(sampleTime) ?? 0;
 		const current = time(elapsed);
 		preferences.setGameHour(current.hour);
-		hud.clock(current, elapsed, now);
+		hud.clock(current, elapsed, sampleTime);
 		update();
 		hud.waypoints(view.waypoints());
 		hud.chest(view.chestMarker());

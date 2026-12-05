@@ -268,6 +268,8 @@ export function mountRegionHud(
 			const label = `${time.day}:${time.hour}`;
 			if (label === clockLabel) return;
 			clockLabel = label;
+			clock.dataset.day = String(time.day);
+			clock.dataset.hour = String(time.hour);
 			clock.textContent = formatMessage("menuSavedOn", time);
 			save.disabled = false;
 		},
