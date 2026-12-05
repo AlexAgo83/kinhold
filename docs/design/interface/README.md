@@ -158,7 +158,7 @@ File: `src/ui/character-creator.ts`.
   - Title "Corps" and the line "Les proportions, toujours crédibles entre leurs bornes."
   - Then the controls:
     - the stepper "Silhouette" (Homme / Femme, with "1 / 2");
-    - the sliders "Corpulence" (sec, moyen, massif), "Taille" (1.55 to 1.89 m), "Carrure" (80 to 125%), "Jambes", "Bras" and "Tête" (85 to 115%).
+    - the sliders "Corpulence" (sec, moyen, massif), "Taille" (in metres), "Carrure", "Jambes", "Bras" and "Tête" (as percentages).
   - Each slider shows localized bounds below the track and its current value beside the label. Keyboard and pointer changes update the displayed and accessible values.
   - The other families keep their existing controls, regrouped the same way.
 - **Preview.**

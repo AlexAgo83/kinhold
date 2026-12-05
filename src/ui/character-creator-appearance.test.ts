@@ -1,6 +1,9 @@
 import { expect, test, vi } from "vitest";
 import type { Character } from "./character-creator";
-import { randomizeAppearance } from "./character-creator-appearance";
+import {
+	proportionSliders,
+	randomizeAppearance,
+} from "./character-creator-families";
 
 test.each([0, 0.999999])(
 	"randomizes within the creator bounds at %s",
@@ -27,14 +30,6 @@ test.each([0, 0.999999])(
 			hairs: ["short", "long"],
 			beards: ["full"],
 		};
-		const bounds = [
-			["build", -1, 1],
-			["height", 0.9, 1.1],
-			["shoulders", 0.8, 1.25],
-			["legs", 0.85, 1.15],
-			["arms", 0.85, 1.15],
-			["head", 0.85, 1.15],
-		] as const;
 		const random = vi.spyOn(Math, "random").mockReturnValue(roll);
 		try {
 			for (let press = 0; press < 2; press++) {
@@ -49,7 +44,7 @@ test.each([0, 0.999999])(
 					expect([0, 1, 2, 3, 4, 5]).toContain(character[key]);
 					expect(character[key]).not.toBe(before[key]);
 				}
-				for (const [key, min, max] of bounds) {
+				for (const [key, , min, max] of proportionSliders) {
 					const value = character.proportions[key];
 					expect(value).toBeGreaterThanOrEqual(min);
 					expect(value).toBeLessThanOrEqual(max);
