@@ -43,7 +43,7 @@ test("cycles the standing poses in the character creator", async ({ page }) => {
 		timeout: 60_000,
 	});
 	const pose = page.getByRole("group", { name: "Pose au repos" });
-	const name = pose.locator("output");
+	const name = pose.locator(".kf-stepper__value");
 	await expect(name).toHaveText("Debout");
 	await expect(preview).toHaveAttribute("data-clip", "Idle");
 	const next = pose.getByRole("button", { name: "Pose suivante" });
@@ -84,7 +84,9 @@ test("starts the game with the chosen standing pose", async ({ page }) => {
 	const pose = page.getByRole("group", { name: "Pose au repos" });
 	await pose.getByRole("button", { name: "Pose précédente" }).click();
 	await pose.getByRole("button", { name: "Pose précédente" }).click();
-	await expect(pose.locator("output")).toHaveText("Secouant la tête");
+	await expect(pose.locator(".kf-stepper__value")).toHaveText(
+		"Secouant la tête",
+	);
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await expect(page).toHaveURL(/\?region=1$/);

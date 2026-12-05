@@ -175,6 +175,10 @@ File: `src/ui/character-creator.ts`.
 - Click "Visage": the camera frames the head.
 - "Au hasard" changes at least three values, and "Annuler" restores them.
 
+The [creator browser spec](../../../tools/character-creator.browser.spec.ts) drives both layouts with mouse and keyboard input. It checks the rendered shoulder morph at the slider maximum, the loaded body after a silhouette change, the orbit camera's target and radius for face framing, and the values before and after randomizing and undoing. It captures Parchment and Dusk at 1440 by 900 and 375 by 812. The [proportions test](../../../src/render/figure-proportions.test.ts) checks that the shoulder morph leaves the head and arms at their original size.
+
+Saved presets reuse the last character submitted from the creator and characters from game saves. Selecting a preset copies its values into the current draft. The Origin family shows Thistlewake, the available starting region.
+
 ## 5. Studio
 
 ![Studio](studio.png)

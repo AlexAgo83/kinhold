@@ -15,6 +15,7 @@ export function stepper<Value>(
 	get: () => Value,
 	set: (value: Value) => void,
 	hint?: PlainMessage,
+	labels?: { previous: PlainMessage; next: PlainMessage },
 ) {
 	const label = formatMessage(message);
 	const root = element("div", "kf-settings__row");
@@ -37,7 +38,9 @@ export function stepper<Value>(
 	);
 	previous.setAttribute(
 		"aria-label",
-		formatMessage("settingsPrevious", { label }),
+		labels
+			? formatMessage(labels.previous)
+			: formatMessage("settingsPrevious", { label }),
 	);
 	const value = settingButton("", () => advance(1));
 	value.classList.add("kf-stepper__value");
@@ -45,7 +48,12 @@ export function stepper<Value>(
 	const next = settingButton(formatMessage("settingsRightChevron"), () =>
 		advance(1),
 	);
-	next.setAttribute("aria-label", formatMessage("settingsNext", { label }));
+	next.setAttribute(
+		"aria-label",
+		labels
+			? formatMessage(labels.next)
+			: formatMessage("settingsNext", { label }),
+	);
 	controls.append(previous, value, next);
 	root.append(description, controls);
 	root.addEventListener("keydown", (event) => {
@@ -56,5 +64,5 @@ export function stepper<Value>(
 	const update = () => {
 		value.textContent = options.find(([option]) => option === get())?.[1] ?? "";
 	};
-	return { root, update };
+	return { root, update, value };
 }

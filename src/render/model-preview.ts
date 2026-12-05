@@ -5,6 +5,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import {
 	type Fitting,
@@ -52,11 +53,45 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	let finishDraw: ((drawn: boolean) => void) | undefined;
 	let modelDrawn = false;
 	let clip: string | undefined;
+	let still = false;
 	let props = propNodes(undefined);
 	let outfit = outfitNodes(undefined);
 	let speed = 1;
 	let dirty = true;
 	let cameraView = "";
+	let framing: "face" | "body" | undefined;
+	let center: Vector3 | undefined;
+	let figureHeight = 1;
+	let creatorFrame:
+		| { model?: ModelId; framing?: "face" | "body"; hour?: string }
+		| undefined;
+	let shoulderTarget: MorphTarget | null | undefined;
+	let head: TransformNode | undefined;
+
+	function frameFigure() {
+		if (!center || !framing) return;
+		const frameHeight = figureHeight * (root?.scaling.y ?? 1);
+		camera.inertialRadiusOffset = 0;
+		camera.inertialPanningX = 0;
+		camera.inertialPanningY = 0;
+		camera.beta = framing === "face" ? 1.5 : 1.39;
+		if (framing === "face" && head) {
+			head.computeWorldMatrix(true);
+			camera.target.copyFrom(head.getAbsolutePosition());
+			camera.target.y += frameHeight * 0.045;
+			camera.radius = frameHeight * 0.45;
+		} else {
+			const landscape = canvas.clientWidth > canvas.clientHeight;
+			camera.target.set(
+				center.x,
+				frameHeight * (landscape ? 0.45 : 0.5),
+				center.z,
+			);
+			camera.radius = frameHeight * (landscape ? 1.75 : 1.57);
+		}
+		camera.lowerRadiusLimit = frameHeight * 0.22;
+		dirty = true;
+	}
 	const resize = new ResizeObserver(() => {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
@@ -73,9 +108,19 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.radius,
 			...camera.target.asArray(),
 		].join();
-		if (dirty || view !== cameraView || clip || finishDraw) {
+		if (dirty || view !== cameraView || (clip && !still) || finishDraw) {
 			const effectsPending = !engine.areAllEffectsReady();
 			scene.render();
+			// Publish the creator camera and morph state once the frame is drawn.
+			if (creatorFrame) {
+				Object.assign(canvas.dataset, creatorFrame, {
+					alpha: String(camera.alpha),
+					targetY: String(camera.target.y),
+					radius: String(camera.radius),
+					shoulderWide: String(shoulderTarget?.influence ?? 0),
+				});
+				creatorFrame = undefined;
+			}
 			if (modelDrawn) finishDraw?.(true);
 			dirty = effectsPending || !engine.areAllEffectsReady();
 		}
@@ -114,6 +159,20 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			camera.upperRadiusLimit = radius * 4;
 			camera.alpha = 0.95;
 			camera.beta = 1.24;
+			center = camera.target.clone();
+			figureHeight = size.y;
+			if (framing) {
+				head = root
+					.getChildTransformNodes()
+					.find(({ name }) => name === "head");
+				shoulderTarget = meshes
+					.map((mesh) =>
+						mesh.morphTargetManager?.getTargetByName("shoulders-wide"),
+					)
+					.find((target) => target);
+				creatorFrame = { ...creatorFrame, model: id, framing };
+				frameFigure();
+			}
 			props = propNodes(root, 1.8 / size.y);
 			outfit = outfitNodes(root);
 			const idle = asset.animationGroups.find(({ name }) => name === "Idle");
@@ -153,15 +212,18 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 					.some(({ name }) => name === "thigh.L"),
 			};
 		},
-		play(name: string | undefined) {
+		play(name: string | undefined, holdPose = false) {
 			clip = name;
+			still = holdPose;
+			if (framing) camera.inertia = still ? 0 : 0.9;
 			// Tests and tools read which clip is playing.
 			canvas.dataset.clip = name ?? "";
 			for (const group of asset?.animationGroups ?? []) {
 				group.stop();
 				if (group.name === name) {
 					group.start(true, speed || 1);
-					if (!speed) group.pause();
+					if (!speed || still) group.pause();
+					if (still) group.goToFrame((group.from + group.to) / 2);
 				}
 			}
 			dirty = true;
@@ -190,6 +252,10 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			if (!root || !asset) return;
 			const shift = proportionFigure(root, asset.animationGroups, values);
 			if (shift !== undefined) root.position.y += shift;
+			if (framing) {
+				if (creatorFrame?.model) frameFigure();
+				creatorFrame ??= {};
+			}
 			dirty = true;
 		},
 		wear(worn: string[], head?: string, hair?: string, beard?: string) {
@@ -205,8 +271,20 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			if (root) tintFigure(root, skin, hair);
 			dirty = true;
 		},
+		frame(mode: "face" | "body") {
+			framing = mode;
+			creatorFrame = { ...creatorFrame, framing };
+			frameFigure();
+		},
+		rotate(radians: number) {
+			camera.inertialAlphaOffset = 0;
+			camera.alpha += radians;
+			if (framing) creatorFrame ??= {};
+			dirty = true;
+		},
 		hour(hour: number) {
 			light(hour);
+			if (framing) creatorFrame = { ...creatorFrame, hour: String(hour) };
 			dirty = true;
 		},
 	};

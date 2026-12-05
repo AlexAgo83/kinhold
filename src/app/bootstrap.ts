@@ -2,8 +2,9 @@ import { createTranslator } from "../ui/catalogs/format-message";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showLoading } from "../ui/loading";
 import { mountMainMenu } from "../ui/main-menu";
+import { initializeMotion } from "../ui/motion";
 import { mountShell } from "../ui/mount-shell";
-import { loadSettings } from "../ui/settings";
+import { finishesOff, loadSettings } from "../ui/settings";
 import { listSaves, readSave } from "./ford-save";
 import { APP_VERSION } from "./version";
 
@@ -43,20 +44,37 @@ export function bootstrap(): void {
 		return;
 	}
 	if (query.get("new") === "1") {
+		initializeMotion();
 		fordPreferences(translator.locale);
 		const loading = showLoading(translator, "loadingCreator");
 		void Promise.all([
 			import("../ui/character-creator"),
 			import("../render/model-preview"),
-		]).then(([{ mountCharacterCreator }, { modelPreview }]) =>
-			mountCharacterCreator(
-				translator,
-				modelPreview,
-				() => {
-					location.href = "/?region=1";
-				},
-				loading.done,
-			),
+			import("../render/bench-off"),
+		]).then(
+			([
+				{ mountCharacterCreator },
+				{ modelPreview },
+				{ configureFinishes },
+			]) => {
+				const { graphics } = settings;
+				configureFinishes({
+					off: finishesOff(graphics),
+					vegetation: graphics.vegetation,
+					resolution: graphics.resolution,
+				});
+				mountCharacterCreator(
+					translator,
+					modelPreview,
+					() => {
+						location.href = "/?region=1";
+					},
+					loading.done,
+					listSaves().flatMap(({ save }) =>
+						save.character ? [save.character] : [],
+					),
+				);
+			},
 		);
 		return;
 	}
