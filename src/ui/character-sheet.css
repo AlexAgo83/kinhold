@@ -356,6 +356,24 @@
 	font: var(--type-label);
 }
 
+.kf-sheet-grid-item:has(.kf-item-icon) {
+	position: relative;
+}
+.kf-sheet-grid-item .kf-item-icon {
+	position: absolute;
+	inset: 2px 2px 1.1rem;
+	width: calc(100% - 4px);
+	height: calc(100% - 1.1rem - 2px);
+	object-fit: contain;
+	pointer-events: none;
+}
+.kf-sheet-slot .kf-item-icon {
+	align-self: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	object-fit: contain;
+}
+
 .kf-sheet-grid-item span {
 	overflow: hidden;
 	white-space: nowrap;

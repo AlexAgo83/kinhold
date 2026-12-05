@@ -74,4 +74,14 @@ blender -b --python-exit-code 1 -P tools/animation/build_quaternius.py -- man pa
 blender -b --python-exit-code 1 -P tools/animation/build_quaternius.py -- woman packs assets/ford/woman-average-outfit.glb
 ```
 
-Update the SHA-256 values in the manifest and asset credits afterwards. The body sliders still drive the old shape keys, which the new bodies lack; they move to bone scaling next.
+Update the SHA-256 values in the manifest and asset credits afterwards. The body sliders drive bones: shoulders and limb lengths move the joints, and build scales the thighs, upper arms and waist across their length, the shin and chest taking the inverse so the feet, ribcage and head keep their size. The creator stretches the leg whose boot sole sits higher, measured on the skinned mesh, so resized legs keep both feet down.
+
+### Garments are items
+
+A figure wears what its equipped items show: the gambeson in the torso slot shows `garment-tunic`, the braies in the legs slot `garment-trousers` and the boots in the feet slot `garment-boots` (`itemGarments` in `content/field-inventory.ts`). The creator's outfit choices decide which of them a new character starts wearing; the others start in the backpack. Closing the character sheet dresses the figure again. The feet keep the sole height measured with the garments worn at spawn, so taking boots off leaves them about 5 mm high until the next load.
+
+Each garment item shows an icon rendered from its piece, in the sheet's slots and backpack and in the creator. After rebuilding the figures, render them again with Blender 4.5 LTS and update their SHA-256 values in the asset credits:
+
+```sh
+blender -b --python-exit-code 1 -P tools/animation/render_item_icons.py -- assets/ford/man-average-outfit.glb assets/ui/items
+```

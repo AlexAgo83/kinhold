@@ -228,7 +228,9 @@ export async function startRegionSession(
 	try {
 		view = await startRegionScene(
 			canvas,
-			character ? characterLook(character) : undefined,
+			character
+				? characterLook({ ...character, worn: fieldCharacter.worn() })
+				: undefined,
 			isMotionReduced,
 			loaded,
 			() => settings.frameLimit,
@@ -357,6 +359,7 @@ export async function startRegionSession(
 					],
 					() => {
 						sheetOpen = false;
+						view.dress(new Set(fieldCharacter.worn()));
 						setSpeed(previousSpeed);
 						update();
 					},
