@@ -32,12 +32,12 @@
 	z-index: -1;
 }
 
-.kf-btn:where(:enabled):hover,
+.kf-btn:where(:not(:disabled, [aria-disabled="true"])):hover,
 .kf-btn.is-hover {
 	color: var(--surface-100);
 }
 
-.kf-btn:where(:enabled):hover::before,
+.kf-btn:where(:not(:disabled, [aria-disabled="true"])):hover::before,
 .kf-btn.is-hover::before {
 	transform: scaleX(1);
 }
@@ -72,7 +72,7 @@
 	background: var(--ink-on-action);
 }
 
-.kf-btn--primary:where(:enabled):hover,
+.kf-btn--primary:where(:not(:disabled, [aria-disabled="true"])):hover,
 .kf-btn--primary.is-hover {
 	color: var(--action);
 }
