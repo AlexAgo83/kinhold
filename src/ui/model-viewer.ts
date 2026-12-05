@@ -65,7 +65,7 @@ export function mountModelViewer<Id extends string>(
 				: navigator.languages,
 	);
 	document.documentElement.lang = locale;
-	document.title = msg("modelsTitle");
+	document.title = msg("menuGameName");
 	const main = element("main", "kf-models");
 	const header = element("header", "kf-models__header");
 	const controls = element("div", "kf-models__controls");
@@ -141,8 +141,20 @@ export function mountModelViewer<Id extends string>(
 		const input = element("input");
 		input.type = "range";
 		const build = key === "build";
-		input.min = build ? "-1" : key === "height" ? "0.85" : "0.8";
-		input.max = build ? "1" : key === "height" ? "1.15" : "1.2";
+		input.min = build
+			? "-1"
+			: key === "height"
+				? "0.85"
+				: key === "shoulders"
+					? "0.8"
+					: "0.8";
+		input.max = build
+			? "1"
+			: key === "height"
+				? "1.15"
+				: key === "shoulders"
+					? "1.25"
+					: "1.2";
 		input.step = build ? "0.05" : "0.01";
 		input.value = build ? "0" : "1";
 		input.dataset.key = key;
