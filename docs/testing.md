@@ -28,3 +28,23 @@ Each of the six targeted cases gets a separate runner for ten consecutive
 executions with retries disabled. The list reporter records each attempt and
 the pass count. Standard PR runs keep the normal shard schedule. Use those
 runs to compare shard durations with main.
+
+## Checking a figure change by eye
+
+Tests read the figure's geometry but cannot say whether it looks right. After
+changing the rig, the proportions or the outfits, capture the character preview
+and look at it. Serve the branch with `npm run dev -- --host`, then run the
+capture script from a machine with Playwright's Chromium, ideally not the
+workstation you develop on:
+
+```sh
+KINFALL_URL=http://your-dev-host:5173/ node tools/figure-captures.mjs Carrure captures
+```
+
+It opens the character creator in French, takes the man and then the woman,
+drives the named Body slider (`Carrure`, `Corpulence`, `Taille`...) to both
+bounds with the keyboard, and saves one preview image per bound. If Vite
+answers "Blocked request", start it with
+`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=your-dev-host` set. Software rendering
+draws a few frames a second, so the script waits for the preview to settle
+rather than judging motion.
