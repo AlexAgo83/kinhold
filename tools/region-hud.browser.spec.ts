@@ -47,11 +47,23 @@ function distance(a: Point, b: Point) {
 }
 
 async function openSettings(page: Page) {
+	// In game, settings sit in the pause dialog behind the Menu button.
+	const menu = page.getByRole("button", { name: /^Menu/ });
+	if (await menu.count()) await click(page, menu);
 	await click(
 		page,
 		page.getByRole("button", { name: "Réglages", exact: true }),
 	);
 	return page.getByRole("dialog", { name: "Réglages" });
+}
+
+async function closeGameSettings(page: Page, dialog: Locator) {
+	await click(
+		page,
+		dialog.getByRole("button", { name: "Fermer", exact: true }),
+	);
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".kf-pause[open]")).toBeHidden();
 }
 
 async function step(dialog: Locator, label: string, next = true) {
@@ -127,7 +139,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	const time = page.locator(".kf-base-time");
 	const clock = time.locator(".kf-base-clock");
 	const portrait = page.locator(".kf-base-chip");
-	const attach = page.getByRole("button", { name: /Caméra attachée/ });
+	const attach = page.getByRole("button", { name: "Suivre", exact: true });
 	const player = () =>
 		read<{ marker: Point; position: Point; destination?: Point }>(
 			canvas,
@@ -340,19 +352,13 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 	await capture(page, "parchment");
 	const settings = await openSettings(page);
 	await step(settings, "Thème");
-	await click(
-		page,
-		settings.getByRole("button", { name: "Fermer", exact: true }),
-	);
+	await closeGameSettings(page, settings);
 	await capture(page, "dusk");
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await capture(page, "dusk");
 	const performanceSettings = await openSettings(page);
 	await step(performanceSettings, "Panneau de performance");
-	await click(
-		page,
-		performanceSettings.getByRole("button", { name: "Fermer", exact: true }),
-	);
+	await closeGameSettings(page, performanceSettings);
 	await expect(performance).toBeHidden();
 	expect(errors).toEqual([]);
 });

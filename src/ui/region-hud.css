@@ -8,7 +8,8 @@
 }
 .kf-region .kf-base-top {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	/* The bar column never shrinks below its content, so the clock cannot cover it. */
+	grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
 	align-items: start;
 	gap: var(--space-3);
 	padding: var(--space-4);
@@ -21,22 +22,7 @@
 .kf-region [hidden] {
 	display: none;
 }
-.kf-hud-camera {
-	display: grid;
-	justify-items: start;
-	gap: var(--space-2);
-	pointer-events: none;
-}
-.kf-hud-camera > * {
-	pointer-events: auto;
-}
-.kf-hud-camera-buttons,
-.kf-region .kf-base-tools {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-1);
-}
-.kf-region :is(.kf-base-btn, .kf-base-link, .kf-hud-row) {
+.kf-region :is(.kf-base-btn, .kf-hud-row) {
 	justify-content: center;
 	gap: var(--space-2);
 	padding: 4px var(--space-2);
@@ -47,7 +33,7 @@
 	text-decoration: none;
 	text-shadow: none;
 }
-.kf-region :is(.kf-base-btn, .kf-base-link, .kf-hud-row):hover {
+.kf-region :is(.kf-base-btn, .kf-hud-row):hover {
 	color: var(--surface-100);
 }
 .kf-region .kf-base-btn[aria-pressed="true"] {
@@ -66,7 +52,7 @@
 	stroke: currentColor;
 	stroke-width: 1.5;
 }
-.kf-region :is(.kf-base-link, .kf-base-clock) {
+.kf-region .kf-base-clock {
 	margin: 0;
 }
 .kf-region .kf-base-time {
@@ -95,13 +81,6 @@
 	border: 0;
 	border-radius: 0;
 	box-shadow: none;
-}
-.kf-region-feedback {
-	margin: 0;
-	padding: var(--space-2);
-}
-.kf-region-feedback:empty {
-	display: none;
 }
 .kf-hud-panel {
 	animation: kf-unfold var(--dur-slow) var(--ease-paper);
@@ -460,9 +439,7 @@
 	.kf-hud-date {
 		text-align: center;
 	}
-	.kf-base-top:has(.kf-hud-performance:not([hidden])) > .kf-hud-camera {
-		display: flex;
-		flex-wrap: wrap;
+	.kf-base-top:has(.kf-hud-performance:not([hidden])) > .kf-hud-bar {
 		grid-column: 1 / -1;
 	}
 	.kf-hud-performance {

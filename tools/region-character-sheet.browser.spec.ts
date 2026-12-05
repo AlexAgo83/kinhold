@@ -38,6 +38,9 @@ async function startDrag(page: Page, from: Locator, to: Locator) {
 }
 
 async function settings(page: Page) {
+	// In game, settings sit in the pause dialog behind the Menu button.
+	const menu = page.getByRole("button", { name: /^Menu/ });
+	if (await menu.count()) await click(page, menu);
 	await click(
 		page,
 		page.getByRole("button", { name: "Réglages", exact: true }),
@@ -53,6 +56,11 @@ async function closeSettings(page: Page, dialog: Locator) {
 		dialog.getByRole("button", { name: "Fermer", exact: true }),
 	);
 	await expect(dialog).toBeHidden();
+	const pause = page.locator(".kf-pause[open]");
+	if (await pause.count()) {
+		await page.keyboard.press("Escape");
+		await expect(pause).toBeHidden();
+	}
 }
 
 async function scrollBackpack(page: Page, grid: Locator) {

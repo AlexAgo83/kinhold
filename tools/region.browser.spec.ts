@@ -200,9 +200,12 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await expect(region.resume).toBeVisible();
 	const saved = await readPlayer();
 	expect(saved.heading).not.toBe(initialHeading);
-	await page.getByRole("button", { name: "Sauvegarder", exact: true }).click();
+	// Save and settings live in the pause dialog behind the Menu button.
+	await page.getByRole("button", { name: /^Menu/ }).click();
+	const pause = page.locator(".kf-pause[open]");
+	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
 	await expect(
-		page.getByText("Partie sauvegardée", { exact: true }),
+		pause.getByText("Partie sauvegardée", { exact: true }),
 	).toBeVisible();
 
 	const width = Number(await canvas.getAttribute("width"));
@@ -221,6 +224,8 @@ test("saves and reloads a moved character and keeps region settings", async ({
 		.poll(async () => Number(await canvas.getAttribute("width")))
 		.toBeLessThan(width);
 	await settings.getByRole("button", { name: "Fermer" }).click();
+	await page.keyboard.press("Escape");
+	await expect(pause).toBeHidden();
 
 	await expect(canvas).toBeFocused();
 	// Escape now opens the pause menu; quitting from it returns home, confirming if progress is unsaved.

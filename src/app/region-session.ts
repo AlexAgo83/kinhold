@@ -125,8 +125,12 @@ export async function startRegionSession(
 		attach: () => dispatch({ type: "attach" }),
 		centre: () => dispatch({ type: "centre" }),
 		north: () => view?.rig.north(),
-		save,
-		settings: openSettings,
+		menu: () => {
+			speedBeforeMenu = speed;
+			setSpeed(0);
+			pause.open();
+			update();
+		},
 		order: (value) => {
 			dispatch({ type: "order", order: value });
 			canvas.focus({ preventScroll: true });
@@ -184,6 +188,7 @@ export async function startRegionSession(
 		},
 		save,
 		settings: openSettings,
+		controls: () => hud.showControls(),
 		hasUnsavedProgress: () => progress(currentSave()) !== savedProgress,
 		quit: () => {
 			location.href = "/";
@@ -257,6 +262,7 @@ export async function startRegionSession(
 			aiming,
 			order,
 			attached: view.rig.attached,
+			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
 			stats: view.stats(),
 		});
@@ -372,10 +378,8 @@ export async function startRegionSession(
 					aiming = false;
 					break;
 				}
-				speedBeforeMenu = speed;
-				setSpeed(0);
-				pause.open();
-				break;
+				actions.menu();
+				return;
 		}
 		update();
 	}

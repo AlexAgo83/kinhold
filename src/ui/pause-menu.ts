@@ -7,6 +7,7 @@ export function pauseMenu(actions: {
 	resume(): void;
 	save(): boolean;
 	settings(): void;
+	controls(): void;
 	hasUnsavedProgress(): boolean;
 	quit(): void;
 }) {
@@ -48,6 +49,10 @@ export function pauseMenu(actions: {
 				);
 			}),
 			settings,
+			settingButton(msg("baseControls"), () => {
+				dialog.close();
+				actions.controls();
+			}),
 			quit,
 			feedback,
 		);
