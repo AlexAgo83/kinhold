@@ -289,7 +289,8 @@ export function modelPreview(
 		play(name: string | undefined, holdPose = false) {
 			const blend =
 				!holdPose && Boolean(speed) && (locomotion(clip) || locomotion(name));
-			if (clip !== name) cursor = 0;
+			// The Studio restarts a clip it re-selects while paused, as Babylon playback did.
+			if (clip !== name || (reportFrame && !speed)) cursor = 0;
 			clip = name;
 			still = holdPose;
 			if (framing) camera.inertia = still ? 0 : 0.9;

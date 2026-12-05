@@ -1,5 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect as assertion, test } from "@playwright/test";
 import { setLowQuality } from "./region-browser-settings";
+
+// Like the other region specs: the region loads cold under SwiftShader, well past the 5 s assertion default.
+test.describe.configure({ timeout: 180_000 });
+const expect = assertion.configure({ timeout: 0 });
 
 test.use({ locale: "fr-CA" });
 
@@ -49,9 +53,10 @@ test("keeps both stance feet within 3 cm while walking across a slope", async ({
 		})
 		.toBeDefined();
 
-	// Advance simulation time explicitly, independent of Chromium's rendering speed.
+	// Advance simulation time explicitly, independent of Chromium's rendering speed. The game is paused, so the
+	// jump costs nothing; a slow SwiftShader frame can outlast a short lead and make the target time past.
 	await page.clock.pauseAt(
-		new Date(await page.evaluate(() => Date.now() + 500)),
+		new Date(await page.evaluate(() => Date.now() + 10_000)),
 	);
 	await page.keyboard.press("Space");
 	type Foot = { side: string; planted: boolean; error: number; height: number };

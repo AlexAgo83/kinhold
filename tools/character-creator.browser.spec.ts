@@ -193,7 +193,8 @@ for (const viewport of [
 			)
 				await page.keyboard.press("Tab");
 			await expect(name).toBeFocused();
-			for (let step = 0; step < 4; step++) await page.keyboard.press("Tab");
+			// Name, then the pose and movement steppers (three buttons each), then "Au hasard".
+			for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
 			await expect(random).toBeFocused();
 		}
 		await mouseClick(page, random);
