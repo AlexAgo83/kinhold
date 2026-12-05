@@ -72,6 +72,9 @@ async function start(page: Page, showcaseHud = false) {
 	}
 	// Keep the real WebGL scene affordable for software rendering in CI.
 	await settings.getByText("Graphismes avancés", { exact: true }).click();
+	await settings
+		.getByLabel("Densité de la végétation (prochaine partie)")
+		.press("Home");
 	await settings.getByLabel("Échelle de résolution").press("Home");
 	await click(
 		page,
@@ -92,16 +95,6 @@ async function start(page: Page, showcaseHud = false) {
 	const canvas = page.locator(".kf-base-canvas[data-ready=true]");
 	await expect(canvas).toBeFocused();
 	return canvas;
-}
-
-async function capture(page: Page, theme: string) {
-	const viewport = page.viewportSize();
-	if (!viewport) throw new Error("Missing viewport");
-	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-	await page.screenshot({
-		path: `.jarvis-artifacts/hud-${viewport.width}x${viewport.height}-${theme}.png`,
-		animations: "disabled",
-	});
 }
 
 async function assertNoOverlap(panels: readonly Locator[]) {
@@ -246,6 +239,7 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	const canvas = await start(page, true);
+	const theme = page.locator("html");
 	const portrait = page.getByRole("button", { name: /^Maëlle/ });
 	const journal = page.locator(".kf-hud-journal");
 	const orders = page.getByRole("toolbar");
@@ -321,20 +315,20 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		await expect(performance.getByRole("meter")).toHaveCount(4);
 		await page.setViewportSize({ width: 1366, height: 768 });
 		await assertNoOverlap([portrait, orders, journal]);
-		await capture(page, "parchment");
+		await expect(theme).toHaveAttribute("data-theme", "parchment");
 	});
 
 	await page.setViewportSize({ width: 375, height: 812 });
-	await capture(page, "parchment");
+	await expect(theme).toHaveAttribute("data-theme", "parchment");
 	const settings = await openSettings(page);
 	await step(page, settings, "Thème");
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
 	);
-	await capture(page, "dusk");
+	await expect(theme).toHaveAttribute("data-theme", "dusk");
 	await page.setViewportSize({ width: 1366, height: 768 });
-	await capture(page, "dusk");
+	await expect(theme).toHaveAttribute("data-theme", "dusk");
 	const performanceSettings = await openSettings(page);
 	await step(page, performanceSettings, "Panneau de performance");
 	await click(
