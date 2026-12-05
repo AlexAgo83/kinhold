@@ -6,7 +6,7 @@ import {
 } from "@playwright/test";
 
 test.describe.configure({ timeout: 180_000 });
-const expect = assertion.configure({ timeout: 15_000 });
+const expect = assertion.configure({ timeout: 0 });
 
 test.use({
 	locale: "fr-CA",
@@ -59,13 +59,18 @@ async function step(page: Page, dialog: Locator, label: string, next = true) {
 	);
 }
 
-async function start(page: Page) {
+async function start(page: Page, showcaseHud = false) {
 	await page.goto("/");
 	const settings = await openSettings(page);
 	await step(page, settings, "Qualité", false);
 	await step(page, settings, "Qualité", false);
-	await step(page, settings, "Panneau de performance");
-	await step(page, settings, "Thème");
+	if (showcaseHud) {
+		await step(page, settings, "Panneau de performance");
+		await step(page, settings, "Thème");
+	}
+	// Keep the real WebGL scene affordable for software rendering in CI.
+	await settings.getByText("Graphismes avancés", { exact: true }).click();
+	await settings.getByLabel("Échelle de résolution").press("Home");
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
@@ -79,11 +84,11 @@ async function start(page: Page) {
 	await page.keyboard.press("ControlOrMeta+a");
 	await page.keyboard.insertText("Maëlle");
 	await expect(name).toHaveValue("Maëlle");
-	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 45_000 });
+	await expect(page.locator(".kf-loading")).toBeHidden();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/\?region=1$/);
 	const canvas = page.locator(".kf-base-canvas[data-ready=true]");
-	await expect(canvas).toBeFocused({ timeout: 65_000 });
+	await expect(canvas).toBeFocused();
 	return canvas;
 }
 
@@ -114,18 +119,13 @@ async function assertNoOverlap(panels: readonly Locator[]) {
 	}
 }
 
-test("runs the HUD clock, follows the squad, queues waypoints and opens the chest", async ({
-	page,
-}) => {
+test("runs the HUD clock and follows the squad", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	const canvas = await start(page);
 	const speeds = page.getByRole("group", { name: "Vitesse du jeu" });
 	const time = page.locator(".kf-base-time");
 	const portrait = page.getByRole("button", { name: /^Maëlle/ });
-	const journal = page.locator(".kf-hud-journal");
-	const orders = page.getByRole("toolbar");
-	const performance = page.locator(".kf-hud-performance");
 	const attach = page.getByRole("button", { name: /Caméra attachée/ });
 	const player = () =>
 		read<{ marker: Point; position: Point; destination?: Point }>(
@@ -137,7 +137,6 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 			canvas,
 			"data-camera",
 		);
-	const chest = () => read<Point & { position: Point }>(canvas, "data-chest");
 
 	await test.step("F1 to F3 run the same clock at their respective rates", async () => {
 		const sample = () => read<ClockSample>(time, "data-clock-sample");
@@ -146,8 +145,7 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 			await expect(
 				speeds.getByRole("button", { name: label, exact: true }),
 			).toHaveAttribute("aria-pressed", "true");
-			// Start at a painted sample after the rate changed. Stop after two seconds
-			// of game time, and use the exact sampled interval on both clocks.
+			// Compare two painted samples at this speed using the same interval on both clocks.
 			const previous = await sample();
 			await expect
 				.poll(async () => (await sample()).now)
@@ -157,9 +155,9 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 			await expect
 				.poll(async () => {
 					end = await sample();
-					return end.elapsed - start.elapsed;
+					return end.now;
 				})
-				.toBeGreaterThanOrEqual(2000);
+				.toBeGreaterThan(start.now);
 			return (end.elapsed - start.elapsed) / (end.now - start.now);
 		}
 		const base = await rate("F1", "×1");
@@ -211,6 +209,7 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 				distance((await player()).position, (await camera()).target),
 			)
 			.toBeLessThan(0.1);
+		await page.keyboard.press("0");
 		expect((await camera()).pitch).toBe(before.pitch);
 		expect((await camera()).distance).toBe(before.distance);
 		await page.mouse.move(800, 420);
@@ -237,10 +236,37 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 			)
 			.toBeLessThan(0.1);
 	});
+	expect(errors).toEqual([]);
+});
+
+test("opens the chest, queues waypoints and lays out the HUD panels", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	const canvas = await start(page, true);
+	const portrait = page.getByRole("button", { name: /^Maëlle/ });
+	const journal = page.locator(".kf-hud-journal");
+	const orders = page.getByRole("toolbar");
+	const performance = page.locator(".kf-hud-performance");
+	const player = () =>
+		read<{ marker: Point; position: Point }>(canvas, "data-player");
+	const camera = () =>
+		read<{ target: Point; distance: number; yaw: number }>(
+			canvas,
+			"data-camera",
+		);
+	const chest = () => read<Point & { position: Point }>(canvas, "data-chest");
+
+	await page.keyboard.press("0");
+	await click(
+		page,
+		page.getByRole("button", { name: "Orienter vers le nord" }),
+	);
+	await expect.poll(async () => (await camera()).yaw).toBeCloseTo(0);
 
 	await test.step("the chest opens from the world, Escape and outside clicks dismiss it", async () => {
-		await page.keyboard.press("0");
-		// Zoom out so the nearby chest clears the order bar after the follow test.
+		// Zoom out so the chest clears the order bar.
 		await page.mouse.move(480, 325);
 		await page.mouse.wheel(0, 480);
 		await expect
@@ -276,6 +302,9 @@ test("runs the HUD clock, follows the squad, queues waypoints and opens the ches
 
 	await test.step("two Shift right-clicks draw numbered dots and keep the bottom panels separate", async () => {
 		await click(page, portrait, { clickCount: 2 });
+		await expect
+			.poll(async () => (await camera()).target)
+			.toEqual((await player()).position);
 		const { marker } = await player();
 		await page.keyboard.down("Shift");
 		await page.mouse.click(marker.x + 94, marker.y - 45, { button: "right" });

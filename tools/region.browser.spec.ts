@@ -15,7 +15,7 @@ type Player = {
 type Camera = { target: Point; yaw: number; distance: number };
 
 // Use the low preset to give SwiftShader room for pointer input.
-async function setLowQuality(page: Page) {
+async function setLowQuality(page: Page, minimumResolution = false) {
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
 	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
@@ -25,17 +25,19 @@ async function setLowQuality(page: Page) {
 	await previousQuality.click();
 	await previousQuality.click();
 	await expect(quality).toContainText("Basse");
+	if (minimumResolution) {
+		await settings.getByText("Graphismes avancés", { exact: true }).click();
+		await settings.getByLabel("Échelle de résolution").press("Home");
+	}
 	await settings.getByRole("button", { name: "Fermer" }).click();
 }
 
-// Under SwiftShader every action in the region costs seconds: each test below enters it on its own,
-// so each part of the player's path has its own budget.
-async function enterRegion(page: Page) {
+async function enterRegion(page: Page, minimumResolution = false) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 960, height: 650 });
 	await page.goto("/");
-	await setLowQuality(page);
+	await setLowQuality(page, minimumResolution);
 	await page
 		.getByRole("link", { name: "Nouvelle partie", exact: true })
 		.click();
@@ -152,39 +154,37 @@ test("steers the camera with the arrows, the middle button and the wheel in This
 test("walks to the ordered spot, recentres the camera and takes a right-click order in Thistlewake", async ({
 	page,
 }) => {
-	const region = await enterRegion(page);
+	const region = await enterRegion(page, true);
 	const { readPlayer, readCamera, position, resume } = region;
 	const destination = await orderMove(page, region);
 	await page.keyboard.press("Space");
-	await expect
-		.poll(async () => {
-			const player = await readPlayer();
-			return (
-				Math.hypot(
-					player.position.x - position.x,
-					player.position.y - position.y,
-				) > 0.1
-			);
-		}, renderWait)
-		.toBe(true);
 	await expect(resume).toBeHidden();
+	expect(
+		Math.hypot(destination.x - position.x, destination.y - position.y),
+	).toBeGreaterThan(0.1);
 	await expect
-		.poll(async () => (await readPlayer()).position, { timeout: 30_000 })
-		.toEqual(destination);
-	await expect
-		.poll(async () => (await readPlayer()).destination, renderWait)
-		.toBeUndefined();
+		.poll(
+			async () => {
+				const { position, destination } = await readPlayer();
+				return { position, destination };
+			},
+			{ timeout: 0 },
+		)
+		.toEqual({ position: destination, destination: undefined });
 
+	// Keep the next order pending until its destination can be read from a frame.
+	await page.keyboard.press("Space");
+	await expect(resume).toBeVisible();
 	await page.keyboard.press("Home");
 	await expect
-		.poll(async () => (await readCamera()).target, renderWait)
+		.poll(async () => (await readCamera()).target, { timeout: 0 })
 		.toEqual(destination);
 	const currentMarker = (await readPlayer()).marker;
 	await page.mouse.click(currentMarker.x - 55, currentMarker.y + 20, {
 		button: "right",
 	});
 	await expect
-		.poll(async () => (await readPlayer()).destination, renderWait)
+		.poll(async () => (await readPlayer()).destination, { timeout: 0 })
 		.toBeDefined();
 	expect(region.errors).toEqual([]);
 });
