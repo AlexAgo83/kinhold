@@ -117,7 +117,7 @@ Publish the full `dist/` directory from one `npm run build` together at the site
 
 Serve `/version.json` with `Cache-Control: no-store`. Configure `/service-worker.js` and `/index.html` (including the root HTML response) to revalidate, and allow immutable caching for hashed files under `/assets/`. After publishing, check that the revision in `/version.json` matches the release and that the home footer shows its short form.
 
-A client with a service worker checks for new workers when its tab becomes visible and every 30 minutes. The worker caches the files from its build before offering an update. The home screen and paused game show the update button once the worker is waiting. The button reloads the requesting tab when the worker is active. Other tabs can keep using their old assets. Saved games stay in browser storage for the same origin. Players can use the existing Save button before updating from the pause controls to preserve their latest progress.
+A client with a service worker checks for new workers when its tab becomes visible and every 30 minutes. The worker caches the code and small files of its build before offering an update; models, the sky map and textures under `/assets/` load when a scene first needs them and are then kept with that build. The home screen and paused game show the update button once the worker is waiting. The button reloads the requesting tab when the worker is active. Other tabs can keep using their old assets. Saved games stay in browser storage for the same origin. Players can use the existing Save button before updating from the pause controls to preserve their latest progress.
 
 ### Contribute
 

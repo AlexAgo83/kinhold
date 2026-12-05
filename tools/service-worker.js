@@ -60,7 +60,13 @@ async function asset(request, url) {
 			if (previous) return previous;
 		}
 	}
-	return fetch(request);
+	const response = await fetch(request);
+	// Hashed media load on demand; keep them with this build for later visits and older tabs.
+	if (response.ok && url.pathname.startsWith("/assets/")) {
+		const cache = await caches.open(BUILD);
+		await cache.put(url.pathname, response.clone());
+	}
+	return response;
 }
 
 self.addEventListener("fetch", (event) => {

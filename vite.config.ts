@@ -22,6 +22,8 @@ function sourceCommit() {
 	}
 }
 
+export const onDemand = /^\/assets\/.*\.(?:glb|hdr|bin|jpg|png)$/;
+
 function releaseOutput(commit: string): Plugin {
 	const version = {
 		version: APP_VERSION,
@@ -43,6 +45,8 @@ function releaseOutput(commit: string): Plugin {
 					.filter(
 						(file) => file !== "/version.json" && file !== "/service-worker.js",
 					)
+					// Models, sky and textures are most of the build: fetch them when a scene needs them, not at install.
+					.filter((file) => !onDemand.test(file))
 					.sort();
 				const worker = readFileSync(
 					new URL("./tools/service-worker.js", import.meta.url),

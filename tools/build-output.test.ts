@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { build } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { APP_VERSION } from "../src/app/version";
+import { onDemand } from "../vite.config";
 
 const dist = mkdtempSync(join(tmpdir(), "kinfall-build-"));
 
@@ -32,7 +33,7 @@ test("ships every linked icon at its declared PNG size", () => {
 	}
 });
 
-test("emits build metadata and lists all cacheable output in the worker", () => {
+test("emits build metadata and precaches the code and leaves the heavy media on demand", () => {
 	const metadata = JSON.parse(readFileSync(join(dist, "version.json"), "utf8"));
 	expect(metadata).toEqual({
 		version: APP_VERSION,
@@ -50,7 +51,10 @@ test("emits build metadata and lists all cacheable output in the worker", () => 
 		)
 		.filter((path) => path !== "/version.json" && path !== "/service-worker.js")
 		.sort();
-	expect(JSON.parse(list)).toEqual(output);
+	expect(JSON.parse(list)).toEqual(
+		output.filter((path) => !onDemand.test(path)),
+	);
+	expect(output.some((path) => onDemand.test(path))).toBe(true);
 	expect(output).toContain("/index.html");
 	expect(output.some((path) => /^\/assets\/.*\.js$/.test(path))).toBe(true);
 });
