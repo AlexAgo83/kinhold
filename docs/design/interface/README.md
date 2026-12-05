@@ -103,34 +103,36 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
 - **Header.**
   - The name ("Maëlle") and "27 ans, Lowkin de Thistlewake, éclaireuse".
   - One tab per squad member on the right, and a close button.
-- **Left column.**
+- **Left column, the character.**
   - Mind state with its glyph and its reason ("Calme", "a dormi au moulin, mange à sa faim").
-  - A body figure whose seven parts (tête, torse, ventre, bras gauche, bras droit, jambe gauche, jambe droite) are coloured by health: green at 80 % and above, amber below, red below 40 %. A bar for each part sits beside the figure.
-  - A wound note ("Bras gauche : entaille bandée, guérit en 2 jours. Porte moins lourd en attendant.").
+  - The paper doll: a body figure in the middle, its seven parts (tête, torse, ventre, bras gauche, bras droit, jambe gauche, jambe droite) coloured by health (green at 80 % and above, amber below, red below 40 %, the red part throbbing). The character faces the player, so the left arm is on the right of the figure.
+  - Eight equipment slots around the figure, each joined to its body part by a dashed line. On the left, from top to bottom: "Tête", "Torse", "Main droite", "Jambes". On the right: "Sac", "Outil", "Main gauche", "Pieds". These are the slots of [items and medicine](../items-and-medicine.md): four body slots, one tool, two hands, plus the pack. An empty slot reads "vide" on a darker ground.
+  - Under the figure, a bar per body part in two columns, then the wound note ("Bras gauche : entaille bandée, guérit en 2 jours. Force réduite de moitié pour ce bras en attendant.").
   - Needs as gauges with a word: "Faim" (rassasiée), "Fatigue" (reposée), "Moral" (confiante).
-- **Middle column.**
-  - Four attributes: "Force", "Endurance", "Agilité", "Perception".
-  - Skills by group, each a bar and a number:
-    - "Combat": Épée, Arc, Parade;
-    - "Survie": Pister, Soins, Cuisine;
-    - "Travail": Fouille, Bûcheronnage, Construction.
-- **Right column, equipment.** Eight slots: "Tête", "Torse", "Jambes", "Pieds", "Arme", "Seconde", "Ceinture", "Dos". An empty slot reads "vide" on a darker ground.
-- **Right column, backpack ("Sac à dos").** A Diablo-style grid of 10 by 6 cells, with "Charge 18,4 / 30 kg" above it.
+- **Middle column, characteristics**, as defined in [characteristics](../characteristics.md).
+  - The four attributes in a 2 by 2 block: "Force", "Endurance", "Agilité", "Perception".
+  - The ten skills by family, each a bar and its level, with an ochre "▲" when it rose in the last in-game day:
+    - "Combat": Mêlée, Tir, Parade;
+    - "Survie": Discrétion, Soins, Cuisine;
+    - "Travail": Artisanat, Construction, Crochetage;
+    - "Société": Marchandage.
+  - At the bottom: "Tout s'apprend en pratiquant. ▲ : a progressé aujourd'hui."
+- **Right column, backpack ("Sac à dos").** A Diablo-style grid of 10 by 6 cells, with "Charge 18,4 / 30 kg, allure normale" above it (the encumbrance tier follows the weight).
   - Each item covers w by h cells: a short sword 1×3, a helmet 2×2, a rope 2×1, a water skin 1×2, rations 3×1, arrows 1×3, herbs and bandages 1×1, a notebook 1×2.
   - Labels are clipped inside their cells.
   - Dragging moves an item; it only drops where it fits, and the target cells show green or red while dragging.
   - R rotates the dragged item.
-  - Dragging to an equipment slot equips it if the slot accepts it.
+  - Dragging onto a slot of the paper doll equips the item if the slot accepts it, and dragging from a slot back to the grid unequips it.
   - Clicking selects an item and shows its card below the grid: name, size ("1 × 3 cases"), description, and the hint "Glisser pour ranger, R pour tourner, clic droit pour utiliser".
 - **Model.** The grid, the item sizes, fitting, rotation and equipping live in `src/sim/` as deterministic code with unit tests. The UI only renders and sends moves. Items and their sizes come from `content/`.
-- Every number on the sheet comes from the character's real state. Where the simulation has no value yet (skills, needs), add it to the character model with the defaults shown, rather than hard-coding it in the UI.
+- Every number on the sheet comes from the character's real state. Attributes, skills, their training by use and the starting values follow [characteristics](../characteristics.md) and live in the simulation. Where the simulation has no value yet (needs), add it to the character model with the defaults shown, rather than hard-coding it in the UI.
 
 **Checks**
 - Unit tests:
   - an item that does not fit is refused;
   - rotation swaps w and h;
   - equipping frees the cells.
-- With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rope and it becomes 1×2. Drag the helmet to "Tête" and it is equipped.
+- With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rope and it becomes 1×2. Drag the helmet to the "Tête" slot of the paper doll and it is equipped.
 - I opens the sheet and Escape closes it.
 
 ## 4. Character creator
