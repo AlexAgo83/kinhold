@@ -1,6 +1,6 @@
 # Interface mockups, December 2026
 
-Approved mockups for the four interface slices of Thistlewake. Each slice is one mission. This page is the brief: build what the capture shows, with the texts, behaviour and checks below. The Kinfall rules in [kinfall-ui](../kinfall-ui/README.md) (tokens, parchment panels, ink motion, mind-state glyphs) apply everywhere.
+Approved mockups for the five interface slices of Thistlewake. Each slice is one mission. This page is the brief: build what the capture shows, with the texts, behaviour and checks below. The Kinfall rules in [kinfall-ui](../kinfall-ui/README.md) (tokens, parchment panels, ink motion, mind-state glyphs) apply everywhere.
 
 Captures are 1440 by 900 px with animations frozen at their end state. French texts are quoted as shown; add the English text to `en.json` under the same key. Every string goes through the catalogs.
 
@@ -168,3 +168,36 @@ File: `src/ui/character-creator.ts`.
 - Click the Silhouette right chevron: the preview switches body.
 - Click "Visage": the camera frames the head.
 - "Au hasard" changes at least three values, and "Annuler" restores them.
+
+## 5. Studio
+
+![Studio](studio.png)
+
+File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the capture and this text differ (the hint line, the "Enregistrer" label), the text wins. It keeps the creator's frame and every control the viewer has today (models, light, animation, speed, step, proportions, face, hair, beard, equipment fitting, theme), regrouped as follows.
+
+- **Left rail.** Categories with icons: "Personnages", "Bâtiments", "Flore", "Objets", and "Accueil" at the bottom. The categories come from the model manifest; a model with no category goes to "Objets".
+- **Model list.**
+  - Title "Studio" and a line per category, for example "Corps, animations et ajustement de l'équipement."
+  - A search field, "Chercher un modèle", that filters the list as the player types.
+  - One row per model: a swatch, its catalog name, and "N triangles", plus "N animations" when it has any. Long names wrap; they are never cut.
+- **Preview, centre.**
+  - The hint "Glisser pour tourner, molette pour zoomer".
+  - Top right, a segmented light control: "Aube", "Midi", "Crépuscule", "Nuit".
+  - A transport bar at the bottom:
+    - an animation stepper ("Repos", "Marche", …);
+    - play or pause, and one frame forward;
+    - a timeline with a moving playhead and the clip length ("0,0 s" to "2,4 s");
+    - the speeds "×0,25", "×0,5" and "×1".
+- **Right panel.**
+  - The model name, then a facts table: "Triangles", "Matériaux", "Textures", "Os" (characters only), "Taille du fichier" and "Licence". The values are measured from the loaded asset and the manifest; nothing is typed by hand.
+  - A budget line: a round green glyph and "Dans le budget de sa catégorie.", or an amber triangle and the budget it exceeds. Budgets per category live in one constant, starting at 30 000 triangles for a crowd character.
+  - Tabs. Characters get "Animation", "Proportions" and "Équipement"; other models get "Animation", "Échelle" and "Origine".
+  - Équipement has an item stepper ("Chapeau, sur la tête") and the fitting sliders: "Hauteur", "Avant / arrière", "Côté" (in cm), "Bascule avant", "Bascule côté", "Rotation" (in degrees), and "Taille" (in %).
+  - At the bottom: "Réinitialiser" and "Enregistrer" (the action button). "Enregistrer" writes the fitting where the viewer saves it today.
+
+**Checks**
+- With the real mouse, click "Flore": the list shows only plants and rocks. Type "fou" in the search field: only "Fougère" remains.
+- Click a character, open "Équipement", and drag "Hauteur" to its maximum: the hat rises in the preview. "Réinitialiser" puts it back.
+- Press pause: the playhead stops. Press one frame forward: it moves by one frame.
+- The facts table of the man model shows the triangle count that `model-preview.ts` reports.
+- Keep `tools/idle-poses.browser.spec.ts` ("lists and plays every standing pose in the studio") green, retargeted to the new controls if needed.
