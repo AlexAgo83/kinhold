@@ -119,12 +119,18 @@ export function sheetInventory(
 	function setCard(item?: SheetItem) {
 		card.replaceChildren();
 		card.hidden = item === undefined;
-		if (!item) return;
+		if (!item) {
+			delete card.dataset.item;
+			delete card.dataset.size;
+			return;
+		}
 		const rotated = drag?.active
 			? drag.rotated
 			: (keyboardTarget?.rotated ??
 				(typeof item.at === "object" && item.at.rotated));
 		const size = inventory.size(item, rotated);
+		card.dataset.item = item.id;
+		card.dataset.size = `${size.width}x${size.height}`;
 		const heading = element("div");
 		heading.append(
 			element("h3", "", itemLabel(item)),

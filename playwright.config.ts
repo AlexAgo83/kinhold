@@ -48,7 +48,9 @@ export default defineConfig({
 	},
 	webServer: [
 		{
-			command: "npm exec -- vite preview --strictPort --host localhost",
+			command:
+				"npm run build -- --mode browser-test --outDir .cache/browser-dist && npm exec -- vite preview --strictPort --host localhost --outDir .cache/browser-dist",
+			timeout: 120_000,
 			url,
 		},
 	],
