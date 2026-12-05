@@ -125,3 +125,5 @@ The [model manifest](src/render/model-manifest.ts) records pinned upstream files
 | `assets/ford/ground/path-nor.jpg` | https://polyhaven.com/a/rocky_trail | Poly Haven, CC0 1.0 Universal, SHA-256 `337471a71c402f66ff64df47818fd0d23f576dc0c102d6113e67613a7f286c00` |
 | `assets/ford/ground/sky.hdr` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Poly Haven, CC0 1.0 Universal, SHA-256 `5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198` |
 | `assets/ui/menu-background.jpg` | https://github.com/AlexAgo83/kinhold/blob/main/tools/concept-art/prompts/13d-title-art-menu.txt | Original art generated for Kinhold from the linked prompt, under this repository's licence |
+
+The PNG icons in `public/` are resized from the original Kinhold icon in [docs/media/icon.png](docs/media/icon.png) under this repository's licence.

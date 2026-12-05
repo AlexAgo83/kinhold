@@ -11,6 +11,7 @@ import {
 	waypointOverlay,
 } from "./region-hud-panels";
 import "./region-hud.css";
+import { type UpdateControls, updateNotice } from "./update-notice";
 
 type Speed = 0 | 1 | 2 | 3;
 type Order = Parameters<Parameters<typeof orderBar>[1]>[0];
@@ -50,6 +51,7 @@ export function mountRegionHud(
 		go(point: Point): void;
 		interact(action: ChestAction): void;
 	},
+	updates?: UpdateControls,
 	previous?: HTMLElement,
 ) {
 	const { formatMessage } = translator;
@@ -104,7 +106,8 @@ export function mountRegionHud(
 		event.preventDefault();
 		step(event.key === "ArrowRight" ? 1 : -1);
 	});
-	hud.time.append(date, timeControls);
+	const update = updateNotice(translator, updates, false);
+	hud.time.append(date, timeControls, update.root);
 
 	const camera = element("div", "kf-hud-camera");
 	const attach = button("hudAttached", actions.attach);
@@ -301,6 +304,7 @@ export function mountRegionHud(
 			const controls = `${speed}:${state.attached}:${state.order}:${selected}:${state.aiming}`;
 			if (controls === controlLabel) return;
 			controlLabel = controls;
+			update.allow(speed === 0);
 			for (const [index, control] of segments.entries())
 				control.setAttribute("aria-pressed", String(speed === index));
 			segments[0]?.setAttribute(
