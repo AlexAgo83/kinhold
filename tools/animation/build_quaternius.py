@@ -41,6 +41,11 @@ LOOKS = {
 }
 
 
+# The body each pack hairstyle was modelled on; on the other body it is refitted to that head.
+HAIR_BODY = {"Hair_Buzzed": "man", "Hair_SimpleParted": "man", "Hair_Beard": "man",
+             "Hair_BuzzedFemale": "woman", "Hair_Long": "woman", "Hair_Buns": "woman"}
+
+
 def find(root, name):
     return next(p for p in root.rglob(name) if "FBX" not in str(p))
 
@@ -114,6 +119,29 @@ def split_body(body, sleeves=()):
     bpy.data.objects.remove(body, do_unlink=True)
 
 
+def head_box(body):
+    """Rest-pose bounds of the body's vertices that the head bone mostly carries."""
+    from mathutils import Vector
+    head = body.vertex_groups["Head"].index
+    points = [body.matrix_world @ v.co for v in body.data.vertices
+              if any(g.group == head and g.weight > 0.5 for g in v.groups)]
+    low = Vector(min(p[i] for p in points) for i in range(3))
+    high = Vector(max(p[i] for p in points) for i in range(3))
+    return (low + high) / 2, high - low
+
+
+def refit(meshes, source, target):
+    """Move hair modelled on the source head onto the target head: match their centres and sizes."""
+    (from_centre, from_size), (to_centre, to_size) = source, target
+    for mesh in meshes:
+        inverse = mesh.matrix_world.inverted()
+        for v in mesh.data.vertices:
+            p = mesh.matrix_world @ v.co
+            p = to_centre + type(p)(
+                ((p - from_centre)[i] * to_size[i] / from_size[i] for i in range(3)))
+            v.co = inverse @ p
+
+
 def rename_paths(action):
     for layer in action.layers:
         for strip in layer.strips:
@@ -184,6 +212,18 @@ def build(sex, packs, output):
     by["Legs"].name = "garment-trousers"
     by["Feet"].name = "garment-boots"
     _, body = bring(find(packs, f"{look['body']}.gltf"), rig)
+    heads = {}
+    for name, other in LOOKS.items():
+        # Measure both base heads: hairstyles made for one body are refitted to the other.
+        if name == sex:
+            heads[name] = head_box(next(o for o in body if o.name.lower().startswith("superhero")))
+        else:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=str(find(packs, f"{other['body']}.gltf")))
+            new = set(bpy.data.objects) - before
+            heads[name] = head_box(next(o for o in new if o.name.lower().startswith("superhero")))
+            for o in new:
+                bpy.data.objects.remove(o, do_unlink=True)
     for o in body:
         if o.name.lower().startswith("superhero"):
             skin = bpy.data.images.load(str(find(packs, look["skin"])))
@@ -198,6 +238,8 @@ def build(sex, packs, output):
     for kind in ("hair", "beard"):
         for style, source in look[kind].items():
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)
+            if HAIR_BODY[source] != sex:
+                refit(meshes, heads[HAIR_BODY[source]], heads[sex])
             join(meshes, f"{kind}-{style}")
     for material in bpy.data.materials:
         # Two normal maps the packs reference are missing; an exported texture without an image breaks loaders.
