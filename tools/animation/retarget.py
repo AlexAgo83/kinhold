@@ -11,8 +11,8 @@ MAP = {"hips": "pelvis", "spine": "spine_01", "chest": "spine_03", "neck": "neck
 def wrest(arm, name): return arm.matrix_world @ arm.data.bones[name].matrix_local
 def wcur(arm, name): return arm.matrix_world @ arm.pose.bones[name].matrix
 FWD = -1.0  # character faces -Y in Blender after glTF import
-# Relaxed stance: world directions each bone should point to (x outward, y forward, z up), and how much of the clip's own motion to keep.
-RELAX = {"spine": ((0, 0, 1), 0.3), "chest": ((0, 0.02, 1), 0.3), "neck": ((0, -0.03, 1), 0.3), "head": ((0, -0.02, 1), 0.4),
+# Relaxed stance (spine kept near vertical so the head sits over the feet): world directions each bone should point to (x outward, y forward, z up), and how much of the clip's own motion to keep.
+RELAX = {"hips": ((0, -0.02, 1), 0.2), "spine": ((0, -0.03, 1), 0.1), "chest": ((0, -0.02, 1), 0.1), "neck": ((0, -0.02, 1), 0.2), "head": ((0, -0.02, 1), 0.3),
          "upperarm": ((0.12, 0.02, -1), 0.15), "forearm": ((0.05, 0.32, -1), 0.15), "hand": ((0.03, 0.28, -1), 0.2),
          "thigh": ((0.05, 0.0, -1), 0.1), "shin": ((0.0, -0.03, -1), 0.1)}
 # Weight on the left leg: the right leg steps out a little with a soft knee, the right forearm hangs a little further forward.
@@ -60,6 +60,18 @@ def pose_frame(tgt, src, standing=True, locomotion=False):
         pb = tgt.pose.bones[name]
         pb.matrix = tgt.matrix_world.inverted() @ (mathutils.Matrix.Translation(location) @ rotation.to_matrix().to_4x4())
         bpy.context.view_layer.update()
+    if standing:
+        # Swing both legs a little about the hips so the feet sit under the head: rigs whose pelvis
+        # joint lies ahead of the hip joints otherwise stand with the whole torso leaning forward.
+        mid = sum((wcur(tgt, f"foot.{s}").translation for s in "LR"), mathutils.Vector()) / 2
+        ahead = (wcur(tgt, "head").translation - mid).y * FWD
+        for s in "LR":
+            hip = wcur(tgt, f"thigh.{s}")
+            length = (hip.translation - wcur(tgt, f"foot.{s}").translation).length
+            pivot = mathutils.Matrix.Translation(hip.translation)
+            swing = mathutils.Matrix.Rotation(FWD * ahead / length, 4, "X")
+            tgt.pose.bones[f"thigh.{s}"].matrix = tgt.matrix_world.inverted() @ (pivot @ swing @ pivot.inverted() @ hip)
+            bpy.context.view_layer.update()
     if standing or locomotion:
         feet = ("foot.L", "foot.R")
         foot = min(wcur(tgt, name).translation.z for name in feet)
