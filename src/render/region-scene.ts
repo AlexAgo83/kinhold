@@ -3,6 +3,12 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import type {
+	ChestAction,
+	FieldEvent,
+	fieldOrders,
+	TravelOrder,
+} from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -11,19 +17,28 @@ import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
+import { regionChest } from "./region-chest";
 import { buildRegionHorizon } from "./region-horizon";
 import { profileRegion } from "./region-profile";
 import { buildRegionRiver, riverDistance } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
+import { regionTiming } from "./region-timing";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	lead: ChosenLook | undefined,
 	reducedMotion: () => boolean,
-	spawn?: { position: MapPoint; heading: number },
-	frameLimit = () => 0,
+	spawn: { position: MapPoint; heading: number } | undefined,
+	frameLimit: () => number,
+	game: {
+		elapsed(now: number): number;
+		hour(elapsed: number): number;
+		measure(): boolean;
+		orders: ReturnType<typeof fieldOrders>;
+		event(event: FieldEvent, point: MapPoint): void;
+	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
@@ -80,11 +95,18 @@ export async function startRegionScene(
 		position: position(),
 		heading: player.rotation.y,
 	});
-	const goals: MapPoint[] = [];
-	let paused = false;
+	const { orders } = game;
+	const { goals } = orders;
+	const chestPoint = { x: region.start.x + 6, y: region.start.y - 5 };
+	const chest = regionChest(
+		scene,
+		chestPoint,
+		height(chestPoint.x, chestPoint.y),
+		player,
+	);
 	let viewDistance = 22;
 	const light = fordLight(scene, () => viewDistance);
-	light(10);
+	light(game.hour(0));
 	scene.fogDensity = 0.00055;
 	const rig = createFordCamera(
 		position(),
@@ -104,7 +126,9 @@ export async function startRegionScene(
 		ready = resolve;
 	});
 	const profile = profileRegion(scene, canvas);
+	const timing = regionTiming(scene, player);
 	let before = performance.now();
+	let beforeGame = game.elapsed(before);
 	let appliedLimit: number | undefined;
 	engine.runRenderLoop(() => {
 		if (profile?.held) return;
@@ -114,9 +138,34 @@ export async function startRegionScene(
 			engine.maxFPS = fps || undefined;
 			appliedLimit = fps;
 		}
-		const elapsed = Math.min(50, now - before);
+		timing.begin(game.measure());
+		const currentGame = game.elapsed(now);
+		const elapsed = currentGame - beforeGame;
+		beforeGame = currentGame;
+		timing.measure("characters", () => {
+			if (elapsed > 0 && goals.length) {
+				const next = orders.advance(
+					elapsed,
+					position(),
+					tiles.walkable,
+					game.event,
+				);
+				if (next.heading !== undefined) player.rotation.y = next.heading;
+				const { x, y } = next.point;
+				player.position.set(x, height(x, y), y);
+			}
+			const task = orders.task;
+			const pose = goals.length
+				? task === "run"
+					? "run"
+					: "walk"
+				: task === "working" || task === "gathering"
+					? "work"
+					: "idle";
+			pawn.pose(pose, elapsed, reducedMotion());
+		});
 		rig.setReducedMotion(reducedMotion());
-		const view = rig.update(now - before);
+		const view = rig.update(now - before, position());
 		const fixed = profile?.view;
 		if (fixed)
 			Object.assign(view, {
@@ -126,33 +175,14 @@ export async function startRegionScene(
 				distance: fixed.distance,
 			});
 		before = now;
-		const goal = goals[0];
-		const step = (1.4 * elapsed) / 1000;
-		const walking = goal && !paused && step > 0;
-		if (walking) {
-			const dx = goal.x - player.position.x;
-			const dz = goal.y - player.position.z;
-			const distance = Math.hypot(dx, dz);
-			const fraction = distance <= step ? 1 : step / distance;
-			const nextX =
-				distance <= step ? goal.x : player.position.x + dx * fraction;
-			const nextZ =
-				distance <= step ? goal.y : player.position.z + dz * fraction;
-			if (tiles.walkable(nextX, nextZ)) {
-				player.position.set(nextX, height(nextX, nextZ), nextZ);
-				if (distance) player.rotation.y = Math.atan2(dx, dz);
-				if (distance <= step) goals.shift();
-			}
-		}
-		if (!paused)
-			pawn.pose(goals.length ? "walk" : "idle", elapsed, reducedMotion());
+		light(game.hour(currentGame));
 		const target = new Vector3(
 			view.target.x,
 			height(view.target.x, view.target.y) + 1.15,
 			view.target.y,
 		);
 		viewDistance = view.distance;
-		flow(elapsed, reducedMotion());
+		timing.measure("terrain", () => flow(elapsed, reducedMotion()));
 		const reach = Math.cos(view.pitch) * view.distance;
 		const x = target.x - reach * Math.sin(view.yaw);
 		const z = target.z - reach * Math.cos(view.yaw);
@@ -165,7 +195,9 @@ export async function startRegionScene(
 			z,
 		);
 		camera.setTarget(target);
-		const ground = tiles.stream(position(), { x, y: z });
+		const ground = timing.measure("terrain", () =>
+			tiles.stream(position(), { x, y: z }),
+		);
 		if (!canvas.dataset.ready)
 			for (const patch of ground ?? [])
 				patch.onAfterRenderObservable.addOnce(() => {
@@ -177,18 +209,24 @@ export async function startRegionScene(
 		tiles.dress(x, camera.position.y, z, Boolean(ground));
 		if (profile && canvas.dataset.ready) profile.render(now);
 		else scene.render();
+		timing.end(now);
 		// World and screen coordinates let the browser smoke test drive the real canvas.
 		canvas.dataset.player = JSON.stringify({
 			...placement(),
 			marker: marker(),
-			destination: goals[0],
+			destination: goals[0]?.point,
 		});
 		canvas.dataset.camera = JSON.stringify(view);
+		canvas.dataset.chest = JSON.stringify({
+			...project(chest.centre),
+			position: chest.position,
+		});
 	});
 	await groundDrawn;
 	return {
 		rig,
 		marker,
+		chestMarker: () => project(chest.centre),
 		player: position,
 		placement,
 		savePlace: () =>
@@ -199,10 +237,33 @@ export async function startRegionScene(
 				? ("ford" as const)
 				: ("thistlewake" as const),
 		select: (selected: boolean) => ring.setEnabled(selected),
-		pause: (value: boolean) => {
-			paused = value;
+		timing: timing.read,
+		stats: () => ({
+			...orders.member,
+			task: orders.task,
+		}),
+		waypoints: () =>
+			goals.length
+				? [position(), ...goals.map(({ point }) => point)].map(({ x, y }) =>
+						project(new Vector3(x, height(x, y) + 0.15, y)),
+					)
+				: [],
+		chestAt(screen: MapPoint) {
+			const hit = scene.pickWithRay(
+				ray(screen),
+				(mesh) =>
+					chest.picks(mesh) ||
+					mesh.name === resources.ground ||
+					mesh === horizon.mesh,
+			);
+			return Boolean(hit?.pickedMesh && chest.picks(hit.pickedMesh));
 		},
-		walkTo(screen: MapPoint, queue = false) {
+		interact(action: ChestAction) {
+			chest.act(action);
+			game.event(action, chest.position);
+		},
+		wait: orders.wait,
+		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
 				pointer,
@@ -212,11 +273,12 @@ export async function startRegionScene(
 				? detail
 				: scene.pickWithRay(pointer, (mesh) => mesh === horizon.mesh);
 			if (!hit?.pickedPoint) return false;
-			if (!queue) goals.length = 0;
-			goals.push({
+			const point = {
 				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
 				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
-			});
+			};
+			orders.add(point, order, queue);
+			game.event("ordered", point);
 			return true;
 		},
 	};

@@ -56,8 +56,8 @@ async function enterRegion(page: Page) {
 		position,
 		marker,
 		destinationClick: { x: marker.x + 62, y: marker.y + 15 },
-		portrait: page.getByRole("button", { name: "Avel", exact: true }),
-		move: page.getByRole("button", { name: "Avancer", exact: true }),
+		portrait: page.getByRole("button", { name: /^Avel/ }),
+		move: page.getByRole("button", { name: /^Aller/ }),
 		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
 	};
 }
@@ -75,10 +75,13 @@ async function orderMove(
 	await expect(portrait).toHaveAttribute("aria-pressed", "true");
 	await page.keyboard.press("Space");
 	await expect(resume).toBeVisible();
-	await page.keyboard.press("F1");
-	await expect(move).toHaveAttribute("aria-pressed", "true");
+	await move.click();
+	const instruction = page.getByText(
+		"Cliquez sur le terrain pour vous déplacer.",
+	);
+	await expect(instruction).toBeVisible();
 	await page.mouse.click(destinationClick.x, destinationClick.y);
-	await expect(move).toHaveAttribute("aria-pressed", "false");
+	await expect(instruction).toBeHidden();
 	await expect
 		.poll(async () => (await readPlayer()).destination, renderWait)
 		.toBeDefined();
@@ -157,7 +160,6 @@ test("walks to the ordered spot, recentres the camera and takes a right-click or
 		.poll(async () => {
 			const player = await readPlayer();
 			return (
-				player.destination !== undefined &&
 				Math.hypot(
 					player.position.x - position.x,
 					player.position.y - position.y,

@@ -8,6 +8,9 @@ const fr: Record<FixedMessage, string> & Record<ExtraFrenchKey, never> = french;
 const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
 type MessageParameters = {
+	hudFrameSummary: { fps: string; time: string };
+	hudMilliseconds: { value: string };
+	hudEventHour: { hour: number };
 	combatMarker: { id: string };
 	failureDay: { day: string };
 	combatChance: { chance: string };

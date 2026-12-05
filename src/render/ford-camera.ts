@@ -19,13 +19,14 @@ function strategicPitch(distance: number) {
 	);
 }
 
-/** A free strategy camera: the player moves it, nothing pulls it away. */
+/** A strategy camera that follows the company only when attached. */
 export function createFordCamera(
 	initial: MapPoint,
 	side: number,
 	reducedMotion: boolean,
 	minimumPosition = 0,
 ) {
+	let attached = false;
 	let focus = { ...initial };
 	let distance = 22;
 	let zoomGoal = distance;
@@ -41,6 +42,7 @@ export function createFordCamera(
 	let needsFrame = true;
 
 	function move(dx: number, dy: number) {
+		attached = false;
 		// dx: screen right, dy: screen down, in metres.
 		const right = { x: -Math.cos(yaw), y: Math.sin(yaw) };
 		const forward = { x: Math.sin(yaw), y: Math.cos(yaw) };
@@ -53,6 +55,20 @@ export function createFordCamera(
 	}
 
 	return {
+		get attached() {
+			return attached;
+		},
+		toggleAttached(point: MapPoint) {
+			attached = !attached;
+			if (attached) {
+				velocity = { x: 0, y: 0 };
+				this.centre(point);
+			}
+		},
+		north() {
+			yawGoal = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI;
+			needsFrame = true;
+		},
 		get command() {
 			return !free && zoomGoal >= fieldLimit;
 		},
@@ -94,9 +110,12 @@ export function createFordCamera(
 		/** Held keys: x right, y up (screen), turn clockwise; each -1, 0 or 1. */
 		keys(x: number, y: number, turn: number) {
 			keys = { x, y, turn };
+			if (x || y) attached = false;
 			needsFrame = true;
 		},
-		centre(point: MapPoint) {
+		centre(point: MapPoint, detach = false) {
+			if (detach) attached = false;
+			velocity = { x: 0, y: 0 };
 			snap = { from: { ...focus }, to: { ...point }, time: 0 };
 			needsFrame = true;
 		},
@@ -108,7 +127,7 @@ export function createFordCamera(
 		},
 		frameFight(_points: readonly MapPoint[]) {},
 		nudge(_point: MapPoint) {},
-		update(ms: number, _character?: MapPoint, _squad?: MapPoint) {
+		update(ms: number, character?: MapPoint, _squad?: MapPoint) {
 			const previous = { ...focus, distance, yaw };
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.
@@ -129,6 +148,7 @@ export function createFordCamera(
 			distance += (zoomGoal - distance) * blend;
 			if (Math.abs(zoomGoal - distance) < 0.005) distance = zoomGoal;
 			if (snap) {
+				if (attached && character) snap.to = character;
 				snap.time += ms;
 				const t = reducedMotion ? 1 : Math.min(1, snap.time / 450);
 				const eased = 1 - (1 - t) ** 3;
@@ -137,7 +157,7 @@ export function createFordCamera(
 					y: snap.from.y + (snap.to.y - snap.from.y) * eased,
 				};
 				if (t === 1) snap = undefined;
-			}
+			} else if (attached && character) focus = { ...character };
 			const strategic = strategicPitch(distance);
 			const pitchGoal = free ? freePitch : strategic;
 			const previousPitch = pitch;

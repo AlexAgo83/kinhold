@@ -67,3 +67,26 @@ test("the free camera tilts down to the horizon, comes to eye level and switches
 	expect(rig.command).toBe(true);
 	expect(settle(rig).pitch).toBeGreaterThan(55 * (Math.PI / 180));
 });
+
+test("attachment follows the member through orbit and detaches on pan", () => {
+	const start = { x: 100, y: 100 };
+	const rig = createFordCamera(start, 500, true);
+	const initial = rig.update(16);
+	rig.toggleAttached(start);
+	rig.orbit(90);
+	const member = { x: 105, y: 106 };
+	const following = rig.update(16, member);
+	expect(rig.attached).toBe(true);
+	expect(following.target).toEqual(member);
+	expect(following.distance).toBe(initial.distance);
+	expect(following.pitch).toBe(initial.pitch);
+	expect(following.yaw).not.toBe(initial.yaw);
+	rig.north();
+	expect(rig.update(16, member).yaw).toBe(0);
+	rig.pan(10, 0, 900);
+	expect(rig.attached).toBe(false);
+	expect(rig.update(16, start).target).not.toEqual(start);
+	rig.toggleAttached(member);
+	rig.keys(1, 0, 0);
+	expect(rig.attached).toBe(false);
+});
