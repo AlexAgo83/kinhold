@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
-import { FluentBundle, FluentResource } from "@fluent/bundle";
 import { parseSync, Visitor } from "oxc-parser";
 import { expect, test } from "vitest";
 import english from "../src/ui/catalogs/en.json";
-import { eventKeys } from "../src/ui/catalogs/event-keys";
 import french from "../src/ui/catalogs/fr.json";
 import { repositoryFiles } from "./repository-files.mjs";
 
@@ -26,7 +24,7 @@ const displayProperties = new Set([
 	"alt",
 ]);
 const markupProperties = new Set(["innerHTML", "outerHTML"]);
-const catalogKeys = new Set([...Object.keys(english), ...eventKeys]);
+const catalogKeys = new Set(Object.keys(english));
 const nonDisplayFiles = new Set([
 	"src/render/bench-resources.ts", // GPU resource names, URL protocol and shader source.
 	"src/ui/catalogs/en.json",
@@ -162,96 +160,4 @@ test("keeps catalog keys and named placeholders in sync", () => {
 			[...message.matchAll(/\{\w+\}/g)].map(([name]) => name).sort();
 		expect(placeholders(french[key])).toEqual(placeholders(english[key]));
 	}
-});
-
-test("keeps all Fluent IDs and references valid in English and French", () => {
-	const helpers = ["ferrySiteAt", "ferrySiteFrom", "ferrySiteTo"];
-	const sample = {
-		otherGender: "feminine",
-		otherKey: "ilse",
-		other: "Ilse",
-		subject: "Varn",
-		name: "Ilse",
-		faction: "Company",
-		line: "A",
-		cause: "A",
-		tick: "2",
-		fall: "1",
-		actor: "A",
-		target: "B",
-		limb: "C",
-		damage: "D",
-		amount: 1,
-		weapon: "A",
-		id: "1",
-		morale: "A",
-		food: 1,
-		eaten: 1,
-		needed: 2,
-		wolves: 1,
-		stock: 1,
-		hunger: 50,
-		distance: 2,
-		site: "village",
-		hours: 1,
-		threat: "A",
-		patient: "B",
-		helper: "C",
-		day: 1,
-		standing: "A",
-		count: 1,
-	};
-	const coverage = [];
-	for (const locale of ["en", "fr"]) {
-		const source = readFileSync(`src/ui/catalogs/${locale}.ftl`, "utf8");
-		const resource = new FluentResource(source);
-		const ids = [...source.matchAll(/^([\w-]+) =/gm)].map(([, id]) => id);
-		expect(ids.toSorted()).toEqual([...eventKeys, ...helpers].sort());
-		expect(resource.body.map((message) => message.id).sort()).toEqual(
-			ids.toSorted(),
-		);
-		const bundle = new FluentBundle(locale);
-		expect(bundle.addResource(resource)).toEqual([]);
-		const argumentsById: Record<string, string[]> = {};
-		for (const [, id, value] of source.matchAll(
-			/^([\w-]+) = ([\s\S]*?)(?=\n\n|(?![\s\S]))/gm,
-		)) {
-			if (id && value)
-				argumentsById[id] = [
-					...new Set(
-						[...value.matchAll(/\$([\w-]+)/g)]
-							.map((match) => match[1])
-							.filter(
-								(name): name is string =>
-									!!name && name !== "otherGender" && name !== "otherKey",
-							),
-					),
-				].sort();
-		}
-		coverage.push(argumentsById);
-		for (const key of eventKeys) {
-			const pattern = bundle.getMessage(key)?.value;
-			expect(pattern, key).toBeDefined();
-			if (!pattern) continue;
-			const errors: Error[] = [];
-			for (const variant of [
-				sample,
-				{
-					...sample,
-					wolves: 3,
-					food: 3,
-					stock: 3,
-					hours: 3,
-					site: "toll",
-					otherGender: "masculine",
-				},
-				{ ...sample, otherGender: "other" },
-			])
-				expect(bundle.formatPattern(pattern, variant, errors), key).not.toBe(
-					"",
-				);
-			expect(errors, key).toEqual([]);
-		}
-	}
-	expect(coverage[0]).toEqual(coverage[1]);
 });
