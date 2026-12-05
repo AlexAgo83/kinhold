@@ -63,11 +63,11 @@ const sliders = [
 	["arms", "creatorArms", 0.8, 1.2],
 	["head", "creatorHead", 0.88, 1.12],
 ] as const;
-// Each garment is the starting item that shows it, with that item's picture.
+// Each garment is named and pictured as the starting item that shows it.
 const garmentLabels = [
-	["tunic", "creatorTunic", "gambeson"],
-	["trousers", "creatorTrousers", "braies"],
-	["boots", "creatorBoots", "boots"],
+	["tunic", "sheetGambeson", "gambeson"],
+	["trousers", "sheetBraies", "braies"],
+	["boots", "sheetBoots", "boots"],
 ] as const;
 
 export function creatorFamilies(
