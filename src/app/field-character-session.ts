@@ -98,6 +98,8 @@ export function fieldCharacterSession(
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: hour(), profile, inventory }),
+		pack: inventory,
+		packLimit: () => carryLimit(profile.stats.strength.level),
 		worn: () => wornGarments(inventory),
 		sheet(name: string, player: () => MapPoint): SheetMember {
 			return {

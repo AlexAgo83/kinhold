@@ -45,6 +45,7 @@ export function regionChest(
 	const meshes = root.getChildMeshes();
 	return {
 		picks: (mesh: AbstractMesh) => meshes.includes(mesh),
+		dispose: () => root.dispose(),
 		get position() {
 			const { x, z } = root.getAbsolutePosition();
 			return { x, y: z };

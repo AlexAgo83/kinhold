@@ -10,7 +10,7 @@ import { slotLabels } from "./character-sheet-profile";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
 
-const itemLabels: Record<
+export const itemLabels: Record<
 	string,
 	readonly [PlainMessage, PlainMessage, PlainMessage?]
 > = {

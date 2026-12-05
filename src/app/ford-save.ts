@@ -1,3 +1,4 @@
+import type { LootContainer } from "../../content/region-loot";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
@@ -16,6 +17,8 @@ export type RegionSave = {
 	hour: number;
 	character: Character | null;
 	sheet?: FieldCharacterSave;
+	/** Loot left in the region; older saves start with the default loot. */
+	loot?: LootContainer[];
 };
 
 export type SaveSlot = {
@@ -42,6 +45,7 @@ function validSave(save: RegionSave | null): save is RegionSave {
 		Number.isInteger(save.hour) &&
 		save.hour >= 0 &&
 		save.hour < HOURS_PER_DAY &&
+		(save.loot === undefined || Array.isArray(save.loot)) &&
 		(save.character === null ||
 			(typeof save.character?.name === "string" &&
 				(save.character.body === "woman" || save.character.body === "man") &&

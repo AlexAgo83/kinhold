@@ -244,7 +244,15 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 			canvas,
 			"data-camera",
 		);
-	const chest = () => read<Point & { position: Point }>(canvas, "data-chest");
+	const chest = async () => {
+		const loot = await read<(Point & { id: string; position: Point })[]>(
+			canvas,
+			"data-loot",
+		);
+		const found = loot.find(({ id }) => id === "mill-chest");
+		if (!found) throw new Error("Missing mill chest");
+		return found;
+	};
 
 	await page.keyboard.press("0");
 	await click(

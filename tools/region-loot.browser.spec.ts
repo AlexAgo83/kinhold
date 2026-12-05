@@ -1,0 +1,146 @@
+import {
+	expect as assertion,
+	type Locator,
+	type Page,
+	test,
+} from "@playwright/test";
+import {
+	installRegionClock,
+	setLowQuality,
+	stepRegionClock,
+} from "./region-browser-settings";
+
+test.describe.configure({ timeout: 180_000 });
+const expect = assertion.configure({ timeout: 0 });
+
+test.use({
+	locale: "fr-CA",
+	viewport: { width: 960, height: 650 },
+	reducedMotion: "reduce",
+});
+
+type Loot = { id: string; x: number; y: number; near: boolean };
+
+async function click(page: Page, locator: Locator) {
+	const bounds = await locator.boundingBox();
+	if (!bounds) throw new Error("Missing control bounds");
+	await page.mouse.click(
+		bounds.x + bounds.width / 2,
+		bounds.y + bounds.height / 2,
+	);
+}
+
+async function start(page: Page) {
+	await installRegionClock(page);
+	await page.goto("/");
+	await click(
+		page,
+		page.getByRole("button", { name: "Réglages", exact: true }),
+	);
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await click(
+		page,
+		settings.getByRole("button", { name: "Fermer", exact: true }),
+	);
+	await click(
+		page,
+		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
+	);
+	await expect(page.locator(".kf-loading")).toBeHidden();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\?region=1$/);
+	const canvas = page.locator(".kf-base-canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	return canvas;
+}
+
+test("searches a bag, picks up a sword and drags an item out of the chest with real input", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	const canvas = await start(page);
+	const journal = page.locator(".kf-hud-journal");
+	const loot = async () =>
+		JSON.parse((await canvas.getAttribute("data-loot")) ?? "[]") as Loot[];
+	const spot = async (id: string) => {
+		const found = (await loot()).find((entry) => entry.id === id);
+		if (!found) throw new Error(`Missing loot ${id}`);
+		return found;
+	};
+	// Walk in game time until the panel or the journal shows the result.
+	const walkUntil = async (done: () => Promise<boolean>) => {
+		for (let step = 0; step < 40 && !(await done()); step++)
+			await stepRegionClock(page, 500);
+		expect(await done()).toBe(true);
+	};
+
+	await test.step("Fouiller walks to the bag; a tap and Tout prendre empty it and it disappears", async () => {
+		const bag = await spot("abandoned-bag");
+		await page.mouse.click(bag.x, bag.y, { button: "right" });
+		const menu = page.getByRole("region", { name: "Sac abandonné" });
+		await expect(menu).toBeVisible();
+		await click(page, menu.getByRole("button", { name: /Fouiller/ }));
+		const panel = page.locator(".kf-loot:not([hidden])");
+		await walkUntil(async () => (await panel.count()) > 0);
+		const box = panel.getByRole("group", { name: "Sac abandonné" });
+		const pack = panel.getByRole("group", { name: "Mon sac" });
+		await expect(box.locator("[data-item]")).toHaveCount(3);
+		const packCount = await pack.locator("[data-item]").count();
+		await click(page, box.getByRole("button", { name: "Couteau" }));
+		await expect(box.locator("[data-item]")).toHaveCount(2);
+		await expect(pack.locator("[data-item]")).toHaveCount(packCount + 1);
+		await page.keyboard.press("e");
+		await expect(panel).toHaveCount(0);
+		await expect
+			.poll(async () => (await loot()).some(({ id }) => id === "abandoned-bag"))
+			.toBe(false);
+		await expect(journal).toContainText("fouillé le sac abandonné");
+	});
+
+	await test.step("Ramasser walks to the sword and stows it without a window", async () => {
+		const sword = await spot("dropped-sword");
+		await page.mouse.click(sword.x, sword.y, { button: "right" });
+		const menu = page.getByRole("region", { name: "Épée courte" });
+		await click(page, menu.getByRole("button", { name: /Ramasser/ }));
+		await walkUntil(
+			async () =>
+				(await journal.textContent())?.includes("rangé dans le sac") ?? false,
+		);
+		await expect
+			.poll(async () => (await loot()).some(({ id }) => id === "dropped-sword"))
+			.toBe(false);
+	});
+
+	await test.step("Ouvrir walks to the chest; dragging the rope drops it in the backpack", async () => {
+		const chest = await spot("mill-chest");
+		await page.mouse.click(chest.x, chest.y, { button: "right" });
+		const menu = page.getByRole("region", { name: "Coffre du moulin" });
+		await click(page, menu.getByRole("button", { name: /Ouvrir/ }));
+		const panel = page.locator(".kf-loot:not([hidden])");
+		await walkUntil(async () => (await panel.count()) > 0);
+		const box = panel.getByRole("group", { name: "Coffre du moulin" });
+		const pack = panel.getByRole("group", { name: "Mon sac" });
+		await expect(box.locator("[data-item]")).toHaveCount(4);
+		const rope = await box.getByRole("button", { name: "Corde" }).boundingBox();
+		const grid = await pack.boundingBox();
+		if (!rope || !grid) throw new Error("Missing loot bounds");
+		// The last row of the backpack starts empty.
+		const target = {
+			x: grid.x + grid.width * 0.75,
+			y: grid.y + grid.height * 0.95,
+		};
+		await page.mouse.move(rope.x + rope.width / 4, rope.y + rope.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(target.x, target.y, { steps: 6 });
+		await page.mouse.up();
+		await expect(box.locator("[data-item]")).toHaveCount(3);
+		await expect(pack.getByRole("button", { name: "Corde" })).toHaveCount(2);
+		await page.keyboard.press("Escape");
+		await expect(panel).toHaveCount(0);
+		expect((await loot()).some(({ id }) => id === "mill-chest")).toBe(true);
+	});
+
+	expect(errors).toEqual([]);
+});

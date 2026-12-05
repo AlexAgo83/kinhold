@@ -4,12 +4,14 @@ import {
 	carriedGrams,
 	carryLimit,
 	encumbrance,
+	firstFit,
 	type Inventory,
 	type ItemDefinitions,
 	itemDefinition,
 	itemSize,
 	moveItem,
 	rotateItem,
+	transferItem,
 } from "./inventory";
 
 const fieldItems: ItemDefinitions = {
@@ -87,4 +89,29 @@ test("carried weight includes both grid and equipment and sets an encumbrance ti
 	expect(encumbrance(24_000, limit)).toBe("burdened");
 	expect(encumbrance(limit, limit)).toBe("burdened");
 	expect(encumbrance(limit + 1, limit)).toBe("overloaded");
+});
+
+test("transfers between inventories at a cell or the first free one, and refuses when full", () => {
+	const pack = startingInventory();
+	const chest: Inventory = {
+		width: 3,
+		height: 3,
+		items: [{ id: "chest-rope", kind: "rope", at: { x: 0, y: 0 } }],
+	};
+	expect(firstFit(chest, fieldItems, "sword")).toEqual({ x: 2, y: 0 });
+	expect(transferItem(pack, chest, fieldItems, "sword", { x: 1, y: 1 })).toBe(
+		false,
+	);
+	expect(transferItem(pack, chest, fieldItems, "sword")).toBe(true);
+	expect(transferItem(pack, chest, fieldItems, "helmet")).toBe(true);
+	expect(chest.items.slice(1)).toEqual([
+		{ id: "sword", kind: "sword", at: { x: 2, y: 0 } },
+		{ id: "helmet", kind: "helmet", at: { x: 0, y: 1 } },
+	]);
+	expect(transferItem(pack, chest, fieldItems, "bow")).toBe(false);
+	expect(pack.items.map((item) => item.id)).toEqual(["rope", "bow"]);
+	expect(
+		transferItem(chest, pack, fieldItems, "chest-rope", { x: 0, y: 4 }),
+	).toBe(true);
+	expect(chest.items.map((item) => item.id)).toEqual(["sword", "helmet"]);
 });

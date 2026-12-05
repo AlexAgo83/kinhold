@@ -1,3 +1,4 @@
+import { regionLoot } from "../../content/region-loot";
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
@@ -37,6 +38,7 @@ import {
 	insideSelection,
 } from "./ford-input";
 import { type RegionSave, regionId, writeSave } from "./ford-save";
+import { regionLootSession } from "./region-loot-session";
 
 const messages = {
 	arrived: "hudEventArrival",
@@ -118,6 +120,27 @@ export async function startRegionSession(
 				point,
 			),
 	);
+	const orders = fieldOrders(
+		fieldCharacter.paceFactor,
+		fieldCharacter.complete,
+	);
+	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
+	const loot = regionLootSession(
+		containers,
+		fieldCharacter.pack,
+		fieldCharacter.packLimit,
+		{
+			view: () => view,
+			hud: () => hud.loot,
+			translator: () => translator,
+			journal,
+			searched: (point) => fieldCharacter.search(point),
+			walk: (point) => {
+				orders.add(point, "move", false);
+				record("ordered", point);
+			},
+		},
+	);
 	const groups = new Set<number>();
 	const actions: Parameters<typeof mountRegionHud>[3] = {
 		speed: (value) => dispatch({ type: "speed", value }),
@@ -142,7 +165,7 @@ export async function startRegionSession(
 			if (double) view.rig.centre(view.player());
 		},
 		go: (point) => view?.rig.centre(point, true),
-		interact: (action) => view?.interact(action),
+		interact: (id, action) => loot.act(id, action),
 	};
 	let hud = mountRegionHud(
 		canvas,
@@ -162,6 +185,7 @@ export async function startRegionSession(
 			...time(),
 			character,
 			sheet: fieldCharacter.save(),
+			loot: containers,
 		};
 	}
 	function progress(snapshot: RegionSave) {
@@ -244,8 +268,9 @@ export async function startRegionSession(
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				sheetOpen: () => sheetOpen,
-				orders: fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete),
+				orders,
 				event: record,
+				loot: containers,
 			},
 		);
 	} catch (error) {
@@ -277,6 +302,7 @@ export async function startRegionSession(
 
 	function move(point: MapPoint, queue = false) {
 		if (!selected) return;
+		loot.cancel();
 		const travel = order === "wait" ? "move" : order;
 		if (view.walkTo(point, travel, queue)) {
 			order = travel;
@@ -338,9 +364,12 @@ export async function startRegionSession(
 				return;
 			}
 			case "command":
-				if (!action.queue && view.chestAt(action.point)) {
-					hud.showContext(action.point);
-					return;
+				if (!action.queue) {
+					const target = view.lootAt(action.point);
+					if (target) {
+						hud.loot.showContext(target, action.point);
+						return;
+					}
 				}
 				move(action.point, action.queue);
 				break;
@@ -397,7 +426,7 @@ export async function startRegionSession(
 		hud.clock(current, elapsed, sampleTime);
 		update();
 		hud.waypoints(view.waypoints());
-		hud.chest(view.chestMarker());
+		loot.frame();
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,

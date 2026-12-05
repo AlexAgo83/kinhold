@@ -2,10 +2,10 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { MindState } from "./component-state";
 import { element, icon, path } from "./dom";
 import { fieldHud } from "./field-hud";
+import { type LootAction, lootHud } from "./loot-hud";
 import { orderBar } from "./order-bar";
 import {
 	fieldJournal,
-	hudPanel,
 	type JournalEntry,
 	performancePanel,
 	waypointOverlay,
@@ -16,7 +16,6 @@ import { type UpdateControls, updateNotice } from "./update-notice";
 
 type Speed = 0 | 1 | 2 | 3;
 type Order = Parameters<Parameters<typeof orderBar>[1]>[0];
-type ChestAction = "open" | "search" | "carry" | "examine";
 type Point = JournalEntry["point"];
 
 const mindLabels = {
@@ -49,7 +48,7 @@ export function mountRegionHud(
 		order(order: Order): void;
 		select(add: boolean, double: boolean): void;
 		go(point: Point): void;
-		interact(action: ChestAction): void;
+		interact(id: string, action: LootAction): void;
 	},
 	updates?: UpdateControls,
 	previous?: HTMLElement,
@@ -191,59 +190,7 @@ export function mountRegionHud(
 	const waypoints = waypointOverlay(translator);
 	hud.root.append(waypoints.root, bottom);
 
-	const context = hudPanel("kf-hud-context", "top");
-	context.hidden = true;
-	context.setAttribute("aria-label", formatMessage("hudChest"));
-	context.append(element("h2", "", formatMessage("hudChest")));
-	const contextButtons = (
-		[
-			["open", "hudOpen"],
-			["search", "hudSearch"],
-			["carry", "hudCarry"],
-			["examine", "hudExamine"],
-		] as const
-	).map(([action, key], index) => {
-		const control = button(key, () => {
-			closeContext();
-			actions.interact(action);
-		});
-		control.classList.add("kf-hud-row");
-		control.style.setProperty("--row-delay", `${index * 60}ms`);
-		if (action === "open")
-			control.append(element("small", "", formatMessage("hudDefaultAction")));
-		return control;
-	});
-	context.append(...contextButtons);
-	hud.root.append(context);
-	function closeContext(focus = true) {
-		if (context.hidden) return false;
-		context.hidden = true;
-		if (focus) canvas.focus({ preventScroll: true });
-		return true;
-	}
-	hud.root.addEventListener(
-		"pointerdown",
-		(event) => {
-			if (event.target instanceof Node && !context.contains(event.target))
-				closeContext(false);
-		},
-		true,
-	);
-	function showContext(point: Point) {
-		context.hidden = false;
-		const scale = Number(getComputedStyle(context).zoom) || 1;
-		const maxX = innerWidth / scale - context.offsetWidth;
-		const maxY = innerHeight / scale - context.offsetHeight;
-		context.style.left = `${Math.max(0, Math.min(point.x / scale, maxX))}px`;
-		context.style.top = `${Math.max(0, Math.min(point.y / scale, maxY))}px`;
-		contextButtons[0]?.focus({ preventScroll: true });
-	}
-	const chest = button("hudChest", () => {
-		if (chestMarker) showContext(chestMarker);
-	});
-	chest.classList.add("kf-hud-chest");
-	hud.root.append(chest);
-	let chestMarker: (Point & { visible: boolean }) | undefined;
+	const loot = lootHud(hud.root, canvas, translator, actions.interact);
 
 	if (previous) previous.replaceWith(hud.root);
 	else document.body.append(hud.root);
@@ -255,13 +202,13 @@ export function mountRegionHud(
 	return {
 		root: hud.root,
 		box: hud.box,
-		showContext,
 		showControls() {
 			hud.controls.hidden = false;
 			hud.controls.querySelector("button")?.focus();
 		},
+		loot,
 		closePanel() {
-			if (closeContext()) return true;
+			if (loot.close()) return true;
 			if (hud.controls.hidden) return false;
 			hud.controls.hidden = true;
 			canvas.focus({ preventScroll: true });
@@ -270,18 +217,7 @@ export function mountRegionHud(
 		journal: journal.update,
 		waypoints: waypoints.update,
 		performance: performance.update,
-		chest(point: typeof chestMarker) {
-			chestMarker = point;
-			chest.hidden =
-				!point?.visible ||
-				point.x < 0 ||
-				point.y < 0 ||
-				point.x >= canvas.clientWidth ||
-				point.y >= canvas.clientHeight;
-			if (!point || chest.hidden) return;
-			chest.style.left = `${point.x}px`;
-			chest.style.top = `${point.y}px`;
-		},
+
 		clock(time: { day: number; hour: number }, elapsed: number, now: number) {
 			hud.time.dataset.clockSample = JSON.stringify({ elapsed, now });
 			const label = `${time.day}:${time.hour}`;

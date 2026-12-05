@@ -45,7 +45,7 @@ The rebindable F action toggles attachment and centres on the selected member wh
 
 The top-left HUD is one 48 px bar: Follow and Free show the camera mode side by side (F toggles), the target icon recentres, the compass needle turns with the camera yaw and a click puts north back up, and Menu (Escape) opens the pause dialog. Save, Settings, Controls and Quit live in that dialog, not in the bar.
 
-Space toggles pause and restores the previous running speed. 0 pauses. F1, F2 and F3 set the clock, field movement and world animations to ×1, ×2 and ×3. Right-click on the ground issues the active order and Shift+right-click adds it to the queue. R, G, T and H select Run, Gather, Work and Wait. A plain right-click on the mill chest opens its actions. Journal entries centre the camera on the recorded event and detach it from the squad.
+Space toggles pause and restores the previous running speed. 0 pauses. F1, F2 and F3 set the clock, field movement and world animations to ×1, ×2 and ×3. Right-click on the ground issues the active order and Shift+right-click adds it to the queue. R, G, T and H select Run, Gather, Work and Wait. A plain right-click on a chest, a bag or a loose item opens its actions (see Loot in items-and-medicine.md). Journal entries centre the camera on the recorded event and detach it from the squad.
 
 ## Gamepad
 
