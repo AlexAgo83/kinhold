@@ -7,7 +7,7 @@ test("inspects every figure and previews lighting, animations and faction patter
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 375, height: 900 });
-	await page.goto("http://localhost:4174/model-viewer?lang=en");
+	await page.goto("/?viewer=1&lang=en");
 	await expect(
 		page.getByRole("heading", { name: "Model viewer" }),
 	).toBeVisible();
