@@ -247,7 +247,11 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	expect(errors).toEqual([]);
 });
 
-async function openRegionSave(page: Page, position: Point) {
+async function openRegionSave(
+	page: Page,
+	position: Point,
+	minimumResolution = false,
+) {
 	await page.setViewportSize({ width: 800, height: 600 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.addInitScript((start) => {
@@ -266,7 +270,7 @@ async function openRegionSave(page: Page, position: Point) {
 		);
 	}, position);
 	await page.goto("/");
-	await setLowQuality(page);
+	await setLowQuality(page, minimumResolution);
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();
 	await page
 		.getByRole("dialog", { name: "Charger une partie" })
@@ -282,12 +286,16 @@ test("streams a nearby tile as the player walks within reach", async ({
 }) => {
 	// At x = 1,572 the eastern tile at x = 3,072 enters the 1,500 m load radius.
 	// Use a save just west of that line so the smoke test can walk at normal speed.
-	const canvas = await openRegionSave(page, { x: 1571.7, y: 1018 });
+	const start = { x: 1571.7, y: 1018 };
+	const canvas = await openRegionSave(page, start, true);
 	const player = async (): Promise<Player> =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
 	const tileIds = async () =>
 		(await canvas.getAttribute("data-detail-tile-ids"))?.split(" ");
-	await expect.poll(tileIds, renderWait).toContain("2:0");
+	// Detail tiles arrive across frames after the first ground draw. Use the test's overall timeout.
+	const streamingWait = { timeout: 0 };
+	await expect.poll(tileIds, streamingWait).toContain("2:0");
+	expect((await player()).position).toEqual(start);
 	expect(await tileIds()).not.toContain("3:0");
 	await canvas.evaluate((element) => {
 		const maximum = () => {
@@ -308,9 +316,9 @@ test("streams a nearby tile as the player walks within reach", async ({
 	await page.mouse.click(marker.x, marker.y);
 	await page.mouse.click(marker.x, marker.y - 100, { button: "right" });
 	await expect
-		.poll(async () => (await player()).position.x, renderWait)
+		.poll(async () => (await player()).position.x, streamingWait)
 		.toBeGreaterThan(1572);
-	await expect.poll(tileIds, renderWait).toContain("3:0");
+	await expect.poll(tileIds, streamingWait).toContain("3:0");
 	expect(
 		Number(await canvas.getAttribute("data-observed-tile-peak")),
 	).toBeLessThanOrEqual(16);
