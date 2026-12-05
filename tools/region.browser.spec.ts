@@ -344,39 +344,42 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		await page.mouse.up({ button: "middle" });
 	};
 	const capture = async (name: string) => {
-		const png = await canvas.screenshot({
-			path: testInfo.outputPath(`${name}.png`),
+		const { ground, png } = await canvas.evaluate(async (element) => {
+			if (!(element instanceof HTMLCanvasElement))
+				throw new Error("Missing region canvas");
+			const { width, height } = element;
+			const sample = document.createElement("canvas");
+			sample.width = Math.round(width * 0.4);
+			sample.height = Math.round(height * 0.17);
+			const surface = sample.getContext("2d");
+			if (!surface) throw new Error("Cannot read the horizon sample");
+			// data-camera is written after drawing, before WebGL can clear the buffer.
+			await new Promise<void>((resolve) => {
+				const observer = new MutationObserver(() => {
+					observer.disconnect();
+					surface.drawImage(
+						element,
+						-Math.round(width * 0.3),
+						-Math.round(height * 0.64),
+					);
+					resolve();
+				});
+				observer.observe(element, { attributeFilter: ["data-camera"] });
+			});
+			const { data } = surface.getImageData(0, 0, sample.width, sample.height);
+			let land = 0;
+			for (let i = 0; i < data.length; i += 4) {
+				if ((data[i + 1] ?? 0) > (data[i + 2] ?? 0) + 10) land++;
+			}
+			return { ground: land / (data.length / 4), png: sample.toDataURL() };
 		});
-		await testInfo.attach(name, { body: png, contentType: "image/png" });
-		// In the forward lower half of each view, ground should keep its earthy tint.
-		// This rejects a blank frame or the sky where land should extend past the detail edge.
-		const ground = await page.evaluate(
-			async (data) => {
-				const image = await createImageBitmap(await (await fetch(data)).blob());
-				const surface = new OffscreenCanvas(
-					image.width,
-					image.height,
-				).getContext("2d");
-				if (!surface) throw new Error("Cannot read the horizon screenshot");
-				surface.drawImage(image, 0, 0);
-				const { data: pixels } = surface.getImageData(
-					Math.round(image.width * 0.3),
-					Math.round(image.height * 0.64),
-					Math.round(image.width * 0.4),
-					Math.round(image.height * 0.17),
-				);
-				image.close();
-				let land = 0;
-				for (let i = 0; i < pixels.length; i += 4) {
-					if ((pixels[i + 1] ?? 0) > (pixels[i + 2] ?? 0) + 10) land++;
-				}
-				return land / (pixels.length / 4);
-			},
-			`data:image/png;base64,${png.toString("base64")}`,
-		);
+		await testInfo.attach(name, {
+			body: Buffer.from(png.slice("data:image/png;base64,".length), "base64"),
+			contentType: "image/png",
+		});
+		// Reject a blank frame or sky in the patch where land should extend.
 		expect(ground, name).toBeGreaterThan(0.65);
 	};
-
 	await page.mouse.move(400, 290);
 	await page.mouse.wheel(0, 1600);
 	await expect
