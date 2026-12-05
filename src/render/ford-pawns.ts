@@ -1,4 +1,3 @@
-import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
@@ -8,7 +7,13 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import {
+	figureClips as clipPlayer,
+	gaitStride,
+	locomotion,
+} from "./figure-clips";
 import { bakeHairFit, outfitNodes, tintFigure, wear } from "./figure-equipment";
+import { figureGrounding } from "./figure-grounding";
 import { proportionFigure } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 
@@ -186,6 +191,7 @@ export function fordPawnModels(
 				doNotInstantiate: true,
 			},
 		);
+		let figureScale = 1;
 		if (figure) {
 			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
 			const inner = new TransformNode("figure", scene);
@@ -198,6 +204,7 @@ export function fordPawnModels(
 			const max = bounds.max.subtract(base);
 			const scale = 1.8 / (max.y - min.y);
 			inner.scaling.setAll(scale);
+			figureScale = scale;
 			inner.position.set(
 				-((min.x + max.x) / 2) * scale,
 				-min.y * scale,
@@ -235,7 +242,13 @@ export function fordPawnModels(
 				group,
 			]),
 		);
-		let playing: AnimationGroup | undefined;
+		const player = clipPlayer();
+		const scale = figureScale * (look?.proportions.height ?? 1);
+		const strideScale = scale * (look?.proportions.legs ?? 1);
+		const grounding =
+			figure && figureGrounding(model, scale, look?.worn.has("boots") ?? true);
+		let phase = 0;
+		let groundingClip: string | undefined;
 		let current: Pose | undefined;
 		let seconds = 0;
 		let sampledReduced = false;
@@ -244,17 +257,29 @@ export function fordPawnModels(
 			for (const skeleton of spawned.skeletons) skeleton.dispose();
 		});
 		return {
-			pose(pose: Pose, elapsed: number, reduced: boolean) {
+			pose(pose: Pose, elapsed: number, reduced: boolean, distance = 0) {
+				if (grounding) grounding.restore();
 				const group = groups.get(clips[pose]);
 				if (!group) return false;
 				const changed = current !== pose;
+				const gait = figure && locomotion(clips[pose]);
+				groundingClip = gait ? clips[pose] : undefined;
 				if (changed) {
+					const last = current && clips[current];
+					const blend = Boolean(
+						figure &&
+							!reduced &&
+							((gait &&
+								(last === clips.idle ||
+									last === clips.work ||
+									locomotion(last))) ||
+								(locomotion(last) &&
+									(pose === "idle" || pose === "work" || pose === "rest"))),
+					);
+					if (!gait || !locomotion(last)) phase = 0;
 					current = pose;
 					seconds = 0;
-					playing?.stop();
-					playing = group;
-					group.start(true);
-					group.pause();
+					player.select(group, blend);
 				}
 				const loop =
 					pose === "idle" ||
@@ -275,8 +300,10 @@ export function fordPawnModels(
 						strike: 0.52,
 						stagger: 0.38,
 					} as const;
-					group.goToFrame(
+					player.sample(
 						group.from + span * (pose in at ? at[pose as keyof typeof at] : 0),
+						0,
+						true,
 					);
 					return true;
 				}
@@ -287,12 +314,40 @@ export function fordPawnModels(
 					loop ? Infinity : (span * (end - start)) / fps,
 					seconds + elapsed / 1000,
 				);
-				if (!changed && !resume && previous === seconds) return false;
-				const offset = loop
-					? (seconds * fps) % span
-					: span * start + seconds * fps;
-				group.goToFrame(group.from + offset);
+				if (!changed && !resume && previous === seconds && !player.blending)
+					return false;
+				if (gait)
+					phase =
+						(phase + distance / (gaitStride(clips[pose]) * strideScale)) % 1;
+				const offset = gait
+					? phase * span
+					: loop
+						? (seconds * fps) % span
+						: span * start + seconds * fps;
+				player.sample(group.from + offset, elapsed);
 				return true;
+			},
+			ground(
+				height: (x: number, z: number) => number,
+				near: boolean,
+				reduced: boolean,
+			) {
+				if (!grounding) return;
+				if (
+					!near ||
+					current === "down" ||
+					current === "strike" ||
+					current === "stagger"
+				) {
+					grounding.release();
+					return;
+				}
+				return grounding.solve(
+					height,
+					reduced ? undefined : groundingClip,
+					phase,
+					player.blending,
+				);
 			},
 		};
 	};
