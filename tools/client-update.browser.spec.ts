@@ -41,7 +41,7 @@ async function click(page: Page, target: Locator) {
 
 async function prepareDeployment() {
 	const next = mkdtempSync(join(tmpdir(), "kinfall-update-"));
-	let current = "dist";
+	let current = ".cache/browser-dist";
 	const server = createServer((request, response) => {
 		const path = new URL(request.url ?? "/", "http://localhost").pathname;
 		const file = join(current, path === "/" ? "index.html" : path);
@@ -70,7 +70,9 @@ async function prepareDeployment() {
 			if (original === undefined) delete process.env.RENDER_GIT_COMMIT;
 			else process.env.RENDER_GIT_COMMIT = original;
 		}
-		const first = JSON.parse(readFileSync("dist/version.json", "utf8"));
+		const first = JSON.parse(
+			readFileSync(".cache/browser-dist/version.json", "utf8"),
+		);
 		const second = JSON.parse(readFileSync(join(next, "version.json"), "utf8"));
 		expect(first.build).not.toBe(second.build);
 		server.listen(0, "localhost");

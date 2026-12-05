@@ -118,6 +118,7 @@ function fieldPortrait(name: string, color: string, healthLabel: string) {
 			stats: { mind: MindState; label: string; health: number; task: string },
 		) {
 			glyph.dataset.glyph = stateGlyphs[stats.mind];
+			root.dataset.mind = stats.mind;
 			mind.textContent = stats.label;
 			health.value = stats.health;
 			health.classList.toggle("is-low", stats.health < health.low);
