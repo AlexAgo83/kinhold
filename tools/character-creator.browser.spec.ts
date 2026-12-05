@@ -263,6 +263,8 @@ for (const viewport of [
 test("keeps the standing figure grounded and framed through repeated body input", async ({
 	page,
 }) => {
+	// Loads both figures cold under SwiftShader, one after the other.
+	test.slow();
 	await page.setViewportSize({ width: 1366, height: 800 });
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/?new=1");
