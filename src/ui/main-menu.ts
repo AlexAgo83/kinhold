@@ -5,6 +5,7 @@ import { type MenuSave, saveHref, savePlace, savesDialog } from "./load-menu";
 import "./main-menu.css";
 import { type Settings, saveSettings, settingsDialog } from "./settings";
 import { settingButton } from "./settings-stepper";
+import { type UpdateControls, updateNotice } from "./update-notice";
 
 function menuLink(text: string, href: string) {
 	const link = element("a", "kf-btn kf-menu__item", text);
@@ -18,6 +19,7 @@ export function mountMainMenu(
 	settings: Settings,
 	preferences: ReturnType<typeof fordPreferences>,
 	saves: readonly MenuSave[],
+	updates?: UpdateControls,
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
@@ -110,6 +112,7 @@ export function mountMainMenu(
 		}),
 	);
 	nav.append(utilities);
+	nav.append(updateNotice(translator, updates).root);
 	main.append(heading, nav, farewell);
 
 	const footer = element("footer", "kf-menu__footer");

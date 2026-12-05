@@ -157,6 +157,7 @@
 
 ## Deployment and server
 - Front end: Render static site, deployed only from a published GitHub release `vX.Y.Z` on main, after green CI on that commit, with a curated changelog. Strict CSP and HSTS; a local server reproduces the production headers for tests.
+- The web build publishes a version manifest and a service worker. See [Deploy the web client](../../README.md#deploy-the-web-client) for build identifiers, HTTP caching and player-controlled activation.
 - Game server, prototype phase: a self-hosted machine behind Cloudflare Tunnel (no inbound port, home IP hidden, WebSockets supported). Never on a workstation. The server pings clients (Cloudflare closes idle connections after 900 s), clients reconnect automatically, and worlds are saved to files that are backed up.
 - Game server, public phase: a managed host. Estimates on 2026-12-01 prices: Fly.io 2 GB with a volume about $15 a month, Render 1 CPU and 2 GB with a disk about $27 to $30 a month, Colyseus Cloud from $15 a month. A deploy drops live connections on Render, so deploys need a save-and-reconnect path.
 - No server address, host name or credential is ever committed: deployment values come from environment variables.

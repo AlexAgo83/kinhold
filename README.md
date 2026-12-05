@@ -111,6 +111,14 @@ npm run ci
 
 Use `npm test -- path/to/file.test.ts` to run a single suite. Run `npm run build` for the production bundle, and `npm run test:browser` after rebuilding to rerun the browser smoke test.
 
+### Deploy the web client
+
+Publish the full `dist/` directory from one `npm run build` together at the site root over HTTPS. The release tag uses `vX.Y.Z`, and `/version.json` reports the package version as `version`, the full source revision as `commit`, and a unique `kinfall-<UUID>` as `build`. The build reads the revision from `RENDER_GIT_COMMIT`, then `GITHUB_SHA`, then the local Git checkout. Builds without revision metadata report `unknown`. The home screen displays the version and the first seven characters of the commit.
+
+Serve `/version.json` with `Cache-Control: no-store`. Configure `/service-worker.js` and `/index.html` (including the root HTML response) to revalidate, and allow immutable caching for hashed files under `/assets/`. After publishing, check that the revision in `/version.json` matches the release and that the home footer shows its short form.
+
+A client with a service worker checks for new workers when its tab becomes visible and every 30 minutes. The worker caches the code and small files of its build before offering an update; models, the sky map and textures under `/assets/` load when a scene first needs them and are then kept with that build. The home screen and paused game show the update button once the worker is waiting. The button reloads the requesting tab when the worker is active. Other tabs can keep using their old assets. Saved games stay in browser storage for the same origin. Players can use the existing Save button before updating from the pause controls to preserve their latest progress.
+
 ### Contribute
 
 Read [AGENTS.md](AGENTS.md) for layer boundaries and the [technical foundations ADR](logics/architecture/adr_001_technical_foundations.md) for the architecture. Add player-facing text to both catalogs. Keep private identifiers out of repository files and commit messages. You may add private search terms to the gitignored `.privacy-terms` file, one per line. Record asset sources and licenses in [THIRD_PARTY.md](THIRD_PARTY.md).
