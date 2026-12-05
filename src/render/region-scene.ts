@@ -66,6 +66,7 @@ export async function startRegionScene(
 			Number(a.getMesh() === horizon.mesh) -
 			Number(b.getMesh() === horizon.mesh),
 	);
+	let timing: ReturnType<typeof regionTiming> | undefined;
 	const tiles = await createRegionTiles(
 		scene,
 		canvas,
@@ -73,6 +74,7 @@ export async function startRegionScene(
 		horizon,
 		start,
 		(x, z) => riverDistance(region.river, x, z),
+		(update) => (timing ? timing.betweenFrames(update) : update()),
 	);
 	const { height } = tiles;
 	const flow = buildRegionRiver(scene, region.river);
@@ -128,8 +130,9 @@ export async function startRegionScene(
 	const groundDrawn = new Promise<void>((resolve) => {
 		ready = resolve;
 	});
-	const profile = profileRegion(scene, canvas);
-	const timing = regionTiming(scene, player);
+	const frameTiming = regionTiming(scene, player, canvas);
+	timing = frameTiming;
+	const profile = profileRegion(scene, canvas, frameTiming);
 	let before = performance.now();
 	let beforeGame = game.elapsed(before);
 	let appliedLimit: number | undefined;
@@ -139,6 +142,7 @@ export async function startRegionScene(
 		// The modal sheet leaves a still view of the region behind it.
 		if (game.sheetOpen() && !redraw) {
 			before = now;
+			frameTiming.resetInterval();
 			return;
 		}
 		redraw = false;
@@ -147,11 +151,14 @@ export async function startRegionScene(
 			engine.maxFPS = fps || undefined;
 			appliedLimit = fps;
 		}
-		timing.begin(game.measure());
+		const previous = frameTiming.begin(
+			game.measure() || Boolean(profile?.collect),
+			now,
+		);
 		const currentGame = game.elapsed(now);
 		const elapsed = currentGame - beforeGame;
 		beforeGame = currentGame;
-		timing.measure("characters", () => {
+		frameTiming.measure("characters", () => {
 			if (elapsed > 0 && goals.length) {
 				const next = orders.advance(
 					elapsed,
@@ -191,7 +198,7 @@ export async function startRegionScene(
 			view.target.y,
 		);
 		viewDistance = view.distance;
-		timing.measure("terrain", () => flow(elapsed, reducedMotion()));
+		frameTiming.measure("terrain", () => flow(elapsed, reducedMotion()));
 		const reach = Math.cos(view.pitch) * view.distance;
 		const x = target.x - reach * Math.sin(view.yaw);
 		const z = target.z - reach * Math.cos(view.yaw);
@@ -204,21 +211,23 @@ export async function startRegionScene(
 			z,
 		);
 		camera.setTarget(target);
-		const ground = timing.measure("terrain", () =>
-			tiles.stream(position(), { x, y: z }),
+		const streamStart = performance.now();
+		const ground = frameTiming.measure("streaming", () =>
+			tiles.stream(position(), { x, y: z }, streamStart + 1.5),
 		);
 		if (!canvas.dataset.ready)
-			for (const patch of ground ?? [])
+			for (const patch of ground)
 				patch.onAfterRenderObservable.addOnce(() => {
 					if (canvas.dataset.ready) return;
 					canvas.dataset.ready = "true";
 					measureFrames(canvas);
 					ready();
 				});
-		tiles.dress(x, camera.position.y, z, Boolean(ground));
-		if (profile && canvas.dataset.ready) profile.render(now);
-		else scene.render();
-		timing.end(now);
+		frameTiming.measure("streaming", () =>
+			tiles.dress(x, camera.position.y, z, streamStart + 3),
+		);
+		if (profile && canvas.dataset.ready) profile.render(previous);
+		else frameTiming.render(() => scene.render());
 		// World and screen coordinates let the browser smoke test drive the real canvas.
 		canvas.dataset.player = JSON.stringify({
 			...placement(),
@@ -230,6 +239,7 @@ export async function startRegionScene(
 			...project(chest.centre),
 			position: chest.position,
 		});
+		frameTiming.end();
 	});
 	await groundDrawn;
 	return {
@@ -246,7 +256,7 @@ export async function startRegionScene(
 				? ("ford" as const)
 				: ("thistlewake" as const),
 		select: (selected: boolean) => ring.setEnabled(selected),
-		timing: timing.read,
+		timing: frameTiming.read,
 		stats: () => ({
 			...orders.member,
 			task: orders.task,

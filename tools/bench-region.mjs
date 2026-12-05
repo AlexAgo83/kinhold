@@ -7,6 +7,10 @@ const capturesOnly = options.includes("--captures-only");
 const captures = capturesOnly || options.includes("--captures");
 const passes = options.includes("--passes");
 const compact = options.includes("--compact");
+const selected = options
+	.find((option) => option.startsWith("--only="))
+	?.slice(7)
+	.split(",");
 const out = ".jarvis-artifacts";
 await mkdir(out, { recursive: true });
 
@@ -65,6 +69,9 @@ async function open(mode, viewport, colorScheme, capture = false) {
 		});
 	}
 	page.on("pageerror", (error) => console.error(error));
+	page.on("console", (message) => {
+		if (message.type() === "error") console.error(message.text());
+	});
 	await page.goto(
 		new URL(`/?region=1&regionProfile=${mode}&off=${modes[mode]}`, base).href,
 	);
@@ -78,11 +85,11 @@ async function open(mode, viewport, colorScheme, capture = false) {
 		throw new Error(`Hardware run refused: ${gpu}`);
 	}
 	await page.waitForFunction(
-		({ frames, capture }) => {
+		({ frames, dress }) => {
 			const profile = window.kinfallRegionProfile;
-			return profile.count() >= frames && (!capture || profile.dressed());
+			return profile.count() >= frames && (!dress || profile.dressed());
 		},
-		{ frames: capture || compact ? 15 : 30, capture },
+		{ frames: capture || compact ? 15 : 30, dress: mode !== "vegetation" },
 		{ timeout: 120_000 },
 	);
 	return page;
@@ -93,14 +100,12 @@ const size =
 		: { width: 1920, height: 1080 };
 const results = {};
 try {
-	for (const mode of capturesOnly
-		? []
-		: passes
-			? Object.keys(modes)
-			: ["full"]) {
+	const routeModes = selected ?? (passes ? Object.keys(modes) : ["full"]);
+	for (const mode of capturesOnly ? [] : routeModes) {
+		if (!Object.hasOwn(modes, mode)) throw new Error(`Unknown pass: ${mode}`);
 		const page = await open(mode, size, "light");
 		const result = await page.evaluate(
-			async ({ views, count, passes }) => {
+			async ({ views, count }) => {
 				const profile = window.kinfallRegionProfile;
 				const wait = () => new Promise(requestAnimationFrame);
 				const frame = async () => {
@@ -110,7 +115,7 @@ try {
 				};
 				profile.view = views[0];
 				for (let i = 0; i < 10; i++) await frame();
-				profile.begin(passes);
+				profile.begin();
 				for (let leg = 1; leg < views.length; leg++) {
 					const from = views[leg - 1];
 					const to = views[leg];
@@ -130,26 +135,66 @@ try {
 					gpu: profile.gpu,
 					gpuTimer: profile.gpuTimer,
 					samples: profile.samples,
-					gpuSamples: profile.gpuSamples,
 					size: [canvas.width, canvas.height],
 				};
 			},
-			{ views, count: compact && software ? 12 : software ? 24 : 45, passes },
+			{ views, count: compact && software ? 12 : software ? 24 : 45 },
 		);
 		results[mode] = {
 			gpu: result.gpu,
 			gpuTimer: result.gpuTimer,
 			size: result.size,
 			frames: result.samples.length,
-			gpuFrames: result.gpuSamples.length,
+			gpuFrames: result.samples.filter(({ gpu }) => gpu !== null).length,
 			frame: stats(result.samples.map((sample) => sample.frame)),
 			cpu: stats(result.samples.map((sample) => sample.cpu)),
-			gpuTime: stats(result.gpuSamples),
+			gpuTime: stats(
+				result.samples.flatMap(({ gpu }) => (gpu === null ? [] : [gpu])),
+			),
 		};
+		const systems = Object.keys(result.samples[0]?.systems ?? {});
+		results[mode].systems = Object.fromEntries(
+			systems.map((name) => [
+				name,
+				Object.fromEntries(
+					["cpu", "draws", "instances"].map((metric) => [
+						metric,
+						stats(result.samples.map((sample) => sample.systems[name][metric])),
+					]),
+				),
+			]),
+		);
+		results[mode].slowFrames = result.samples.flatMap((sample, index) => {
+			if (sample.frame <= 16) return [];
+			const active = Object.entries(sample.systems)
+				.filter(
+					([, system]) =>
+						system.cpu > 0 || system.draws > 0 || system.instances > 0,
+				)
+				.sort(([, a], [, b]) => b.cpu - a.cpu);
+			return [
+				{
+					index,
+					frame: sample.frame,
+					cpu: sample.cpu,
+					gpu: sample.gpu,
+					systems: Object.fromEntries(active),
+					otherCpu:
+						sample.cpu -
+						active.reduce((sum, [, system]) => sum + system.cpu, 0),
+					outsideCpu: sample.frame - sample.cpu,
+				},
+			];
+		});
+		results[mode].samples = result.samples;
 		const { median, p95 } = results[mode].frame;
 		const fps = (ms) => (ms ? Number((1000 / ms).toFixed(2)) : null);
 		results[mode].fps = { median: fps(median), atP95FrameTime: fps(p95) };
-		console.log(mode, JSON.stringify(results[mode]));
+		const { samples, slowFrames, ...summary } = results[mode];
+		console.log(
+			mode,
+			JSON.stringify({ ...summary, slowFrames: slowFrames.length }),
+		);
 		await writeFile(
 			`${out}/region-${label}.json`,
 			JSON.stringify(results, null, 2),

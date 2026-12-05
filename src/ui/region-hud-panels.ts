@@ -14,45 +14,75 @@ function heading(title: string, aside: string) {
 	return { header, meta };
 }
 
+const performanceRows = [
+	["terrain", "hudTerrain"],
+	["grass", "hudGrass"],
+	["trees", "hudTrees"],
+	["flora", "hudFlora"],
+	["characters", "hudCharacters"],
+	["shadows", "hudShadows"],
+	["post", "hudPostProcessing"],
+	["streaming", "hudTileStreaming"],
+] as const;
+
 export type PerformanceSample = {
-	frames: number[];
-	frame: number;
-	terrain: number;
-	characters: number;
-	grass: number;
-	shadows: number;
+	frames: { age: number; frame: number }[];
+	median: number;
+	p95: number;
+	cpu: number;
+	gpu: number | null;
+	systems: Record<
+		(typeof performanceRows)[number][0],
+		{
+			cpu: number;
+			draws: number;
+			instances: number;
+		}
+	>;
 };
 
 export function performancePanel({ locale, formatMessage }: Translator) {
 	const root = hudPanel("kf-hud-performance", "top");
 	root.hidden = true;
 	const { header, meta } = heading(formatMessage("hudPerformance"), "");
+	const totals = element("div", "kf-hud-totals");
 	const graph = element("canvas", "kf-hud-graph");
 	graph.width = 300;
 	graph.height = 48;
 	graph.setAttribute("aria-label", formatMessage("hudFrameGraph"));
 	const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+	const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
 	const formatMs = (value: number) =>
 		formatMessage("hudMilliseconds", {
 			value: number.format(Math.max(0, value)),
 		});
-	const rows = (
-		[
-			["terrain", "hudTerrain"],
-			["characters", "hudCharacters"],
-			["grass", "hudGrass"],
-			["shadows", "hudShadows"],
-		] as const
-	).map(([system, key], index) => {
-		const row = element("div", "kf-hud-cost");
-		row.style.setProperty("--row-delay", `${index * 60}ms`);
-		const value = element("span");
-		const bar = element("meter");
-		bar.setAttribute("aria-label", formatMessage(key));
-		row.append(element("span", "", formatMessage(key)), bar, value);
-		return { system, row, bar, value };
+	const table = element("table", "kf-hud-costs");
+	table.setAttribute("aria-label", formatMessage("hudSystemCosts"));
+	const columns = table.createTHead().insertRow();
+	for (const key of [
+		"hudSystem",
+		"hudCpu",
+		"hudDraws",
+		"hudInstances",
+	] as const) {
+		const cell = element("th", "", formatMessage(key));
+		cell.scope = "col";
+		columns.append(cell);
+	}
+	const body = table.createTBody();
+	const rows = performanceRows.map(([system, key]) => {
+		const row = body.insertRow();
+		const name = element("th", "", formatMessage(key));
+		name.scope = "row";
+		row.append(name);
+		return {
+			system,
+			cpu: row.insertCell(),
+			draws: row.insertCell(),
+			instances: row.insertCell(),
+		};
 	});
-	root.append(header, graph, ...rows.map(({ row }) => row));
+	root.append(header, totals, graph, table);
 	const context = graph.getContext("2d");
 	return {
 		root,
@@ -60,36 +90,44 @@ export function performancePanel({ locale, formatMessage }: Translator) {
 			root.hidden = !wanted;
 			if (!wanted || !sample) return;
 			meta.textContent = formatMessage("hudFrameSummary", {
-				fps: number.format(1000 / sample.frame),
-				time: formatMs(sample.frame),
+				median: formatMs(sample.median),
+				p95: formatMs(sample.p95),
 			});
-			const total = rows.reduce((sum, { system }) => sum + sample[system], 0);
-			for (const { system, bar, value } of rows) {
-				bar.max = Math.max(1, total);
-				bar.value = sample[system];
-				value.textContent = formatMs(sample[system]);
+			totals.textContent = formatMessage("hudCpuGpu", {
+				cpu: formatMs(sample.cpu),
+				gpu:
+					sample.gpu === null
+						? formatMessage("hudUnavailable")
+						: formatMs(sample.gpu),
+			});
+			for (const { system, cpu, draws, instances } of rows) {
+				const cost = sample.systems[system];
+				cpu.textContent = formatMs(cost.cpu);
+				draws.textContent = count.format(cost.draws);
+				instances.textContent = count.format(cost.instances);
 			}
 			if (!context) return;
 			const style = getComputedStyle(root);
-			const limit = Math.max(33.4, ...sample.frames);
+			const limit = sample.frames.reduce(
+				(max, { frame }) => Math.max(max, frame),
+				32,
+			);
 			const y = (ms: number) =>
 				graph.height - 2 - (ms / limit) * (graph.height - 4);
 			context.clearRect(0, 0, graph.width, graph.height);
 			context.strokeStyle = style.getPropertyValue("--ink-muted").trim();
 			context.setLineDash([3, 3]);
 			context.beginPath();
-			context.moveTo(0, y(16.7));
-			context.lineTo(graph.width, y(16.7));
+			context.moveTo(0, y(16));
+			context.lineTo(graph.width, y(16));
 			context.stroke();
-			const step = graph.width / 119;
-			const offset = 120 - sample.frames.length;
 			context.setLineDash([]);
 			context.strokeStyle = style.getPropertyValue("--ink").trim();
 			context.beginPath();
-			sample.frames.forEach((ms, index) => {
-				const x = (offset + index) * step;
-				if (index === 0) context.moveTo(x, y(ms));
-				else context.lineTo(x, y(ms));
+			sample.frames.forEach(({ age, frame }, index) => {
+				const x = (1 - age / 5000) * (graph.width - 1);
+				if (index === 0) context.moveTo(x, y(frame));
+				else context.lineTo(x, y(frame));
 			});
 			context.stroke();
 		},

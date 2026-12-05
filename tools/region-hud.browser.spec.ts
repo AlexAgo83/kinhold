@@ -316,8 +316,18 @@ test("opens the chest, queues waypoints and lays out the HUD panels", async ({
 		const dots = page.locator(".kf-hud-waypoint");
 		await expect(dots).toHaveText(["1", "2"]);
 		await expect(page.locator(".kf-hud-waypoints line")).toHaveCount(2);
-		await expect(performance).toContainText(/images\/s, .* ms/);
-		await expect(performance.getByRole("meter")).toHaveCount(4);
+		await expect(performance).toContainText(/Médiane .* ms · p95 .* ms/);
+		await expect(performance).toContainText(/CPU .* ms · GPU/);
+		await expect(performance.getByRole("rowheader")).toHaveText([
+			"Terrain",
+			"Herbe",
+			"Arbres",
+			"Flore",
+			"Personnages et animation",
+			"Ombres",
+			"Post-traitement",
+			"Chargement des tuiles",
+		]);
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await capture(page, "parchment");
 		await page.setViewportSize({ width: 1366, height: 768 });

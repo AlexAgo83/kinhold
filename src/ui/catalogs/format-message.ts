@@ -15,7 +15,8 @@ type MessageParameters = {
 	sheetLevelRise: { name: string; statistic: string; level: number };
 	sheetLoad: { weight: string; limit: string; tier: string };
 	sheetSize: { width: number; height: number };
-	hudFrameSummary: { fps: string; time: string };
+	hudFrameSummary: { median: string; p95: string };
+	hudCpuGpu: { cpu: string; gpu: string };
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };
 	combatMarker: { id: string };

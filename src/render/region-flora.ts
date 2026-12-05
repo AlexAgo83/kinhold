@@ -6,6 +6,7 @@ import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { benchOff, finishScale } from "./bench-off";
 import { type FloraSite, floraChunkSize, prepareFordFlora } from "./ford-flora";
+import { type FloraEye, RegionFloraFade } from "./region-flora-fade";
 import { patchDistance } from "./region-ground";
 
 const trees = {
@@ -14,13 +15,14 @@ const trees = {
 	tree_small_02: { size: 4.812, centre: 2.248 },
 };
 
-function treeCards(scene: Scene) {
+function treeCards(scene: Scene, eye: FloraEye) {
 	const sources = new Map<string, Mesh[]>();
 	return (id: string) => {
 		const existing = sources.get(id);
 		if (existing) return existing;
 		const tree = trees[id as keyof typeof trees];
 		const material = new StandardMaterial("tree-impostor", scene);
+		new RegionFloraFade(material, eye, 300, floraChunkSize, "far");
 		const url = new URL(
 			`../../assets/ford/flora/${id}-impostor.png`,
 			import.meta.url,
@@ -56,130 +58,240 @@ function treeCards(scene: Scene) {
 	};
 }
 
+type Batch = {
+	main: Mesh[];
+	cards: Mesh[];
+	job?: Generator<"build" | "upload" | "defer">;
+};
+type Chunk = { x: number; z: number; batches: Map<number, Batch> };
+
+const size = floraChunkSize * 2;
+const reach = 300;
+const cacheRadius = 390;
+
+function plantReach(plant: {
+	reach: number;
+	ground?: boolean;
+	tree?: boolean;
+}) {
+	if (plant.tree) return reach;
+	if (plant.ground) return plant.reach >= 60 ? 70 : 53;
+	return plant.reach >= 150 ? 128 : plant.reach >= 80 ? 87 : 68;
+}
+
 export function createRegionFlora(
 	scene: Scene,
 	site: FloraSite,
 	loaded: (x: number, z: number) => boolean,
 ) {
-	const size = floraChunkSize;
-	const reach = 300;
-	const chunks = new Map<string, { signature: number; batches: Mesh[] }>();
-	const cards = treeCards(scene);
+	const chunks = new Map<string, Chunk>();
+	const eye: FloraEye = { x: 0, z: 0, altitude: 0 };
+	const cards = treeCards(scene, eye);
 	let flora: Awaited<ReturnType<typeof prepareFordFlora>> | undefined;
 	if (!benchOff("flora")) {
 		void prepareFordFlora(scene, site)
 			.then((value) => {
+				for (const { plant, parts } of value.models) {
+					for (const material of new Set(parts.map((part) => part.material))) {
+						if (material)
+							new RegionFloraFade(
+								material,
+								eye,
+								plant.tree ? 100 : plantReach(plant),
+								floraChunkSize,
+								plant.tree ? "near" : undefined,
+							);
+					}
+				}
 				flora = value;
 			})
 			.catch((error: unknown) => console.error(error));
 	}
 	let density = finishScale("vegetation");
-	let pending: (() => void)[] = [];
-	let last:
-		| { x: number; y: number; z: number; ground: number; revision: number }
-		| undefined;
-	const clear = (id: string) => {
-		for (const mesh of chunks.get(id)?.batches ?? []) mesh.dispose();
+	let jobs: Batch[] = [];
+	let last: (FloraEye & { revision: number }) | undefined;
+	const clear = (id: string, chunk: Chunk) => {
+		for (const { main, cards } of chunk.batches.values())
+			for (const mesh of [...main, ...cards]) mesh.dispose();
 		chunks.delete(id);
 	};
+	function upload(source: Mesh, buffer: Float32Array, name: string) {
+		const mesh = source.clone(name, null, true);
+		// Thin-instance attributes belong to the geometry. A separate static buffer serves each chunk.
+		mesh.makeGeometryUnique();
+		mesh.isVisible = true;
+		mesh.isPickable = false;
+		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
+		mesh.freezeWorldMatrix();
+		return mesh;
+	}
+	function gap(chunk: Chunk) {
+		return Math.hypot(
+			patchDistance({ x: eye.x, y: eye.z }, chunk.x, chunk.z, size),
+			eye.altitude,
+		);
+	}
+	function* build(
+		chunk: Chunk,
+		batch: Batch,
+		model: number,
+	): Generator<"build" | "upload" | "defer"> {
+		const entry = flora?.models[model];
+		if (!flora || !entry) return;
+		const { plant, parts } = entry;
+		const matrices: number[] = [];
+		for (let row = 0; row < 2; row++)
+			for (let col = 0; col < 2; col++) {
+				flora.matrices(
+					chunk.x / floraChunkSize + col,
+					chunk.z / floraChunkSize + row,
+					model,
+					matrices,
+				);
+				yield "build";
+			}
+		if (!matrices.length) return;
+		const buffer = new Float32Array(matrices);
+		// Distant chunks only need cards. The same matrices are used if the camera comes closer.
+		if (plant.tree) {
+			for (const source of cards(plant.id)) {
+				const mesh = upload(source, buffer, source.name);
+				mesh.setEnabled(
+					gap(chunk) + size * Math.SQRT2 >= 94 && gap(chunk) < 306,
+				);
+				batch.cards.push(mesh);
+				yield "upload";
+			}
+			while (gap(chunk) >= 122) yield "defer";
+		}
+		for (const source of parts) {
+			const mesh = upload(
+				source,
+				buffer,
+				plant.tree || plant.ground
+					? source.name
+					: `region-flora-${source.name}`,
+			);
+			mesh.setEnabled(gap(chunk) < (plant.tree ? 106 : plantReach(plant) + 6));
+			batch.main.push(mesh);
+			yield "upload";
+		}
+	}
+
+	function plan(revision: number) {
+		if (!flora) return;
+		last = { ...eye, revision };
+		const queued: { batch: Batch; distance: number }[] = [];
+		for (const [id, chunk] of chunks) {
+			if (
+				gap(chunk) >= cacheRadius ||
+				!loaded(chunk.x + size / 2, chunk.z + size / 2)
+			) {
+				clear(id, chunk);
+			}
+		}
+		for (
+			let row = Math.floor((eye.z - reach - 18) / size);
+			row <= Math.floor((eye.z + reach + 18) / size);
+			row++
+		) {
+			for (
+				let col = Math.floor((eye.x - reach - 18) / size);
+				col <= Math.floor((eye.x + reach + 18) / size);
+				col++
+			) {
+				const x = col * size;
+				const z = row * size;
+				if (!loaded(x + size / 2, z + size / 2)) continue;
+				const id = `${col}:${row}`;
+				const chunk = chunks.get(id) ?? {
+					x,
+					z,
+					batches: new Map<number, Batch>(),
+				};
+				const distance = gap(chunk);
+				if (distance >= reach + 18) continue;
+				chunks.set(id, chunk);
+				for (const [index, { plant }] of flora.models.entries()) {
+					const range = plantReach(plant);
+					let batch = chunk.batches.get(index);
+					if (!batch && distance < range + 18) {
+						batch = { main: [], cards: [] };
+						batch.job = build(chunk, batch, index);
+						chunk.batches.set(index, batch);
+					}
+					if (!batch) continue;
+					for (const mesh of batch.main)
+						mesh.setEnabled(distance < (plant.tree ? 106 : range + 6));
+					for (const mesh of batch.cards)
+						mesh.setEnabled(
+							distance + size * Math.SQRT2 >= 94 && distance < 306,
+						);
+					if (
+						batch.job &&
+						distance < range + 18 &&
+						(!plant.tree || batch.cards.length === 0 || distance < 122)
+					)
+						// Give the distant tree line time to fill while nearby ground cover is built.
+						queued.push({
+							batch,
+							distance: plant.tree ? distance / 4 : distance,
+						});
+				}
+			}
+		}
+		// Cached chunks beyond the current walk are disabled even if still resident.
+		for (const chunk of chunks.values()) {
+			if (gap(chunk) < reach + 18) continue;
+			for (const { main, cards } of chunk.batches.values())
+				for (const mesh of [...main, ...cards]) mesh.setEnabled(false);
+		}
+		jobs = queued
+			.sort((a, b) => a.distance - b.distance)
+			.map(({ batch }) => batch);
+	}
+
 	return (
 		x: number,
 		y: number,
 		z: number,
 		ground: number,
 		revision: number,
-		building: boolean,
+		deadline: number,
 	) => {
 		if (!flora) return;
+		Object.assign(eye, { x, z, altitude: y - ground });
 		const scale = finishScale("vegetation");
-		const rebuild = density !== scale;
-		if (rebuild) {
+		if (density !== scale) {
 			density = scale;
-			for (const id of chunks.keys()) clear(id);
+			for (const [id, chunk] of chunks) clear(id, chunk);
+			last = undefined;
+			jobs = [];
 		}
+		if (!scale) return;
 		if (
-			rebuild ||
 			!last ||
 			last.revision !== revision ||
-			Math.hypot(x - last.x, y - last.y, z - last.z) >= 5 ||
-			Math.abs(ground - last.ground) >= 8
+			Math.hypot(x - last.x, z - last.z, eye.altitude - last.altitude) >= 5
+		)
+			plan(revision);
+		let uploads = 0;
+		for (
+			let steps = 0;
+			jobs.length && steps < 16 && uploads < 2 && performance.now() < deadline;
+			steps++
 		) {
-			last = { x, y, z, ground, revision };
-			const wanted = new Set<string>();
-			const jobs: { gap: number; apply: () => void }[] = [];
-			const scatter = flora.batches;
-			for (
-				let row = Math.floor((z - reach) / size);
-				row <= Math.floor((z + reach) / size);
-				row++
-			) {
-				for (
-					let col = Math.floor((x - reach) / size);
-					col <= Math.floor((x + reach) / size);
-					col++
-				) {
-					const px = col * size;
-					const pz = row * size;
-					if (!scale || !loaded(px + size / 2, pz + size / 2)) continue;
-					const gap = Math.hypot(
-						patchDistance({ x, y: z }, px, pz, size),
-						y - ground,
-					);
-					if (gap >= reach) continue;
-					const id = `${col}:${row}`;
-					wanted.add(id);
-					const grasses = gap < 70;
-					const impostors = gap >= 100;
-					const cover = gap < 53 ? 2 : grasses ? 1 : 0;
-					const props = gap < 68 ? 3 : gap < 87 ? 2 : gap < 128 ? 1 : 0;
-					const signature = cover + 3 * props + 12 * Number(impostors);
-					if (chunks.get(id)?.signature === signature) continue;
-					jobs.push({
-						gap,
-						apply: () => {
-							const matrices = scatter(
-								col,
-								row,
-								(plant) => {
-									if (plant.tree) return true;
-									if (plant.ground)
-										return cover === 2 || (cover === 1 && plant.reach >= 60);
-									return (
-										props === 3 ||
-										(props === 2 && plant.reach >= 80) ||
-										(props === 1 && plant.reach >= 150)
-									);
-								},
-								impostors ? cards : undefined,
-							);
-							const batches = [...matrices].map(([source, buffer]) => {
-								const mesh = source.clone(source.name, null, true);
-								// Babylon stores thin-instance matrix attributes on the geometry.
-								// A second batch on a shared geometry would replace the first buffer.
-								mesh.makeGeometryUnique();
-								mesh.isVisible = true;
-								mesh.isPickable = false;
-								mesh.thinInstanceSetBuffer(
-									"matrix",
-									new Float32Array(buffer),
-									16,
-									true,
-								);
-								mesh.freezeWorldMatrix();
-								return mesh;
-							});
-							clear(id);
-							chunks.set(id, { signature, batches });
-						},
-					});
-				}
+			const batch = jobs[0];
+			if (!batch) break;
+			const step = batch.job?.next();
+			if (!step || step.done) {
+				batch.job = undefined;
+				jobs.shift();
+			} else if (step.value === "upload") {
+				uploads++;
+			} else if (step.value === "defer") {
+				jobs.shift();
 			}
-			for (const id of chunks.keys()) if (!wanted.has(id)) clear(id);
-			pending = jobs.sort((a, b) => a.gap - b.gap).map(({ apply }) => apply);
 		}
-		// Near chunks can hold hundreds of plants. Far tree-only chunks are much cheaper.
-		if (!building)
-			for (const apply of pending.splice(0, pending.length > 35 ? 4 : 1))
-				apply();
 	};
 }
