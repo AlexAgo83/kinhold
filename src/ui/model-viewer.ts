@@ -32,7 +32,6 @@ type Preview = {
 				drawn: Promise<boolean>;
 				triangles: number;
 				animations: string[];
-				factionPatterns: boolean;
 				proportions: boolean;
 				props: string[];
 				garments: string[];
@@ -45,7 +44,6 @@ type Preview = {
 	play(name: string | undefined): void;
 	speed(ratio: number): void;
 	step(): void;
-	tint(kind: "company" | "villager" | "raider" | undefined): void;
 	proportions(values: Proportions): void;
 	fit(name: string, fitting: Fitting): void;
 	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
@@ -109,12 +107,6 @@ export function mountModelViewer<Id extends string>(
 	]);
 	const step = element("button", "kf-models__step", msg("modelsStep"));
 	step.type = "button";
-	const tint = picker("modelsTint", [
-		["original", msg("modelsOriginal")],
-		["company", msg("fordFactionCompany")],
-		["villager", msg("fordFactionVillage")],
-		["raider", msg("fordFactionRaiders")],
-	]);
 	const theme = picker("theme", [
 		["parchment", msg("parchment")],
 		["dusk", msg("dusk")],
@@ -132,14 +124,7 @@ export function mountModelViewer<Id extends string>(
 	const back = element("a", "", msg("menuBack"));
 	back.href = "/";
 	header.append(element("h1", "", msg("modelsTitle")), back, theme.label);
-	controls.append(
-		model.label,
-		light.label,
-		animation.label,
-		speed.label,
-		step,
-		tint.label,
-	);
+	controls.append(model.label, light.label, animation.label, speed.label, step);
 	// Body sliders for the generated humanoids; hidden for models without their skeleton.
 	const body = element("fieldset", "kf-models__proportions");
 	body.append(element("legend", "", msg("modelsProportions")));
@@ -379,15 +364,6 @@ export function mountModelViewer<Id extends string>(
 		status.textContent = msg("modelsError");
 		return;
 	}
-	function setTint() {
-		const value = tint.select.value;
-		preview.tint(
-			value === "company" || value === "villager" || value === "raider"
-				? value
-				: undefined,
-		);
-	}
-	tint.select.onchange = setTint;
 	light.select.onchange = () => preview.hour(Number(light.select.value));
 	animation.select.onchange = () =>
 		preview.play(animation.select.value || undefined);
@@ -411,7 +387,6 @@ export function mountModelViewer<Id extends string>(
 		status.textContent = msg("modelsLoading");
 		details.replaceChildren();
 		animation.select.disabled = true;
-		tint.select.disabled = true;
 		try {
 			const result = await preview.show(entry.id);
 			if (current !== selection || !result) return;
@@ -420,12 +395,10 @@ export function mountModelViewer<Id extends string>(
 				...result.animations.map((name) => [name, name] as const),
 			]);
 			animation.select.disabled = !result.animations.length;
-			tint.select.disabled = !result.factionPatterns;
 			body.hidden = !result.proportions;
 			if (result.proportions) applyProportions();
 			showGarments(result.garments, result.heads, result.hairs, result.beards);
 			showProps(result.props);
-			if (!tint.select.disabled) setTint();
 			const count = new Intl.NumberFormat(locale).format(result.triangles);
 			details.append(
 				element("span", "", msg("modelsTriangles", { count })),

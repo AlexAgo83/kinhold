@@ -1,9 +1,7 @@
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import type { Material } from "@babylonjs/core/Materials/material.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -18,7 +16,7 @@ import {
 } from "./figure-equipment";
 import { type Proportions, proportionFigure } from "./figure-proportions";
 import { fordLight } from "./ford-light";
-import { factionCloth, fordMaterial, tintPawn } from "./ford-pawns";
+import { fordMaterial } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
 
@@ -48,13 +46,11 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 	ground.material = fordMaterial(scene, "model-ground", "#877e62");
 	ground.position.y = -0.02;
 	ground.isPickable = false;
-	const fabrics = factionCloth(scene);
 	let asset: AssetContainer | undefined;
 	let root: TransformNode | undefined;
 	let request = 0;
 	let finishDraw: ((drawn: boolean) => void) | undefined;
 	let modelDrawn = false;
-	let original = new Map<AbstractMesh, Material>();
 	let clip: string | undefined;
 	let props = propNodes(undefined);
 	let outfit = outfitNodes(undefined);
@@ -98,17 +94,12 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 			asset?.dispose();
 			root?.dispose();
 			clip = undefined;
-			original = new Map();
 			asset = next;
 			asset.addAllToScene();
 			root = new TransformNode(id, scene);
 			for (const node of asset.rootNodes) node.parent = root;
 			const meshes = root.getChildMeshes();
-			for (const mesh of meshes) {
-				mesh.isPickable = false;
-				if (mesh.material?.name === "Faction cloth")
-					original.set(mesh, mesh.material);
-			}
+			for (const mesh of meshes) mesh.isPickable = false;
 			const { min, max } = root.getHierarchyBoundingVectors();
 			const size = max.subtract(min);
 			const radius = size.length() * 1.23;
@@ -152,7 +143,6 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 					0,
 				),
 				animations: asset.animationGroups.map((group) => group.name),
-				factionPatterns: original.size > 0,
 				props: [...props.keys()],
 				garments: [...outfit.garments.keys()],
 				heads: [...outfit.heads.keys()],
@@ -209,11 +199,6 @@ export function modelPreview(canvas: HTMLCanvasElement) {
 		fit(name: string, fitting: Fitting) {
 			const prop = props.get(name);
 			if (prop) fitProp(prop, fitting);
-			dirty = true;
-		},
-		tint(kind: keyof typeof fabrics | undefined) {
-			for (const [mesh, material] of original) mesh.material = material;
-			if (kind && root) tintPawn(root, fabrics[kind]);
 			dirty = true;
 		},
 		colour(skin: number, hair: number) {

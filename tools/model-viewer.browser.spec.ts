@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { generatedModels } from "../src/render/model-manifest";
 
-test("inspects every figure and previews lighting, animations and faction patterns", async ({
+test("inspects every figure and previews lighting and animations", async ({
 	page,
 }) => {
 	const errors: string[] = [];
@@ -43,9 +43,6 @@ test("inspects every figure and previews lighting, animations and faction patter
 	])
 		await expect(animation.locator(`option[value="${clip}"]`)).toHaveCount(1);
 	await animation.selectOption("Walk");
-	await page
-		.getByRole("combobox", { name: "Faction pattern", exact: true })
-		.selectOption("raider");
 	const lighting = page.getByRole("combobox", {
 		name: "Time of day",
 		exact: true,
