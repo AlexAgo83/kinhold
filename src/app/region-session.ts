@@ -394,7 +394,10 @@ export async function startRegionSession(
 		hud.waypoints(view.waypoints());
 		hud.chest(view.chestMarker());
 		if (!settings.performancePanel || now - performancePaint >= 250) {
-			hud.performance(settings.performancePanel, view.timing());
+			hud.performance(
+				settings.performancePanel,
+				settings.performancePanel ? view.timing() : undefined,
+			);
 			performancePaint = settings.performancePanel ? now : -Infinity;
 		}
 		requestAnimationFrame(paint);

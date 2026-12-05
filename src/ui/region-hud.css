@@ -123,8 +123,7 @@
 		clip-path: inset(0);
 	}
 }
-.kf-hud-heading,
-.kf-hud-cost {
+.kf-hud-heading {
 	display: flex;
 	justify-content: space-between;
 	align-items: baseline;
@@ -137,10 +136,13 @@
 }
 .kf-hud-performance {
 	justify-self: end;
-	width: min(330px, 100%);
+	width: min(390px, 100%);
 	padding: var(--space-2) var(--space-3);
 	transform-origin: top right;
 	font-variant-numeric: tabular-nums;
+}
+.kf-base-top > .kf-hud-performance {
+	pointer-events: none;
 }
 .kf-region .kf-hud-graph {
 	display: block;
@@ -149,13 +151,28 @@
 	margin-block: var(--space-2);
 	background: var(--surface-200);
 }
-.kf-hud-cost {
-	display: grid;
-	grid-template-columns: minmax(76px, 1fr) minmax(14px, 1fr) minmax(51px, auto);
-	margin-block: var(--space-1);
+.kf-hud-costs {
+	width: 100%;
+	border-collapse: collapse;
 }
-.kf-hud-cost > :last-child {
+.kf-hud-costs th,
+.kf-hud-costs td {
+	padding: 2px var(--space-1);
 	text-align: right;
+	white-space: nowrap;
+}
+.kf-hud-costs tbody th {
+	font-weight: inherit;
+}
+.kf-hud-costs th:first-child {
+	text-align: left;
+	white-space: normal;
+}
+.kf-hud-costs thead {
+	border-bottom: 1px solid var(--ink-muted);
+}
+.kf-hud-totals {
+	margin-block-start: var(--space-1);
 }
 .kf-region meter {
 	height: 7px;
@@ -350,8 +367,7 @@
 	display: grid;
 	grid-template-columns: minmax(37px, auto) 1fr;
 }
-.kf-region .kf-hud-row,
-.kf-hud-cost {
+.kf-region .kf-hud-row {
 	animation: kf-rise var(--dur-base) var(--ease-ink) var(--row-delay, 0ms) both;
 }
 .kf-hud-context {
@@ -444,12 +460,21 @@
 	.kf-hud-date {
 		text-align: center;
 	}
+	.kf-base-top:has(.kf-hud-performance:not([hidden])) > .kf-hud-camera {
+		display: flex;
+		flex-wrap: wrap;
+		grid-column: 1 / -1;
+	}
 	.kf-hud-performance {
+		grid-column: 1 / -1;
 		padding-inline: var(--space-2);
 	}
-	.kf-hud-cost {
-		grid-template-columns: minmax(76px, 1fr) minmax(6px, 1fr) auto;
-		gap: 4px;
+	.kf-region .kf-hud-graph {
+		height: 36px;
+	}
+	.kf-hud-costs th,
+	.kf-hud-costs td {
+		padding-block: 1px;
 	}
 	.kf-hud-heading {
 		flex-wrap: wrap;

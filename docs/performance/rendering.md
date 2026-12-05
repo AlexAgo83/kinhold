@@ -200,3 +200,60 @@ The river ribbon follows the exported erosion channel. The water material advanc
 ### Matched views
 
 The 24 captures use the same three camera poses before and after the change at 1280 × 800 and 375 × 800 in light and dark. In the first desktop pose, the central 640 × 330 crop around the character changes by a mean absolute 0.05 red, 0.04 green, and 0.02 blue levels on the 0–255 scale in both themes. The other poses show the visible shoreline and the low view across the river. The browser smoke check uses pointer-wheel zoom and keyboard panning and checks that the rendered frame contains both water and land.
+
+## Thistlewake stutter investigation
+
+### Instrumented baseline before scheduling and batching changes
+
+The local worker has no accessible hardware GPU. The compact route ran at 640 × 360 with Chromium/SwiftShader and the existing tile and vegetation builders. Its wall times are dominated by software rendering and cannot resolve the cause of the 32.2 ms p95 on the RTX A2000. It can expose synchronous streaming work and show whether that work falls in the same interval as a slow frame.
+
+The first full pass measured 23 intervals, all above 16 ms. Streaming exceeded 16 ms in 22 of those intervals, but the longest interval spent 4,075.6 ms outside the instrumented CPU work and 60.4 ms in streaming. The third-longest interval spent 3,839.2 ms inside the CPU callback, including 3,743.8 ms in tree draw submission and 57.8 ms in streaming. Streaming was a substantial source of CPU work, but it does not explain the largest local spikes by itself. A matched hardware trace is needed to test the original hypothesis.
+
+| Pass | Frame median / p95 | CPU median / p95 | GPU median / p95 | GPU samples |
+| --- | ---: | ---: | ---: | ---: |
+| Full, before | 1,981.1 / 4,018.0 ms | 79.4 / 3,646.4 ms | 1,907.04 / 2,129.16 ms | 8 |
+
+| Full pass system | CPU median / p95 (ms) | Draws median / p95 | Instances median / p95 |
+| --- | ---: | ---: | ---: |
+| Terrain | 0.9 / 6.0 | 8 / 79 | 8 / 79 |
+| Grass | 2.7 / 9.1 | 61 / 67 | 5,352 / 6,193 |
+| Trees | 0 / 2.1 | 0 / 9 | 0 / 9 |
+| Flora | 3.2 / 10.4 | 29 / 72 | 151 / 287 |
+| Characters and animation | 0 / 1.1 | 0 / 7 | 0 / 7 |
+| Shadows | 6.7 / 14.1 | 354 / 402 | 521 / 607 |
+| Post-processing | 3.0 / 7.0 | 128 / 246 | — |
+| Tile streaming | 51.9 / 1,814.2 | — | — |
+
+The interval starts at the CPU callback and ends at the next callback. The report attaches CPU submission and asynchronous GPU query results to the frame submitted at the start of that interval. Pending or disjoint GPU queries appear as null. Each slow-frame entry reports measured system work, other CPU work such as scene traversal and driver waits, and the interval outside that CPU scope. CPU and GPU execution can overlap. Draws are actual submissions grouped by pass. Instance counts are active submitted mesh instances, counted once per mesh per system, including single meshes. Fullscreen passes and streaming do not have scene instances. Network and worker wait time do not count as CPU work.
+
+### Scheduled streaming and static vegetation
+
+Height and mix assets are fetched and decoded in a worker. Streaming prefetches up to two tiles along the player's direction of travel before they enter the normal load radius. The main thread generates terrain one patch at a time and builds vegetation in seed-cell slices. It targets 3 ms of shared streaming work per frame, checking the deadline between steps, with separate caps of two terrain and two vegetation upload steps. A single upload or driver call can overrun the deadline.
+
+Vegetation retains the original seed grid, placements, density settings and textures. Render chunks group four seed cells into static thin-instance buffers. Compatible parts that share a material and vertex layout draw together. Scene culling operates on chunks, and the plant shader dithers distance cutoffs and the tree model-to-card transition. The seeded density is independent of camera movement.
+
+The local before-and-after runs used the compact route, high preset and Chromium/SwiftShader at 640 × 360 with 23 intervals per pass. The candidate waits for active grass in vegetation-enabled passes. The baseline post-processing ablation was rerun from the instrumented baseline with the same readiness check. The worker had other work during sampling. All values in the timing columns are median / p95 in milliseconds. Each arrow shows before → after.
+
+| Pass | Frame | CPU | GPU | Valid GPU samples |
+| --- | ---: | ---: | ---: | ---: |
+| Full | 1,981.1 / 4,018 → 746 / 1,642.8 | 79.4 / 3,646.4 → 8.5 / 1,614.2 | 1,907.04 / 2,129.16 → 735.45 / 831.88 | 8 → 8 |
+| Terrain hidden | 1,451 / 2,763.3 → 356.4 / 786.1 | 58.1 / 2,760.1 → 13.5 / 625.8 | 1,366.78 / 1,524.76 → 368.87 / 402.19 | 8 → 10 |
+| Plain terrain shading | 1,235.4 / 2,550.2 → 490.4 / 1,145.6 | 44.1 / 1,092 → 15.5 / 1,088 | 1,173.26 / 1,429.22 → 478.82 / 557.63 | 8 → 8 |
+| Vegetation hidden | 132.1 / 285.7 → 180.3 / 312.3 | 4.8 / 11.7 → 7.9 / 20.9 | 112.78 / 136.78 → 154.58 / 188.27 | 15 → 15 |
+| Shadows disabled | 925.8 / 2,143.4 → 665.1 / 1,582.1 | 43.9 / 1,750.9 → 14.2 / 1,580.5 | 896.47 / 964.79 → 689.08 / 842.83 | 8 → 8 |
+| Post-processing disabled | 3,643.7 / 7,779.2 → 1,449.1 / 3,097.3 | 78.8 / 3,454.6 → 12.5 / 1,904.8 | 3,086.66 / 3,564.74 → 1,294.02 / 1,481.63 | 8 → 9 |
+
+| Full pass system | CPU median / p95 (ms) | Draws median / p95 | Instances median / p95 |
+| --- | ---: | ---: | ---: |
+| Terrain | 0.9 / 6 → 0.4 / 1.3 | 8 / 79 → 8 / 33 | 8 / 79 → 8 / 33 |
+| Grass | 2.7 / 9.1 → 0.5 / 1.5 | 61 / 67 → 10 / 17 | 5,352 / 6,193 → 2,285 / 4,259 |
+| Trees | 0 / 2.1 → 0.3 / 1,173.9 | 0 / 9 → 1 / 11 | 0 / 9 → 1 / 11 |
+| Flora | 3.2 / 10.4 → 0.1 / 0.2 | 29 / 72 → 1 / 1 | 151 / 287 → 16 / 16 |
+| Characters and animation | 0 / 1.1 → 0 / 0.4 | 0 / 7 → 0 / 7 | 0 / 7 → 0 / 7 |
+| Shadows | 6.7 / 14.1 → 0.8 / 1.7 | 354 / 402 → 68 / 74 | 521 / 607 → 52 / 55 |
+| Post-processing | 3 / 7 → 0.8 / 1.6 | 128 / 246 → 42 / 64 | 0 / 0 → 0 / 0 |
+| Tile streaming | 51.9 / 1,814.2 → 2.6 / 9.8 | 0 / 0 → 0 / 0 | 0 / 0 → 0 / 0 |
+
+The full pass's combined per-frame grass, trees and flora submission CPU moved from 6.3 / 19.2 ms to 1 / 1,174.2 ms (median / p95). Active counts changed during the route, so the table describes the submitted workload, including dressing progress. The candidate had zero intervals with more than 16 ms attributed to CPU streaming. Tree submission still stalled in some candidate frames, and the vegetation-hidden ablation was slower on the candidate. Software rasterization and asynchronous waits dominate these wall times.
+
+The local artifacts `region-final-before.json` and `region-final-after.json` include the systems for every sampled frame and a separate list of all frames over 16 ms. The local `region-timing-baseline.patch` applies the instrumentation to the checkout before the scheduling and batching changes. Repeat that instrumented baseline and the candidate at 1920 × 1080 on the RTX A2000 class. Check that the full-pass wall p95 is under 16 ms, the median has stayed at or below the hardware baseline, vegetation CPU is at most half the baseline, and the vegetation transitions preserve the default view.

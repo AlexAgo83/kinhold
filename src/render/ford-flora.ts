@@ -100,12 +100,25 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 		mesh.setParent(null);
 		mesh.bakeCurrentTransformIntoVertices();
 	}
-	// Parts stay separate: a merged multi-material model does not draw through instances.
 	for (const node of container.transformNodes) node.dispose();
 	for (const mesh of container.meshes)
 		if (!meshes.includes(mesh as Mesh)) mesh.dispose();
 	if (!meshes.length) throw new Error(`Flora model ${id} has no geometry.`);
-	for (const part of meshes) {
+	// Only merge parts with identical materials, preserving each texture and shading model.
+	const groups = new Map<string, Mesh[]>();
+	for (const mesh of meshes) {
+		const layout = mesh.getVerticesDataKinds().sort().join(",");
+		const key = `${mesh.material?.uniqueId ?? 0}:${layout}`;
+		const group = groups.get(key) ?? [];
+		group.push(mesh);
+		groups.set(key, group);
+	}
+	const parts = [...groups.values()].flatMap((group) => {
+		const merged =
+			group.length > 1 ? Mesh.MergeMeshes(group, true, true) : null;
+		return merged ? [merged] : group;
+	});
+	for (const part of parts) {
 		// Ground cover never casts a shadow (see ford-light): its sources carry the same prefix as its instances.
 		part.name = flatLight ? `ground-cover-${id}` : id;
 		if (flatLight) {
@@ -127,7 +140,7 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 		part.isVisible = false;
 		part.isPickable = false;
 	}
-	return meshes;
+	return parts;
 }
 
 /** Scatters photographed plants and rocks over the valley in culled, distance-limited chunks. */
@@ -352,21 +365,20 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		col: number,
 		row: number,
 		place: (
-			part: Mesh,
+			parts: Mesh[],
 			plant: Plant,
 			position: Vector3,
 			size: number,
 			rotation: Quaternion,
 		) => void,
-		select?: (plant: Plant, sources: Mesh[]) => Mesh[],
+		only?: number,
 	) {
 		const x0 = col * chunk;
 		const z0 = row * chunk;
 		let instances = 0;
 		for (const [p, model] of models.entries()) {
-			const { plant } = model;
-			const parts = select?.(plant, model.parts) ?? model.parts;
-			if (!parts.length) continue;
+			if (only !== undefined && p !== only) continue;
+			const { plant, parts } = model;
 			// Ground cover concentrates near the play area.
 			if (
 				plant.ground &&
@@ -402,54 +414,41 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 					site.height(x, z) - (plant.sink ?? 0.02) * size,
 					z,
 				);
-				for (const part of parts) place(part, plant, position, size, rotation);
+				place(parts, plant, position, size, rotation);
 				instances++;
 			}
 		}
 		return instances;
 	}
 	return {
-		kinds: plants.length,
+		models,
 		scatter(col: number, row: number) {
-			return scatter(col, row, (part, plant, position, size, rotation) => {
-				const instance = part.createInstance(
-					`${plant.ground ? "ground-cover" : "flora"}-${plant.id}`,
-				);
-				instance.rotationQuaternion = rotation.clone();
-				instance.scaling.setAll(size);
-				instance.position.copyFrom(position);
-				instance.isPickable = false;
-				instance.freezeWorldMatrix();
+			return scatter(col, row, (parts, plant, position, size, rotation) => {
+				for (const part of parts) {
+					const instance = part.createInstance(
+						`${plant.ground ? "ground-cover" : "flora"}-${plant.id}`,
+					);
+					instance.rotationQuaternion = rotation.clone();
+					instance.scaling.setAll(size);
+					instance.position.copyFrom(position);
+					instance.isPickable = false;
+					instance.freezeWorldMatrix();
+				}
 			});
 		},
-		batches(
-			col: number,
-			row: number,
-			visible: (plant: {
-				reach: number;
-				ground?: boolean;
-				tree?: boolean;
-			}) => boolean,
-			impostor?: (id: string) => Mesh[],
-		) {
-			const matrices = new Map<Mesh, number[]>();
+		matrices(col: number, row: number, model: number, output: number[]) {
 			const transform = Matrix.Identity();
+			const scale = Vector3.One();
 			scatter(
 				col,
 				row,
-				(part, _plant, position, size, rotation) => {
-					const buffer = matrices.get(part) ?? [];
-					if (!matrices.has(part)) matrices.set(part, buffer);
-					const scale = new Vector3(size, size, size);
+				(_parts, _plant, position, size, rotation) => {
+					scale.setAll(size);
 					Matrix.ComposeToRef(scale, rotation, position, transform);
-					buffer.push(...transform.m);
+					output.push(...transform.m);
 				},
-				(plant, parts) => {
-					if (!visible(plant)) return [];
-					return plant.tree && impostor ? impostor(plant.id) : parts;
-				},
+				model,
 			);
-			return matrices;
 		},
 	};
 }

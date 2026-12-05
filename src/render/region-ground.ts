@@ -37,9 +37,9 @@ export function buildRegionGround(
 	const size = tileSize / across;
 	const segments = cells / detailedStride / across;
 	const nearMaterial = fordGroundMaterial(scene, mix, tileSize, true);
-	const farMaterial = fordGroundMaterial(scene, mix.clone(), tileSize, false);
+	const farMaterial = fordGroundMaterial(scene, mix, tileSize, false);
 	const patches: {
-		mesh: Mesh;
+		mesh?: Mesh;
 		x: number;
 		z: number;
 		detail: boolean;
@@ -68,35 +68,55 @@ export function buildRegionGround(
 		for (let col = 0; col < across; col++) {
 			const x = tileX + col * size;
 			const z = tileZ + row * size;
-			const gap = patchDistance(camera, x, z, size);
-			const bank = gap < 650 && river(x + size / 2, z + size / 2) < size;
-			const detail = gap < 165;
-			patches.push({ mesh: build(x, z, detail, bank), x, z, detail, bank });
+			patches.push({ x, z, detail: false, bank: false });
 		}
 	}
-	return {
-		get meshes() {
-			return patches.map(({ mesh }) => mesh);
-		},
-		update(camera: MapPoint) {
-			for (const patch of patches) {
-				const gap = patchDistance(camera, patch.x, patch.z, size);
+	let pending: (() => Mesh)[] = [];
+	const update = (camera: MapPoint) => {
+		pending = patches
+			.map((patch) => ({
+				patch,
+				gap: patchDistance(camera, patch.x, patch.z, size),
+			}))
+			.sort((a, b) => a.gap - b.gap)
+			.flatMap(({ patch, gap }) => {
 				const detail = gap < (patch.detail ? 195 : 165);
 				const bank =
 					gap < (patch.bank ? 700 : 650) &&
 					river(patch.x + size / 2, patch.z + size / 2) < size;
-				if (detail === patch.detail && (detail || bank === patch.bank))
-					continue;
-				const previous = patch.mesh;
-				const mesh = build(patch.x, patch.z, detail, bank);
-				previous.dispose();
-				Object.assign(patch, { mesh, detail, bank });
-			}
+				if (
+					patch.mesh &&
+					detail === patch.detail &&
+					(detail || bank === patch.bank)
+				)
+					return [];
+				return [
+					() => {
+						const mesh = build(patch.x, patch.z, detail, bank);
+						patch.mesh?.dispose();
+						Object.assign(patch, { mesh, detail, bank });
+						return mesh;
+					},
+				];
+			});
+	};
+	update(camera);
+	return {
+		update,
+		get pending() {
+			return pending.length > 0;
 		},
+		walkable(x: number, z: number) {
+			const col = clamp(Math.floor((x - tileX) / size), 0, across - 1);
+			const row = clamp(Math.floor((z - tileZ) / size), 0, across - 1);
+			return Boolean(patches[row * across + col]?.mesh);
+		},
+		step: () => pending.shift()?.(),
 		dispose() {
-			for (const { mesh } of patches) mesh.dispose();
+			for (const { mesh } of patches) mesh?.dispose();
 			disposeFordGroundMaterial(nearMaterial);
 			disposeFordGroundMaterial(farMaterial);
+			mix.dispose();
 		},
 	};
 }
