@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+// Each shard enters the region cold under SwiftShader: give every walk, save and turn of the camera the same room.
+test.describe.configure({ timeout: 180_000 });
+
 test.use({ locale: "fr-CA" });
 
 type Point = { x: number; y: number };
@@ -179,7 +182,6 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	page,
 }) => {
 	// It loads Thistlewake twice under SwiftShader: about two minutes on a CI runner.
-	test.setTimeout(180_000);
 	const region = await enterRegion(page);
 	const { readPlayer, marker, position, destinationClick, errors } = region;
 	const initialHeading = (await readPlayer()).heading;
@@ -315,8 +317,6 @@ test("streams a nearby tile as the player walks within reach", async ({
 test("shows land beyond Thistlewake in the four cardinal views", async ({
 	page,
 }, testInfo) => {
-	// Four turns of the camera, each settling and captured under SwiftShader: over two minutes on a CI runner.
-	test.setTimeout(180_000);
 	const canvas = await openRegionSave(page, { x: 4088, y: 4088 });
 	const camera = async (): Promise<Camera & { pitch: number }> =>
 		JSON.parse((await canvas.getAttribute("data-camera")) ?? "null");
