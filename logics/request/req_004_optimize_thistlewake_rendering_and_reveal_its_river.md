@@ -1,12 +1,13 @@
 ## req_004_optimize_thistlewake_rendering_and_reveal_its_river - Optimize Thistlewake rendering and reveal its river
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Ready
+> Status: Done
 > Understanding: 90%
 > Confidence: 85%
 > Complexity: Medium
 > Theme: Operator workflow
 > Reminder: Update status/understanding/confidence and linked backlog/task references when you edit this doc.
+> Indicators reviewed: 2026-12-05 16:34:28
 
 # AI Context
 - Summary: Preserve photographed near-field detail while reducing the cost of the scene and making the mapped river apparent in play.

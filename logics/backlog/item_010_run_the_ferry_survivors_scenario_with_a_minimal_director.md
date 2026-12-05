@@ -1,14 +1,14 @@
 ## item_010_run_the_ferry_survivors_scenario_with_a_minimal_director - Run the Ferry Survivors scenario with a minimal director
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: In progress
+> Status: Obsolete
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 100%
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-02 14:31:37
+> Indicators reviewed: 2026-12-05 16:34:27
 > Owner: Codex
 
 # AI Context
@@ -64,3 +64,6 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-02T18:59:15.205234+00:00 | jarvis | 4bcc19b4a5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | merged | https://github.com/AlexAgo83/kinhold/pull/37 | Merge SHA: 5c5406d1aab250c07b2bf623f109f23a8e852173 |
 | 2026-12-02T13:31:37.752707+00:00 | jarvis | a495f275d5 | Kinhold M1 : scénario des Rescapés du bac et meneur minimal | closed |  | Outcome: failed. Jarvis committed the work the agent left uncommitted (`cef9ac78c5e43adc500b46ba0c05e5f6eccf8324`).  Le Ford s’ouvre désormais sur les Rescapés du bac. Trois Lowkins arrivent avec une charrette et deux jours de vivres. Le scénario enchaîne le feu, les soins, une attaque nocturne de loups sans décès, |
+
+# Notes
+- Withdrawn as Obsolete on 2026-12-05: The Ford slice was retired in PR #71; Thistlewake, the creator and the studio carry the game forward.
