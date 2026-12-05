@@ -1,102 +1,167 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
-import "./design-system";
+import type { fordPreferences } from "./ford-preferences";
+import { type MenuSave, saveHref, savePlace, savesDialog } from "./load-menu";
 import "./main-menu.css";
-import { type Settings, settingsDialog } from "./settings";
+import { type Settings, saveSettings, settingsDialog } from "./settings";
+import { settingButton } from "./settings-stepper";
 
-type Entry = {
-	label: PlainMessage;
-	href?: string;
-	onPress?: () => void;
-	disabledReason?: PlainMessage;
-	note?: string;
-};
+function menuLink(text: string, href: string) {
+	const link = element("a", "kf-btn kf-menu__item", text);
+	link.href = href;
+	return link;
+}
 
-/**
- * The game's front screen over the title illustration: new game, load, multiplayer (later),
- * Studio, settings and quit.
- */
 export function mountMainMenu(
 	translator: Translator,
 	version: string,
 	settings: Settings,
-	onSettings: (settings: Settings) => void,
-	saved?: { day: number; hour: number },
+	preferences: ReturnType<typeof fordPreferences>,
+	saves: readonly MenuSave[],
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
 	document.documentElement.lang = translator.locale;
 	const root = element("main", "kf-menu");
-	const art = element("img", "kf-menu__art");
-	art.src = new URL("../../docs/media/title.jpg", import.meta.url).href;
-	// The illustration carries the game's name; the heading keeps it for assistive technology.
-	art.alt = "";
-	const title = element("h1", "kf-menu__title", formatMessage("menuGameName"));
-	const dialog = settingsDialog(translator, settings, onSettings);
+	const art = element("div", "kf-menu__art");
+	const main = element("div", "kf-menu__content");
+	const heading = element("header", "kf-menu__heading");
+	heading.append(
+		element("h1", "kf-menu__title", formatMessage("menuGameName")),
+		element("p", "kf-menu__subtitle", formatMessage("menuSubtitle")),
+	);
+	const nav = element("nav", "kf-menu__list kf-paper");
+	nav.setAttribute("aria-label", formatMessage("menuGameName"));
+	const load = savesDialog(translator, saves);
+	const settingsPanel = settingsDialog(
+		translator,
+		settings,
+		preferences,
+		() => {
+			if (settings.language !== translator.locale) location.reload();
+			updateTheme();
+		},
+	);
+	const withNote = <Row extends HTMLElement>(row: Row, note: string) => {
+		row.append(element("span", "kf-menu__reason", note));
+		return row;
+	};
+	const start = menuLink(formatMessage("menuNewGame"), "/?new=1");
+	const latest = saves[0];
+	const action = latest
+		? withNote(
+				menuLink(formatMessage("menuContinue"), saveHref(latest.id)),
+				formatMessage("menuContinueNote", {
+					name: latest.name ?? formatMessage("varn"),
+					day: latest.day,
+					hour: latest.hour,
+					place: savePlace(translator, latest, false),
+				}),
+			)
+		: start;
+	action.classList.add("kf-btn--primary", "kf-menu__action");
+	if (latest) nav.append(action);
+	const loadRow = settingButton(formatMessage("menuLoad"), () =>
+		load.showModal(),
+	);
+	loadRow.classList.add("kf-menu__item");
+	const multiplayer = settingButton(formatMessage("menuMultiplayer"));
+	multiplayer.classList.add("kf-menu__item");
+	multiplayer.disabled = true;
+	nav.append(
+		start,
+		withNote(
+			loadRow,
+			saves.length === 1
+				? formatMessage("menuOneSave")
+				: formatMessage("menuSaveCount", { count: saves.length }),
+		),
+		withNote(
+			menuLink(formatMessage("menuStudio"), "/?viewer=1"),
+			formatMessage("menuStudioNote"),
+		),
+		withNote(multiplayer, formatMessage("menuLater")),
+	);
+
 	const farewell = element(
 		"p",
-		"kf-menu__farewell",
+		"kf-menu__farewell kf-paper",
 		formatMessage("menuClosed"),
 	);
 	farewell.hidden = true;
-	const entries: Entry[] = [
-		{ label: "menuNewGame", href: "/?new=1" },
-		saved
-			? {
-					label: "menuLoad",
-					href: "/?region=1&load=1",
-					note: formatMessage("menuSavedOn", saved),
-				}
-			: { label: "menuLoad", disabledReason: "menuNoSave" },
-		{ label: "menuMultiplayer", disabledReason: "menuLater" },
-		{ label: "menuStudio", href: "/?viewer=1" },
-		{ label: "menuSettings", onPress: () => dialog.showModal() },
-		{
-			label: "menuQuit",
-			onPress: () => {
-				// A browser only lets a script close a tab it opened itself: say goodbye otherwise.
-				window.close();
-				nav.hidden = true;
-				farewell.hidden = false;
-			},
-		},
-	];
-	const nav = element("nav", "kf-menu__list kf-paper");
-	nav.setAttribute("aria-label", formatMessage("menuGameName"));
-	for (const entry of entries) {
-		const text = formatMessage(entry.label);
-		let item: HTMLElement;
-		if (entry.href) {
-			const link = element("a", "kf-btn kf-menu__item", text);
-			link.href = entry.href;
-			if (entry.note)
-				link.append(element("span", "kf-menu__reason", entry.note));
-			item = link;
-		} else {
-			const button = element("button", "kf-btn kf-menu__item", text);
-			button.type = "button";
-			if (entry.onPress) button.addEventListener("click", entry.onPress);
-			if (entry.disabledReason) {
-				button.disabled = true;
-				const reason = element(
-					"span",
-					"kf-menu__reason",
-					formatMessage(entry.disabledReason),
-				);
-				button.append(reason);
-			}
-			item = button;
-		}
-		nav.append(item);
+	const utilities = element("div", "kf-menu__utilities");
+	function utility(
+		label: PlainMessage,
+		symbol: PlainMessage,
+		press: () => void,
+	) {
+		const button = settingButton(formatMessage(label), press);
+		const icon = element("span", "", formatMessage(symbol));
+		icon.setAttribute("aria-hidden", "true");
+		button.prepend(icon);
+		return button;
 	}
-	nav.firstElementChild?.classList.add("kf-btn--primary");
-	const footer = element(
-		"p",
-		"kf-menu__version",
-		formatMessage("version", { version }),
+	utilities.append(
+		utility("menuSettings", "menuGear", () => settingsPanel.showModal()),
+		utility("menuQuit", "menuExit", () => {
+			window.close();
+			nav.hidden = true;
+			farewell.hidden = false;
+		}),
 	);
-	root.append(art, title, nav, farewell, footer, dialog);
+	nav.append(utilities);
+	for (const [index, row] of Array.from(nav.children).entries())
+		(row as HTMLElement).style.setProperty("--row-delay", `${index * 60}ms`);
+	main.append(heading, nav, farewell);
+
+	const footer = element("footer", "kf-menu__footer");
+	const language = settingButton(
+		formatMessage(settings.language === "fr" ? "french" : "english"),
+		() => {
+			settings.language = settings.language === "fr" ? "en" : "fr";
+			saveSettings(settings);
+			location.reload();
+		},
+	);
+	const theme = settingButton("", () => {
+		const dusk = document.documentElement.dataset.theme === "dusk";
+		preferences.set("theme", dusk ? "parchment" : "dusk");
+		updateTheme();
+	});
+	function updateTheme() {
+		const dusk = document.documentElement.dataset.theme === "dusk";
+		theme.textContent = formatMessage(dusk ? "menuSun" : "menuMoon");
+		const label = formatMessage(
+			dusk ? "settingsThemeParchment" : "settingsThemeDusk",
+		);
+		theme.title = label;
+		theme.setAttribute("aria-label", label);
+	}
+	updateTheme();
+	matchMedia("(prefers-color-scheme: dark)").addEventListener(
+		"change",
+		updateTheme,
+	);
+	const footerControls = element("div", "kf-menu__footer-controls");
+	footerControls.append(language, theme);
+	footer.append(
+		element("span", "", formatMessage("version", { version })),
+		element("span", "", formatMessage("menuKeys")),
+		footerControls,
+	);
+	root.append(art, main, footer, load, settingsPanel);
 	document.body.append(root);
-	(nav.firstElementChild as HTMLElement | null)?.focus();
+	document.addEventListener("keydown", (event) => {
+		if (
+			event.key === "Enter" &&
+			document.activeElement === document.body &&
+			!nav.hidden &&
+			!load.open &&
+			!settingsPanel.open
+		) {
+			event.preventDefault();
+			location.href = action.href;
+		}
+	});
 	return root;
 }

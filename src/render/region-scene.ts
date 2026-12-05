@@ -23,6 +23,7 @@ export async function startRegionScene(
 	lead: ChosenLook | undefined,
 	reducedMotion: () => boolean,
 	spawn?: { position: MapPoint; heading: number },
+	frameLimit = () => 0,
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
@@ -104,9 +105,15 @@ export async function startRegionScene(
 	});
 	const profile = profileRegion(scene, canvas);
 	let before = performance.now();
+	let appliedLimit: number | undefined;
 	engine.runRenderLoop(() => {
 		if (profile?.held) return;
 		const now = performance.now();
+		const fps = frameLimit();
+		if (fps !== appliedLimit) {
+			engine.maxFPS = fps || undefined;
+			appliedLimit = fps;
+		}
 		const elapsed = Math.min(50, now - before);
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before);
@@ -184,6 +191,13 @@ export async function startRegionScene(
 		marker,
 		player: position,
 		placement,
+		savePlace: () =>
+			Math.hypot(
+				player.position.x - region.start.x,
+				player.position.z - region.start.y,
+			) <= 64
+				? ("ford" as const)
+				: ("thistlewake" as const),
 		select: (selected: boolean) => ring.setEnabled(selected),
 		pause: (value: boolean) => {
 			paused = value;

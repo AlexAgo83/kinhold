@@ -4,7 +4,7 @@ import { showLoading } from "../ui/loading";
 import { mountMainMenu } from "../ui/main-menu";
 import { mountShell } from "../ui/mount-shell";
 import { loadSettings } from "../ui/settings";
-import { readSave } from "./ford-save";
+import { listSaves, readSave } from "./ford-save";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
@@ -25,7 +25,10 @@ export function bootstrap(): void {
 	const translator = createTranslator([settings.language]);
 	const query = new URLSearchParams(location.search);
 	if (query.get("region") === "1") {
-		const saved = query.get("load") === "1" ? readSave() : undefined;
+		const saved =
+			query.get("load") === "1"
+				? readSave(query.get("slot") ?? undefined)
+				: undefined;
 		const loaded = saved;
 		const canvas = mountShell(translator, APP_VERSION, false);
 		const loading = showLoading(
@@ -57,14 +60,19 @@ export function bootstrap(): void {
 		);
 		return;
 	}
-	fordPreferences(translator.locale);
+	const preferences = fordPreferences(translator.locale);
+	const saves = listSaves();
+	if (saves[0]) preferences.setGameHour(saves[0].save.hour);
 	mountMainMenu(
 		translator,
 		APP_VERSION,
 		settings,
-		(changed) => {
-			if (changed.language !== translator.locale) location.reload();
-		},
-		readSave(),
+		preferences,
+		saves.map(({ save, ...slot }) => ({
+			...slot,
+			name: save.character?.name,
+			day: save.day,
+			hour: save.hour,
+		})),
 	);
 }

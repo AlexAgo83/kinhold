@@ -1,0 +1,161 @@
+import { join } from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+test.use({ locale: "fr-CA", reducedMotion: "reduce", colorScheme: "light" });
+
+async function mouseClick(page: Page, locator: Locator) {
+	await expect(locator).toBeVisible();
+	const box = await locator.boundingBox();
+	if (!box) throw new Error("Missing bounds for mouse target");
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+const slots = [
+	{ id: "night-slot", name: "Corentin", day: 1, hour: 2, minutesAgo: 4320 },
+	{ id: "day-slot", name: "Maëlle", day: 4, hour: 14, minutesAgo: 12 },
+	{ id: "dusk-slot", name: "Avel", day: 3, hour: 20, minutesAgo: 1440 },
+];
+
+test.beforeEach(async ({ baseURL, page }) => {
+	await page.addInitScript((fixtures) => {
+		if (localStorage.getItem("kinfall.saves")) return;
+		localStorage.setItem(
+			"kinfall.saves",
+			JSON.stringify(
+				fixtures.map((slot) => ({
+					id: slot.id,
+					save: {
+						version: 2,
+						scene: "region",
+						region: "thistlewake",
+						position: { x: 0, y: 0 },
+						heading: 0,
+						day: slot.day,
+						hour: slot.hour,
+						character: {
+							name: slot.name,
+							body: "woman",
+							worn: [],
+							proportions: {},
+						},
+					},
+					kind: slot.id === "day-slot" ? "automatic" : "manual",
+					place: slot.id === "day-slot" ? "ford" : "thistlewake",
+					savedAt: Date.now() - slot.minutesAgo * 60_000,
+				})),
+			),
+		);
+	}, slots);
+	await page.goto(baseURL ?? "/");
+});
+
+function menu(page: Page) {
+	const home = page.getByRole("navigation", { name: "Kinhold" });
+	const openLoad = page.getByRole("button", { name: /^Charger une partie/ });
+	const load = page.getByRole("dialog", { name: "Charger une partie" });
+	const openSettings = page.getByRole("button", {
+		name: "Réglages",
+		exact: true,
+	});
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	return { home, openLoad, load, openSettings, settings };
+}
+
+for (const viewport of [
+	{ width: 1440, height: 900 },
+	{ width: 375, height: 812 },
+]) {
+	test(`opens save cards and returns home at ${viewport.width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize(viewport);
+		const { home, openLoad, load, openSettings, settings } = menu(page);
+		const capture = (screen: string, theme: string) =>
+			page.screenshot({
+				path: join(
+					".jarvis-artifacts",
+					`menu-${screen}-${viewport.width}x${viewport.height}-${theme}.png`,
+				),
+				animations: "disabled",
+			});
+		await expect(home.getByRole("link", { name: /^Continuer/ })).toHaveText(
+			/Maëlle, jour 4, 14 h, près du gué/,
+		);
+		await expect(
+			home.getByRole("button", { name: /^Multijoueur/ }),
+		).toBeDisabled();
+		await expect(openLoad).toHaveText(/3 sauvegardes/);
+		for (const theme of ["parchment", "dusk"]) {
+			if (theme === "dusk")
+				await mouseClick(
+					page,
+					page.getByRole("button", { name: "Crépuscule", exact: true }),
+				);
+			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+			await capture("home", theme);
+			await mouseClick(page, openLoad);
+			const cards = load.getByRole("link");
+			await expect(cards).toHaveCount(3);
+			await expect(cards.first()).toContainText("Jour 4, 14 h");
+			await expect(cards.first()).toContainText(
+				"Sauvegarde automatique, il y a",
+			);
+			await expect(cards.nth(1)).toContainText("Sauvegarde manuelle, hier");
+			await expect(load.locator("[data-light]")).toHaveCount(3);
+			for (const [index, light] of ["day", "dusk", "night"].entries())
+				await expect(cards.nth(index).locator("[data-light]")).toHaveAttribute(
+					"data-light",
+					light,
+				);
+			await capture("load", theme);
+			await mouseClick(
+				page,
+				load.getByRole("button", { name: "Retour à l'accueil" }),
+			);
+			await expect(load).toBeHidden();
+			await expect(openLoad).toBeFocused();
+			await mouseClick(page, openSettings);
+			await expect(settings.getByRole("tab")).toHaveCount(4);
+			await expect(settings.locator("select")).toHaveCount(0);
+			await capture("settings", theme);
+			await page.keyboard.press("Escape");
+			await expect(settings).toBeHidden();
+			await expect(openSettings).toBeFocused();
+		}
+	});
+}
+
+test("persists quality after two mouse steps and one keyboard step", async ({
+	page,
+}) => {
+	const { openSettings, settings } = menu(page);
+	await mouseClick(page, openSettings);
+	const quality = settings.getByRole("group", { name: "Qualité" });
+	const next = quality.getByRole("button", {
+		name: "Valeur suivante pour Qualité",
+	});
+	await expect(quality).toContainText("Haute");
+	await mouseClick(page, next);
+	await expect(quality).toContainText("Personnalisée");
+	await mouseClick(page, next);
+	await expect(quality).toContainText("Basse");
+	await expect(next).toBeFocused();
+	await page.keyboard.press("ArrowRight");
+	await expect(quality).toContainText("Moyenne");
+	await page.reload();
+	await mouseClick(page, openSettings);
+	await expect(quality).toContainText("Moyenne");
+	await page.keyboard.press("Escape");
+	await expect(settings).toBeHidden();
+});
+
+test("loads the selected slot with Enter", async ({ page }) => {
+	const { openLoad, load } = menu(page);
+	await mouseClick(page, openLoad);
+	await page.keyboard.press("Tab");
+	await expect(load.getByRole("link", { name: /Maëlle/ })).toBeFocused();
+	await page.keyboard.press("Tab");
+	await expect(load.getByRole("link", { name: /Avel/ })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\?region=1&load=1&slot=dusk-slot$/);
+});

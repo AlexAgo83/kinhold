@@ -22,16 +22,21 @@ export function fordPreferences(defaultLanguage: Preferences["language"]) {
 	const values: Preferences = {
 		language:
 			language === "en" || language === "fr" ? language : defaultLanguage,
-		scale: scale >= 80 && scale <= 150 ? scale : 100,
+		scale: scale >= 75 && scale <= 150 ? scale : 100,
 		hints: read("hints") !== "false",
 		automatic: read("automatic") !== "false",
 		theme: theme === "parchment" || theme === "dusk" ? theme : "system",
 	};
+	let gameHour: number | undefined;
 	const system = matchMedia("(prefers-color-scheme: dark)");
 	function apply() {
 		document.documentElement.dataset.theme =
 			values.theme === "system"
-				? system.matches
+				? (
+						gameHour === undefined
+							? system.matches
+							: gameHour < 6 || gameHour >= 19
+					)
 					? "dusk"
 					: "parchment"
 				: values.theme;
@@ -44,6 +49,11 @@ export function fordPreferences(defaultLanguage: Preferences["language"]) {
 	apply();
 	return {
 		values: values as Readonly<Preferences>,
+		setGameHour(hour: number) {
+			if (gameHour === hour) return;
+			gameHour = hour;
+			apply();
+		},
 		set<Key extends keyof Preferences>(key: Key, value: Preferences[Key]) {
 			values[key] = value;
 			apply();

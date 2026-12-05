@@ -73,19 +73,35 @@ test("switches depth of field from the settings and keeps the choice", async ({
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	await settings.getByLabel("Qualité").selectOption("low");
-	const depth = settings.getByLabel("Profondeur de champ");
-	await expect(depth).not.toBeChecked();
-	await settings.getByLabel("Qualité").selectOption("medium");
-	await expect(depth).toBeChecked();
-	await depth.click();
-	await expect(depth).not.toBeChecked();
+	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
+	const previousQuality = quality.getByRole("button", {
+		name: "Valeur précédente pour Qualité",
+	});
+	await previousQuality.click();
+	await previousQuality.click();
+	const advanced = settings.getByText("Graphismes avancés", { exact: true });
+	await advanced.click();
+	const depth = settings.getByRole("group", {
+		name: "Profondeur de champ",
+		exact: true,
+	});
+	const disabled = depth.getByRole("button", {
+		name: "Désactivé",
+		exact: true,
+	});
+	const enabled = depth.getByRole("button", { name: "Activé", exact: true });
+	await expect(disabled).toBeVisible();
+	await quality
+		.getByRole("button", { name: "Valeur suivante pour Qualité" })
+		.click();
+	await expect(enabled).toBeVisible();
+	await enabled.click();
+	await expect(disabled).toBeVisible();
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page.reload();
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	await expect(
-		page.getByRole("dialog").getByLabel("Profondeur de champ"),
-	).not.toBeChecked();
+	await advanced.click();
+	await expect(disabled).toBeVisible();
 });
 
 test("blurs the distance with depth of field on and keeps the target sharp", async ({

@@ -23,19 +23,25 @@ test("opens on the main screen without console errors", async ({ page }) => {
 	await expect(
 		page.getByRole("link", { name: "Nouvelle partie", exact: true }),
 	).toBeVisible();
-	await expect(
-		page.getByRole("link", { name: "Studio", exact: true }),
-	).toBeVisible();
+	await expect(page.getByRole("link", { name: /^Studio/ })).toBeVisible();
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
 	await expect(settings).toBeVisible();
-	await settings.getByLabel("Qualité").selectOption("low");
-	await expect(settings.getByLabel("Ombres")).not.toBeChecked();
+	const quality = settings.getByRole("group", { name: "Qualité", exact: true });
+	const previousQuality = quality.getByRole("button", {
+		name: "Valeur précédente pour Qualité",
+	});
+	await previousQuality.click();
+	await previousQuality.click();
+	await settings.getByText("Graphismes avancés", { exact: true }).click();
+	await expect(
+		settings.getByRole("group", { name: "Ombres", exact: true }),
+	).toContainText("Désactivé");
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page.reload();
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	await expect(page.getByRole("dialog").getByLabel("Qualité")).toHaveValue(
-		"low",
-	);
+	await expect(
+		quality.getByRole("button", { name: "Basse", exact: true }),
+	).toBeVisible();
 	expect(errors).toEqual([]);
 });
