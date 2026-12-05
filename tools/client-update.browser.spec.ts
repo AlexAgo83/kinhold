@@ -109,6 +109,8 @@ test("offers the deployed build and reloads with the save created on the old bui
 	context,
 	page,
 }) => {
+	// A second production build and two region loads under software WebGL, on shared CI runners.
+	test.slow();
 	const deployment = await prepareDeployment();
 	try {
 		await page.setViewportSize({ width: 1440, height: 900 });
