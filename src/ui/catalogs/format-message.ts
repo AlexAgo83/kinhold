@@ -19,6 +19,7 @@ type MessageParameters = {
 	hudCpuGpu: { cpu: string; gpu: string };
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };
+	hudKeyHint: { label: string; key: string };
 	combatMarker: { id: string };
 	failureDay: { day: string };
 	combatChance: { chance: string };

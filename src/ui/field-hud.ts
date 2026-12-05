@@ -24,10 +24,7 @@ export function fieldHud(
 
 	const top = element("header", "kf-base-top");
 	const time = element("div", "kf-base-time");
-	const tools = element("div", "kf-base-tools");
-	const returnLink = element("a", "kf-base-link", formatMessage("combatBack"));
-	returnLink.href = "/";
-	top.append(time, tools);
+	top.append(time);
 
 	function drawer(title: PlainMessage) {
 		const box = element("aside", "kf-base-drawer");
@@ -59,8 +56,6 @@ export function fieldHud(
 		button,
 		top,
 		time,
-		tools,
-		returnLink,
 		controls: controls.box,
 		portrait(
 			name: string,

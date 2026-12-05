@@ -169,13 +169,18 @@ test("offers the deployed build and reloads with the save created on the old bui
 		const clock = game.locator(".kf-base-clock");
 		await expect(clock).toHaveText(/^Jour \d+, \d+ h$/);
 		const savedTime = (await clock.textContent()) ?? "";
+		const menu = game.getByRole("button", { name: /^Menu/ });
+		const pause = game.locator(".kf-pause[open]");
+		await click(game, menu);
 		await click(
 			game,
-			game.getByRole("button", { name: "Sauvegarder", exact: true }),
+			pause.getByRole("button", { name: "Sauvegarder", exact: true }),
 		);
 		await expect(
-			game.getByText("Partie sauvegardée", { exact: true }),
+			pause.getByText("Partie sauvegardée", { exact: true }),
 		).toBeVisible();
+		await game.keyboard.press("Escape");
+		await expect(pause).toBeHidden();
 		await click(game, resume);
 
 		const message = "Une nouvelle version est disponible";
@@ -200,9 +205,10 @@ test("offers the deployed build and reloads with the save created on the old bui
 			const gameSettings = game.getByRole("dialog", { name: "Réglages" });
 			for (const theme of ["light", "dark"]) {
 				await resize(game, 1440);
+				await click(game, menu);
 				await click(
 					game,
-					game.getByRole("button", { name: "Réglages", exact: true }),
+					pause.getByRole("button", { name: "Réglages", exact: true }),
 				);
 				const nextTheme = gameSettings.getByRole("button", {
 					name: "Valeur suivante pour Thème",
@@ -214,6 +220,8 @@ test("offers the deployed build and reloads with the save created on the old bui
 				await expect(nextTheme).toBeFocused();
 				await game.keyboard.press("Enter");
 				await game.keyboard.press("Escape");
+				await game.keyboard.press("Escape");
+				await expect(pause).toBeHidden();
 				await expect(game.locator("html")).toHaveAttribute(
 					"data-theme",
 					theme === "light" ? "parchment" : "dusk",

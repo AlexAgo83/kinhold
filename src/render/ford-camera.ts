@@ -58,6 +58,10 @@ export function createFordCamera(
 		get attached() {
 			return attached;
 		},
+		/** Camera bearing in radians; 0 has north at the top of the screen. */
+		get yaw() {
+			return yaw;
+		},
 		toggleAttached(point: MapPoint) {
 			attached = !attached;
 			if (attached) {

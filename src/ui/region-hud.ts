@@ -11,6 +11,7 @@ import {
 	waypointOverlay,
 } from "./region-hud-panels";
 import "./region-hud.css";
+import "./hud-bar.css";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
 type Speed = 0 | 1 | 2 | 3;
@@ -44,8 +45,7 @@ export function mountRegionHud(
 		attach(): void;
 		centre(): void;
 		north(): void;
-		save(): boolean;
-		settings(): void;
+		menu(): void;
 		order(order: Order): void;
 		select(add: boolean, double: boolean): void;
 		go(point: Point): void;
@@ -109,49 +109,64 @@ export function mountRegionHud(
 	const update = updateNotice(translator, updates, false);
 	hud.time.append(date, timeControls, update.root);
 
-	const camera = element("div", "kf-hud-camera");
-	const attach = button("hudAttached", actions.attach);
-	const shortcut = element("kbd", "kf-key");
-	attach.prepend(
+	// One bar: camera mode, recentre, compass, then the menu that holds save, settings and quit.
+	const camera = element("div", "kf-hud-bar kf-paper");
+	const modes = element("div", "kf-hud-bar__group");
+	modes.setAttribute("role", "group");
+	modes.setAttribute("aria-label", formatMessage("hudCamera"));
+	const follow = button("hudFollow", () => {
+		if (!attached) actions.attach();
+	});
+	follow.prepend(
 		icon(
-			20,
+			18,
 			path("M10 3v3m0 8v3M3 10h3m8 0h3m-7-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"),
 		),
 	);
-	attach.append(shortcut);
-	const cameraButtons = element("div", "kf-hud-camera-buttons");
+	const free = button("hudFree", () => {
+		if (attached) actions.attach();
+	});
+	free.prepend(
+		icon(
+			18,
+			path(
+				"M10 3v14M3 10h14M10 3 8 5m2-2 2 2m-2 12-2-2m2 2 2-2M3 10l2-2m-2 2 2 2m12-2-2-2m2 2-2 2",
+			),
+		),
+	);
+	const shortcut = element("kbd", "kf-key");
+	modes.append(follow, free, shortcut);
 	const centre = button("fordCentre", actions.centre);
-	centre.prepend(icon(20, path("M3 9 10 3l7 6v8h-5v-5H8v5H3z")));
-	centre.title = formatMessage("shortcutHint", {
+	centre.replaceChildren(
+		icon(
+			20,
+			path(
+				"M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+			),
+		),
+	);
+	centre.setAttribute("aria-label", formatMessage("fordCentre"));
+	centre.title = formatMessage("hudKeyHint", {
+		label: formatMessage("fordCentre"),
 		key: formatMessage("hudHomeKey"),
 	});
 	centre.setAttribute("aria-keyshortcuts", "Home");
 	const north = button("hudNorth", actions.north);
-	north.replaceChildren(icon(20, path("m10 3 5 14-5-3-5 3Z")));
+	const needle = icon(26, path("m10 2 3 8H7Z"), path("m10 18 3-8H7Z"));
+	needle.classList.add("kf-hud-needle");
+	north.replaceChildren(needle);
+	north.setAttribute("aria-label", formatMessage("hudNorth"));
 	north.title = formatMessage("hudNorth");
-	north.setAttribute("aria-label", north.title);
-	cameraButtons.append(centre, north);
-	const feedback = element("p", "kf-region-feedback kf-paper");
-	feedback.setAttribute("role", "status");
-	const save = button("baseSave", () => {
-		feedback.textContent = formatMessage(
-			actions.save() ? "baseSaved" : "baseSaveFailed",
-		);
-	});
-	save.disabled = true;
-	hud.returnLink.textContent = formatMessage("baseMenu");
-	hud.returnLink.classList.add("kf-btn");
+	const menu = button("baseMenu", actions.menu);
+	menu.prepend(icon(18, path("M3 6h14M3 10h14M3 14h14")));
+	menu.append(element("kbd", "kf-key", formatMessage("hudEscapeKey")));
+	menu.setAttribute("aria-haspopup", "dialog");
+	menu.setAttribute("aria-keyshortcuts", "Escape");
+	const rule = () => element("span", "kf-hud-bar__rule");
 	hud.controls.classList.add("kf-hud-panel", "kf-paper");
-	hud.tools.append(
-		button("baseControls", () => {
-			hud.controls.hidden = !hud.controls.hidden;
-			if (!hud.controls.hidden) hud.controls.querySelector("button")?.focus();
-		}),
-		save,
-		button("baseSettings", actions.settings),
-		hud.returnLink,
-	);
-	camera.append(attach, cameraButtons, hud.tools, feedback);
+	camera.append(modes, rule(), centre, north, rule(), menu);
+	let attached = false;
+	let compass = Number.NaN;
 	const performance = performancePanel(translator);
 	hud.top.prepend(camera);
 	hud.top.append(performance.root);
@@ -241,6 +256,10 @@ export function mountRegionHud(
 		root: hud.root,
 		box: hud.box,
 		showContext,
+		showControls() {
+			hud.controls.hidden = false;
+			hud.controls.querySelector("button")?.focus();
+		},
 		closePanel() {
 			if (closeContext()) return true;
 			if (hud.controls.hidden) return false;
@@ -271,7 +290,6 @@ export function mountRegionHud(
 			clock.dataset.day = String(time.day);
 			clock.dataset.hour = String(time.hour);
 			clock.textContent = formatMessage("menuSavedOn", time);
-			save.disabled = false;
 		},
 		update(state: {
 			speed: Speed;
@@ -280,10 +298,21 @@ export function mountRegionHud(
 			aiming: boolean;
 			order: Order;
 			binding: string;
+			yaw: number;
 			stats: { mind: MindState; health: number; task: keyof typeof tasks };
 		}) {
 			speed = state.speed;
 			const { stats, selected } = state;
+			if (Number.isNaN(compass)) compass = state.yaw;
+			// Unwrapped so the eased needle never spins the long way past south.
+			const turn = Math.atan2(
+				Math.sin(state.yaw - compass),
+				Math.cos(state.yaw - compass),
+			);
+			if (Math.abs(turn) > 0.002 || !needle.style.rotate) {
+				compass += turn;
+				needle.style.rotate = `${-compass}rad`;
+			}
 			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
@@ -296,10 +325,16 @@ export function mountRegionHud(
 			if (state.binding !== bindingLabel) {
 				bindingLabel = state.binding;
 				shortcut.textContent = state.binding.replace(/^(Key|Digit)/, "");
-				attach.setAttribute("aria-keyshortcuts", shortcut.textContent);
-				attach.title = formatMessage("shortcutHint", {
-					key: shortcut.textContent,
-				});
+				for (const [control, label] of [
+					[follow, "hudFollow"],
+					[free, "hudFree"],
+				] as const) {
+					control.setAttribute("aria-keyshortcuts", shortcut.textContent);
+					control.title = formatMessage("hudKeyHint", {
+						label: formatMessage(label),
+						key: shortcut.textContent,
+					});
+				}
 			}
 			const controls = `${speed}:${state.attached}:${state.order}:${selected}:${state.aiming}`;
 			if (controls === controlLabel) return;
@@ -311,7 +346,9 @@ export function mountRegionHud(
 				"aria-label",
 				formatMessage(speed === 0 ? "combatResume" : "combatPause"),
 			);
-			attach.setAttribute("aria-pressed", String(state.attached));
+			attached = state.attached;
+			follow.setAttribute("aria-pressed", String(attached));
+			free.setAttribute("aria-pressed", String(!attached));
 			orders.select(state.order, selected);
 			instruction.hidden = !state.aiming;
 		},

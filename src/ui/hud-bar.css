@@ -1,0 +1,83 @@
+/* The single top-left HUD bar: camera mode, recentre, compass and menu. */
+.kf-hud-bar {
+	display: flex;
+	align-items: stretch;
+	justify-self: start;
+	height: 48px;
+}
+.kf-hud-bar__group {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 4px;
+}
+.kf-hud-bar__rule {
+	width: 1px;
+	margin: 8px 4px;
+	background: var(--rule);
+}
+.kf-region .kf-hud-bar .kf-base-btn {
+	align-self: stretch;
+	box-shadow: none;
+	min-width: 44px;
+	border: 0;
+	background-color: transparent;
+}
+.kf-region .kf-hud-bar .kf-base-btn[aria-pressed="true"] {
+	background-color: var(--ink);
+}
+.kf-region .kf-hud-bar__group .kf-base-btn {
+	padding-inline: var(--space-3);
+}
+.kf-hud-bar .kf-key {
+	margin-inline: 4px;
+}
+.kf-region .kf-hud-bar .kf-hud-needle {
+	width: 26px;
+	height: 26px;
+	box-sizing: border-box;
+	padding: 2px;
+	border: 1px solid var(--ink-muted);
+	border-radius: 50%;
+	background: var(--surface-200);
+	color: var(--ink);
+	stroke: none;
+	fill: currentColor;
+	transition: rotate var(--dur-slow) var(--ease-paper);
+}
+.kf-hud-needle > :first-child {
+	fill: var(--terracotta);
+}
+@media (prefers-reduced-motion: reduce) {
+	.kf-region .kf-hud-bar .kf-hud-needle {
+		transition: none;
+	}
+}
+/* Below these widths the bar, clock and performance panel no longer fit on one row. */
+@media (max-width: 1240px) {
+	.kf-base-top:has(.kf-hud-performance:not([hidden])) > .kf-hud-performance {
+		grid-column: 1 / -1;
+		justify-self: end;
+	}
+}
+@media (max-width: 1000px) {
+	.kf-region .kf-base-top > .kf-base-time {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		justify-self: center;
+	}
+	.kf-region .kf-base-top > .kf-hud-bar {
+		grid-column: 1 / -1;
+	}
+}
+@media (max-width: 520px) {
+	.kf-hud-bar .kf-key {
+		display: none;
+	}
+	.kf-region .kf-hud-bar .kf-base-btn {
+		min-width: 40px;
+	}
+	.kf-region .kf-hud-bar__group .kf-base-btn {
+		padding-inline: var(--space-2);
+	}
+}
