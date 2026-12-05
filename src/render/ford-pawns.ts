@@ -63,7 +63,7 @@ function cloth(scene: Scene, kind: keyof typeof colors) {
 	return material;
 }
 
-export function factionCloth(scene: Scene) {
+function factionCloth(scene: Scene) {
 	return {
 		company: cloth(scene, "company"),
 		villager: cloth(scene, "villager"),
@@ -71,7 +71,7 @@ export function factionCloth(scene: Scene) {
 	};
 }
 
-export function tintPawn(root: TransformNode, material: StandardMaterial) {
+function tintPawn(root: TransformNode, material: StandardMaterial) {
 	for (const mesh of root.getChildMeshes()) {
 		if (mesh.material?.name === "Faction cloth") mesh.material = material;
 	}

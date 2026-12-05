@@ -72,10 +72,11 @@ Kinhold is built for one to four players from the first line of code: everyone s
 |---|---|
 | Vision, systems, lore and art direction | Designed |
 | Repository foundation (tooling, CI, agent rules) | Done |
-| Interface design system | Done: six components with motion, two themes, two languages |
-| Simulation prototype: 1,000 agents | Done: go, 1.1 ms per tick at p95 ([report](docs/performance/simulation.md)) |
+| Interface design system | Tokens and themes kept; the component gallery is retired ([retired work](docs/retired.md)) |
+| Simulation prototype: 1,000 agents | Done: go, 1.1 ms per tick at p95 ([report](docs/performance/simulation.md)); retired ([retired work](docs/retired.md)) |
 | Rendering prototype: streamed terrain, 300 characters | Done: go, 9 ms per frame at p95 on an integrated GPU ([report](docs/performance/rendering.md)) |
-| The Ford, the first playable slice | In development ([roadmap](logics/roadmap/road_001_kinhold_roadmap.md)) |
+| The Ford, the first playable slice | Retired for Thistlewake ([retired work](docs/retired.md)) |
+| Thistlewake, the first living region | In development ([roadmap](logics/roadmap/road_001_kinhold_roadmap.md)) |
 
 ## Develop
 
@@ -91,9 +92,7 @@ npm run dev
 
 Open the URL Vite prints to see the empty scene and the current version. The shell selects English or French from browser preferences, with English as the fallback.
 
-### Interface gallery
-
-Run `npm run dev` and open `/ui-gallery` to see the six interface components. The gallery offers Parchment and Dusk, English and French, and the same reduced-motion setting as the app. It is available in development builds.
+### Interface tokens
 
 Update `docs/design/kinfall-ui/tokens.json` and run `node tools/generate-ui-tokens.mjs` to regenerate the CSS custom properties.
 

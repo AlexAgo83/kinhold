@@ -1,7 +1,7 @@
 import type { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 import {
 	buildFordGround,
 	disposeFordGroundMaterial,
@@ -10,7 +10,7 @@ import {
 import { clamp, detailedStride, type Region } from "./region-terrain";
 
 export function patchDistance(
-	point: CombatPoint,
+	point: MapPoint,
 	x: number,
 	z: number,
 	size: number,
@@ -29,7 +29,7 @@ export function buildRegionGround(
 	height: (x: number, z: number) => number,
 	edgeHeight: (x: number, z: number) => number,
 	mix: Texture,
-	camera: CombatPoint,
+	camera: MapPoint,
 	river: (x: number, z: number) => number,
 ) {
 	const { tileSize, cells } = region;
@@ -78,7 +78,7 @@ export function buildRegionGround(
 		get meshes() {
 			return patches.map(({ mesh }) => mesh);
 		},
-		update(camera: CombatPoint) {
+		update(camera: MapPoint) {
 			for (const patch of patches) {
 				const gap = patchDistance(camera, patch.x, patch.z, size);
 				const detail = gap < (patch.detail ? 195 : 165);

@@ -1,6 +1,6 @@
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 import type { GroundMix } from "./ford-ground";
 import { createRegionFlora } from "./region-flora";
 import { buildRegionGround, patchDistance as distance } from "./region-ground";
@@ -92,7 +92,7 @@ export async function createRegionTiles(
 	canvas: HTMLCanvasElement,
 	region: Region,
 	horizon: Awaited<ReturnType<typeof buildRegionHorizon>>,
-	start: CombatPoint,
+	start: MapPoint,
 	river: (x: number, z: number) => number,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
@@ -155,10 +155,10 @@ export async function createRegionTiles(
 		}
 	};
 
-	let lastPlayer: CombatPoint | undefined;
+	let lastPlayer: MapPoint | undefined;
 	let ranked: { tile: Tile; gap: number }[] = [];
-	let lastCamera: CombatPoint | undefined;
-	function stream(player: CombatPoint, camera: CombatPoint) {
+	let lastCamera: MapPoint | undefined;
+	function stream(player: MapPoint, camera: MapPoint) {
 		if (
 			!lastCamera ||
 			Math.hypot(camera.x - lastCamera.x, camera.y - lastCamera.y) >= 8

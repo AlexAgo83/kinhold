@@ -1,17 +1,17 @@
 import type { createFordCamera } from "../render/ford-camera";
-import type { CombatPoint } from "../sim/combat-types";
+import type { MapPoint } from "../sim/point";
 
 export type FordAction =
 	| { type: "camera"; x: number; y: number; turn: number }
-	| { type: "select"; point: CombatPoint; add?: boolean; double?: boolean }
-	| { type: "command"; point: CombatPoint; queue?: boolean }
-	| { type: "box"; start: CombatPoint; end: CombatPoint; add: boolean }
+	| { type: "select"; point: MapPoint; add?: boolean; double?: boolean }
+	| { type: "command"; point: MapPoint; queue?: boolean }
+	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
 	| { type: "pause" | "aimMove" | "cancel" }
 	| { type: "speed"; value: number }
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
-	| { type: "pan"; delta: CombatPoint }
+	| { type: "pan"; delta: MapPoint }
 	| { type: "centre" | "selectAll" | "freeCamera" };
 
 // Arrow keys always move the view; the letters come from the player's key settings.
@@ -41,7 +41,7 @@ export type FordKeys = Readonly<
 export function bindFordInput(
 	canvas: HTMLCanvasElement,
 	send: (action: FordAction) => void,
-	showBox: (start?: CombatPoint, end?: CombatPoint) => void,
+	showBox: (start?: MapPoint, end?: MapPoint) => void,
 	keys: FordKeys,
 	moveOrder = false,
 ) {
@@ -137,14 +137,14 @@ export function bindFordInput(
 				pointer: number;
 				button: number;
 				rotate: boolean;
-				start: CombatPoint;
-				last: CombatPoint;
+				start: MapPoint;
+				last: MapPoint;
 				moved: boolean;
 				add: boolean;
 				queue: boolean;
 		  }
 		| undefined;
-	let lastClick: { point: CombatPoint; time: number } | undefined;
+	let lastClick: { point: MapPoint; time: number } | undefined;
 	function at(event: MouseEvent) {
 		const bounds = canvas.getBoundingClientRect();
 		return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
@@ -264,7 +264,7 @@ export function driveFieldCamera(
 	rig: ReturnType<typeof createFordCamera>,
 	action: FordAction,
 	height: number,
-	centre: () => CombatPoint,
+	centre: () => MapPoint,
 ) {
 	switch (action.type) {
 		case "camera":
@@ -291,9 +291,9 @@ export function driveFieldCamera(
 }
 
 export function insideSelection(
-	point: CombatPoint,
-	start: CombatPoint,
-	end: CombatPoint,
+	point: MapPoint,
+	start: MapPoint,
+	end: MapPoint,
 ) {
 	return (
 		point.x >= Math.min(start.x, end.x) &&

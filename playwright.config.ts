@@ -15,9 +15,9 @@ export default defineConfig({
 		{
 			name: "pages",
 			testIgnore:
-				/(?:ford|model-viewer|idle-poses|daylight|region|playtest)\.browser\.spec\.ts/,
+				/(?:model-viewer|idle-poses|daylight|region)\.browser\.spec\.ts/,
 		},
-		// Keep the model sweep and the Ford's WebGL scene from contending for SwiftShader.
+		// Keep the model sweep and the region's WebGL scene from contending for SwiftShader.
 		{
 			name: "model-viewer",
 			testMatch: /(?:model-viewer|idle-poses|daylight)\.browser\.spec\.ts/,
@@ -31,17 +31,6 @@ export default defineConfig({
 			testMatch: "region.browser.spec.ts",
 			dependencies: ["model-viewer"],
 			workers: 1,
-		},
-		{
-			name: "ford",
-			testMatch: "ford.browser.spec.ts",
-			dependencies: ["region"],
-		},
-		{
-			name: "playtest",
-			testMatch: "playtest.browser.spec.ts",
-			dependencies: ["ford"],
-			fullyParallel: false,
 		},
 	],
 	use: {
@@ -60,25 +49,6 @@ export default defineConfig({
 		{
 			command: "npm exec -- vite preview --strictPort --host localhost",
 			url,
-		},
-		{
-			command: "npm run dev -- --strictPort --host localhost --port 4174",
-			url: "http://localhost:4174",
-		},
-		{
-			command: "npm run playtest:serve",
-			url: "http://localhost:4175/healthz",
-			env: {
-				PLAYTEST_ORIGIN: "http://localhost:4175",
-				PLAYTEST_REGION: "local",
-				PLAYTEST_DATABASE_PATH: ".cache/playtest-preview.sqlite",
-				PLAYTEST_INVITES: ["first", "second", "third"]
-					.map((round) => `fake-playtest-${round}-round-invite`)
-					.join(","),
-				PLAYTEST_SIGNING_KEY: "fake-local-only-playtest-signing-key",
-				PLAYTEST_RELEASE: "v0.2.0-playtest.1",
-				PORT: "4175",
-			},
 		},
 	],
 });

@@ -9,7 +9,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(
 	return node;
 }
 
-export function svgNode<K extends keyof SVGElementTagNameMap>(
+function svgNode<K extends keyof SVGElementTagNameMap>(
 	tag: K,
 	attributes: Record<string, string | number>,
 ): SVGElementTagNameMap[K] {
@@ -31,9 +31,4 @@ export function icon(size: number, ...parts: SVGElement[]): SVGSVGElement {
 
 export function path(d: string): SVGPathElement {
 	return svgNode("path", { d });
-}
-
-let id = 0;
-export function uiId(): string {
-	return `kf-${++id}`;
 }

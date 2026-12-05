@@ -29,10 +29,6 @@ export function isMotionReduced(): boolean {
 	);
 }
 
-export function watchMotion(listener: () => void, signal: AbortSignal): void {
-	listeners.addEventListener("change", listener, { signal });
-}
-
 function setReducedMotion(reduced: boolean, persist = true): void {
 	document.documentElement.toggleAttribute("data-reduce-motion", reduced);
 	if (persist) {

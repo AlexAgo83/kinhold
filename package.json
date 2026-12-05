@@ -9,17 +9,12 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
-		"bench:sim": "node tools/bench-sim.mjs",
-		"bench:render": "node tools/bench-render.mjs",
 		"typecheck": "tsc && tsc -p src/sim",
 		"test": "vitest run",
 		"test:browser": "playwright test",
 		"ci": "node tools/ci.mjs",
 		"lint": "biome check",
-		"check:dependencies": "knip",
-		"playtest:serve": "node --experimental-strip-types server/playtest.ts",
-		"playtest:export": "node --experimental-strip-types tools/export-retellings.ts",
-		"balance": "node --experimental-strip-types tools/balance/cli.ts"
+		"check:dependencies": "knip"
 	},
 	"dependencies": {
 		"@babylonjs/core": "^9.38.0",
