@@ -1,13 +1,13 @@
 ## req_002_build_the_ford_playable_slice - Build The Ford playable slice
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: Draft
+> Status: Obsolete
 > Understanding: 90%
 > Confidence: 85%
 > Complexity: High
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence and linked backlog/task references when you edit this doc.
-> Indicators reviewed: 2026-12-02 12:16:57
+> Indicators reviewed: 2026-12-05 16:34:28
 
 # AI Context
 - Summary: (unfilled: replace before this doc is used)
@@ -66,3 +66,6 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+
+# Notes
+- Withdrawn as Obsolete on 2026-12-05: The Ford slice was retired in PR #71; Thistlewake, the creator and the studio carry the game forward.

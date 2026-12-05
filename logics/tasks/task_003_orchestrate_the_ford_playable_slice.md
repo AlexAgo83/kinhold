@@ -1,14 +1,14 @@
 ## task_003_orchestrate_the_ford_playable_slice - Orchestrate The Ford playable slice
 > From version: 0.1.0
 > Schema version: 1.0
-> Status: In progress
+> Status: Obsolete
 > Understanding: 90%
 > Confidence: 85%
 > Progress: 0%
 > Complexity: Medium
 > Theme: Implementation delivery
 > Reminder: Update status/understanding/confidence/progress and linked request/backlog references when you edit this doc.
-> Indicators reviewed: 2026-12-02 12:16:58
+> Indicators reviewed: 2026-12-05 16:34:29
 > Owner: Codex
 
 # AI Context
@@ -75,3 +75,6 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+
+# Notes
+- Withdrawn as Obsolete on 2026-12-05: The Ford slice was retired in PR #71; Thistlewake, the creator and the studio carry the game forward.
