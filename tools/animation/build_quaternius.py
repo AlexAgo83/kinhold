@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from face_patch import base_texture, faces_at, feather
-from figure_meshes import keep_faces
+from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
 from garment_cloth import add_cloak_bone, clear_gait, cloak_and_capelet, wool
 from figure_items import clearance, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
@@ -33,16 +33,6 @@ FACES = Path(__file__).resolve().parent / "faces"
 BONES = {source: name for name, source in MAP.items()}
 CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHead": "Idle_No_Loop"}
 LOOPS = {name for name, key in CLIPS.items() if key.endswith("_Loop")} | {"Drink"}
-# Which garment hides each region of the bare body, from the bone that weighs most on a face.
-# The shirt and gloves cover skin too: under them it is hidden, so it cannot show through.
-REGIONS = (
-    ("skin-tunic+shirt", ("spine_", "clavicle_")),
-    ("skin-shirt", ("upperarm_", "lowerarm_")),
-    ("skin-gloves", ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")),
-    ("skin-trousers", ("pelvis", "thigh_")),
-    ("skin-boots+trousers", ("calf_",)),
-    ("skin-boots", ("foot_", "ball_")),
-)
 LOOKS = {
     "man": {"outfit": "Male_Peasant", "body": "Superhero_Male_FullBody", "skin": "T_Superhero_Male_Ligh.png",
             "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
@@ -217,34 +207,6 @@ def add_faces(sex):
     join([bare, bpy.data.objects["eyebrows"]], "skin-head")
 
 
-def split_body(body, sleeves=()):
-    """Cut the bare body into the panels each garment encloses; the head and neck always show."""
-    groups = {g.index: g.name for g in body.vertex_groups}
-
-    def region(face):
-        weight = {}
-        for v in face.verts:
-            for g in body.data.vertices[v.index].groups:
-                name = groups[g.group]
-                key = "skin-tunic+shirt" if name.startswith(sleeves) else next(
-                    (r for r, bones in REGIONS if name.startswith(bones)), "skin")
-                weight[key] = weight.get(key, 0) + g.weight
-        return max(weight, key=weight.get) if weight else "skin"
-
-    import bmesh
-    mesh = bmesh.new()
-    mesh.from_mesh(body.data)
-    owner = [region(f) for f in mesh.faces]
-    mesh.free()
-    for name in ["skin", *(r for r, _ in REGIONS)]:
-        piece = body.copy()
-        piece.data = body.data.copy()
-        bpy.context.scene.collection.objects.link(piece)
-        keep_faces(piece, lambda f, name=name: owner[f.index] == name, preserve_normals=True)
-        piece.name = piece.data.name = name
-    bpy.data.objects.remove(body, do_unlink=True)
-
-
 def head_box(body):
     """Rest-pose bounds of the body's vertices that the head bone mostly carries."""
     from mathutils import Vector
@@ -386,7 +348,7 @@ def build(sex, packs, output):
             prepare_skin_atlas(skin)
             for material in o.data.materials:
                 base_texture(material).image = skin
-            split_body(o, look["sleeves"])
+            split_body(o, by["Feet"], by["Legs"], look["sleeves"])
         else:
             o.name = o.data.name = o.name.lower()
     add_faces(sex)
@@ -446,7 +408,8 @@ def build(sex, packs, output):
     objects = bpy.data.objects
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
-    sheaths = hang_weapons(rig, clothes + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "garment-boots")])
+    sheaths = hang_weapons(rig, clothes + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-shins", "garment-boots")
+                                                  if n in objects])
     # The cloak and the hood's capelet are shaped over the idle pose, so they wait for the clips; the
     # cloak drapes over the sheathed weapons as well.
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
@@ -454,7 +417,8 @@ def build(sex, packs, output):
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
     idle(rig)
     pads = padded(sheaths, margin=0.04)
-    legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
+    legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers",
+                                        "skin-boots", "skin-shins") if n in objects]
     _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
     for pad in pads:
         bpy.data.objects.remove(pad, do_unlink=True)

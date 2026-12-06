@@ -133,7 +133,7 @@ test.each(generatedModels)(
 				"skin-gloves",
 				"skin-trousers",
 				"skin-boots",
-				"skin-boots+trousers",
+				"skin-shins",
 			])
 				expect(names, `${id} ${piece}`).toContain(piece);
 			expect(names.filter((name) => name.startsWith("hair-"))).toHaveLength(4);

@@ -1,3 +1,4 @@
+import { closeSync, openSync, readSync } from "node:fs";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -171,3 +172,132 @@ test("hangs carried weapons at their sheaths and draws a blade into the hand", (
 	expect(parts["gear-sword-hilt@hip.L"]?.isEnabled(false)).toBe(true);
 	scene.getEngine().dispose();
 });
+
+test("covers the limbs only where each equipped shell reaches", () => {
+	const scene = new Scene(new NullEngine());
+	const root = new TransformNode("root", scene);
+	const skin = [
+		"skin-shins",
+		"skin-trousers",
+		"skin-boots+trousers",
+		"skin-boots",
+		"skin-tunic+shirt",
+		"skin-shirt",
+		"skin-gloves",
+	] as const;
+	const drawn = (name: string) => {
+		const part = new TransformNode(name, scene);
+		part.parent = root;
+		return part;
+	};
+	const skinNodes = skin.map(drawn);
+	const shortSleeves = drawn("garment-shirt");
+	const torsoShirt = drawn("garment-shirt@tunic");
+	const openCuffs = drawn("garment-tunic@gloves");
+	const hair = drawn("hair-crop");
+	const scalp = drawn("skin");
+	const bareFace = drawn("skin-head");
+	const face = drawn("head-face-c");
+	const visible = (nodes: TransformNode[]) =>
+		nodes.map((node) => node.isEnabled());
+
+	try {
+		const outfit = outfitNodes(root);
+		for (const [worn, expected] of [
+			[[], [true, true, true, true]],
+			[["boots"], [true, true, false, false]],
+			[["trousers"], [true, false, false, true]],
+			[
+				["boots", "trousers"],
+				[false, false, false, false],
+			],
+		] as const) {
+			wear(outfit, new Set<string>(worn));
+			expect(visible(skinNodes.slice(0, 4)), worn.join(",")).toEqual(expected);
+		}
+
+		for (const tunic of [false, true]) {
+			for (const shirt of [false, true]) {
+				for (const gloves of [false, true]) {
+					const worn = new Set([
+						...(tunic ? ["tunic"] : []),
+						...(shirt ? ["shirt"] : []),
+						...(gloves ? ["gloves"] : []),
+					]);
+					wear(outfit, worn);
+					expect(visible(skinNodes.slice(4))).toEqual([
+						!tunic && !shirt,
+						!shirt,
+						!gloves,
+					]);
+					expect(visible([shortSleeves, torsoShirt, openCuffs])).toEqual([
+						shirt,
+						shirt && !tunic,
+						tunic && !gloves,
+					]);
+				}
+			}
+		}
+
+		for (const covering of [undefined, "hood", "helmet"]) {
+			for (const style of [undefined, "crop"]) {
+				const worn = new Set(covering ? [covering] : []);
+				wear(outfit, worn, undefined, style);
+				expect(visible([scalp, bareFace, face, hair])).toEqual([
+					true,
+					true,
+					false,
+					style !== undefined && covering === undefined,
+				]);
+				wear(outfit, worn, "face-c", style);
+				expect(visible([scalp, bareFace, face])).toEqual([true, false, true]);
+			}
+		}
+	} finally {
+		scene.getEngine().dispose();
+	}
+});
+
+test.each(["man", "woman"])(
+	"keeps the %s knee and bare calf in the exported panels",
+	(body) => {
+		const file = openSync(
+			new URL(`../../assets/ford/${body}-average-outfit.glb`, import.meta.url),
+			"r",
+		);
+		try {
+			const header = Buffer.alloc(20);
+			readSync(file, header);
+			const data = Buffer.alloc(header.readUInt32LE(12));
+			readSync(file, data);
+			const { nodes, meshes, accessors } = JSON.parse(data.toString()) as {
+				nodes: { name: string; mesh?: number }[];
+				meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+				accessors: { min: number[]; max: number[] }[];
+			};
+			const bounds = (name: string) => {
+				const mesh = nodes.find((node) => node.name === name)?.mesh;
+				const primitives =
+					mesh === undefined ? [] : (meshes[mesh]?.primitives ?? []);
+				const positions = primitives.map(
+					({ attributes }) => accessors[attributes.POSITION],
+				);
+				return {
+					min: Math.min(...positions.map((entry) => entry?.min[1] ?? Infinity)),
+					max: Math.max(
+						...positions.map((entry) => entry?.max[1] ?? -Infinity),
+					),
+				};
+			};
+			const cuff = bounds("garment-boots").max;
+			expect(bounds("skin-trousers").min).toBeLessThan(cuff + 0.06);
+			expect(bounds("skin-boots").max).toBeGreaterThan(cuff - 0.09);
+			expect(bounds("skin-boots+trousers").max).toBeLessThanOrEqual(cuff);
+			expect(bounds("skin-boots+trousers").min).toBeGreaterThanOrEqual(
+				bounds("garment-trousers").min,
+			);
+		} finally {
+			closeSync(file);
+		}
+	},
+);
