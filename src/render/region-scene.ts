@@ -21,7 +21,7 @@ import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
 import { regionLootModels } from "./region-loot";
 import { profileRegion } from "./region-profile";
-import { buildRegionRiver, riverDistance } from "./region-river";
+import { buildRegionRiver, riverDistance, riverSurface } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
@@ -85,6 +85,17 @@ export async function startRegionScene(
 		(update) => measureStreaming(update),
 	);
 	const { height } = tiles;
+	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
+	// The flow line point nearest the start: browser tests send the character across the river there.
+	const ford = region.river.reduce((best, point) =>
+		Math.hypot(point[0] - start.x, point[1] - start.y) <
+		Math.hypot(best[0] - start.x, best[1] - start.y)
+			? point
+			: best,
+	);
+	let shownPose = "idle";
+	const depth = (x: number, z: number) =>
+		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
 	// The player's character: the creator's look on its base body, walking where it is sent.
 	const [woman, man] = await Promise.all([
@@ -202,6 +213,7 @@ export async function startRegionScene(
 					position(),
 					tiles.walkable,
 					game.event,
+					depth,
 				);
 				if (next.heading !== undefined) player.rotation.y = next.heading;
 				const { x, y } = next.point;
@@ -212,7 +224,11 @@ export async function startRegionScene(
 			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
-			figure.position.y = height(figure.position.x, figure.position.z);
+			const afloat = orders.afloat(depth(figure.position.x, figure.position.z));
+			// The swim clips are made around the water line: their origin goes on the surface.
+			figure.position.y = afloat
+				? surface(figure.position.x, figure.position.z)
+				: height(figure.position.x, figure.position.z);
 			figure.rotation.y = turnToward(
 				figure.rotation.y,
 				player.rotation.y,
@@ -223,14 +239,16 @@ export async function startRegionScene(
 				figure.position.x - priorX,
 				figure.position.z - priorZ,
 			);
-			const pose = goals.length
-				? // There is no sneak clip yet: a sneak plays the walk clip, which the slower pace stretches.
-					orders.gait === "run"
-					? "run"
-					: "walk"
-				: task === "working" || task === "gathering"
-					? "work"
-					: "idle";
+			const pose = afloat
+				? goals.length
+					? "swim"
+					: "tread"
+				: goals.length
+					? orders.gait
+					: task === "working" || task === "gathering"
+						? "work"
+						: "idle";
+			shownPose = pose;
 			pawn.pose(pose, elapsed, reduced, distance);
 		});
 		rig.setReducedMotion(reducedMotion());
@@ -247,7 +265,11 @@ export async function startRegionScene(
 		light(game.hour(currentGame));
 		const target = new Vector3(
 			view.target.x,
-			height(view.target.x, view.target.y) + 1.15,
+			// Over deep water the view follows the swimmer at the surface, not the river bed.
+			Math.max(
+				height(view.target.x, view.target.y) + 1.15,
+				surface(view.target.x, view.target.y) + 0.3,
+			),
 			view.target.y,
 		);
 		viewDistance = view.distance;
@@ -258,7 +280,7 @@ export async function startRegionScene(
 		camera.position.set(
 			x,
 			Math.max(
-				height(x, z) + 0.5,
+				Math.max(height(x, z), surface(x, z)) + 0.5,
 				target.y + Math.sin(view.pitch) * view.distance,
 			),
 			z,
@@ -295,6 +317,8 @@ export async function startRegionScene(
 			...placement(),
 			marker: marker(),
 			destination: goals[0]?.point,
+			pose: shownPose,
+			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
 		canvas.dataset.loot = JSON.stringify(

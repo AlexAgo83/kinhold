@@ -1,5 +1,6 @@
 {
 	"title": "Kinhold",
+	"windowTooSmall": "Kinhold is played on a computer, in a window of at least 1280 × 720 pixels. Enlarge the window to continue.",
 	"version": "Version {version}",
 	"updateAvailable": "A new version is available",
 	"updateApply": "Update",
@@ -276,6 +277,7 @@
 	"settingsOcclusion": "Ambient occlusion",
 	"settingsBloom": "Bloom",
 	"settingsVegetation": "Vegetation density (next game)",
+	"settingsBlur": "Depth of field strength",
 	"settingsResolution": "Resolution scale",
 	"settingsControls": "Controls",
 	"settingsSelect": "Select",
@@ -646,5 +648,8 @@
 	"modelsKnockback": "Knockback",
 	"modelsGetUp": "Get up",
 	"modelsBlock": "Block",
-	"modelsChop": "Chop"
+	"modelsChop": "Chop",
+	"modelsSneak": "Sneak",
+	"modelsSwim": "Swim",
+	"modelsTread": "Tread water"
 }

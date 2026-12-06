@@ -155,9 +155,10 @@ test("pauses the rendered playhead and advances one animation frame", async ({
 	await expect(canvas).toHaveAttribute("data-clip", "Idle");
 	await expect(next).toBeFocused();
 	const focus = await next.evaluate(
-		(button) => getComputedStyle(button).outlineWidth,
+		(button) => getComputedStyle(button).outlineStyle,
 	);
-	expect(focus).toBe("2px");
+	// Desktop game: keyboard focus draws no ring.
+	expect(focus).toBe("none");
 
 	const halfSpeed = transport.getByRole("button", { name: "×0,5" });
 	await mouseClick(page, halfSpeed);
@@ -196,10 +197,7 @@ test("pauses the rendered playhead and advances one animation frame", async ({
 	await expect(timeline).not.toHaveAttribute("value", "0");
 });
 
-for (const viewport of [
-	{ width: 1440, height: 900 },
-	{ width: 375, height: 812 },
-]) {
+for (const viewport of [{ width: 1440, height: 900 }]) {
 	test(`captures the Studio in both themes at ${viewport.width}px`, async ({
 		page,
 	}) => {

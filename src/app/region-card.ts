@@ -13,8 +13,8 @@ type Condition = {
 
 /**
  * What the card and the company tile show of the character: the needs, the worst body part, a wound
- * label and a still face drawn from the 3D figure once per look (never on the low preset, which skips
- * the extra scene and keeps the glyph).
+ * label and a still face drawn from the 3D figure once per look (smaller on the low preset, where it
+ * is still drawn once and cached; the initial stays until it lands).
  */
 export function regionCard(
 	character: Character | null,
@@ -32,7 +32,15 @@ export function regionCard(
 			return portrait;
 		},
 		refreshPortrait() {
-			if (!character || lowPreset()) return;
+			const clock = window.kinfallTestClock;
+			// A browser test that drives the clock draws portraits only when it asks to: they cost a second engine on software WebGL.
+			if (
+				!character ||
+				(import.meta.env.MODE === "browser-test" &&
+					clock &&
+					clock.portraits !== true)
+			)
+				return;
 			const look = {
 				body: character.body,
 				proportions: character.proportions,
@@ -43,11 +51,12 @@ export function regionCard(
 				skin: character.skin,
 				hairTone: character.hairTone,
 			};
-			const key = JSON.stringify(look);
+			const size = lowPreset() ? 64 : 128;
+			const key = `${size}:${JSON.stringify(look)}`;
 			if (key === portraitKey) return;
 			portraitKey = key;
 			void import("../render/portrait")
-				.then(({ renderPortrait }) => renderPortrait(look))
+				.then(({ renderPortrait }) => renderPortrait(look, size))
 				.then((url) => {
 					if (portraitKey !== key) return;
 					portrait = url;

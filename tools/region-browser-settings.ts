@@ -2,10 +2,13 @@ import { expect as assertion, type Locator, type Page } from "@playwright/test";
 
 const expect = assertion.configure({ timeout: 0 });
 
-export async function installRegionClock(page: Page) {
-	await page.addInitScript(() => {
-		window.kinfallTestClock = { now: 0 };
-	});
+export async function installRegionClock(
+	page: Page,
+	options: { portraits?: boolean } = {},
+) {
+	await page.addInitScript((portraits) => {
+		window.kinfallTestClock = { now: 0, portraits };
+	}, options.portraits ?? false);
 }
 
 export async function stepRegionClock(page: Page, milliseconds: number) {

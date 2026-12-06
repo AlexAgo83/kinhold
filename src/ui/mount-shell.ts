@@ -2,6 +2,20 @@ import type { Translator } from "./catalogs/format-message";
 import { motionSetting } from "./motion";
 import "./shell.css";
 
+/** Covers every screen in windows smaller than 1280 x 720 (by the stylesheet): there is no small-screen layout. */
+export function mountWindowNotice({ formatMessage }: Translator) {
+	// Browser tests keep small canvases for software WebGL; `?windowNotice` shows the notice there too.
+	if (
+		import.meta.env.MODE === "browser-test" &&
+		!new URLSearchParams(location.search).has("windowNotice")
+	)
+		return;
+	const small = document.createElement("p");
+	small.className = "kf-window-small";
+	small.textContent = formatMessage("windowTooSmall");
+	document.body.append(small);
+}
+
 export function mountShell(
 	translator: Translator,
 	version: string,

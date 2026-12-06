@@ -25,6 +25,7 @@ async function click(
 	locator: Locator,
 	button: "left" | "right" = "left",
 ) {
+	await locator.scrollIntoViewIfNeeded();
 	const { x, y } = await point(locator);
 	await page.mouse.click(x, y, { button });
 }
@@ -469,23 +470,21 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 
 test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
 	const { errors, sheet, grid } = await startSheet(page, "dusk");
-	await test.step("the sheet fits 1440 and 375 pixels in dusk and parchment", async () => {
+	await test.step("the sheet fits 1440 pixels in dusk and parchment", async () => {
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 		await capture(page, "dusk");
 
-		await page.setViewportSize({ width: 375, height: 812 });
 		await expectTagsInsideStage(sheet);
-		await capture(page, "dusk");
 		await scrollBackpack(page, grid);
 		await capture(page, "dusk", "-backpack");
 		await page.keyboard.press("Escape");
-		const mobileTheme = await settings(page);
+		const theme = await settings(page);
 		await click(
 			page,
-			mobileTheme.getByRole("button", { name: "Valeur précédente pour Thème" }),
+			theme.getByRole("button", { name: "Valeur précédente pour Thème" }),
 		);
-		await closeSettings(page, mobileTheme);
+		await closeSettings(page, theme);
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 		await expectTagsInsideStage(sheet);

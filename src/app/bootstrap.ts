@@ -3,7 +3,7 @@ import { fordPreferences } from "../ui/ford-preferences";
 import { showLoading } from "../ui/loading";
 import { mountMainMenu } from "../ui/main-menu";
 import { initializeMotion } from "../ui/motion";
-import { mountShell } from "../ui/mount-shell";
+import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
 import { startClientUpdates } from "./client-update";
 import { listSaves, readSave } from "./ford-save";
@@ -32,6 +32,7 @@ export function bootstrap(): void {
 	const updates = startClientUpdates();
 	const settings = loadSettings(createTranslator(navigator.languages).locale);
 	const translator = createTranslator([settings.language]);
+	mountWindowNotice(translator);
 	const query = new URLSearchParams(location.search);
 	if (query.get("region") === "1") {
 		const saved =
@@ -69,6 +70,7 @@ export function bootstrap(): void {
 				configureFinishes({
 					off: finishesOff(graphics),
 					vegetation: graphics.vegetation,
+					blur: graphics.blur,
 					resolution: graphics.resolution,
 				});
 				mountCharacterCreator(

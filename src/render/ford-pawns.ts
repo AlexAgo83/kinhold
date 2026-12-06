@@ -94,6 +94,9 @@ const humanoidClips = {
 	rest: "Idle",
 	walk: "Walk",
 	run: "Run",
+	sneak: "Walk",
+	swim: "Walk",
+	tread: "Idle",
 	windUp: "Sword_Slash",
 	strike: "Sword_Slash",
 	stagger: "HitRecieve",
@@ -105,6 +108,9 @@ const wolfClips = {
 	rest: "Idle",
 	walk: "Walk",
 	run: "Gallop",
+	sneak: "Walk",
+	swim: "Walk",
+	tread: "Idle",
 	windUp: "Idle_2_HeadLow",
 	strike: "Attack",
 	stagger: "Idle_HitReact1",
@@ -127,6 +133,9 @@ const figureClips = (
 		rest,
 		walk: "Walk",
 		run: or("Run", "Walk"),
+		sneak: or("Sneak", "Walk"),
+		swim: or("Swim", "Walk"),
+		tread: or("Tread", "Idle"),
 		windUp: strike,
 		strike,
 		stagger: or("Stagger", "Idle"),
@@ -134,6 +143,8 @@ const figureClips = (
 	};
 };
 export type Pose = keyof typeof humanoidClips;
+// In deep water the body floats: no feet to plant on the river bed.
+const swimming = (pose: Pose) => pose === "swim" || pose === "tread";
 
 /** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
 export type ChosenLook = {
@@ -285,10 +296,14 @@ export function fordPawnModels(
 					const blend = Boolean(
 						figure &&
 							!reduced &&
-							((gait &&
-								(last === clips.idle ||
-									last === clips.work ||
-									locomotion(last))) ||
+							(swimming(pose) ||
+								(current && swimming(current)) ||
+								last === clips.sneak ||
+								pose === "sneak" ||
+								(gait &&
+									(last === clips.idle ||
+										last === clips.work ||
+										locomotion(last))) ||
 								(locomotion(last) &&
 									(pose === "idle" || pose === "work" || pose === "rest"))),
 					);
@@ -302,7 +317,10 @@ export function fordPawnModels(
 					pose === "work" ||
 					pose === "rest" ||
 					pose === "walk" ||
-					pose === "run";
+					pose === "run" ||
+					pose === "sneak" ||
+					pose === "swim" ||
+					pose === "tread";
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				const start = pose === "strike" && !wolf ? 0.27 : 0;
@@ -361,6 +379,7 @@ export function fordPawnModels(
 				if (
 					!near ||
 					current === "down" ||
+					(current && swimming(current)) ||
 					current === "strike" ||
 					current === "stagger"
 				) {

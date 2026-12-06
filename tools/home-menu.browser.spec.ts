@@ -61,10 +61,7 @@ function menu(page: Page) {
 	return { home, openLoad, load, openSettings, settings };
 }
 
-for (const viewport of [
-	{ width: 1440, height: 900 },
-	{ width: 375, height: 812 },
-]) {
+for (const viewport of [{ width: 1440, height: 900 }]) {
 	test(`opens save cards and returns home at ${viewport.width}px`, async ({
 		page,
 	}) => {
@@ -158,4 +155,17 @@ test("loads the selected slot with Enter", async ({ page }) => {
 	await expect(load.getByRole("link", { name: /Avel/ })).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/\?region=1&load=1&slot=dusk-slot$/);
+});
+
+test("covers windows smaller than 1280 x 720 with a notice", async ({
+	page,
+}) => {
+	const notice = page.getByText("Kinhold se joue sur ordinateur", {
+		exact: false,
+	});
+	await page.setViewportSize({ width: 1000, height: 700 });
+	await page.goto("/?windowNotice");
+	await expect(notice).toBeVisible();
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await expect(notice).toBeHidden();
 });

@@ -1,9 +1,15 @@
-const chosen = { off: [] as readonly string[], vegetation: 1, resolution: 1 };
+const chosen = {
+	off: [] as readonly string[],
+	vegetation: 1,
+	blur: 1,
+	resolution: 1,
+};
 
 /** The player's graphics settings, applied by the next scene that starts. */
 export function configureFinishes(settings: {
 	off: readonly string[];
 	vegetation: number;
+	blur: number;
 	resolution: number;
 }) {
 	Object.assign(chosen, settings);
@@ -18,8 +24,8 @@ export function watchFinishes(apply: () => void) {
 	return () => listeners.delete(apply);
 }
 
-/** Share of planted vegetation to draw and of screen pixels to render, from the settings. */
-export function finishScale(name: "vegetation" | "resolution") {
+/** Share of planted vegetation to draw, blur strength and share of screen pixels to render, from the settings. */
+export function finishScale(name: "vegetation" | "blur" | "resolution") {
 	return chosen[name];
 }
 

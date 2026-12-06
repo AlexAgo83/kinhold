@@ -1,5 +1,6 @@
 {
 	"title": "Kinhold",
+	"windowTooSmall": "Kinhold se joue sur ordinateur, dans une fenêtre d'au moins 1280 × 720 pixels. Agrandissez la fenêtre pour continuer.",
 	"version": "Version {version}",
 	"updateAvailable": "Une nouvelle version est disponible",
 	"updateApply": "Mettre à jour",
@@ -276,6 +277,7 @@
 	"settingsOcclusion": "Occlusion ambiante",
 	"settingsBloom": "Halo lumineux",
 	"settingsVegetation": "Densité de la végétation (prochaine partie)",
+	"settingsBlur": "Intensité de la profondeur de champ",
 	"settingsResolution": "Échelle de résolution",
 	"settingsControls": "Contrôles",
 	"settingsSelect": "Sélectionner",
@@ -646,5 +648,8 @@
 	"modelsKnockback": "Recul sous le choc",
 	"modelsGetUp": "Se relever",
 	"modelsBlock": "Parade",
-	"modelsChop": "Couper du bois"
+	"modelsChop": "Couper du bois",
+	"modelsSneak": "Avancer accroupi",
+	"modelsSwim": "Nager",
+	"modelsTread": "Nager sur place"
 }

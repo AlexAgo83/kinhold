@@ -227,11 +227,6 @@
 	translate: 0 -4px;
 }
 
-.kf-save-card:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
-
 .kf-save-card__landscape {
 	--save-sky: var(--sky);
 	--save-far: #9cb1a6;

@@ -361,8 +361,6 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await assertNoOverlap([portrait, orders, company, journal]);
 	});
 
-	await page.setViewportSize({ width: 375, height: 812 });
-	await capture(page, "parchment");
 	const settings = await openSettings(page);
 	await step(settings, "Thème");
 	await closeGameSettings(page, settings);

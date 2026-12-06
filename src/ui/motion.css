@@ -98,7 +98,3 @@
 	gap: 0.5em;
 	align-items: center;
 }
-.kf-motion-setting input:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
