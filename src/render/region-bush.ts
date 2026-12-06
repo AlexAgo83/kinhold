@@ -41,10 +41,10 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		const rise = 0.15 + (index / 14) * 0.5;
 		const berry = CreateSphere(
 			`bush-berry-${index}`,
-			{ diameter: 0.07, segments: 4 },
+			{ diameter: 0.12, segments: 4 },
 			scene,
 		);
-		berry.position.set(Math.cos(turn) * 0.42, rise, Math.sin(turn) * 0.38);
+		berry.position.set(Math.cos(turn) * 0.45, rise, Math.sin(turn) * 0.42);
 		return berry;
 	});
 	const berries = Mesh.MergeMeshes(fruit, true);
@@ -53,7 +53,8 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		berries.material = red;
 	}
 	return {
-		top: new Vector3(0, 1.15, 0),
+		// Inside the foliage, so a pick aimed at the marker hits the bush.
+		top: new Vector3(0, 0.7, 0),
 		ripe(ripe: boolean) {
 			berries?.setEnabled(ripe);
 		},
