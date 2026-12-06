@@ -19,9 +19,26 @@ const bones: Record<Part, string> = {
 // Mind-state glyphs: a triangle when hurt, a diamond when critical, never colour alone.
 const glyphs = { hurt: "▲", critical: "◆" } as const;
 
-type Preview = ReturnType<
-	typeof import("../render/model-preview").modelPreview
->;
+/** The model preview's controls the stage uses; the app layer supplies the renderer. */
+export type StagePreview = {
+	frame(mode: "body"): void;
+	hour(hour: number): void;
+	show(
+		id: `${Character["body"]}-average-outfit`,
+	): Promise<{ drawn: Promise<boolean>; animations: string[] } | undefined>;
+	proportions(values: Character["proportions"]): void;
+	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
+	colour(skin: number, hair: number): void;
+	play(name: string, holdPose?: boolean): void;
+	anchors(names: readonly string[]): ({ x: number; y: number } | undefined)[];
+	turn(): number;
+	dispose(): void;
+};
+export type StageRenderer = {
+	create(canvas: HTMLCanvasElement): Promise<StagePreview>;
+	/** Low quality holds the idle pose, so the figure only redraws while it turns. */
+	still: boolean;
+};
 
 /**
  * The live character for the sheet: the scene's model, garments, head and hair in a small preview
@@ -31,6 +48,7 @@ type Preview = ReturnType<
 export function sheetStage(
 	{ formatMessage: msg }: Translator,
 	look: Character | null,
+	renderer?: StageRenderer,
 ) {
 	const root = element("div", "kf-sheet-stage");
 	const canvas = element("canvas", "kf-sheet-stage__view");
@@ -42,7 +60,7 @@ export function sheetStage(
 		tags,
 		element("p", "kf-sheet-stage__hint", msg("sheetTurnHint")),
 	);
-	let preview: Preview | undefined;
+	let preview: StagePreview | undefined;
 	let wounds: { part: Part; tag: HTMLElement }[] = [];
 	let worn: string[] = [];
 	let frame = 0;
@@ -61,10 +79,9 @@ export function sheetStage(
 	}
 
 	async function start() {
-		if (!look || preview) return;
-		const { modelPreview } = await import("../render/model-preview");
-		if (closed) return;
-		const view = modelPreview(canvas);
+		if (!look || !renderer || preview) return;
+		const view = await renderer.create(canvas);
+		if (closed) return view.dispose();
 		preview = view;
 		view.frame("body");
 		view.hour(14);
@@ -74,7 +91,7 @@ export function sheetStage(
 		view.wear(worn, look.head, look.hair, look.beard);
 		view.colour(look.skin ?? 1, look.hairTone ?? 2);
 		const idle = look.idle ?? "Idle";
-		view.play(parts.animations.includes(idle) ? idle : "Idle");
+		view.play(parts.animations.includes(idle) ? idle : "Idle", renderer.still);
 		await parts.drawn;
 		place();
 	}

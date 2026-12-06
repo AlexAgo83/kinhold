@@ -7,7 +7,7 @@ import {
 	sheetSkills,
 	sheetWounds,
 } from "./character-sheet-profile";
-import { sheetStage } from "./character-sheet-stage";
+import { type StageRenderer, sheetStage } from "./character-sheet-stage";
 import { element } from "./dom";
 import "./character-sheet.css";
 import "./character-sheet-equipment.css";
@@ -24,6 +24,7 @@ export function openCharacterSheet(
 	t: Translator,
 	squad: readonly SheetMember[],
 	onClose: () => void,
+	renderer?: StageRenderer,
 ) {
 	const msg = t.formatMessage;
 	const dialog = element("dialog", "kf-sheet kf-paper");
@@ -88,7 +89,7 @@ export function openCharacterSheet(
 		tab.addEventListener("click", () => show(index));
 		members.append(tab);
 		columns.append(pane);
-		const stage = sheetStage(t, member.look);
+		const stage = sheetStage(t, member.look, renderer);
 		const backpack = sheetInventory(
 			pane,
 			t,

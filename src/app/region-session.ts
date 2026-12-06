@@ -403,6 +403,11 @@ export async function startRegionSession(
 						setSpeed(previousSpeed);
 						update();
 					},
+					{
+						create: async (stage) =>
+							(await import("../render/model-preview")).modelPreview(stage),
+						still: settings.graphics.preset === "low",
+					},
 				);
 				break;
 			}
