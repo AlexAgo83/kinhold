@@ -71,11 +71,11 @@ const tufts = [
 	[0.34, -0.22, 0.22],
 ] as const;
 
-/** An herb patch: low pale tufts with yellow flowers; picked, it is cut down to stubble until it grows back. */
+/** An herb patch: low dark tufts with violet flowers that stand out from the grass; picked, it is cut down to stubble until it grows back. */
 export function herbPatch(scene: Scene, root: TransformNode) {
-	root.scaling.setAll(1.35);
-	const leaves = fordMaterial(scene, "herb-leaves", "#7d9a45", false);
-	const yellow = fordMaterial(scene, "herb-flowers", "#e3c94f", false);
+	root.scaling.setAll(1.7);
+	const leaves = fordMaterial(scene, "herb-leaves", "#3d6b3a", false);
+	const violet = fordMaterial(scene, "herb-flowers", "#8e5fc0", false);
 	const parts = tufts.map(([x, z, size], index) => {
 		const tuft = CreateSphere(
 			`herb-tuft-${index}`,
@@ -95,7 +95,7 @@ export function herbPatch(scene: Scene, root: TransformNode) {
 		[0, 1].map((side) => {
 			const flower = CreateSphere(
 				`herb-flower-${index}-${side}`,
-				{ diameter: 0.07, segments: 3 },
+				{ diameter: 0.1, segments: 3 },
 				scene,
 			);
 			const turn = index * 2.4 + side * Math.PI;
@@ -110,7 +110,7 @@ export function herbPatch(scene: Scene, root: TransformNode) {
 	const flowers = Mesh.MergeMeshes(blooms, true);
 	if (flowers) {
 		flowers.parent = root;
-		flowers.material = yellow;
+		flowers.material = violet;
 	}
 	return {
 		// Inside the tufts, so a pick aimed at the marker hits the patch.
