@@ -4,7 +4,7 @@ How a change to the figures or the interface is built and checked before it merg
 
 ## Platform
 
-Kinhold is a desktop game. Interface work targets windows of 1280 × 720 and wider, checked at 1280, 1366, 1440 and 1920 px. There is no mobile layout. The interface draws no focus rings; selection states that belong to the game (the selected backpack cell, the active tab, a pressed gait button) stay visible.
+Kinhold is a desktop game. Interface work targets windows of 1280 × 720 and wider, checked at 1280, 1366, 1440 and 1920 px. There is no mobile layout: below 1280 × 720 a notice covers every screen and asks for a larger window (browser-test builds show it only with `?windowNotice`, so CI keeps small, fast canvases). The interface draws no focus rings; selection states that belong to the game (the selected backpack cell, the active tab, a pressed gait button) stay visible.
 
 ## Figures
 
