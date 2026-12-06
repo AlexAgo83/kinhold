@@ -40,7 +40,7 @@ export function regionHover(
 	document.addEventListener("pointermove", (event) => {
 		if (event.buttons) return clear();
 		const over = event.target instanceof Element ? event.target : undefined;
-		const marker = over?.closest<HTMLElement>("[data-loot]")?.dataset.loot;
+		const marker = over?.closest<HTMLElement>(".kf-loot-marker")?.dataset.loot;
 		if (over !== canvas && !marker) return clear();
 		const bounds = canvas.getBoundingClientRect();
 		const found = find(
