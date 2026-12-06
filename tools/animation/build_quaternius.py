@@ -17,9 +17,12 @@ from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from face_patch import base_texture, faces_at
 from garment_cloth import cloak_and_capelet
+from figure_items import clearance, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
 from retarget import MAP
 
 FPS = 60
+# Set while tuning the item sockets: report crossings instead of stopping the build.
+ALLOW_CROSSINGS = bool(__import__("os").environ.get("KH_ALLOW_CROSSINGS"))
 TEXTURE_SIZE = 1024
 HAIR = (0.5, 0.36, 0.25)
 # The ten faces baked onto the front of the base head by bake_faces.py.
@@ -430,12 +433,34 @@ def build(sex, packs, output):
                         keys = curve.keyframe_points
                         if len(keys) > 1:
                             keys[-1].co.y = keys[0].co.y
-    # The cloak and the hood's capelet are shaped over the idle pose, so they wait for the clips.
+    objects = bpy.data.objects
+    clothes = [objects["garment-tunic"], objects["garment-trousers"]]
+    # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
+    sheaths = hang_weapons(rig, clothes + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "garment-boots")])
+    # The cloak and the hood's capelet are shaped over the idle pose, so they wait for the clips; the
+    # cloak drapes over the sheathed weapons as well.
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
         o.name.startswith("skin") and o.name != "skin-gloves"
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
-    _, capelet = cloak_and_capelet(rig, covered_body, [hood])
+    idle(rig)
+    pads = padded(sheaths)
+    _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
+    for pad in pads:
+        bpy.data.objects.remove(pad, do_unlink=True)
     join([hood, capelet], "garment-hood")
+    cloak = objects["garment-cloak"]
+    gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak)
+    print("cloak vertices following the sheaths and pack:", follow_sheaths(cloak, rig, [*sheaths, gear["pack+cloak"]]))
+    legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
+    crossings = clearance(rig, CLIPS, [
+        *((o, [*legs, cloak, objects["garment-tunic"]]) for o in sheaths),
+        (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
+        (gear["helmet"], [objects["skin"], objects["skin-head"]]),
+        (cloak, legs),
+    ])
+    refused = report_crossings(crossings, sheaths, legs)
+    if refused and not ALLOW_CROSSINGS:
+        raise SystemExit("an item crosses the figure in a clip")
     for name in CLIPS:
         action = bpy.data.actions[name]
         track = rig.animation_data.nla_tracks.new()

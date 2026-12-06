@@ -313,7 +313,10 @@ test("rotates items, and equips and unequips them on the figure with real input"
 		await expect(feet).not.toHaveAttribute("data-item");
 		await expect(boots.locator(".kf-item-icon")).toBeVisible();
 		await page.keyboard.press("Escape");
-		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers shirt");
+		await expect(canvas).toHaveAttribute(
+			"data-worn",
+			"pack tunic knife:tool trousers shirt",
+		);
 		await page.keyboard.press("i");
 		await startDrag(page, boots, feet);
 		await page.mouse.up();
@@ -321,7 +324,7 @@ test("rotates items, and equips and unequips them on the figure with real input"
 		await page.keyboard.press("Escape");
 		await expect(canvas).toHaveAttribute(
 			"data-worn",
-			"tunic trousers boots shirt",
+			"pack tunic knife:tool trousers boots shirt",
 		);
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
@@ -345,7 +348,7 @@ test("rotates items, and equips and unequips them on the figure with real input"
 		await page.keyboard.press("Escape");
 		await expect(canvas).toHaveAttribute(
 			"data-worn",
-			"tunic trousers boots shirt cloak hood gloves",
+			"pack tunic knife:tool trousers boots shirt cloak hood gloves",
 		);
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();

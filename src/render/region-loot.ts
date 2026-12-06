@@ -17,7 +17,7 @@ type LootPlace = {
 	item?: string;
 };
 
-/** Loose items without a model of their own lie on the ground as a small crate. */
+/** Loose garments, which have no model of their own off the figure, lie on the ground as a small crate. */
 function groundCrate(scene: Scene, root: TransformNode) {
 	const wood = fordMaterial(scene, "crate-wood", "#8a6a43", false);
 	const band = fordMaterial(scene, "crate-band", "#4d3a28", false);
@@ -58,35 +58,42 @@ function groundBag(scene: Scene, root: TransformNode) {
 	return new Vector3(0, 0.2, 0);
 }
 
-function groundSword(scene: Scene, root: TransformNode) {
-	const steel = fordMaterial(scene, "sword-steel", "#c9c2b0", false);
-	const grip = fordMaterial(scene, "sword-grip", "#4d3a28", false);
-	root.rotation.y = 0.6;
-	const blade = CreateBox(
-		"sword-blade",
-		{ width: 0.06, height: 0.02, depth: 0.74 },
-		scene,
-	);
-	blade.parent = root;
-	blade.position.set(0, 0.03, 0.1);
-	blade.material = steel;
-	const guard = CreateBox(
-		"sword-guard",
-		{ width: 0.22, height: 0.03, depth: 0.04 },
-		scene,
-	);
-	guard.parent = root;
-	guard.position.set(0, 0.03, -0.29);
-	guard.material = grip;
-	const hilt = CreateBox(
-		"sword-hilt",
-		{ width: 0.04, height: 0.04, depth: 0.18 },
-		scene,
-	);
-	hilt.parent = root;
-	hilt.position.set(0, 0.03, -0.4);
-	hilt.material = grip;
-	return new Vector3(0, 0.03, 0);
+/** The figure node each item lies on the ground as, and its turn (glTF axes) to lie flat. */
+const groundModels: Readonly<
+	Record<string, { node: string; turn?: [number, number, number] }>
+> = {
+	sword: { node: "item-sword", turn: [0, 0, Math.PI / 2] },
+	knife: { node: "item-knife", turn: [0, 0, Math.PI / 2] },
+	helmet: { node: "garment-helmet" },
+	pack: { node: "item-pack", turn: [Math.PI / 2, 0, 0] },
+	rations: { node: "item-rations" },
+	bandages: { node: "item-bandages" },
+};
+
+/** A copy of the item's own model from the figure file, resting on the ground; undefined without one. */
+function groundItem(
+	root: TransformNode,
+	kind: string | undefined,
+	figure: readonly TransformNode[],
+) {
+	const model = groundModels[kind ?? ""];
+	const template = model && figure.find(({ name }) => name === model.node);
+	if (!model || !template) return undefined;
+	// glTF content is right-handed: mirror it as the loader's root does.
+	const mirror = new TransformNode(`${root.name}-mirror`, root.getScene());
+	mirror.parent = root;
+	mirror.scaling.z = -1;
+	const copy = template.clone(`${root.name}-${kind}`, mirror);
+	if (!copy) return undefined;
+	copy.setEnabled(true);
+	copy.position.setAll(0);
+	copy.rotationQuaternion = null;
+	copy.rotation.set(...(model.turn ?? [0, 0, 0]));
+	copy.scaling.setAll(1);
+	// Rest the lowest point on the ground.
+	const { min, max } = mirror.getHierarchyBoundingVectors(true);
+	copy.position.y = root.position.y - min.y;
+	return new Vector3(0, max.y - min.y, 0);
 }
 
 /** Chests, bags and loose items lying in the region, each picked by its own meshes. */
@@ -95,6 +102,8 @@ export function regionLootModels(
 	places: readonly LootPlace[],
 	height: (x: number, y: number) => number,
 	player: TransformNode,
+	/** The figure file's nodes, whose item models lie on the ground. */
+	figure: readonly TransformNode[] = [],
 ) {
 	function model({ id, kind, point, item }: LootPlace) {
 		const ground = height(point.x, point.y);
@@ -110,13 +119,11 @@ export function regionLootModels(
 		}
 		const root = new TransformNode(`loot-${id}`, scene);
 		root.position.set(point.x, ground, point.y);
-		// shortcut: the pile keeps the model of the item it was made with, a sword or a crate; redraw it when the top item changes if piles grow common.
+		// shortcut: the pile keeps the model of the item it was made with, or a crate for a garment; redraw it when the top item changes if piles grow common.
 		const top =
 			kind === "bag"
 				? groundBag(scene, root)
-				: item === "sword"
-					? groundSword(scene, root)
-					: groundCrate(scene, root);
+				: (groundItem(root, item, figure) ?? groundCrate(scene, root));
 		const meshes = root.getChildMeshes();
 		return {
 			picks: (mesh: AbstractMesh) => meshes.includes(mesh),

@@ -1,0 +1,207 @@
+"""The carried items' meshes, low poly with flat colours like the figures' garments; none is sourced.
+
+figure_items.py places them on the figure. Blades and sheaths are modelled with the flat across local Y
+and the tip toward -Z, the grip centre at the blade's origin and the throat at the sheath's.
+"""
+
+import bmesh
+import bpy
+from math import radians
+from mathutils import Matrix, Vector
+
+
+COLOURS = {
+    "steel": ((0.62, 0.62, 0.6), 0.8, 0.35),
+    "iron": ((0.3, 0.29, 0.27), 0.7, 0.5),
+    "leather": ((0.3, 0.18, 0.1), 0, 0.8),
+    "grip": ((0.22, 0.13, 0.08), 0, 0.9),
+    "wood": ((0.45, 0.3, 0.17), 0, 0.85),
+    "canvas": ((0.5, 0.43, 0.3), 0, 0.95),
+    "wool": ((0.38, 0.3, 0.24), 0, 0.95),
+    "cloth": ((0.66, 0.58, 0.43), 0, 0.95),
+    "twine": ((0.42, 0.32, 0.18), 0, 0.95),
+    "linen": ((0.86, 0.83, 0.75), 0, 0.95),
+}
+
+
+def material(name):
+    found = bpy.data.materials.get(f"item-{name}")
+    if found:
+        return found
+    colour, metal, rough = COLOURS[name]
+    made = bpy.data.materials.new(f"item-{name}")
+    made.use_nodes = True
+    shader = made.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*colour, 1)
+    shader.inputs["Metallic"].default_value = metal
+    shader.inputs["Roughness"].default_value = rough
+    return made
+
+
+class Mesh:
+    """Builds one object from parts, each with its own flat material."""
+
+    def __init__(self):
+        self.bm = bmesh.new()
+        self.materials = []
+
+    def _paint(self, verts, colour):
+        if colour not in self.materials:
+            self.materials.append(colour)
+        index = self.materials.index(colour)
+        for face in {f for v in verts for f in v.link_faces}:
+            face.material_index = index
+
+    def box(self, colour, size, centre=(0, 0, 0)):
+        made = bmesh.ops.create_cube(self.bm, size=1, matrix=Matrix.LocRotScale(Vector(centre), None, Vector(size)))
+        self._paint(made["verts"], colour)
+
+    def tube(self, colour, r1, r2, depth, centre=(0, 0, 0), segments=8, turn=None, caps=True):
+        place = Matrix.Translation(centre) @ (turn or Matrix())
+        made = bmesh.ops.create_cone(self.bm, cap_ends=caps, segments=segments, radius1=r1, radius2=r2,
+                                     depth=depth, matrix=place)
+        self._paint(made["verts"], colour)
+
+    def ball(self, colour, radius, centre=(0, 0, 0), scale=(1, 1, 1), top_only=False):
+        made = bmesh.ops.create_uvsphere(self.bm, u_segments=10, v_segments=6, radius=radius,
+                                         matrix=Matrix.LocRotScale(Vector(centre), None, Vector(scale)))
+        verts = made["verts"]
+        if top_only:
+            low = [v for v in verts if v.co.z < centre[2] - 1e-6]
+            bmesh.ops.delete(self.bm, geom=low, context="VERTS")
+            verts = [v for v in verts if v.is_valid]
+        self._paint(verts, colour)
+
+    def prism(self, colour, sections):
+        """A loft through cross-sections (z, half width along y, half thickness along x): a diamond for a
+        positive thickness, a box for a negative one, a point where the width is zero."""
+        rings = []
+        for z, w, t in sections:
+            if w <= 0:
+                corners = [(0, 0, z)]
+            elif t >= 0:
+                corners = [(0, -w, z), (t, 0, z), (0, w, z), (-t, 0, z)]
+            else:
+                corners = [(-t, -w, z), (-t, w, z), (t, w, z), (t, -w, z)]
+            rings.append([self.bm.verts.new(c) for c in corners])
+        faces = [self.bm.faces.new(rings[0][::-1])]
+        for a, b in zip(rings, rings[1:]):
+            if len(b) == 1:
+                faces += [self.bm.faces.new((a[i], a[(i + 1) % 4], b[0])) for i in range(4)]
+            else:
+                faces += [self.bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i])) for i in range(4)]
+        if len(rings[-1]) > 1:
+            faces.append(self.bm.faces.new(rings[-1]))
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)
+        self._paint([v for r in rings for v in r], colour)
+
+    def object(self, name):
+        mesh = bpy.data.meshes.new(name)
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
+        self.bm.to_mesh(mesh)
+        self.bm.free()
+        for colour in self.materials:
+            mesh.materials.append(material(colour))
+        for polygon in mesh.polygons:
+            polygon.use_smooth = False
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj
+
+
+def blade_mesh(name, blade, guard, grip, hilt_only=False):
+    """The blade, or only its hilt (guard, grip, pommel), tip down, grip centre at the origin."""
+    length, width, thick = blade
+    m = Mesh()
+    if not hilt_only:
+        m.prism("steel", [(0, width / 2, thick / 2), (-length * 0.88, width * 0.42, thick / 2), (-length, 0, 0)])
+    m.box("iron", (guard[1], guard[0], guard[1]), (0, 0, guard[1] / 2))
+    m.tube("grip", grip[1], grip[1] * 0.9, grip[0], (0, 0, guard[1] + grip[0] / 2), segments=6)
+    m.ball("iron", grip[1] * 1.45, (0, 0, guard[1] + grip[0] + grip[1]), scale=(0.8, 1, 0.8))
+    obj = m.object(name)
+    hold = guard[1] + grip[0] / 2
+    for v in obj.data.vertices:
+        v.co.z -= hold
+    return obj, hold
+
+
+def sheath_mesh(name, sheath):
+    """The sheath, throat at the origin, hanging down."""
+    s_length, s_width, s_thick = sheath
+    m = Mesh()
+    # A ring every 5 cm: the cloak drapes over the sheath by its vertices, so a long bare face would let it through.
+    rings = max(2, round(s_length / 0.05))
+    m.prism("leather", [(-s_length * i / rings, s_width * (0.5 - 0.14 * i / rings), -s_thick * (0.5 - 0.1 * i / rings))
+                        for i in range(rings + 1)])
+    m.box("iron", (s_thick * 1.15, s_width * 1.08, 0.02), (0, 0, -0.012))
+    m.box("iron", (s_thick * 0.9, s_width * 0.42, 0.03), (0, 0, -s_length - 0.012))
+    return m.object(name)
+
+
+WEAPONS = {
+    "sword": ((0.52, 0.048, 0.009), (0.15, 0.024), (0.1, 0.015), (0.55, 0.064, 0.026)),
+    "knife": ((0.14, 0.028, 0.006), (0.05, 0.012), (0.085, 0.012), (0.16, 0.04, 0.018)),
+}
+
+
+def sheathed(kind, place, where):
+    """The sword or knife in its sheath at a place: the sheath and its hilt, placed in the world."""
+    blade, guard, grip, sheath = WEAPONS[kind]
+    body = sheath_mesh(f"gear-{kind}@{place}", sheath)
+    hilt, hold = blade_mesh(f"gear-{kind}-hilt@{place}", blade, guard, grip, hilt_only=True)
+    body.matrix_world = where
+    hilt.matrix_world = where @ Matrix.Translation((0, 0, hold))
+    return body, hilt
+
+
+def whole(kind):
+    """A rigid sheathed weapon at the origin, for the ground and the icon."""
+    blade, guard, grip, sheath = WEAPONS[kind]
+    body = sheath_mesh(f"item-{kind}", sheath)
+    inside, hold = blade_mesh(f"item-{kind}-blade", blade, guard, grip)
+    inside.parent = body
+    inside.location = (0, 0, hold)
+    return body
+
+
+def helmet(head_size):
+    """A brimmed iron kettle hat; its origin is the centre of the rim, sized to the head."""
+    m = Mesh()
+    rx, ry = head_size.x / 2 + 0.026, head_size.y / 2 + 0.026
+    m.ball("iron", 1, (0, 0, 0), scale=(rx, ry, head_size.z * 0.46), top_only=True)
+    # Open rings: the brim slopes down from the dome's edge, the band wraps the dome above it.
+    m.tube("iron", rx + 0.06, rx + 0.002, 0.014, (0, 0, -0.005), segments=10,
+           turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
+    m.tube("leather", rx + 0.004, rx + 0.004, 0.02, (0, 0, 0.012), segments=10,
+           turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
+    return m.object("garment-helmet")
+
+
+def pack(name):
+    """A canvas backpack with a flap and a rolled blanket; its origin is the middle of the side worn
+    against the back, and it stands up along +Z with its back toward -Y."""
+    m = Mesh()
+    m.box("canvas", (0.3, 0.15, 0.36), (0, 0.075, 0))
+    m.box("leather", (0.31, 0.16, 0.12), (0, 0.08, 0.13))
+    m.box("leather", (0.04, 0.155, 0.2), (-0.08, 0.08, -0.02))
+    m.box("leather", (0.04, 0.155, 0.2), (0.08, 0.08, -0.02))
+    m.tube("wool", 0.055, 0.055, 0.36, (0, 0.07, 0.235), segments=8, turn=Matrix.Rotation(radians(90), 4, "Y"))
+    return m.object(name)
+
+
+def rations():
+    """A cloth-wrapped bundle tied with twine, lying along X."""
+    m = Mesh()
+    m.box("cloth", (0.24, 0.1, 0.08), (0, 0, 0.04))
+    for x in (-0.07, 0.07):
+        m.box("twine", (0.012, 0.104, 0.084), (x, 0, 0.04))
+    m.ball("cloth", 0.025, (0.135, 0, 0.04), scale=(1, 0.8, 0.8))
+    return m.object("item-rations")
+
+
+def bandages():
+    """A roll of linen lying along X, its loose end trailing on the ground."""
+    m = Mesh()
+    m.tube("linen", 0.04, 0.04, 0.075, (0, 0, 0.04), segments=10, turn=Matrix.Rotation(radians(90), 4, "Y"))
+    m.box("linen", (0.068, 0.09, 0.004), (0, -0.075, 0.002))
+    return m.object("item-bandages")

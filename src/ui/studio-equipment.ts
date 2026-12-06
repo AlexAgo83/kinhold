@@ -210,7 +210,13 @@ export function studioEquipment(
 			appearanceOptions(beard, outfit.beards, "modelsNone");
 			garments.replaceChildren(
 				...outfit.garments.map((name) =>
-					checkbox(name, msg(`garment_${name}` as PlainMessage), true, dress),
+					checkbox(
+						name,
+						// A weapon is listed as `<kind>:<slot>`, sheathed for that slot.
+						msg(`garment_${name.split(":")[0]}` as PlainMessage),
+						true,
+						dress,
+					),
 				),
 			);
 			dress();

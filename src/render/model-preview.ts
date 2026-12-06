@@ -10,8 +10,10 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
 	type Fitting,
+	figureBody,
 	fitProp,
 	outfitNodes,
+	previewWeapons,
 	propNodes,
 	tintFigure,
 	wear,
@@ -275,7 +277,7 @@ export function modelPreview(
 			const meshes = root.getChildMeshes();
 			shape = figureProportions(root, asset.animationGroups);
 			for (const mesh of meshes) mesh.isPickable = false;
-			const { min, max } = root.getHierarchyBoundingVectors();
+			const { min, max } = root.getHierarchyBoundingVectors(true, figureBody);
 			const size = max.subtract(min);
 			const radius = size.length() * 1.23;
 			studioScale = 1;
@@ -343,13 +345,14 @@ export function modelPreview(
 				).size,
 				animations: asset.animationGroups.map((group) => group.name),
 				props: [...props.keys()],
-				// A `shirt@tunic` part follows its garment: list each garment once.
+				// A `shirt@tunic` or `pack+cloak` part follows its garment: list each garment once.
 				garments: [
 					...new Set(
 						[...outfit.garments.keys()].map(
-							(name) => name.split("@")[0] ?? name,
+							(name) => name.split(/[@+]/)[0] ?? name,
 						),
 					),
+					...previewWeapons(outfit),
 				],
 				heads: [...outfit.heads.keys()],
 				hairs: [...outfit.hairs.keys()],

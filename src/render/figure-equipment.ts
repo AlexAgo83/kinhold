@@ -7,6 +7,20 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
+/**
+ * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the
+ * origin and the helmet above the head, so they stay out of the bounds that scale and ground it.
+ */
+export function figureBody(mesh: AbstractMesh) {
+	for (
+		let node: { name: string; parent: unknown } | null = mesh;
+		node;
+		node = node.parent as typeof node
+	)
+		if (/^(item-|gear-|garment-(helmet|pack))/.test(node.name)) return false;
+	return true;
+}
+
 /** Hand-tuned placement of a prop on its bone, in centimetres and degrees around the figure's own axes. */
 export type Fitting = {
 	visible: boolean;
@@ -86,8 +100,28 @@ export function fitProp(prop: Prop, fitting: Fitting) {
 	node.scaling.copyFrom(prop.scaling.scale(fitting.size));
 }
 
-/** Garments (`garment-*`), heads (`head-*`), hairstyles (`hair-*`) and the skin pieces they cover (`skin-<covers>`). */
+/** Where each hand's weapon, and the tool, hang while sheathed, and the hand that draws it. */
+const sheaths: Readonly<Record<string, string>> = {
+	rightHand: "hip.L",
+	leftHand: "hip.R",
+	tool: "belt",
+};
+const hands: Readonly<Record<string, string>> = {
+	rightHand: "hand.R",
+	leftHand: "hand.L",
+};
+
+/**
+ * Garments (`garment-*`), heads (`head-*`), hairstyles (`hair-*`), the skin pieces they cover
+ * (`skin-<covers>`), carried weapons (`gear-*`) and the ground-only
+ * item models (`item-*`).
+ */
 export function outfitNodes(root: TransformNode | undefined) {
+	/** `gear-<kind>@<place>`, `gear-<kind>-hilt@<place>` and `gear-<kind>-blade@<hand>`, by the part after `gear-`. */
+	const gear = new Map<string, TransformNode>();
+	const items: TransformNode[] = [];
+	/** The weapons carried (`<kind>:<slot>`) and the hand slots whose blade is drawn. */
+	const carried = { worn: new Set<string>(), drawn: new Set<string>() };
 	const garments = new Map<string, TransformNode>();
 	const heads = new Map<string, TransformNode>();
 	const hairs = new Map<string, TransformNode>();
@@ -106,8 +140,54 @@ export function outfitNodes(root: TransformNode | undefined) {
 			beards.set(t.name.slice(6), t);
 		else if (t.name.startsWith("skin-") && !parentName.startsWith("skin-"))
 			skins.push({ node: t, under: t.name.slice(5).split("+") });
+		else if (t.name.startsWith("gear-") && !parentName.startsWith("gear-"))
+			gear.set(t.name.slice(5), t);
+		else if (t.name.startsWith("item-") && !parentName.startsWith("item-"))
+			items.push(t);
 	}
-	return { garments, heads, hairs, beards, skins };
+	return { garments, heads, hairs, beards, skins, gear, items, carried };
+}
+
+/** Shows each carried weapon sheathed at its place, or its blade in the hand that drew it. */
+function showGear(outfit: ReturnType<typeof outfitNodes>) {
+	const { worn, drawn } = outfit.carried;
+	const shown = new Set<string>();
+	for (const entry of worn) {
+		const [kind = "", slot = ""] = entry.split(":");
+		const place = sheaths[slot];
+		if (!place) continue;
+		shown.add(`${kind}@${place}`);
+		const hand = hands[slot];
+		if (hand && drawn.has(slot)) shown.add(`${kind}-blade@${hand}`);
+		else shown.add(`${kind}-hilt@${place}`);
+	}
+	for (const [name, node] of outfit.gear) node.setEnabled(shown.has(name));
+}
+
+/** The worn entries that show each weapon the figure carries, sheathed for the right hand or the tool slot. */
+export function previewWeapons(outfit: ReturnType<typeof outfitNodes>) {
+	const kinds = new Set(
+		[...outfit.gear.keys()]
+			.filter((name) => /^[a-z]+@/.test(name))
+			.map((name) => name.split("@")[0]),
+	);
+	return [...kinds].map(
+		(kind) => `${kind}:${kind === "knife" ? "tool" : "rightHand"}`,
+	);
+}
+
+/**
+ * Draws the blade carried in a hand slot into that hand, or sheathes it again. The game does not call
+ * it yet: combat will, while the sheath stays on the hip.
+ */
+export function drawWeapon(
+	outfit: ReturnType<typeof outfitNodes>,
+	slot: "rightHand" | "leftHand",
+	draw = true,
+) {
+	if (draw) outfit.carried.drawn.add(slot);
+	else outfit.carried.drawn.delete(slot);
+	showGear(outfit);
 }
 
 /**
@@ -122,13 +202,18 @@ export function wear(
 	beard?: string,
 ) {
 	for (const [name, node] of outfit.garments) {
-		// `shirt@tunic` is the part of the shirt the tunic covers.
-		const [garment = name, cover] = name.split("@");
-		node.setEnabled(worn.has(garment) && !(cover && worn.has(cover)));
+		// `shirt@tunic` is the part of the shirt the tunic covers; `pack+cloak` the pack worn over the cloak.
+		const [shell = name, cover] = name.split("@");
+		const [garment = shell, over] = shell.split("+");
+		node.setEnabled(
+			worn.has(garment) &&
+				!(cover && worn.has(cover)) &&
+				!(over && !worn.has(over)),
+		);
 	}
 	for (const [name, node] of outfit.heads) node.setEnabled(name === head);
 	for (const [name, node] of outfit.hairs)
-		node.setEnabled(name === hair && !worn.has("hood"));
+		node.setEnabled(name === hair && !worn.has("hood") && !worn.has("helmet"));
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
 	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.
 	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])
@@ -139,6 +224,11 @@ export function wear(
 				if (target) target.influence = target.name === head ? 1 : 0;
 			}
 		}
+	for (const item of outfit.items) item.setEnabled(false);
+	outfit.carried.worn = new Set(
+		[...worn].filter((entry) => entry.includes(":")),
+	);
+	showGear(outfit);
 	for (const { node, under } of outfit.skins)
 		node.setEnabled(
 			!under.some((name) =>

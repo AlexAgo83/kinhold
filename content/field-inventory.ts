@@ -30,7 +30,11 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	cloak: "cloak",
 	hood: "hood",
 	gloves: "gloves",
+	helmet: "helmet",
+	pack: "pack",
 };
+/** Weapons shown sheathed on the figure while they sit in a hand or the tool slot. */
+const sheathed = new Set(["sword", "knife"]);
 // Free backpack cells for the garments a new character starts without.
 const looseGarments = {
 	gambeson: { x: 0, y: 3 },
@@ -38,11 +42,13 @@ const looseGarments = {
 	boots: { x: 4, y: 3 },
 };
 
-/** The garments shown by the items equipped in their slots. */
+/** The garments shown by the items equipped in their slots, and the weapons carried as `<kind>:<slot>`. */
 export function wornGarments(inventory: Inventory) {
 	return inventory.items.flatMap(({ kind, at }) => {
+		if (typeof at !== "string") return [];
+		if (sheathed.has(kind)) return [`${kind}:${at}`];
 		const garment = itemGarments[kind];
-		return garment && typeof at === "string" ? [garment] : [];
+		return garment ? [garment] : [];
 	});
 }
 
