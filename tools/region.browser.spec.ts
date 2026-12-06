@@ -433,6 +433,11 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	await page.keyboard.press("Space");
 	await page.mouse.click(400, 180, { button: "right" });
 	await expect.poll(async () => (await player()).destination?.x).toBe(4096);
+	// The free camera is the default: C switches to the strategic view, whose zoom sets the tilt.
+	await page.keyboard.press("KeyC");
+	await expect
+		.poll(async () => (await camera()).pitch)
+		.toBeCloseTo(75 * (Math.PI / 180), 2);
 	for (const [index, cardinal] of [
 		"east",
 		"north",
@@ -448,7 +453,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		await capture(`strategic-${cardinal}`);
 	}
 	await page.keyboard.press("KeyC");
-	// Lower the pitch from the far strategic view to a near-horizontal free view.
+	// Back in the free camera, lower the pitch from the far strategic view to a near-horizontal one.
 	await orbit(0, -250);
 	await expect.poll(async () => (await camera()).pitch).toBeLessThan(0.1);
 	for (const [index, cardinal] of [
@@ -465,6 +470,13 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		}
 		await capture(`free-${cardinal}`);
 	}
+	// M shows the land around the character from high above with a pin on it; Escape returns.
+	await page.keyboard.press("KeyM");
+	await expect.poll(async () => (await camera()).distance).toBeGreaterThan(500);
+	await expect(page.locator(".kf-map-pin")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".kf-map-pin")).toBeHidden();
+	await expect.poll(async () => (await camera()).distance).toBeLessThan(130);
 });
 
 test("shows the river between distinct banks after zooming out in Thistlewake", async ({

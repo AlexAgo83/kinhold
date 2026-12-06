@@ -11,7 +11,7 @@ const clamp = (value: number, min: number, max: number) =>
 
 /** Strategic view: closer means lower, farther means more from above. */
 function strategicPitch(distance: number) {
-	const d = Math.max(distance, minimum);
+	const d = clamp(distance, minimum, maximum);
 	return (
 		(d < fieldLimit
 			? 22 + 33 * ((d - minimum) / (fieldLimit - minimum)) ** 1.6
@@ -35,11 +35,15 @@ export function createFordCamera(
 	let keys = { x: 0, y: 0, turn: 0 };
 	let velocity = { x: 0, y: 0 };
 	let snap: { from: MapPoint; to: MapPoint; time: number } | undefined;
-	// Strategic view: the zoom sets the tilt. Free view: the player tilts, down to the horizon.
-	let free = false;
+	// Free view, the default: the player tilts, down to the horizon. Strategic view: the zoom sets the tilt.
+	let free = true;
 	let pitch = strategicPitch(distance);
 	let freePitch = pitch;
 	let needsFrame = true;
+	// The view to return to while the map shows the whole region from high above.
+	let overview:
+		| { focus: MapPoint; zoomGoal: number; free: boolean; attached: boolean }
+		| undefined;
 
 	function move(dx: number, dy: number) {
 		attached = false;
@@ -79,8 +83,27 @@ export function createFordCamera(
 		get free() {
 			return free;
 		},
+		get overview() {
+			return Boolean(overview);
+		},
+		/** Map view: the region's centre from `height` metres, looking almost straight down; again to return. */
+		toggleOverview(centre: MapPoint, height: number) {
+			if (overview) {
+				({ zoomGoal, free, attached } = overview);
+				snap = { from: { ...focus }, to: overview.focus, time: 0 };
+				overview = undefined;
+			} else {
+				overview = { focus: { ...focus }, zoomGoal, free, attached };
+				attached = false;
+				zoomGoal = height;
+				snap = { from: { ...focus }, to: { ...centre }, time: 0 };
+			}
+			velocity = { x: 0, y: 0 };
+			needsFrame = true;
+		},
 		/** Switches between the strategic view and the free camera, keeping the current view. */
 		toggleFree() {
+			if (overview) return;
 			free = !free;
 			freePitch = pitch;
 			if (!free) zoomGoal = clamp(zoomGoal, minimum, maximum);
@@ -92,6 +115,7 @@ export function createFordCamera(
 		setAutomatic(_value: boolean) {},
 		/** Wheel or pinch: positive zooms out. */
 		zoom(amount: number) {
+			if (overview) return;
 			zoomGoal = clamp(
 				zoomGoal * Math.exp(amount * 0.0015),
 				free ? freeMinimum : minimum,
@@ -174,7 +198,7 @@ export function createFordCamera(
 				trailing = focus.x !== character.x || focus.y !== character.y;
 			}
 			const strategic = strategicPitch(distance);
-			const pitchGoal = free ? freePitch : strategic;
+			const pitchGoal = overview ? 80 * degrees : free ? freePitch : strategic;
 			const previousPitch = pitch;
 			pitch += (pitchGoal - pitch) * blend;
 			if (Math.abs(pitchGoal - pitch) < 0.0005) pitch = pitchGoal;
