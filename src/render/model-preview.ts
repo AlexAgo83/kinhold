@@ -343,13 +343,21 @@ export function modelPreview(
 				).size,
 				animations: asset.animationGroups.map((group) => group.name),
 				props: [...props.keys()],
-				// A `shirt@tunic` part follows its garment: list each garment once.
+				// A `shirt@tunic` or `pack+cloak` part follows its garment: list each garment once.
 				garments: [
 					...new Set(
 						[...outfit.garments.keys()].map(
-							(name) => name.split("@")[0] ?? name,
+							(name) => name.split(/[@+]/)[0] ?? name,
 						),
 					),
+					// Weapons hang sheathed as they would in the right hand and the tool slot.
+					...[...outfit.gear.keys()]
+						.filter((name) => /^[a-z]+@/.test(name))
+						.map((name) => name.split("@")[0])
+						.filter((kind, index, all) => all.indexOf(kind) === index)
+						.map(
+							(kind) => `${kind}:${kind === "knife" ? "tool" : "rightHand"}`,
+						),
 				],
 				heads: [...outfit.heads.keys()],
 				hairs: [...outfit.hairs.keys()],

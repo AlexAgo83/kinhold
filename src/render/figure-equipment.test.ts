@@ -5,7 +5,7 @@ import { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { MorphTargetManager } from "@babylonjs/core/Morph/morphTargetManager.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { bakeHairFit, outfitNodes, wear } from "./figure-equipment";
+import { bakeHairFit, drawWeapon, outfitNodes, wear } from "./figure-equipment";
 
 test("fits the worn hairstyle and beard to the chosen face", () => {
 	const scene = new Scene(new NullEngine());
@@ -91,5 +91,83 @@ test("hides covered skin and restores it when the garment is removed", () => {
 	]);
 	wear(outfit, new Set());
 	expect(waist.isEnabled()).toBe(true);
+	scene.getEngine().dispose();
+});
+
+test("hangs carried weapons at their sheaths and draws a blade into the hand", () => {
+	const scene = new Scene(new NullEngine());
+	const root = new TransformNode("root", scene);
+	const parts = Object.fromEntries(
+		[
+			"gear-sword@hip.L",
+			"gear-sword-hilt@hip.L",
+			"gear-sword@hip.R",
+			"gear-sword-hilt@hip.R",
+			"gear-sword-blade@hand.R",
+			"gear-sword-blade@hand.L",
+			"gear-knife@belt",
+			"gear-knife-hilt@belt",
+			"gear-knife@hip.L",
+			"gear-knife-hilt@hip.L",
+			"gear-knife-blade@hand.R",
+			"garment-helmet",
+			"garment-pack@cloak",
+			"garment-pack+cloak",
+			"garment-cloak",
+			"hair-crop",
+			"item-rations",
+		].map((name) => {
+			const made = new TransformNode(name, scene);
+			made.parent = root;
+			return [name, made];
+		}),
+	);
+	const shown = () =>
+		Object.entries(parts)
+			.filter(([, part]) => part.isEnabled(false))
+			.map(([name]) => name)
+			.sort();
+	const outfit = outfitNodes(root);
+
+	wear(
+		outfit,
+		new Set(["sword:leftHand", "knife:tool", "knife:rightHand", "pack"]),
+		undefined,
+		"crop",
+	);
+	// A left-hand sword hangs on the right hip, a right-hand knife on the left one, the tool knife on the belt.
+	expect(shown()).toEqual([
+		"garment-pack@cloak",
+		"gear-knife-hilt@belt",
+		"gear-knife-hilt@hip.L",
+		"gear-knife@belt",
+		"gear-knife@hip.L",
+		"gear-sword-hilt@hip.R",
+		"gear-sword@hip.R",
+		"hair-crop",
+	]);
+
+	wear(
+		outfit,
+		new Set(["sword:rightHand", "helmet", "pack", "cloak"]),
+		undefined,
+		"crop",
+	);
+	// The helmet hides the hair as the hood does; over the cloak the pack rests on it.
+	expect(shown()).toEqual([
+		"garment-cloak",
+		"garment-helmet",
+		"garment-pack+cloak",
+		"gear-sword-hilt@hip.L",
+		"gear-sword@hip.L",
+	]);
+
+	drawWeapon(outfit, "rightHand");
+	expect(parts["gear-sword-blade@hand.R"]?.isEnabled(false)).toBe(true);
+	expect(parts["gear-sword-hilt@hip.L"]?.isEnabled(false)).toBe(false);
+	expect(parts["gear-sword@hip.L"]?.isEnabled(false)).toBe(true);
+	drawWeapon(outfit, "rightHand", false);
+	expect(parts["gear-sword-blade@hand.R"]?.isEnabled(false)).toBe(false);
+	expect(parts["gear-sword-hilt@hip.L"]?.isEnabled(false)).toBe(true);
 	scene.getEngine().dispose();
 });

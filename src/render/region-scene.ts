@@ -118,6 +118,7 @@ export async function startRegionScene(
 		})),
 		height,
 		player,
+		[...man.transformNodes, ...man.meshes],
 	);
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;

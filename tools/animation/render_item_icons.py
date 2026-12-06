@@ -3,17 +3,26 @@
 Run through Blender 4.5 LTS:
   blender -b --python-exit-code 1 -P tools/animation/render_item_icons.py -- FIGURE.glb OUTPUT_DIR
 Each icon shows one garment piece alone in its bind pose, three-quarter view, on a transparent ground.
+The carried items (figure_items.py) are taken off their bones first and shown upright in their own frame.
 """
 
 import bpy
 import sys
 from math import radians
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 SIZE = 256
 # Item kind, and the figure piece that dresses it, with its `@cover` parts.
 ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "garment-boots",
-         "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves"}
+         "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves",
+         "sword": "item-sword", "knife": "item-knife", "helmet": "garment-helmet", "pack": "item-pack",
+         "rations": "item-rations", "bandages": "item-bandages"}
+# How each carried item turns about its upright axis to face the camera: blades show their flat, the
+# pack its flap.
+CARRIED = {"sword": 90, "knife": 90, "helmet": 0, "pack": 180, "rations": -20, "bandages": -20}
+# Their backpack cells (content/field-inventory.ts): the picture takes the tile's shape, framed tight.
+CELLS = {"sword": (1, 3), "knife": (1, 2), "helmet": (2, 2), "pack": (2, 3), "rations": (3, 1), "bandages": (1, 1)}
+CELL = 160
 
 
 def render(figure, folder):
@@ -40,8 +49,13 @@ def render(figure, folder):
     camera.data.type = "ORTHO"
     scene.collection.objects.link(camera)
     scene.camera = camera
+    for kind in CARRIED:
+        carried = bpy.data.objects[ITEMS[kind]]
+        carried.parent = None
+        carried.matrix_world = Matrix.Rotation(radians(CARRIED[kind]), 4, "Z")
     for kind, piece in ITEMS.items():
         targets = [o for o in bpy.data.objects if o.name == piece or o.name.startswith(piece + "@")]
+        targets += [o for o in bpy.data.objects if o.parent in targets and o.type == "MESH"]
         for o in bpy.data.objects:
             if o.type == "MESH":
                 o.hide_render = o not in targets
@@ -60,6 +74,20 @@ def render(figure, folder):
         camera.location = centre + view * extent * 2
         camera.rotation_euler = (-view).to_track_quat("-Z", "Y").to_euler()
         camera.data.ortho_scale = extent * 0.95
+        scene.render.resolution_x = scene.render.resolution_y = SIZE
+        if kind in CELLS:
+            width, height = (CELL * n for n in CELLS[kind])
+            scene.render.resolution_x, scene.render.resolution_y = width, height
+            bpy.context.view_layer.update()
+            seen = [camera.matrix_world.inverted() @ p for p in points]
+            low = Vector(min(p[i] for p in seen) for i in range(2))
+            high = Vector(max(p[i] for p in seen) for i in range(2))
+            middle = camera.matrix_world @ Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, 0))
+            camera.location = middle + view * extent * 2
+            span = high - low
+            # Orthographic scale spans the longer side of the picture.
+            camera.data.ortho_scale = 1.08 * (max(span.x, span.y * width / height) if width >= height
+                                             else max(span.y, span.x * height / width))
         scene.render.filepath = f"{folder}/{kind}.webp"
         bpy.ops.render.render(write_still=True)
 
