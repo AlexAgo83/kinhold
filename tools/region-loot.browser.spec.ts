@@ -190,16 +190,9 @@ test("searches a bag, picks up a sword, drags an item out of the chest and picks
 			.getByRole("group", { name: "Sac à dos" })
 			.getByRole("button", { name: "Baies", exact: true });
 		await expect(berries).toHaveCount(3);
-		const first = await berries.first().boundingBox();
-		if (!first) throw new Error("Missing berry bounds");
-		await page.mouse.click(
-			first.x + first.width / 2,
-			first.y + first.height / 2,
-			{
-				button: "right",
-			},
-		);
-		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
+		// Playwright's own click waits for the opening sheet to settle under the pointer.
+		await berries.first().click({ button: "right" });
+		await sheet.getByRole("menuitem", { name: "Utiliser" }).click();
 		await expect(berries).toHaveCount(2);
 		await page.keyboard.press("Escape");
 		await expect(sheet).toBeHidden();
