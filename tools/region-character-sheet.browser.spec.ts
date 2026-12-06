@@ -297,7 +297,12 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(marker).toHaveAccessibleName("Corde");
 		await expect(canvas).toHaveAttribute("data-loot", /"id":"ground-1"/);
 		await click(page, marker);
-		await click(page, page.getByRole("button", { name: /^Ramasser/ }));
+		await click(
+			page,
+			page
+				.locator(".kf-hud-context")
+				.getByRole("button", { name: /^Ramasser/ }),
+		);
 		await expect(marker).toHaveCount(0);
 		await expect(page.getByText("Corde : rangé dans le sac.")).toBeVisible();
 		await page.keyboard.press("i");
