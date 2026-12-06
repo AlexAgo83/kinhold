@@ -27,10 +27,6 @@
 	color: inherit;
 	font: var(--type-label);
 }
-.kf-models :is(canvas, summary):focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: -3px;
-}
 .kf-models__library,
 .kf-models__inspector {
 	min-width: 0;

@@ -44,8 +44,6 @@
 }
 
 .kf-creator :is(button, input, a):focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
 	z-index: 1;
 }
 
@@ -70,11 +68,6 @@
 
 .kf-creator__rail .kf-btn[aria-pressed="true"] {
 	background: var(--rail-paper);
-}
-
-.kf-creator__rail :where(button):focus-visible {
-	outline-offset: -3px;
-	outline-color: var(--focus);
 }
 
 .kf-creator__rail small {

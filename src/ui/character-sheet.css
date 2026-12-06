@@ -146,8 +146,6 @@
 }
 
 .kf-sheet :where(button, canvas, .kf-sheet-grid):focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
 	z-index: 3;
 }
 

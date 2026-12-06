@@ -52,7 +52,6 @@
 .kf-base-btn:hover,
 .kf-base-btn:focus-visible {
 	border-color: rgb(243 234 216 / 0.7);
-	outline: none;
 }
 .kf-base-btn--on {
 	background: #c99a4b;
