@@ -1,4 +1,5 @@
 import { audioEngine } from "../audio/audio-engine";
+import { soundEffects } from "../audio/effects";
 import { musicPlayer } from "../audio/music";
 import { createTranslator } from "../ui/catalogs/format-message";
 import { fordPreferences } from "../ui/ford-preferences";
@@ -93,6 +94,7 @@ export function bootstrap(): void {
 		return;
 	}
 	const audio = audioEngine(() => settings.sound);
+	soundEffects(audio).clickButtons();
 	musicPlayer(audio).play(
 		new URL("../../assets/audio/main-theme.opus", import.meta.url).href,
 		true,

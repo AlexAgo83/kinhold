@@ -89,4 +89,22 @@ test("the Sound tab sets volumes, the camera carries the ears, music and ambienc
 		Math.max(...(window.kinfallPlayed ?? []).map(({ seconds }) => seconds)),
 	);
 	expect(longest).toBeGreaterThan(120);
+
+	// Real input: select the character and send it walking; footfalls, under a second each, follow.
+	const { marker } = JSON.parse(
+		(await canvas.getAttribute("data-player")) ?? "null",
+	);
+	const before = await page.evaluate(() => window.kinfallPlayed?.length ?? 0);
+	await page.mouse.click(marker.x, marker.y);
+	await page.mouse.click(marker.x + 150, marker.y, { button: "right" });
+	await stepRegionClock(page, 4000);
+	const steps = await page.evaluate(
+		(from) =>
+			(window.kinfallPlayed ?? [])
+				.slice(from)
+				.filter(({ seconds, loop }) => !loop && seconds > 0.3 && seconds < 1)
+				.length,
+		before,
+	);
+	expect(steps).toBeGreaterThanOrEqual(3);
 });

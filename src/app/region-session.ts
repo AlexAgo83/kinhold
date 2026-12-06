@@ -1,7 +1,5 @@
 import { regionLoot } from "../../content/region-loot";
-import { ambience } from "../audio/ambience";
 import { audioEngine } from "../audio/audio-engine";
-import { musicPlayer } from "../audio/music";
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
@@ -41,12 +39,8 @@ import { sheetRenderer } from "./region-card";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
+import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
-
-const exploreMusic = new URL(
-	"../../assets/audio/thistlewake-explore.opus",
-	import.meta.url,
-).href;
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -58,8 +52,7 @@ export async function startRegionSession(
 	initializeMotion();
 	const settings = loadSettings(translator.locale);
 	const audio = audioEngine(() => settings.sound);
-	const music = musicPlayer(audio);
-	const sounds = ambience(audio);
+	const sounds = regionSounds(audio);
 	function applyGraphics() {
 		audio.apply();
 		const { graphics } = settings;
@@ -92,6 +85,7 @@ export async function startRegionSession(
 	}
 	function record(event: FieldEvent, point: MapPoint) {
 		journal(messages[event], point);
+		sounds.event(event, point);
 		if (event === "search") lead().fieldCharacter.search(point);
 	}
 	const company = regionCompany(
@@ -410,13 +404,16 @@ export async function startRegionSession(
 				sheetOpen = true;
 				const previousSpeed = speed;
 				setSpeed(0);
+				sounds.page();
 				openCharacterSheet(
 					translator,
 					company.map(({ fieldCharacter, name }) =>
-						fieldCharacter.sheet(
-							name(translator.formatMessage),
-							view.player,
-							loot.drop,
+						sounds.used(
+							fieldCharacter.sheet(
+								name(translator.formatMessage),
+								view.player,
+								loot.drop,
+							),
 						),
 					),
 					() => {
@@ -454,7 +451,7 @@ export async function startRegionSession(
 	if (loaded) savedProgress = saveProgress(currentSave());
 	clock.start();
 	record("arrived", view.player());
-	music.play(exploreMusic);
+	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();
 	let performancePaint = -Infinity;
 	const pin = mapPin(canvas);
@@ -475,10 +472,7 @@ export async function startRegionSession(
 		}
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
-		audio.listen(view.listener());
-		sounds.update(gameHours(elapsed) % HOURS_PER_DAY, view.riverSound());
-		// Music comes in episodes: on arrival, then again at dusk.
-		if (current.hour === 19 && !music.busy) music.play(exploreMusic);
+		sounds.frame(view, gameHours(elapsed) % HOURS_PER_DAY);
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,
