@@ -97,7 +97,8 @@ test("the Sound tab sets volumes, the camera carries the ears, music and ambienc
 	const before = await page.evaluate(() => window.kinfallPlayed?.length ?? 0);
 	await page.mouse.click(marker.x, marker.y);
 	await page.mouse.click(marker.x + 150, marker.y, { button: "right" });
-	await stepRegionClock(page, 4000);
+	// Short frames, as in play: one long jump is treated as a teleport, not a walk.
+	for (let frame = 0; frame < 20; frame++) await stepRegionClock(page, 200);
 	const steps = await page.evaluate(
 		(from) =>
 			(window.kinfallPlayed ?? [])
