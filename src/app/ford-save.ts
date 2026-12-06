@@ -51,6 +51,19 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 	return validSave(save) ? save : null;
 }
 
+/** The company with the selected member replaced by `member`; a new game starts a company of one. */
+export const withSelected = (
+	loaded: RegionSave | undefined,
+	member: CompanySave,
+) => ({
+	company: loaded
+		? loaded.company.map((other, index) =>
+				index === loaded.selected ? member : other,
+			)
+		: [member],
+	selected: loaded?.selected ?? 0,
+});
+
 const validMember = (member: CompanySave) =>
 	Number.isFinite(member?.position?.x) &&
 	Number.isFinite(member.position.y) &&

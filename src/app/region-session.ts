@@ -40,6 +40,7 @@ import {
 	type RegionSave,
 	regionId,
 	saveProgress,
+	withSelected,
 	writeSave,
 } from "./ford-save";
 import { regionCard, sheetRenderer } from "./region-card";
@@ -190,25 +191,18 @@ export async function startRegionSession(
 		actions,
 		updates,
 	);
-
 	let savedProgress: string | undefined;
 	function currentSave(): RegionSave {
-		const company = loaded?.company ?? [];
-		const selected = loaded?.selected ?? 0;
-		const current = {
-			...view.placement(),
-			character,
-			sheet: fieldCharacter.save(),
-		};
 		return {
 			version: 3,
 			scene: "region",
 			region: regionId,
 			...time(),
-			company: company.length
-				? company.map((other, index) => (index === selected ? current : other))
-				: [current],
-			selected,
+			...withSelected(loaded, {
+				...view.placement(),
+				character,
+				sheet: fieldCharacter.save(),
+			}),
 			loot: containers,
 		};
 	}
@@ -218,7 +212,6 @@ export async function startRegionSession(
 		savedProgress = saveProgress(snapshot);
 		return true;
 	}
-
 	let speedBeforeMenu: GameSpeed = 1;
 	const pause = pauseMenu({
 		resume: () => {
