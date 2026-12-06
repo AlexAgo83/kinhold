@@ -1,6 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { type MindState, stateGlyphs } from "./component-state";
-import { element, icon, path } from "./dom";
+import { element, initial } from "./dom";
 import "./ford-base.css";
 
 type Point = { x: number; y: number };
@@ -58,12 +58,8 @@ export function fieldHud(
 		top,
 		time,
 		controls: controls.box,
-		portrait(
-			name: string,
-			color: string,
-			select: (add: boolean, double: boolean) => void,
-		) {
-			const view = fieldPortrait(name, color, translator);
+		portrait(name: string, select: (add: boolean, double: boolean) => void) {
+			const view = fieldPortrait(name, translator);
 			view.root.addEventListener("click", (event) =>
 				select(event.shiftKey, event.detail > 1),
 			);
@@ -91,20 +87,13 @@ type CardStats = {
 };
 
 /** The selected character's card: portrait, name, mood, activity, needs and the worst wound. */
-function fieldPortrait(
-	name: string,
-	color: string,
-	{ formatMessage }: Translator,
-) {
+function fieldPortrait(name: string, { formatMessage }: Translator) {
 	const root = element("button", "kf-base-chip");
 	root.type = "button";
 	const face = element("span", "kf-base-face");
-	const fallback = icon(
-		32,
-		path("M16 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10M5 29v-3a11 11 0 0 1 22 0v3Z"),
-	);
+	// Until the 3D face lands (or when it cannot be drawn) the name's initial stands in on a neutral ground.
+	const fallback = element("span", "kf-base-face__initial", initial(name));
 	face.append(fallback);
-	face.style.background = color;
 	const image = element("img", "kf-base-face__image");
 	image.alt = "";
 	image.hidden = true;

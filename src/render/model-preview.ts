@@ -37,9 +37,8 @@ export function modelPreview(
 	reportFrame?: (
 		frame: { frame: number; length: number; elapsed: number } | undefined,
 	) => void,
-	capture = false, // keeps the drawn frame readable, for a still image
+	capture = false, // a still image: readable frame, drawn at the canvas size (it is not in the page)
 ) {
-	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
 	const options = { limitDeviceRatio: 2, preserveDrawingBuffer: capture };
 	const engine = new Engine(canvas, true, options, true);
 	const scene = new Scene(engine);
@@ -141,7 +140,8 @@ export function modelPreview(
 		}
 		dirty = true;
 	});
-	resize.observe(canvas);
+	if (capture) engine.setSize(canvas.width, canvas.height);
+	else resize.observe(canvas);
 	engine.runRenderLoop(() => {
 		const now = performance.now();
 		const elapsed = now - previousFrame;

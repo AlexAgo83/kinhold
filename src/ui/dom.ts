@@ -32,3 +32,8 @@ export function icon(size: number, ...parts: SVGElement[]): SVGSVGElement {
 export function path(d: string): SVGPathElement {
 	return svgNode("path", { d });
 }
+
+/** The first letter of a name, for a face that has no image. */
+export function initial(name: string) {
+	return [...name.trim()][0]?.toLocaleUpperCase() ?? "";
+}

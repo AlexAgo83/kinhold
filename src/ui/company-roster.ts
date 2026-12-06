@@ -1,5 +1,5 @@
 import type { Translator } from "./catalogs/format-message";
-import { element } from "./dom";
+import { element, initial } from "./dom";
 import { hudPanel } from "./region-hud-panels";
 import type { Stance } from "./stance-bar";
 
@@ -88,6 +88,10 @@ export function companyRoster(
 					image.alt = "";
 					image.src = member.portrait;
 					face.append(image);
+				} else {
+					face.append(
+						element("span", "kf-company__initial", initial(member.name)),
+					);
 				}
 				const bar = element("span", "kf-company__condition");
 				const fill = element("span");
