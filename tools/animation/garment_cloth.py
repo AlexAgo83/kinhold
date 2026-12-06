@@ -299,7 +299,7 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     collar = neck.z + 0.01
     calf = ankle.z + (knee.z - ankle.z) * 0.62
 
-    rows, columns = 30, 64
+    rows, columns = 24, 48
     cloak = hanging_tube(
         "garment-cloak", points, collar, calf, rows, columns,
         # Clasped at the throat, then open at the front so it falls behind the arms.
@@ -321,7 +321,7 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     # The capelet rests on the body and the cloak, so worn together they never cross.
     over = posed_collider(body + [cloak])
     over_points = [over.matrix_world @ v.co for v in over.data.vertices]
-    capelet_rows, capelet_columns = 10, 56
+    capelet_rows, capelet_columns = 8, 40
     capelet = hanging_tube(
         "capelet", over_points, collar + 0.008, collar - 0.22, capelet_rows, capelet_columns,
         opening=lambda t: 0.03,
