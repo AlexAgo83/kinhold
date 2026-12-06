@@ -5,6 +5,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import "@babylonjs/core/Rendering/outlineRenderer.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
@@ -14,6 +15,8 @@ import { pawnPickRadius } from "./field-picking";
 export type Hovered = { key: string; meshes: () => readonly unknown[] };
 
 const glow = Color3.FromHexString("#f7e5b3");
+/** Outline thickness in model units. */
+const outline = 0.035;
 
 /**
  * Lights up whatever interactive thing the pointer rests on (a character, a chest, loot, a bush).
@@ -25,12 +28,11 @@ export function regionHover(
 	scene: Scene,
 	find: (screen: MapPoint, marker?: string) => Hovered | undefined,
 ) {
-	let layer: HighlightLayer | undefined;
 	let shown: { key: string; meshes: Mesh[] } | undefined;
 	const clear = () => {
 		if (!shown) return;
 		for (const mesh of shown.meshes)
-			if (!mesh.isDisposed()) layer?.removeMesh(mesh);
+			if (!mesh.isDisposed()) mesh.renderOutline = false;
 		shown = undefined;
 		canvas.style.cursor = "";
 		delete canvas.dataset.hover;
@@ -48,14 +50,14 @@ export function regionHover(
 		if (found?.key === shown?.key) return;
 		clear();
 		if (!found) return;
-		layer ??= new HighlightLayer("hover", scene, {
-			blurHorizontalSize: 0.7,
-			blurVerticalSize: 0.7,
-		});
 		const meshes = found
 			.meshes()
 			.filter((mesh): mesh is Mesh => mesh instanceof Mesh);
-		for (const mesh of meshes) layer.addMesh(mesh, glow);
+		for (const mesh of meshes) {
+			mesh.outlineColor = glow;
+			mesh.outlineWidth = outline;
+			mesh.renderOutline = true;
+		}
 		shown = { key: found.key, meshes };
 		canvas.style.cursor = "pointer";
 		canvas.dataset.hover = found.key;
