@@ -146,7 +146,8 @@ export function sheetWounds(
 	const cards = [card(msg("sheetBodyState"), health)];
 	const hurt = element("div", "kf-sheet-wounds");
 	for (const { part, value, band } of profile.health) {
-		if (band === "healthy") continue;
+		// Only a real wound gets a card; a bruised part stays in the body's condition.
+		if (band === "healthy" || profile.wound?.part !== part) continue;
 		const wound = element("article", "kf-sheet-wound");
 		wound.dataset.health = band;
 		const title = element("h3", "", msg(partLabels[part]));

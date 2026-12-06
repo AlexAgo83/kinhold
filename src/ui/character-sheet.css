@@ -81,6 +81,13 @@
 	background: transparent;
 	box-shadow: none;
 }
+/* The open tab keeps its amber under the pointer: the button's ink sweep would hide its label. */
+.kf-sheet-tab[aria-selected="true"]::before {
+	display: none;
+}
+.kf-sheet-tab[aria-selected="true"]:hover {
+	color: var(--ink-on-action);
+}
 .kf-sheet-tab[aria-selected="true"] {
 	background: var(--action);
 	color: var(--ink-on-action);
