@@ -266,7 +266,11 @@ export async function startRegionScene(
 		light(game.hour(currentGame));
 		const target = new Vector3(
 			view.target.x,
-			height(view.target.x, view.target.y) + 1.15,
+			// Over deep water the view follows the swimmer at the surface, not the river bed.
+			Math.max(
+				height(view.target.x, view.target.y) + 1.15,
+				surface(view.target.x, view.target.y) + 0.3,
+			),
 			view.target.y,
 		);
 		viewDistance = view.distance;
@@ -277,7 +281,7 @@ export async function startRegionScene(
 		camera.position.set(
 			x,
 			Math.max(
-				height(x, z) + 0.5,
+				Math.max(height(x, z), surface(x, z)) + 0.5,
 				target.y + Math.sin(view.pitch) * view.distance,
 			),
 			z,
