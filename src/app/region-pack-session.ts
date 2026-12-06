@@ -100,7 +100,7 @@ export function regionPackSession(
 		/** Called every frame. */
 		frame() {
 			const now = session.clock.elapsed();
-			const dt = Math.min(0.25, Math.max(0, (now - before) / 1000));
+			const dt = Math.min(1, Math.max(0, (now - before) / 1000));
 			before = now;
 			const total = session.clock.hours();
 			const day = Math.floor(total / HOURS_PER_DAY);
@@ -131,7 +131,6 @@ export function regionPackSession(
 					);
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
-				clock += dt;
 				const preys: Prey[] = company.map((member, index) => {
 					const save = member.fieldCharacter.save();
 					return {
@@ -142,16 +141,24 @@ export function regionPackSession(
 						down: fallen.has(index) || member.orders.down,
 					};
 				});
-				const random = seededRandom(Math.floor(clock * 10) + day * 1_000_003);
-				const events = stepPack(
-					dogs,
-					preys,
-					clock,
-					dt,
-					random,
-					total,
-					memberNext,
-				);
+				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.
+				const parts = Math.max(1, Math.ceil(dt / 0.1));
+				const events: PackEvent[] = [];
+				for (let part = 0; part < parts; part++) {
+					clock += dt / parts;
+					const random = seededRandom(Math.floor(clock * 10) + day * 1_000_003);
+					events.push(
+						...stepPack(
+							dogs,
+							preys,
+							clock,
+							dt / parts,
+							random,
+							total,
+							memberNext,
+						),
+					);
+				}
 				if (!seen && dogs.some(({ state }) => state === "chase")) {
 					seen = true;
 					session.journal("hudEventPackSeen", lead ?? { x: 0, y: 0 });

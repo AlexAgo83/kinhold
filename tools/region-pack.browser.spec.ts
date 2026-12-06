@@ -77,16 +77,16 @@ test("a pack of ditchdogs comes at dusk, bites the company, and the fight ends",
 			if (text.includes(word)) seen.add(word);
 	};
 	let finished = false;
-	for (let step = 0; step < 400 && !finished; step++) {
-		await stepRegionClock(page, 1000);
+	for (let step = 0; step < 150 && !finished; step++) {
+		await stepRegionClock(page, 3000);
 		await note();
 		const now = await states();
-		if (step % 20 === 0) console.log("PACK", step, now.join());
+		if (step % 10 === 0) console.log("PACK", step, now.join());
 		// Resolved: the pack is beaten or gone, or it has nobody left to hunt and lurks again.
 		finished =
 			now.length > 0 &&
 			(now.every((state) => state === "dead" || state === "gone") ||
-				(step > 20 && now.every((state) => state === "lurk")));
+				(step > 10 && now.every((state) => state === "lurk")));
 	}
 	expect(finished).toBe(true);
 	expect([...seen]).toEqual(
