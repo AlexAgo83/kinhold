@@ -84,11 +84,6 @@ export function bootstrap(): void {
 						location.href = "/?region=1";
 					},
 					loading.done,
-					listSaves().flatMap(({ save }) =>
-						save.company.flatMap(({ character }) =>
-							character ? [character] : [],
-						),
-					),
 				);
 			},
 		);

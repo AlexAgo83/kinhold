@@ -366,8 +366,6 @@
 	"creatorRotateRight": "Tourner à droite",
 	"creatorRandom": "Au hasard",
 	"creatorUndo": "Annuler",
-	"creatorPresets": "Modèles enregistrés",
-	"creatorNoPresets": "Aucun modèle enregistré.",
 	"creatorShouldersNarrow": "Étroites",
 	"creatorShouldersWide": "Larges",
 	"creatorChoiceCount": "{index} / {total}",
