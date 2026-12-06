@@ -262,7 +262,7 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 		return found;
 	};
 
-	await page.keyboard.press("0");
+	await page.keyboard.press("Backquote");
 	await click(
 		page,
 		page.getByRole("button", { name: "Orienter vers le nord" }),
@@ -323,7 +323,7 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 			"data-camera",
 		);
 
-	await page.keyboard.press("0");
+	await page.keyboard.press("Backquote");
 	await click(
 		page,
 		page.getByRole("button", { name: "Orienter vers le nord" }),
