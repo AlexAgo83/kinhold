@@ -14,10 +14,11 @@ test.use({ locale: "fr-CA" });
 declare global {
 	interface Window {
 		kinfallAudio?: AudioContext;
+		kinfallPlayed?: { seconds: number; loop: boolean }[];
 	}
 }
 
-test("the Sound tab sets volumes and the camera carries the ears", async ({
+test("the Sound tab sets volumes, the camera carries the ears, music and ambience play", async ({
 	page,
 }) => {
 	await installRegionClock(page);
@@ -29,6 +30,16 @@ test("the Sound tab sets volumes and the camera carries the ears", async ({
 				super(options);
 				window.kinfallAudio = this;
 			}
+		};
+		// Record every sound started: its length and whether it loops.
+		window.kinfallPlayed = [];
+		const start = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (...args) {
+			window.kinfallPlayed?.push({
+				seconds: this.buffer?.duration ?? 0,
+				loop: this.loop,
+			});
+			return start.apply(this, args);
 		};
 	});
 	await page.setViewportSize({ width: 960, height: 650 });
@@ -62,4 +73,20 @@ test("the Sound tab sets volumes and the camera carries the ears", async ({
 	expect(ears?.[0]).toBeGreaterThan(1);
 	// The camera looks down on the region: the ears face partly downward.
 	expect(ears?.[1]).toBeLessThan(0);
+
+	// The ambience loops two seconds of noise (wind and river) and the arrival music, minutes long, starts.
+	await expect
+		.poll(() => page.evaluate(() => window.kinfallPlayed ?? []), {
+			timeout: 20_000,
+		})
+		.toEqual(
+			expect.arrayContaining([
+				{ seconds: 2, loop: true },
+				expect.objectContaining({ loop: false, seconds: expect.any(Number) }),
+			]),
+		);
+	const longest = await page.evaluate(() =>
+		Math.max(...(window.kinfallPlayed ?? []).map(({ seconds }) => seconds)),
+	);
+	expect(longest).toBeGreaterThan(120);
 });

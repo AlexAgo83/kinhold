@@ -20,6 +20,8 @@ export function mountMainMenu(
 	preferences: ReturnType<typeof fordPreferences>,
 	saves: readonly MenuSave[],
 	updates?: UpdateControls,
+	/** Applies a change of volume at once. */
+	soundChanged?: () => void,
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
@@ -42,6 +44,7 @@ export function mountMainMenu(
 		() => {
 			if (settings.language !== translator.locale) location.reload();
 			updateTheme();
+			soundChanged?.();
 		},
 	);
 	const withNote = <Row extends HTMLElement>(row: Row, note: string) => {

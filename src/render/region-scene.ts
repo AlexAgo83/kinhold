@@ -20,7 +20,12 @@ import { buildRegionHorizon } from "./region-horizon";
 import { regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { profileRegion } from "./region-profile";
-import { buildRegionRiver, riverDistance, riverSurface } from "./region-river";
+import {
+	buildRegionRiver,
+	riverDistance,
+	riverPoint,
+	riverSurface,
+} from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
@@ -326,6 +331,9 @@ export async function startRegionScene(
 		},
 		player: position,
 		placement,
+		/** Where the river is heard from: its flow line point nearest the camera. */
+		riverSound: () =>
+			riverPoint(region.river, camera.position.x, camera.position.z),
 		/** The camera as the ears: position and orientation, in world units. */
 		listener: () => {
 			const { x, y, z } = camera.position;

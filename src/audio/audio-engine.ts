@@ -13,6 +13,17 @@ type Bus = "music" | "ambience" | "effects";
 // The world is left-handed (z forward) and Web Audio right-handed (z backward): flip z.
 const audible = ([x, y, z]: Vector): Vector => [x, y, -z];
 
+/** Puts a panner at a world point. */
+export function place(panner: PannerNode, at: Vector) {
+	// A non-finite position would throw inside the frame loop.
+	if (!at.every(Number.isFinite)) return;
+	const [x, y, z] = audible(at);
+	const time = panner.context.currentTime;
+	panner.positionX.setValueAtTime(x, time);
+	panner.positionY.setValueAtTime(y, time);
+	panner.positionZ.setValueAtTime(z, time);
+}
+
 /**
  * The game's one audio graph: a master gain over a bus per kind of sound. The listener is the camera,
  * so world sounds placed on the effects and ambience buses pan and fade from where it looks.
@@ -22,6 +33,7 @@ export function audioEngine(levels: () => SoundLevels) {
 	let graph:
 		| { context: AudioContext; master: GainNode; buses: Record<Bus, GainNode> }
 		| undefined;
+	const started: (() => void)[] = [];
 	function start() {
 		if (graph || typeof AudioContext === "undefined") return;
 		const context = new AudioContext();
@@ -38,6 +50,7 @@ export function audioEngine(levels: () => SoundLevels) {
 			buses: { music: bus(), ambience: bus(), effects: bus() },
 		};
 		apply();
+		for (const run of started) run();
 	}
 	function apply() {
 		if (!graph) return;
@@ -57,6 +70,11 @@ export function audioEngine(levels: () => SoundLevels) {
 	return {
 		/** Applies the current volumes, after a settings change. */
 		apply,
+		/** Runs once audio has started (at once if it already has). */
+		onStart(run: () => void) {
+			if (graph) run();
+			else started.push(run);
+		},
 		/** Moves the ears to the camera; called every frame. */
 		listen(pose: ListenerPose) {
 			if (!graph) return;
@@ -88,3 +106,5 @@ export function audioEngine(levels: () => SoundLevels) {
 		},
 	};
 }
+
+export type AudioEngine = ReturnType<typeof audioEngine>;
