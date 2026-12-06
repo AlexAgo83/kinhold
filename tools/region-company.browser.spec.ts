@@ -290,6 +290,11 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 		path: ".jarvis-artifacts/group-walking-1366x768.png",
 		animations: "disabled",
 	});
+	const probe = await page.evaluate(() => {
+		const hit = document.elementFromPoint(1200, 70);
+		return hit ? `${hit.tagName}.${hit.className} ${hit.parentElement?.className}` : "none";
+	});
+	expect(probe).toBe("DEBUG");
 	await stepRegionClock(page, 3000);
 	const after = await company();
 	for (const index of [0, 1, 2])

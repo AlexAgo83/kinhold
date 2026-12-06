@@ -35,6 +35,7 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import {
 	chosenMembers,
+	isWoman,
 	livingMembers,
 	membersInside,
 } from "./region-selection";
@@ -279,7 +280,7 @@ export async function startRegionSession(
 			name: lead().name(msg),
 			roster: companyRoster(company, msg, new Set(chosen())),
 			speed,
-			selected,
+			selection: { count: chosen().length, feminine: isWoman(lead()) },
 			aiming,
 			stance: lead().orders.gait,
 			attached: view.rig.attached,
@@ -298,7 +299,6 @@ export async function startRegionSession(
 		select(true, true);
 	}
 	const chosen = () => chosenMembers(leader, selected, others, company);
-	/** Selects several members at once; the leader stays if among them, else the first leads. */
 	function group(list: number[], add: boolean) {
 		if (!list.length) return select(false, add);
 		if (!(add && selected)) others.clear();

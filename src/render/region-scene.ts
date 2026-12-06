@@ -31,6 +31,9 @@ import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
+/** How far from the ordered point each member of a group stands, in metres. */
+const formationRadius = 1.6;
+
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	/** The company in roster order: each member's look, where it stands, and its orders. */
@@ -415,7 +418,7 @@ export async function startRegionScene(
 		rest: (chosen: readonly number[]) => {
 			for (const index of chosen) members[index]?.orders.rest();
 		},
-		/** Sends the chosen members (roster indices) to a screen point, fanned out so they do not pile up. */
+		/** Sends the chosen members (roster indices) to a screen point, spread around it so they do not pile up. */
 		walkTo(
 			screen: MapPoint,
 			order: TravelOrder,
@@ -435,13 +438,14 @@ export async function startRegionScene(
 				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
 				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
 			};
+			// Several members stand on a ring around the point, as far apart as they appear.
 			chosen.forEach((index, place) => {
-				const side = place % 2 ? -1 : 1;
-				const spread = Math.ceil(place / 2) * 1.4 * side;
+				const turn = (2 * Math.PI * place) / chosen.length - Math.PI / 2;
+				const ring = chosen.length > 1 ? formationRadius : 0;
 				members[index]?.orders.add(
 					{
-						x: clamp(point.x + spread, regionMin, regionMax),
-						y: clamp(point.y, regionMin, regionMax),
+						x: clamp(point.x + ring * Math.cos(turn), regionMin, regionMax),
+						y: clamp(point.y + ring * Math.sin(turn), regionMin, regionMax),
 					},
 					order,
 					queue,

@@ -39,3 +39,7 @@ export function membersInside(
 			: [],
 	);
 }
+
+/** Whether a member is a woman, for the agreement of "sélectionnée". */
+export const isWoman = (member: { character: { body: string } | null }) =>
+	member.character?.body === "woman";

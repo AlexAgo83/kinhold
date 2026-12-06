@@ -139,6 +139,8 @@
 	"gaitLetterWalk": "W",
 	"gaitLetterRun": "R",
 	"cardSelected": "Selected · {activity}",
+	"cardSelectedFeminine": "Selected · {activity}",
+	"cardSelectedMany": "{count} selected · {activity}",
 	"cardIdle": "{activity}",
 	"journalOpen": "Show the journal",
 	"journalAll": "See all",

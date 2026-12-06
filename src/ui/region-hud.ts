@@ -245,7 +245,8 @@ export function mountRegionHud(
 		},
 		update(state: {
 			speed: Speed;
-			selected: boolean;
+			/** How many members are selected, and whether the controlled one is a woman (for agreement). */
+			selection: { count: number; feminine: boolean };
 			attached: boolean;
 			aiming: boolean;
 			stance: Stance;
@@ -265,7 +266,8 @@ export function mountRegionHud(
 			roster: readonly RosterMember[];
 		}) {
 			speed = state.speed;
-			const { stats, selected } = state;
+			const { stats } = state;
+			const selected = state.selection.count > 0;
 			if (Number.isNaN(compass)) compass = state.yaw;
 			// Unwrapped so the eased needle never spins the long way past south.
 			const turn = Math.atan2(
@@ -276,9 +278,17 @@ export function mountRegionHud(
 				compass += turn;
 				needle.style.rotate = `${-compass}rad`;
 			}
-			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}:${state.name}`;
+			const { count, feminine } = state.selection;
+			const label = `${count}:${feminine}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}:${state.name}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
+				const activity = formatMessage(
+					stats.task === "move" && stats.gait !== "walk"
+						? stats.gait === "run"
+							? "hudRunning"
+							: "hudSneaking"
+						: tasks[stats.task],
+				).toLowerCase();
 				card.update(selected, {
 					...stats,
 					needs: state.needs,
@@ -286,15 +296,16 @@ export function mountRegionHud(
 					portrait: state.portrait,
 					name: state.name,
 					label: formatMessage(mindLabels[stats.mind]),
-					task: formatMessage(selected ? "cardSelected" : "cardIdle", {
-						activity: formatMessage(
-							stats.task === "move" && stats.gait !== "walk"
-								? stats.gait === "run"
-									? "hudRunning"
-									: "hudSneaking"
-								: tasks[stats.task],
-						).toLowerCase(),
-					}),
+					task: !selected
+						? formatMessage("cardIdle", { activity })
+						: count > 1
+							? formatMessage("cardSelectedMany", { activity, count })
+							: formatMessage(
+									feminine ? "cardSelectedFeminine" : "cardSelected",
+									{
+										activity,
+									},
+								),
 				});
 			}
 			roster.update(state.roster);
