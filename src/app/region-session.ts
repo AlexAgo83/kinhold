@@ -1,14 +1,10 @@
 import { regionLoot } from "../../content/region-loot";
+import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
-import {
-	gameClock,
-	HOURS_PER_DAY,
-	SIMULATION_MILLISECONDS_PER_HOUR,
-	SLEEP_SPEED,
-} from "../sim/game-clock";
+import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import {
 	createTranslator,
@@ -43,6 +39,7 @@ import { sheetRenderer } from "./region-card";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
+import { regionTime } from "./region-time";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -53,7 +50,9 @@ export async function startRegionSession(
 	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
 	const settings = loadSettings(translator.locale);
+	const audio = audioEngine(() => settings.sound);
 	function applyGraphics() {
+		audio.apply();
 		const { graphics } = settings;
 		configureFinishes({
 			off: finishesOff(graphics),
@@ -70,24 +69,12 @@ export async function startRegionSession(
 	let order: FieldOrder = "move";
 	let speed: GameSpeed = 1;
 	let resume: Exclude<GameSpeed, 0> = 1;
-	let clock: ReturnType<typeof gameClock> | undefined;
-	const testClock =
-		import.meta.env.MODE === "browser-test"
-			? window.kinfallTestClock
-			: undefined;
-	const clockNow = (now = performance.now()) => testClock?.now ?? now;
 	const startingHour =
 		member?.sheet?.hour ??
 		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
-	const gameHours = (elapsed = clock?.sample(clockNow()) ?? 0) =>
-		startingHour + elapsed / SIMULATION_MILLISECONDS_PER_HOUR;
-	function time(elapsed = clock?.sample(clockNow()) ?? 0) {
-		const hour = Math.floor(gameHours(elapsed));
-		return {
-			day: 1 + Math.floor(hour / HOURS_PER_DAY),
-			hour: hour % HOURS_PER_DAY,
-		};
-	}
+	const clock = regionTime(startingHour);
+	const gameHours = clock.hours;
+	const time = clock.calendar;
 	const events: JournalEntry[] = [];
 	function journal(message: JournalEntry["message"], point: MapPoint) {
 		events.unshift({ hour: time().hour, message, point });
@@ -259,7 +246,7 @@ export async function startRegionSession(
 			isMotionReduced,
 			() => settings.frameLimit,
 			{
-				elapsed: (now) => clock?.sample(clockNow(now)) ?? 0,
+				elapsed: clock.elapsed,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				sheetOpen: () => sheetOpen,
@@ -327,7 +314,7 @@ export async function startRegionSession(
 		const asleep = company.every(({ orders }) => orders.resting || orders.down);
 		const next = speed && asleep ? SLEEP_SPEED : speed;
 		if (next === clockSpeed) return;
-		clock?.setSpeed(next, clockNow());
+		clock.setSpeed(next);
 		clockSpeed = next;
 	}
 	function dispatch(action: FordAction) {
@@ -456,15 +443,15 @@ export async function startRegionSession(
 		update();
 	}
 	if (loaded) savedProgress = saveProgress(currentSave());
-	clock = gameClock(clockNow());
+	clock.start();
 	record("arrived", view.player());
 	for (const { card } of company) card.refreshPortrait();
 	let performancePaint = -Infinity;
 	const pin = mapPin(canvas);
 	function paint() {
 		const now = performance.now();
-		const sampleTime = clockNow(now);
-		const elapsed = clock?.sample(sampleTime) ?? 0;
+		const sampleTime = clock.now(now);
+		const elapsed = clock.elapsed(now);
 		const current = time(elapsed);
 		preferences.setGameHour(current.hour);
 		hud.clock(current, elapsed, sampleTime);
@@ -478,6 +465,7 @@ export async function startRegionSession(
 		}
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
+		audio.listen(view.listener());
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,

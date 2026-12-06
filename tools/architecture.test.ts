@@ -24,7 +24,8 @@ const dependencies: Record<string, readonly string[]> = {
 	net: ["sim"],
 	render: ["sim"],
 	ui: [],
-	app: ["ui", "render", "net", "sim", "content"],
+	audio: [],
+	app: ["ui", "render", "net", "sim", "content", "audio"],
 	server: ["sim", "net", "content"],
 	content: ["sim"],
 };

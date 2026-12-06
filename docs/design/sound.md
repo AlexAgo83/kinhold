@@ -59,3 +59,8 @@ A second test (2026-12-02, model V6) drafted the Ford layers of Thistlewake: ten
 Shared key and tempo are what the prompts asked for, not a measured property of the tracks; check them when the layers are wired into the game.
 
 The audio files are not stored in Git; they stay with the generation records until the asset store exists.
+
+## Implementation
+
+`src/audio/audio-engine.ts` holds the one audio graph: a master gain over music, ambience and effects buses, set from the Sound settings tab and muted while the window is hidden unless "Sound in the background" is on. Audio starts on the first press, as browsers require. The camera is the listener: the region passes its position and orientation every frame, so world sounds pan and fade from where it looks. Music, interface sounds and the background ambience are not placed in the world.
+

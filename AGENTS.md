@@ -12,6 +12,7 @@ Use Node 22. Install dependencies with `npm ci`. Start the app with `npm run dev
 
 - `src/main.ts` imports and calls `bootstrap`. `src/app/` composes UI, render, net, sim and content.
 - `src/sim/` is deterministic and self-contained. `src/net/`, `src/render/` and `content/` may import simulation types. Only render can import Babylon.
+- `src/audio/` is plain Web Audio and imports no other layer; `src/app/` feeds it the camera as the listener.
 - `src/ui/` owns localized display text. Use catalog messages in UI and render. English defines catalog keys and French ships alongside it.
 - `server/` may import simulation, protocol and content. `tools/` contains repository tooling.
 - Keep unit tests below 100 ms and `*.scenario.test.ts` tests below 2 s. Keep local validation below 60 s.
