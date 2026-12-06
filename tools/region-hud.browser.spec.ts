@@ -190,9 +190,10 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await click(page, portrait);
 		await expect(portrait).toHaveAttribute("aria-pressed", "true");
 		await expect(portrait).toHaveAttribute("data-mind", "calm");
+		// The meter shows the worst body part: a new character starts with the left arm at 34 %.
 		await expect(
 			portrait.getByRole("meter", { name: "Santé" }),
-		).toHaveAttribute("value", "100");
+		).toHaveAttribute("value", "34");
 		await page.keyboard.press("f");
 		await expect(attach).toHaveAttribute("aria-pressed", "true");
 		await page.keyboard.press("F3");
