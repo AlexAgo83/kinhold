@@ -4,11 +4,11 @@ const expect = assertion.configure({ timeout: 0 });
 
 export async function installRegionClock(
 	page: Page,
-	options: { portraits?: boolean } = {},
+	options: { portraits?: boolean; companions?: boolean } = {},
 ) {
-	await page.addInitScript((portraits) => {
-		window.kinfallTestClock = { now: 0, portraits };
-	}, options.portraits ?? false);
+	await page.addInitScript((options) => {
+		window.kinfallTestClock = { now: 0, ...options };
+	}, options);
 }
 
 export async function stepRegionClock(page: Page, milliseconds: number) {

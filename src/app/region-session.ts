@@ -10,7 +10,6 @@ import {
 	createTranslator,
 	type Translator,
 } from "../ui/catalogs/format-message";
-import { savedCharacter } from "../ui/character-creator";
 import { openCharacterSheet } from "../ui/character-sheet";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
@@ -36,6 +35,7 @@ import {
 	writeSave,
 } from "./ford-save";
 import { menuSaves } from "./menu-saves";
+import { newCompany } from "./new-company";
 import { sheetRenderer } from "./region-card";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
@@ -90,7 +90,7 @@ export async function startRegionSession(
 		if (event === "search") lead().fieldCharacter.search(point);
 	}
 	const company = regionCompany(
-		loaded?.company ?? [{ character: savedCharacter() ?? null }],
+		loaded?.company ?? newCompany(),
 		startingHour,
 		gameHours,
 		{
@@ -169,7 +169,7 @@ export async function startRegionSession(
 	let savedProgress: string | undefined;
 	function currentSave(): RegionSave {
 		return {
-			version: 3,
+			version: 4,
 			scene: "region",
 			region: regionId,
 			...time(),

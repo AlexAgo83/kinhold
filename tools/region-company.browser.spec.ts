@@ -1,4 +1,4 @@
-import { expect as assertion, test } from "@playwright/test";
+import { expect as assertion, type Locator, test } from "@playwright/test";
 import { startingProfile } from "../src/sim/field-character";
 import {
 	installRegionClock,
@@ -111,3 +111,118 @@ test("a saved company of two shows both members, orders only the one picked and 
 		page.getByRole("dialog", { name: "La compagnie a péri" }),
 	).toHaveCount(0);
 });
+
+test("a new game starts with the player and two companions drawn in the creator", async ({
+	page,
+}) => {
+	await installRegionClock(page, { companions: true });
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page
+		.getByRole("link", { name: "Nouvelle partie", exact: true })
+		.click();
+	const name = page.getByRole("textbox", { name: "Nom", exact: true });
+	await expect(name).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText("Maëlle");
+	await expect(page.locator(".kf-loading")).toBeHidden();
+
+	// One tab per member over the preview; the player's is open first.
+	const tabs = page.getByRole("tablist", { name: "Groupe" }).getByRole("tab");
+	await expect(tabs).toHaveCount(3);
+	await expect(tabs.nth(0)).toContainText("Maëlle");
+	await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+	// No companion shares the player's name.
+	await expect(tabs.filter({ hasText: "Maëlle" })).toHaveCount(1);
+	const companion = ((await tabs.nth(1).innerText()) ?? "").split("\n")[0];
+	await page.mouse.click(...(await centre(tabs.nth(1))));
+	await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+	await expect(name).toHaveValue(companion ?? "");
+	// A companion is edited like the player's character.
+	await name.fill("Aubrac");
+	await expect(tabs.nth(1)).toContainText("Aubrac");
+	await page.mouse.click(...(await centre(tabs.nth(0))));
+	await expect(name).toHaveValue("Maëlle");
+	await page.screenshot({
+		path: ".jarvis-artifacts/creator-group-1366x768.png",
+	});
+
+	await page.getByRole("button", { name: "Commencer la partie" }).click();
+	await expect(page).toHaveURL(/\?region=1$/);
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	// The roster lists the three in order, and the edited name made it into the game.
+	const tiles = page.locator("[data-member]");
+	await expect(tiles).toHaveCount(3);
+	await expect(tiles.nth(0)).toHaveAttribute("aria-label", "Maëlle");
+	await expect(tiles.nth(1)).toHaveAttribute("aria-label", "Aubrac");
+	// Follow mode puts the camera on the group: the three figures stand side by side.
+	await page.keyboard.press("f");
+	await stepRegionClock(page, 1000);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-in-game-1366x768.png",
+	});
+});
+
+test("an old save of one character loads with two generated companions beside them", async ({
+	page,
+}) => {
+	await installRegionClock(page);
+	await page.addInitScript(() => {
+		if (localStorage.getItem("kinfall.saves")) return;
+		localStorage.setItem(
+			"kinfall.saves",
+			JSON.stringify([
+				{
+					id: "alone",
+					save: {
+						version: 3,
+						scene: "region",
+						region: "thistlewake",
+						day: 1,
+						hour: 10,
+						company: [
+							{ character: null, position: { x: 1030, y: 1030 }, heading: 0 },
+						],
+						selected: 0,
+					},
+					kind: "manual",
+					place: "thistlewake",
+					savedAt: Date.now(),
+				},
+			]),
+		);
+	});
+	await page.setViewportSize({ width: 960, height: 650 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.goto("/?region=1&load=1&slot=alone");
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	await expect(page.locator("[data-member]")).toHaveCount(3);
+	const company = JSON.parse(
+		(await canvas.getAttribute("data-player")) ?? "null",
+	).company as Member[];
+	const [leader, ...others] = company;
+	expect(others).toHaveLength(2);
+	for (const other of others)
+		expect(
+			Math.hypot(
+				other.position.x - (leader?.position.x ?? 0),
+				other.position.y - (leader?.position.y ?? 0),
+			),
+		).toBeLessThan(3);
+});
+
+async function centre(locator: Locator): Promise<[number, number]> {
+	const box = await locator.boundingBox();
+	if (!box) throw new Error("Missing tab bounds");
+	return [box.x + box.width / 2, box.y + box.height / 2];
+}

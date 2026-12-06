@@ -179,6 +179,12 @@ File: `src/ui/character-creator.ts`.
 
 The [creator browser spec](../../../tools/character-creator.browser.spec.ts) drives both layouts with mouse and keyboard input. It checks the rendered shoulder morph at the slider maximum, the loaded body after a silhouette change, the orbit camera's target and radius for face framing, the preview and slider state after randomizing and undoing, and the height value during a drag and after a keyboard adjustment. It captures Parchment and Dusk at 1366 by 900 and 375 by 812. The [proportions test](../../../src/render/figure-proportions.test.ts) checks that the shoulder morph leaves the head and arms at their original size.
 
+## The group of three
+
+A new game starts with three people: the player's character and two companions drawn from the game's seed (name, body, face, hair, beard, build, skin and hair tone, origin and trade, with the starting garments; the origin and trade give their skills and starting items). The creator shows one tab per member over the preview ("Vous", "Compagnon" or "Compagne"); each tab edits that member with the same families, and "Tirer les compagnons de nouveau" draws two new ones from a fresh seed. The group is stored under `kinfall.company` (the seed and three characters; `kinfall.character` keeps the leader) and a new game reads it. Two companions never share a name with someone earlier in the group. Mockups: [creator](../group/creator-parchment.png) and [trade](../group/trade-parchment.png), with dusk variants beside them.
+
+A save of version 3 that holds one character upgrades to version 4 with two generated companions within 3 m of the leader; older versions upgrade through version 3 first. Browser tests start a new game with the one character unless the test clock sets `companions`, as three figures are slow on software WebGL; the switch exists only in the test harness. The `region-company` spec starts a new game with the companions on, edits one in the creator and checks the roster, and loads a saved single character to check the upgrade.
+
 Saved presets reuse the last character submitted from the creator and characters from game saves. Selecting a preset copies its values into the current draft. The Origin family shows Thistlewake, the available starting region.
 
 ## 5. Studio

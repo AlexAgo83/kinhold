@@ -4,6 +4,7 @@ import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
+import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
 
@@ -19,7 +20,7 @@ export type CompanySave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 3;
+	version: 4;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -36,9 +37,18 @@ type RegionSaveV2 = Omit<RegionSave, "version" | "company" | "selected"> & {
 	version: 2;
 } & CompanySave;
 
+/** Version 3 let a company hold any number of members, and a game began with one. */
+type RegionSaveV3 = Omit<RegionSave, "version"> & { version: 3 };
+
+/** How far from the leader a companion generated for an old save stands, side by side. */
+const companionOffsets = [
+	{ x: 1.6, y: 0.6 },
+	{ x: -1.6, y: 0.6 },
+];
+
 /** Brings a stored save of any known version to the current format, or null if it is not a save. */
 export function upgradeSave(stored: unknown): RegionSave | null {
-	let save = stored as RegionSave | RegionSaveV2 | null;
+	let save = stored as RegionSave | RegionSaveV3 | RegionSaveV2 | null;
 	if (save?.version === 2) {
 		const { version: _, character, sheet, position, heading, ...rest } = save;
 		save = {
@@ -46,9 +56,31 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 			version: 3,
 			company: [{ character, sheet, position, heading }],
 			selected: 0,
+		} satisfies RegionSaveV3;
+	}
+	if (save?.version === 3 && Array.isArray(save.company)) {
+		// A game with a single character gets the two companions a new game now starts with, beside them.
+		const [leader] = save.company;
+		const companions =
+			save.company.length === 1 && leader?.position
+				? generateCompanions(seedFrom(leader.character?.name ?? ""), [
+						leader.character?.name ?? "",
+					]).map((character, index) => ({
+						character,
+						position: {
+							x: leader.position.x + (companionOffsets[index]?.x ?? 0),
+							y: leader.position.y + (companionOffsets[index]?.y ?? 0),
+						},
+						heading: leader.heading,
+					}))
+				: [];
+		save = {
+			...save,
+			version: 4,
+			company: [...save.company, ...companions],
 		} satisfies RegionSave;
 	}
-	return validSave(save) ? save : null;
+	return validSave(save as RegionSave | null) ? (save as RegionSave) : null;
 }
 
 const validMember = (member: CompanySave) =>
@@ -74,7 +106,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 3 &&
+		save?.version === 4 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&

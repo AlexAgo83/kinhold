@@ -305,7 +305,7 @@
 
 .kf-creator .kf-creator__hint {
 	position: absolute;
-	inset: var(--space-3) auto auto var(--space-3);
+	inset: calc(var(--space-3) * 5) auto auto var(--space-3);
 	padding: var(--space-1) var(--space-2);
 	background: var(--surface-100);
 	color: var(--ink);
@@ -446,4 +446,38 @@
 	.kf-creator__identity {
 		padding: var(--space-4);
 	}
+}
+
+/* The group over the preview: one tab per member. */
+.kf-creator__members {
+	position: absolute;
+	top: var(--space-3);
+	left: var(--space-3);
+	right: var(--space-3);
+	z-index: 1;
+}
+.kf-creator__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+}
+.kf-creator__tab {
+	background: var(--surface-100);
+	gap: var(--space-2);
+}
+.kf-creator__tab small {
+	font: var(--type-label);
+	color: var(--ink-muted);
+}
+.kf-creator__tab[aria-selected="true"] {
+	background: var(--ink);
+	color: var(--surface-100);
+}
+.kf-creator__tab[aria-selected="true"] small {
+	color: var(--surface-300);
+}
+.kf-creator__note {
+	margin: 0;
+	color: var(--ink-muted);
+	font: var(--type-small);
 }
