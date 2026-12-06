@@ -1,5 +1,7 @@
+import { fieldItems } from "../../content/field-inventory";
 import type { LootContainer } from "../../content/region-loot";
 import { HOURS_PER_DAY } from "../sim/game-clock";
+import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
 
@@ -74,18 +76,43 @@ function validSlot(slot: SaveSlot | null): slot is SaveSlot {
 	);
 }
 
+/**
+ * Drops the items a save holds that the game no longer has (the bow, arrows, rope, herbs, waterskin
+ * and notebook were removed), and the bags and loose items left empty by it; chests stay.
+ */
+export function withKnownItems(save: RegionSave): RegionSave {
+	const known = (inventory: Inventory): Inventory => ({
+		...inventory,
+		items: inventory.items.filter(({ kind }) =>
+			Object.hasOwn(fieldItems, kind),
+		),
+	});
+	return {
+		...save,
+		...(save.sheet && {
+			sheet: { ...save.sheet, inventory: known(save.sheet.inventory) },
+		}),
+		...(save.loot && {
+			loot: save.loot
+				.map((box) => ({ ...box, inventory: known(box.inventory) }))
+				.filter((box) => box.kind === "chest" || box.inventory.items.length),
+		}),
+	};
+}
+
 export function listSaves(): SaveSlot[] {
 	const stored = readStorage(slotsKey);
 	const slots = Array.isArray(stored)
 		? stored
 				.filter(validSlot)
+				.map((slot) => ({ ...slot, save: withKnownItems(slot.save) }))
 				.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
 		: [];
 	const legacy = readStorage(legacyKey) as RegionSave | null;
 	if (validSave(legacy))
 		slots.push({
 			id: "legacy",
-			save: legacy,
+			save: withKnownItems(legacy),
 			savedAt: null,
 			kind: "manual",
 			place: "thistlewake",

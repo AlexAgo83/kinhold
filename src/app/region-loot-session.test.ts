@@ -78,8 +78,8 @@ const pack = (): Inventory => ({
 	width: 10,
 	height: 6,
 	items: [
-		{ id: "rope", kind: "rope", at: { x: 0, y: 0 } },
-		{ id: "herbs", kind: "herbs", at: { x: 2, y: 0 } },
+		{ id: "rations", kind: "rations", at: { x: 0, y: 0 } },
+		{ id: "bandages", kind: "bandages", at: { x: 3, y: 0 } },
 		{ id: "boots", kind: "boots", at: "feet" },
 	],
 });
@@ -87,10 +87,10 @@ const pack = (): Inventory => ({
 test("dropped items lie in one pile per spot and are saved with the region loot", () => {
 	const inventory = pack();
 	const { loot, containers, positions, journal, walkTo } = ground(inventory);
-	expect(loot.drop("rope")).toBe(true);
+	expect(loot.drop("rations")).toBe(true);
 	expect(loot.drop("boots")).toBe(true);
 	walkTo({ x: 6, y: 0 });
-	expect(loot.drop("herbs")).toBe(true);
+	expect(loot.drop("bandages")).toBe(true);
 	expect(loot.drop("missing")).toBe(false);
 	expect(inventory.items).toEqual([]);
 	expect(
@@ -100,14 +100,14 @@ test("dropped items lie in one pile per spot and are saved with the region loot"
 		{ id: "ground-2", kind: "item", offset: { x: 6, y: 0 } },
 	]);
 	expect(containers[0]?.inventory.items.map(({ kind }) => kind)).toEqual([
-		"rope",
+		"rations",
 		"boots",
 	]);
 	expect([...positions.keys()]).toEqual(["ground-1", "ground-2"]);
 	expect(journal).toEqual([
-		"hudEventDropped sheetRope",
+		"hudEventDropped sheetRations",
 		"hudEventDropped sheetBoots",
-		"hudEventDropped sheetHerbs",
+		"hudEventDropped sheetBandages",
 	]);
 	expect(JSON.parse(JSON.stringify(containers))).toEqual(containers);
 });
@@ -115,16 +115,16 @@ test("dropped items lie in one pile per spot and are saved with the region loot"
 test("a dropped pile is picked up item by item and disappears once empty", () => {
 	const inventory = pack();
 	const { loot, containers, positions } = ground(inventory);
-	loot.drop("rope");
-	loot.drop("herbs");
+	loot.drop("rations");
+	loot.drop("bandages");
 	loot.act("ground-1", "take");
-	expect(inventory.items.map(({ kind }) => kind)).toEqual(["boots", "rope"]);
+	expect(inventory.items.map(({ kind }) => kind)).toEqual(["boots", "rations"]);
 	expect(containers).toHaveLength(1);
 	loot.act("ground-1", "take");
 	expect(inventory.items.map(({ kind }) => kind)).toEqual([
 		"boots",
-		"rope",
-		"herbs",
+		"rations",
+		"bandages",
 	]);
 	expect(containers).toEqual([]);
 	expect(positions.size).toBe(0);
@@ -154,7 +154,7 @@ test("the item menu offers use, equip or take off, and drop", () => {
 		{ action: "equip", slot: "head" },
 		{ action: "drop" },
 	]);
-	expect(offered("rope")).toEqual([{ action: "drop" }]);
+	expect(offered("rations")).toEqual([{ action: "use" }, { action: "drop" }]);
 	expect(inventory.move("hood", "head")).toBe(true);
 	// The head is taken: equipping the helmet swaps it with the hood.
 	expect(offered("helmet")).toEqual([
@@ -170,8 +170,8 @@ test("the item menu offers use, equip or take off, and drop", () => {
 		{ action: "equip", slot: "feet" },
 		{ action: "drop" },
 	]);
-	expect(inventory.drop("rope")).toBe(true);
-	expect(dropped).toEqual(["rope"]);
+	expect(inventory.drop("rations")).toBe(true);
+	expect(dropped).toEqual(["rations"]);
 });
 
 test("an item id is never in two places through equip, take off, loot, drop and pick-up", () => {
@@ -201,13 +201,15 @@ test("an item id is never in two places through equip, take off, loot, drop and 
 	expect(inventory.move("sword", "leftHand")).toBe(true);
 	world.loot.act("dropped-sword", "take");
 	expect(world.journal.at(-1)).toBe("hudEventTook sheetSword");
+	// The right hand starts empty: hold the knife there, so the sword must wait for it.
+	expect(inventory.move("knife", "rightHand")).toBe(true);
 	expect(inventory.move("dropped-sword-sword", "rightHand")).toBe(false);
-	expect(inventory.stow("bow")).toBe(true);
+	expect(inventory.stow("knife")).toBe(true);
 	expect(inventory.move("dropped-sword-sword", "rightHand")).toBe(true);
 	expect(places()).toBe(total);
 	world.loot.act("mill-chest", "open");
-	world.panel()?.place("mill-chest-rope", "pack");
-	world.panel()?.place("rope", "box");
+	world.panel()?.place("mill-chest-rations", "pack");
+	world.panel()?.place("rations", "box");
 	world.panel()?.takeAll();
 	expect(places()).toBe(total);
 	expect(inventory.drop("sword")).toBe(true);

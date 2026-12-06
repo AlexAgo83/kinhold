@@ -151,7 +151,7 @@ async function startSheet(
 	const grid = sheet.getByRole("group", { name: "Sac à dos" });
 	const card = sheet.locator(".kf-sheet-item-card");
 	const helmet = grid.getByRole("button", { name: "Casque", exact: true });
-	const rope = grid.getByRole("button", { name: "Corde", exact: true });
+	const rations = grid.getByRole("button", { name: "Rations", exact: true });
 	const head = sheet.locator('[data-slot="head"]');
 	const cell = (x: number, y: number) =>
 		grid.locator(`[data-x="${x}"][data-y="${y}"]`);
@@ -165,7 +165,7 @@ async function startSheet(
 		grid,
 		card,
 		helmet,
-		rope,
+		rations,
 		head,
 		cell,
 		close,
@@ -268,7 +268,7 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 test("rotates items, and equips and unequips them on the figure with real input", async ({
 	page,
 }) => {
-	const { errors, canvas, sheet, grid, card, helmet, rope, head, cell } =
+	const { errors, canvas, sheet, grid, card, helmet, rations, head, cell } =
 		await startSheet(page);
 	await page.keyboard.press("i");
 	await expect(sheet).toBeVisible();
@@ -277,13 +277,13 @@ test("rotates items, and equips and unequips them on the figure with real input"
 	await page.mouse.up();
 	await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
 
-	await test.step("R rotates the rope during a drag and the head slot equips and unequips the helmet", async () => {
-		await startDrag(page, rope, cell(4, 3));
+	await test.step("R rotates the rations during a drag and the head slot equips and unequips the helmet", async () => {
+		await startDrag(page, rations, cell(4, 3));
 		await page.keyboard.press("r");
 		await expect(cell(4, 4)).toHaveAttribute("data-target", "valid");
-		await expect(card).toHaveAttribute("data-size", "1x2");
+		await expect(card).toHaveAttribute("data-size", "1x3");
 		await page.mouse.up();
-		await expect(rope).toHaveCSS("grid-area", "4 / 5 / span 2 / span 1");
+		await expect(rations).toHaveCSS("grid-area", "4 / 5 / span 3 / span 1");
 		await startDrag(page, helmet, head);
 		await expect(head).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
@@ -356,8 +356,18 @@ test("rotates items, and equips and unequips them on the figure with real input"
 test("drags under the pointer, opens the item menu, drops and picks up, and uses an item with real input", async ({
 	page,
 }) => {
-	const { errors, canvas, sheet, grid, helmet, rope, head, cell, close, tab } =
-		await startSheet(page);
+	const {
+		errors,
+		canvas,
+		sheet,
+		grid,
+		helmet,
+		rations,
+		head,
+		cell,
+		close,
+		tab,
+	} = await startSheet(page);
 
 	await page.keyboard.press("i");
 	await expect(sheet).toBeVisible();
@@ -407,17 +417,17 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 		await expect(helmet).toBeVisible();
 	});
 
-	await test.step("Jeter drops the rope at the character's feet, and it is picked up again", async () => {
-		await click(page, rope, "right");
-		await expect(sheet.getByRole("menuitem")).toHaveText(["Jeter"]);
+	await test.step("Jeter drops the rations at the character's feet, and they are picked up again", async () => {
+		await click(page, rations, "right");
+		await expect(sheet.getByRole("menuitem")).toHaveText(["Utiliser", "Jeter"]);
 		await click(page, sheet.getByRole("menuitem", { name: "Jeter" }));
-		await expect(rope).toHaveCount(0);
+		await expect(rations).toHaveCount(0);
 		await page.keyboard.press("Escape");
 		await expect(sheet).toBeHidden();
 		const marker = page.locator('.kf-loot-marker[data-loot="ground-1"]');
 		await expect(marker).toBeVisible();
 		await expect(marker).toHaveAttribute("data-near", "true");
-		await expect(marker).toHaveAccessibleName("Corde");
+		await expect(marker).toHaveAccessibleName("Rations");
 		await expect(canvas).toHaveAttribute("data-loot", /"id":"ground-1"/);
 		await click(page, marker);
 		await click(
@@ -427,10 +437,10 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 				.getByRole("button", { name: /^Ramasser/ }),
 		);
 		await expect(marker).toHaveCount(0);
-		await expect(page.getByText("Corde : rangé dans le sac.")).toBeVisible();
+		await expect(page.getByText("Rations : rangé dans le sac.")).toBeVisible();
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
-		await expect(rope).toBeVisible();
+		await expect(rations).toBeVisible();
 	});
 
 	await test.step("Utiliser in the menu uses a bandage", async () => {

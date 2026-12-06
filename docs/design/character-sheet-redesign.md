@@ -31,7 +31,7 @@ The capture is the dusk theme at 1440 by 900. The parchment theme uses the same 
 ## Icons
 
 - Garment icons exist in `assets/ui/items/`.
-- The other items (sword, rope, waterskin, herbs, bandages, notebook, arrows, rations, helmet, knife, bow, pack) need icons rendered from their 3D models with `tools/animation/render_item_icons.py`.
+- The other items (sword, bandages, rations, helmet, knife, pack) need icons rendered from their 3D models with `tools/animation/render_item_icons.py`.
 - Until a model exists, a tile shows a neutral pictogram, never a bare colour block.
 
 ## Checks

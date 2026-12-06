@@ -13,7 +13,7 @@ export const slots = [
 	"feet",
 ] as const;
 type EquipmentSlot = (typeof slots)[number];
-export type SupplyUse = "drink" | "eat" | "treat";
+export type SupplyUse = "eat" | "treat";
 export type ItemDefinition = {
 	width: number;
 	height: number;

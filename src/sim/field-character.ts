@@ -92,9 +92,6 @@ export function useSupply(profile: FieldProfile, use: SupplyUse, hour: number) {
 				profile.needs.hunger + 30,
 			);
 			return true;
-		case "drink":
-			profile.needs.fatigue = Math.max(0, profile.needs.fatigue - 15);
-			return true;
 		case "treat":
 			if (!woundDays(profile, hour)) return false;
 			profile.wound.healsAt = Math.max(

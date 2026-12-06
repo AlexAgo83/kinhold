@@ -114,7 +114,7 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 			.toBe(false);
 	});
 
-	await test.step("Ouvrir walks to the chest; dragging the rope drops it in the backpack", async () => {
+	await test.step("Ouvrir walks to the chest; dragging the rations drops them in the backpack", async () => {
 		const chest = await spot("mill-chest");
 		await page.mouse.click(chest.x, chest.y, { button: "right" });
 		const menu = page.getByRole("region", { name: "Coffre du moulin" });
@@ -123,21 +123,26 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 		await walkUntil(async () => (await panel.count()) > 0);
 		const box = panel.getByRole("group", { name: "Coffre du moulin" });
 		const pack = panel.getByRole("group", { name: "Mon sac" });
-		await expect(box.locator("[data-item]")).toHaveCount(4);
-		const rope = await box.getByRole("button", { name: "Corde" }).boundingBox();
+		await expect(box.locator("[data-item]")).toHaveCount(3);
+		const rations = await box
+			.getByRole("button", { name: "Rations" })
+			.boundingBox();
 		const grid = await pack.boundingBox();
-		if (!rope || !grid) throw new Error("Missing loot bounds");
+		if (!rations || !grid) throw new Error("Missing loot bounds");
 		// The last row of the backpack starts empty.
 		const target = {
 			x: grid.x + grid.width * 0.75,
 			y: grid.y + grid.height * 0.95,
 		};
-		await page.mouse.move(rope.x + rope.width / 4, rope.y + rope.height / 2);
+		await page.mouse.move(
+			rations.x + rations.width / 6,
+			rations.y + rations.height / 2,
+		);
 		await page.mouse.down();
 		await page.mouse.move(target.x, target.y, { steps: 6 });
 		await page.mouse.up();
-		await expect(box.locator("[data-item]")).toHaveCount(3);
-		await expect(pack.getByRole("button", { name: "Corde" })).toHaveCount(2);
+		await expect(box.locator("[data-item]")).toHaveCount(2);
+		await expect(pack.getByRole("button", { name: "Rations" })).toHaveCount(2);
 		await page.keyboard.press("Escape");
 		await expect(panel).toHaveCount(0);
 		expect((await loot()).some(({ id }) => id === "mill-chest")).toBe(true);
