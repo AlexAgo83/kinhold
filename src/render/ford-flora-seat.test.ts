@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { expect, test } from "vitest";
-import { footprintOf, seatPlant } from "./ford-flora-seat";
+import { baseFootprint, footprintOf, seatPlant } from "./ford-flora-seat";
 
 // A set of grass clumps laid out 3 m either side of its origin, like grass_medium_01.
 const strip = footprintOf([-3, 0, -0.2, 3, 0, 0.2, 0, 0.4, 0, -3, 0.4, 1]);
@@ -47,4 +47,16 @@ test("on curved ground and for upright trees no corner floats", () => {
 	const tree = seatPlant((x) => 0.5 * x, 10, 0, strip, 1, upright, false);
 	expect(tree.rotation.equals(upright)).toBe(true);
 	expect(tree.y).toBe(3.5);
+});
+
+test("the footprint reads models as large as a tree", () => {
+	// 200 000 vertices: spreading them as push() arguments overflowed the call stack and hid every plant.
+	const positions = new Float32Array(600_000);
+	positions.set([-2, 0, 0, 2, 0, 0, 0, 5, 0]);
+	const base = baseFootprint([
+		{ getVerticesData: () => positions },
+		{ getVerticesData: () => null },
+	] as unknown as Parameters<typeof baseFootprint>[0]);
+	expect(Math.min(...base.map((point) => point.x))).toBe(-2);
+	expect(Math.max(...base.map((point) => point.x))).toBe(2);
 });

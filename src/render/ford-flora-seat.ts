@@ -7,10 +7,17 @@ type Point = { x: number; y: number; z: number };
  * The corners and centre of a model's base, in model units. Flora files are sets of several clumps
  * or stones laid out up to a few metres from the origin, so the base is read from the geometry.
  */
-export function baseFootprint(parts: Mesh[]): Point[] {
-	const points: number[] = [];
-	for (const part of parts)
-		points.push(...(part.getVerticesData("position") ?? []));
+export function baseFootprint(parts: Pick<Mesh, "getVerticesData">[]): Point[] {
+	const arrays = parts.map((part) => part.getVerticesData("position") ?? []);
+	// Copied, not spread: a tree's vertices overflow the call stack as push() arguments.
+	const points = new Float32Array(
+		arrays.reduce((sum, array) => sum + array.length, 0),
+	);
+	let offset = 0;
+	for (const array of arrays) {
+		points.set(array, offset);
+		offset += array.length;
+	}
 	return footprintOf(points);
 }
 
