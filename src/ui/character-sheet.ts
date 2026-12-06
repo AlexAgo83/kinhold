@@ -110,18 +110,30 @@ export function openCharacterSheet(
 		function refreshProfile() {
 			const profile = member.profile();
 			stage.wounds(profile);
+			// The one live figure stands on the page that is showing.
+			const onWounds = page === "wounds";
 			panels.equipment.replaceChildren(
 				sheetEquipment(
 					t,
 					profile,
 					member.inventory.slots,
 					backpack.slot,
-					stage.root,
+					onWounds ? element("div") : stage.root,
 				),
 				backpack.root,
 			);
 			panels.skills.replaceChildren(sheetSkills(t, profile));
-			panels.wounds.replaceChildren(sheetWounds(t, profile));
+			const bandages = member.inventory.items.find(
+				({ kind }) => kind === "bandages",
+			);
+			panels.wounds.replaceChildren(
+				sheetWounds(
+					t,
+					profile,
+					onWounds ? stage.root : element("div"),
+					bandages && (() => backpack.use(bandages.id)),
+				),
+			);
 		}
 		return { pane, tab, refreshProfile, backpack, stage, panels };
 	});
@@ -135,6 +147,7 @@ export function openCharacterSheet(
 		for (const { panels } of panes)
 			for (const [key, panel] of Object.entries(panels))
 				panel.hidden = key !== page;
+		panes[active]?.refreshProfile();
 	}
 
 	function show(index: number) {

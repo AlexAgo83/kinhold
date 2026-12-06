@@ -120,10 +120,21 @@ export function sheetEquipment(
 	return root;
 }
 
-/** Blessures: every body part and its condition, the healing wound, then the needs. */
-export function sheetWounds(t: Translator, profile: SheetProfile) {
+/** Blessures: the live figure with its wound tags, the body's condition, each wounded part and the needs. */
+export function sheetWounds(
+	t: Translator,
+	profile: SheetProfile,
+	figure: HTMLElement,
+	/** Treats the wound with the bandages in the backpack; absent when there are none. */
+	treat?: () => void,
+) {
 	const msg = t.formatMessage;
 	const root = element("section", "kf-sheet-condition");
+	const card = (title: string, ...content: HTMLElement[]) => {
+		const box = element("section", "kf-sheet-card");
+		box.append(element("h2", "", title), ...content);
+		return box;
+	};
 	const health = element("div", "kf-sheet-health");
 	health.append(
 		...profile.health.map(({ part, value, band }) => {
@@ -132,20 +143,42 @@ export function sheetWounds(t: Translator, profile: SheetProfile) {
 			return row;
 		}),
 	);
-	root.append(element("h2", "", msg("sheetTabWounds")), health);
-	if (profile.wound) {
-		const { part, days } = profile.wound;
-		root.append(
+	const cards = [card(msg("sheetBodyState"), health)];
+	const hurt = element("div", "kf-sheet-wounds");
+	for (const { part, value, band } of profile.health) {
+		if (band === "healthy") continue;
+		const wound = element("article", "kf-sheet-wound");
+		wound.dataset.health = band;
+		const title = element("h3", "", msg(partLabels[part]));
+		title.append(
 			element(
-				"p",
+				"span",
 				"",
-				msg(days === 1 ? "sheetWoundOneDay" : "sheetWound", {
-					part: msg(partLabels[part]),
-					days,
-				}),
+				`${Math.round((100 * value) / profile.maxCondition)} %`,
 			),
 		);
+		wound.append(title);
+		if (profile.wound?.part === part) {
+			const { days } = profile.wound;
+			wound.append(
+				element(
+					"p",
+					"",
+					msg(days === 1 ? "sheetWoundOneDay" : "sheetWound", {
+						part: msg(partLabels[part]),
+						days,
+					}),
+				),
+			);
+			const button = element("button", "kf-btn", msg("sheetTreat"));
+			button.type = "button";
+			button.disabled = !treat;
+			if (treat) button.addEventListener("click", treat);
+			wound.append(button);
+		}
+		hurt.append(wound);
 	}
+	if (hurt.childElementCount) cards.push(hurt);
 	const gauges = element("div", "kf-sheet-needs");
 	gauges.append(
 		...profile.needs.map(({ need, value, word }) => {
@@ -160,7 +193,10 @@ export function sheetWounds(t: Translator, profile: SheetProfile) {
 			return row;
 		}),
 	);
-	root.append(gauges);
+	cards.push(card(msg("sheetNeeds"), gauges));
+	const details = element("div", "kf-sheet-conditions");
+	details.append(...cards);
+	root.append(figure, details);
 	return root;
 }
 

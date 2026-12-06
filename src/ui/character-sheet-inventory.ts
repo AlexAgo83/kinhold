@@ -489,5 +489,5 @@ export function sheetInventory(
 		preview(item.id, keyboardTarget);
 		setCard(item);
 	});
-	return { root, slot, render };
+	return { root, slot, render, use };
 }
