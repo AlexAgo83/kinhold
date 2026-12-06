@@ -225,11 +225,11 @@ export async function startRegionScene(
 		timing.measure("characters", () => {
 			for (const member of members)
 				member.step(elapsed, reducedMotion(), (event, point) => {
-					// A group order says "arrived" once, when its last member gets there.
+					// A group order says "reached" once, when its last member gets there.
 					const others = members.some(
 						(other) => other !== member && other.orders.goals.length,
 					);
-					if (event !== "arrived" || !others) game.event(event, point);
+					if (event !== "reached" || !others) game.event(event, point);
 				});
 		});
 		rig.setReducedMotion(reducedMotion());
