@@ -22,7 +22,7 @@ function sourceCommit() {
 	}
 }
 
-export const onDemand = /^\/assets\/.*\.(?:glb|hdr|bin|jpg|png)$/;
+export const onDemand = /^\/assets\/.*\.(?:glb|hdr|bin|jpg|png|opus)$/;
 
 function releaseOutput(commit: string): Plugin {
 	const version = {
