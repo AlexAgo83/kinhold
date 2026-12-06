@@ -366,7 +366,6 @@ export async function startRegionSession(
 					select(true);
 				return;
 			case "box": {
-				hud.ground.close(false);
 				const marker = view.marker();
 				return select(
 					marker.visible && insideSelection(marker, action.start, action.end),
@@ -374,7 +373,6 @@ export async function startRegionSession(
 				);
 			}
 			case "select": {
-				if (hud.ground.click(action.point)) return;
 				if (aiming) {
 					move(action.point, action.add);
 					break;

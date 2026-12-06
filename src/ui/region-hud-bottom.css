@@ -37,10 +37,14 @@
 }
 .kf-region .kf-order {
 	min-height: 64px;
+	grid-template-rows: auto auto;
+	align-content: center;
+	gap: 4px;
 	font-weight: 700;
 }
-.kf-region .kf-order:first-of-type {
-	grid-template-rows: 1fr;
+.kf-region .kf-order svg {
+	width: 26px;
+	height: 22px;
 }
 
 /* The selected character's card. */
@@ -248,12 +252,4 @@
 	right: 0;
 	bottom: 0;
 	width: 310px;
-}
-
-.kf-ground-menu {
-	pointer-events: none;
-}
-.kf-ground-menu .kf-hud-row.is-hover {
-	background-color: var(--ink);
-	color: var(--surface-100);
 }
