@@ -66,7 +66,7 @@ for (const viewport of [
 		await page.keyboard.press("Shift+Tab");
 		await expect(selected).toBeFocused();
 		// Desktop game: keyboard focus draws no ring.
-		await expect(selected).toHaveCSS("outline-width", "0px");
+		await expect(selected).toHaveCSS("outline-style", "none");
 
 		const shoulder = body.getByRole("slider", { name: "Carrure" });
 		if (viewport.width === 375) {

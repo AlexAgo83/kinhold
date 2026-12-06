@@ -155,10 +155,10 @@ test("pauses the rendered playhead and advances one animation frame", async ({
 	await expect(canvas).toHaveAttribute("data-clip", "Idle");
 	await expect(next).toBeFocused();
 	const focus = await next.evaluate(
-		(button) => getComputedStyle(button).outlineWidth,
+		(button) => getComputedStyle(button).outlineStyle,
 	);
 	// Desktop game: keyboard focus draws no ring.
-	expect(focus).toBe("0px");
+	expect(focus).toBe("none");
 
 	const halfSpeed = transport.getByRole("button", { name: "×0,5" });
 	await mouseClick(page, halfSpeed);
