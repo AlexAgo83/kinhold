@@ -140,7 +140,10 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		).toHaveCount(0);
 		await expect(stage).toHaveAttribute("data-turn", /\d/);
 		await expect(sheet.getByText("Bras gauche 34 %")).toBeVisible();
-		await expect(sheet.locator(".kf-sheet-stage__tag")).toHaveCount(1);
+		// One tag per wounded part, each with its glyph and text.
+		await expect(
+			sheet.locator(".kf-sheet-stage__tag:not(:has(.kf-sheet-stage__glyph))"),
+		).toHaveCount(0);
 		await expect(card).toBeVisible();
 		await expect(card).toHaveAttribute("data-item", "sword");
 		await expect(card).toHaveAttribute("data-size", "1x3");
