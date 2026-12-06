@@ -1,0 +1,64 @@
+# Combat, version one
+
+Approved by the operator on 2026-12-06. Mockup: [combat.html](combat.html), captures [parchment](combat-parchment.png) and [dusk](combat-dusk.png), drawn over a capture of the real build.
+
+Combat happens in the field, in real time, with the same pause and speeds as the rest of the game. No separate scene and no turns: the company keeps its place in the world, the clock keeps running, and the player steers it with stances and targets while each fighter strikes on its own. A fight is won or lost on preparation, numbers and timing more than on clicks.
+
+## What version one covers
+
+- One enemy: a feral pack of three ditchdogs (chiens de fossé), from the [bestiary](../creatures-and-peoples.md). They hunt the wounded and roam Thistlewake from dusk.
+- Melee only, with the weapons that exist today: the knife, the sword and bare hands.
+- Damage to the seven existing body parts, bleeding, knocking down and death.
+- Stances, a target order, the combat banner, the journal lines and the roster state.
+
+Left for later: ranged weapons, armour layers, capture, taming a ditchdog, carrying a downed member, the other creatures and the factions.
+
+## How a fight runs
+
+1. **Contact.** A pack that sees the company within 25 m turns hostile. The game pauses on its own (a setting can turn this off), a banner reads "Trois chiens de fossé attaquent. Jeu en pause." with "Reprendre" on Space, and the journal records it. Hostiles get a terracotta ring on the ground and a health bar.
+2. **Stances.** Each member has one of three stances, shown on its card and switched with one key:
+   - **Attaquer** (A): goes for the nearest hostile that threatens the company, or the one it was ordered to attack.
+   - **Tenir** (T): stays where it is and fights only what comes within reach, with a better parry.
+   - **Fuir** (U): does not fight and runs away from the nearest hostile toward the leader. A member whose mind breaks switches to it by itself.
+   The default stance is Attaquer. With several members selected, the key sets the stance for all of them.
+3. **Target.** Hold right on a hostile: "Attaquer" sends the selected members at it, "Examiner" describes it ("Chien de fossé, blessé"). A dashed line joins each member to its target while the game is paused.
+4. **Exchange.** Each fighter in reach strikes on its own cadence:
+   - interval: 1.6 s for a knife, 2.2 s for a sword, 1.4 s bare-handed, 1.2 s for a ditchdog bite, lengthened by fatigue and hunger as walking already is;
+   - hit chance: 50 % plus 4 points per level of the attacker's Mêlée minus 4 per level of the defender's Parade, between 10 % and 90 %; Tenir adds 15 points of parry;
+   - damage: knife 14, sword 22, fists 6, bite 10, scaled by strength as it already scales work;
+   - body part: legs 30 %, arms 30 %, torso 20 %, belly 10 %, head 10 % for an upright target; a bite favours the legs.
+   Cut damage (knife, sword, bite) starts bleeding on the part: 1 point an hour of game time per hit there until it is bandaged.
+5. **Wounds.** Health per part works as it does today. A part at 0 is out of use: an arm drops what it holds, a leg makes the member crawl at a quarter of its pace. Head, torso or belly at 0 kills, as starvation already does. A member whose total health falls under 25 % of the maximum, or who loses 30 points in one exchange, falls down: it stops fighting, the roster tile reads "À terre", and it gets up on its own an hour after the bleeding stops. Ditchdogs leave a downed member alone while someone still stands, then go for it.
+6. **Morale.** Each hit taken costs 4 morale, each member who falls costs the others 10, each hostile that dies or flees gives back 6. The mind states already exist: at "brisé" a member switches to Fuir. A ditchdog flees under 30 % health, and the pack flees once two are down.
+7. **After.** The banner closes once no hostile is within 25 m. The journal keeps every line. Gear wears only in combat, as the [items document](../items-and-medicine.md) says; Mêlée and Parade gain experience from each exchange through the existing training.
+
+## Screen (numbers match the mockup)
+
+1. Hostiles: a terracotta ring under each, a short health bar above, the bitten member's target shown by a dashed line while paused.
+2. Hold right on a hostile: "Attaquer", "Examiner", and a line with its name and state.
+3. Banner under the clock: "⚔ Combat", the sentence, "Reprendre Espace". It stays while the fight lasts; while running it reads "Combat en cours".
+4. Member card: the stance row (Attaquer A, Tenir T, Fuir U), what the member is doing ("Se bat contre un chien de fossé"), morale, and the wound chip with "saigne" while it bleeds.
+5. Roster tiles: a crossed-swords mark on members in a fight; "À terre" on a downed member, dimmed.
+6. Journal: one line per meaningful event, newest first ("Un chien mord la jambe droite de Maëlle.", "Aubrac touche un chien au flanc.", "Tiphaine tombe, blessée au ventre."). Misses and parries are not journaled.
+
+## Changes the simulation needs
+
+- A profile holds a list of wounds (part, bleeding, heals at), instead of the one scripted wound it has today. The scripted arm wound becomes the first entry of the list; saves upgrade by wrapping it.
+- Combat rules live in `src/sim/` as pure functions of a seeded random source, so a fight replays the same from the same seed and unit tests can run whole fights in milliseconds.
+- The pack and its behaviour are content and simulation. The ditchdog model is the CC0 wolf retired with the Ford (`assets/ford/wolf.glb` at commit `e060009`, Quaternius Ultimate Animated Animals), tinted a mangy brown in the render layer. Its clips cover the slice: Idle, Walk, Gallop, Attack, Idle_HitReact1 and Death. Bring its `THIRD_PARTY.md` line back with it.
+
+## Delivery slices
+
+1. **Rules.** Wounds list with save upgrade, hit, damage, bleeding, down and death in `src/sim/`, with unit tests that run seeded fights (three members against three dogs ends within a known range of exchanges).
+2. **The pack.** Ditchdog model and clips, the pack spawning at dusk, seeing, chasing, biting, fleeing; the company fights back with the default stance. Browser test: the pack attacks, the fight ends, the journal has the lines.
+3. **Control.** Stances on the card and keys, the hold-right menu on a hostile, the banner with auto-pause, the roster marks. Browser test with real mouse and keys: select two members, press T, order an attack with hold right, resume with Space.
+4. **Aftermath.** Bandaging stops bleeding (the sheet's existing use), getting up, morale changes and the setting to turn off the auto-pause.
+
+Each slice is one pull request with two captures of the real build, at 1366 x 768, in both themes.
+
+## Measurable checks
+
+- A seeded fight of the starting company (three members, knife and sword) against one pack of three ends with the pack fleeing or dead in at least 7 runs out of 10, and with at least one member wounded in every run.
+- A member alone against the pack falls in at least 7 runs out of 10.
+- The game pauses within one frame of contact, and nothing moves until Space.
+- Every journal line and label exists in English and French.
