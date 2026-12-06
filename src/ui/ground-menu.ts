@@ -84,6 +84,8 @@ export function groundMenu(
 	// While the menu is open the arrows walk its rows and Enter picks, without moving the camera;
 	// the menu does not take focus, so every other key keeps working in the game.
 	function keys(event: KeyboardEvent) {
+		// A dialog (pause, settings, the sheet) owns the keyboard while it is open.
+		if (document.querySelector("dialog[open]")) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			event.stopPropagation();

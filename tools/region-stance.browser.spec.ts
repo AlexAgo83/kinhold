@@ -82,6 +82,16 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 	const tile = company.getByRole("button", { name: "Maëlle" });
 	const stance = (label: string) =>
 		stances.getByRole("button", { name: new RegExp(`^${label}`) });
+	// Two painted frames after a clock step: the scene has consumed the elapsed game time.
+	const painted = () =>
+		page.evaluate(
+			() =>
+				new Promise((done) =>
+					requestAnimationFrame(() =>
+						requestAnimationFrame(() => requestAnimationFrame(done)),
+					),
+				),
+		);
 	const player = async () =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "{}") as {
 			marker: Point;
@@ -126,10 +136,12 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		await page.keyboard.press("Escape");
 		const before = (await player()).position;
 		await stepRegionClock(page, 250);
+		await painted();
 		const walked = (await player()).position;
 		await page.keyboard.press("v");
 		await expect(stance("Furtif")).toHaveAttribute("aria-pressed", "true");
 		await stepRegionClock(page, 250);
+		await painted();
 		const sneaked = (await player()).position;
 		const walk = Math.hypot(walked.x - before.x, walked.y - before.y);
 		const sneak = Math.hypot(sneaked.x - walked.x, sneaked.y - walked.y);
