@@ -44,7 +44,7 @@ test("changes the light by under 3% per game minute through a whole day", () => 
 	expect(largest).toBeLessThan(0.03);
 });
 
-test("keeps the shadow light at least 9 degrees above the horizon and never vertical", () => {
+test("keeps the shadow light at least 7 degrees above the horizon and never vertical", () => {
 	let lowest = 1;
 	let highest = 0;
 	for (const { direction } of minutes) {
@@ -52,8 +52,52 @@ test("keeps the shadow light at least 9 degrees above the horizon and never vert
 		lowest = Math.min(lowest, rise);
 		highest = Math.max(highest, rise);
 	}
-	expect(lowest).toBeGreaterThan(Math.sin((9 * Math.PI) / 180));
-	expect(highest).toBeLessThan(0.99);
+	expect(lowest).toBeGreaterThan(Math.sin((7 * Math.PI) / 180));
+	expect(lowest).toBeLessThan(Math.sin((10 * Math.PI) / 180));
+	expect(highest).toBeLessThan(Math.sin((65 * Math.PI) / 180));
+	expect(highest).toBeGreaterThan(Math.sin((55 * Math.PI) / 180));
+});
+
+// Where the sun stands: degrees from east (+x) through south (-z), and degrees above the horizon.
+const sunAt = (hour: number) => {
+	const { direction } = daylightAt(hour);
+	const toSun = direction.scale(-1 / direction.length());
+	return {
+		bearing: (Math.atan2(-toSun.z, toSun.x) * 180) / Math.PI,
+		elevation: (Math.asin(toSun.y) * 180) / Math.PI,
+	};
+};
+
+test("the sun rises in the east, peaks in the south at noon and sets in the west", () => {
+	const morning = sunAt(7);
+	const noon = sunAt(12);
+	const evening = sunAt(17);
+	expect(morning.bearing).toBeCloseTo(15, 0);
+	expect(noon.bearing).toBeCloseTo(90, 0);
+	expect(evening.bearing).toBeCloseTo(165, 0);
+	expect(noon.elevation).toBeCloseTo(62, 0);
+	expect(morning.elevation).toBeLessThan(25);
+	expect(evening.elevation).toBeCloseTo(morning.elevation, 6);
+	// At sunrise and sunset the sun stands low on the horizon, east then west.
+	expect(sunAt(6).elevation).toBeCloseTo(8, 0);
+	expect(sunAt(6).bearing).toBeCloseTo(0, 0);
+	expect(Math.abs(sunAt(18).bearing)).toBeCloseTo(180, 0);
+});
+
+test("the moon takes the opposite arc at night", () => {
+	expect(sunAt(19).bearing).toBeLessThan(30);
+	expect(sunAt(0).bearing).toBeCloseTo(90, 0);
+	expect(sunAt(5).bearing).toBeGreaterThan(150);
+});
+
+test("a low sun gives its lost ground light back as sky fill", () => {
+	// The ground faces up: it gets the light's vertical share plus the fill. It never gets less than when
+	// the light was held at 25 degrees, which is what kept dawn and dusk from going black.
+	const floor = Math.sin((25 * Math.PI) / 180);
+	for (const light of minutes) {
+		const ground = light.sun * -light.direction.y + light.ambient;
+		expect(ground).toBeGreaterThanOrEqual(light.sun * floor + 0.42 - 1e-9);
+	}
 });
 
 test("keeps the night moonlit, never black", () => {
