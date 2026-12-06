@@ -13,7 +13,7 @@ export const gaitPace = {
 	run: 3.2,
 } as const satisfies Record<Gait, number>;
 /** Water deeper than this, in map units (about waist height), is swum rather than waded. */
-export const swimDepth = 1.1;
+const swimDepth = 1.1;
 /** Swimming pace in map units per real second: slower than a walk, whatever the gait. */
 export const swimPace = 0.8;
 // shortcut: a heavy load does not yet forbid swimming; check carried weight here when loads matter.

@@ -32,8 +32,9 @@ test("swims across deep water and treads water when stopped there", async ({
 
 	// From the start the river lies ahead: zoom out until its flow line is on screen.
 	const viewport = page.viewportSize() ?? { width: 960, height: 650 };
+	// Clear of the top bar and the bottom band, so the right-click lands on the water.
 	const onScreen = ({ x, y }: Point) =>
-		x > 20 && y > 20 && x < viewport.width - 20 && y < viewport.height - 20;
+		x > 40 && y > 120 && x < viewport.width - 40 && y < viewport.height - 220;
 	for (let wheel = 0; wheel < 8 && !onScreen((await read()).ford); wheel++) {
 		await page.mouse.move(viewport.width / 2, viewport.height / 2);
 		await page.mouse.wheel(0, 400);
