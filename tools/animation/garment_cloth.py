@@ -15,9 +15,10 @@ import math
 import random
 from mathutils import Matrix, Vector
 
-# Linear colours: a warm brown cloak, its hood one shade lighter from the same wool.
-CLOAK = (0.2, 0.1, 0.045)
-HOOD = (0.25, 0.13, 0.06)
+# Linear wool colours, with three values that remain distinct at the game camera.
+CLOAK = (0.105, 0.075, 0.045)
+CAPELET = (0.255, 0.19, 0.105)
+HOOD = (0.14, 0.155, 0.095)
 TEXTURE = 256
 # Bones the cloth may follow, and how strongly each pulls at the same distance. The arms are left
 # out: between the rest T-pose and the idle pose they turn so far that a blend of an arm and the
@@ -128,6 +129,75 @@ def outline(points, centre, z, angles, band=0.03, sector=0.2):
     return reach
 
 
+def add_cloak_bone(rig):
+    """The lower cloak hinges behind the legs independently of the pelvis."""
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    hips = rig.data.edit_bones["hips"]
+    cape = rig.data.edit_bones.new("cloak-fall")
+    cape.head, cape.tail, cape.roll = hips.head, hips.tail, hips.roll
+    cape.parent = hips
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def clear_gait(rig, cloak, legs):
+    """Lift the hem away from the back-swing of the feet, just where a gait needs it."""
+    from mathutils.bvhtree import BVHTree
+
+    def tree(obj):
+        graph = bpy.context.evaluated_depsgraph_get()
+        posed = obj.evaluated_get(graph)
+        mesh = posed.to_mesh()
+        shape = BVHTree.FromPolygons([posed.matrix_world @ v.co for v in mesh.vertices],
+                                     [tuple(p.vertices) for p in mesh.polygons])
+        posed.to_mesh_clear()
+        return shape
+
+    from mathutils import Quaternion
+
+    scene = bpy.context.scene
+    bone = rig.pose.bones["cloak-fall"]
+    frame_to_bone = (rig.matrix_world @ bone.bone.matrix_local).to_3x3().inverted()
+    axis = (frame_to_bone @ Vector((1, 0, 0))).normalized()
+    rear = frame_to_bone @ Vector((0, 1, 0))
+    def pose(amount):
+        bone.rotation_quaternion = Quaternion(axis, amount)
+        bone.location = rear * (amount * 0.12)
+
+    for name in ("Walk", "Run", "Sprint", "CarryWalk"):
+        action = bpy.data.actions[name]
+        rig.animation_data.action = action
+        rig.animation_data.action_slot = action.slots[0]
+        first, last = (int(f) for f in action.frame_range)
+        frames = range(first, last + 1)
+        offsets = []
+        for frame in frames:
+            scene.frame_set(frame)
+            surfaces = [tree(leg) for leg in legs]
+            for step in range(41):
+                amount = step * 0.04
+                pose(amount)
+                bpy.context.view_layer.update()
+                shape = tree(cloak)
+                if not any(shape.overlap(other) for other in surfaces):
+                    offsets.append(amount)
+                    break
+            else:
+                raise ValueError(f"{name}@{frame}: the cloak cannot clear the gait")
+        # Lead and release the kicks across the loop instead of snapping at contact.
+        cycle = offsets[:-1]
+        cycle[0] = max(offsets[0], offsets[-1])
+        print("cloak kick clearance", name, round(math.degrees(max(cycle))), "degrees", flush=True)
+        for i, frame in enumerate(frames):
+            amount = max(cycle[(i + delta) % len(cycle)] * (1 - 0.1 * abs(delta)) for delta in range(-4, 5))
+            pose(amount)
+            for path in ("rotation_quaternion", "location"):
+                bone.keyframe_insert(path, frame=frame)
+    rig.animation_data.action = None
+    pose(0)
+    bpy.context.view_layer.update()
+
+
 def hanging_tube(name, points, collar, hem, rows, columns, opening, clearance, flare, folds, uv_repeat, seed, ring=None):
     """Cloth that hangs around the body from a collar ring down to an uneven hem, open at the front
     below the throat by `opening(t)` radians each side. Each column rests on the body's outline and
@@ -186,21 +256,21 @@ def segment_distance(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def bind(obj, rig, collar=None, sigma=0.1, smoothing=6):
+def bind(obj, rig, collar=None, sigma=0.1, smoothing=6, pull=PULL, pelvis_below=None):
     """Weight each vertex to the bones it lies near in the current pose, smooth the weights over the
     cloth, move the vertices back to the rest pose and bind the cloth to the rig."""
     world = rig.matrix_world
     bones = {}
-    for name, pull in PULL.items():
+    for name, strength in pull.items():
         pose = rig.pose.bones.get(name)
         if pose:
-            bones[name] = (pull, world @ pose.head, world @ pose.tail)
+            bones[name] = (strength, world @ pose.head, world @ pose.tail)
     data = obj.data
     vertices = data.vertices
     weights = []
     for index, v in enumerate(vertices):
         p = obj.matrix_world @ v.co
-        raw = {name: pull * math.exp(-(segment_distance(p, a, b) / sigma) ** 2) for name, (pull, a, b) in bones.items()}
+        raw = {name: strength * math.exp(-(segment_distance(p, a, b) / sigma) ** 2) for name, (strength, a, b) in bones.items()}
         # The collar ring follows the neck and chest, whatever the bones below it do.
         if collar is not None and p.z > collar:
             raw = {"neck": 0.6, "chest": 0.4}
@@ -223,7 +293,11 @@ def bind(obj, rig, collar=None, sigma=0.1, smoothing=6):
         weights = blended
     # Keep the four strongest bones: the game skins at most four per vertex.
     kept = []
-    for own in weights:
+    for v, own in zip(vertices, weights):
+        if pelvis_below is not None:
+            share = max(0, min(1, (pelvis_below + 0.10 - v.co.z) / 0.10))
+            own = {name: weight * (1 - share) for name, weight in own.items()}
+            own["cloak-fall"] = share
         top = dict(sorted(own.items(), key=lambda item: -item[1])[:4])
         top = {k: w for k, w in top.items() if w > 0.01}
         total = sum(top.values())
@@ -231,7 +305,7 @@ def bind(obj, rig, collar=None, sigma=0.1, smoothing=6):
     # Skinning matrix of each bone in world space: current pose relative to rest.
     skin = {}
     inverse_world = world.inverted()
-    for name in bones:
+    for name in bones.keys() | ({"cloak-fall"} if pelvis_below is not None else set()):
         pose = rig.pose.bones[name]
         skin[name] = world @ pose.matrix @ rig.data.bones[name].matrix_local.inverted() @ inverse_world
     for index, v in enumerate(vertices):
@@ -302,26 +376,27 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     points = [collider.matrix_world @ v.co for v in collider.data.vertices]
     neck = rig.matrix_world @ rig.pose.bones["neck"].head
     knee = rig.matrix_world @ rig.pose.bones["shin.L"].head
-    ankle = rig.matrix_world @ rig.pose.bones["foot.L"].head
     collar = neck.z + 0.01
-    calf = ankle.z + (knee.z - ankle.z) * 0.62
+    hem = knee.z + 0.045
 
+    pelvis_below = (rig.matrix_world @ rig.pose.bones["hips"].head).z - 0.045
     rows, columns = 24, 48
     cloak = hanging_tube(
-        "garment-cloak", points, collar, calf, rows, columns,
+        "garment-cloak", points, collar, hem, rows, columns,
         # Clasped at the throat, then open at the front so it falls behind the arms.
-        opening=lambda t: 0.05 + 0.95 * min(1.0, max(0.0, (t - 0.06) / 0.3)),
-        clearance=0.018,
-        flare=lambda t: 0.1 * max(0.0, t - 0.3) ** 1.3,
-        folds=lambda t: 0.035 * min(1.0, max(0.0, (t - 0.08) / 0.5)),
+        opening=lambda t: 0.06 + 1.40 * min(1.0, max(0.0, (t - 0.03) / 0.28)),
+        clearance=0.015,
+        flare=lambda t: 0.065 * max(0.0, t - 0.3),
+        folds=lambda t: 0.023 * min(1.0, max(0.0, (t - 0.08) / 0.5)),
         uv_repeat=(16, 16), seed=3,
     )
-    graph = bpy.context.evaluated_depsgraph_get()
+    thicken(cloak, 0.006)
     cloak_shape = {i: cloak.matrix_world @ v.co for i, v in enumerate(cloak.data.vertices)}
-    bind(cloak, rig, collar=collar - (collar - calf) / rows * 1.5)
+    bind(cloak, rig, collar=collar - (collar - hem) / rows * 1.5,
+         pull={name: weight for name, weight in PULL.items() if not name.startswith("thigh")},
+         pelvis_below=pelvis_below)
     attach(cloak, rig)
     check_drape(cloak, rig, cloak_shape)
-    thicken(cloak, 0.012)
     cloak.data.materials.clear()
     cloak.data.materials.append(wool("cloak", CLOAK))
 
@@ -337,7 +412,7 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     half_x, half_y = min(half_x, slice_of(over_points, top, 0.012)[1] + 0.02), min(half_y, slice_of(over_points, top, 0.012)[2] + 0.02)
     capelet_rows, capelet_columns = 8, 40
     capelet = hanging_tube(
-        "capelet", over_points, top, collar - 0.22, capelet_rows, capelet_columns,
+        "capelet", over_points, top, collar - 0.16, capelet_rows, capelet_columns,
         ring=(centre, half_x - 0.008, half_y - 0.008),
         opening=lambda t: 0,
         clearance=0.006,
@@ -345,13 +420,14 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
         folds=lambda t: 0.012 * min(1.0, t / 0.6),
         uv_repeat=(14, 5), seed=5,
     )
+    thicken(capelet, 0.005)
     capelet_shape = {i: capelet.matrix_world @ v.co for i, v in enumerate(capelet.data.vertices)}
-    bind(capelet, rig, collar=top - (top - collar + 0.22) / capelet_rows * 1.5)
+    bind(capelet, rig, collar=top - (top - collar + 0.16) / capelet_rows * 1.5)
     attach(capelet, rig)
     check_drape(capelet, rig, capelet_shape)
-    thicken(capelet, 0.008)
     material = wool("hood", HOOD)
-    for o in hood + [capelet]:
+    capelet.data.materials.append(wool("capelet", CAPELET))
+    for o in hood:
         o.data.materials.clear()
         o.data.materials.append(material)
     for o in hood:

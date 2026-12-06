@@ -7,7 +7,7 @@ export type PreviewBounds = { min: Vector3; max: Vector3 };
 export function measurePreviewFigure(
 	root: TransformNode,
 	full: boolean,
-	inspectBoots = false,
+	inspectSoles = false,
 ) {
 	const soles = [Infinity, Infinity] as [number, number];
 	const min = new Vector3(Infinity, Infinity, Infinity);
@@ -25,7 +25,9 @@ export function measurePreviewFigure(
 			)
 		)
 			continue;
-		const boots = inspectBoots && mesh.name === "garment-boots";
+		const feet =
+			inspectSoles &&
+			/^(?:garment|skin)-boots(?:_primitive\d+)?$/.test(mesh.name);
 		const matrix = mesh.computeWorldMatrix(true);
 		const positions = mesh.getPositionData(true, true);
 		if (!positions) continue;
@@ -38,7 +40,7 @@ export function measurePreviewFigure(
 			Vector3.TransformCoordinatesToRef(local, matrix, world);
 			min.minimizeInPlace(world);
 			max.maximizeInPlace(world);
-			if (boots) {
+			if (feet) {
 				const side = world.x < 0 ? 0 : 1;
 				soles[side] = Math.min(soles[side], world.y);
 			}

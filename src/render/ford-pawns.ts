@@ -198,6 +198,8 @@ export function fordPawnModels(
 			},
 		);
 		let figureScale = 1;
+		let bootRise = 0;
+		let boots = look?.worn.has("boots") ?? true;
 		let outfit: ReturnType<typeof outfitNodes> | undefined;
 		if (figure) {
 			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
@@ -210,6 +212,14 @@ export function fordPawnModels(
 			const min = bounds.min.subtract(base);
 			const max = bounds.max.subtract(base);
 			const scale = 1.8 / (max.y - min.y);
+			const sole = (name: string) =>
+				inner.getHierarchyBoundingVectors(
+					true,
+					(mesh) =>
+						mesh.name === name || mesh.name.startsWith(`${name}_primitive`),
+				).min.y;
+			const rise = (sole("garment-boots") - sole("skin-boots")) * scale;
+			if (Number.isFinite(rise) && Math.abs(rise) < 0.02) bootRise = rise;
 			inner.scaling.setAll(scale);
 			figureScale = scale;
 			inner.position.set(
@@ -252,8 +262,7 @@ export function fordPawnModels(
 		const player = clipPlayer();
 		const scale = figureScale * (look?.proportions.height ?? 1);
 		const strideScale = scale * (look?.proportions.legs ?? 1);
-		const grounding =
-			figure && figureGrounding(model, scale, look?.worn.has("boots") ?? true);
+		const grounding = figure && figureGrounding(model, bootRise);
 		let phase = 0;
 		let groundingClip: string | undefined;
 		let current: Pose | undefined;
@@ -335,9 +344,11 @@ export function fordPawnModels(
 				return true;
 			},
 			/** Dress the figure in the garments its equipped items show. */
-			// shortcut: the feet keep the sole height measured with the garments worn at spawn (5 mm
-			// higher in boots); rebuild the grounding when bare feet and boots must both stay exact.
 			dress(worn: ReadonlySet<string>) {
+				if (boots !== worn.has("boots")) {
+					boots = worn.has("boots");
+					if (grounding) grounding.release();
+				}
 				if (outfit && look)
 					wear(outfit, worn, look.head, look.hair, look.beard);
 			},
@@ -361,6 +372,7 @@ export function fordPawnModels(
 					reduced ? undefined : groundingClip,
 					phase,
 					player.blending,
+					boots,
 				);
 			},
 		};

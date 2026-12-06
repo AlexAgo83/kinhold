@@ -14,6 +14,35 @@ def pixels(image):
     return colors.reshape(height, width, 4)
 
 
+def prepare_skin_atlas(image):
+    """Warm the source underclothes and soften the painted hairline on the shared skin atlas."""
+    colors = pixels(image)
+    rgb = colors[..., :3]
+    height, width, _ = rgb.shape
+    # The source cloth is grey; the skin pixels are warmer even in the shadows.
+    red, green, blue = np.moveaxis(rgb, -1, 0)
+    coverage = ((np.minimum(green, blue) - red + 0.045) / 0.045).clip(0, 1)
+    y, x = np.ogrid[:height, :width]
+    weave = ((x % 5 < 2) * 0.026 + (y % 4 < 2) * 0.020) * np.where((x + y) % 2, 1, -0.5)
+    cloth = rgb.mean(axis=-1, keepdims=True) * np.array((0.79, 0.66, 0.49)) + weave[..., None]
+    rgb[:] += (cloth - rgb) * coverage[..., None]
+
+    # The front of both Quaternius heads sits at the upper left of the atlas.
+    # Blur in the vertical direction around the painted hairline, away from the brows.
+    portion = rgb[-round(height * 0.18):, :round(width * 0.36)]
+    ys, xs = np.ogrid[:len(portion), :portion.shape[1]]
+    from_top = (len(portion) - ys - 0.5) / height
+    band = ((0.067 - abs(from_top - 0.073)) / 0.041).clip(0, 1)
+    sides = ((0.17 - abs((xs + 0.5) / width - 0.18)) / 0.055).clip(0, 1)
+    shifts = np.arange(-12, 13)
+    weights = np.exp(-0.5 * (shifts / 5) ** 2)
+    blurred = sum(portion[(ys[:, 0] + round(height * step * 0.0045)).clip(0, len(portion) - 1)] * weight
+                  for step, weight in zip(shifts, weights)) / weights.sum()
+    portion[:] += (blurred - portion) * (band * sides)[..., None]
+    image.pixels.foreach_set(colors.ravel())
+    image.pack()
+
+
 def sample(colors, uv):
     height, width, _ = colors.shape
     x, y = round(uv[0] * (width - 1)), round(uv[1] * (height - 1))

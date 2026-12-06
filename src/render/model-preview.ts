@@ -406,6 +406,7 @@ export function modelPreview(
 		},
 		wear(worn: string[], head?: string, hair?: string, beard?: string) {
 			wear(outfit, new Set(worn), head, hair, beard);
+			updatePlacement = true;
 			if (framing) {
 				refit = true;
 				creatorFrame ??= {};
