@@ -45,7 +45,7 @@ Left for later: ranged weapons, armour layers, capture, taming a ditchdog, carry
 
 - A profile holds a list of wounds (part, bleeding, heals at), instead of the one scripted wound it has today. The scripted arm wound becomes the first entry of the list; saves upgrade by wrapping it.
 - Combat rules live in `src/sim/` as pure functions of a seeded random source, so a fight replays the same from the same seed and unit tests can run whole fights in milliseconds.
-- The pack and its behaviour are content and simulation; the render layer gets a ditchdog model and a bite and a death clip.
+- The pack and its behaviour are content and simulation. The ditchdog model is the CC0 wolf retired with the Ford (`assets/ford/wolf.glb` at commit `e060009`, Quaternius Ultimate Animated Animals), tinted a mangy brown in the render layer. Its clips cover the slice: Idle, Walk, Gallop, Attack, Idle_HitReact1 and Death. Bring its `THIRD_PARTY.md` line back with it.
 
 ## Delivery slices
 
