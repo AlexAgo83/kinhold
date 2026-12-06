@@ -328,11 +328,13 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     # The capelet rests on the body and the cloak, so worn together they never cross.
     over = posed_collider(body + [cloak])
     over_points = [over.matrix_world @ v.co for v in over.data.vertices]
-    # The capelet starts just inside the hood's lower edge, so no gap opens between them.
+    # The capelet starts inside the hood, so no gap opens between them.
     graph = bpy.context.evaluated_depsgraph_get()
     hood_points = [o.matrix_world @ v.co for o in hood for v in o.evaluated_get(graph).to_mesh().vertices]
-    top = collar + 0.015
+    # High enough to lie inside the hood on both figures, so the cloth comes out from under its edge.
+    top = collar + 0.045
     centre, half_x, half_y = slice_of(hood_points, top, 0.012)
+    half_x, half_y = min(half_x, slice_of(over_points, top, 0.012)[1] + 0.02), min(half_y, slice_of(over_points, top, 0.012)[2] + 0.02)
     capelet_rows, capelet_columns = 8, 40
     capelet = hanging_tube(
         "capelet", over_points, top, collar - 0.22, capelet_rows, capelet_columns,
