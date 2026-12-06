@@ -73,6 +73,11 @@ async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
 	const viewport = page.viewportSize();
 	if (!viewport) throw new Error("Missing capture viewport");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+	// The live figure loads after the sheet opens: capture it drawn.
+	await expect(page.locator(".kf-sheet-stage__view")).toHaveAttribute(
+		"data-turn",
+		/\d/,
+	);
 	await page.screenshot({
 		path: `.jarvis-artifacts/character-sheet-${viewport.width}x${viewport.height}-${theme}${suffix}.png`,
 		animations: "disabled",
