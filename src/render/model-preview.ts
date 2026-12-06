@@ -12,6 +12,7 @@ import {
 	type Fitting,
 	fitProp,
 	outfitNodes,
+	previewWeapons,
 	propNodes,
 	tintFigure,
 	wear,
@@ -350,14 +351,7 @@ export function modelPreview(
 							(name) => name.split(/[@+]/)[0] ?? name,
 						),
 					),
-					// Weapons hang sheathed as they would in the right hand and the tool slot.
-					...[...outfit.gear.keys()]
-						.filter((name) => /^[a-z]+@/.test(name))
-						.map((name) => name.split("@")[0])
-						.filter((kind, index, all) => all.indexOf(kind) === index)
-						.map(
-							(kind) => `${kind}:${kind === "knife" ? "tool" : "rightHand"}`,
-						),
+					...previewWeapons(outfit),
 				],
 				heads: [...outfit.heads.keys()],
 				hairs: [...outfit.hairs.keys()],

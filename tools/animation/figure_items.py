@@ -1,17 +1,17 @@
 """Model the carried items in Blender and put them on a figure.
 
 Every item is modelled in figure_item_models.py, low poly with flat colours; none is sourced.
-build_quaternius.py calls `hang_weapons` before it shapes the cloak, which drapes over the sheaths, and
-`hang_gear` after, so the game's ground models, the sheet and the icons (render_item_icons.py) all come
-from the same meshes:
+build_quaternius.py calls `hang_weapons` before it shapes the cloak, which drapes over the sheaths and
+moves with them near them (`follow_sheaths`), and `hang_gear` after, so the game's ground models, the
+sheet and the icons (render_item_icons.py) all come from the same meshes:
 - `gear-<kind>@<place>`: the sheathed sword or knife (sheath and hilt) at each place it can hang, the left
   hip (a right-hand weapon), the right hip (a left-hand one) and the back of the belt (the tool slot).
-  Scabbards hang rigid from the thigh on their side and the belt knife from the pelvis, placed as close
-  to the body as the clothes allow through the core clips;
+  Scabbards hang from the pelvis, their lower part swinging with the thigh, the belt knife from the
+  pelvis alone, placed as close to the body as the clothes allow through the core clips;
   `gear-<kind>-hilt@<place>` is its hilt, hidden while the blade is drawn.
 - `gear-<kind>-blade@hand.<side>`: the drawn blade, rigid in each hand's grip, hidden until combat draws it.
 - `garment-helmet` on the head bone; `garment-pack@cloak` on the back, hidden while the cloak is worn,
-  and `garment-pack+cloak`, skinned like the cloak it rests on, shown only then.
+  and `garment-pack+cloak`, moving rigidly with the cloak it rests on, shown only then.
 - `item-<kind>`: a rigid copy of each item at the origin, for the ground and the icons.
 """
 
@@ -107,9 +107,33 @@ def skin_like(obj, rig, sources, rigid=False):
     attach(obj, rig)
 
 
+SWING = 0.5
+
+
+def swing(local, length):
+    """The thigh's share of a sheath vertex, from none at the throat to SWING at the tip (toward -Z)."""
+    return SWING * min(1.0, max(0.0, -local.z / length))
+
+
+def swing_with(sheath, rig, thigh, length):
+    """Skin a sheath placed in the idle pose to the pelvis and `thigh` by `swing`, keeping its place."""
+    world = rig.matrix_world
+    skin = {b: world @ rig.pose.bones[b].matrix @ rig.data.bones[b].matrix_local.inverted() @ world.inverted()
+            for b in ("hips", thigh)}
+    place = sheath.matrix_world.copy()
+    groups = {b: sheath.vertex_groups.new(name=b) for b in skin}
+    shares = [swing(v.co, length) for v in sheath.data.vertices]
+    for v, w in zip(sheath.data.vertices, shares):
+        groups["hips"].add([v.index], 1 - w, "REPLACE")
+        groups[thigh].add([v.index], w, "REPLACE")
+        v.co = (skin["hips"] * (1 - w) + skin[thigh] * w).inverted() @ (place @ v.co)
+    sheath.matrix_world = Matrix()
+    attach(sheath, rig)
+
+
 def hang_weapons(rig, body_meshes):
-    """Place the sockets and the sheathed weapons on the idle figure (facing -Y, its left at +X), skinned
-    to the clothes under them. Returns the sheaths, for the cloak to drape over."""
+    """Place the sockets and the sheathed weapons on the idle figure (facing -Y, its left at +X). Returns
+    the sheaths, for the cloak to drape over and follow."""
     idle(rig)
 
     def at(name):
@@ -137,14 +161,15 @@ def hang_weapons(rig, body_meshes):
         bpy.data.objects.remove(body, do_unlink=True)
         return tree
 
-    # A scabbard hangs rigid from the thigh on its side, so it swings with the leg as a real one does
-    # and the cloak, skinned to the thighs too, follows it; the belt knife hangs from the pelvis. The
-    # clothes and those bones through the core clips: each must clear the legs in every one of these
-    # poses, not only the first.
+    # A scabbard hangs from the belt and its lower part swings with the thigh on its side: its throat
+    # and hilt move with the pelvis, and the thigh's share grows to SWING at the tip, so the leg carries
+    # it along without the hilt flying round the hip joint. The belt knife moves with the pelvis alone.
+    # The clothes and those bones through the core clips: each must clear the legs in every one of
+    # these poses, not only the first.
     thighs = sorted((b.name for b in rig.pose.bones if b.name.startswith("thigh")),
                     key=lambda name: (rig.matrix_world @ rig.pose.bones[name].head).x)
     carrier = {"hip.R": thighs[0], "hip.L": thighs[-1], "belt": "hips"}
-    carriers = set(carrier.values())
+    carriers = set(carrier.values()) | {"hips"}
     samples = []
     for clip, step in (("Idle", 8), ("Walk", 6), ("Run", 4), ("Sprint", 4), ("CarryWalk", 8), ("Nod", 8),
                        ("OpenChest", 4), ("Interact", 8), ("PickUp", 4), ("Drink", 8)):
@@ -163,18 +188,22 @@ def hang_weapons(rig, body_meshes):
         """Bring the sheathed weapon in from 40 cm out along `outward` and keep the last place where it
         stays 8 mm off the clothes in every sampled pose. Coming from outside, it cannot end up buried."""
         parts = sheathed(kind, f"probe-{place}", Matrix())
+        length = WEAPONS[kind][3][0]
         shapes = [(o.matrix_world.copy(), [v.co.copy() for v in o.data.vertices],
-                   [tuple(f.vertices) for f in o.data.polygons]) for o in parts]
+                   [tuple(f.vertices) for f in o.data.polygons],
+                   [swing(v.co, length) if o is parts[0] and bone != "hips" else 0 for v in o.data.vertices])
+                  for o in parts]
         for o in parts:
             bpy.data.objects.remove(o, do_unlink=True)
         clear = None
         for step in range(100):
             where = Matrix.Translation(outward * (0.4 - 0.004 * step)) @ start
-            hung = resting[bone].inverted() @ where
             close = False
             for surface, bones_now in samples:
-                for own, verts, faces in shapes:
-                    placed = [bones_now[bone] @ hung @ own @ v for v in verts]
+                pelvis = bones_now["hips"] @ resting["hips"].inverted()
+                leg = bones_now[bone] @ resting[bone].inverted()
+                for own, verts, faces, shares in shapes:
+                    placed = [(pelvis * (1 - w) + leg * w) @ (where @ own @ v) for v, w in zip(verts, shares)]
                     if any(surface.find_nearest(p, 0.008)[0] is not None for p in placed) \
                             or surface.overlap(BVHTree.FromPolygons(placed, faces)):
                         close = True
@@ -203,9 +232,13 @@ def hang_weapons(rig, body_meshes):
     sheaths = []
     for place, where in places.items():
         for kind in ("sword", "knife") if place != "belt" else ("knife",):
-            for part in sheathed(kind, place, where):
-                hang(part, rig, carrier[place], part.matrix_world.copy())
-                sheaths.append(part)
+            body, hilt = sheathed(kind, place, where)
+            hang(hilt, rig, "hips", hilt.matrix_world.copy())
+            if carrier[place] == "hips":
+                hang(body, rig, "hips", body.matrix_world.copy())
+            else:
+                swing_with(body, rig, carrier[place], WEAPONS[kind][3][0])
+            sheaths += [body, hilt]
     # A drawn blade sits in the palm, its tip toward the thumb, set from the rest pose (arms out, palms down).
     rig.animation_data.action = None
     rig.data.pose_position = "REST"
@@ -253,7 +286,7 @@ def hang_gear(rig, head_meshes, body_meshes, cloak):
         lean = (y0 - y1) / (z1 - z0)
         rest = max(y - (y1 + lean * (z1 - b / 50)) for b, y in outline.items())
         bag = pack(name)
-        gap = 0.05 if under is body_meshes else 0.06
+        gap = 0.05 if under is body_meshes else 0.07
         bag.matrix_world = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest + gap, middle)) \
             @ Matrix.Rotation(atan(lean), 4, "X")
         bpy.context.view_layer.update()
@@ -306,13 +339,17 @@ def clearance(rig, clips, pairs, step=4):
     return crossings
 
 
-def padded(objects, margin=0.05):
+def padded(objects, margin=0.08):
     """Copies of rigid items, finely cut and swollen by `margin`, for the cloak to drape over: it rests
     on their vertices, so a sparse thin sheath would let its faces through between them."""
     copies = []
     for obj in objects:
+        graph = bpy.context.evaluated_depsgraph_get()
+        posed = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+        posed.transform(obj.matrix_world)
         mesh = bmesh.new()
-        mesh.from_mesh(obj.data)
+        mesh.from_mesh(posed)
+        bpy.data.meshes.remove(posed)
         bmesh.ops.subdivide_edges(mesh, edges=mesh.edges[:], cuts=4, use_grid_fill=True)
         mesh.normal_update()
         for v in mesh.verts:
@@ -322,7 +359,6 @@ def padded(objects, margin=0.05):
         mesh.free()
         copy = bpy.data.objects.new(data.name, data)
         bpy.context.scene.collection.objects.link(copy)
-        copy.matrix_world = obj.matrix_world.copy()
         copies.append(copy)
     return copies
 
@@ -356,3 +392,60 @@ def report_crossings(crossings, sheaths, legs):
         print("CROSS", item, other, " ".join(f"{c}:{n}" for c, n in sorted(clips.items())),
               next((f for f in frames if f.startswith("Idle@")), frames[0]))
     return refused
+
+
+def follow_sheaths(cloth, rig, sheaths, reach=0.2):
+    """Let the cloth near the sheaths move as they do, fading out over `reach`: the cloak is skinned to
+    the body under it, while a scabbard swings between pelvis and thigh, and they would cross. Each
+    vertex keeps its idle place; only its weights and rest place change. Returns the vertices moved."""
+    idle(rig)
+    world = rig.matrix_world
+    skin = {b.name: world @ b.matrix @ rig.data.bones[b.name].matrix_local.inverted() @ world.inverted()
+            for b in rig.pose.bones}
+    graph = bpy.context.evaluated_depsgraph_get()
+    found = []
+    for sheath in sheaths:
+        names = {g.index: g.name for g in sheath.vertex_groups}
+        evaluated = sheath.evaluated_get(graph)
+        mesh = evaluated.to_mesh()
+        for posed, v in zip(mesh.vertices, sheath.data.vertices):
+            groups = {names[g.group]: g.weight for g in v.groups if g.weight > 0} or {sheath.parent_bone: 1.0}
+            found.append((evaluated.matrix_world @ posed.co, groups))
+        evaluated.to_mesh_clear()
+    tree = KDTree(len(found))
+    for i, (point, _) in enumerate(found):
+        tree.insert(point, i)
+    tree.balance()
+    names = {g.index: g.name for g in cloth.vertex_groups}
+    place = cloth.matrix_world.copy()
+
+    def blend(weights):
+        out = Matrix(((0, 0, 0, 0),) * 4)
+        for name, w in weights.items():
+            out = out + skin[name] * w
+        return out
+
+    moved = 0
+    for v in cloth.data.vertices:
+        old = {names[g.group]: g.weight for g in v.groups if g.weight > 0 and names[g.group] in skin}
+        total = sum(old.values())
+        if not total:
+            continue
+        old = {name: w / total for name, w in old.items()}
+        posed = blend(old) @ (place @ v.co)
+        _, index, distance = tree.find(posed)
+        if distance >= reach:
+            continue
+        share = (1 - distance / reach) ** 0.25
+        new = {name: w * (1 - share) for name, w in old.items()}
+        for name, w in found[index][1].items():
+            new[name] = new.get(name, 0) + w * share
+        for g in list(v.groups):
+            cloth.vertex_groups[g.group].remove([v.index])
+        for name, w in new.items():
+            (cloth.vertex_groups.get(name) or cloth.vertex_groups.new(name=name)).add([v.index], w, "REPLACE")
+        v.co = place.inverted() @ (blend(new).inverted() @ posed)
+        moved += 1
+    cloth.data.update()
+    return moved
+

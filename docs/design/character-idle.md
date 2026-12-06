@@ -85,7 +85,7 @@ A figure wears what its equipped items show: the gambeson in the torso slot show
 `tools/animation/figure_items.py` models the short sword, the knife, the kettle helmet, the pack, the rations and the bandages (meshes in `figure_item_models.py`) and puts them on each figure during the build:
 
 - A weapon in the right hand hangs sheathed at the left hip (cross draw), one in the left hand at the right hip, and the knife in the tool slot across the back of the belt. The worn entry is `<kind>:<slot>` (`wornGarments`), and `wear` shows `gear-<kind>@<place>` with its hilt.
-- A scabbard hangs rigid from the thigh on its side, so it swings with the leg; the belt knife hangs from the pelvis. Each is placed as close to the body as the clothes allow through the core clips, and the cloak drapes over padded copies of them.
+- A scabbard hangs from the belt: its throat and hilt move with the pelvis, its lower half more and more with the thigh on its side, so it swings with the leg. The belt knife moves with the pelvis alone. Each is placed as close to the body as the clothes allow through the core clips. The cloak drapes over padded copies of them, and its cloth near them takes their weights, so the two move together.
 - `drawWeapon` swaps a sheathed hilt for the blade in the hand socket (`gear-<kind>-blade@hand.<side>`). The game does not call it yet: combat will.
 - The helmet hangs from the head and hides the hair like the hood. The pack hangs from the chest, or over the cloak when one is worn (`garment-pack@cloak`, `garment-pack+cloak`).
 - `item-<kind>` is a rigid copy at the origin: the ground model of a dropped item and the source of its icon.

@@ -150,6 +150,18 @@ function showGear(outfit: ReturnType<typeof outfitNodes>) {
 	for (const [name, node] of outfit.gear) node.setEnabled(shown.has(name));
 }
 
+/** The worn entries that show each weapon the figure carries, sheathed for the right hand or the tool slot. */
+export function previewWeapons(outfit: ReturnType<typeof outfitNodes>) {
+	const kinds = new Set(
+		[...outfit.gear.keys()]
+			.filter((name) => /^[a-z]+@/.test(name))
+			.map((name) => name.split("@")[0]),
+	);
+	return [...kinds].map(
+		(kind) => `${kind}:${kind === "knife" ? "tool" : "rightHand"}`,
+	);
+}
+
 /**
  * Draws the blade carried in a hand slot into that hand, or sheathes it again. The game does not call
  * it yet: combat will, while the sheath stays on the hip.

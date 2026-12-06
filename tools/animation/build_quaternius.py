@@ -17,7 +17,7 @@ from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from face_patch import base_texture, faces_at
 from garment_cloth import cloak_and_capelet
-from figure_items import clearance, hang_gear, hang_weapons, padded, report_crossings
+from figure_items import clearance, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
 from retarget import MAP
 
 FPS = 60
@@ -442,12 +442,14 @@ def build(sex, packs, output):
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
         o.name.startswith("skin") and o.name != "skin-gloves"
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
+    idle(rig)
     pads = padded(sheaths)
     _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
     for pad in pads:
         bpy.data.objects.remove(pad, do_unlink=True)
     join([hood, capelet], "garment-hood")
     cloak = objects["garment-cloak"]
+    print("cloak vertices following the sheaths:", follow_sheaths(cloak, rig, sheaths))
     gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak)
     legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
     crossings = clearance(rig, CLIPS, [
