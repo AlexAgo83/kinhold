@@ -132,6 +132,10 @@ export function passNeeds(
 	);
 }
 
+/** The mood morale shows: calm, shaken once hunger or exhaustion wear it below 40, breaking below 15. */
+export const mindState = (morale: number) =>
+	morale >= 40 ? "calm" : morale >= 15 ? "shaken" : "breaking";
+
 /** A character dies when the head, the torso or the belly has nothing left. */
 export const isDead = ({ health }: FieldProfile) =>
 	health.head <= 0 || health.torso <= 0 || health.belly <= 0;

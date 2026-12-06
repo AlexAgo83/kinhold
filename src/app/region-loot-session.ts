@@ -38,12 +38,15 @@ const size = (item: { kind: string }, rotated?: boolean) =>
 	itemSize(itemDefinition(fieldItems, item.kind), rotated);
 
 /**
- * Keeps each item id in one place, the pack first: a save that already holds the same id twice
+ * Keeps each item id in one place, the packs first: a save that already holds the same id twice
  * (in the pack and on the ground, or twice in one inventory) loads with the copies removed.
  */
-export function uniqueItems(pack: Inventory, containers: LootContainer[]) {
+export function uniqueItems(packs: Inventory[], containers: LootContainer[]) {
 	const seen = new Set<string>();
-	for (const { items } of [pack, ...containers.map((box) => box.inventory)]) {
+	for (const { items } of [
+		...packs,
+		...containers.map((box) => box.inventory),
+	]) {
 		const kept = items.filter(({ id }) => !seen.has(id) && seen.add(id));
 		items.splice(0, items.length, ...kept);
 	}
@@ -52,8 +55,8 @@ export function uniqueItems(pack: Inventory, containers: LootContainer[]) {
 /** Opening, searching and picking up loot, walking there first when it is out of reach. */
 export function regionLootSession(
 	containers: LootContainer[],
-	pack: Inventory,
-	packLimit: () => number,
+	/** The member loot goes to: the one the player controls. */
+	carrier: () => { pack: Inventory; packLimit: () => number },
 	session: {
 		view: () => LootView;
 		hud: () => ReturnType<typeof lootHud>;
@@ -84,6 +87,7 @@ export function regionLootSession(
 	}
 
 	function take(box: LootContainer, point: MapPoint) {
+		const { pack } = carrier();
 		const item = box.inventory.items[0];
 		if (!item) {
 			if (box.kind === "bush")
@@ -106,6 +110,7 @@ export function regionLootSession(
 	}
 
 	function open(box: LootContainer) {
+		const { pack, packLimit } = carrier();
 		opened = box.id;
 		const { formatMessage: msg, locale } = session.translator();
 		const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -195,8 +200,8 @@ export function regionLootSession(
 		open(box);
 	}
 
-	/** Drops an item from the pack onto the ground: onto the pile at the character's feet, or a new one. */
-	function drop(id: string) {
+	/** Drops an item from a pack, the carrier's by default, onto the ground: onto the pile at the character's feet, or a new one. */
+	function drop(id: string, pack = carrier().pack) {
 		const item = pack.items.find((entry) => entry.id === id);
 		if (!item) return false;
 		const view = session.view();

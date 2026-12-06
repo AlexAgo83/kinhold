@@ -1,4 +1,5 @@
 import { expect as assertion, test } from "@playwright/test";
+import { startingProfile } from "../src/sim/field-character";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -14,24 +15,36 @@ test.use({ locale: "fr-CA" });
 type Point = { x: number; y: number };
 type Member = { position: Point; marker: Point & { visible: boolean } };
 
-test("a saved company of two shows both members and orders only the one picked", async ({
+test("a saved company of two shows both members, orders only the one picked and hands control on at a death", async ({
 	page,
 }) => {
 	await installRegionClock(page);
-	await page.addInitScript(() => {
+	// The first member is starving with almost nothing left in the belly: it dies about half a game hour in.
+	const dying = startingProfile(10, "thistlewake", "scout");
+	dying.needs.hunger = 0;
+	dying.health.belly = 2;
+	await page.addInitScript((profile) => {
 		if (localStorage.getItem("kinfall.saves")) return;
 		const member = (x: number) => ({
 			character: null,
 			position: { x, y: 1030 },
 			heading: 0,
 		});
+		const first = {
+			...member(1030),
+			sheet: {
+				hour: 10,
+				profile,
+				inventory: { width: 10, height: 6, items: [] },
+			},
+		};
 		const save = {
 			version: 3,
 			scene: "region",
 			region: "thistlewake",
 			day: 1,
 			hour: 10,
-			company: [member(1030), member(1034)],
+			company: [first, member(1034)],
 			selected: 0,
 		};
 		localStorage.setItem(
@@ -46,7 +59,7 @@ test("a saved company of two shows both members and orders only the one picked",
 				},
 			]),
 		);
-	});
+	}, dying);
 	await page.setViewportSize({ width: 960, height: 650 });
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
@@ -88,4 +101,13 @@ test("a saved company of two shows both members and orders only the one picked",
 	await page.keyboard.press("1");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "false");
+
+	// The first member dies: control passes to the living one and the game goes on.
+	await stepRegionClock(page, 60_000);
+	await expect(page.getByText("a succombé")).toBeVisible();
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+	await expect(
+		page.getByRole("dialog", { name: "La compagnie a péri" }),
+	).toHaveCount(0);
 });

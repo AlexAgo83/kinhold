@@ -105,15 +105,16 @@ export async function startRegionSession(
 	let leader = loaded?.selected ?? 0;
 	const lead = () => company[leader] ?? first;
 	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
-	// shortcut: loot goes to the pack of the member selected at load; follow the leader once members trade.
-	const { fieldCharacter: carrier } = lead();
-	uniqueItems(carrier.pack, containers);
-	const loot = regionLootSession(containers, carrier.pack, carrier.packLimit, {
+	uniqueItems(
+		company.map(({ fieldCharacter }) => fieldCharacter.pack),
+		containers,
+	);
+	const loot = regionLootSession(containers, () => lead().fieldCharacter, {
 		view: () => view,
 		hud: () => hud.loot,
 		translator: () => translator,
 		journal,
-		searched: (point) => carrier.search(point),
+		searched: (point) => lead().fieldCharacter.search(point),
 		walk: (point) => {
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
@@ -281,7 +282,7 @@ export async function startRegionSession(
 			attached: view.rig.attached,
 			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
-			stats,
+			stats: { ...stats, mind: body.mind, health: body.worst },
 		});
 	}
 	/** Hands control to the member at `index`, and selects them. */
@@ -412,7 +413,7 @@ export async function startRegionSession(
 							fieldCharacter.sheet(
 								name(translator.formatMessage),
 								view.player,
-								loot.drop,
+								(id) => loot.drop(id, fieldCharacter.pack),
 							),
 						),
 					),
@@ -470,6 +471,9 @@ export async function startRegionSession(
 			over = true;
 			showGameOver(translator, time().day, listSaves().length > 0);
 		}
+		// Control passes from a dead member to the first living one.
+		if (lead().orders.down)
+			pick(company.findIndex(({ orders }) => !orders.down));
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
 		sounds.frame(view, gameHours(elapsed) % HOURS_PER_DAY);

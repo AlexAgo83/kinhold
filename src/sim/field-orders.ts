@@ -43,7 +43,7 @@ export function fieldOrders(
 	const tick = 50;
 	let gait: Gait = "walk";
 	let task: FieldTask = "idle";
-	const member = { health: 100, mind: "calm" as const, wood: 0 };
+	const member = { wood: 0 };
 	function reach(point: MapPoint): FieldEvent {
 		const completed = goals.shift();
 		if (completed && traveled > 0)
