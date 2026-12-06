@@ -84,6 +84,32 @@ async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
 	});
 }
 
+/** Every wound tag lies wholly inside the figure's stage. */
+async function expectTagsInsideStage(sheet: Locator) {
+	const stage = sheet.locator(".kf-sheet-stage").first();
+	await expect(sheet.locator(".kf-sheet-stage__tag").first()).toBeVisible();
+	await expect
+		.poll(async () => {
+			const box = await stage.boundingBox();
+			if (!box) return ["no stage"];
+			const tags = await sheet.locator(".kf-sheet-stage__tag").all();
+			const outside: string[] = [];
+			for (const tag of tags) {
+				const t = await tag.boundingBox();
+				if (
+					!t ||
+					t.x < box.x ||
+					t.y < box.y ||
+					t.x + t.width > box.x + box.width ||
+					t.y + t.height > box.y + box.height
+				)
+					outside.push((await tag.textContent()) ?? "");
+			}
+			return outside;
+		})
+		.toEqual([]);
+}
+
 /** A new game with low graphics quality, and the sheet's locators; the sheet is still closed. */
 async function startSheet(
 	page: Page,
@@ -431,6 +457,7 @@ test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
 		await capture(page, "dusk");
 
 		await page.setViewportSize({ width: 375, height: 812 });
+		await expectTagsInsideStage(sheet);
 		await capture(page, "dusk");
 		await scrollBackpack(page, grid);
 		await capture(page, "dusk", "-backpack");
@@ -443,6 +470,7 @@ test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
 		await closeSettings(page, mobileTheme);
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
+		await expectTagsInsideStage(sheet);
 		await capture(page, "parchment");
 		await scrollBackpack(page, grid);
 		await capture(page, "parchment", "-backpack");

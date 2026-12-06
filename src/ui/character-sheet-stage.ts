@@ -18,6 +18,10 @@ const bones: Record<Part, string> = {
 };
 // Mind-state glyphs: a triangle when hurt, a diamond when critical, never colour alone.
 const glyphs = { hurt: "▲", critical: "◆" } as const;
+// Room kept between a tag and the stage's edge, in CSS pixels.
+const edge = 4;
+const clamp = (value: number, low: number, high: number) =>
+	Math.min(Math.max(value, low), Math.max(low, high));
 
 /** The model preview's controls the stage uses; the app layer supplies the renderer. */
 type StagePreview = {
@@ -76,10 +80,18 @@ export function sheetStage(
 		const key = `${turn} ${points.map((point) => (point ? `${Math.round(point.x)},${Math.round(point.y)}` : "-")).join(" ")}`;
 		if (key === placed) return;
 		placed = key;
+		// Keep each centred tag inside the stage, so a part near the edge never cuts its text.
+		const width = root.clientWidth;
+		const height = root.clientHeight;
+		const sizes = wounds.map(({ tag }) => [tag.offsetWidth, tag.offsetHeight]);
 		for (const [index, { tag }] of wounds.entries()) {
 			const point = points[index];
 			tag.hidden = !point;
-			if (point) tag.style.translate = `${point.x}px ${point.y}px`;
+			if (!point) continue;
+			const [w = 0, h = 0] = sizes[index] ?? [];
+			const x = clamp(point.x, w / 2 + edge, width - w / 2 - edge);
+			const y = clamp(point.y, h / 2 + edge, height - h / 2 - edge);
+			tag.style.translate = `${x}px ${y}px`;
 		}
 		canvas.dataset.turn = turn;
 	}
