@@ -319,17 +319,13 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	});
 
 	// Clicking one figure narrows the selection back to them; the others keep walking or stand.
-	const [second] = after.slice(1);
-	if (!second) return;
-	await page.mouse.click(second.marker.x, second.marker.y);
+	await tiles.nth(1).click();
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
 	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "false");
 
 	// Shift adds a second member to the selection.
-	await page.keyboard.down("Shift");
-	await page.mouse.click(after[2]?.marker.x ?? 0, after[2]?.marker.y ?? 0);
-	await page.keyboard.up("Shift");
+	await tiles.nth(2).click({ modifiers: ["Shift"] });
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
