@@ -165,7 +165,12 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 			expect((await sample()).elapsed - before.elapsed).toBe(20_000 * speed);
 		}
 		await expect(clock).toHaveAttribute("data-hour", "16");
+		// 0 is the tenth tile now and no longer pauses; Backquote and Space do.
 		await page.keyboard.press("0");
+		await expect(
+			speeds.getByRole("button", { name: "×3", exact: true }),
+		).toHaveAttribute("aria-pressed", "true");
+		await page.keyboard.press("Backquote");
 		await expect(
 			speeds.getByRole("button", { name: "Reprendre" }),
 		).toHaveAttribute("aria-pressed", "true");
@@ -206,7 +211,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 				distance((await player()).position, (await camera()).target),
 			)
 			.toBeLessThan(0.1);
-		await page.keyboard.press("0");
+		await page.keyboard.press("Backquote");
 		expect((await camera()).pitch).toBe(before.pitch);
 		expect((await camera()).distance).toBe(before.distance);
 		await page.mouse.move(800, 420);

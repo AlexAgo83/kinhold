@@ -66,7 +66,7 @@ Files: `src/ui/region-hud.ts`, `src/ui/field-hud.ts`, `src/ui/order-bar.ts`, `sr
 - **Time, top centre.**
   - "Jour 4, 14 h" with "Fin d'été, ciel clair" below.
   - A segmented control: pause, "×1", "×2", "×3"; the active segment is ink.
-  - Keys: Space or 0 pauses, F1, F2 and F3 set ×1, ×2 and ×3.
+  - Keys: Space or the backquote pauses, 1 to 9 and 0 select the tiles, F1, F2 and F3 set ×1, ×2 and ×3.
   - Defect to fix: `region-session.ts` drops every speed except 0, so F1 to F3 do nothing today. The game clock must really run at 2 and 3 times speed, simulation and animation alike.
 - **Attached camera, top left.** A "Caméra attachée" toggle with its key "F". F is the `centre` binding today: it becomes the attach toggle, and attaching also centres, so nothing is lost. The binding stays editable in Contrôles.
   - When it is on, the camera follows the selected character, keeps its zoom and pitch, and the player can still rotate it.
