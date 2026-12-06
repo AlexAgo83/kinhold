@@ -46,6 +46,7 @@ export function regionCompany(
 		);
 		orders = fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete);
 		const own = orders;
+		let starving = false;
 		return {
 			character,
 			name,
@@ -59,28 +60,55 @@ export function regionCompany(
 				session.changed,
 			),
 			orders: own,
-			/** Ends a rest once the member is fully rested; true when it did. */
-			wake() {
-				if (!own.resting || fieldCharacter.needs().fatigue > 0) return false;
-				own.wake();
-				return true;
+			/** Checks the body once a frame: death, the stomach running empty, waking rested. Returns what to journal. */
+			watch() {
+				if (own.down) return;
+				if (fieldCharacter.dead()) {
+					// shortcut: control stays on a dead leader until the player picks another; hand it over once companies grow.
+					own.fall();
+					return "hudEventDied";
+				}
+				const { hunger, fatigue } = fieldCharacter.needs();
+				if (hunger <= 0 !== starving) {
+					starving = hunger <= 0;
+					if (starving) return "hudEventStarving";
+				}
+				if (own.resting && fatigue <= 0) {
+					own.wake();
+					return "hudEventRested";
+				}
 			},
 		};
 	});
 }
 
-/** Wakes every member who is fully rested, with a journal line where they stand. */
-export function wakeRested(
+/** Watches every member, with a journal line where they stand; true once the whole company is dead. */
+export function watchCompany(
 	company: ReturnType<typeof regionCompany>,
 	journal: (message: JournalEntry["message"], point: MapPoint) => void,
 	places: () => { position: MapPoint }[],
 ) {
 	company.forEach((member, index) => {
-		const place = member.wake() && places()[index];
-		if (place)
-			journal(
-				(msg) => msg("hudEventRested", { name: member.name(msg) }),
-				place.position,
-			);
+		const event = member.watch();
+		const place = event && places()[index];
+		if (event && place)
+			journal((msg) => msg(event, { name: member.name(msg) }), place.position);
 	});
+	return company.every(({ orders }) => orders.down);
 }
+
+/** The roster tiles in company order; `selected` is the roster index of the selected member, or -1. */
+export const companyRoster = (
+	company: ReturnType<typeof regionCompany>,
+	msg: Translator["formatMessage"],
+	selected: number,
+) =>
+	company.map(({ card, name, orders }, index) => ({
+		...card.member(
+			name(msg),
+			orders.gait,
+			index === selected,
+			card.condition(),
+		),
+		id: String(index),
+	}));

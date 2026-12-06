@@ -17,6 +17,7 @@ import {
 import { savedCharacter } from "../ui/character-creator";
 import { openCharacterSheet } from "../ui/character-sheet";
 import { fordPreferences } from "../ui/ford-preferences";
+import { showGameOver } from "../ui/game-over";
 import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
@@ -32,13 +33,14 @@ import {
 	insideSelection,
 } from "./ford-input";
 import {
+	listSaves,
 	type RegionSave,
 	regionId,
 	saveProgress,
 	writeSave,
 } from "./ford-save";
 import { sheetRenderer } from "./region-card";
-import { regionCompany, wakeRested } from "./region-company";
+import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 
@@ -195,6 +197,7 @@ export async function startRegionSession(
 		return true;
 	}
 	let speedBeforeMenu: GameSpeed = 1;
+	let over = false;
 	const pause = pauseMenu({
 		resume: () => {
 			setSpeed(speedBeforeMenu);
@@ -280,15 +283,7 @@ export async function startRegionSession(
 			wound: body.wound,
 			portrait: lead().card.portrait,
 			name: lead().name(msg),
-			roster: company.map(({ card, name, orders }, index) => ({
-				...card.member(
-					name(msg),
-					orders.gait,
-					selected && index === leader,
-					card.condition(),
-				),
-				id: String(index),
-			})),
+			roster: companyRoster(company, msg, selected ? leader : -1),
 			speed,
 			selected,
 			aiming,
@@ -301,7 +296,7 @@ export async function startRegionSession(
 	}
 	/** Hands control to the member at `index`, and selects them. */
 	function pick(index: number, add = false) {
-		if (!company[index]) return;
+		if (!company[index] || company[index].orders.down) return;
 		leader = index;
 		select(true, add);
 	}
@@ -329,7 +324,7 @@ export async function startRegionSession(
 	// While the whole company rests, time runs at sleep speed until someone wakes.
 	let clockSpeed: number = 1;
 	function pace() {
-		const asleep = company.every(({ orders }) => orders.resting);
+		const asleep = company.every(({ orders }) => orders.resting || orders.down);
 		const next = speed && asleep ? SLEEP_SPEED : speed;
 		if (next === clockSpeed) return;
 		clock?.setSpeed(next, clockNow());
@@ -476,7 +471,11 @@ export async function startRegionSession(
 		update();
 		hud.waypoints(view.waypoints());
 		loot.frame();
-		wakeRested(company, journal, view.placements);
+		if (watchCompany(company, journal, view.placements) && !over) {
+			over = true;
+			setSpeed(0);
+			showGameOver(translator, time().day, listSaves().length > 0);
+		}
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
 		if (!settings.performancePanel || now - performancePaint >= 250) {

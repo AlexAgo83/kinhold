@@ -14,6 +14,9 @@ type MessageParameters = {
 	sheetLastUse: { effect: string; practice: string };
 	sheetLevelRise: { name: string; statistic: string; level: number };
 	hudEventRested: { name: string };
+	hudEventStarving: { name: string };
+	hudEventDied: { name: string };
+	gameOverBody: { day: number };
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
 	sheetWoundTag: { part: string; value: number };
