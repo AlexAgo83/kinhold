@@ -13,6 +13,8 @@
 }
 .kf-region-centre {
 	display: grid;
+	/* The track follows the column, never the widest child, so a narrow band cannot push it over the journal. */
+	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
 	gap: 6px;
 	min-width: 0;
@@ -27,8 +29,7 @@
 .kf-region .kf-orders {
 	--order-gap: 4px;
 	--order-padding: 5px;
-	width: calc(3 * 128px + 2 * 4px + 2 * 5px);
-	max-width: 100%;
+	width: min(calc(3 * 128px + 2 * 4px + 2 * 5px), 100%);
 	box-sizing: border-box;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	animation: kf-hud-unfold-bottom var(--dur-slow) var(--ease-paper);

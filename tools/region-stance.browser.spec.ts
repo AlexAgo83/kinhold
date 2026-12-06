@@ -224,7 +224,10 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 							b.x + b.width <= a.x + 0.5 ||
 							a.y + a.height <= b.y + 0.5 ||
 							b.y + b.height <= a.y + 0.5;
-						expect(apart).toBe(true);
+						expect(
+							apart,
+							`bands overlap at ${width} px, scale ${scale}: ${JSON.stringify(boxes)}`,
+						).toBe(true);
 					}
 				}
 			}
