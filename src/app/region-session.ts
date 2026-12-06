@@ -66,8 +66,7 @@ export async function startRegionSession(
 	applyGraphics();
 	const member = loaded?.company[loaded.selected];
 	let selected = false;
-	// Members selected beside the leader.
-	const others = new Set<number>();
+	const others = new Set<number>(); // selected beside the leader
 	let sheetOpen = false;
 	let aiming = false;
 	let order: FieldOrder = "move";
@@ -359,12 +358,18 @@ export async function startRegionSession(
 				break;
 			case "selectAll":
 				return group(livingMembers(company), false);
-			case "box": {
+			case "group":
+				// Unassigned, a number key picks the member on that roster tile.
+				if (!action.assign)
+					return pick(groups.get(action.number) ?? action.number - 1);
+				if (selected) groups.set(action.number, leader);
+				else groups.delete(action.number);
+				return;
+			case "box":
 				return group(
 					membersInside(view.markers(), action, company),
 					action.add,
 				);
-			}
 			case "select": {
 				if (aiming) {
 					move(action.point, action.add);
