@@ -6,3 +6,5 @@
 - `src/ui/catalogs/en.json`: the English catalog defines the message keys for every screen in one place.
 - `src/ui/catalogs/fr.json`: the French catalog mirrors the English catalog for TypeScript and localization parity checks.
 - `tools/region.browser.spec.ts`: the region scenarios share navigation and input helpers, and keep the terrain pixel checks beside the camera actions that produce them.
+- `tools/animation/faces/man-faces.json`: written by `tools/animation/bake_faces.py`, the centres of the 1,500 faces of the man's face patch, which the figure build cuts out by position.
+- `tools/animation/faces/woman-faces.json`: written by `tools/animation/bake_faces.py`, the centres of the 1,500 faces of the woman's face patch, which the figure build cuts out by position.
