@@ -268,26 +268,9 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	if (!first) return;
 
 	// One member selected: an order moves only them.
-	const errors: string[] = [];
-	page.on("pageerror", (error) => errors.push(error.message));
+	await page.mouse.click(first.marker.x, first.marker.y);
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "true");
 	await page.keyboard.press("2");
-	await page.waitForTimeout(500);
-	const probe = await page.evaluate(() => ({
-		active: document.activeElement?.tagName,
-		pressed: [...document.querySelectorAll("[data-member]")].map((t) =>
-			t.getAttribute("aria-pressed"),
-		),
-	}));
-	await tiles.nth(1).click();
-	const again = await page.evaluate(() => ({
-		pressed: [...document.querySelectorAll("[data-member]")].map((t) =>
-			t.getAttribute("aria-pressed"),
-		),
-		poses: JSON.parse(
-			document.querySelector("canvas")?.getAttribute("data-player") ?? "{}",
-		).company?.map((m: { pose: string }) => m.pose),
-	}));
-	expect(JSON.stringify({ errors, probe, again })).toBe("");
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
 
