@@ -97,17 +97,17 @@ export function watchCompany(
 	return company.every(({ orders }) => orders.down);
 }
 
-/** The roster tiles in company order; `selected` is the roster index of the selected member, or -1. */
+/** The roster tiles in company order; `selected` holds the roster indices of the selected members. */
 export const companyRoster = (
 	company: ReturnType<typeof regionCompany>,
 	msg: Translator["formatMessage"],
-	selected: number,
+	selected: ReadonlySet<number>,
 ) =>
 	company.map(({ card, name, orders }, index) => ({
 		...card.member(
 			name(msg),
 			orders.gait,
-			index === selected,
+			selected.has(index),
 			card.condition(),
 		),
 		id: String(index),

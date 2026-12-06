@@ -369,10 +369,11 @@ export async function startRegionScene(
 			) <= 64
 				? ("ford" as const)
 				: ("thistlewake" as const),
-		/** Shows the selection ring under the controlled member, or under no one. */
-		select: (selected: boolean) => {
-			for (const member of members)
-				member.ring.setEnabled(selected && member === lead());
+		/** Shows the selection ring under each selected member (roster indices), or under no one. */
+		select: (chosen: readonly number[]) => {
+			members.forEach((member, index) => {
+				member.ring.setEnabled(chosen.includes(index));
+			});
 		},
 		/** Dresses every member, in roster order. */
 		dress: (worn: readonly ReadonlySet<string>[]) => {
@@ -408,9 +409,19 @@ export async function startRegionScene(
 		},
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,
-		wait: () => lead().orders.wait(),
-		rest: () => lead().orders.rest(),
-		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
+		wait: (chosen: readonly number[]) => {
+			for (const index of chosen) members[index]?.orders.wait();
+		},
+		rest: (chosen: readonly number[]) => {
+			for (const index of chosen) members[index]?.orders.rest();
+		},
+		/** Sends the chosen members (roster indices) to a screen point, fanned out so they do not pile up. */
+		walkTo(
+			screen: MapPoint,
+			order: TravelOrder,
+			queue: boolean,
+			chosen: readonly number[] = [game.selected()],
+		) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
 				pointer,
@@ -424,7 +435,18 @@ export async function startRegionScene(
 				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
 				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
 			};
-			lead().orders.add(point, order, queue);
+			chosen.forEach((index, place) => {
+				const side = place % 2 ? -1 : 1;
+				const spread = Math.ceil(place / 2) * 1.4 * side;
+				members[index]?.orders.add(
+					{
+						x: clamp(point.x + spread, regionMin, regionMax),
+						y: clamp(point.y, regionMin, regionMax),
+					},
+					order,
+					queue,
+				);
+			});
 			game.event("ordered", point);
 			return true;
 		},

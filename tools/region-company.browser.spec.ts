@@ -221,6 +221,95 @@ test("an old save of one character loads with two generated companions beside th
 		).toBeLessThan(3);
 });
 
+test("selects the whole group with Ctrl+A and sends every member with one order", async ({
+	page,
+}) => {
+	await installRegionClock(page);
+	await page.addInitScript(() => {
+		if (localStorage.getItem("kinfall.saves")) return;
+		localStorage.setItem(
+			"kinfall.saves",
+			JSON.stringify([
+				{
+					id: "alone",
+					save: {
+						version: 3,
+						scene: "region",
+						region: "thistlewake",
+						day: 1,
+						hour: 10,
+						company: [
+							{ character: null, position: { x: 1030, y: 1030 }, heading: 0 },
+						],
+						selected: 0,
+					},
+					kind: "manual",
+					place: "thistlewake",
+					savedAt: Date.now(),
+				},
+			]),
+		);
+	});
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.goto("/?region=1&load=1&slot=alone");
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	const tiles = page.locator("[data-member]");
+	await expect(tiles).toHaveCount(3);
+	const company = async (): Promise<Member[]> =>
+		JSON.parse((await canvas.getAttribute("data-player")) ?? "null").company;
+	const before = await company();
+	const first = before[0];
+	if (!first) return;
+
+	// One member selected: an order moves only them.
+	await page.keyboard.press("2");
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+
+	// Ctrl+A selects the whole group, and a right click sends all three.
+	await page.keyboard.press("Control+a");
+	for (const index of [0, 1, 2])
+		await expect(tiles.nth(index)).toHaveAttribute("aria-pressed", "true");
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-selected-1366x768.png",
+		animations: "disabled",
+	});
+	await page.mouse.click(first.marker.x + 20, first.marker.y + 160, {
+		button: "right",
+	});
+	await stepRegionClock(page, 6000);
+	const after = await company();
+	for (const index of [0, 1, 2])
+		expect(
+			Math.hypot(
+				(after[index]?.position.x ?? 0) - (before[index]?.position.x ?? 0),
+				(after[index]?.position.y ?? 0) - (before[index]?.position.y ?? 0),
+			),
+		).toBeGreaterThan(1);
+
+	// Clicking one figure narrows the selection back to them; the others keep walking or stand.
+	const [second] = after.slice(1);
+	if (!second) return;
+	await page.mouse.click(second.marker.x, second.marker.y);
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "false");
+
+	// Shift adds a second member to the selection.
+	await page.keyboard.down("Shift");
+	await page.mouse.click(after[2]?.marker.x ?? 0, after[2]?.marker.y ?? 0);
+	await page.keyboard.up("Shift");
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+});
+
 async function centre(locator: Locator): Promise<[number, number]> {
 	const box = await locator.boundingBox();
 	if (!box) throw new Error("Missing tab bounds");
