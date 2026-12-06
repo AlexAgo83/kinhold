@@ -81,7 +81,7 @@ jobs:
             repeat_case: streams a nearby tile as the player walks within reach
           - name: region-6
             args: --project=region tools/region-loot.browser.spec.ts tools/region-swim.browser.spec.ts
-            repeat_case: searches a bag, picks up a sword and drags an item out of the chest with real input
+            repeat_case: searches a bag, picks up a sword, drags an item out of the chest and picks a bush with real input
           - name: region-7
             args: --project=region tools/region-stance.browser.spec.ts
           - name: region-8

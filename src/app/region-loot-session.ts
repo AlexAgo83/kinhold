@@ -1,5 +1,9 @@
 import { fieldItems } from "../../content/field-inventory";
-import type { LootContainer } from "../../content/region-loot";
+import {
+	berries,
+	bushRegrowth,
+	type LootContainer,
+} from "../../content/region-loot";
 import {
 	carriedGrams,
 	type Inventory,
@@ -20,6 +24,8 @@ type LootView = {
 	lootPosition(id: string): MapPoint | undefined;
 	player(): MapPoint;
 	removeLoot(id: string): void;
+	/** Shows or hides a bush's berries. */
+	lootRipe(id: string, ripe: boolean): void;
 	/** Lays a loose item at the character's feet; returns its offset from the region start. */
 	placeLoot(id: string, item: string): MapPoint;
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
@@ -59,10 +65,18 @@ export function regionLootSession(
 ) {
 	let pending: { id: string; action: LootAction } | undefined;
 	let opened: string | undefined;
+	let hour = 0;
 	const itemName = (msg: Translator["formatMessage"], kind: string) =>
 		msg(itemLabels[kind]?.[0] ?? "sheetBackpack");
 
 	function emptied(box: LootContainer) {
+		if (box.kind === "bush") {
+			const bare = !box.inventory.items.length;
+			if (bare && box.regrowsAt === undefined)
+				box.regrowsAt = hour + bushRegrowth;
+			if (!bare) delete box.regrowsAt;
+			return;
+		}
 		if (box.kind === "chest" || box.inventory.items.length) return;
 		containers.splice(containers.indexOf(box), 1);
 		session.view().removeLoot(box.id);
@@ -71,8 +85,16 @@ export function regionLootSession(
 
 	function take(box: LootContainer, point: MapPoint) {
 		const item = box.inventory.items[0];
-		if (!item) return;
-		const moved = transferItem(box.inventory, pack, fieldItems, item.id);
+		if (!item) {
+			if (box.kind === "bush")
+				session.journal("hudEventExamineBushBare", point);
+			return;
+		}
+		// A bush is picked clean in one go, as far as the pack has room.
+		const picked = box.kind === "bush" ? [...box.inventory.items] : [item];
+		const moved = picked.filter(({ id }) =>
+			transferItem(box.inventory, pack, fieldItems, id),
+		).length;
 		session.journal(
 			(msg) =>
 				msg(moved ? "hudEventTook" : "hudEventPackFull", {
@@ -129,11 +151,13 @@ export function regionLootSession(
 			const first = box.inventory.items[0];
 			session.journal(
 				(msg) =>
-					box.kind === "item" && first
-						? msg(itemLabels[first.kind]?.[1] ?? "hudEventExamine")
-						: msg(
-								box.kind === "bag" ? "hudEventExamineBag" : "hudEventExamine",
-							),
+					box.kind === "bush"
+						? msg(first ? "hudEventExamineBush" : "hudEventExamineBushBare")
+						: box.kind === "item" && first
+							? msg(itemLabels[first.kind]?.[1] ?? "hudEventExamine")
+							: msg(
+									box.kind === "bag" ? "hudEventExamineBag" : "hudEventExamine",
+								),
 				point,
 			);
 			return;
@@ -214,8 +238,19 @@ export function regionLootSession(
 	return {
 		act,
 		drop,
-		frame() {
+		/** Called every frame with the game hour. */
+		frame(now: number) {
+			hour = now;
 			const view = session.view();
+			for (const box of containers)
+				if (box.kind === "bush") {
+					if (box.regrowsAt !== undefined && now >= box.regrowsAt) {
+						box.inventory = berries(box.id, now);
+						delete box.regrowsAt;
+						if (opened === box.id) session.hud().panel.close();
+					}
+					view.lootRipe(box.id, box.inventory.items.length > 0);
+				}
 			session.hud().update(
 				view.lootMarkers().flatMap((marker) => {
 					const box = containers.find((entry) => entry.id === marker.id);

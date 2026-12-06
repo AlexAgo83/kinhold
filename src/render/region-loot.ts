@@ -7,11 +7,12 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { ChestAction } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { fordMaterial } from "./ford-pawns";
+import { berryBush } from "./region-bush";
 import { regionChest } from "./region-chest";
 
 type LootPlace = {
 	id: string;
-	kind: "chest" | "bag" | "item";
+	kind: "chest" | "bag" | "item" | "bush";
 	point: MapPoint;
 	/** The item on top of a loose pile, which picks its model. */
 	item?: string;
@@ -114,7 +115,22 @@ export function regionLootModels(
 				centre: () => chest.centre,
 				position: () => chest.position,
 				act: chest.act,
+				ripe: () => {},
 				dispose: chest.dispose,
+			};
+		}
+		if (kind === "bush") {
+			const root = new TransformNode(`loot-${id}`, scene);
+			root.position.set(point.x, ground, point.y);
+			const bush = berryBush(scene, root);
+			const meshes = root.getChildMeshes();
+			return {
+				picks: (mesh: AbstractMesh) => meshes.includes(mesh),
+				centre: () => root.position.add(bush.top),
+				position: () => ({ ...point }),
+				act: (_: ChestAction) => {},
+				ripe: bush.ripe,
+				dispose: () => root.dispose(),
 			};
 		}
 		const root = new TransformNode(`loot-${id}`, scene);
@@ -130,6 +146,7 @@ export function regionLootModels(
 			centre: () => root.position.add(top),
 			position: () => ({ ...point }),
 			act: (_: ChestAction) => {},
+			ripe: () => {},
 			dispose: () => root.dispose(),
 		};
 	}
@@ -143,6 +160,7 @@ export function regionLootModels(
 		centre: (id: string) => models.get(id)?.centre(),
 		position: (id: string) => models.get(id)?.position(),
 		act: (id: string, action: ChestAction) => models.get(id)?.act(action),
+		ripe: (id: string, ripe: boolean) => models.get(id)?.ripe(ripe),
 		add(place: LootPlace) {
 			models.get(place.id)?.dispose();
 			models.set(place.id, model(place));

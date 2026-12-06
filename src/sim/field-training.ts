@@ -61,8 +61,12 @@ export function fieldTraining(
 			const index = inventory.items.findIndex((item) => item.id === id);
 			const item = inventory.items[index];
 			if (!item) return false;
-			const { grams, use: supply } = itemDefinition(definitions, item.kind);
-			if (!supply || !useSupply(profile, supply, hour())) return false;
+			const {
+				grams,
+				use: supply,
+				food,
+			} = itemDefinition(definitions, item.kind);
+			if (!supply || !useSupply(profile, supply, hour(), food)) return false;
 			inventory.items.splice(index, 1);
 			weight -= grams;
 			if (supply === "treat") practice("treat", 1.5, point);

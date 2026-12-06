@@ -7,7 +7,7 @@ import "./loot-hud.css";
 import { hudPanel } from "./region-hud-panels";
 
 export type LootAction = "open" | "search" | "carry" | "examine" | "take";
-export type LootKind = "chest" | "bag" | "item";
+export type LootKind = "chest" | "bag" | "item" | "bush";
 type Side = "box" | "pack";
 type GridItem = { id: string; kind: string; at: SheetCell | string };
 type LootGrid = {
@@ -41,6 +41,10 @@ const menus: Record<LootKind, readonly [LootAction, PlainMessage][]> = {
 		["take", "lootTake"],
 		["examine", "hudExamine"],
 	],
+	bush: [
+		["take", "lootPick"],
+		["examine", "hudExamine"],
+	],
 };
 
 /** World markers, the right-click menu and the two-grid panel for chests, bags and loose items. */
@@ -60,7 +64,9 @@ export function lootHud(
 			? msg("hudChest")
 			: marker.kind === "bag"
 				? msg("lootBag")
-				: label(marker.item ?? "");
+				: marker.kind === "bush"
+					? msg("lootBush")
+					: label(marker.item ?? "");
 
 	const markers = new Map<string, HTMLButtonElement>();
 	let known: readonly LootMarker[] = [];
@@ -182,7 +188,9 @@ function lootIcon(kind: LootKind) {
 			? "M4 8h12v8H4zM3 5h14v3H3zM10 5v11"
 			: kind === "bag"
 				? "M6 17c-2-6 0-10 4-10s6 4 4 10zM8 7c0-2 4-2 4 0"
-				: "M5 15 14 6m-2-1 3 3M4 16l2-2",
+				: kind === "bush"
+					? "M4 15c-2-5 2-9 6-9s8 4 6 9zM10 15v3M8 10h.01M12 12h.01"
+					: "M5 15 14 6m-2-1 3 3M4 16l2-2",
 	);
 	svg.append(path);
 	return svg;

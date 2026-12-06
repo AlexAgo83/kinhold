@@ -4,6 +4,7 @@ export const fieldItems: ItemDefinitions = {
 	sword: { width: 1, height: 3, grams: 1900, slots: ["rightHand", "leftHand"] },
 	helmet: { width: 2, height: 2, grams: 2300, slots: ["head"] },
 	rations: { width: 3, height: 1, grams: 1800, use: "eat" },
+	berries: { width: 1, height: 1, grams: 150, use: "eat", food: 8 },
 	bandages: { width: 1, height: 1, grams: 200, use: "treat" },
 	pack: { width: 2, height: 3, grams: 1000, slots: ["pack"] },
 	gambeson: { width: 2, height: 2, grams: 3400, slots: ["torso"] },

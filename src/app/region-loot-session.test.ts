@@ -1,5 +1,9 @@
 import { beforeAll, expect, test } from "vitest";
-import { type LootContainer, regionLoot } from "../../content/region-loot";
+import {
+	berries,
+	type LootContainer,
+	regionLoot,
+} from "../../content/region-loot";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import { itemMenuActions } from "../ui/character-sheet-model";
@@ -21,12 +25,14 @@ function ground(pack: Inventory, containers: LootContainer[] = []) {
 	);
 	const journal: string[] = [];
 	let here = { x: 0, y: 0 };
+	const ripe = new Map<string, boolean>();
 	const view = {
 		lootMarkers: () => [],
 		lootNear: () => true,
 		lootPosition: (id: string) => positions.get(id),
 		player: () => here,
 		removeLoot: (id: string) => positions.delete(id),
+		lootRipe: (id: string, shown: boolean) => ripe.set(id, shown),
 		interact: () => {},
 		placeLoot: (id: string) => {
 			positions.set(id, { ...here });
@@ -67,6 +73,7 @@ function ground(pack: Inventory, containers: LootContainer[] = []) {
 		containers,
 		positions,
 		journal,
+		ripe,
 		walkTo(point: MapPoint) {
 			here = point;
 		},
@@ -128,6 +135,39 @@ test("a dropped pile is picked up item by item and disappears once empty", () =>
 	]);
 	expect(containers).toEqual([]);
 	expect(positions.size).toBe(0);
+});
+
+test("a bush is picked clean in one go, stays, and bears fruit again two and a half days later", () => {
+	const inventory = pack();
+	const bush: LootContainer = {
+		id: "bush",
+		kind: "bush",
+		offset: { x: 1, y: 0 },
+		inventory: berries("bush"),
+	};
+	const { loot, containers, journal, ripe } = ground(inventory, [bush]);
+	loot.frame(100);
+	expect(ripe.get("bush")).toBe(true);
+	loot.act("bush", "take");
+	expect(inventory.items.filter(({ kind }) => kind === "berries")).toHaveLength(3);
+	expect(containers).toEqual([{ ...bush, regrowsAt: 160 }]);
+	loot.frame(159);
+	expect(ripe.get("bush")).toBe(false);
+	loot.act("bush", "take");
+	loot.act("bush", "examine");
+	loot.frame(160);
+	expect(ripe.get("bush")).toBe(true);
+	expect(bush.regrowsAt).toBeUndefined();
+	expect(bush.inventory.items.map(({ id }) => id)).toEqual([
+		"bush-berries-160-0",
+		"bush-berries-160-1",
+		"bush-berries-160-2",
+	]);
+	expect(journal).toEqual([
+		"hudEventTook sheetBerries",
+		"hudEventExamineBushBare",
+		"hudEventExamineBushBare",
+	]);
 });
 
 test("the item menu offers use, equip or take off, and drop", () => {

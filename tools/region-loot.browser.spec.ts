@@ -57,7 +57,7 @@ async function start(page: Page) {
 	return canvas;
 }
 
-test("searches a bag, picks up a sword and drags an item out of the chest with real input", async ({
+test("searches a bag, picks up a sword, drags an item out of the chest and picks a bush with real input", async ({
 	page,
 }) => {
 	const errors: string[] = [];
@@ -169,6 +169,40 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 		await page.keyboard.press("Escape");
 		await expect(panel).toHaveCount(0);
 		expect((await loot()).some(({ id }) => id === "mill-chest")).toBe(true);
+	});
+
+	await test.step("Cueillir walks to a bush and picks it clean; the bush stays and the berries are eaten from the sheet", async () => {
+		const bush = await spot("bush-mill");
+		const menu = page.getByRole("region", { name: "Buisson à baies" });
+		await holdRight(page, bush, menu);
+		await click(page, menu.getByRole("button", { name: /Cueillir/ }));
+		await walkUntil(
+			async () =>
+				(await journal.textContent())?.includes("Baies : rangé dans le sac") ??
+				false,
+		);
+		expect((await loot()).some(({ id }) => id === "bush-mill")).toBe(true);
+		await page.keyboard.press("i");
+		const sheet = page.getByRole("dialog", {
+			name: "Fiche de personnage et inventaire",
+		});
+		const berries = sheet
+			.getByRole("group", { name: "Sac à dos" })
+			.getByRole("button", { name: "Baies", exact: true });
+		await expect(berries).toHaveCount(3);
+		const first = await berries.first().boundingBox();
+		if (!first) throw new Error("Missing berry bounds");
+		await page.mouse.click(
+			first.x + first.width / 2,
+			first.y + first.height / 2,
+			{
+				button: "right",
+			},
+		);
+		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
+		await expect(berries).toHaveCount(2);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
 	});
 
 	expect(errors).toEqual([]);

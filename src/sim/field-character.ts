@@ -147,12 +147,17 @@ export function exert(profile: FieldProfile, effort: number, running: boolean) {
 	);
 }
 
-export function useSupply(profile: FieldProfile, use: SupplyUse, hour: number) {
+export function useSupply(
+	profile: FieldProfile,
+	use: SupplyUse,
+	hour: number,
+	food = 30,
+) {
 	switch (use) {
 		case "eat":
 			profile.needs.hunger = Math.min(
 				maximumCondition,
-				profile.needs.hunger + 30,
+				profile.needs.hunger + food,
 			);
 			return true;
 		case "treat":

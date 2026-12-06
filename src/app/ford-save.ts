@@ -119,7 +119,7 @@ function validSlot(slot: SaveSlot | null): slot is SaveSlot {
 
 /**
  * Drops the items a save holds that the game no longer has (the bow, arrows, rope, herbs, waterskin
- * and notebook were removed), and the bags and loose items left empty by it; chests stay.
+ * and notebook were removed), and the bags and loose items left empty by it; chests and bushes stay.
  */
 function withKnownItems(save: RegionSave): RegionSave {
 	const known = (inventory: Inventory): Inventory => ({
@@ -144,7 +144,12 @@ function withKnownItems(save: RegionSave): RegionSave {
 		...(save.loot && {
 			loot: save.loot
 				.map((box) => ({ ...box, inventory: known(box.inventory) }))
-				.filter((box) => box.kind === "chest" || box.inventory.items.length),
+				.filter(
+					(box) =>
+						box.kind === "chest" ||
+						box.kind === "bush" ||
+						box.inventory.items.length,
+				),
 		}),
 	};
 }
