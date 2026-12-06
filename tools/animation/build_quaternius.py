@@ -160,6 +160,21 @@ def shell(body, name, bones, offset, colour, hidden_under=None):
     return pieces
 
 
+def match_tone(face, base, alpha):
+    """Give the painted face the head skin's mean tone and contrast, measured where the two meet.
+
+    The ring around the cut is the one place both images show skin, so its mean and spread set
+    a per-channel gain and offset (the gain is kept modest so the painted features stay).
+    """
+    import numpy as np
+    ring = ((alpha[..., 0] > 0.15) & (alpha[..., 0] < 0.95))
+    if ring.sum() < 64:
+        return face
+    mean_face, mean_base = face[ring].mean(axis=0), base[ring].mean(axis=0)
+    spread = (base[ring].std(axis=0) / np.maximum(face[ring].std(axis=0), 1e-4)).clip(0.8, 1.25)
+    return ((face - mean_face) * spread + mean_base).clip(0, 1)
+
+
 def add_faces(sex):
     """Cut the front of the bare head into `skin-head` and give it ten textured copies, `head-face-<x>`.
 
@@ -195,7 +210,7 @@ def add_faces(sex):
         nodes, links = material.node_tree.nodes, material.node_tree.links
         texture = base_texture(material)
         colours = pixels(image)
-        colours[..., :3] = base * (1 - alpha) + colours[..., :3] * alpha
+        colours[..., :3] = base * (1 - alpha) + match_tone(colours[..., :3], base, alpha) * alpha
         image.pixels.foreach_set(colours.ravel())
         image.pack()
         texture.image = image
