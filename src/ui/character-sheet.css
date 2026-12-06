@@ -58,7 +58,7 @@
 .kf-sheet-identity p,
 .kf-sheet-practice,
 .kf-sheet-condition p,
-.kf-sheet-card-actions p {
+.kf-sheet-card-hint {
 	color: var(--ink-muted);
 }
 

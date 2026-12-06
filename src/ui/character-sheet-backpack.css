@@ -75,15 +75,6 @@
 	color: var(--ink-muted);
 	white-space: nowrap;
 }
-.kf-sheet-card-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2);
-}
-.kf-sheet-card-actions button {
-	min-height: 36px;
-}
 
 .kf-sheet-status {
 	min-height: 1em;

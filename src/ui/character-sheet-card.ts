@@ -3,7 +3,7 @@ import type { ItemAction } from "./character-sheet-overlays";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
 
-/** The selected item's card: its picture, name, size and weight, description and actions. */
+/** The selected item's card: its picture, name, size and weight, description and how to act on it. */
 export function itemCard(
 	card: HTMLElement,
 	msg: Translator["formatMessage"],
@@ -30,21 +30,9 @@ export function itemCard(
 			msg("sheetCardSize", { ...item.size, weight: item.weight }),
 		),
 	);
-	const buttons = element("div", "kf-sheet-card-actions");
-	buttons.append(
-		...item.actions.map(([label, act], index) => {
-			const button = element(
-				"button",
-				index ? "kf-btn" : "kf-btn kf-btn--primary",
-				msg(label),
-			);
-			button.type = "button";
-			button.addEventListener("click", act);
-			return button;
-		}),
-		element("p", "", msg("sheetInventoryHint")),
-	);
+	// The actions live in the right-click menu; the card only says how to reach them.
+	const hint = element("p", "kf-sheet-card-hint", msg("sheetInventoryHint"));
 	const text = element("div", "kf-sheet-card-text");
-	text.append(heading, element("p", "", item.description), buttons);
+	text.append(heading, element("p", "", item.description), hint);
 	card.append(picture, text);
 }

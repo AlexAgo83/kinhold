@@ -10,10 +10,10 @@ export function sheetOverlays(
 	pane: HTMLElement,
 	msg: Translator["formatMessage"],
 ) {
-	const menu = element("div", "kf-sheet-menu kf-paper");
+	const menu = element("div", "kf-sheet-menu");
 	menu.setAttribute("role", "menu");
 	menu.hidden = true;
-	const tile = element("div", "kf-btn kf-sheet-grid-item kf-sheet-tile");
+	const tile = element("div", "kf-btn kf-item-tile kf-sheet-tile");
 	tile.setAttribute("aria-hidden", "true");
 	tile.hidden = true;
 	// Kept out of the pane's column grid: they go to the dialog itself on first use.

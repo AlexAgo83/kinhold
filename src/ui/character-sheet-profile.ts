@@ -42,6 +42,7 @@ export const slotLabels = {
 	head: "sheetSlotHead",
 	under: "sheetSlotUnder",
 	torso: "sheetSlotTorso",
+	belt: "sheetSlotBelt",
 	hands: "sheetSlotHands",
 	rightHand: "sheetSlotRightHand",
 	legs: "sheetSlotLegs",
