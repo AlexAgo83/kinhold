@@ -195,7 +195,28 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 		await expect(sheet.getByText("15,9 / 30 kg")).toBeVisible();
 		await expect(sheet.getByText("allure normale")).toBeVisible();
 		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
-		await expect(sheet.locator("[data-slot]")).toHaveCount(11);
+		// In body order: six down the left of the figure, six down the right, the belt among them.
+		const slotOrder = await sheet
+			.locator("[data-slot]")
+			.evaluateAll((slots) =>
+				slots.map((slot) => (slot as HTMLElement).dataset.slot),
+			);
+		expect(slotOrder).toEqual([
+			"head",
+			"back",
+			"under",
+			"torso",
+			"belt",
+			"legs",
+			"hands",
+			"rightHand",
+			"leftHand",
+			"tool",
+			"pack",
+			"feet",
+		]);
+		// The card describes the item; its actions are in the right-click menu only.
+		await expect(sheet.locator(".kf-sheet-item-card button")).toHaveCount(0);
 		// Every tile shows a picture, never a bare colour block or a name.
 		await expect(
 			grid.locator(".kf-item-tile:not(:has(.kf-item-icon))"),
@@ -391,6 +412,15 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 		expect(end.y).toBeLessThan(box.y + box.height / 2);
 		expect(box.width).toBeGreaterThan(size.width * 1.8);
 		expect(box.height).toBeGreaterThan(size.height * 1.8);
+		// Its picture sits in the middle of the carried frame.
+		const picture = await tile.locator(".kf-item-icon").boundingBox();
+		if (!picture) throw new Error("Missing drag picture bounds");
+		expect(
+			Math.abs(picture.x + picture.width / 2 - (box.x + box.width / 2)),
+		).toBeLessThan(2);
+		expect(
+			Math.abs(picture.y + picture.height / 2 - (box.y + box.height / 2)),
+		).toBeLessThan(2);
 		await expect(cell(2, 3)).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
 		await expect(tile).toBeHidden();
