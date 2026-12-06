@@ -472,8 +472,8 @@ export async function startRegionSession(
 		hud.waypoints(view.waypoints());
 		loot.frame();
 		if (watchCompany(company, journal, view.placements) && !over) {
+			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;
-			setSpeed(0);
 			showGameOver(translator, time().day, listSaves().length > 0);
 		}
 		pace();
