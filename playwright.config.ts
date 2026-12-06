@@ -41,12 +41,20 @@ export default defineConfig({
 		baseURL: url,
 		// A CI failure keeps its trace (console, network, DOM) in the uploaded test results.
 		trace: "retain-on-failure",
+		// KINFALL_GPU=1 (set on the GPU runner) draws with the graphics card through ANGLE; otherwise SwiftShader.
 		launchOptions: {
-			args: [
-				"--disable-gpu",
-				"--use-angle=swiftshader",
-				"--enable-unsafe-swiftshader",
-			],
+			args: process.env.KINFALL_GPU
+				? [
+						"--use-gl=angle",
+						"--use-angle=gl-egl",
+						"--ignore-gpu-blocklist",
+						"--enable-gpu",
+					]
+				: [
+						"--disable-gpu",
+						"--use-angle=swiftshader",
+						"--enable-unsafe-swiftshader",
+					],
 		},
 	},
 	webServer: [
