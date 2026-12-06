@@ -4,6 +4,9 @@ import { defineConfig } from "@playwright/test";
 mkdirSync(".cache", { recursive: true });
 const url = "http://localhost:4173";
 
+// SwiftShader needs the heavy WebGL scenes one at a time; a graphics card (KINFALL_GPU) runs three side by side.
+const gpuWorkers = process.env.KINFALL_GPU ? 3 : 1;
+
 export default defineConfig({
 	testDir: "./tools",
 	testMatch: "*.browser.spec.ts",
@@ -25,7 +28,7 @@ export default defineConfig({
 			testMatch:
 				/(?:model-viewer|character-creator|idle-poses|daylight)\.browser\.spec\.ts/,
 			dependencies: ["pages"],
-			workers: 1,
+			workers: gpuWorkers,
 		},
 		// Thistlewake renders slowly under SwiftShader: its specs run one at a time, after the model sweep, so
 		// two heavy WebGL scenes never share the runner.
@@ -34,7 +37,7 @@ export default defineConfig({
 			testMatch:
 				/region(?:-hud|-character-sheet|-feet|-loot|-stance|-swim|-company|-trade|-rest|-fate|-sound|-faces|-capture)?\.browser\.spec\.ts/,
 			dependencies: ["model-viewer"],
-			workers: 1,
+			workers: gpuWorkers,
 		},
 	],
 	use: {
