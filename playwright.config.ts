@@ -2,7 +2,9 @@ import { mkdirSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 
 mkdirSync(".cache", { recursive: true });
-const url = "http://localhost:4173";
+// Another run may hold the default port on a shared host: KINFALL_PORT picks a free one.
+const port = process.env.KINFALL_PORT ?? "4173";
+const url = `http://localhost:${port}`;
 
 export default defineConfig({
 	testDir: "./tools",
@@ -61,8 +63,7 @@ export default defineConfig({
 	},
 	webServer: [
 		{
-			command:
-				"npm run build -- --mode browser-test --outDir .cache/browser-dist && npm exec -- vite preview --strictPort --host localhost --outDir .cache/browser-dist",
+			command: `npm run build -- --mode browser-test --outDir .cache/browser-dist && npm exec -- vite preview --strictPort --host localhost --port ${port} --outDir .cache/browser-dist`,
 			timeout: 120_000,
 			url,
 		},
