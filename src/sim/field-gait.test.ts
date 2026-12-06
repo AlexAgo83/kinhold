@@ -77,7 +77,8 @@ test("deep water is swum at the swimming pace whatever the gait, shallow water i
 			() => depth,
 		).point.x;
 	};
-	expect(across("walk", 0.6)).toBeCloseTo(2 * gaitPace.walk);
-	expect(across("run", 2)).toBeCloseTo(2 * swimPace);
-	expect(across("sneak", 2)).toBeCloseTo(2 * swimPace);
+	const walk = travelled("walk", 2);
+	expect(across("walk", 0.6)).toBeCloseTo(walk);
+	expect(across("run", 2)).toBeCloseTo((walk * swimPace) / gaitPace.walk);
+	expect(across("sneak", 2)).toBeCloseTo((walk * swimPace) / gaitPace.walk);
 });

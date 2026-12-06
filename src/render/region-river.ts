@@ -6,25 +6,45 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Region } from "./region-terrain";
 
+// Keep the water above shallow rises left by the coarser world underlay.
+const surfaceOffset = 1.65;
+// Half the width of the drawn water ribbon on each side of the flow line.
+const reach = 18;
+
 export function riverDistance(path: Region["river"], x: number, z: number) {
+	return nearestFlow(path, x, z).distance;
+}
+
+/** Height of the drawn water surface over a point, or -Infinity away from the river. */
+export function riverSurface(path: Region["river"], x: number, z: number) {
+	const { distance, surface } = nearestFlow(path, x, z);
+	return distance <= reach ? surface + surfaceOffset : Number.NEGATIVE_INFINITY;
+}
+
+function nearestFlow(path: Region["river"], x: number, z: number) {
 	let best = Number.POSITIVE_INFINITY;
+	let surface = Number.NEGATIVE_INFINITY;
 	const index = Math.round((z - (path[0]?.[1] ?? 0)) / 8);
 	for (
 		let i = Math.max(1, index - 3);
 		i <= Math.min(path.length - 1, index + 3);
 		i++
 	) {
-		const [ax = 0, az = 0] = path[i - 1] ?? [];
-		const [bx = 0, bz = 0] = path[i] ?? [];
+		const [ax = 0, az = 0, ay = 0] = path[i - 1] ?? [];
+		const [bx = 0, bz = 0, by = 0] = path[i] ?? [];
 		const dx = bx - ax;
 		const dz = bz - az;
 		const t = Math.max(
 			0,
 			Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)),
 		);
-		best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+		const distance = Math.hypot(x - ax - dx * t, z - az - dz * t);
+		if (distance < best) {
+			best = distance;
+			surface = ay + (by - ay) * t;
+		}
 	}
-	return best;
+	return { distance: best, surface };
 }
 
 function currentTexture(scene: Scene) {
@@ -75,9 +95,6 @@ export function buildRegionRiver(scene: Scene, path: Region["river"]) {
 	// generated banks so the relief itself determines the wet shoreline.
 	let along = 0;
 	let previous: [number, number, number] | undefined;
-	const reach = 18;
-	// Keep the water above shallow rises left by the coarser world underlay.
-	const surfaceOffset = 1.65;
 	const chunk = 32;
 	for (let start = 0; start < path.length - 1; start += chunk) {
 		const positions: number[] = [];

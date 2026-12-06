@@ -9,6 +9,7 @@ import type {
 	Gait,
 	TravelOrder,
 } from "../sim/field-orders";
+import { swims } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -21,7 +22,7 @@ import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
 import { regionLootModels } from "./region-loot";
 import { profileRegion } from "./region-profile";
-import { buildRegionRiver, riverDistance } from "./region-river";
+import { buildRegionRiver, riverDistance, riverSurface } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
@@ -85,6 +86,9 @@ export async function startRegionScene(
 		(update) => measureStreaming(update),
 	);
 	const { height } = tiles;
+	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
+	const depth = (x: number, z: number) =>
+		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
 	// The player's character: the creator's look on its base body, walking where it is sent.
 	const [woman, man] = await Promise.all([
@@ -202,6 +206,7 @@ export async function startRegionScene(
 					position(),
 					tiles.walkable,
 					game.event,
+					depth,
 				);
 				if (next.heading !== undefined) player.rotation.y = next.heading;
 				const { x, y } = next.point;
@@ -212,7 +217,11 @@ export async function startRegionScene(
 			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
-			figure.position.y = height(figure.position.x, figure.position.z);
+			const afloat = swims(depth(figure.position.x, figure.position.z));
+			// A swimmer floats with the water line at the chest.
+			figure.position.y = afloat
+				? surface(figure.position.x, figure.position.z) - 1.25
+				: height(figure.position.x, figure.position.z);
 			figure.rotation.y = turnToward(
 				figure.rotation.y,
 				player.rotation.y,
@@ -223,14 +232,15 @@ export async function startRegionScene(
 				figure.position.x - priorX,
 				figure.position.z - priorZ,
 			);
-			const pose = goals.length
-				? // There is no sneak clip yet: a sneak plays the walk clip, which the slower pace stretches.
-					orders.gait === "run"
-					? "run"
-					: "walk"
-				: task === "working" || task === "gathering"
-					? "work"
-					: "idle";
+			const pose = afloat
+				? goals.length
+					? "swim"
+					: "tread"
+				: goals.length
+					? orders.gait
+					: task === "working" || task === "gathering"
+						? "work"
+						: "idle";
 			pawn.pose(pose, elapsed, reduced, distance);
 		});
 		rig.setReducedMotion(reducedMotion());
