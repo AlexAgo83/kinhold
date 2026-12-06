@@ -1,9 +1,8 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import "./character-sheet.css";
-import { itemLabels } from "./character-sheet-inventory";
 import type { SheetCell } from "./character-sheet-model";
 import { element } from "./dom";
-import { itemIcon } from "./item-icons";
+import { itemLabels } from "./item-labels";
+import { itemTile } from "./item-tile";
 import "./loot-hud.css";
 import { hudPanel } from "./region-hud-panels";
 
@@ -277,16 +276,13 @@ function lootPanel(
 			if (typeof item.at === "string") continue;
 			const { x, y, rotated } = item.at;
 			const { width, height } = inventory.size(item, rotated);
-			const button = element("button", "kf-btn kf-sheet-grid-item");
+			const button = itemTile(
+				element("button", "kf-btn kf-sheet-grid-item"),
+				item.kind,
+				label(item.kind),
+			);
 			button.type = "button";
 			button.dataset.item = item.id;
-			button.dataset.kind = item.kind;
-			button.append(
-				...itemIcon(item.kind),
-				element("span", "", label(item.kind)),
-			);
-			button.setAttribute("aria-label", label(item.kind));
-			button.title = label(item.kind);
 			button.style.gridArea = `${y + 1} / ${x + 1} / span ${height} / span ${width}`;
 			button.addEventListener("pointerdown", (event) => {
 				if (event.button !== 0) return;

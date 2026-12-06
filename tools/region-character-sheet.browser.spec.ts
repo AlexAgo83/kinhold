@@ -73,21 +73,35 @@ async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
 	const viewport = page.viewportSize();
 	if (!viewport) throw new Error("Missing capture viewport");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+	// The live figure loads after the sheet opens: capture it drawn.
+	await expect(page.locator(".kf-sheet-stage__view")).toHaveAttribute(
+		"data-turn",
+		/\d/,
+	);
 	await page.screenshot({
 		path: `.jarvis-artifacts/character-sheet-${viewport.width}x${viewport.height}-${theme}${suffix}.png`,
 		animations: "disabled",
 	});
 }
 
-test("opens the character sheet and moves, rotates and equips items with real input", async ({
-	page,
-}) => {
+/** A new game with low graphics quality, and the sheet's locators; the sheet is still closed. */
+async function startSheet(
+	page: Page,
+	theme: "parchment" | "dusk" = "parchment",
+) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await installRegionClock(page);
 	await page.goto("/");
 	const initial = await settings(page);
 	await setLowQuality(initial);
+	// Choosing the theme before the game starts spares the slow in-game pause menu.
+	if (theme === "dusk")
+		for (const _ of [1, 2])
+			await click(
+				page,
+				initial.getByRole("button", { name: "Valeur suivante pour Thème" }),
+			);
 	await closeSettings(page, initial);
 	await click(
 		page,
@@ -116,6 +130,41 @@ test("opens the character sheet and moves, rotates and equips items with real in
 	const cell = (x: number, y: number) =>
 		grid.locator(`[data-x="${x}"][data-y="${y}"]`);
 	const close = sheet.getByRole("button", { name: "Fermer (Échap)" });
+	const stage = sheet.locator(".kf-sheet-stage__view");
+	const tab = (name: string) => sheet.getByRole("tab", { name, exact: true });
+	return {
+		errors,
+		canvas,
+		sheet,
+		grid,
+		card,
+		helmet,
+		rope,
+		head,
+		cell,
+		close,
+		stage,
+		tab,
+	};
+}
+
+test("opens the character sheet, turns the figure, switches tabs and moves, rotates and equips items with real input", async ({
+	page,
+}) => {
+	const {
+		errors,
+		canvas,
+		sheet,
+		grid,
+		card,
+		helmet,
+		rope,
+		head,
+		cell,
+		close,
+		stage,
+		tab,
+	} = await startSheet(page);
 
 	await test.step("I opens and Escape closes the sheet and restores focus", async () => {
 		await page.keyboard.press("i");
@@ -128,19 +177,20 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(
 			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireur"),
 		).toBeVisible();
-		await expect(
-			sheet.getByText("Charge 21,1 / 30 kg, allure normale"),
-		).toBeVisible();
+		await expect(sheet.getByText("21,1 / 30 kg")).toBeVisible();
+		await expect(sheet.getByText("allure normale")).toBeVisible();
 		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
-		await expect(sheet.locator(".kf-sheet-doll [data-part]")).toHaveCount(7);
 		await expect(sheet.locator("[data-slot]")).toHaveCount(11);
+		// Every tile shows a picture, never a bare colour block or a name.
 		await expect(
-			sheet.getByRole("meter", { name: "Bras gauche" }),
-		).toHaveAttribute("aria-valuenow", "34");
-		await expect(sheet.getByRole("meter", { name: "Tir" })).toHaveAttribute(
-			"aria-valuenow",
-			"6",
-		);
+			grid.locator(".kf-item-tile:not(:has(.kf-item-icon))"),
+		).toHaveCount(0);
+		await expect(stage).toHaveAttribute("data-turn", /\d/);
+		await expect(sheet.getByText("Bras gauche 34 %")).toBeVisible();
+		// One tag per wounded part, each with its glyph and text.
+		await expect(
+			sheet.locator(".kf-sheet-stage__tag:not(:has(.kf-sheet-stage__glyph))"),
+		).toHaveCount(0);
 		await expect(card).toBeVisible();
 		await expect(card).toHaveAttribute("data-item", "sword");
 		await expect(card).toHaveAttribute("data-size", "1x3");
@@ -150,6 +200,38 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(canvas).toBeFocused();
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
+	});
+
+	await test.step("a drag turns the figure, and the tabs switch with the mouse and the keyboard", async () => {
+		const before = Number(await stage.getAttribute("data-turn"));
+		const from = await point(stage);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 160, from.y, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => Number(await stage.getAttribute("data-turn")))
+			.not.toBeCloseTo(before, 2);
+		await click(page, tab("Blessures"));
+		await expect(tab("Blessures")).toHaveAttribute("aria-selected", "true");
+		await expect(
+			sheet.getByRole("meter", { name: "Bras gauche" }),
+		).toHaveAttribute("aria-valuenow", "34");
+		await expect(
+			sheet.getByRole("meter", { name: "Jambe droite" }),
+		).toBeInViewport({ ratio: 1 });
+		await expect(grid).toBeHidden();
+		await tab("Blessures").focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(tab("Compétences")).toBeFocused();
+		await expect(tab("Compétences")).toHaveAttribute("aria-selected", "true");
+		await expect(sheet.getByRole("meter", { name: "Tir" })).toHaveAttribute(
+			"aria-valuenow",
+			"6",
+		);
+		await page.keyboard.press("ArrowLeft");
+		await expect(tab("Équipement")).toHaveAttribute("aria-selected", "true");
+		await expect(grid).toBeVisible();
 	});
 
 	await test.step("the helmet moves into empty cells and the sword blocks an overlapping drop", async () => {
@@ -238,14 +320,25 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(sheet).toBeVisible();
 	});
 
+	expect(errors).toEqual([]);
+});
+
+test("drags under the pointer, opens the item menu, drops and picks up, and uses an item with real input", async ({
+	page,
+}) => {
+	const { errors, canvas, sheet, grid, helmet, rope, head, cell, close, tab } =
+		await startSheet(page);
+
+	await page.keyboard.press("i");
+	await expect(sheet).toBeVisible();
 	await test.step("a dragged item rides under the pointer at its grid size while its cell stays dimmed", async () => {
 		const tile = sheet.locator(".kf-sheet-tile");
-		await startDrag(page, helmet, cell(6, 3));
+		await startDrag(page, helmet, cell(2, 3));
 		await expect(tile).toBeVisible();
 		await expect(helmet).toHaveAttribute("data-lifted", "");
-		const end = await point(cell(6, 3));
+		const end = await point(cell(2, 3));
 		const box = await tile.boundingBox();
-		const size = await cell(6, 3).boundingBox();
+		const size = await cell(2, 3).boundingBox();
 		if (!box || !size) throw new Error("Missing drag tile bounds");
 		expect(end.x).toBeGreaterThan(box.x);
 		expect(end.x).toBeLessThan(box.x + box.width / 2);
@@ -253,11 +346,11 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		expect(end.y).toBeLessThan(box.y + box.height / 2);
 		expect(box.width).toBeGreaterThan(size.width * 1.8);
 		expect(box.height).toBeGreaterThan(size.height * 1.8);
-		await expect(cell(6, 3)).toHaveAttribute("data-target", "valid");
+		await expect(cell(2, 3)).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
 		await expect(tile).toBeHidden();
 		await expect(helmet).not.toHaveAttribute("data-lifted");
-		await expect(helmet).toHaveCSS("grid-area", "4 / 7 / span 2 / span 2");
+		await expect(helmet).toHaveCSS("grid-area", "4 / 3 / span 2 / span 2");
 	});
 
 	await test.step("right-click and Shift+F10 open the item menu with only the actions that apply", async () => {
@@ -310,26 +403,29 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(rope).toBeVisible();
 	});
 
-	await test.step("Utiliser in the menu uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
+	await test.step("Utiliser in the menu uses a bandage", async () => {
 		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
 		await expect(sheet.getByRole("menuitem")).toHaveText(["Utiliser", "Jeter"]);
 		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
+		await click(page, tab("Blessures"));
 		await expect(sheet.getByText(/guérit en 1 jour/)).toBeVisible();
 		await expect(grid.getByRole("button", { name: "Bandes" })).toHaveCount(0);
+		await click(page, tab("Compétences"));
 		await expect(sheet.getByRole("meter", { name: "Soins" })).toHaveAttribute(
 			"aria-valuenow",
 			"2",
 		);
 		await expect(sheet.locator(".kf-sheet-tick")).toHaveText("▲");
+		await click(page, tab("Équipement"));
 		await click(page, close);
 		await expect(sheet).toBeHidden();
-		const theme = await settings(page);
-		const nextTheme = theme.getByRole("button", {
-			name: "Valeur suivante pour Thème",
-		});
-		await click(page, nextTheme);
-		await click(page, nextTheme);
-		await closeSettings(page, theme);
+	});
+	expect(errors).toEqual([]);
+});
+
+test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
+	const { errors, sheet, grid } = await startSheet(page, "dusk");
+	await test.step("the sheet fits 1440 and 375 pixels in dusk and parchment", async () => {
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 		await capture(page, "dusk");

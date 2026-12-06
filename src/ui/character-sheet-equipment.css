@@ -1,0 +1,136 @@
+/* Équipement's left half, and the Compétences and Blessures pages. */
+.kf-sheet-figure {
+	display: grid;
+	grid-template-columns: 76px minmax(0, 1fr) 76px;
+	gap: var(--space-4);
+	align-items: start;
+}
+
+.kf-sheet-slots {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.kf-sheet-slot {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	padding: 0;
+	min-width: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	font: var(--type-label);
+	font-weight: 400;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+.kf-sheet-slot-frame {
+	display: grid;
+	place-items: center;
+	width: 72px;
+	height: 72px;
+	box-sizing: border-box;
+	border: 1px solid var(--ink-muted);
+	background: var(--surface-200);
+	color: var(--ink-muted);
+	font: 300 28px / 1 var(--font-text);
+}
+.kf-sheet-slot:not([data-item]) .kf-sheet-slot-frame {
+	border-style: dashed;
+	background: transparent;
+}
+.kf-sheet-slot .kf-item-icon {
+	width: 60px;
+	height: 60px;
+	object-fit: contain;
+	color: var(--ink);
+}
+.kf-sheet-slot[aria-pressed="true"] .kf-sheet-slot-frame {
+	outline: 2px solid var(--action);
+	outline-offset: 1px;
+}
+.kf-sheet-slot[data-target] .kf-sheet-slot-frame {
+	box-shadow: inset 0 0 0 3px var(--target-ink);
+}
+
+.kf-sheet-attributes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--space-2);
+	margin-block-start: var(--space-4);
+}
+.kf-sheet-attributes > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--rule);
+	background: var(--surface-200);
+}
+.kf-sheet-attributes dd {
+	font: var(--type-name);
+}
+
+.kf-sheet-characteristics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: var(--space-4) var(--space-6);
+	align-content: start;
+}
+.kf-sheet-skills {
+	display: grid;
+	gap: var(--space-1);
+	align-content: start;
+}
+.kf-sheet-skills .kf-sheet-gauge {
+	grid-template-columns: minmax(76px, 1fr) minmax(24px, 1.35fr) 44px;
+}
+.kf-sheet-skills .kf-sheet-fill {
+	background: var(--action);
+}
+.kf-sheet-level {
+	display: flex;
+	justify-content: end;
+	gap: var(--space-2);
+	font: var(--type-figure);
+	font-variant-numeric: tabular-nums;
+}
+.kf-sheet-tick {
+	color: var(--state-shaken);
+}
+.kf-sheet-practice {
+	grid-column: 1 / -1;
+}
+
+.kf-sheet-condition {
+	display: grid;
+	gap: var(--space-3);
+	max-width: 720px;
+}
+.kf-sheet-health {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: var(--space-2) var(--space-6);
+}
+.kf-sheet-needs {
+	display: grid;
+	gap: var(--space-1);
+	border-top: 1px solid var(--rule);
+	padding-block-start: var(--space-3);
+}
+.kf-sheet-needs .kf-sheet-gauge {
+	grid-template-columns: 72px 1fr 80px;
+}
+
+@media (max-width: 720px) {
+	.kf-sheet-figure {
+		grid-template-columns: 72px minmax(0, 1fr) 72px;
+		gap: var(--space-2);
+	}
+	.kf-sheet-attributes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

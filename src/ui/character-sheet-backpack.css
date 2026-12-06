@@ -1,0 +1,99 @@
+/* Équipement's right half: the backpack heading and load, the grid and the item card. */
+.kf-sheet-inventory {
+	display: grid;
+	gap: var(--space-4);
+	align-content: start;
+}
+
+.kf-sheet-backpack-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--space-2);
+}
+.kf-sheet-load {
+	display: grid;
+	grid-template-columns: auto 160px auto auto;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--ink-muted);
+}
+.kf-sheet-load strong {
+	color: var(--ink);
+	font-variant-numeric: tabular-nums;
+}
+.kf-sheet-load .kf-sheet-fill {
+	background: var(--state-calm);
+}
+.kf-sheet-load[data-tier="burdened"] .kf-sheet-fill {
+	background: var(--state-shaken);
+}
+.kf-sheet-load[data-tier="overloaded"] .kf-sheet-fill {
+	background: var(--state-breaking);
+}
+
+.kf-sheet-inventory .kf-sheet-grid {
+	max-width: calc(var(--columns) * 60px);
+}
+
+.kf-sheet-item-card {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr);
+	gap: var(--space-4);
+	padding: var(--space-4);
+	border: 1px solid var(--rule);
+	background: var(--surface-200);
+}
+.kf-sheet-item-card[hidden] {
+	display: none;
+}
+.kf-sheet-card-icon {
+	display: grid;
+	place-items: center;
+	height: 120px;
+	border: 1px solid var(--action);
+	background: var(--surface-100);
+}
+.kf-sheet-card-icon .kf-item-icon {
+	width: 56px;
+	height: 100px;
+	object-fit: contain;
+}
+.kf-sheet-card-text {
+	display: grid;
+	gap: var(--space-2);
+	align-content: start;
+}
+.kf-sheet-card-text > div:first-child {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--space-2);
+}
+.kf-sheet-card-text > div:first-child span {
+	color: var(--ink-muted);
+	white-space: nowrap;
+}
+.kf-sheet-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+.kf-sheet-card-actions button {
+	min-height: 36px;
+}
+
+.kf-sheet-status {
+	min-height: 1em;
+}
+
+@media (max-width: 720px) {
+	.kf-sheet-load {
+		grid-template-columns: auto minmax(60px, 1fr) auto;
+	}
+	.kf-sheet-load > :last-child {
+		grid-column: 1 / -1;
+	}
+}

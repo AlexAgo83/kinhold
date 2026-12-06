@@ -2,7 +2,7 @@ import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.j
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -86,6 +86,9 @@ export function modelPreview(
 	let previewRevision = 0;
 	let studioProp: ReturnType<typeof props.get>;
 	let dirty = true;
+	// The figure's nodes by name, for anchors(); rebuilt when another figure loads.
+	let anchorRoot: typeof root;
+	let anchorNodes = new Map<string, TransformNode>();
 	let cameraView = "";
 	let framing: "face" | "body" | undefined;
 	let figureHeight = 1;
@@ -440,6 +443,46 @@ export function modelPreview(
 			camera.alpha += radians;
 			if (framing) creatorFrame ??= {};
 			dirty = true;
+		},
+		/** Where named nodes of the figure fall on the canvas, in CSS pixels. */
+		anchors(names: readonly string[]) {
+			if (anchorRoot !== root) {
+				anchorRoot = root;
+				anchorNodes = new Map(
+					(root?.getChildTransformNodes(false) ?? []).map((node) => [
+						node.name,
+						node,
+					]),
+				);
+			}
+			const nodes = anchorNodes;
+			// CSS pixels from the engine's own size: reading the canvas layout here would force a layout each frame.
+			const scale = engine.getHardwareScalingLevel();
+			const viewport = camera.viewport.toGlobal(
+				engine.getRenderWidth() * scale,
+				engine.getRenderHeight() * scale,
+			);
+			const transform = scene.getTransformMatrix();
+			return names.map((name) => {
+				const node = nodes.get(name);
+				if (!node) return undefined;
+				const { x, y } = Vector3.Project(
+					node.getAbsolutePosition(),
+					Matrix.IdentityReadOnly,
+					transform,
+					viewport,
+				);
+				return { x, y };
+			});
+		},
+		/** The orbit angle, which a drag on the canvas changes. */
+		turn: () => camera.alpha,
+		/** Stops drawing and releases the engine and its GPU context. */
+		dispose() {
+			request++;
+			resize.disconnect();
+			engine.stopRenderLoop();
+			engine.dispose();
 		},
 		hour(hour: number) {
 			studioHour = hour;
