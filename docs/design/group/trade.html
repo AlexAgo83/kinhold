@@ -24,10 +24,11 @@ h1{font:700 32px/36px "Cormorant Garamond",Georgia,serif;margin:0}
 .load{color:var(--ink-muted);font-size:14px}
 .gauge{height:7px;background:var(--surface-300);margin:6px 0 14px}
 .gauge i{display:block;height:100%;background:var(--state-calm)}
-.grid{display:grid;grid-template-columns:repeat(8,48px);grid-template-rows:repeat(6,48px);gap:2px;background:var(--rule);padding:2px;width:max-content}
-.cell{background:var(--surface-200)}
-.item{background:var(--surface-300);border:1px solid var(--ink);display:grid;place-items:center;font:600 11px/12px Karla,sans-serif;text-align:center;padding:2px}
-.drag{border:2px dashed var(--action);background:#d9a55b55}
+.kf-sheet-grid{position:relative;display:grid;grid-template:repeat(6,minmax(0,1fr))/repeat(10,minmax(0,1fr));aspect-ratio:10/6;background:var(--rule);outline:1px solid var(--rule)}
+.kf-sheet-cell{margin:1px;background:var(--surface-200)}
+.kf-item-tile{position:relative;z-index:1;display:grid;place-items:center;margin:1px;padding:4px;min-width:0;min-height:0;border:1px solid var(--ink-muted);background:var(--surface-100)}
+.kf-item-icon{width:100%;height:100%;object-fit:contain}
+.drag{outline:2px dashed var(--action);outline-offset:-2px;background:#d9a55b55}
 footer{padding:12px 24px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;color:var(--ink-muted);font-size:14px}
 .key{border:1px solid var(--rule);padding:0 6px;border-radius:3px;font-weight:700;font-size:12px}
 </style>
@@ -38,29 +39,97 @@ footer{padding:12px 24px;border-top:1px solid var(--rule);display:flex;justify-c
  <header><h1>Échange</h1><div class="close">Fermer <span class="key">Échap</span></div></header>
  <div class="body">
   <section class="side">
-   <div class="who"><h2>Varn</h2><span class="load">9,4 / 24 kg</span></div>
-   <div class="gauge"><i style="width:39%"></i></div>
-   <div class="grid" style="position:relative">
-    <div class="item" style="grid-area:1/1/span 3/span 1">Épée</div>
-    <div class="item" style="grid-area:1/2/span 2/span 2">Casque</div>
-    <div class="item" style="grid-area:1/5/span 1/span 1">Rations</div>
-    <div class="item" style="grid-area:3/3/span 2/span 2">Sac</div>
-    <div class="item" style="grid-area:2/6/span 1/span 1">Bandes</div>
-    <div class="item" style="grid-area:5/1/span 1/span 2">Couteau</div>
-    <div class="item drag" style="grid-area:4/6/span 2/span 2">Rations</div>
-    <div class="cell" style="grid-area:6/1/span 1/span 8"></div>
-   </div>
+   <div class="who"><h2>Varn</h2><span class="load">11,5 / 24 kg</span></div>
+   <div class="gauge"><i style="width:48%"></i></div>
+   <div class="kf-sheet-grid">
+<div class="kf-item-tile" style="grid-area:1/1/span 3/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/sword.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/3/span 2/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/helmet.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/6/span 1/span 3"><img class="kf-item-icon" src="../../../assets/ui/items/rations.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/9/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/bandages.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/10/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/gloves.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:3/3/span 3/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/pack.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:4/1/span 2/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/knife.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:2/6/span 2/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/cloak.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:4/6/span 1/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/boots.webp" alt=""></div>
+<div class="kf-item-tile drag" style="grid-area:5/6/span 1/span 3"><img class="kf-item-icon" src="../../../assets/ui/items/rations.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:5/9/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/gloves.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:3/8/span 1/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/hood.webp" alt=""></div>
+<div class="kf-sheet-cell" style="grid-area:1/2"></div>
+<div class="kf-sheet-cell" style="grid-area:1/5"></div>
+<div class="kf-sheet-cell" style="grid-area:2/2"></div>
+<div class="kf-sheet-cell" style="grid-area:2/5"></div>
+<div class="kf-sheet-cell" style="grid-area:2/8"></div>
+<div class="kf-sheet-cell" style="grid-area:2/9"></div>
+<div class="kf-sheet-cell" style="grid-area:2/10"></div>
+<div class="kf-sheet-cell" style="grid-area:3/2"></div>
+<div class="kf-sheet-cell" style="grid-area:3/5"></div>
+<div class="kf-sheet-cell" style="grid-area:3/10"></div>
+<div class="kf-sheet-cell" style="grid-area:4/2"></div>
+<div class="kf-sheet-cell" style="grid-area:4/5"></div>
+<div class="kf-sheet-cell" style="grid-area:4/8"></div>
+<div class="kf-sheet-cell" style="grid-area:4/9"></div>
+<div class="kf-sheet-cell" style="grid-area:4/10"></div>
+<div class="kf-sheet-cell" style="grid-area:5/2"></div>
+<div class="kf-sheet-cell" style="grid-area:5/5"></div>
+<div class="kf-sheet-cell" style="grid-area:5/10"></div>
+<div class="kf-sheet-cell" style="grid-area:6/1"></div>
+<div class="kf-sheet-cell" style="grid-area:6/2"></div>
+<div class="kf-sheet-cell" style="grid-area:6/3"></div>
+<div class="kf-sheet-cell" style="grid-area:6/4"></div>
+<div class="kf-sheet-cell" style="grid-area:6/5"></div>
+<div class="kf-sheet-cell" style="grid-area:6/6"></div>
+<div class="kf-sheet-cell" style="grid-area:6/7"></div>
+<div class="kf-sheet-cell" style="grid-area:6/8"></div>
+<div class="kf-sheet-cell" style="grid-area:6/9"></div>
+<div class="kf-sheet-cell" style="grid-area:6/10"></div>
+</div>
   </section>
   <section class="side">
-   <div class="who"><h2>Isaure</h2><span class="load">17,8 / 24 kg</span></div>
-   <div class="gauge"><i style="width:74%;background:var(--state-shaken)"></i></div>
-   <div class="grid">
-    <div class="item" style="grid-area:1/1/span 2/span 2">Gambison</div>
-    <div class="item" style="grid-area:1/4/span 3/span 1">Hache</div>
-    <div class="item" style="grid-area:4/1/span 2/span 3">Bûches</div>
-    <div class="item" style="grid-area:1/6/span 2/span 2">Rations</div>
-    <div class="cell" style="grid-area:6/1/span 1/span 8"></div>
-   </div>
+   <div class="who"><h2>Isaure</h2><span class="load">10,3 / 24 kg</span></div>
+   <div class="gauge"><i style="width:43%;background:var(--state-shaken)"></i></div>
+   <div class="kf-sheet-grid">
+<div class="kf-item-tile" style="grid-area:1/1/span 2/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/gambeson.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/4/span 2/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/knife.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:3/1/span 2/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/braies.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/6/span 1/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/hood.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:2/6/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/gloves.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:1/8/span 2/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/shirt.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:4/4/span 1/span 3"><img class="kf-item-icon" src="../../../assets/ui/items/rations.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:3/8/span 1/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/boots.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:2/5/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/gloves.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:5/1/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/bandages.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:5/2/span 1/span 1"><img class="kf-item-icon" src="../../../assets/ui/items/bandages.webp" alt=""></div>
+<div class="kf-item-tile" style="grid-area:4/9/span 3/span 2"><img class="kf-item-icon" src="../../../assets/ui/items/pack.webp" alt=""></div>
+<div class="kf-sheet-cell" style="grid-area:1/3"></div>
+<div class="kf-sheet-cell" style="grid-area:1/5"></div>
+<div class="kf-sheet-cell" style="grid-area:1/10"></div>
+<div class="kf-sheet-cell" style="grid-area:2/3"></div>
+<div class="kf-sheet-cell" style="grid-area:2/7"></div>
+<div class="kf-sheet-cell" style="grid-area:2/10"></div>
+<div class="kf-sheet-cell" style="grid-area:3/3"></div>
+<div class="kf-sheet-cell" style="grid-area:3/4"></div>
+<div class="kf-sheet-cell" style="grid-area:3/5"></div>
+<div class="kf-sheet-cell" style="grid-area:3/6"></div>
+<div class="kf-sheet-cell" style="grid-area:3/7"></div>
+<div class="kf-sheet-cell" style="grid-area:3/10"></div>
+<div class="kf-sheet-cell" style="grid-area:4/3"></div>
+<div class="kf-sheet-cell" style="grid-area:4/7"></div>
+<div class="kf-sheet-cell" style="grid-area:4/8"></div>
+<div class="kf-sheet-cell" style="grid-area:5/3"></div>
+<div class="kf-sheet-cell" style="grid-area:5/4"></div>
+<div class="kf-sheet-cell" style="grid-area:5/5"></div>
+<div class="kf-sheet-cell" style="grid-area:5/6"></div>
+<div class="kf-sheet-cell" style="grid-area:5/7"></div>
+<div class="kf-sheet-cell" style="grid-area:5/8"></div>
+<div class="kf-sheet-cell" style="grid-area:6/1"></div>
+<div class="kf-sheet-cell" style="grid-area:6/2"></div>
+<div class="kf-sheet-cell" style="grid-area:6/3"></div>
+<div class="kf-sheet-cell" style="grid-area:6/4"></div>
+<div class="kf-sheet-cell" style="grid-area:6/5"></div>
+<div class="kf-sheet-cell" style="grid-area:6/6"></div>
+<div class="kf-sheet-cell" style="grid-area:6/7"></div>
+<div class="kf-sheet-cell" style="grid-area:6/8"></div>
+</div>
   </section>
  </div>
  <footer><span>Glissez un objet d'un sac à l'autre. Les poids se mettent à jour.</span><span>Disponible à moins de 2 m : <span class="key">Échanger</span> dans le menu du membre</span></footer>
