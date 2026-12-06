@@ -272,7 +272,13 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.keyboard.press("2");
 	await page.waitForTimeout(500);
-	expect(errors).toEqual([]);
+	const probe = await page.evaluate(() => ({
+		active: document.activeElement?.tagName,
+		pressed: [...document.querySelectorAll("[data-member]")].map((t) =>
+			t.getAttribute("aria-pressed"),
+		),
+	}));
+	expect(JSON.stringify({ errors, probe })).toBe("");
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
 
