@@ -37,7 +37,11 @@ export function creatorMembers(
 					"",
 					index === 0
 						? msg("creatorYou")
-						: msg(member.body === "woman" ? "creatorCompanionWoman" : "creatorCompanion"),
+						: msg(
+								member.body === "woman"
+									? "creatorCompanionWoman"
+									: "creatorCompanion",
+							),
 				);
 				tab.replaceChildren(
 					element("span", "", member.name || msg("creatorUnnamed")),

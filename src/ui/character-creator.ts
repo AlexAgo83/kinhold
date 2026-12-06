@@ -2,8 +2,8 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
-import { generateCompanions, saveCompany, storedCompany } from "./companions";
 import type { SheetIdentity } from "./character-sheet-model";
+import { generateCompanions, saveCompany, storedCompany } from "./companions";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
 import { settingButton, stepper } from "./settings-stepper";
@@ -231,7 +231,8 @@ export function mountCharacterCreator(
 		const trimmed = name.value.trim();
 		if (!trimmed || loading) return;
 		character.name = trimmed;
-		for (const member of members) member.name = member.name.trim() || msg("varn");
+		for (const member of members)
+			member.name = member.name.trim() || msg("varn");
 		saveCompany({ seed, members });
 		onStart(character === members[0] ? character : (members[0] ?? character));
 	});

@@ -116,7 +116,10 @@ export function storedCompany(): StoredCompany | undefined {
 	const leader = read(characterKey);
 	if (!isCharacter(leader)) return undefined;
 	const seed = seedFrom(leader.name);
-	return { seed, members: [leader, ...generateCompanions(seed, [leader.name])] };
+	return {
+		seed,
+		members: [leader, ...generateCompanions(seed, [leader.name])],
+	};
 }
 
 export function saveCompany(company: StoredCompany) {

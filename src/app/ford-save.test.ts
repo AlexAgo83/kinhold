@@ -9,7 +9,7 @@ import {
 } from "./ford-save";
 
 const save: RegionSave = {
-	version: 3,
+	version: 4,
 	scene: "region",
 	region: "thistlewake",
 	day: 1,
@@ -29,11 +29,48 @@ const version2 = {
 	character: null,
 };
 
-test("a version 2 save upgrades to a company of one, selected", () => {
-	expect(upgradeSave(version2)).toEqual(save);
+// A game saved while the company was a single character, before the two companions.
+const version3 = { ...save, version: 3 };
+
+test("a version 2 save upgrades to the leader and two generated companions beside them", () => {
+	const upgraded = upgradeSave(version2);
+	expect(upgraded?.version).toBe(4);
+	expect(upgraded?.selected).toBe(0);
+	expect(upgraded?.company).toHaveLength(3);
+	expect(upgraded?.company[0]).toEqual(save.company[0]);
 	expect(upgradeSave({ ...version2, version: 1 })).toBeNull();
 	expect(upgradeSave({ ...save, selected: 1 })).toBeNull();
 	expect(upgradeSave(save)).toEqual(save);
+});
+
+test("a version 3 save of one character gains two companions within three metres, the same ones each time", () => {
+	const leader = {
+		...version3.company[0],
+		character: { name: "Varn", body: "man", worn: [], proportions: {} },
+	};
+	const old = { ...version3, company: [leader] };
+	const upgraded = upgradeSave(old);
+	if (!upgraded) throw new Error("Expected an upgraded save");
+	expect(upgraded.version).toBe(4);
+	expect(upgraded.company).toHaveLength(3);
+	expect(upgraded.company[0]).toEqual(leader);
+	for (const member of upgraded.company.slice(1)) {
+		expect(member.character?.name).toBeTruthy();
+		expect(member.character?.name).not.toBe("Varn");
+		expect(
+			Math.hypot(member.position.x - 1030, member.position.y - 1030),
+		).toBeLessThan(3);
+		expect(member.sheet).toBeUndefined();
+	}
+	expect(upgradeSave(structuredClone(old))).toEqual(upgraded);
+});
+
+test("a version 3 save that already holds a company keeps its members", () => {
+	const pair = {
+		...version3,
+		company: [version3.company[0], { ...version3.company[0], character: null }],
+	};
+	expect(upgradeSave(pair)?.company).toHaveLength(2);
 });
 
 afterEach(() => vi.unstubAllGlobals());

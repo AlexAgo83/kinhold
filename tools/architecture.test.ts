@@ -217,7 +217,27 @@ test("keeps main limited to importing and calling bootstrap", () => {
 });
 
 test("requires a written reason for files longer than 500 lines", () => {
-	const reasons = readFileSync("docs/file-length-exceptions.md", "utf8");
+	const reasonLines = readFileSync(
+		"docs/file-length-exceptions.md",
+		"utf8",
+	).split("\n");
+	const hasReason = (path: string) =>
+		reasonLines.some(
+			(line) =>
+				line.startsWith(`- \`${path}\`: `) &&
+				line.slice(path.length + 6).trim().length > 0,
+		);
+	// Count line breaks on the bytes: decoding and splitting every source file is what made this slow.
+	const lineCount = (buffer: Buffer) => {
+		let lines = 1;
+		for (
+			let at = buffer.indexOf(10);
+			at !== -1;
+			at = buffer.indexOf(10, at + 1)
+		)
+			if (at < buffer.length - 1) lines++;
+		return lines;
+	};
 	const violations = files.filter((path) => {
 		// Sniff the first 8 KB for a NUL like git does: reading the large binary assets whole is too slow.
 		const head = Buffer.alloc(8000);
@@ -225,19 +245,7 @@ test("requires a written reason for files longer than 500 lines", () => {
 		const read = readSync(fd, head, 0, head.length, 0);
 		closeSync(fd);
 		if (head.subarray(0, read).includes(0)) return false;
-		const lines = readFileSync(path, "utf8")
-			.replace(/\n$/, "")
-			.split("\n").length;
-		return (
-			lines > 500 &&
-			!reasons
-				.split("\n")
-				.some(
-					(line) =>
-						line.startsWith(`- \`${path}\`: `) &&
-						line.slice(path.length + 6).trim().length > 0,
-				)
-		);
+		return lineCount(readFileSync(path)) > 500 && !hasReason(path);
 	});
 	expect(violations).toEqual([]);
 	expect(

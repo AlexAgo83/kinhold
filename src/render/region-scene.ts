@@ -113,7 +113,11 @@ export async function startRegionScene(
 	const makePawn = fordPawnModels(scene, woman, woman, [woman, man]);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const members = company.map(({ look, spawn, orders }, index) => {
-		const at = spawn?.position ?? start;
+		// A new game's members stand side by side around the start.
+		const at = spawn?.position ?? {
+			x: start.x + (index % 2 ? 1.6 : index ? -1.6 : 0),
+			y: start.y + (index ? 0.6 : 0),
+		};
 		return regionMember(
 			scene,
 			makePawn,
