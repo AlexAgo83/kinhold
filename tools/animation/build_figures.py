@@ -32,6 +32,7 @@ PACKS = (
         "Push": "Push_Loop",
         "Sit": "Sitting_Idle_Loop",
         "Sprint": "Sprint_Loop",
+        "Sneak": "Crouch_Fwd_Loop",
         "Strike": "Sword_Attack",
         "Swim": "Swim_Fwd_Loop",
         "Tread": "Swim_Idle_Loop",

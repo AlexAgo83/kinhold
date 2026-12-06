@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fieldOrders, gaitPace } from "./field-orders";
+import { fieldOrders, gaitPace, swimPace, swims } from "./field-orders";
 
 // One real second at game speed 1 covers the pace in map units.
 function travelled(gait: "sneak" | "walk" | "run", seconds: number) {
@@ -60,4 +60,24 @@ test("training counts the run only when the leg ends at a run", () => {
 		() => {},
 	);
 	expect(gaits).toEqual(["run"]);
+});
+
+test("deep water is swum at the swimming pace whatever the gait, shallow water is walked", () => {
+	expect(swims(0.6)).toBe(false);
+	expect(swims(1.6)).toBe(true);
+	const across = (gait: "sneak" | "walk" | "run", depth: number) => {
+		const orders = fieldOrders();
+		orders.setGait(gait);
+		orders.add({ x: 100, y: 0 }, "move", false);
+		return orders.advance(
+			2000,
+			{ x: 0, y: 0 },
+			() => true,
+			() => {},
+			() => depth,
+		).point.x;
+	};
+	expect(across("walk", 0.6)).toBeCloseTo(2 * gaitPace.walk);
+	expect(across("run", 2)).toBeCloseTo(2 * swimPace);
+	expect(across("sneak", 2)).toBeCloseTo(2 * swimPace);
 });
