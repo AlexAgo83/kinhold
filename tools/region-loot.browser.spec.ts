@@ -127,13 +127,35 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 		const rations = await box
 			.getByRole("button", { name: "Rations" })
 			.boundingBox();
-		const grid = await pack.boundingBox();
-		if (!rations || !grid) throw new Error("Missing loot bounds");
-		// The last row of the backpack starts empty.
-		const target = {
-			x: grid.x + grid.width * 0.75,
-			y: grid.y + grid.height * 0.95,
-		};
+		// The pack has just taken the bag's knife and the sword: aim at the first free row of three cells.
+		const target = await pack.evaluate((grid) => {
+			const taken = new Set<string>();
+			for (const item of grid.querySelectorAll<HTMLElement>("[data-item]")) {
+				const [row = 1, column = 1, height = 1, width = 1] = (
+					item.style.gridArea.match(/\d+/g) ?? []
+				).map(Number);
+				for (let dy = 0; dy < height; dy++)
+					for (let dx = 0; dx < width; dx++)
+						taken.add(`${column + dx} / ${row + dy}`);
+			}
+			const cells = [...grid.querySelectorAll<HTMLElement>(".kf-sheet-cell")];
+			const free = cells.find((cell) => {
+				const [row = 1, column = 1] = (
+					cell.style.gridArea.match(/\d+/g) ?? []
+				).map(Number);
+				return [0, 1, 2].every(
+					(dx) =>
+						!taken.has(`${column + dx} / ${row}`) &&
+						cells.some((other) =>
+							other.style.gridArea.startsWith(`${row} / ${column + dx}`),
+						),
+				);
+			});
+			const box = free?.getBoundingClientRect();
+			return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		});
+		if (!rations || !target) throw new Error("Missing loot bounds");
+		// Grab the rations by their first cell, so that cell lands on the target.
 		await page.mouse.move(
 			rations.x + rations.width / 6,
 			rations.y + rations.height / 2,
@@ -142,7 +164,8 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 		await page.mouse.move(target.x, target.y, { steps: 6 });
 		await page.mouse.up();
 		await expect(box.locator("[data-item]")).toHaveCount(2);
-		await expect(pack.getByRole("button", { name: "Rations" })).toHaveCount(2);
+		// The starting ration, the bag's and the chest's.
+		await expect(pack.getByRole("button", { name: "Rations" })).toHaveCount(3);
 		await page.keyboard.press("Escape");
 		await expect(panel).toHaveCount(0);
 		expect((await loot()).some(({ id }) => id === "mill-chest")).toBe(true);

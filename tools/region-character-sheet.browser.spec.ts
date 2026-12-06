@@ -191,7 +191,7 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 		await expect(
 			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireur"),
 		).toBeVisible();
-		await expect(sheet.getByText("21,1 / 30 kg")).toBeVisible();
+		await expect(sheet.getByText("15,9 / 30 kg")).toBeVisible();
 		await expect(sheet.getByText("allure normale")).toBeVisible();
 		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
 		await expect(sheet.locator("[data-slot]")).toHaveCount(11);
@@ -268,7 +268,7 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 test("rotates items, and equips and unequips them on the figure with real input", async ({
 	page,
 }) => {
-	const { errors, canvas, sheet, grid, card, helmet, rations, head, cell } =
+	const { errors, canvas, sheet, grid, card, helmet, head, cell } =
 		await startSheet(page);
 	await page.keyboard.press("i");
 	await expect(sheet).toBeVisible();
@@ -277,13 +277,14 @@ test("rotates items, and equips and unequips them on the figure with real input"
 	await page.mouse.up();
 	await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
 
-	await test.step("R rotates the rations during a drag and the head slot equips and unequips the helmet", async () => {
-		await startDrag(page, rations, cell(4, 3));
+	await test.step("R rotates the hood during a drag and the head slot equips and unequips the helmet", async () => {
+		const hood = grid.getByRole("button", { name: "Capuche", exact: true });
+		await startDrag(page, hood, cell(4, 3));
 		await page.keyboard.press("r");
 		await expect(cell(4, 4)).toHaveAttribute("data-target", "valid");
-		await expect(card).toHaveAttribute("data-size", "1x3");
+		await expect(card).toHaveAttribute("data-size", "1x2");
 		await page.mouse.up();
-		await expect(rations).toHaveCSS("grid-area", "4 / 5 / span 3 / span 1");
+		await expect(hood).toHaveCSS("grid-area", "4 / 5 / span 2 / span 1");
 		await startDrag(page, helmet, head);
 		await expect(head).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
