@@ -10,7 +10,7 @@ import {
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Translator } from "../ui/catalogs/format-message";
-import { itemLabels } from "../ui/character-sheet-inventory";
+import { itemLabels } from "../ui/item-labels";
 import type { LootAction, LootMarker, lootHud } from "../ui/loot-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
 

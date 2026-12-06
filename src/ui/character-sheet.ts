@@ -1,10 +1,24 @@
-import type { Translator } from "./catalogs/format-message";
+import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { origins, trades } from "./character-identity";
 import { sheetInventory } from "./character-sheet-inventory";
 import type { SheetMember } from "./character-sheet-model";
-import { sheetCharacteristics, sheetProfile } from "./character-sheet-profile";
+import {
+	sheetEquipment,
+	sheetSkills,
+	sheetWounds,
+} from "./character-sheet-profile";
+import { sheetStage } from "./character-sheet-stage";
 import { element } from "./dom";
 import "./character-sheet.css";
+import "./character-sheet-equipment.css";
+import "./character-sheet-backpack.css";
+
+const pages = [
+	["equipment", "sheetTabEquipment"],
+	["skills", "sheetTabSkills"],
+	["wounds", "sheetTabWounds"],
+] as const satisfies readonly (readonly [string, PlainMessage])[];
+type Page = (typeof pages)[number][0];
 
 export function openCharacterSheet(
 	t: Translator,
@@ -19,18 +33,52 @@ export function openCharacterSheet(
 	const name = element("h1");
 	const details = element("p");
 	identity.append(name, details);
+	// Members only get tabs of their own when there is more than one.
+	const members = element("div", "kf-sheet-members");
+	members.setAttribute("role", "group");
+	members.setAttribute("aria-label", msg("sheetSquad"));
+	members.hidden = squad.length < 2;
 	const tabs = element("div", "kf-sheet-tabs");
-	tabs.setAttribute("role", "group");
-	tabs.setAttribute("aria-label", msg("sheetSquad"));
+	tabs.setAttribute("role", "tablist");
+	tabs.setAttribute("aria-label", msg("sheetTitle"));
 	const close = element("button", "kf-btn kf-sheet-close", msg("sheetCross"));
 	close.type = "button";
 	close.autofocus = true;
 	close.setAttribute("aria-label", msg("sheetClose"));
 	close.title = msg("sheetClose");
 	close.addEventListener("click", () => dialog.close());
-	header.append(identity, tabs, close);
+	header.append(identity, members, tabs, close);
 	const columns = element("div", "kf-sheet-columns");
 	dialog.append(header, columns);
+
+	let page: Page = "equipment";
+	const tabButtons = pages.map(([key, label]) => {
+		const tab = element("button", "kf-btn kf-sheet-tab", msg(label));
+		tab.type = "button";
+		tab.id = `kf-sheet-tab-${key}`;
+		tab.setAttribute("role", "tab");
+		tab.addEventListener("click", () => turn(key));
+		tabs.append(tab);
+		return tab;
+	});
+	tabs.addEventListener("keydown", (event) => {
+		const index = pages.findIndex(([key]) => key === page);
+		const next =
+			event.key === "ArrowRight"
+				? index + 1
+				: event.key === "ArrowLeft"
+					? index - 1
+					: event.key === "Home"
+						? 0
+						: event.key === "End"
+							? pages.length - 1
+							: undefined;
+		if (next === undefined) return;
+		event.preventDefault();
+		const [key] = pages[(next + pages.length) % pages.length] ?? pages[0];
+		turn(key);
+		tabButtons[pages.findIndex(([entry]) => entry === key)]?.focus();
+	});
 
 	let active = 0;
 	const panes = squad.map((member, index) => {
@@ -38,21 +86,55 @@ export function openCharacterSheet(
 		const tab = element("button", "kf-btn", member.name);
 		tab.type = "button";
 		tab.addEventListener("click", () => show(index));
-		tabs.append(tab);
+		members.append(tab);
 		columns.append(pane);
-		const backpack = sheetInventory(pane, t, member.inventory, refreshProfile);
-		const character = element("div");
-		const characteristics = element("div");
-		pane.append(character, characteristics, backpack.root);
+		const stage = sheetStage(t, member.look);
+		const backpack = sheetInventory(
+			pane,
+			t,
+			member.inventory,
+			refreshProfile,
+			() => stage.dress(member.worn()),
+		);
+		const panels = Object.fromEntries(
+			pages.map(([key]) => {
+				const panel = element("div", "kf-sheet-page");
+				panel.dataset.page = key;
+				panel.setAttribute("role", "tabpanel");
+				panel.setAttribute("aria-labelledby", `kf-sheet-tab-${key}`);
+				pane.append(panel);
+				return [key, panel];
+			}),
+		) as unknown as Record<Page, HTMLElement>;
 		function refreshProfile() {
 			const profile = member.profile();
-			character.replaceChildren(
-				sheetProfile(t, profile, member.inventory.slots, backpack.slot),
+			stage.wounds(profile);
+			panels.equipment.replaceChildren(
+				sheetEquipment(
+					t,
+					profile,
+					member.inventory.slots,
+					backpack.slot,
+					stage.root,
+				),
+				backpack.root,
 			);
-			characteristics.replaceChildren(sheetCharacteristics(t, profile));
+			panels.skills.replaceChildren(sheetSkills(t, profile));
+			panels.wounds.replaceChildren(sheetWounds(t, profile));
 		}
-		return { pane, tab, refreshProfile, backpack };
+		return { pane, tab, refreshProfile, backpack, stage, panels };
 	});
+
+	function turn(next: Page) {
+		page = next;
+		for (const [index, [key]] of pages.entries()) {
+			tabButtons[index]?.setAttribute("aria-selected", String(key === page));
+			tabButtons[index]?.setAttribute("tabindex", key === page ? "0" : "-1");
+		}
+		for (const { panels } of panes)
+			for (const [key, panel] of Object.entries(panels))
+				panel.hidden = key !== page;
+	}
 
 	function show(index: number) {
 		const member = squad[index];
@@ -72,9 +154,10 @@ export function openCharacterSheet(
 		}
 		pane.refreshProfile();
 		pane.backpack.render();
+		void pane.stage.start();
 	}
 
-	tabs.addEventListener("keydown", (event) => {
+	members.addEventListener("keydown", (event) => {
 		const delta =
 			event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
 		if (!delta) return;
@@ -82,11 +165,13 @@ export function openCharacterSheet(
 		show((active + delta + squad.length) % squad.length);
 		panes[active]?.tab.focus();
 	});
+	turn(page);
 	show(active);
 	const previous = document.activeElement;
 	dialog.addEventListener(
 		"close",
 		() => {
+			for (const { stage } of panes) stage.dispose();
 			dialog.remove();
 			onClose();
 			if (previous instanceof HTMLElement)

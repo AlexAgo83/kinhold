@@ -108,10 +108,10 @@ export function sheetOverlays(
 			return !menu.hidden;
 		},
 		/** Shows the item's tile at its grid size, the pointer on its first cell. */
-		lift(kind: string, label: string) {
+		lift(kind: string) {
 			attach();
 			tile.dataset.kind = kind;
-			tile.replaceChildren(...itemIcon(kind), element("span", "", label));
+			tile.replaceChildren(...itemIcon(kind));
 			tile.hidden = false;
 		},
 		carry(

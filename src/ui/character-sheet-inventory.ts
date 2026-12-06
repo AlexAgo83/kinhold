@@ -1,4 +1,5 @@
-import type { PlainMessage, Translator } from "./catalogs/format-message";
+import type { Translator } from "./catalogs/format-message";
+import { itemCard } from "./character-sheet-card";
 import {
 	itemMenuActions,
 	type SheetCell,
@@ -11,31 +12,9 @@ import { type ItemAction, sheetOverlays } from "./character-sheet-overlays";
 import { slotLabels } from "./character-sheet-profile";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
+import { itemLabels } from "./item-labels";
+import { itemTile } from "./item-tile";
 
-export const itemLabels: Record<
-	string,
-	readonly [PlainMessage, PlainMessage, PlainMessage?]
-> = {
-	sword: ["sheetSword", "sheetSwordDesc", "sheetSwordShort"],
-	helmet: ["sheetHelmet", "sheetHelmetDesc"],
-	rope: ["sheetRope", "sheetRopeDesc"],
-	waterskin: ["sheetWaterskin", "sheetWaterskinDesc"],
-	rations: ["sheetRations", "sheetRationsDesc"],
-	arrows: ["sheetArrows", "sheetArrowsDesc"],
-	herbs: ["sheetHerbs", "sheetHerbsDesc"],
-	bandages: ["sheetBandages", "sheetBandagesDesc"],
-	notebook: ["sheetNotebook", "sheetNotebookDesc"],
-	pack: ["sheetBackpack", "sheetPackDesc"],
-	gambeson: ["sheetGambeson", "sheetGambesonDesc"],
-	knife: ["sheetKnife", "sheetKnifeDesc"],
-	bow: ["sheetBow", "sheetBowDesc"],
-	braies: ["sheetBraies", "sheetBraiesDesc"],
-	boots: ["sheetBoots", "sheetBootsDesc"],
-	shirt: ["sheetShirt", "sheetShirtDesc"],
-	cloak: ["sheetCloak", "sheetCloakDesc"],
-	hood: ["sheetHood", "sheetHoodDesc"],
-	gloves: ["sheetGloves", "sheetGlovesDesc"],
-};
 const tierLabels = {
 	normal: "sheetNormal",
 	burdened: "sheetBurdened",
@@ -47,12 +26,26 @@ export function sheetInventory(
 	t: Translator,
 	inventory: SheetInventory,
 	onUse: () => void,
+	onRender: () => void,
 ) {
 	const msg = t.formatMessage;
 	const number = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
 	const root = element("section", "kf-sheet-inventory");
 	const head = element("div", "kf-sheet-backpack-head");
-	const load = element("p");
+	const load = element("div", "kf-sheet-load");
+	const loadTrack = element("div", "kf-sheet-track");
+	loadTrack.setAttribute("role", "meter");
+	loadTrack.setAttribute("aria-label", msg("sheetLoadLabel"));
+	const loadFill = element("div", "kf-sheet-fill");
+	loadTrack.append(loadFill);
+	const loadValue = element("strong");
+	const loadTier = element("span");
+	load.append(
+		element("span", "", msg("sheetLoadLabel")),
+		loadTrack,
+		loadValue,
+		loadTier,
+	);
 	head.append(element("h2", "", msg("sheetBackpack")), load);
 	const grid = element("div", "kf-sheet-grid");
 	grid.tabIndex = 0;
@@ -119,9 +112,8 @@ export function sheetInventory(
 		return labels;
 	}
 
-	function itemLabel(item: SheetItem, short = false) {
-		const [name, , abbreviation] = labels(item);
-		return msg(short && abbreviation ? abbreviation : name);
+	function itemLabel(item: SheetItem) {
+		return msg(labels(item)[0]);
 	}
 
 	function setCard(item?: SheetItem) {
@@ -136,19 +128,15 @@ export function sheetInventory(
 			? drag.rotated
 			: (keyboardTarget?.rotated ??
 				(typeof item.at === "object" && item.at.rotated));
-		const size = inventory.size(item, rotated);
-		card.dataset.item = item.id;
-		card.dataset.size = `${size.width}x${size.height}`;
-		const heading = element("div");
-		heading.append(
-			element("h3", "", itemLabel(item)),
-			element("span", "", msg("sheetSize", size)),
-		);
-		card.append(
-			heading,
-			element("p", "", msg(labels(item)[1])),
-			element("p", "", msg("sheetInventoryHint")),
-		);
+		itemCard(card, msg, {
+			id: item.id,
+			kind: item.kind,
+			name: itemLabel(item),
+			description: msg(labels(item)[1]),
+			size: inventory.size(item, rotated),
+			weight: number.format(inventory.grams(item) / 1000),
+			actions: actions(item),
+		});
 	}
 
 	function select(id: string) {
@@ -175,10 +163,15 @@ export function sheetInventory(
 		itemButtons.clear();
 		for (const [key, button] of slotButtons) {
 			const item = inventory.items.find(({ at }) => at === key);
+			const frame = element("span", "kf-sheet-slot-frame");
+			frame.append(...(item ? itemIcon(item.kind) : [msg("sheetSlotPlus")]));
 			button.replaceChildren(
-				...(item ? itemIcon(item.kind) : []),
-				element("span", "", msg(slotLabels[key])),
-				element("strong", "", item ? itemLabel(item) : msg("sheetEmptySlot")),
+				frame,
+				element("span", "", item ? itemLabel(item) : msg(slotLabels[key])),
+			);
+			button.setAttribute(
+				"aria-label",
+				`${msg(slotLabels[key])}, ${item ? itemLabel(item) : msg("sheetEmptySlot")}`,
 			);
 			if (item) {
 				button.dataset.item = item.id;
@@ -192,28 +185,30 @@ export function sheetInventory(
 			if (typeof item.at === "string") continue;
 			const { x, y, rotated } = item.at;
 			const { width, height } = inventory.size(item, rotated);
-			const button = element("button", "kf-btn kf-sheet-grid-item");
-			button.append(
-				...itemIcon(item.kind),
-				element("span", "", itemLabel(item, true)),
+			const button = itemTile(
+				element("button", "kf-btn kf-sheet-grid-item"),
+				item.kind,
+				itemLabel(item),
 			);
 			button.type = "button";
 			button.dataset.item = item.id;
-			button.dataset.kind = item.kind;
-			button.setAttribute("aria-label", itemLabel(item));
 			button.setAttribute("aria-pressed", String(item.id === selected));
-			button.title = itemLabel(item);
 			button.style.gridArea = `${y + 1} / ${x + 1} / span ${height} / span ${width}`;
 			button.addEventListener("click", () => select(item.id));
 			itemButtons.set(item.id, button);
 			grid.append(button);
 		}
 		const { weight, limit, tier } = inventory.load();
-		load.textContent = msg("sheetLoad", {
+		loadTrack.setAttribute("aria-valuenow", String(weight));
+		loadTrack.setAttribute("aria-valuemax", String(limit));
+		loadFill.style.width = `${Math.min(100, (100 * weight) / limit)}%`;
+		load.dataset.tier = tier;
+		loadValue.textContent = msg("sheetLoad", {
 			weight: number.format(weight / 1000),
 			limit: number.format(limit / 1000),
-			tier: msg(tierLabels[tier]),
 		});
+		loadTier.textContent = msg(tierLabels[tier]);
+		onRender();
 		clearPreview();
 		setCard(inventory.items.find((item) => item.id === selected));
 		if (focusedId)
@@ -313,7 +308,7 @@ export function sheetInventory(
 			drag.active = true;
 			dialog.setPointerCapture(event.pointerId);
 			const item = inventory.items.find((entry) => entry.id === drag?.id);
-			if (item) overlays.lift(item.kind, itemLabel(item, true));
+			if (item) overlays.lift(item.kind);
 			source(drag.id)?.setAttribute("data-lifted", "");
 		}
 		drag.clientX = event.clientX;

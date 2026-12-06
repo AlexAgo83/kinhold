@@ -1,6 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { SheetProfile, SheetSlot } from "./character-sheet-model";
-import { element, icon, path } from "./dom";
+import { element } from "./dom";
 
 export const statisticLabels = {
 	strength: "sheetStrength",
@@ -74,16 +74,6 @@ export const needWords = {
 	uneasy: "sheetUneasy",
 } as const;
 
-const silhouette = {
-	head: "M50 6a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z",
-	torso: "M42 26h16q5 0 5 5v17q0 5-5 5H42q-5 0-5-5V31q0-5 5-5Z",
-	belly: "M43 54h14q4 0 4 4v7q0 4-4 4H43q-4 0-4-4v-7q0-4 4-4Z",
-	leftArm: "M69 27h3q4 0 4 5v30q0 5-4 5h-3q-4 0-4-5V32q0-5 4-5Z",
-	rightArm: "M28 27h3q4 0 4 5v30q0 5-4 5h-3q-4 0-4-5V32q0-5 4-5Z",
-	leftLeg: "M55 70q6 0 6 6v32q0 6-5 6t-5-6V76q0-6 4-6Z",
-	rightLeg: "M45 70q4 0 4 6v32q0 6-5 6t-5-6V76q0-6 6-6Z",
-};
-
 function gauge(label: string, value: number, max: number, word?: string) {
 	const row = element("div", "kf-sheet-gauge");
 	const track = element("div", "kf-sheet-track");
@@ -99,32 +89,40 @@ function gauge(label: string, value: number, max: number, word?: string) {
 	return row;
 }
 
-export function sheetProfile(
+/** Équipement, left half: the slots on both sides of the live figure, then the four attributes. */
+export function sheetEquipment(
 	t: Translator,
 	profile: SheetProfile,
 	slots: readonly SheetSlot[],
 	slot: (key: SheetSlot) => HTMLButtonElement,
+	stage: HTMLElement,
 ) {
 	const msg = t.formatMessage;
-	const root = element("section", "kf-sheet-profile");
-	const doll = element("div", "kf-sheet-doll");
-	const figure = icon(
-		100,
-		path(
-			"M4 10H45 M4 29L44 27 M4 48L44 40 M4 68L33 63 M4 87L35 65 M4 106L46 102 M96 10L57 22 M96 29L58 30 M96 48H58 M96 87L65 65 M96 106H54",
-		),
-		...profile.health.map(({ part, band }) => {
-			const limb = path(silhouette[part]);
-			limb.setAttribute("transform", "translate(12.5) scale(.75 1)");
-			limb.dataset.part = part;
-			limb.dataset.health = band;
-			return limb;
-		}),
-	);
-	figure.setAttribute("viewBox", "0 0 100 116");
-	figure.setAttribute("preserveAspectRatio", "none");
-	doll.append(figure, ...slots.map(slot));
+	const root = element("section", "kf-sheet-equipment");
+	const figure = element("div", "kf-sheet-figure");
+	const left = element("div", "kf-sheet-slots");
+	const right = element("div", "kf-sheet-slots");
+	// The first six slots run down the left of the figure, the rest down the right.
+	left.append(...slots.slice(0, 6).map(slot));
+	right.append(...slots.slice(6).map(slot));
+	figure.append(left, stage, right);
+	const values = element("dl", "kf-sheet-attributes");
+	for (const { statistic, level } of profile.attributes) {
+		const pair = element("div");
+		pair.append(
+			element("dt", "", msg(statisticLabels[statistic])),
+			element("dd", "", String(level)),
+		);
+		values.append(pair);
+	}
+	root.append(figure, values);
+	return root;
+}
 
+/** Blessures: every body part and its condition, the healing wound, then the needs. */
+export function sheetWounds(t: Translator, profile: SheetProfile) {
+	const msg = t.formatMessage;
+	const root = element("section", "kf-sheet-condition");
 	const health = element("div", "kf-sheet-health");
 	health.append(
 		...profile.health.map(({ part, value, band }) => {
@@ -133,11 +131,10 @@ export function sheetProfile(
 			return row;
 		}),
 	);
-	const condition = element("div", "kf-sheet-condition");
-	condition.append(health);
+	root.append(element("h2", "", msg("sheetTabWounds")), health);
 	if (profile.wound) {
 		const { part, days } = profile.wound;
-		condition.append(
+		root.append(
 			element(
 				"p",
 				"",
@@ -148,7 +145,6 @@ export function sheetProfile(
 			),
 		);
 	}
-
 	const gauges = element("div", "kf-sheet-needs");
 	gauges.append(
 		...profile.needs.map(({ need, value, word }) => {
@@ -163,24 +159,14 @@ export function sheetProfile(
 			return row;
 		}),
 	);
-
-	root.append(doll, condition, gauges);
+	root.append(gauges);
 	return root;
 }
 
-export function sheetCharacteristics(t: Translator, profile: SheetProfile) {
+/** Compétences: the skill families and their gauges. */
+export function sheetSkills(t: Translator, profile: SheetProfile) {
 	const msg = t.formatMessage;
 	const root = element("section", "kf-sheet-characteristics");
-	const values = element("dl", "kf-sheet-attributes");
-	for (const { statistic, level } of profile.attributes) {
-		const pair = element("div");
-		pair.append(
-			element("dt", "", msg(statisticLabels[statistic])),
-			element("dd", "", String(level)),
-		);
-		values.append(pair);
-	}
-	root.append(values);
 	for (const { family, skills } of profile.families) {
 		const group = element("section", "kf-sheet-skills");
 		group.append(element("h3", "", msg(familyLabels[family])));

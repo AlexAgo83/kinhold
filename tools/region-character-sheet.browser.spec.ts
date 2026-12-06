@@ -116,6 +116,8 @@ test("opens the character sheet and moves, rotates and equips items with real in
 	const cell = (x: number, y: number) =>
 		grid.locator(`[data-x="${x}"][data-y="${y}"]`);
 	const close = sheet.getByRole("button", { name: "Fermer (Échap)" });
+	const stage = sheet.locator(".kf-sheet-stage__view");
+	const tab = (name: string) => sheet.getByRole("tab", { name, exact: true });
 
 	await test.step("I opens and Escape closes the sheet and restores focus", async () => {
 		await page.keyboard.press("i");
@@ -128,19 +130,17 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(
 			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireur"),
 		).toBeVisible();
-		await expect(
-			sheet.getByText("Charge 21,1 / 30 kg, allure normale"),
-		).toBeVisible();
+		await expect(sheet.getByText("21,1 / 30 kg")).toBeVisible();
+		await expect(sheet.getByText("allure normale")).toBeVisible();
 		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
-		await expect(sheet.locator(".kf-sheet-doll [data-part]")).toHaveCount(7);
 		await expect(sheet.locator("[data-slot]")).toHaveCount(11);
+		// Every tile shows a picture, never a bare colour block or a name.
 		await expect(
-			sheet.getByRole("meter", { name: "Bras gauche" }),
-		).toHaveAttribute("aria-valuenow", "34");
-		await expect(sheet.getByRole("meter", { name: "Tir" })).toHaveAttribute(
-			"aria-valuenow",
-			"6",
-		);
+			grid.locator(".kf-item-tile:not(:has(.kf-item-icon))"),
+		).toHaveCount(0);
+		await expect(stage).toHaveAttribute("data-turn", /\d/);
+		await expect(sheet.getByText("Bras gauche 34 %")).toBeVisible();
+		await expect(sheet.locator(".kf-sheet-stage__tag")).toHaveCount(1);
 		await expect(card).toBeVisible();
 		await expect(card).toHaveAttribute("data-item", "sword");
 		await expect(card).toHaveAttribute("data-size", "1x3");
@@ -150,6 +150,38 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(canvas).toBeFocused();
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
+	});
+
+	await test.step("a drag turns the figure, and the tabs switch with the mouse and the keyboard", async () => {
+		const before = Number(await stage.getAttribute("data-turn"));
+		const from = await point(stage);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 160, from.y, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => Number(await stage.getAttribute("data-turn")))
+			.not.toBeCloseTo(before, 2);
+		await click(page, tab("Blessures"));
+		await expect(tab("Blessures")).toHaveAttribute("aria-selected", "true");
+		await expect(
+			sheet.getByRole("meter", { name: "Bras gauche" }),
+		).toHaveAttribute("aria-valuenow", "34");
+		await expect(
+			sheet.getByRole("meter", { name: "Jambe droite" }),
+		).toBeInViewport({ ratio: 1 });
+		await expect(grid).toBeHidden();
+		await tab("Blessures").focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(tab("Compétences")).toBeFocused();
+		await expect(tab("Compétences")).toHaveAttribute("aria-selected", "true");
+		await expect(sheet.getByRole("meter", { name: "Tir" })).toHaveAttribute(
+			"aria-valuenow",
+			"6",
+		);
+		await page.keyboard.press("ArrowLeft");
+		await expect(tab("Équipement")).toHaveAttribute("aria-selected", "true");
+		await expect(grid).toBeVisible();
 	});
 
 	await test.step("the helmet moves into empty cells and the sword blocks an overlapping drop", async () => {
@@ -314,13 +346,16 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
 		await expect(sheet.getByRole("menuitem")).toHaveText(["Utiliser", "Jeter"]);
 		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
+		await click(page, tab("Blessures"));
 		await expect(sheet.getByText(/guérit en 1 jour/)).toBeVisible();
 		await expect(grid.getByRole("button", { name: "Bandes" })).toHaveCount(0);
+		await click(page, tab("Compétences"));
 		await expect(sheet.getByRole("meter", { name: "Soins" })).toHaveAttribute(
 			"aria-valuenow",
 			"2",
 		);
 		await expect(sheet.locator(".kf-sheet-tick")).toHaveText("▲");
+		await click(page, tab("Équipement"));
 		await click(page, close);
 		await expect(sheet).toBeHidden();
 		const theme = await settings(page);

@@ -110,6 +110,8 @@ export function fieldCharacterSession(
 			return {
 				name,
 				body: character?.body ?? "man",
+				look: character,
+				worn: () => wornGarments(inventory),
 				profile: () => displayProfile(profile, hour()),
 				inventory: {
 					width: inventory.width,
@@ -118,6 +120,7 @@ export function fieldCharacterSession(
 					items: inventory.items,
 					size: (item, rotated) =>
 						itemSize(itemDefinition(fieldItems, item.kind), rotated),
+					grams: (item) => itemDefinition(fieldItems, item.kind).grams,
 					load: () => {
 						const weight = carriedGrams(inventory, fieldItems);
 						const limit = carryLimit(profile.stats.strength.level);

@@ -2,7 +2,7 @@ import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.j
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -440,6 +440,35 @@ export function modelPreview(
 			camera.alpha += radians;
 			if (framing) creatorFrame ??= {};
 			dirty = true;
+		},
+		/** Where named nodes of the figure fall on the canvas, in CSS pixels. */
+		anchors(names: readonly string[]) {
+			const nodes = root?.getChildTransformNodes(false) ?? [];
+			const viewport = camera.viewport.toGlobal(
+				canvas.clientWidth,
+				canvas.clientHeight,
+			);
+			const transform = scene.getTransformMatrix();
+			return names.map((name) => {
+				const node = nodes.find((candidate) => candidate.name === name);
+				if (!node) return undefined;
+				const { x, y } = Vector3.Project(
+					node.getAbsolutePosition(),
+					Matrix.IdentityReadOnly,
+					transform,
+					viewport,
+				);
+				return { x, y };
+			});
+		},
+		/** The orbit angle, which a drag on the canvas changes. */
+		turn: () => camera.alpha,
+		/** Stops drawing and releases the engine and its GPU context. */
+		dispose() {
+			request++;
+			resize.disconnect();
+			engine.stopRenderLoop();
+			engine.dispose();
 		},
 		hour(hour: number) {
 			studioHour = hour;

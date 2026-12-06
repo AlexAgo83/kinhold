@@ -1,3 +1,4 @@
+import type { Character } from "./character-creator";
 import type {
 	familyLabels,
 	needLabels,
@@ -57,6 +58,7 @@ export type SheetInventory = {
 	slots: readonly SheetSlot[];
 	items: readonly SheetItem[];
 	size(item: SheetItem, rotated?: boolean): { width: number; height: number };
+	grams(item: SheetItem): number;
 	load(): {
 		weight: number;
 		limit: number;
@@ -79,6 +81,10 @@ export type SheetInventory = {
 export type SheetMember = {
 	name: string;
 	body: "man" | "woman";
+	/** The look the sheet's live figure is drawn with, as in the scene. */
+	look: Character | null;
+	/** The garments shown by what is equipped now. */
+	worn(): string[];
 	profile(): SheetProfile;
 	inventory: SheetInventory;
 };

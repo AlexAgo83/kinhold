@@ -13,8 +13,9 @@ type MessageParameters = {
 	sheetWoundOneDay: { part: string; days: number };
 	sheetLastUse: { effect: string; practice: string };
 	sheetLevelRise: { name: string; statistic: string; level: number };
-	sheetLoad: { weight: string; limit: string; tier: string };
-	sheetSize: { width: number; height: number };
+	sheetLoad: { weight: string; limit: string };
+	sheetCardSize: { width: number; height: number; weight: string };
+	sheetWoundTag: { part: string; value: number };
 	hudFrameSummary: { median: string; p95: string };
 	hudCpuGpu: { cpu: string; gpu: string };
 	hudMilliseconds: { value: string };
