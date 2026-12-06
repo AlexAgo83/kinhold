@@ -65,17 +65,23 @@ export function sheetStage(
 	let worn: string[] = [];
 	let frame = 0;
 	let closed = false;
+	let placed = "";
 
 	function place() {
 		frame = requestAnimationFrame(place);
 		if (!preview) return;
 		const points = preview.anchors(wounds.map(({ part }) => bones[part]));
+		const turn = preview.turn().toFixed(3);
+		// Write to the page only when the figure moved: a write every frame forces a layout every frame.
+		const key = `${turn} ${points.map((point) => (point ? `${Math.round(point.x)},${Math.round(point.y)}` : "-")).join(" ")}`;
+		if (key === placed) return;
+		placed = key;
 		for (const [index, { tag }] of wounds.entries()) {
 			const point = points[index];
 			tag.hidden = !point;
 			if (point) tag.style.translate = `${point.x}px ${point.y}px`;
 		}
-		canvas.dataset.turn = preview.turn().toFixed(3);
+		canvas.dataset.turn = turn;
 	}
 
 	async function start() {
@@ -120,6 +126,7 @@ export function sheetStage(
 				);
 				return [{ part, tag }];
 			});
+			placed = "";
 			tags.replaceChildren(...wounds.map(({ tag }) => tag));
 		},
 		dispose() {

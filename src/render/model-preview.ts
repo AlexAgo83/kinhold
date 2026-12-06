@@ -86,6 +86,9 @@ export function modelPreview(
 	let previewRevision = 0;
 	let studioProp: ReturnType<typeof props.get>;
 	let dirty = true;
+	// The figure's nodes by name, for anchors(); rebuilt when another figure loads.
+	let anchorRoot: typeof root;
+	let anchorNodes = new Map<string, TransformNode>();
 	let cameraView = "";
 	let framing: "face" | "body" | undefined;
 	let figureHeight = 1;
@@ -443,14 +446,25 @@ export function modelPreview(
 		},
 		/** Where named nodes of the figure fall on the canvas, in CSS pixels. */
 		anchors(names: readonly string[]) {
-			const nodes = root?.getChildTransformNodes(false) ?? [];
+			if (anchorRoot !== root) {
+				anchorRoot = root;
+				anchorNodes = new Map(
+					(root?.getChildTransformNodes(false) ?? []).map((node) => [
+						node.name,
+						node,
+					]),
+				);
+			}
+			const nodes = anchorNodes;
+			// CSS pixels from the engine's own size: reading the canvas layout here would force a layout each frame.
+			const scale = engine.getHardwareScalingLevel();
 			const viewport = camera.viewport.toGlobal(
-				canvas.clientWidth,
-				canvas.clientHeight,
+				engine.getRenderWidth() * scale,
+				engine.getRenderHeight() * scale,
 			);
 			const transform = scene.getTransformMatrix();
 			return names.map((name) => {
-				const node = nodes.find((candidate) => candidate.name === name);
+				const node = nodes.get(name);
 				if (!node) return undefined;
 				const { x, y } = Vector3.Project(
 					node.getAbsolutePosition(),
