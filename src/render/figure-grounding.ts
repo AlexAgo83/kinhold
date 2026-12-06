@@ -217,6 +217,24 @@ export function figureGrounding(root: TransformNode, bootRise: number) {
 		release() {
 			for (const leg of legs) leg.plant = undefined;
 		},
+		/** Where each sole is against the terrain, without moving the legs: signed lift, negative when sunk. */
+		measure(height: Height, boots: boolean) {
+			return () =>
+				legs.map((leg) => {
+					const actual = Vector3.TransformCoordinates(
+						boots ? leg.bootSole : leg.sole,
+						leg.ankle.computeWorldMatrix(true),
+					);
+					const ground = height(actual.x, actual.z);
+					return {
+						side: leg.side,
+						planted: false,
+						height: ground,
+						error: Math.abs(actual.y - ground),
+						lift: actual.y - ground,
+					};
+				});
+		},
 		solve(
 			height: Height,
 			gait: string | undefined,

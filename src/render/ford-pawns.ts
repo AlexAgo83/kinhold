@@ -392,6 +392,11 @@ export function fordPawnModels(
 					grounding.release();
 					return;
 				}
+				// On the move the clip plays as it is: planting each stance foot made the legs jitter.
+				if (groundingClip) {
+					grounding.release();
+					return grounding.measure(height, boots);
+				}
 				return grounding.solve(
 					height,
 					reduced ? undefined : groundingClip,

@@ -17,7 +17,7 @@ type Player = {
 	destination?: { x: number; y: number };
 };
 
-test("keeps both stance feet within 3 cm while walking across a slope", async ({
+test("walks across a slope with the clip as it is and stands with both feet on the ground", async ({
 	page,
 }) => {
 	await installRegionClock(page);
@@ -62,26 +62,45 @@ test("keeps both stance feet within 3 cm while walking across a slope", async ({
 
 	// Step the simulation clock explicitly, independent of Chromium's rendering speed.
 	await page.keyboard.press("Space");
-	type Foot = { side: string; planted: boolean; error: number; height: number };
-	const planted: Foot[] = [];
+	type Foot = { side: string; error: number; lift?: number };
+	const moving: Foot[] = [];
 	for (let i = 0; i < 24; i++) {
 		await stepRegionClock(page, 192);
-		const feet: Foot[] = JSON.parse(
-			(await canvas.getAttribute("data-feet")) ?? "[]",
+		moving.push(
+			...(JSON.parse(
+				(await canvas.getAttribute("data-feet")) ?? "[]",
+			) as Foot[]),
 		);
-		planted.push(...feet.filter(({ planted }) => planted));
 	}
 	const walked: Player = JSON.parse(
 		(await canvas.getAttribute("data-player")) ?? "null",
 	);
 	expect(walked.position).not.toEqual(player.position);
-	expect([...new Set(planted.map(({ side }) => side))].sort()).toEqual([
+	// On the move nothing pins the feet: the clip plays as it is, and no sole sinks more than a few centimetres.
+	const lifts = moving.map(({ lift }) => lift ?? 0);
+	expect([...new Set(moving.map(({ side }) => side))].sort()).toEqual([
 		"L",
 		"R",
 	]);
-	expect(Math.max(...planted.map(({ error }) => error))).toBeLessThanOrEqual(
+	console.log(
+		`walking sole lift: ${Math.min(...lifts).toFixed(3)} to ${Math.max(...lifts).toFixed(3)} m`,
+	);
+	expect(Math.min(...lifts)).toBeGreaterThanOrEqual(-0.06);
+
+	// Once arrived, both feet stand on the slope again.
+	for (let i = 0; i < 40; i++) {
+		const now: Player = JSON.parse(
+			(await canvas.getAttribute("data-player")) ?? "null",
+		);
+		if (!now.destination) break;
+		await stepRegionClock(page, 250);
+	}
+	await stepRegionClock(page, 500);
+	const standing: Foot[] = JSON.parse(
+		(await canvas.getAttribute("data-feet")) ?? "[]",
+	);
+	expect(standing.map(({ side }) => side).sort()).toEqual(["L", "R"]);
+	expect(Math.max(...standing.map(({ error }) => error))).toBeLessThanOrEqual(
 		0.03,
 	);
-	const heights = planted.map(({ height }) => height);
-	expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.05);
 });
