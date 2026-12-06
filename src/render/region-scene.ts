@@ -96,7 +96,7 @@ export async function startRegionScene(
 	figure.position.copyFrom(player.position);
 	figure.rotation.y = player.rotation.y;
 	const pawn = makePawn("company", figure, 1, lead);
-	const ring = selectionRing(scene, player);
+	const ring = selectionRing(scene, figure);
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
 	ring.setEnabled(false);
 	const { project, ray } = fieldPicking(canvas, scene, camera);
