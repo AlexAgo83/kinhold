@@ -27,6 +27,8 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [Broad plan](design/broad-plan.md) | The whole world, 32 km per side: biomes, seven major places, river, roads and the Thistlewake square, in region coordinates | Current |
 | [Thistlewake plan](design/thistlewake-plan.md) | Thistlewake in the Broad, regenerated relief by zone, fourteen places with coordinates, tracks and horizon | Current |
 | [Character idle and model defects](design/character-idle.md) | Relaxed idle reference, retarget method, holes, head seam, hands, slider bounds | Current |
+| [Character sheet redesign](design/character-sheet-redesign.md) | Live 3D figure, slots around it, icon backpack, skills and wounds tabs | Current |
+| [In-game HUD redesign](design/hud-redesign.png) | Stance bar, right-click actions, company roster, character card, non-overlapping bottom band ([source](design/hud-redesign.html)) | Current |
 | [Items, medicine and prosthetics](design/items-and-medicine.md) | Weapons, armour, quality, inventory, spill artifacts, healing, prosthetics | Current |
 | [Inside the Closes and long-term goals](design/closes-and-long-term.md) | Partial openings, ambitions, legacy, stealth | Current |
 | [Sound direction](design/sound.md) | Lowkin and Saalmun voices, main motif, adaptive music, ambience, Tender signals, interface sounds, reference tracks | Current |
