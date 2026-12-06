@@ -61,6 +61,7 @@ class Mesh:
         made = bmesh.ops.create_cone(self.bm, cap_ends=caps, segments=segments, radius1=r1, radius2=r2,
                                      depth=depth, matrix=place)
         self._paint(made["verts"], colour)
+        return made["verts"]
 
     def ball(self, colour, radius, centre=(0, 0, 0), scale=(1, 1, 1), top_only=False):
         made = bmesh.ops.create_uvsphere(self.bm, u_segments=10, v_segments=6, radius=radius,
@@ -169,10 +170,13 @@ def helmet(head_size):
     m = Mesh()
     rx, ry = head_size.x / 2 + 0.026, head_size.y / 2 + 0.026
     m.ball("iron", 1, (0, 0, 0), scale=(rx, ry, head_size.z * 0.46), top_only=True)
-    # Open rings: the brim slopes down from the dome's edge, the band wraps the dome above it.
-    m.tube("iron", rx + 0.06, rx + 0.002, 0.014, (0, 0, -0.005), segments=10,
-           turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
-    m.tube("leather", rx + 0.004, rx + 0.004, 0.02, (0, 0, 0.012), segments=10,
+    # Give the brim an underside and a closed edge while keeping the head opening.
+    brim = m.tube("iron", rx + 0.06, rx - 0.003, 0.014, (0, 0, -0.005), segments=10,
+                  turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
+    faces = {f for v in brim for f in v.link_faces}
+    bmesh.ops.recalc_face_normals(m.bm, faces=list(faces))
+    bmesh.ops.solidify(m.bm, geom=[*brim, *{e for v in brim for e in v.link_edges}, *faces], thickness=0.003)
+    m.tube("leather", rx + 0.004, rx * 0.98, 0.02, (0, 0, 0.012), segments=10,
            turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
     return m.object("garment-helmet")
 
@@ -181,11 +185,21 @@ def pack(name):
     """A canvas backpack with a flap and a rolled blanket; its origin is the middle of the side worn
     against the back, and it stands up along +Z with its back toward -Y."""
     m = Mesh()
-    m.box("canvas", (0.3, 0.15, 0.36), (0, 0.075, 0))
-    m.box("leather", (0.31, 0.16, 0.12), (0, 0.08, 0.13))
-    m.box("leather", (0.04, 0.155, 0.2), (-0.08, 0.08, -0.02))
-    m.box("leather", (0.04, 0.155, 0.2), (0.08, 0.08, -0.02))
-    m.tube("wool", 0.055, 0.055, 0.36, (0, 0.07, 0.235), segments=8, turn=Matrix.Rotation(radians(90), 4, "Y"))
+    # The back panel clears the spine and rests closer at its sides.
+    outline = [(-0.15, 0.018), (-0.09, 0.006), (0, 0.033), (0.09, 0.006), (0.15, 0.018),
+               (0.15, 0.15), (-0.15, 0.15)]
+    base, top = [[m.bm.verts.new((x, y, z)) for x, y in outline] for z in (-0.18, 0.18)]
+    m.bm.faces.new(base[::-1])
+    m.bm.faces.new(top)
+    for i in range(len(base)):
+        m.bm.faces.new((base[i - 1], base[i], top[i], top[i - 1]))
+    m._paint(base + top, "canvas")
+    m.box("leather", (0.31, 0.08, 0.12), (0, 0.12, 0.13))
+    m.box("leather", (0.04, 0.045, 0.2), (-0.08, 0.135, -0.02))
+    m.box("leather", (0.04, 0.045, 0.2), (0.08, 0.135, -0.02))
+    m.tube("wool", 0.055, 0.055, 0.36, (0, 0.097, 0.235), segments=8, turn=Matrix.Rotation(radians(90), 4, "Y"))
+    for vertex in m.bm.verts:
+        vertex.co.x *= 0.88
     return m.object(name)
 
 

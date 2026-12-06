@@ -158,11 +158,7 @@ export function within(phase: number, [start, end]: readonly [number, number]) {
 		: phase >= start || phase <= end;
 }
 
-export function figureGrounding(
-	root: TransformNode,
-	scale: number,
-	boots: boolean,
-) {
+export function figureGrounding(root: TransformNode, bootRise: number) {
 	const find = (name: string) =>
 		root.getChildTransformNodes().find((node) => node.name === name);
 	const hips = find("hips");
@@ -178,10 +174,8 @@ export function figureGrounding(
 		)
 			return [];
 		const inverse = Matrix.Invert(ankle.computeWorldMatrix(true));
-		// The figure is built in its bind pose standing on its lowest point, the bare sole;
-		// a boot sole sits a little higher.
-		const ankleHeight =
-			point(ankle).y - point(root).y - (boots ? 0.005 * scale : 0);
+		// The bind pose stands on the bare sole. Worn soles use the boot mesh's measured rise.
+		const ankleHeight = point(ankle).y - point(root).y;
 		return [
 			{
 				side,
@@ -191,6 +185,10 @@ export function figureGrounding(
 				up: Vector3.TransformNormal(Vector3.Up(), inverse).normalize(),
 				height: ankleHeight,
 				sole: Vector3.TransformNormal(new Vector3(0, -ankleHeight, 0), inverse),
+				bootSole: Vector3.TransformNormal(
+					new Vector3(0, bootRise - ankleHeight, 0),
+					inverse,
+				),
 				bind: ankle.rotationQuaternion.clone(),
 				plant: undefined as Vector3 | undefined,
 			},
@@ -224,6 +222,7 @@ export function figureGrounding(
 			gait: string | undefined,
 			phase: number,
 			blending: boolean,
+			boots: boolean,
 		) {
 			const forward = root.getDirection(Vector3.Forward()).normalize();
 			if (
@@ -246,8 +245,9 @@ export function figureGrounding(
 				const window = gait ? stanceWindows[gait]?.[leg.side] : undefined;
 				const stance = window ? within(phase, window) : !gait;
 				const planted = Boolean(gait && stance && !blending);
+				const soleOffset = boots ? leg.bootSole : leg.sole;
 				const animatedSole = Vector3.TransformCoordinates(
-					leg.sole,
+					soleOffset,
 					leg.ankle.getWorldMatrix(),
 				);
 				if (planted) leg.plant ??= animatedSole.clone();
@@ -257,10 +257,15 @@ export function figureGrounding(
 				const normal = terrainNormal(height, x, z);
 				// Keep the clip's own lift above its floor and carry it onto the terrain under the foot:
 				// the run lands on the forefoot with the ankle raised, so pinning it to the ground bent the leg.
-				const lift = Math.max(0, animatedSole.y - floor);
+				const lift = Math.max(
+					0,
+					animatedSole.y - floor - (boots ? bootRise : 0),
+				);
 				const sole = new Vector3(x, ground + lift, z);
-				const target = sole.add(normal.scale(leg.height));
-				return { leg, a, stance, planted, sole, target, normal };
+				const target = sole.add(
+					normal.scale(leg.height - (boots ? bootRise : 0)),
+				);
+				return { leg, a, stance, planted, soleOffset, target, normal };
 			});
 
 			// Lower the hips for the foot with the largest gap, and leave the
@@ -314,9 +319,9 @@ export function figureGrounding(
 				align.multiplyToRef(leg.bind, animated);
 			}
 			return () =>
-				feet.map(({ leg, planted }) => {
+				feet.map(({ leg, planted, soleOffset }) => {
 					const actual = Vector3.TransformCoordinates(
-						leg.sole,
+						soleOffset,
 						leg.ankle.computeWorldMatrix(true),
 					);
 					return {

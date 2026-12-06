@@ -15,8 +15,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
-from face_patch import base_texture, faces_at
-from garment_cloth import cloak_and_capelet
+from face_patch import base_texture, faces_at, feather
+from figure_meshes import keep_faces
+from figure_texture import pixels, prepare_skin_atlas
+from garment_cloth import add_cloak_bone, clear_gait, cloak_and_capelet, wool
 from figure_items import clearance, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
 from retarget import MAP
 
@@ -56,7 +58,7 @@ LOOKS = {
 # The skin under them is hidden, so they sit just off it, under the pack garments and bracers.
 SHELLS = {
     "gloves": (("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"), 0.001, (0.07, 0.04, 0.025)),
-    "shirt": (("spine_", "clavicle_", "upperarm_", "lowerarm_"), 0.0005, (0.72, 0.66, 0.55)),
+    "shirt": (("spine_", "clavicle_", "upperarm_", "lowerarm_"), 0.0005, (0.40, 0.32, 0.20)),
 }
 
 
@@ -117,16 +119,6 @@ def join(objects, name):
     return objects[0]
 
 
-def keep_faces(obj, wanted):
-    """Delete every face of obj for which wanted(face) is false."""
-    import bmesh
-    mesh = bmesh.new()
-    mesh.from_mesh(obj.data)
-    bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if not wanted(f)], context="FACES")
-    mesh.to_mesh(obj.data)
-    mesh.free()
-
-
 def dominant(body):
     """The name of the vertex group that weighs most on each face of the body."""
     import bmesh
@@ -159,7 +151,7 @@ def shell(body, name, bones, offset, colour, hidden_under=None):
     It keeps the body's weights, so it moves with the skin under it. Faces on hidden_under's bones go
     to a `garment-<name>@<cover>` piece that the game hides while that cover is worn."""
     owners = dominant(body)
-    material = cloth(name, colour)
+    material = wool(name, colour) if name == "shirt" else cloth(name, colour)
     pieces = []
     for suffix, wanted in hidden_under or (("", bones),):
         piece = body.copy()
@@ -187,13 +179,18 @@ def add_faces(sex):
     baked = json.loads((FACES / f"{sex}-faces.json").read_text())
     patch = faces_at(skin, baked["centres"])
     u0, v0, u1, v1 = baked["rect"]
+    atlas = base_texture(skin.data.materials[0]).image
+    if atlas.size[0] > TEXTURE_SIZE:
+        atlas.scale(TEXTURE_SIZE, TEXTURE_SIZE * atlas.size[1] // atlas.size[0])
+    images = {letter: bpy.data.images.load(str(FACES / f"{sex}-face-{letter}.webp")) for letter in "abcdefghij"}
+    base, alpha = feather(skin, patch, baked["rect"], atlas, images["a"].size)
     bare = skin.copy()
     bare.data = skin.data.copy()
     bpy.context.scene.collection.objects.link(bare)
-    keep_faces(bare, lambda f: f.index in patch)
-    keep_faces(skin, lambda f: f.index not in patch)
+    keep_faces(bare, lambda f: f.index in patch, preserve_normals=True)
+    keep_faces(skin, lambda f: f.index not in patch, preserve_normals=True)
     source = bare.data.materials[0]
-    for letter in "abcdefghij":
+    for letter, image in images.items():
         head = bare.copy()
         head.data = bare.data.copy()
         bpy.context.scene.collection.objects.link(head)
@@ -207,7 +204,11 @@ def add_faces(sex):
         material.name = f"face-{letter}"
         nodes, links = material.node_tree.nodes, material.node_tree.links
         texture = base_texture(material)
-        texture.image = bpy.data.images.load(str(FACES / f"{sex}-face-{letter}.webp"))
+        colours = pixels(image)
+        colours[..., :3] = base * (1 - alpha) + colours[..., :3] * alpha
+        image.pixels.foreach_set(colours.ravel())
+        image.pack()
+        texture.image = image
         mapping = nodes.new("ShaderNodeUVMap")
         mapping.uv_map = "face"
         links.new(mapping.outputs[0], texture.inputs["Vector"])
@@ -239,7 +240,7 @@ def split_body(body, sleeves=()):
         piece = body.copy()
         piece.data = body.data.copy()
         bpy.context.scene.collection.objects.link(piece)
-        keep_faces(piece, lambda f, name=name: owner[f.index] == name)
+        keep_faces(piece, lambda f, name=name: owner[f.index] == name, preserve_normals=True)
         piece.name = piece.data.name = name
     bpy.data.objects.remove(body, do_unlink=True)
 
@@ -369,14 +370,22 @@ def build(sex, packs, output):
         shell(bare, name, bones, offset, colour, split)
     _, hood = bring(find(packs, f"{look['outfit'].split('_')[0]}_Ranger_Head_Hood.gltf"), rig)
     hood = join(hood, "garment-hood")
+    centre, size = heads[sex]
+    inverse = hood.matrix_world.inverted()
+    for vertex in hood.data.vertices:
+        point = hood.matrix_world @ vertex.co
+        # The fabric behind and above the skull needs less ease than the original hood.
+        if point.z > centre.z:
+            point.y -= max(0, point.y - centre.y - size.y * 0.50) * 0.45
+            point.z -= max(0, point.z - centre.z - size.z * 0.50) * 0.35
+        vertex.co = inverse @ point
     for o in body:
         if o.name.lower().startswith("superhero"):
             skin = bpy.data.images.load(str(find(packs, look["skin"])))
+            skin.scale(TEXTURE_SIZE, TEXTURE_SIZE * skin.size[1] // skin.size[0])
+            prepare_skin_atlas(skin)
             for material in o.data.materials:
-                for node in material.node_tree.nodes:
-                    # Start from the light skin texture: the game's tone multipliers darken it.
-                    if node.type == "TEX_IMAGE" and node.image and "Dark" in node.image.name:
-                        node.image = skin
+                base_texture(material).image = skin
             split_body(o, look["sleeves"])
         else:
             o.name = o.data.name = o.name.lower()
@@ -433,6 +442,7 @@ def build(sex, packs, output):
                         keys = curve.keyframe_points
                         if len(keys) > 1:
                             keys[-1].co.y = keys[0].co.y
+    add_cloak_bone(rig)
     objects = bpy.data.objects
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
@@ -443,22 +453,24 @@ def build(sex, packs, output):
         o.name.startswith("skin") and o.name != "skin-gloves"
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
     idle(rig)
-    pads = padded(sheaths)
+    pads = padded(sheaths, margin=0.04)
+    legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
     _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
     for pad in pads:
         bpy.data.objects.remove(pad, do_unlink=True)
     join([hood, capelet], "garment-hood")
     cloak = objects["garment-cloak"]
     gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak)
-    print("cloak vertices following the sheaths and pack:", follow_sheaths(cloak, rig, [*sheaths, gear["pack+cloak"]]))
-    legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
+    print("cloak vertices following the sheaths:", follow_sheaths(cloak, rig, sheaths))
+    follow_sheaths(cloak, rig, [gear["pack+cloak"]], reach=0.12)
+    clear_gait(rig, cloak, legs)
     crossings = clearance(rig, CLIPS, [
         *((o, [*legs, cloak, objects["garment-tunic"]]) for o in sheaths),
         (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
         (gear["helmet"], [objects["skin"], objects["skin-head"]]),
         (cloak, legs),
     ])
-    refused = report_crossings(crossings, sheaths, legs)
+    refused = report_crossings(crossings, sheaths)
     if refused and not ALLOW_CROSSINGS:
         raise SystemExit("an item crosses the figure in a clip")
     for name in CLIPS:

@@ -7,6 +7,28 @@ from mathutils.bvhtree import BVHTree
 from figure_texture import material_image, patch_back_neck, pixels, sample as sample_texture
 
 
+def keep_faces(obj, wanted, preserve_normals=False):
+    """Cut faces without creating a lighting seam on the skin that meets another panel."""
+    data = obj.data
+    mesh = bmesh.new()
+    mesh.from_mesh(data)
+    if preserve_normals:
+        normals = [tuple(normal.vector) for normal in data.corner_normals]
+        source = mesh.loops.layers.int.new("source_corner")
+        for face in mesh.faces:
+            loops = {data.loops[i].vertex_index: i for i in data.polygons[face.index].loop_indices}
+            for loop in face.loops:
+                loop[source] = loops[loop.vert.index]
+    bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if not wanted(f)], context="FACES")
+    mesh.to_mesh(data)
+    mesh.free()
+    if preserve_normals:
+        source = data.attributes["source_corner"]
+        kept = [normals[corner.value] for corner in source.data]
+        data.attributes.remove(source)
+        data.normals_split_custom_set(kept)
+
+
 def project_neck(meshes, rig):
     """Sample the body neck triangles for their UVs and vertex-by-vertex shape displacements."""
     body = meshes["skin"]

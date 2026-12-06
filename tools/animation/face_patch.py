@@ -44,15 +44,51 @@ def fill_holes(obj, faces):
     return sorted(inside)
 
 
-def cut_points(obj, faces):
-    """Positions where the faces meet the rest of the mesh (the mesh's own openings are not cuts)."""
+def _cut_sides(obj, faces):
     inside = set(faces)
     sides = {}
     for p in obj.data.polygons:
         keys = [_key(obj, v) for v in p.vertices]
-        for i in range(len(keys)):
-            sides.setdefault(tuple(sorted((keys[i], keys[i - 1]))), set()).add(p.index in inside)
-    return {point for edge, side in sides.items() if side == {True, False} for point in edge}
+        for i, loop in enumerate(p.loop_indices):
+            edge = tuple(sorted((keys[i], keys[i - 1])))
+            sides.setdefault(edge, {})[p.index in inside] = (p.loop_indices[i - 1], loop)
+    return {edge: side[True] for edge, side in sides.items() if len(side) == 2}
+
+
+def cut_points(obj, faces):
+    """Positions where the faces meet the rest of the mesh (the mesh's own openings are not cuts)."""
+    return {point for edge in _cut_sides(obj, faces) for point in edge}
+
+
+def feather(obj, faces, rect, atlas, size):
+    """Sample the original skin and fade to it near the cut, in the face texture's UV space."""
+    import numpy as np
+    from figure_texture import pixels
+
+    width, height = size
+    u0, v0, u1, v1 = rect
+    x = u0 + (np.arange(width) + 0.5) * (u1 - u0) / width
+    y = v0 + (np.arange(height) + 0.5) * (v1 - v0) / height
+    distance = np.full((height, width), np.inf)
+    uv = obj.data.uv_layers[0].data
+    for a, b in _cut_sides(obj, faces).values():
+        ax, ay = uv[a].uv
+        dx, dy = uv[b].uv - uv[a].uv
+        length = dx * dx + dy * dy
+        if length > 0:
+            along = (((x - ax) * dx + (y[:, None] - ay) * dy) / length).clip(0, 1)
+            np.minimum(distance, (x - ax - along * dx) ** 2 + (y[:, None] - ay - along * dy) ** 2,
+                       out=distance)
+    t = ((np.sqrt(distance) / max(u1 - u0, v1 - v0) - 0.007) / 0.110).clip(0, 1)
+    assert t.min() == 0 and t.max() == 1, "the face texture must include the cut and an unblended centre"
+    source = pixels(atlas)[..., :3]
+    rows, cols, _ = source.shape
+    x, y = x * cols - 0.5, (y * rows - 0.5)[:, None]
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - i)[..., None], (y - j)[..., None]
+    base = (source[j, i] * (1 - fx) + source[j, i + 1] * fx) * (1 - fy) + \
+           (source[j + 1, i] * (1 - fx) + source[j + 1, i + 1] * fx) * fy
+    return base, (t * t * (3 - 2 * t))[..., None]
 
 
 def centres(obj, faces):
