@@ -1,5 +1,6 @@
 import { fieldItems } from "../../content/field-inventory";
 import type { LootContainer } from "../../content/region-loot";
+import type { Wound } from "../sim/field-character";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
@@ -21,7 +22,7 @@ export type CompanySave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 4;
+	version: 5;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -31,6 +32,18 @@ export type RegionSave = {
 	selected: number;
 	/** Loot left in the region; older saves start with the default loot. */
 	loot?: LootContainer[];
+};
+
+/** Version 4 stored one scripted wound per character, where version 5 keeps a list. */
+type RegionSaveV4 = Omit<RegionSave, "version" | "company"> & {
+	version: 4;
+	company: (Omit<CompanySave, "sheet"> & {
+		sheet?: Omit<FieldCharacterSave, "profile"> & {
+			profile: Omit<FieldCharacterSave["profile"], "wounds"> & {
+				wound?: Omit<Wound, "bleeding">;
+			};
+		};
+	})[];
 };
 
 /** Version 2 held a single character beside the region state. */
@@ -49,7 +62,12 @@ const companionOffsets = [
 
 /** Brings a stored save of any known version to the current format, or null if it is not a save. */
 export function upgradeSave(stored: unknown): RegionSave | null {
-	let save = stored as RegionSave | RegionSaveV3 | RegionSaveV2 | null;
+	let save = stored as
+		| RegionSave
+		| RegionSaveV4
+		| RegionSaveV3
+		| RegionSaveV2
+		| null;
 	if (save?.version === 2) {
 		const { version: _, character, sheet, position, heading, ...rest } = save;
 		save = {
@@ -79,6 +97,27 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 			...save,
 			version: 4,
 			company: [...save.company, ...companions],
+		} as RegionSaveV4;
+	}
+	if (save?.version === 4 && Array.isArray(save.company)) {
+		// The one scripted wound becomes the first entry of the list.
+		save = {
+			...save,
+			version: 5,
+			company: save.company.map((member) => {
+				if (!member.sheet) return member as CompanySave;
+				const { wound, ...profile } = member.sheet.profile;
+				return {
+					...member,
+					sheet: {
+						...member.sheet,
+						profile: {
+							...profile,
+							wounds: wound ? [{ ...wound, bleeding: false }] : [],
+						},
+					},
+				} as CompanySave;
+			}),
 		} satisfies RegionSave;
 	}
 	return validSave(save as RegionSave | null) ? (save as RegionSave) : null;
@@ -107,7 +146,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 4 &&
+		save?.version === 5 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&
@@ -257,7 +296,7 @@ export function snapshot(
 	loot: LootContainer[],
 ): RegionSave {
 	return {
-		version: 4,
+		version: 5,
 		scene: "region",
 		region: regionId,
 		...time,

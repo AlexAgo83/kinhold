@@ -15,11 +15,27 @@ export const bodyParts = [
 	"leftLeg",
 	"rightLeg",
 ] as const;
-type BodyPart = (typeof bodyParts)[number];
+export type BodyPart = (typeof bodyParts)[number];
+
+/** One injury: the part it is on, when it heals, how much it weakens the part, and whether it bleeds. */
+export type Wound = {
+	part: BodyPart;
+	healsAt: number;
+	strengthFactor: number;
+	bleeding: boolean;
+};
 export const maximumCondition = 100;
 export const needs = ["hunger", "fatigue", "morale"] as const;
 
 export function startingProfile(hour: number, origin: Origin, trade: Trade) {
+	const wounds: Wound[] = [
+		{
+			part: "leftArm",
+			healsAt: hour + 2 * HOURS_PER_DAY,
+			strengthFactor: 0.5,
+			bleeding: false,
+		},
+	];
 	return {
 		age: 27,
 		origin,
@@ -33,11 +49,7 @@ export function startingProfile(hour: number, origin: Origin, trade: Trade) {
 			leftLeg: 70,
 			rightLeg: 100,
 		},
-		wound: {
-			part: "leftArm" as BodyPart,
-			healsAt: hour + 2 * HOURS_PER_DAY,
-			strengthFactor: 0.5,
-		},
+		wounds,
 		needs: { hunger: 72, fatigue: 30, morale: 64 },
 		stats: startingCharacteristics(origin, trade),
 	};
@@ -48,16 +60,37 @@ export function healthBand(health: number) {
 	return health >= 80 ? "healthy" : health >= 40 ? "hurt" : "critical";
 }
 
+/** The wounds still open at an hour: bleeding, or not yet healed. */
+const activeWounds = (profile: FieldProfile, hour: number) =>
+	profile.wounds.filter(({ bleeding, healsAt }) => bleeding || healsAt > hour);
+
+const daysLeft = (wound: Wound, hour: number) =>
+	Math.max(0, Math.ceil((wound.healsAt - hour) / HOURS_PER_DAY));
+
+/** Days left on the slowest open wound, or 0. */
 export function woundDays(profile: FieldProfile, hour: number) {
-	return Math.max(0, Math.ceil((profile.wound.healsAt - hour) / HOURS_PER_DAY));
+	return Math.max(
+		0,
+		...activeWounds(profile, hour).map((w) => daysLeft(w, hour)),
+	);
 }
 
+/** The open wound that takes longest to heal, with its days left: what the card and the sheet show. */
+export function worstWound(profile: FieldProfile, hour: number) {
+	const [wound] = activeWounds(profile, hour).sort(
+		(a, b) => b.healsAt - a.healsAt,
+	);
+	return wound && { part: wound.part, days: daysLeft(wound, hour) };
+}
+
+/** A part whose wounds have all healed is whole again; otherwise it keeps what it lost. */
 export function partHealth(
 	profile: FieldProfile,
 	part: BodyPart,
 	hour: number,
 ) {
-	return part === profile.wound.part && !woundDays(profile, hour)
+	const wounds = profile.wounds.filter((wound) => wound.part === part);
+	return wounds.length && !wounds.some((w) => w.bleeding || w.healsAt > hour)
 		? maximumCondition
 		: profile.health[part];
 }
@@ -67,10 +100,10 @@ export function effectiveStrength(
 	part: BodyPart,
 	hour: number,
 ) {
-	const strength = profile.stats.strength.level;
-	return part === profile.wound.part && woundDays(profile, hour)
-		? strength * profile.wound.strengthFactor
-		: strength;
+	const factors = activeWounds(profile, hour)
+		.filter((wound) => wound.part === part)
+		.map((wound) => wound.strengthFactor);
+	return profile.stats.strength.level * Math.min(1, ...factors);
 }
 
 export function needState(need: (typeof needs)[number], value: number) {
@@ -165,9 +198,19 @@ export function useSupply(
 				profile.needs.hunger + amount,
 			);
 			return true;
-		case "treat":
-			if (!woundDays(profile, hour)) return false;
-			profile.wound.healsAt = Math.max(hour, profile.wound.healsAt - amount);
+		case "treat": {
+			// A bandage first stops the bleeding; otherwise it shortens the slowest wound.
+			const bleeding = profile.wounds.find((wound) => wound.bleeding);
+			if (bleeding) {
+				bleeding.bleeding = false;
+				return true;
+			}
+			const [slowest] = activeWounds(profile, hour).sort(
+				(a, b) => b.healsAt - a.healsAt,
+			);
+			if (!slowest) return false;
+			slowest.healsAt = Math.max(hour, slowest.healsAt - amount);
 			return true;
+		}
 	}
 }
