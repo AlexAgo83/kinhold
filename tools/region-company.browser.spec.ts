@@ -290,12 +290,7 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 		path: ".jarvis-artifacts/group-walking-1366x768.png",
 		animations: "disabled",
 	});
-	const probe = await page.evaluate(() => {
-		const hit = document.elementFromPoint(1200, 70);
-		return hit ? `${hit.tagName}.${hit.className} ${hit.parentElement?.className}` : "none";
-	});
-	expect(probe).toBe("DEBUG");
-	await stepRegionClock(page, 3000);
+	await stepRegionClock(page, 24_000);
 	const after = await company();
 	for (const index of [0, 1, 2])
 		expect(
@@ -304,6 +299,24 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 				(after[index]?.position.y ?? 0) - (before[index]?.position.y ?? 0),
 			),
 		).toBeGreaterThan(1);
+
+	// The card counts the group, and the three arrive spread around the point, not on top of each other.
+	await expect(page.locator(".kf-base-chip")).toContainText("3 sélectionnés");
+	for (const [a, b] of [
+		[0, 1],
+		[0, 2],
+		[1, 2],
+	] as const)
+		expect(
+			Math.hypot(
+				(after[a]?.position.x ?? 0) - (after[b]?.position.x ?? 0),
+				(after[a]?.position.y ?? 0) - (after[b]?.position.y ?? 0),
+			),
+		).toBeGreaterThan(1);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-arrived-1366x768.png",
+		animations: "disabled",
+	});
 
 	// Clicking one figure narrows the selection back to them; the others keep walking or stand.
 	const [second] = after.slice(1);
