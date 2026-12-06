@@ -2,12 +2,7 @@ import { regionLoot } from "../../content/region-loot";
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
-import {
-	type FieldEvent,
-	type FieldOrder,
-	fieldOrders,
-	type GameSpeed,
-} from "../sim/field-orders";
+import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import {
 	gameClock,
 	HOURS_PER_DAY,
@@ -20,7 +15,6 @@ import {
 } from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
 import { openCharacterSheet } from "../ui/character-sheet";
-import { statisticLabels } from "../ui/character-sheet-profile";
 import { fordPreferences } from "../ui/ford-preferences";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
@@ -29,7 +23,6 @@ import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
 import { characterLook } from "./character-look";
-import { fieldCharacterSession } from "./field-character-session";
 import {
 	bindFordInput,
 	driveFieldCamera,
@@ -40,10 +33,10 @@ import {
 	type RegionSave,
 	regionId,
 	saveProgress,
-	withSelected,
 	writeSave,
 } from "./ford-save";
-import { regionCard, sheetRenderer } from "./region-card";
+import { sheetRenderer } from "./region-card";
+import { regionCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 
@@ -66,9 +59,7 @@ export async function startRegionSession(
 		});
 	}
 	applyGraphics();
-	// shortcut: the scene still shows one character, the selected member; the others wait in the save.
 	const member = loaded?.company[loaded.selected];
-	const character = member ? member.character : (savedCharacter() ?? null);
 	let selected = false;
 	let sheetOpen = false;
 	let aiming = false;
@@ -101,54 +92,41 @@ export async function startRegionSession(
 	}
 	function record(event: FieldEvent, point: MapPoint) {
 		journal(messages[event], point);
-		if (event === "search") fieldCharacter.search(point);
+		if (event === "search") lead().fieldCharacter.search(point);
 	}
-	const fieldCharacter = fieldCharacterSession(
-		character,
+	const company = regionCompany(
+		loaded?.company ?? [{ character: savedCharacter() ?? null }],
 		startingHour,
-		member?.sheet,
 		gameHours,
-		(event, point) =>
-			journal(
-				(msg) =>
-					msg("sheetLevelRise", {
-						name: character?.name ?? msg("varn"),
-						statistic: msg(statisticLabels[event.statistic]),
-						level: event.level,
-					}),
-				point,
-			),
-	);
-	const card = regionCard(
-		character,
-		fieldCharacter,
-		() => translator,
-		() => settings.graphics.preset === "low",
-		() => update(),
-	);
-	const orders = fieldOrders(
-		fieldCharacter.paceFactor,
-		fieldCharacter.complete,
-	);
-	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
-	uniqueItems(fieldCharacter.pack, containers);
-	const loot = regionLootSession(
-		containers,
-		fieldCharacter.pack,
-		fieldCharacter.packLimit,
 		{
-			view: () => view,
-			hud: () => hud.loot,
 			translator: () => translator,
+			lowPreset: () => settings.graphics.preset === "low",
+			changed: () => update(),
 			journal,
-			searched: (point) => fieldCharacter.search(point),
-			walk: (point) => {
-				orders.add(point, "move", false);
-				record("ordered", point);
-			},
 		},
 	);
-	const groups = new Set<number>();
+	const first = company[0];
+	if (!first) throw new Error("A region session needs a company member.");
+	// The roster index of the member the player controls.
+	let leader = loaded?.selected ?? 0;
+	const lead = () => company[leader] ?? first;
+	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
+	// shortcut: loot goes to the pack of the member selected at load; follow the leader once members trade.
+	const { fieldCharacter: carrier } = lead();
+	uniqueItems(carrier.pack, containers);
+	const loot = regionLootSession(containers, carrier.pack, carrier.packLimit, {
+		view: () => view,
+		hud: () => hud.loot,
+		translator: () => translator,
+		journal,
+		searched: (point) => carrier.search(point),
+		walk: (point) => {
+			lead().orders.add(point, "move", false);
+			record("ordered", point);
+		},
+	});
+	// Control group number to roster index.
+	const groups = new Map<number, number>();
 	let groundPoint: MapPoint | undefined;
 	const actions: Parameters<typeof mountRegionHud>[3] = {
 		speed: (value) => dispatch({ type: "speed", value }),
@@ -162,7 +140,7 @@ export async function startRegionSession(
 			pause.open();
 			update();
 		},
-		pick: (index, add) => index === 0 && select(true, add),
+		pick: (index, add) => pick(index, add),
 		ground: (action) => {
 			if (!groundPoint) return;
 			if (action === "wait") return dispatch({ type: "order", order: "wait" });
@@ -187,7 +165,7 @@ export async function startRegionSession(
 	let hud = mountRegionHud(
 		canvas,
 		translator,
-		character?.name,
+		lead().character?.name,
 		actions,
 		updates,
 	);
@@ -198,11 +176,12 @@ export async function startRegionSession(
 			scene: "region",
 			region: regionId,
 			...time(),
-			...withSelected(loaded, {
-				...view.placement(),
-				character,
-				sheet: fieldCharacter.save(),
-			}),
+			company: view.placements().map((place, index) => ({
+				...place,
+				character: company[index]?.character ?? null,
+				sheet: company[index]?.fieldCharacter.save(),
+			})),
+			selected: leader,
 			loot: containers,
 		};
 	}
@@ -240,7 +219,7 @@ export async function startRegionSession(
 			hud = mountRegionHud(
 				canvas,
 				translator,
-				character?.name,
+				lead().character?.name,
 				actions,
 				updates,
 				hud.root,
@@ -266,18 +245,21 @@ export async function startRegionSession(
 	try {
 		view = await startRegionScene(
 			canvas,
-			character
-				? characterLook({ ...character, worn: fieldCharacter.worn() })
-				: undefined,
+			company.map(({ character, fieldCharacter, spawn, orders }) => ({
+				look: character
+					? characterLook({ ...character, worn: fieldCharacter.worn() })
+					: undefined,
+				spawn,
+				orders,
+			})),
 			isMotionReduced,
-			member,
 			() => settings.frameLimit,
 			{
 				elapsed: (now) => clock?.sample(clockNow(now)) ?? 0,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				sheetOpen: () => sheetOpen,
-				orders,
+				selected: () => leader,
 				event: record,
 				loot: containers,
 			},
@@ -290,29 +272,39 @@ export async function startRegionSession(
 
 	function update() {
 		if (!view) return;
-		const body = card.condition();
+		const body = lead().card.condition();
 		const stats = view.stats();
+		const msg = translator.formatMessage;
 		hud.update({
 			needs: body.needs,
 			wound: body.wound,
-			portrait: card.portrait,
-			roster: [
-				card.member(
-					character?.name ?? translator.formatMessage("varn"),
+			portrait: lead().card.portrait,
+			name: lead().name(msg),
+			roster: company.map(({ card, name, orders }, index) => ({
+				...card.member(
+					name(msg),
 					orders.gait,
-					selected,
-					body,
+					selected && index === leader,
+					card.condition(),
 				),
-			],
+				id: String(index),
+			})),
 			speed,
 			selected,
 			aiming,
-			stance: orders.gait,
+			stance: lead().orders.gait,
 			attached: view.rig.attached,
 			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
 			stats,
 		});
+	}
+
+	/** Hands control to the member at `index`, and selects them. */
+	function pick(index: number, add = false) {
+		if (!company[index]) return;
+		leader = index;
+		select(true, add);
 	}
 
 	function select(value: boolean, add = false) {
@@ -321,7 +313,6 @@ export async function startRegionSession(
 		view.select(selected);
 		update();
 	}
-
 	function move(point: MapPoint, queue = false) {
 		if (!selected) return;
 		loot.cancel();
@@ -331,21 +322,18 @@ export async function startRegionSession(
 			aiming = false;
 		}
 	}
-
 	function setSpeed(next: GameSpeed) {
 		if (next === speed) return;
 		clock?.setSpeed(next, clockNow());
 		speed = next;
 		if (next !== 0) resume = next;
 	}
-
 	function dispatch(action: FordAction) {
 		if (!view) return;
 		if (driveFieldCamera(view.rig, action, canvas.clientHeight, view.player)) {
 			update();
 			return;
 		}
-
 		switch (action.type) {
 			case "map":
 				view.toggleMap();
@@ -363,31 +351,39 @@ export async function startRegionSession(
 				return select(true);
 			case "group":
 				if (action.assign) {
-					if (selected) groups.add(action.number);
+					if (selected) groups.set(action.number, leader);
 					else groups.delete(action.number);
-				} else if (groups.has(action.number) || action.number === 1)
-					// The company holds one member: key 1 is its tile.
-					select(true);
+					// Unassigned, a number key picks the member on that roster tile.
+				} else pick(groups.get(action.number) ?? action.number - 1);
 				return;
 			case "box": {
-				const marker = view.marker();
-				return select(
-					marker.visible && insideSelection(marker, action.start, action.end),
-					action.add,
-				);
+				const inside = view
+					.markers()
+					.findIndex(
+						(marker) =>
+							marker.visible &&
+							insideSelection(marker, action.start, action.end),
+					);
+				return inside < 0
+					? select(false, action.add)
+					: pick(inside, action.add);
 			}
 			case "select": {
 				if (aiming) {
 					move(action.point, action.add);
 					break;
 				}
-				const marker = view.marker();
-				const hit =
-					marker.visible &&
-					Math.hypot(action.point.x - marker.x, action.point.y - marker.y) <
-						pawnPickRadius;
-				select(hit, action.add);
-				if (hit && action.double) view.rig.centre(view.player());
+				const hit = view
+					.markers()
+					.findIndex(
+						(marker) =>
+							marker.visible &&
+							Math.hypot(action.point.x - marker.x, action.point.y - marker.y) <
+								pawnPickRadius,
+					);
+				if (hit < 0) return select(false, action.add);
+				pick(hit, action.add);
+				if (action.double) view.rig.centre(view.player());
 				return;
 			}
 			case "command": {
@@ -402,7 +398,7 @@ export async function startRegionSession(
 				break;
 			}
 			case "gait":
-				if (selected) orders.setGait(action.gait);
+				if (selected) lead().orders.setGait(action.gait);
 				break;
 			case "order":
 				if (!selected) return;
@@ -417,17 +413,21 @@ export async function startRegionSession(
 				setSpeed(0);
 				openCharacterSheet(
 					translator,
-					[
+					company.map(({ fieldCharacter, name }) =>
 						fieldCharacter.sheet(
-							character?.name ?? translator.formatMessage("varn"),
+							name(translator.formatMessage),
 							view.player,
 							loot.drop,
 						),
-					],
+					),
 					() => {
 						sheetOpen = false;
-						view.dress(new Set(fieldCharacter.worn()));
-						card.refreshPortrait();
+						view.dress(
+							company.map(
+								({ fieldCharacter }) => new Set(fieldCharacter.worn()),
+							),
+						);
+						for (const { card } of company) card.refreshPortrait();
 						setSpeed(previousSpeed);
 						update();
 					},
@@ -456,7 +456,7 @@ export async function startRegionSession(
 	if (loaded) savedProgress = saveProgress(currentSave());
 	clock = gameClock(clockNow());
 	record("arrived", view.player());
-	card.refreshPortrait();
+	for (const { card } of company) card.refreshPortrait();
 	let performancePaint = -Infinity;
 	// On the map the figure is a few pixels tall: a pin marks it.
 	const pin = document.createElement("div");

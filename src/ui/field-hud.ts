@@ -77,6 +77,7 @@ export function fieldHud(
 }
 
 type CardStats = {
+	name?: string;
 	mind: MindState;
 	label: string;
 	health: number;
@@ -114,7 +115,8 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 	glyph.setAttribute("aria-hidden", "true");
 	const mind = element("span");
 	state.append(glyph, mind);
-	head.append(element("strong", "", name), state);
+	const title = element("strong", "", name);
+	head.append(title, state);
 	const task = element("span", "kf-region-task");
 	const rows = (
 		[
@@ -139,6 +141,10 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 	return {
 		root,
 		update(selected: boolean, stats: CardStats) {
+			if (stats.name && stats.name !== title.textContent) {
+				title.textContent = stats.name;
+				mark.textContent = initial(stats.name);
+			}
 			glyph.dataset.glyph = stateGlyphs[stats.mind];
 			root.dataset.mind = stats.mind;
 			mind.textContent = stats.label;

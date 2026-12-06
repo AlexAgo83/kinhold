@@ -258,6 +258,8 @@ export function mountRegionHud(
 			needs: { hunger: number; fatigue: number; morale: number };
 			wound?: string;
 			portrait?: string;
+			/** The controlled member's name, when the selection can change. */
+			name?: string;
 			roster: readonly RosterMember[];
 		}) {
 			speed = state.speed;
@@ -272,7 +274,7 @@ export function mountRegionHud(
 				compass += turn;
 				needle.style.rotate = `${-compass}rad`;
 			}
-			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}`;
+			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}:${state.name}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
 				card.update(selected, {
@@ -280,6 +282,7 @@ export function mountRegionHud(
 					needs: state.needs,
 					wound: state.wound,
 					portrait: state.portrait,
+					name: state.name,
 					label: formatMessage(mindLabels[stats.mind]),
 					task: formatMessage(selected ? "cardSelected" : "cardIdle", {
 						activity: formatMessage(
