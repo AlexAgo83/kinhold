@@ -2,8 +2,10 @@ import { expect, test } from "vitest";
 import {
 	effectiveStrength,
 	healthBand,
+	isDead,
 	isNight,
 	needState,
+	needsPace,
 	partHealth,
 	passNeeds,
 	startingProfile,
@@ -61,4 +63,18 @@ test("rest clears fatigue and a night awake tires twice as fast", () => {
 	passNeeds(profile, 2, { night: true });
 	expect(profile.needs.fatigue).toBe(6);
 	expect([5, 6, 21, 22].map(isNight)).toEqual([true, false, false, true]);
+});
+
+test("an empty stomach wears the belly down until the character dies, and low needs slow it", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	expect(needsPace(profile)).toBe(1);
+	// 72 hours to empty the stomach, then 4 belly health an hour.
+	passNeeds(profile, 74);
+	expect(profile.needs.hunger).toBe(0);
+	expect(profile.health.belly).toBe(92);
+	expect(isDead(profile)).toBe(false);
+	expect(needsPace(profile)).toBeCloseTo(0.56);
+	passNeeds(profile, 23);
+	expect(profile.health.belly).toBe(0);
+	expect(isDead(profile)).toBe(true);
 });

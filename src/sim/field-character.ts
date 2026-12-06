@@ -90,6 +90,8 @@ const fatiguePerHour = 1.5;
 // Staying up at night tires twice as fast; resting clears full fatigue in about eight hours.
 const nightFatiguePerHour = 3;
 const restPerHour = 12;
+// Once the stomach is empty the belly gives out in about a day.
+const starvePerHour = 4;
 /** Night runs from 22:00 to 06:00. */
 export const isNight = (hourOfDay: number) => hourOfDay < 6 || hourOfDay >= 22;
 const moralePerHour = 2;
@@ -107,7 +109,12 @@ export function passNeeds(
 ) {
 	if (!(hours > 0)) return;
 	const { needs: state } = profile;
+	const starving = Math.max(0, hours - state.hunger / hungerPerHour);
 	state.hunger = clampNeed(state.hunger - hours * hungerPerHour);
+	profile.health.belly = Math.max(
+		0,
+		profile.health.belly - starving * starvePerHour,
+	);
 	state.fatigue = clampNeed(
 		state.fatigue +
 			hours *
@@ -124,6 +131,14 @@ export function passNeeds(
 		state.morale + Math.max(-step, Math.min(step, target - state.morale)),
 	);
 }
+
+/** A character dies when the head, the torso or the belly has nothing left. */
+export const isDead = ({ health }: FieldProfile) =>
+	health.head <= 0 || health.torso <= 0 || health.belly <= 0;
+
+/** Pace lost to the needs: weak from hunger, then slowed by exhaustion. */
+export const needsPace = ({ needs: state }: FieldProfile) =>
+	(state.hunger < 15 ? 0.8 : 1) * (state.fatigue > 85 ? 0.7 : 1);
 
 /** Tires a character by the effort of a finished walk: running costs three times as much. */
 export function exert(profile: FieldProfile, effort: number, running: boolean) {

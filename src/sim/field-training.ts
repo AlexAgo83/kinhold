@@ -1,5 +1,10 @@
 import { type LevelRise, type Practice, train } from "./characteristics";
-import { exert, type FieldProfile, useSupply } from "./field-character";
+import {
+	exert,
+	type FieldProfile,
+	needsPace,
+	useSupply,
+} from "./field-character";
 import type { Gait, TravelOrder } from "./field-orders";
 import {
 	carriedGrams,
@@ -31,7 +36,7 @@ export function fieldTraining(
 			const tier = encumbrance(weight, limit());
 			const loadFactor =
 				tier === "normal" ? 1 : tier === "burdened" ? 0.8 : 0.55;
-			return (1 + (agility - 10) / 200) * loadFactor;
+			return (1 + (agility - 10) / 200) * loadFactor * needsPace(profile);
 		},
 		complete(
 			order: TravelOrder,

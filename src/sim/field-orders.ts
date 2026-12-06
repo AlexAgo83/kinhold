@@ -19,7 +19,7 @@ export const swimPace = 0.8;
 // shortcut: a heavy load does not yet forbid swimming; check carried weight here when loads matter.
 export const swims = (depth: number) => depth > swimDepth;
 export type ChestAction = "open" | "search" | "carry" | "examine";
-type FieldTask = FieldOrder | "idle" | "gathering" | "working";
+type FieldTask = FieldOrder | "idle" | "gathering" | "working" | "down";
 export type FieldEvent =
 	| "arrived"
 	| "ordered"
@@ -72,6 +72,7 @@ export function fieldOrders(
 		/** Whether water this deep is swum, for the scene to pick the swimming clips. */
 		afloat: swims,
 		wait() {
+			if (task === "down") return;
 			goals.length = 0;
 			pending = 0;
 			traveled = 0;
@@ -80,7 +81,15 @@ export function fieldOrders(
 		/** Stops and rests in place until rested or given another order. */
 		rest() {
 			this.wait();
-			task = "rest";
+			if (task !== "down") task = "rest";
+		},
+		/** The member died: it drops where it stands and takes no more orders. */
+		fall() {
+			this.wait();
+			task = "down";
+		},
+		get down() {
+			return task === "down";
 		},
 		get resting() {
 			return task === "rest" && !goals.length;
@@ -90,6 +99,7 @@ export function fieldOrders(
 			if (task === "rest") task = "idle";
 		},
 		add(point: MapPoint, order: TravelOrder, queue: boolean) {
+			if (task === "down") return;
 			if (!queue) {
 				goals.length = 0;
 				pending = 0;

@@ -13,3 +13,10 @@ Time passes on the needs whenever they are read, and a save stores them with the
 ## Rest
 
 Rest (N, or Rest in the ground menu) stops the selected member where it stands and sits it down. Resting clears fatigue by 12 an hour, so about eight hours from exhausted; hunger keeps falling. The member stands up on its own once fully rested, with a journal line, or as soon as it gets another order. While every member of the company rests, time runs at sleep speed (20 times normal) unless the game is paused.
+
+## Consequences
+
+- Below 15 hunger a member walks at 80 % of its pace; above 85 fatigue, at 70 %. Both together multiply.
+- Once hunger reaches 0 the journal warns, and the belly loses 4 health an hour: about a day to death unless the member eats.
+- A member dies when its head, torso or belly reaches 0 health. It falls where it stands, takes no more orders and cannot be picked.
+- When the whole company is dead, the game stops on an end screen: load the last save (when there is one) or go back to the main menu.

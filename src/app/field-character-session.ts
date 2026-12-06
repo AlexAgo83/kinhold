@@ -14,6 +14,7 @@ import {
 	bodyParts,
 	type FieldProfile,
 	healthBand,
+	isDead,
 	isNight,
 	maximumCondition,
 	needState,
@@ -114,6 +115,10 @@ export function fieldCharacterSession(
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: settle(), profile, inventory }),
+		dead: () => {
+			settle();
+			return isDead(profile);
+		},
 		/** The needs as of now. */
 		needs: () => {
 			settle();

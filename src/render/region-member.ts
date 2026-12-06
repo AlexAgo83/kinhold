@@ -92,17 +92,19 @@ export function regionMember(
 				reduced,
 			);
 			const distance = Math.hypot(x - priorX, z - priorZ);
-			pose = afloat
-				? goals.length
-					? "swim"
-					: "tread"
-				: goals.length
-					? orders.gait
-					: orders.resting
-						? "sit"
-						: task === "working" || task === "gathering"
-							? "work"
-							: "idle";
+			pose = orders.down
+				? "down"
+				: afloat
+					? goals.length
+						? "swim"
+						: "tread"
+					: goals.length
+						? orders.gait
+						: orders.resting
+							? "sit"
+							: task === "working" || task === "gathering"
+								? "work"
+								: "idle";
 			pawn.pose(
 				pose as Parameters<typeof pawn.pose>[0],
 				elapsed,
