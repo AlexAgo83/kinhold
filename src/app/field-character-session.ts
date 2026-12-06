@@ -127,6 +127,10 @@ export function fieldCharacterSession(
 					move: (id, to) => moveItem(inventory, fieldItems, id, to),
 					rotate: rotateItem,
 					use: (id) => training.use(id, player()),
+					slotsFor: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						return (item && itemDefinition(fieldItems, item.kind).slots) || [];
+					},
 					usable: (id) => {
 						const item = inventory.items.find((entry) => entry.id === id);
 						return Boolean(item && itemDefinition(fieldItems, item.kind).use);

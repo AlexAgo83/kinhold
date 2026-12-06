@@ -150,6 +150,12 @@ test("the item menu offers use, equip or take off, and drop", () => {
 		{ action: "drop" },
 	]);
 	expect(offered("rope")).toEqual([{ action: "drop" }]);
+	expect(inventory.move("hood", "head")).toBe(true);
+	// The head is taken: equipping the helmet swaps it with the hood.
+	expect(offered("helmet")).toEqual([
+		{ action: "equip", slot: "head" },
+		{ action: "drop" },
+	]);
 	expect(offered("boots")).toEqual([{ action: "unequip" }, { action: "drop" }]);
 	expect(inventory.stow("boots")).toBe(true);
 	expect(typeof inventory.items.find((item) => item.id === "boots")?.at).toBe(

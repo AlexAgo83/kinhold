@@ -66,6 +66,8 @@ export type SheetInventory = {
 	move(id: string, to: SheetTarget): boolean;
 	rotate(cell: SheetCell): SheetCell;
 	use(id: string): boolean;
+	/** The equipment slots the item can go in. */
+	slotsFor(id: string): readonly SheetSlot[];
 	/** Whether the item has a use (eat, drink, treat). */
 	usable(id: string): boolean;
 	/** Moves an equipped item back into the first free cell. */
@@ -85,14 +87,17 @@ export type ItemMenuAction =
 	| { action: "use" | "unequip" | "drop" }
 	| { action: "equip"; slot: SheetSlot };
 
-/** What the item's context menu offers: use when it has a use, equip or take off, and drop. */
+/** What the item's context menu offers: use when it has a use, equip (swapping) or take off, and drop. */
 export function itemMenuActions(
 	inventory: SheetInventory,
 	item: SheetItem,
 ): ItemMenuAction[] {
 	const actions: ItemMenuAction[] = [];
 	if (inventory.usable(item.id)) actions.push({ action: "use" });
-	const slot = inventory.slots.find((key) => inventory.fits(item.id, key));
+	// A free slot first; otherwise the first one, whose item goes back to the backpack.
+	const fitting = inventory.slotsFor(item.id);
+	const slot =
+		fitting.find((key) => inventory.fits(item.id, key)) ?? fitting[0];
 	if (typeof item.at === "string") actions.push({ action: "unequip" });
 	else if (slot) actions.push({ action: "equip", slot });
 	actions.push({ action: "drop" });

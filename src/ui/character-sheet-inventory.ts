@@ -379,7 +379,17 @@ export function sheetInventory(
 			if (entry.action === "equip")
 				return [
 					"sheetMenuEquip",
-					() => inventory.move(item.id, entry.slot) && done(),
+					() => {
+						const worn = inventory.items.find(({ at }) => at === entry.slot);
+						if (
+							(!worn || inventory.stow(worn.id)) &&
+							inventory.move(item.id, entry.slot)
+						)
+							return done();
+						if (worn && worn.at !== entry.slot)
+							inventory.move(worn.id, entry.slot);
+						status.textContent = msg("sheetBlocked");
+					},
 				];
 			if (entry.action === "unequip")
 				return [
