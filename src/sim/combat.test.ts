@@ -1,0 +1,111 @@
+import { expect, test } from "vitest";
+import {
+	bleed,
+	drawPart,
+	hitChance,
+	isDown,
+	partOut,
+	strikeDamage,
+	strikeInterval,
+	wound,
+} from "./combat";
+import { startingProfile } from "./field-character";
+import { seededRandom } from "./random";
+
+const fresh = () => startingProfile(10, "thistlewake", "scout");
+
+test("a seeded stream repeats from the same seed and differs from another", () => {
+	const draw = (seed: number) => {
+		const next = seededRandom(seed);
+		return [next(), next(), next()];
+	};
+	expect(draw(7)).toEqual(draw(7));
+	expect(draw(7)).not.toEqual(draw(8));
+	for (const value of draw(7)) {
+		expect(value).toBeGreaterThanOrEqual(0);
+		expect(value).toBeLessThan(1);
+	}
+});
+
+test("a strike lands on 50 % plus 4 points a level, held between 10 % and 90 %, and holding parries 15 points", () => {
+	expect(hitChance(1, 1)).toBe(0.5);
+	expect(hitChance(6, 1)).toBeCloseTo(0.7);
+	expect(hitChance(1, 6)).toBeCloseTo(0.3);
+	expect(hitChance(100, 1)).toBe(0.9);
+	expect(hitChance(1, 100)).toBe(0.1);
+	expect(hitChance(6, 1, true)).toBeCloseTo(0.55);
+});
+
+test("each weapon strikes on its own cadence and for its own damage, scaled by strength", () => {
+	expect(strikeInterval("knife")).toBe(1.6);
+	expect(strikeInterval("sword")).toBe(2.2);
+	expect(strikeInterval("fists")).toBe(1.4);
+	expect(strikeInterval("bite")).toBe(1.2);
+	expect(strikeInterval("knife", 0.5)).toBe(3.2);
+	expect(strikeDamage("knife", 10)).toBe(14);
+	expect(strikeDamage("sword", 10)).toBe(22);
+	expect(strikeDamage("fists", 10)).toBe(6);
+	expect(strikeDamage("sword", 15)).toBe(33);
+});
+
+test("the part struck follows the odds: limbs first, a bite favouring the legs", () => {
+	expect(drawPart(0.1, "knife", 0.2)).toBe("leftLeg");
+	expect(drawPart(0.1, "knife", 0.8)).toBe("rightLeg");
+	expect(drawPart(0.4, "knife", 0.2)).toBe("leftArm");
+	expect(drawPart(0.7, "knife", 0.2)).toBe("torso");
+	expect(drawPart(0.85, "knife", 0.2)).toBe("belly");
+	expect(drawPart(0.95, "knife", 0.2)).toBe("head");
+	expect(drawPart(0.45, "bite", 0.2)).toBe("leftLeg");
+	expect(drawPart(0.6, "bite", 0.8)).toBe("rightArm");
+});
+
+test("a cut opens a bleeding wound that drains its part by a point an hour until it is bandaged", () => {
+	const profile = fresh();
+	const hit = wound(profile, "rightLeg", 10, true, 10);
+	expect(hit).toEqual({
+		part: "rightLeg",
+		lost: 10,
+		bleeding: true,
+		dead: false,
+	});
+	expect(profile.health.rightLeg).toBe(90);
+	// The scripted arm wound comes first; the new one follows it.
+	expect(profile.wounds).toHaveLength(2);
+	bleed(profile, 3);
+	expect(profile.health.rightLeg).toBe(87);
+	profile.wounds[1]!.bleeding = false;
+	bleed(profile, 3);
+	expect(profile.health.rightLeg).toBe(87);
+});
+
+test("a blow from fists bruises without bleeding, and a part cannot lose more than it has", () => {
+	const profile = fresh();
+	profile.health.leftArm = 4;
+	const hit = wound(profile, "leftArm", 6, false, 10);
+	expect(hit.lost).toBe(4);
+	expect(hit.bleeding).toBe(false);
+	expect(partOut(profile, "leftArm")).toBe(true);
+	expect(partOut(profile, "rightArm")).toBe(false);
+});
+
+test("emptying the head, the torso or the belly kills", () => {
+	const profile = fresh();
+	expect(wound(profile, "torso", 50, true, 10).dead).toBe(false);
+	expect(wound(profile, "torso", 50, true, 10).dead).toBe(true);
+});
+
+test("a member falls under a quarter of the body, or after one exchange that cost 30 points", () => {
+	const profile = fresh();
+	expect(isDown(profile)).toBe(false);
+	expect(isDown(profile, 29)).toBe(false);
+	expect(isDown(profile, 30)).toBe(true);
+	for (const part of [
+		"head",
+		"torso",
+		"belly",
+		"rightArm",
+		"rightLeg",
+	] as const)
+		profile.health[part] = 0;
+	expect(isDown(profile)).toBe(true);
+});

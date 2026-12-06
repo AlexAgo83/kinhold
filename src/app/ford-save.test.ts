@@ -9,7 +9,7 @@ import {
 } from "./ford-save";
 
 const save: RegionSave = {
-	version: 4,
+	version: 5,
 	scene: "region",
 	region: "thistlewake",
 	day: 1,
@@ -34,7 +34,7 @@ const version3 = { ...save, version: 3 };
 
 test("a version 2 save upgrades to the leader and two generated companions beside them", () => {
 	const upgraded = upgradeSave(version2);
-	expect(upgraded?.version).toBe(4);
+	expect(upgraded?.version).toBe(5);
 	expect(upgraded?.selected).toBe(0);
 	expect(upgraded?.company).toHaveLength(3);
 	expect(upgraded?.company[0]).toEqual(save.company[0]);
@@ -51,7 +51,7 @@ test("a version 3 save of one character gains two companions within three metres
 	const old = { ...version3, company: [leader] };
 	const upgraded = upgradeSave(old);
 	if (!upgraded) throw new Error("Expected an upgraded save");
-	expect(upgraded.version).toBe(4);
+	expect(upgraded.version).toBe(5);
 	expect(upgraded.company).toHaveLength(3);
 	expect(upgraded.company[0]).toEqual(leader);
 	for (const member of upgraded.company.slice(1)) {
@@ -71,6 +71,30 @@ test("a version 3 save that already holds a company keeps its members", () => {
 		company: [version3.company[0], { ...version3.company[0], character: null }],
 	};
 	expect(upgradeSave(pair)?.company).toHaveLength(2);
+});
+
+test("a version 4 save wraps each character's scripted wound in a list", () => {
+	const wound = { part: "leftArm", healsAt: 58, strengthFactor: 0.5 };
+	const old = {
+		...save,
+		version: 4,
+		company: [
+			{
+				...save.company[0],
+				sheet: {
+					hour: 10,
+					inventory: { width: 10, height: 6, items: [] },
+					profile: { age: 27, wound },
+				},
+			},
+		],
+	};
+	const upgraded = upgradeSave(old);
+	expect(upgraded?.version).toBe(5);
+	expect(upgraded?.company[0]?.sheet?.profile.wounds).toEqual([
+		{ ...wound, bleeding: false },
+	]);
+	expect(upgraded?.company[0]?.sheet?.profile).not.toHaveProperty("wound");
 });
 
 afterEach(() => vi.unstubAllGlobals());

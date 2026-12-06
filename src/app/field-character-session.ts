@@ -22,7 +22,7 @@ import {
 	partHealth,
 	passNeeds,
 	startingProfile,
-	woundDays,
+	worstWound,
 } from "../sim/field-character";
 import { fieldTraining } from "../sim/field-training";
 import { HOURS_PER_DAY } from "../sim/game-clock";
@@ -50,7 +50,6 @@ export type FieldCharacterSave = {
 };
 
 function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
-	const days = woundDays(profile, hour);
 	return {
 		age: profile.age,
 		origin: profile.origin,
@@ -59,7 +58,7 @@ function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
 			const value = partHealth(profile, part, hour);
 			return { part, value, band: healthBand(value) };
 		}),
-		wound: days ? { part: profile.wound.part, days } : undefined,
+		wound: worstWound(profile, hour),
 		needs: needs.map((need) => {
 			const value = profile.needs[need];
 			return { need, value, word: needState(need, value) };
