@@ -20,9 +20,7 @@ async function draw(look: PortraitLook) {
 	const canvas = document.createElement("canvas");
 	canvas.width = size;
 	canvas.height = size;
-	canvas.setAttribute("aria-hidden", "true");
-	canvas.style.cssText = `position:fixed;left:-${size * 2}px;top:0;width:${size}px;height:${size}px;pointer-events:none`;
-	document.body.append(canvas);
+	// Never attached to the page: a drawing surface that is not in the document cannot be found or clicked.
 	const view = modelPreview(canvas, undefined, true);
 	try {
 		view.frame("face");
@@ -38,7 +36,6 @@ async function draw(look: PortraitLook) {
 		return canvas.toDataURL("image/png");
 	} finally {
 		view.dispose();
-		canvas.remove();
 	}
 }
 

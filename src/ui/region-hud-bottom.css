@@ -248,3 +248,10 @@
 	bottom: 0;
 	width: 310px;
 }
+
+.kf-ground-menu {
+	pointer-events: none;
+}
+.kf-ground-menu.is-armed {
+	pointer-events: auto;
+}

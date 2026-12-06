@@ -5,6 +5,12 @@ import type { RosterMember } from "../ui/company-roster";
 import type { Stance } from "../ui/stance-bar";
 import type { fieldCharacterSession } from "./field-character-session";
 
+type Condition = {
+	needs: { hunger: number; fatigue: number; morale: number };
+	worst: number;
+	wound?: string;
+};
+
 /**
  * What the card and the company tile show of the character: the needs, the worst body part, a wound
  * label and a still face drawn from the 3D figure once per look (never on the low preset, which skips
@@ -19,6 +25,8 @@ export function regionCard(
 ) {
 	let portrait: string | undefined;
 	let portraitKey = "";
+	let cached: Condition | undefined;
+	let cachedAt = 0;
 	return {
 		get portrait() {
 			return portrait;
@@ -64,6 +72,9 @@ export function regionCard(
 			};
 		},
 		condition() {
+			// Needs and wounds move on the scale of game minutes: read them a few times a second, not every frame.
+			const now = performance.now();
+			if (cached && now - cachedAt < 250) return cached;
 			const { formatMessage } = translator();
 			const status = fieldCharacter.status();
 			const worst = status.health.reduce((low, part) =>
@@ -72,7 +83,8 @@ export function regionCard(
 			const needs = Object.fromEntries(
 				status.needs.map(({ need, value }) => [need, value]),
 			) as { hunger: number; fatigue: number; morale: number };
-			return {
+			cachedAt = now;
+			cached = {
 				needs,
 				worst: Math.round(worst.value),
 				wound:
@@ -83,6 +95,7 @@ export function regionCard(
 							})
 						: undefined,
 			};
+			return cached;
 		},
 	};
 }

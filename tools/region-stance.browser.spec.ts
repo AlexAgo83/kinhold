@@ -99,7 +99,8 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		await page.keyboard.press("Escape");
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-pause[open]")).toBeHidden();
-		await click(page, canvas);
+		// Empty ground, away from the character, clears the selection.
+		await page.mouse.click(120, 200);
 		await expect(tile).toHaveAttribute("aria-pressed", "false");
 		await page.keyboard.press("1");
 		await expect(tile).toHaveAttribute("aria-pressed", "true");

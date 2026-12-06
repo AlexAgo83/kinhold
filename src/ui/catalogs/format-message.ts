@@ -24,6 +24,7 @@ type MessageParameters = {
 	hudKeyHint: { label: string; key: string };
 	rosterLabel: { count: number };
 	rosterNext: { count: number };
+	rosterMore: { count: number };
 	cardSelected: { activity: string };
 	cardIdle: { activity: string };
 	lootLoad: { weight: string; limit: string };

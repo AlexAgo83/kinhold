@@ -63,6 +63,10 @@ export function groundMenu(
 		if (menu.hidden) return false;
 		menu.hidden = true;
 		window.removeEventListener("keydown", keys, true);
+		window.removeEventListener("pointermove", hover, true);
+		clearTimeout(arming);
+		arming = undefined;
+		menu.classList.remove("is-armed");
 		if (focus) document.querySelector<HTMLElement>(".kf-base-canvas")?.focus();
 		return true;
 	}
@@ -100,6 +104,24 @@ export function groundMenu(
 			close();
 		}
 	}
+	// The menu only catches the mouse once the pointer has rested on it: a quick next order, an orbit or a
+	// drag that starts over it still reaches the scene.
+	let arming: ReturnType<typeof setTimeout> | undefined;
+	function hover(event: PointerEvent) {
+		const box = menu.getBoundingClientRect();
+		const over =
+			event.clientX >= box.left &&
+			event.clientX <= box.right &&
+			event.clientY >= box.top &&
+			event.clientY <= box.bottom;
+		if (!over) {
+			clearTimeout(arming);
+			arming = undefined;
+			menu.classList.remove("is-armed");
+		} else if (!arming) {
+			arming = setTimeout(() => menu.classList.add("is-armed"), 150);
+		}
+	}
 	root.addEventListener(
 		"pointerdown",
 		(event) => {
@@ -133,6 +155,7 @@ export function groundMenu(
 			menu.style.left = `${Math.max(0, Math.min(point.x / scale, maxX))}px`;
 			menu.style.top = `${Math.max(0, Math.min(point.y / scale, maxY))}px`;
 			window.addEventListener("keydown", keys, true);
+			window.addEventListener("pointermove", hover, true);
 		},
 		close,
 		get open() {

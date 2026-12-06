@@ -29,7 +29,11 @@ export function companyRoster(
 ) {
 	const root = hudPanel("kf-company", "bottom");
 	root.setAttribute("role", "group");
-	const previous = element("button", "kf-company__arrow", "‹");
+	const previous = element(
+		"button",
+		"kf-company__arrow",
+		formatMessage("rosterPreviousMark"),
+	);
 	previous.type = "button";
 	previous.setAttribute("aria-label", formatMessage("rosterPrevious"));
 	const next = element("button", "kf-company__arrow kf-company__more");
@@ -62,8 +66,8 @@ export function companyRoster(
 		next.hidden = !paged;
 		next.disabled = hidden === 0;
 		next.replaceChildren(
-			element("span", "", "›"),
-			element("span", "", `+${hidden}`),
+			element("span", "", formatMessage("rosterNextMark")),
+			element("span", "", formatMessage("rosterMore", { count: hidden })),
 		);
 		next.setAttribute(
 			"aria-label",
@@ -99,7 +103,11 @@ export function companyRoster(
 				if (keys[index])
 					control.append(element("span", "kf-company__number", keys[index]));
 				if (member.wounded) {
-					const wound = element("span", "kf-company__wound", "◆");
+					const wound = element(
+						"span",
+						"kf-company__wound",
+						formatMessage("markWound"),
+					);
 					wound.setAttribute("aria-hidden", "true");
 					control.append(wound);
 				}

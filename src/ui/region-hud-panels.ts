@@ -156,11 +156,13 @@ export function fieldJournal(
 	toggle.type = "button";
 	toggle.setAttribute("aria-expanded", "false");
 	toggle.setAttribute("aria-label", formatMessage("journalOpen"));
-	toggle.textContent = "▴";
+	toggle.textContent = formatMessage("journalOpenMark");
 	toggle.addEventListener("click", () => {
 		const open = root.toggleAttribute("data-open");
 		toggle.setAttribute("aria-expanded", String(open));
-		toggle.textContent = open ? "▾" : "▴";
+		toggle.textContent = formatMessage(
+			open ? "journalCloseMark" : "journalOpenMark",
+		);
 	});
 	header.append(toggle);
 	root.append(header, entries);

@@ -77,7 +77,7 @@ jobs:
             args: --project=region tools/region-character-sheet.browser.spec.ts
             repeat_case: opens the character sheet and moves, rotates and equips items with real input
           - name: region-5
-            args: --project=region --grep "walks to the ordered spot|streams a nearby tile|shows land beyond Thistlewake"
+            args: --project=region --grep "walks to the ordered spot|streams a nearby tile|shows land beyond Thistlewake|switches the gait by click"
             repeat_case: streams a nearby tile as the player walks within reach
           - name: region-6
             args: --project=region tools/region-loot.browser.spec.ts

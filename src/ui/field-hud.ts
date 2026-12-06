@@ -163,7 +163,9 @@ function fieldPortrait(
 				);
 			}
 			wound.hidden = !stats.wound;
-			wound.textContent = stats.wound ? `◆ ${stats.wound}` : "";
+			wound.textContent = stats.wound
+				? `${formatMessage("markWound")} ${stats.wound}`
+				: "";
 			image.hidden = !stats.portrait;
 			fallback.style.display = stats.portrait ? "none" : "";
 			if (stats.portrait && image.src !== stats.portrait)
