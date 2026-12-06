@@ -1,6 +1,8 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { creatorFamilies, type Preview } from "./character-creator-families";
+import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
+import { generateCompanions, saveCompany, storedCompany } from "./companions";
 import type { SheetIdentity } from "./character-sheet-model";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
@@ -69,7 +71,8 @@ export function mountCharacterCreator(
 	savedPresets: readonly Character[] = [],
 ) {
 	const { formatMessage: msg } = translator;
-	const latest = savedCharacter();
+	const stored = storedCompany();
+	const latest = stored?.members[0] ?? savedCharacter();
 	const character: Character = latest
 		? structuredClone(latest)
 		: {
@@ -85,6 +88,14 @@ export function mountCharacterCreator(
 				},
 				worn: [...garments],
 			};
+	// The group: the player's character, edited in place, and the two companions drawn from the game's seed.
+	let seed = stored?.seed ?? Math.floor(Math.random() * 2 ** 32);
+	const members: Character[] = [
+		character,
+		...(stored?.members.slice(1).map((member) => structuredClone(member)) ??
+			generateCompanions(seed, [character.name])),
+	];
+	let active = 0;
 	const root = element("main", "kf-creator");
 	root.setAttribute("aria-label", msg("creatorTitle"));
 	const form = element("form", "kf-creator__form");
@@ -93,6 +104,8 @@ export function mountCharacterCreator(
 	const pane = creatorPreviewPane(translator, form, createPreview);
 	const preview = pane.preview;
 	const families = creatorFamilies(translator, character, preview, load);
+	const group = creatorMembers(translator, members, choose, reroll);
+	pane.root.append(group.root);
 	const identity = element("section", "kf-creator__identity kf-paper");
 	const details = element("div", "kf-creator__details");
 
@@ -103,6 +116,7 @@ export function mountCharacterCreator(
 	name.autocomplete = "off";
 	name.addEventListener("input", () => {
 		character.name = name.value;
+		group.update(active);
 	});
 	const nameRow = element("label", "kf-creator__name");
 	nameRow.append(element("span", "", msg("creatorName")), name);
@@ -192,7 +206,12 @@ export function mountCharacterCreator(
 	} else {
 		presets.append(element("p", "", msg("creatorNoPresets")));
 	}
-	details.append(nameRow, idle.root, movement.root, edits, presets);
+	details.append(nameRow, idle.root, movement.root, edits);
+	details.append(
+		element("p", "kf-creator__note", msg("creatorGroupNote")),
+		group.again,
+		presets,
+	);
 
 	const actions = element("div", "kf-creator__actions");
 	const start = element(
@@ -212,16 +231,32 @@ export function mountCharacterCreator(
 		const trimmed = name.value.trim();
 		if (!trimmed || loading) return;
 		character.name = trimmed;
-		try {
-			localStorage.setItem(characterKey, JSON.stringify(character));
-		} catch {
-			// The game can still start in the current session.
-		}
-		onStart(character);
+		for (const member of members) member.name = member.name.trim() || msg("varn");
+		saveCompany({ seed, members });
+		onStart(character === members[0] ? character : (members[0] ?? character));
 	});
 	root.addEventListener("keydown", (event) => {
 		if (event.key === "Escape") location.href = back.href;
 	});
+
+	function choose(index: number) {
+		if (loading || index === active || !members[index]) return;
+		// The working copy goes back into its slot; the next member is loaded into it.
+		members[active] = structuredClone(character);
+		active = index;
+		restore(members[index]);
+		members[index] = character;
+		group.update(active);
+		group.focus(index);
+	}
+	function reroll() {
+		if (loading) return;
+		choose(0);
+		seed = Math.floor(Math.random() * 2 ** 32);
+		const [first, second] = generateCompanions(seed, [character.name]);
+		if (first && second) members.splice(1, 2, first, second);
+		group.update(active);
+	}
 
 	function restore(preset: Character) {
 		previewGait = "idle";
@@ -282,6 +317,7 @@ export function mountCharacterCreator(
 		onReady?.();
 	}
 	onMotionChange(showIdle);
+	group.update(active);
 	name.focus({ preventScroll: true });
 	void load();
 	return root;
