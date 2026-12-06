@@ -158,7 +158,8 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		scene.onBeforeRenderObservable.add(() => {
 			if (!pipeline.depthOfFieldEnabled || !(camera instanceof TargetCamera))
 				return;
-			const focus = Vector3.Distance(camera.position, camera.getTarget()) * 1000;
+			const focus =
+				Vector3.Distance(camera.position, camera.getTarget()) * 1000;
 			pipeline.depthOfField.focusDistance = focus;
 			pipeline.depthOfField.focalLength = focus * 0.03;
 		});
