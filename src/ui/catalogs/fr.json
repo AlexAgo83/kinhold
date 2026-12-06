@@ -276,6 +276,7 @@
 	"settingsOcclusion": "Occlusion ambiante",
 	"settingsBloom": "Halo lumineux",
 	"settingsVegetation": "Densité de la végétation (prochaine partie)",
+	"settingsBlur": "Intensité de la profondeur de champ",
 	"settingsResolution": "Échelle de résolution",
 	"settingsControls": "Contrôles",
 	"settingsSelect": "Sélectionner",
