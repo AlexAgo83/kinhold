@@ -52,7 +52,7 @@ export async function startRegionScene(
 		/** Loot still lying around, placed in metres from the region start. */
 		loot: readonly {
 			id: string;
-			kind: "chest" | "bag" | "item" | "bush";
+			kind: "chest" | "bag" | "item" | "bush" | "herbs";
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];

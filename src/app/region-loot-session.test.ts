@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "vitest";
 import {
 	berries,
+	crop,
 	type LootContainer,
 	regionLoot,
 } from "../../content/region-loot";
@@ -178,6 +179,34 @@ test("a bush is picked clean in one go, stays, and bears fruit again two and a h
 		"hudEventTook sheetBerries",
 		"hudEventExamineBushBare",
 		"hudEventExamineBushBare",
+	]);
+});
+
+test("an herb patch is picked clean into herbs, says it is bare, and grows back with fresh herbs", () => {
+	const inventory = pack();
+	const patch: LootContainer = {
+		id: "patch",
+		kind: "herbs",
+		offset: { x: 1, y: 0 },
+		inventory: crop("patch", "herbs"),
+	};
+	const { loot, journal, ripe } = ground(inventory, [patch]);
+	loot.frame(10);
+	loot.act("patch", "examine");
+	loot.act("patch", "take");
+	expect(inventory.items.filter(({ kind }) => kind === "herbs")).toHaveLength(
+		3,
+	);
+	loot.frame(20);
+	expect(ripe.get("patch")).toBe(false);
+	loot.act("patch", "examine");
+	loot.frame(70);
+	expect(ripe.get("patch")).toBe(true);
+	expect(patch.inventory.items[0]?.id).toBe("patch-herbs-70-0");
+	expect(journal).toEqual([
+		"hudEventExamineHerbs",
+		"hudEventTook sheetHerbs",
+		"hudEventExamineHerbsBare",
 	]);
 });
 

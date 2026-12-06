@@ -1,7 +1,8 @@
 import { fieldItems } from "../../content/field-inventory";
 import {
-	berries,
 	bushRegrowth,
+	crop,
+	grows,
 	type LootContainer,
 } from "../../content/region-loot";
 import {
@@ -24,7 +25,7 @@ type LootView = {
 	lootPosition(id: string): MapPoint | undefined;
 	player(): MapPoint;
 	removeLoot(id: string): void;
-	/** Shows or hides a bush's berries. */
+	/** Shows or hides a plant's crop. */
 	lootRipe(id: string, ripe: boolean): void;
 	/** Lays a loose item at the character's feet; returns its offset from the region start. */
 	placeLoot(id: string, item: string): MapPoint;
@@ -72,8 +73,13 @@ export function regionLootSession(
 	const itemName = (msg: Translator["formatMessage"], kind: string) =>
 		msg(itemLabels[kind]?.[0] ?? "sheetBackpack");
 
+	const bare = (box: LootContainer) =>
+		box.kind === "herbs"
+			? "hudEventExamineHerbsBare"
+			: "hudEventExamineBushBare";
+
 	function emptied(box: LootContainer) {
-		if (box.kind === "bush") {
+		if (grows(box)) {
 			const bare = !box.inventory.items.length;
 			if (bare && box.regrowsAt === undefined)
 				box.regrowsAt = hour + bushRegrowth;
@@ -90,12 +96,11 @@ export function regionLootSession(
 		const { pack } = carrier();
 		const item = box.inventory.items[0];
 		if (!item) {
-			if (box.kind === "bush")
-				session.journal("hudEventExamineBushBare", point);
+			if (grows(box)) session.journal(bare(box), point);
 			return;
 		}
-		// A bush is picked clean in one go, as far as the pack has room.
-		const picked = box.kind === "bush" ? [...box.inventory.items] : [item];
+		// A plant is picked clean in one go, as far as the pack has room.
+		const picked = grows(box) ? [...box.inventory.items] : [item];
 		const moved = picked.filter(({ id }) =>
 			transferItem(box.inventory, pack, fieldItems, id),
 		).length;
@@ -156,8 +161,14 @@ export function regionLootSession(
 			const first = box.inventory.items[0];
 			session.journal(
 				(msg) =>
-					box.kind === "bush"
-						? msg(first ? "hudEventExamineBush" : "hudEventExamineBushBare")
+					grows(box)
+						? msg(
+								!first
+									? bare(box)
+									: box.kind === "herbs"
+										? "hudEventExamineHerbs"
+										: "hudEventExamineBush",
+							)
 						: box.kind === "item" && first
 							? msg(itemLabels[first.kind]?.[1] ?? "hudEventExamine")
 							: msg(
@@ -248,9 +259,9 @@ export function regionLootSession(
 			hour = now;
 			const view = session.view();
 			for (const box of containers)
-				if (box.kind === "bush") {
+				if (grows(box)) {
 					if (box.regrowsAt !== undefined && now >= box.regrowsAt) {
-						box.inventory = berries(box.id, now);
+						box.inventory = crop(box.id, box.kind, now);
 						delete box.regrowsAt;
 						if (opened === box.id) session.hud().panel.close();
 					}

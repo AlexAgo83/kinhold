@@ -65,8 +65,10 @@ export function fieldTraining(
 				grams,
 				use: supply,
 				food,
+				heal,
 			} = itemDefinition(definitions, item.kind);
-			if (!supply || !useSupply(profile, supply, hour(), food)) return false;
+			const amount = supply === "eat" ? food : heal;
+			if (!supply || !useSupply(profile, supply, hour(), amount)) return false;
 			inventory.items.splice(index, 1);
 			weight -= grams;
 			if (supply === "treat") practice("treat", 1.5, point);

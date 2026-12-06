@@ -155,21 +155,19 @@ export function useSupply(
 	profile: FieldProfile,
 	use: SupplyUse,
 	hour: number,
-	food = 30,
+	/** Hunger restored by food, or hours of healing taken off a wound. */
+	amount = use === "eat" ? 30 : HOURS_PER_DAY,
 ) {
 	switch (use) {
 		case "eat":
 			profile.needs.hunger = Math.min(
 				maximumCondition,
-				profile.needs.hunger + food,
+				profile.needs.hunger + amount,
 			);
 			return true;
 		case "treat":
 			if (!woundDays(profile, hour)) return false;
-			profile.wound.healsAt = Math.max(
-				hour,
-				profile.wound.healsAt - HOURS_PER_DAY,
-			);
+			profile.wound.healsAt = Math.max(hour, profile.wound.healsAt - amount);
 			return true;
 	}
 }

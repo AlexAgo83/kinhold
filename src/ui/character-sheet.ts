@@ -123,15 +123,19 @@ export function openCharacterSheet(
 				backpack.root,
 			);
 			panels.skills.replaceChildren(sheetSkills(t, profile));
-			const bandages = member.inventory.items.find(
-				({ kind }) => kind === "bandages",
-			);
+			// Bandages first; herbs when they are all that is left.
+			const remedy = ["bandages", "herbs"]
+				.map((kind) =>
+					member.inventory.items.find((item) => item.kind === kind),
+				)
+				.find(Boolean);
 			panels.wounds.replaceChildren(
 				sheetWounds(
 					t,
 					profile,
 					onWounds ? stage.root : element("div"),
-					bandages && (() => backpack.use(bandages.id)),
+					remedy && (() => backpack.use(remedy.id)),
+					remedy?.kind === "herbs" ? "sheetTreatHerbs" : "sheetTreat",
 				),
 			);
 		}

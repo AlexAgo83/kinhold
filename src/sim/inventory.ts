@@ -24,6 +24,8 @@ export type ItemDefinition = {
 	use?: SupplyUse;
 	/** Hunger an "eat" item restores; rations restore the default. */
 	food?: number;
+	/** Hours of healing a "treat" item gives; bandages give the default, a day. */
+	heal?: number;
 };
 export type ItemDefinitions = Record<string, ItemDefinition>;
 export type GridPosition = { x: number; y: number; rotated?: boolean };

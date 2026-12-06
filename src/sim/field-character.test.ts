@@ -99,3 +99,11 @@ test("morale shows as calm, shaken or breaking", () => {
 		"breaking",
 	]);
 });
+
+test("herbs take eight hours off a wound, a third of a bandage", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	expect(useSupply(profile, "treat", 10, 8)).toBe(true);
+	expect(profile.wound.healsAt).toBe(50);
+	expect(useSupply(profile, "treat", 10)).toBe(true);
+	expect(profile.wound.healsAt).toBe(26);
+});

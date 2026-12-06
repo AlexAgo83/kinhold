@@ -7,12 +7,12 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { ChestAction } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { fordMaterial } from "./ford-pawns";
-import { berryBush } from "./region-bush";
+import { berryBush, herbPatch } from "./region-bush";
 import { regionChest } from "./region-chest";
 
 type LootPlace = {
 	id: string;
-	kind: "chest" | "bag" | "item" | "bush";
+	kind: "chest" | "bag" | "item" | "bush" | "herbs";
 	point: MapPoint;
 	/** The item on top of a loose pile, which picks its model. */
 	item?: string;
@@ -119,10 +119,10 @@ export function regionLootModels(
 				dispose: chest.dispose,
 			};
 		}
-		if (kind === "bush") {
+		if (kind === "bush" || kind === "herbs") {
 			const root = new TransformNode(`loot-${id}`, scene);
 			root.position.set(point.x, ground, point.y);
-			const bush = berryBush(scene, root);
+			const bush = (kind === "herbs" ? herbPatch : berryBush)(scene, root);
 			const meshes = root.getChildMeshes();
 			return {
 				picks: (mesh: AbstractMesh) => meshes.includes(mesh),

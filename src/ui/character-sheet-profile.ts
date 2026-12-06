@@ -125,8 +125,9 @@ export function sheetWounds(
 	t: Translator,
 	profile: SheetProfile,
 	figure: HTMLElement,
-	/** Treats the wound with the bandages in the backpack; absent when there are none. */
+	/** Treats the wound with the bandages, or else the herbs, in the backpack; absent when there are neither. */
 	treat?: () => void,
+	treatLabel: PlainMessage = "sheetTreat",
 ) {
 	const msg = t.formatMessage;
 	const root = element("section", "kf-sheet-condition");
@@ -173,7 +174,7 @@ export function sheetWounds(
 					}),
 				),
 			);
-			const button = element("button", "kf-btn", msg("sheetTreat"));
+			const button = element("button", "kf-btn", msg(treatLabel));
 			button.type = "button";
 			button.disabled = !treat;
 			if (treat) button.addEventListener("click", treat);
