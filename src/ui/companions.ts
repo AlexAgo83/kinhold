@@ -86,6 +86,24 @@ export function generateCompanions(seed: number, taken: string[] = []) {
 	});
 }
 
+/** Gives a companion who ended up with a name already taken in the group a free one from the pool. */
+export function distinctNames(members: Character[]) {
+	const taken = new Set(members.map(({ name }) => name.toLowerCase()));
+	const seen = new Set<string>();
+	for (const member of members) {
+		if (seen.has(member.name.toLowerCase())) {
+			const free = companionNames.find(
+				(name) => !taken.has(name.toLowerCase()),
+			);
+			if (free) {
+				member.name = free;
+				taken.add(free.toLowerCase());
+			}
+		}
+		seen.add(member.name.toLowerCase());
+	}
+}
+
 const companyKey = "kinfall.company";
 const characterKey = "kinfall.character";
 

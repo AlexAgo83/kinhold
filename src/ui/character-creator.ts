@@ -3,7 +3,12 @@ import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
 import type { SheetIdentity } from "./character-sheet-model";
-import { generateCompanions, saveCompany, storedCompany } from "./companions";
+import {
+	distinctNames,
+	generateCompanions,
+	saveCompany,
+	storedCompany,
+} from "./companions";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
 import { settingButton, stepper } from "./settings-stepper";
@@ -233,6 +238,7 @@ export function mountCharacterCreator(
 		character.name = trimmed;
 		for (const member of members)
 			member.name = member.name.trim() || msg("varn");
+		distinctNames(members);
 		saveCompany({ seed, members });
 		onStart(character === members[0] ? character : (members[0] ?? character));
 	});
