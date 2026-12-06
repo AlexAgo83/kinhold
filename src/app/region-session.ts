@@ -21,20 +21,15 @@ import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
-import {
-	listSaves,
-	type RegionSave,
-	regionId,
-	saveProgress,
-	snapshot,
-	writeSave,
-} from "./ford-save";
+import { listSaves, type RegionSave, regionId } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
+import { regionPackSession } from "./region-pack-session";
+import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
 	isWoman,
@@ -120,6 +115,7 @@ export async function startRegionSession(
 			record("ordered", point);
 		},
 	});
+	const pack = regionPackSession(company, { view: () => view, clock, journal });
 	const trade = regionTrade({
 		company,
 		leader: () => leader,
@@ -173,15 +169,13 @@ export async function startRegionSession(
 		actions,
 		updates,
 	);
-	let savedProgress: string | undefined;
-	const currentSave = () =>
-		snapshot(company, view.placements(), time(), leader, containers);
-	function save() {
-		const snapshot = currentSave();
-		if (!writeSave(snapshot, view.savePlace())) return false;
-		savedProgress = saveProgress(snapshot);
-		return true;
-	}
+	const saving = regionSaving({
+		company,
+		view: () => view,
+		time,
+		leader: () => leader,
+		containers,
+	});
 	let speedBeforeMenu: GameSpeed = 1;
 	let over = false;
 	const pause = pauseMenu({
@@ -190,10 +184,10 @@ export async function startRegionSession(
 			update();
 			canvas.focus({ preventScroll: true });
 		},
-		save,
+		save: saving.save,
 		settings: openSettings,
 		controls: () => hud.showControls(),
-		hasUnsavedProgress: () => saveProgress(currentSave()) !== savedProgress,
+		hasUnsavedProgress: saving.changed,
 		status: () => ({ ...time(), savedAt: listSaves()[0]?.savedAt ?? null }),
 		saves: menuSaves,
 		quit: () => {
@@ -451,7 +445,7 @@ export async function startRegionSession(
 		}
 		update();
 	}
-	if (loaded) savedProgress = saveProgress(currentSave());
+	if (loaded) saving.settle();
 	clock.start();
 	record("arrived", view.player());
 	sounds.arrive();
@@ -469,6 +463,7 @@ export async function startRegionSession(
 		hud.waypoints(view.waypoints());
 		loot.frame(gameHours(elapsed));
 		trade.frame();
+		pack.frame();
 		if (watchCompany(company, journal, view.placements) && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;

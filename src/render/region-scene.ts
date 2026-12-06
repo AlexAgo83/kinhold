@@ -19,6 +19,7 @@ import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
 import { regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
+import { regionPack } from "./region-pack";
 import { profileRegion } from "./region-profile";
 import {
 	buildRegionRiver,
@@ -109,11 +110,13 @@ export async function startRegionScene(
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
 	// The player's character: the creator's look on its base body, walking where it is sent.
-	const [woman, man] = await Promise.all([
+	const [woman, man, wolf] = await Promise.all([
 		loadModel(scene, "woman-average-outfit"),
 		loadModel(scene, "man-average-outfit"),
+		loadModel(scene, "wolf"),
 	]);
-	const makePawn = fordPawnModels(scene, woman, woman, [woman, man]);
+	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man]);
+	const pack = regionPack(canvas, scene, makePawn, height);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const members = company.map(({ look, spawn, orders }, index) => {
 		// A new game's members stand side by side around the start.
@@ -343,6 +346,8 @@ export async function startRegionScene(
 			loot.add({ id, kind: "item", point, item });
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
+		/** Shows the pack: its dogs, placed and animated by their state. */
+		showPack: pack.sync,
 		player: position,
 		placement,
 		/** Each member's feet and pose, in roster order, for footsteps and splashes. */

@@ -1,0 +1,155 @@
+import { bleed, type Weapon } from "../sim/combat";
+import {
+	HOURS_PER_DAY,
+	SIMULATION_MILLISECONDS_PER_HOUR,
+} from "../sim/game-clock";
+import {
+	type Dog,
+	ditchdogs,
+	type PackEvent,
+	type Prey,
+	packActive,
+	stepPack,
+} from "../sim/pack";
+import type { MapPoint } from "../sim/point";
+import { seededRandom } from "../sim/random";
+import { partLabels } from "../ui/character-sheet-profile";
+import { isMotionReduced } from "../ui/motion";
+import type { JournalEntry } from "../ui/region-hud-panels";
+import type { regionCompany } from "./region-company";
+
+/** The pack comes out between these hours of the day, once a day, some way from the company. */
+const duskStart = 19;
+const duskEnd = 22;
+const distance = 20;
+
+const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
+	const held = items.find(({ at }) => at === "rightHand")?.kind;
+	return held === "sword" || held === "knife" ? held : "fists";
+};
+
+/**
+ * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
+ * Members fight back with the weapon in their right hand until a stance control exists.
+ */
+export function regionPackSession(
+	company: ReturnType<typeof regionCompany>,
+	session: {
+		view: () => {
+			placements(): { position: MapPoint }[];
+			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
+		};
+		clock: { elapsed(): number; hours(): number };
+		journal: (message: JournalEntry["message"], point: MapPoint) => void;
+	},
+) {
+	let dogs: Dog[] = [];
+	let spawnedOn = -1;
+	let seen = false;
+	let before = session.clock.elapsed();
+	let clock = 0;
+	const fallen = new Set<number>();
+	const memberNext = company.map(() => 0);
+
+	function note(event: PackEvent) {
+		const place = (index: number) =>
+			session.view().placements()[index]?.position ?? { x: 0, y: 0 };
+		if (event.type === "bite" && event.hit && event.part) {
+			const { member, part, lost, down } = event;
+			const owner = company[member];
+			if (!owner) return;
+			session.journal(
+				(msg) =>
+					msg("hudEventBitten", {
+						name: owner.name(msg),
+						part: msg(partLabels[part as keyof typeof partLabels]),
+						lost: lost ?? 0,
+					}),
+				place(member),
+			);
+			if (down && !fallen.has(member) && !owner.orders.down) {
+				fallen.add(member);
+				owner.orders.wait();
+				session.journal(
+					(msg) => msg("hudEventFallen", { name: owner.name(msg) }),
+					place(member),
+				);
+			}
+		} else if (event.type === "strike" && event.slain) {
+			const owner = company[event.member];
+			if (owner)
+				session.journal(
+					(msg) => msg("hudEventDogSlain", { name: owner.name(msg) }),
+					place(event.member),
+				);
+		} else if (event.type === "broken") {
+			session.journal("hudEventPackBroken", place(0));
+		}
+	}
+
+	return {
+		/** Called every frame. */
+		frame() {
+			const now = session.clock.elapsed();
+			const dt = Math.min(0.25, Math.max(0, (now - before) / 1000));
+			before = now;
+			const total = session.clock.hours();
+			const day = Math.floor(total / HOURS_PER_DAY);
+			const hourOfDay = total % HOURS_PER_DAY;
+			const places = session.view().placements();
+			const lead = places[0]?.position;
+			if (
+				!packActive(dogs) &&
+				lead &&
+				spawnedOn < day &&
+				hourOfDay >= duskStart &&
+				hourOfDay < duskEnd
+			) {
+				spawnedOn = day;
+				const bearing = seededRandom(day + 1)() * 2 * Math.PI;
+				dogs = ditchdogs({
+					x: lead.x + Math.cos(bearing) * distance,
+					y: lead.y + Math.sin(bearing) * distance,
+				});
+				seen = false;
+			}
+			// Open cuts bleed with game time, whether or not the pack is still there.
+			if (dt > 0)
+				for (const member of company)
+					bleed(
+						member.fieldCharacter.save().profile,
+						(dt * 1000) / SIMULATION_MILLISECONDS_PER_HOUR,
+					);
+			if (!dogs.length) return;
+			if (dt > 0 && packActive(dogs)) {
+				clock += dt;
+				const preys: Prey[] = company.map((member, index) => {
+					const save = member.fieldCharacter.save();
+					return {
+						...(places[index]?.position ?? { x: 1e6, y: 1e6 }),
+						profile: save.profile,
+						weapon: weaponOf(save.inventory.items),
+						stance: "attack",
+						down: fallen.has(index) || member.orders.down,
+					};
+				});
+				const random = seededRandom(Math.floor(clock * 10) + day * 1_000_003);
+				const events = stepPack(
+					dogs,
+					preys,
+					clock,
+					dt,
+					random,
+					total,
+					memberNext,
+				);
+				if (!seen && dogs.some(({ state }) => state === "chase")) {
+					seen = true;
+					session.journal("hudEventPackSeen", lead ?? { x: 0, y: 0 });
+				}
+				for (const event of events) note(event);
+			}
+			session.view().showPack(dogs, now, isMotionReduced());
+		},
+	};
+}
