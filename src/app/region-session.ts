@@ -7,6 +7,7 @@ import {
 	gameClock,
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
+	SLEEP_SPEED,
 } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import {
@@ -16,6 +17,7 @@ import {
 import { savedCharacter } from "../ui/character-creator";
 import { openCharacterSheet } from "../ui/character-sheet";
 import { fordPreferences } from "../ui/ford-preferences";
+import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
@@ -36,7 +38,7 @@ import {
 	writeSave,
 } from "./ford-save";
 import { sheetRenderer } from "./region-card";
-import { regionCompany } from "./region-company";
+import { regionCompany, wakeRested } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 
@@ -143,7 +145,8 @@ export async function startRegionSession(
 		pick: (index, add) => pick(index, add),
 		ground: (action) => {
 			if (!groundPoint) return;
-			if (action === "wait") return dispatch({ type: "order", order: "wait" });
+			if (action === "wait" || action === "rest")
+				return dispatch({ type: "order", order: action });
 			if (action === "examine") return;
 			order = action === "go" ? "move" : action;
 			move(groundPoint);
@@ -207,7 +210,6 @@ export async function startRegionSession(
 		},
 	});
 	pause.translate(translator);
-
 	function openSettings() {
 		const dialog = settingsDialog(translator, settings, preferences, () => {
 			applyGraphics();
@@ -240,7 +242,6 @@ export async function startRegionSession(
 		document.body.append(dialog);
 		dialog.showModal();
 	}
-
 	let view: Awaited<ReturnType<typeof startRegionScene>>;
 	try {
 		view = await startRegionScene(
@@ -269,7 +270,6 @@ export async function startRegionSession(
 		hud.fail();
 		return;
 	}
-
 	function update() {
 		if (!view) return;
 		const body = lead().card.condition();
@@ -299,14 +299,12 @@ export async function startRegionSession(
 			stats,
 		});
 	}
-
 	/** Hands control to the member at `index`, and selects them. */
 	function pick(index: number, add = false) {
 		if (!company[index]) return;
 		leader = index;
 		select(true, add);
 	}
-
 	function select(value: boolean, add = false) {
 		selected = value || (add && selected);
 		aiming = false;
@@ -316,7 +314,7 @@ export async function startRegionSession(
 	function move(point: MapPoint, queue = false) {
 		if (!selected) return;
 		loot.cancel();
-		const travel = order === "wait" ? "move" : order;
+		const travel = order === "wait" || order === "rest" ? "move" : order;
 		if (view.walkTo(point, travel, queue)) {
 			order = travel;
 			aiming = false;
@@ -324,9 +322,18 @@ export async function startRegionSession(
 	}
 	function setSpeed(next: GameSpeed) {
 		if (next === speed) return;
-		clock?.setSpeed(next, clockNow());
 		speed = next;
 		if (next !== 0) resume = next;
+		pace();
+	}
+	// While the whole company rests, time runs at sleep speed until someone wakes.
+	let clockSpeed: number = 1;
+	function pace() {
+		const asleep = company.every(({ orders }) => orders.resting);
+		const next = speed && asleep ? SLEEP_SPEED : speed;
+		if (next === clockSpeed) return;
+		clock?.setSpeed(next, clockNow());
+		clockSpeed = next;
 	}
 	function dispatch(action: FordAction) {
 		if (!view) return;
@@ -403,8 +410,9 @@ export async function startRegionSession(
 			case "order":
 				if (!selected) return;
 				order = action.order;
-				aiming = order !== "wait";
-				if (!aiming) view.wait();
+				aiming = order !== "wait" && order !== "rest";
+				if (order === "wait") view.wait();
+				if (order === "rest") view.rest();
 				break;
 			case "sheet": {
 				hud.closePanel();
@@ -452,17 +460,12 @@ export async function startRegionSession(
 		}
 		update();
 	}
-
 	if (loaded) savedProgress = saveProgress(currentSave());
 	clock = gameClock(clockNow());
 	record("arrived", view.player());
 	for (const { card } of company) card.refreshPortrait();
 	let performancePaint = -Infinity;
-	// On the map the figure is a few pixels tall: a pin marks it.
-	const pin = document.createElement("div");
-	pin.className = "kf-map-pin";
-	pin.setAttribute("aria-hidden", "true");
-	canvas.after(pin);
+	const pin = mapPin(canvas);
 	function paint() {
 		const now = performance.now();
 		const sampleTime = clockNow(now);
@@ -473,12 +476,9 @@ export async function startRegionSession(
 		update();
 		hud.waypoints(view.waypoints());
 		loot.frame();
-		pin.hidden = !view.rig.overview;
-		if (!pin.hidden) {
-			const { x, y } = view.marker();
-			pin.style.left = `${x}px`;
-			pin.style.top = `${y}px`;
-		}
+		wakeRested(company, journal, view.placements);
+		pace();
+		pin(view.rig.overview ? view.marker() : undefined);
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,

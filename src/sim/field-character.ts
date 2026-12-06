@@ -87,16 +87,32 @@ export function needState(need: (typeof needs)[number], value: number) {
 // Untended, a sated stomach empties in about three days and a character tires out within a day and a half.
 const hungerPerHour = 1;
 const fatiguePerHour = 1.5;
+// Staying up at night tires twice as fast; resting clears full fatigue in about eight hours.
+const nightFatiguePerHour = 3;
+const restPerHour = 12;
+/** Night runs from 22:00 to 06:00. */
+export const isNight = (hourOfDay: number) => hourOfDay < 6 || hourOfDay >= 22;
 const moralePerHour = 2;
 const clampNeed = (value: number) =>
 	Math.min(maximumCondition, Math.max(0, value));
 
-/** Lets `hours` of game time pass on the needs: hunger and fatigue worsen, morale drifts toward what they allow. */
-export function passNeeds(profile: FieldProfile, hours: number) {
+/**
+ * Lets `hours` of game time pass on the needs: hunger worsens, fatigue rises awake (faster at night)
+ * and falls at rest, and morale drifts toward what they allow.
+ */
+export function passNeeds(
+	profile: FieldProfile,
+	hours: number,
+	{ resting = false, night = false } = {},
+) {
 	if (!(hours > 0)) return;
 	const { needs: state } = profile;
 	state.hunger = clampNeed(state.hunger - hours * hungerPerHour);
-	state.fatigue = clampNeed(state.fatigue + hours * fatiguePerHour);
+	state.fatigue = clampNeed(
+		state.fatigue +
+			hours *
+				(resting ? -restPerHour : night ? nightFatiguePerHour : fatiguePerHour),
+	);
 	// Fed and rested, morale settles near 70; starving and exhausted, it sinks toward 0.
 	const target = clampNeed(
 		70 -

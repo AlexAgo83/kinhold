@@ -98,9 +98,11 @@ export function regionMember(
 					: "tread"
 				: goals.length
 					? orders.gait
-					: task === "working" || task === "gathering"
-						? "work"
-						: "idle";
+					: orders.resting
+						? "sit"
+						: task === "working" || task === "gathering"
+							? "work"
+							: "idle";
 			pawn.pose(
 				pose as Parameters<typeof pawn.pose>[0],
 				elapsed,

@@ -2,7 +2,13 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
 import { hudPanel } from "./region-hud-panels";
 
-export type GroundAction = "go" | "gather" | "work" | "wait" | "examine";
+export type GroundAction =
+	| "go"
+	| "gather"
+	| "work"
+	| "wait"
+	| "rest"
+	| "examine";
 
 type Row = {
 	action: GroundAction;
@@ -15,6 +21,7 @@ const rows: readonly Row[] = [
 	{ action: "gather", label: "hudGather", hint: "hudGatherKey" },
 	{ action: "work", label: "hudWork", hint: "hudWorkKey" },
 	{ action: "wait", label: "hudWaitHere", hint: "hudWaitKey" },
+	{ action: "rest", label: "hudRest", hint: "hudRestKey" },
 	{ action: "examine", label: "hudExamine", hint: "hudDefaultAction" },
 ];
 
@@ -123,6 +130,7 @@ export function groundMenu(
 				"gather",
 				"work",
 				"wait",
+				"rest",
 			]),
 		) {
 			heading.textContent = title;

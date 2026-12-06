@@ -2,8 +2,8 @@ import { REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
 
 export type GameSpeed = 0 | 1 | 2 | 3;
-export type FieldOrder = "move" | "gather" | "work" | "wait";
-export type TravelOrder = Exclude<FieldOrder, "wait">;
+export type FieldOrder = "move" | "gather" | "work" | "wait" | "rest";
+export type TravelOrder = Exclude<FieldOrder, "wait" | "rest">;
 /** How the character moves: a standing property, so it changes mid-walk without a new order. */
 export type Gait = "sneak" | "walk" | "run";
 /** Map units per real second at each gait before agility and load; sneaking is half a walk. */
@@ -76,6 +76,18 @@ export function fieldOrders(
 			pending = 0;
 			traveled = 0;
 			task = "wait";
+		},
+		/** Stops and rests in place until rested or given another order. */
+		rest() {
+			this.wait();
+			task = "rest";
+		},
+		get resting() {
+			return task === "rest" && !goals.length;
+		},
+		/** Ends a rest: the member stands idle. */
+		wake() {
+			if (task === "rest") task = "idle";
 		},
 		add(point: MapPoint, order: TravelOrder, queue: boolean) {
 			if (!queue) {

@@ -14,6 +14,7 @@ import {
 	bodyParts,
 	type FieldProfile,
 	healthBand,
+	isNight,
 	maximumCondition,
 	needState,
 	needs,
@@ -23,6 +24,7 @@ import {
 	woundDays,
 } from "../sim/field-character";
 import { fieldTraining } from "../sim/field-training";
+import { HOURS_PER_DAY } from "../sim/game-clock";
 import {
 	canMove,
 	carriedGrams,
@@ -87,6 +89,7 @@ export function fieldCharacterSession(
 	saved: FieldCharacterSave | undefined,
 	hour: () => number,
 	onRise: (event: LevelRise, point: MapPoint) => void,
+	resting: () => boolean = () => false,
 ) {
 	const profile =
 		saved?.profile ??
@@ -101,13 +104,21 @@ export function fieldCharacterSession(
 	let needsHour = saved?.hour ?? initialHour;
 	function settle() {
 		const now = hour();
-		passNeeds(profile, now - needsHour);
+		passNeeds(profile, now - needsHour, {
+			resting: resting(),
+			night: isNight(now % HOURS_PER_DAY),
+		});
 		needsHour = Math.max(needsHour, now);
 		return now;
 	}
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: settle(), profile, inventory }),
+		/** The needs as of now. */
+		needs: () => {
+			settle();
+			return profile.needs;
+		},
 		/** The needs and body conditions the card and the roster show. */
 		status: () => displayProfile(profile, settle()),
 		pack: inventory,

@@ -10,8 +10,11 @@ export const HOURS_PER_DAY = 24;
 export const REAL_PER_SIMULATION =
 	REAL_MILLISECONDS_PER_HOUR / SIMULATION_MILLISECONDS_PER_HOUR;
 
+/** How fast time runs while the whole company rests: eight hours of sleep pass in under half a minute. */
+export const SLEEP_SPEED = 20;
+
 export function gameClock(start: number) {
-	let speed: GameSpeed = 1;
+	let speed: number = 1;
 	let last = start;
 	let game = 0;
 	function sample(now: number) {
@@ -25,7 +28,7 @@ export function gameClock(start: number) {
 	}
 	return {
 		sample,
-		setSpeed(next: GameSpeed, now: number) {
+		setSpeed(next: GameSpeed | typeof SLEEP_SPEED, now: number) {
 			game = sample(now);
 			last = now;
 			speed = next;

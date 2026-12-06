@@ -26,6 +26,7 @@ export function regionCompany(
 	return stored.map(({ character, sheet, position, heading }) => {
 		const name = (msg: Translator["formatMessage"]) =>
 			character?.name ?? msg("varn");
+		let orders: ReturnType<typeof fieldOrders> | undefined;
 		const fieldCharacter = fieldCharacterSession(
 			character,
 			startingHour,
@@ -41,7 +42,10 @@ export function regionCompany(
 						}),
 					point,
 				),
+			() => orders?.resting ?? false,
 		);
+		orders = fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete);
+		const own = orders;
 		return {
 			character,
 			name,
@@ -54,7 +58,29 @@ export function regionCompany(
 				session.lowPreset,
 				session.changed,
 			),
-			orders: fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete),
+			orders: own,
+			/** Ends a rest once the member is fully rested; true when it did. */
+			wake() {
+				if (!own.resting || fieldCharacter.needs().fatigue > 0) return false;
+				own.wake();
+				return true;
+			},
 		};
+	});
+}
+
+/** Wakes every member who is fully rested, with a journal line where they stand. */
+export function wakeRested(
+	company: ReturnType<typeof regionCompany>,
+	journal: (message: JournalEntry["message"], point: MapPoint) => void,
+	places: () => { position: MapPoint }[],
+) {
+	company.forEach((member, index) => {
+		const place = member.wake() && places()[index];
+		if (place)
+			journal(
+				(msg) => msg("hudEventRested", { name: member.name(msg) }),
+				place.position,
+			);
 	});
 }
