@@ -119,11 +119,12 @@ export function groundMenu(
 				control === row && !control.disabled,
 			);
 	}
-	// Any other press on the scene closes the menu; a left click is judged on release, in click().
 	root.addEventListener(
 		"pointerdown",
 		(event) => {
-			if (event.button !== 0) close(false);
+			// A left press on the scene is judged on release (click); on any other control it just closes.
+			if (event.button !== 0 || !(event.target instanceof HTMLCanvasElement))
+				close(false);
 		},
 		true,
 	);

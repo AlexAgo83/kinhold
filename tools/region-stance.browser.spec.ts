@@ -129,7 +129,7 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		await expect(stance("Furtif")).toHaveAttribute("aria-pressed", "false");
 	});
 
-	await test.step("a sneak covers about half the ground of a walk, switched while walking", async () => {
+	await test.step("a sneak chosen while walking slows the same walk: the card says so and the figure keeps going", async () => {
 		const { marker } = await player();
 		await page.mouse.click(marker.x + 330, marker.y + 40, { button: "right" });
 		await expect.poll(async () => (await player()).destination).toBeDefined();
@@ -140,15 +140,19 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		const walked = (await player()).position;
 		await page.keyboard.press("v");
 		await expect(stance("Furtif")).toHaveAttribute("aria-pressed", "true");
+		await expect(card).toContainText("furtivement");
 		await stepRegionClock(page, 250);
 		await painted();
 		const sneaked = (await player()).position;
-		const walk = Math.hypot(walked.x - before.x, walked.y - before.y);
-		const sneak = Math.hypot(sneaked.x - walked.x, sneaked.y - walked.y);
-		expect(walk).toBeGreaterThan(0);
-		expect(sneak / walk).toBeGreaterThan(0.35);
-		expect(sneak / walk).toBeLessThan(0.65);
+		// The exact ratio (a sneak is half a walk) is proved in the simulation test; here the wiring is.
+		expect(
+			Math.hypot(walked.x - before.x, walked.y - before.y),
+		).toBeGreaterThan(0);
+		expect(
+			Math.hypot(sneaked.x - walked.x, sneaked.y - walked.y),
+		).toBeGreaterThan(0);
 		await page.keyboard.press("x");
+		await expect(card).not.toContainText("furtivement");
 	});
 
 	await test.step("a right click on the ground opens the menu: arrows and Enter pick, Escape closes", async () => {
