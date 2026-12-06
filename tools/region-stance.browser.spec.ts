@@ -12,7 +12,7 @@ import {
 import { colourCount } from "./region-pixels";
 
 // One cold region entry under software WebGL, then real mouse and keys: the whole bottom band in one pass.
-test.describe.configure({ timeout: 480_000 });
+test.describe.configure({ timeout: 420_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 test.use({ locale: "fr-CA", reducedMotion: "reduce" });
@@ -35,7 +35,7 @@ async function click(
 }
 
 async function start(page: Page) {
-	await installRegionClock(page);
+	await installRegionClock(page, { portraits: true });
 	await page.goto("/");
 	await click(
 		page,
@@ -101,28 +101,6 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		};
 	const loot = async () =>
 		JSON.parse((await canvas.getAttribute("data-loot")) ?? "[]") as Loot[];
-
-	await test.step("the faces and the sheet figure are really drawn, not an initial or an empty frame", async () => {
-		// A flat frame or an initial on a neutral ground shows a handful of colours; a drawn face or figure shows many.
-		const face = card.locator("img.kf-base-face__image");
-		await expect.poll(() => face.isVisible(), { timeout: 60_000 }).toBe(true);
-		expect(await colourCount(face)).toBeGreaterThan(40);
-		expect(await colourCount(company.locator("img").first())).toBeGreaterThan(
-			40,
-		);
-		await page.keyboard.press("i");
-		const sheet = page.getByRole("dialog", {
-			name: "Fiche de personnage et inventaire",
-		});
-		await expect(sheet).toBeVisible();
-		const stage = sheet.locator(".kf-sheet-stage__view");
-		await expect(stage).toHaveAttribute("data-turn", /\d/);
-		await expect
-			.poll(() => colourCount(stage), { timeout: 60_000 })
-			.toBeGreaterThan(200);
-		await page.keyboard.press("Escape");
-		await expect(sheet).toBeHidden();
-	});
 
 	await test.step("nobody is selected: the gait buttons wait, the tile selects by click and by key 1", async () => {
 		await expect(stance("Marche")).toBeDisabled();
@@ -274,5 +252,27 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 			}
 		}
 	});
+	await test.step("the faces and the sheet figure are really drawn, not an initial or an empty frame", async () => {
+		// A flat frame or an initial on a neutral ground shows a handful of colours; a drawn face or figure shows many.
+		const face = card.locator("img.kf-base-face__image");
+		await expect.poll(() => face.isVisible(), { timeout: 60_000 }).toBe(true);
+		expect(await colourCount(face)).toBeGreaterThan(40);
+		expect(await colourCount(company.locator("img").first())).toBeGreaterThan(
+			40,
+		);
+		await page.keyboard.press("i");
+		const sheet = page.getByRole("dialog", {
+			name: "Fiche de personnage et inventaire",
+		});
+		await expect(sheet).toBeVisible();
+		const stage = sheet.locator(".kf-sheet-stage__view");
+		await expect(stage).toHaveAttribute("data-turn", /\d/);
+		await expect
+			.poll(() => colourCount(stage), { timeout: 60_000 })
+			.toBeGreaterThan(200);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+	});
+
 	expect(errors).toEqual([]);
 });

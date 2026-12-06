@@ -32,7 +32,15 @@ export function regionCard(
 			return portrait;
 		},
 		refreshPortrait() {
-			if (!character) return;
+			const clock = window.kinfallTestClock;
+			// A browser test that drives the clock draws portraits only when it asks to: they cost a second engine on software WebGL.
+			if (
+				!character ||
+				(import.meta.env.MODE === "browser-test" &&
+					clock &&
+					clock.portraits !== true)
+			)
+				return;
 			const look = {
 				body: character.body,
 				proportions: character.proportions,

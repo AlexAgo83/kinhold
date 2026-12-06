@@ -1,4 +1,8 @@
 interface Window {
 	/** Optional manual source for the simulation clock in browser-test builds. */
-	kinfallTestClock?: { now: number };
+	kinfallTestClock?: {
+		now: number;
+		/** Draw the still portraits: off in browser tests unless one asks, as a second engine is slow on software WebGL. */
+		portraits?: boolean;
+	};
 }
