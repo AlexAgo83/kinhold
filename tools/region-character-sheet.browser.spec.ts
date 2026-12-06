@@ -25,7 +25,6 @@ async function click(
 	locator: Locator,
 	button: "left" | "right" = "left",
 ) {
-	// A taller settings dialog can put the control below its scroll fold.
 	await locator.scrollIntoViewIfNeeded();
 	const { x, y } = await point(locator);
 	await page.mouse.click(x, y, { button });
