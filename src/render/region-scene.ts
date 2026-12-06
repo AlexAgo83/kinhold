@@ -87,6 +87,14 @@ export async function startRegionScene(
 	);
 	const { height } = tiles;
 	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
+	// The flow line point nearest the start: browser tests send the character across the river there.
+	const ford = region.river.reduce((best, point) =>
+		Math.hypot(point[0] - start.x, point[1] - start.y) <
+		Math.hypot(best[0] - start.x, best[1] - start.y)
+			? point
+			: best,
+	);
+	let shownPose = "idle";
 	const depth = (x: number, z: number) =>
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
@@ -241,6 +249,7 @@ export async function startRegionScene(
 					: task === "working" || task === "gathering"
 						? "work"
 						: "idle";
+			shownPose = pose;
 			pawn.pose(pose, elapsed, reduced, distance);
 		});
 		rig.setReducedMotion(reducedMotion());
@@ -305,6 +314,8 @@ export async function startRegionScene(
 			...placement(),
 			marker: marker(),
 			destination: goals[0]?.point,
+			pose: shownPose,
+			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
 		canvas.dataset.loot = JSON.stringify(
