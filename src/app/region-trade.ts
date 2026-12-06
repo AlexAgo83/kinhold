@@ -13,7 +13,7 @@ import type { lootHud } from "../ui/loot-hud";
 import type { regionCompany } from "./region-company";
 
 /** Two members trade when they stand within this many metres of each other. */
-export const tradeReach = 2;
+const tradeReach = 2;
 /** A member who walks over to trade stops this far from the other, in metres. */
 const tradeStop = 1.2;
 
