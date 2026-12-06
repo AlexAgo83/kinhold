@@ -45,8 +45,10 @@ jobs:
       - run: npm run ci -- --no-browser
       - run: git diff --exit-code -- docs/map.md
 
-  # Each WebGL group gets its own runner, so SwiftShader scenes never share a CPU and the groups run side by side;
-  # the slow serial groups are sharded so no runner carries more than a couple of minutes of scenes.
+  # Each WebGL group gets its own runner, so SwiftShader scenes never share a CPU and the groups run side by side.
+  # Playwright shards by test count, not by duration, so the slow groups are split by case title instead: the
+  # durations come from the list reporter in the CI log (about 230 s of region scenes and about 290 s of model
+  # viewer scenes per runner). Add a new case to the lightest group of its project; --grep matches on the title.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.repeat_region && matrix.repeat_case && 35 || 10 }}
@@ -59,29 +61,27 @@ jobs:
           - name: daylight
             args: --project=model-viewer tools/daylight.browser.spec.ts
           - name: model-viewer-1
-            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --shard=1/2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --grep "keeps the standing figure grounded|lists and plays every standing pose"
           - name: model-viewer-2
-            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --shard=2/2
+            args: --project=model-viewer tools/model-viewer.browser.spec.ts tools/idle-poses.browser.spec.ts tools/character-creator.browser.spec.ts --grep-invert "keeps the standing figure grounded|lists and plays every standing pose"
           - name: region-1
-            args: --project=region --shard=1/7
+            args: --project=region --grep "saves and reloads a moved character|selects the character and orders|steers the camera"
             repeat_case: saves and reloads a moved character and keeps region settings
           - name: region-2
-            args: --project=region --shard=2/7
+            args: --project=region --grep "runs the HUD clock|keeps both stance feet"
             repeat_case: runs the HUD clock and follows the squad
           - name: region-3
-            args: --project=region --shard=3/7
+            args: --project=region --grep "opens the chest from the world|queues waypoints|shows the river between"
             repeat_case: opens the chest, queues waypoints and lays out the HUD panels
           - name: region-4
-            args: --project=region --shard=4/7
+            args: --project=region tools/region-character-sheet.browser.spec.ts
             repeat_case: opens the character sheet and moves, rotates and equips items with real input
           - name: region-5
-            args: --project=region --shard=5/7
+            args: --project=region --grep "walks to the ordered spot|streams a nearby tile|shows land beyond Thistlewake"
             repeat_case: streams a nearby tile as the player walks within reach
           - name: region-6
-            args: --project=region --shard=6/7
-            repeat_case: shows land beyond Thistlewake in the four cardinal views
-          - name: region-7
-            args: --project=region --shard=7/7
+            args: --project=region tools/region-loot.browser.spec.ts
+            repeat_case: searches a bag, picks up a sword and drags an item out of the chest with real input
     name: browser (${{ matrix.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
