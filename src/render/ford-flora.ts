@@ -388,7 +388,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			)
 				continue;
 			const density =
-				(plant.ground ? plant.density * 0.5 : plant.density) *
+				(plant.ground ? plant.density * 0.25 : plant.density) *
 				finishScale("vegetation");
 			const perChunk = density * chunk * chunk;
 			const tries =
