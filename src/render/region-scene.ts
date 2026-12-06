@@ -17,6 +17,7 @@ import { fordLight } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
+import { hoverTarget, regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { profileRegion } from "./region-profile";
@@ -154,6 +155,16 @@ export async function startRegionScene(
 		// shortcut: chests open toward the first member; pass the opener once several members act.
 		first.player,
 		[...man.transformNodes, ...man.meshes],
+	);
+	regionHover(canvas, scene, (screen, markerId) =>
+		hoverTarget(screen, markerId, {
+			scene,
+			members,
+			project,
+			ray,
+			loot,
+			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
+		}),
 	);
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;
