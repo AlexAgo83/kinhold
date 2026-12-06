@@ -7,9 +7,10 @@ type Point = { x: number; y: number };
 
 export function fieldHud(
 	canvas: HTMLCanvasElement,
-	{ formatMessage }: Translator,
+	translator: Translator,
 	field: PlainMessage,
 ) {
+	const { formatMessage } = translator;
 	const root = element("main", "kf-base");
 	function button(label: PlainMessage, onPress: () => void) {
 		const control = element("button", "kf-base-btn", formatMessage(label));
@@ -62,7 +63,7 @@ export function fieldHud(
 			color: string,
 			select: (add: boolean, double: boolean) => void,
 		) {
-			const view = fieldPortrait(name, color, formatMessage("hudHealth"));
+			const view = fieldPortrait(name, color, translator);
 			view.root.addEventListener("click", (event) =>
 				select(event.shiftKey, event.detail > 1),
 			);
@@ -79,45 +80,96 @@ export function fieldHud(
 	};
 }
 
-function fieldPortrait(name: string, color: string, healthLabel: string) {
+type CardStats = {
+	mind: MindState;
+	label: string;
+	health: number;
+	task: string;
+	needs: { hunger: number; fatigue: number; morale: number };
+	wound?: string;
+	portrait?: string;
+};
+
+/** The selected character's card: portrait, name, mood, activity, needs and the worst wound. */
+function fieldPortrait(
+	name: string,
+	color: string,
+	{ formatMessage }: Translator,
+) {
 	const root = element("button", "kf-base-chip");
 	root.type = "button";
 	const face = element("span", "kf-base-face");
-	face.append(
-		icon(
-			32,
-			path("M16 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10M5 29v-3a11 11 0 0 1 22 0v3Z"),
-		),
+	const fallback = icon(
+		32,
+		path("M16 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10M5 29v-3a11 11 0 0 1 22 0v3Z"),
 	);
+	face.append(fallback);
 	face.style.background = color;
-	const text = element("span", "kf-base-chip-text");
-	const state = element("span", "kf-base-chip-state");
-	const glyph = element("span", "kf-state-glyph");
-	glyph.setAttribute("aria-hidden", "true");
-	const mind = element("span");
-	state.append(glyph, mind);
-	text.append(element("strong", "", name), state);
+	const image = element("img", "kf-base-face__image");
+	image.alt = "";
+	image.hidden = true;
+	face.append(image);
 	const health = element("meter", "kf-region-health");
 	health.max = 100;
 	health.low = 40;
 	health.high = 80;
 	health.optimum = 100;
-	health.setAttribute("aria-label", healthLabel);
+	health.setAttribute("aria-label", formatMessage("hudHealth"));
+	const portrait = element("span", "kf-base-portrait");
+	portrait.append(face, health);
+
+	const head = element("span", "kf-base-chip-head");
+	const state = element("span", "kf-base-chip-state");
+	const glyph = element("span", "kf-state-glyph");
+	glyph.setAttribute("aria-hidden", "true");
+	const mind = element("span");
+	state.append(glyph, mind);
+	head.append(element("strong", "", name), state);
 	const task = element("span", "kf-region-task");
+	const rows = (
+		[
+			["hunger", "sheetHunger"],
+			["fatigue", "sheetFatigue"],
+			["morale", "sheetMorale"],
+		] as const
+	).map(([need, label]) => {
+		const meter = element("meter", "kf-base-need");
+		meter.max = 100;
+		meter.dataset.need = need;
+		meter.setAttribute("aria-label", formatMessage(label));
+		return { need, meter, label: element("span", "", formatMessage(label)) };
+	});
+	const needs = element("span", "kf-base-needs");
+	for (const row of rows) needs.append(row.label, row.meter);
+	const wound = element("span", "kf-base-wound");
+	const text = element("span", "kf-base-chip-text");
+	text.append(head, task, needs, wound);
 	root.classList.add("kf-paper");
-	root.append(face, text, health, task);
+	root.append(portrait, text);
 	return {
 		root,
-		update(
-			selected: boolean,
-			stats: { mind: MindState; label: string; health: number; task: string },
-		) {
+		update(selected: boolean, stats: CardStats) {
 			glyph.dataset.glyph = stateGlyphs[stats.mind];
 			root.dataset.mind = stats.mind;
 			mind.textContent = stats.label;
 			health.value = stats.health;
 			health.classList.toggle("is-low", stats.health < health.low);
 			task.textContent = stats.task;
+			for (const { need, meter } of rows) {
+				meter.value = stats.needs[need];
+				// Fatigue is the one need that is bad when high.
+				meter.dataset.low = String(
+					need === "fatigue" ? stats.needs[need] > 70 : stats.needs[need] < 30,
+				);
+			}
+			wound.hidden = !stats.wound;
+			wound.textContent = stats.wound
+				? `${formatMessage("markWound")} ${stats.wound}`
+				: "";
+			image.hidden = !stats.portrait;
+			fallback.style.display = stats.portrait ? "none" : "";
+			if (stats.portrait && image.src !== stats.portrait)
+				image.src = stats.portrait;
 			root.classList.toggle("kf-base-chip--on", selected);
 			root.setAttribute("aria-pressed", String(selected));
 		},

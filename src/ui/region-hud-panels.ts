@@ -152,6 +152,19 @@ export function fieldJournal(
 		formatMessage("hudJournalHint"),
 	);
 	const entries = element("div", "kf-hud-entries");
+	const toggle = element("button", "kf-hud-journal__toggle");
+	toggle.type = "button";
+	toggle.setAttribute("aria-expanded", "false");
+	toggle.setAttribute("aria-label", formatMessage("journalOpen"));
+	toggle.textContent = formatMessage("journalOpenMark");
+	toggle.addEventListener("click", () => {
+		const open = root.toggleAttribute("data-open");
+		toggle.setAttribute("aria-expanded", String(open));
+		toggle.textContent = formatMessage(
+			open ? "journalCloseMark" : "journalOpenMark",
+		);
+	});
+	header.append(toggle);
 	root.append(header, entries);
 	return {
 		root,

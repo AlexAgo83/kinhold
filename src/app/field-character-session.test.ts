@@ -16,7 +16,8 @@ test("field orders train the member and a save restores practice, wounds and equ
 		() => origin,
 		() => false,
 	);
-	orders.add({ x: 12, y: 0 }, "run", false);
+	orders.setGait("run");
+	orders.add({ x: 12, y: 0 }, "move", false);
 	orders.advance(
 		4000,
 		origin,

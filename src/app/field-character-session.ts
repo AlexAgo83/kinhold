@@ -99,6 +99,8 @@ export function fieldCharacterSession(
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: hour(), profile, inventory }),
+		/** The needs and body conditions the card and the roster show. */
+		status: () => displayProfile(profile, hour()),
 		pack: inventory,
 		packLimit: () => carryLimit(profile.stats.strength.level),
 		worn: () => wornGarments(inventory),

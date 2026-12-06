@@ -3,7 +3,6 @@ import type { MindState } from "./component-state";
 import { element, icon, path } from "./dom";
 import { fieldHud } from "./field-hud";
 import { type LootAction, lootHud } from "./loot-hud";
-import { orderBar } from "./order-bar";
 import {
 	fieldJournal,
 	type JournalEntry,
@@ -11,11 +10,14 @@ import {
 	waypointOverlay,
 } from "./region-hud-panels";
 import "./region-hud.css";
+import "./region-hud-bottom.css";
 import "./hud-bar.css";
+import { companyRoster, type RosterMember } from "./company-roster";
+import { type GroundAction, groundMenu } from "./ground-menu";
+import { type Stance, stanceBar } from "./stance-bar";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
 type Speed = 0 | 1 | 2 | 3;
-type Order = Parameters<Parameters<typeof orderBar>[1]>[0];
 type Point = JournalEntry["point"];
 
 const mindLabels = {
@@ -26,7 +28,6 @@ const mindLabels = {
 const tasks = {
 	idle: "hudIdle",
 	move: "hudMoving",
-	run: "hudRunning",
 	gather: "hudSeekingWood",
 	work: "hudGoingToWork",
 	wait: "hudWaiting",
@@ -45,8 +46,10 @@ export function mountRegionHud(
 		centre(): void;
 		north(): void;
 		menu(): void;
-		order(order: Order): void;
+		stance(stance: Stance): void;
+		ground(action: GroundAction): void;
 		select(add: boolean, double: boolean): void;
+		pick(index: number, add: boolean): void;
 		go(point: Point): void;
 		interact(id: string, action: LootAction): void;
 	},
@@ -171,26 +174,39 @@ export function mountRegionHud(
 	hud.top.append(performance.root);
 
 	const bottom = element("div", "kf-region-bottom");
-	const roster = element("div", "kf-hud-roster");
-	const portrait = hud.portrait(
+	const card = hud.portrait(
 		name ?? formatMessage("varn"),
 		"var(--action)",
 		actions.select,
 	);
-	roster.append(portrait.root);
-	const orders = orderBar(translator, actions.order);
+	const stances = stanceBar(translator, actions.stance);
+	const roster = companyRoster(translator, actions.pick);
 	const instruction = element(
 		"p",
 		"kf-region-instruction kf-paper",
 		formatMessage("regionAimMove"),
 	);
 	instruction.setAttribute("role", "status");
+	const hint = element(
+		"p",
+		"kf-region-instruction kf-region-hint kf-paper",
+		formatMessage("hudActHint"),
+	);
 	const journal = fieldJournal(translator, actions.go);
-	bottom.append(instruction, roster, orders.root, journal.root);
+	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.
+	const middle = element("div", "kf-region-centre");
+	middle.append(instruction, hint, stances.root, roster.root);
+	bottom.append(card.root, middle, journal.root);
+	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
+	if (typeof ResizeObserver === "function")
+		new ResizeObserver(() => {
+			bottom.dataset.compact = String(bottom.clientWidth < 1100);
+		}).observe(bottom);
 	const waypoints = waypointOverlay(translator);
 	hud.root.append(waypoints.root, bottom);
 
 	const loot = lootHud(hud.root, canvas, translator, actions.interact);
+	const ground = groundMenu(hud.root, translator, actions.ground);
 
 	if (previous) previous.replaceWith(hud.root);
 	else document.body.append(hud.root);
@@ -207,7 +223,9 @@ export function mountRegionHud(
 			hud.controls.querySelector("button")?.focus();
 		},
 		loot,
+		ground,
 		closePanel() {
+			if (ground.close()) return true;
 			if (loot.close()) return true;
 			if (hud.controls.hidden) return false;
 			hud.controls.hidden = true;
@@ -232,10 +250,19 @@ export function mountRegionHud(
 			selected: boolean;
 			attached: boolean;
 			aiming: boolean;
-			order: Order;
+			stance: Stance;
 			binding: string;
 			yaw: number;
-			stats: { mind: MindState; health: number; task: keyof typeof tasks };
+			stats: {
+				mind: MindState;
+				health: number;
+				task: keyof typeof tasks;
+				gait: Stance;
+			};
+			needs: { hunger: number; fatigue: number; morale: number };
+			wound?: string;
+			portrait?: string;
+			roster: readonly RosterMember[];
 		}) {
 			speed = state.speed;
 			const { stats, selected } = state;
@@ -249,15 +276,27 @@ export function mountRegionHud(
 				compass += turn;
 				needle.style.rotate = `${-compass}rad`;
 			}
-			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}`;
+			const label = `${selected}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
-				portrait.update(selected, {
+				card.update(selected, {
 					...stats,
+					needs: state.needs,
+					wound: state.wound,
+					portrait: state.portrait,
 					label: formatMessage(mindLabels[stats.mind]),
-					task: formatMessage(tasks[stats.task]),
+					task: formatMessage(selected ? "cardSelected" : "cardIdle", {
+						activity: formatMessage(
+							stats.task === "move" && stats.gait !== "walk"
+								? stats.gait === "run"
+									? "hudRunning"
+									: "hudSneaking"
+								: tasks[stats.task],
+						).toLowerCase(),
+					}),
 				});
 			}
+			roster.update(state.roster);
 			if (state.binding !== bindingLabel) {
 				bindingLabel = state.binding;
 				shortcut.textContent = state.binding.replace(/^(Key|Digit)/, "");
@@ -272,7 +311,7 @@ export function mountRegionHud(
 					});
 				}
 			}
-			const controls = `${speed}:${state.attached}:${state.order}:${selected}:${state.aiming}`;
+			const controls = `${speed}:${state.attached}:${state.stance}:${selected}:${state.aiming}`;
 			if (controls === controlLabel) return;
 			controlLabel = controls;
 			update.allow(speed === 0);
@@ -285,8 +324,9 @@ export function mountRegionHud(
 			attached = state.attached;
 			follow.setAttribute("aria-pressed", String(attached));
 			free.setAttribute("aria-pressed", String(!attached));
-			orders.select(state.order, selected);
+			stances.select(state.stance, selected);
 			instruction.hidden = !state.aiming;
+			hint.hidden = state.aiming;
 		},
 		fail() {
 			hud.root.append(

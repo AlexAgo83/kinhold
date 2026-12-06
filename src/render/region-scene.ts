@@ -3,7 +3,12 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import type { FieldEvent, fieldOrders, TravelOrder } from "../sim/field-orders";
+import type {
+	FieldEvent,
+	fieldOrders,
+	Gait,
+	TravelOrder,
+} from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -219,7 +224,8 @@ export async function startRegionScene(
 				figure.position.z - priorZ,
 			);
 			const pose = goals.length
-				? task === "run"
+				? // There is no sneak clip yet: a sneak plays the walk clip, which the slower pace stretches.
+					orders.gait === "run"
 					? "run"
 					: "walk"
 				: task === "working" || task === "gathering"
@@ -341,7 +347,9 @@ export async function startRegionScene(
 		stats: () => ({
 			...orders.member,
 			task: orders.task,
+			gait: orders.gait,
 		}),
+		gait: (value: Gait) => orders.setGait(value),
 		waypoints: () =>
 			goals.length
 				? [position(), ...goals.map(({ point }) => point)].map(({ x, y }) =>

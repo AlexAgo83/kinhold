@@ -37,9 +37,11 @@ export function modelPreview(
 	reportFrame?: (
 		frame: { frame: number; length: number; elapsed: number } | undefined,
 	) => void,
+	capture = false, // keeps the drawn frame readable, for a still image
 ) {
 	// Draw at the screen's real pixel density (capped at 2), or HiDPI screens get a blurred upscale.
-	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
+	const options = { limitDeviceRatio: 2, preserveDrawingBuffer: capture };
+	const engine = new Engine(canvas, true, options, true);
 	const scene = new Scene(engine);
 	scene.useRightHandedSystem = true;
 	const camera = new ArcRotateCamera(

@@ -147,3 +147,12 @@ export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 		return false;
 	}
 }
+
+/** The save as the player would see it change: elapsed time counts once a whole in-game minute has passed. */
+export function saveProgress(snapshot: RegionSave) {
+	const sheet = snapshot.sheet;
+	return JSON.stringify({
+		...snapshot,
+		sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
+	});
+}

@@ -82,6 +82,8 @@ jobs:
           - name: region-6
             args: --project=region tools/region-loot.browser.spec.ts
             repeat_case: searches a bag, picks up a sword and drags an item out of the chest with real input
+          - name: region-7
+            args: --project=region tools/region-stance.browser.spec.ts
     name: browser (${{ matrix.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

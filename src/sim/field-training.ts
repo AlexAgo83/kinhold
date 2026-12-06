@@ -1,6 +1,6 @@
 import { type LevelRise, type Practice, train } from "./characteristics";
 import { type FieldProfile, useSupply } from "./field-character";
-import type { TravelOrder } from "./field-orders";
+import type { Gait, TravelOrder } from "./field-orders";
 import {
 	carriedGrams,
 	carryLimit,
@@ -33,10 +33,15 @@ export function fieldTraining(
 				tier === "normal" ? 1 : tier === "burdened" ? 0.8 : 0.55;
 			return (1 + (agility - 10) / 200) * loadFactor;
 		},
-		complete(order: TravelOrder, distance: number, point: MapPoint) {
+		complete(
+			order: TravelOrder,
+			distance: number,
+			point: MapPoint,
+			gait: Gait,
+		) {
 			const effort = Math.min(3, distance / 12);
 			const load = weight / limit();
-			if (order === "run") practice("run", effort, point);
+			if (gait === "run") practice("run", effort, point);
 			if (load >= 0.8) practice("carry", effort * load, point);
 			else if (load >= 0.5) practice("loadedWalk", effort * load, point);
 			if (order === "gather") practice("chop", 1, point);
