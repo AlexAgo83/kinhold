@@ -1,8 +1,24 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { startingInventory } from "../../content/field-inventory";
-import { listSaves, type RegionSave, readSave, writeSave } from "./ford-save";
+import {
+	listSaves,
+	type RegionSave,
+	readSave,
+	upgradeSave,
+	writeSave,
+} from "./ford-save";
 
 const save: RegionSave = {
+	version: 3,
+	scene: "region",
+	region: "thistlewake",
+	day: 1,
+	hour: 10,
+	company: [{ position: { x: 1030, y: 1030 }, heading: 0, character: null }],
+	selected: 0,
+};
+// The single-character format every save used before the company list.
+const version2 = {
 	version: 2,
 	scene: "region",
 	region: "thistlewake",
@@ -12,6 +28,13 @@ const save: RegionSave = {
 	hour: 10,
 	character: null,
 };
+
+test("a version 2 save upgrades to a company of one, selected", () => {
+	expect(upgradeSave(version2)).toEqual(save);
+	expect(upgradeSave({ ...version2, version: 1 })).toBeNull();
+	expect(upgradeSave({ ...save, selected: 1 })).toBeNull();
+	expect(upgradeSave(save)).toEqual(save);
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,8 +60,9 @@ test("an old save holding removed items loads without them", () => {
 		setItem: (key: string, value: string) => store.set(key, value),
 	});
 	const inventory = startingInventory();
-	const old: RegionSave = {
-		...save,
+	// Stored before the company list: the upgrade and the item filter apply together.
+	const old = {
+		...version2,
 		sheet: {
 			hour: 10,
 			profile: {} as never,
@@ -87,7 +111,7 @@ test("an old save holding removed items loads without them", () => {
 		]),
 	);
 	const loaded = readSave("old");
-	expect(loaded?.sheet?.inventory.items).toEqual(inventory.items);
+	expect(loaded?.company[0]?.sheet?.inventory.items).toEqual(inventory.items);
 	// The emptied chest stays, the emptied bag is gone.
 	expect(
 		loaded?.loot?.map(({ id, inventory }) => [id, inventory.items.length]),
