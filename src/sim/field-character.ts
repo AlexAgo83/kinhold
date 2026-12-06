@@ -84,6 +84,38 @@ export function needState(need: (typeof needs)[number], value: number) {
 	}
 }
 
+// Untended, a sated stomach empties in about three days and a character tires out within a day and a half.
+const hungerPerHour = 1;
+const fatiguePerHour = 1.5;
+const moralePerHour = 2;
+const clampNeed = (value: number) =>
+	Math.min(maximumCondition, Math.max(0, value));
+
+/** Lets `hours` of game time pass on the needs: hunger and fatigue worsen, morale drifts toward what they allow. */
+export function passNeeds(profile: FieldProfile, hours: number) {
+	if (!(hours > 0)) return;
+	const { needs: state } = profile;
+	state.hunger = clampNeed(state.hunger - hours * hungerPerHour);
+	state.fatigue = clampNeed(state.fatigue + hours * fatiguePerHour);
+	// Fed and rested, morale settles near 70; starving and exhausted, it sinks toward 0.
+	const target = clampNeed(
+		70 -
+			Math.max(0, 60 - state.hunger) * 0.6 -
+			Math.max(0, state.fatigue - 40) * 0.6,
+	);
+	const step = hours * moralePerHour;
+	state.morale = clampNeed(
+		state.morale + Math.max(-step, Math.min(step, target - state.morale)),
+	);
+}
+
+/** Tires a character by the effort of a finished walk: running costs three times as much. */
+export function exert(profile: FieldProfile, effort: number, running: boolean) {
+	profile.needs.fatigue = clampNeed(
+		profile.needs.fatigue + effort * (running ? 1.5 : 0.5),
+	);
+}
+
 export function useSupply(profile: FieldProfile, use: SupplyUse, hour: number) {
 	switch (use) {
 		case "eat":

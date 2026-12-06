@@ -18,6 +18,7 @@ import {
 	needState,
 	needs,
 	partHealth,
+	passNeeds,
 	startingProfile,
 	woundDays,
 } from "../sim/field-character";
@@ -96,11 +97,19 @@ export function fieldCharacterSession(
 		);
 	const inventory = saved?.inventory ?? startingInventory(character?.worn);
 	const training = fieldTraining(profile, inventory, fieldItems, hour, onRise);
+	// The needs stand as of this hour; reading them first lets the time since pass.
+	let needsHour = saved?.hour ?? initialHour;
+	function settle() {
+		const now = hour();
+		passNeeds(profile, now - needsHour);
+		needsHour = Math.max(needsHour, now);
+		return now;
+	}
 	return {
 		...training,
-		save: (): FieldCharacterSave => ({ hour: hour(), profile, inventory }),
+		save: (): FieldCharacterSave => ({ hour: settle(), profile, inventory }),
 		/** The needs and body conditions the card and the roster show. */
-		status: () => displayProfile(profile, hour()),
+		status: () => displayProfile(profile, settle()),
 		pack: inventory,
 		packLimit: () => carryLimit(profile.stats.strength.level),
 		worn: () => wornGarments(inventory),
@@ -114,7 +123,7 @@ export function fieldCharacterSession(
 				body: character?.body ?? "man",
 				look: character,
 				worn: () => wornGarments(inventory),
-				profile: () => displayProfile(profile, hour()),
+				profile: () => displayProfile(profile, settle()),
 				inventory: {
 					width: inventory.width,
 					height: inventory.height,
@@ -131,7 +140,10 @@ export function fieldCharacterSession(
 					fits: (id, to) => canMove(inventory, fieldItems, id, to),
 					move: (id, to) => moveItem(inventory, fieldItems, id, to),
 					rotate: rotateItem,
-					use: (id) => training.use(id, player()),
+					use: (id) => {
+						settle();
+						return training.use(id, player());
+					},
 					slotsFor: (id) => {
 						const item = inventory.items.find((entry) => entry.id === id);
 						return (item && itemDefinition(fieldItems, item.kind).slots) || [];
