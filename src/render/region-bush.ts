@@ -5,7 +5,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { fordMaterial } from "./ford-pawns";
 
-// Leaf clumps as [x, y, z, size], about a metre wide and 0.8 m tall.
+// Leaf clumps as [x, y, z, size], about a metre wide and 0.8 m tall before the bush's scale.
 const clumps = [
 	[0, 0.35, 0, 0.8],
 	[0.3, 0.3, 0.15, 0.55],
@@ -16,6 +16,8 @@ const clumps = [
 
 /** A berry bush: leaf clumps with red berries that show only while it bears fruit. */
 export function berryBush(scene: Scene, root: TransformNode) {
+	// A third larger than the clumps, so the bush reads from the default camera height.
+	root.scaling.setAll(1.35);
 	const leaves = fordMaterial(scene, "bush-leaves", "#3f5f2e", false);
 	const red = fordMaterial(scene, "bush-berries", "#a3252f", false);
 	const parts = clumps.map(([x, y, z, size], index) => {
@@ -51,7 +53,7 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		berries.material = red;
 	}
 	return {
-		top: new Vector3(0, 0.85, 0),
+		top: new Vector3(0, 1.15, 0),
 		ripe(ripe: boolean) {
 			berries?.setEnabled(ripe);
 		},

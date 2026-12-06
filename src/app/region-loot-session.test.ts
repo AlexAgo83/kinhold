@@ -149,7 +149,9 @@ test("a bush is picked clean in one go, stays, and bears fruit again two and a h
 	loot.frame(100);
 	expect(ripe.get("bush")).toBe(true);
 	loot.act("bush", "take");
-	expect(inventory.items.filter(({ kind }) => kind === "berries")).toHaveLength(3);
+	expect(inventory.items.filter(({ kind }) => kind === "berries")).toHaveLength(
+		3,
+	);
 	expect(containers).toEqual([{ ...bush, regrowsAt: 160 }]);
 	loot.frame(159);
 	expect(ripe.get("bush")).toBe(false);

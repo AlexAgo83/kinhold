@@ -172,7 +172,7 @@ test("searches a bag, picks up a sword, drags an item out of the chest and picks
 	});
 
 	await test.step("Cueillir walks to a bush and picks it clean; the bush stays and the berries are eaten from the sheet", async () => {
-		const bush = await spot("bush-mill");
+		const bush = await spot("bush-path");
 		const menu = page.getByRole("region", { name: "Buisson à baies" });
 		await holdRight(page, bush, menu);
 		await click(page, menu.getByRole("button", { name: /Cueillir/ }));
@@ -181,7 +181,7 @@ test("searches a bag, picks up a sword, drags an item out of the chest and picks
 				(await journal.textContent())?.includes("Baies : rangé dans le sac") ??
 				false,
 		);
-		expect((await loot()).some(({ id }) => id === "bush-mill")).toBe(true);
+		expect((await loot()).some(({ id }) => id === "bush-path")).toBe(true);
 		await page.keyboard.press("i");
 		const sheet = page.getByRole("dialog", {
 			name: "Fiche de personnage et inventaire",
