@@ -229,14 +229,19 @@ export function wear(
 		[...worn].filter((entry) => entry.includes(":")),
 	);
 	showGear(outfit);
-	for (const { node, under } of outfit.skins)
+	for (const { node, under } of outfit.skins) {
+		// Either cuff alone can leave skin showing; together they overlap at the shins.
+		const cuffsOverlap =
+			node.name === "skin-shins" && worn.has("boots") && worn.has("trousers");
 		node.setEnabled(
-			!under.some((name) =>
-				name === "head"
-					? Boolean(head && outfit.heads.has(head))
-					: worn.has(name),
-			),
+			!cuffsOverlap &&
+				!under.some((name) =>
+					name === "head"
+						? Boolean(head && outfit.heads.has(head))
+						: worn.has(name),
+				),
 		);
+	}
 }
 
 /**

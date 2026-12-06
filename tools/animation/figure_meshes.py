@@ -1,6 +1,7 @@
 """Repair the shared skin and swappable faces before exporting the figures."""
 
 import bmesh
+import bpy
 from math import atan2, cos, pi, sin
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -27,6 +28,62 @@ def keep_faces(obj, wanted, preserve_normals=False):
         kept = [normals[corner.value] for corner in source.data]
         data.attributes.remove(source)
         data.normals_split_custom_set(kept)
+
+
+# Boot and trouser cuffs can end anywhere on the same calf bone.
+SKIN_REGIONS = (
+    ("skin-tunic+shirt", ("spine_", "clavicle_")),
+    ("skin-shirt", ("upperarm_", "lowerarm_")),
+    ("skin-gloves", ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")),
+    ("skin-trousers", ("pelvis", "thigh_")),
+    ("calf", ("calf_",)),
+    ("skin-boots", ("foot_", "ball_")),
+)
+
+
+def split_body(body, boots, trousers, sleeves=()):
+    """Hide the skin a shell physically covers, keeping skin across the openings of either cuff."""
+    def cuffs(obj, bound):
+        points = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        return {side: bound(p.z for p in points if p.x * side > 0) for side in (-1, 1)}
+
+    boot_top = cuffs(boots, max)
+    trouser_hem = cuffs(trousers, min)
+    groups = {g.index: g.name for g in body.vertex_groups}
+    world = body.matrix_world
+
+    def region(face):
+        weight = {}
+        for v in face.verts:
+            for g in body.data.vertices[v.index].groups:
+                name = groups[g.group]
+                key = "skin-tunic+shirt" if name.startswith(sleeves) else next(
+                    (r for r, bones in SKIN_REGIONS if name.startswith(bones)), "skin")
+                weight[key] = weight.get(key, 0) + g.weight
+        best = max(weight, key=weight.get) if weight else "skin"
+        if best != "calf":
+            return best
+        points = [world @ v.co for v in face.verts]
+        side = 1 if sum(p.x for p in points) > 0 else -1
+        # Keep faces that straddle a cuff: the skin continues under the garment's edge.
+        covers = []
+        if max(p.z for p in points) < boot_top[side] - 0.018:
+            covers.append("boots")
+        if min(p.z for p in points) > trouser_hem[side] + 0.018:
+            covers.append("trousers")
+        return "skin-" + "+".join(covers or ["shins"])
+
+    mesh = bmesh.new()
+    mesh.from_mesh(body.data)
+    owner = [region(f) for f in mesh.faces]
+    mesh.free()
+    for name in sorted(set(owner)):
+        piece = body.copy()
+        piece.data = body.data.copy()
+        bpy.context.scene.collection.objects.link(piece)
+        keep_faces(piece, lambda f, name=name: owner[f.index] == name, preserve_normals=True)
+        piece.name = piece.data.name = name
+    bpy.data.objects.remove(body, do_unlink=True)
 
 
 def project_neck(meshes, rig):
