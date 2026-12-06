@@ -13,7 +13,32 @@ type LootPlace = {
 	id: string;
 	kind: "chest" | "bag" | "item";
 	point: MapPoint;
+	/** The item on top of a loose pile, which picks its model. */
+	item?: string;
 };
+
+/** Loose items without a model of their own lie on the ground as a small crate. */
+function groundCrate(scene: Scene, root: TransformNode) {
+	const wood = fordMaterial(scene, "crate-wood", "#8a6a43", false);
+	const band = fordMaterial(scene, "crate-band", "#4d3a28", false);
+	const body = CreateBox(
+		"crate-body",
+		{ width: 0.34, height: 0.24, depth: 0.28 },
+		scene,
+	);
+	body.parent = root;
+	body.position.y = 0.12;
+	body.material = wood;
+	const strap = CreateBox(
+		"crate-band",
+		{ width: 0.36, height: 0.05, depth: 0.3 },
+		scene,
+	);
+	strap.parent = root;
+	strap.position.y = 0.17;
+	strap.material = band;
+	return new Vector3(0, 0.24, 0);
+}
 
 function groundBag(scene: Scene, root: TransformNode) {
 	const cloth = fordMaterial(scene, "bag-cloth", "#9b8259", false);
@@ -71,40 +96,37 @@ export function regionLootModels(
 	height: (x: number, y: number) => number,
 	player: TransformNode,
 ) {
-	const models = new Map(
-		places.map(({ id, kind, point }) => {
-			const ground = height(point.x, point.y);
-			if (kind === "chest") {
-				const chest = regionChest(scene, point, ground, player);
-				return [
-					id,
-					{
-						picks: chest.picks,
-						centre: () => chest.centre,
-						position: () => chest.position,
-						act: chest.act,
-						dispose: chest.dispose,
-					},
-				] as const;
-			}
-			const root = new TransformNode(`loot-${id}`, scene);
-			root.position.set(point.x, ground, point.y);
-			// shortcut: every loose item is drawn as a sword, the only one placed so far; key the model on the item kind when more are added.
-			const top =
-				kind === "bag" ? groundBag(scene, root) : groundSword(scene, root);
-			const meshes = root.getChildMeshes();
-			return [
-				id,
-				{
-					picks: (mesh: AbstractMesh) => meshes.includes(mesh),
-					centre: () => root.position.add(top),
-					position: () => ({ ...point }),
-					act: (_: ChestAction) => {},
-					dispose: () => root.dispose(),
-				},
-			] as const;
-		}),
-	);
+	function model({ id, kind, point, item }: LootPlace) {
+		const ground = height(point.x, point.y);
+		if (kind === "chest") {
+			const chest = regionChest(scene, point, ground, player);
+			return {
+				picks: chest.picks,
+				centre: () => chest.centre,
+				position: () => chest.position,
+				act: chest.act,
+				dispose: chest.dispose,
+			};
+		}
+		const root = new TransformNode(`loot-${id}`, scene);
+		root.position.set(point.x, ground, point.y);
+		// shortcut: the pile keeps the model of the item it was made with, a sword or a crate; redraw it when the top item changes if piles grow common.
+		const top =
+			kind === "bag"
+				? groundBag(scene, root)
+				: item === "sword"
+					? groundSword(scene, root)
+					: groundCrate(scene, root);
+		const meshes = root.getChildMeshes();
+		return {
+			picks: (mesh: AbstractMesh) => meshes.includes(mesh),
+			centre: () => root.position.add(top),
+			position: () => ({ ...point }),
+			act: (_: ChestAction) => {},
+			dispose: () => root.dispose(),
+		};
+	}
+	const models = new Map(places.map((place) => [place.id, model(place)]));
 	return {
 		ids: () => [...models.keys()],
 		pick: (mesh: AbstractMesh) =>
@@ -114,6 +136,10 @@ export function regionLootModels(
 		centre: (id: string) => models.get(id)?.centre(),
 		position: (id: string) => models.get(id)?.position(),
 		act: (id: string, action: ChestAction) => models.get(id)?.act(action),
+		add(place: LootPlace) {
+			models.get(place.id)?.dispose();
+			models.set(place.id, model(place));
+		},
 		remove(id: string) {
 			models.get(id)?.dispose();
 			models.delete(id);

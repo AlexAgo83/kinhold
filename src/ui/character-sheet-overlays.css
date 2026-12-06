@@ -1,0 +1,41 @@
+.kf-sheet-menu {
+	position: fixed;
+	z-index: 10;
+	display: grid;
+	min-width: 9rem;
+	padding: var(--space-1);
+	gap: 2px;
+	box-shadow: var(--shadow-panel);
+}
+.kf-sheet-menu[hidden] {
+	display: none;
+}
+.kf-sheet-menu__item {
+	justify-content: start;
+	padding: 4px var(--space-2);
+	border-color: transparent;
+	background: transparent;
+	color: var(--ink);
+	font: var(--type-label);
+	text-align: start;
+}
+.kf-sheet-menu__item:is(:hover, :focus-visible) {
+	border-color: var(--ink);
+	background: var(--surface-200);
+}
+
+/* The item in hand: above everything, never under the pointer's hit test. */
+.kf-sheet-tile {
+	position: fixed;
+	z-index: 11;
+	margin: 0;
+	opacity: 0.85;
+	pointer-events: none;
+	box-shadow: 0 6px 14px rgb(0 0 0 / 0.3);
+}
+.kf-sheet-tile[hidden] {
+	display: none;
+}
+.kf-sheet [data-lifted] {
+	opacity: 0.35;
+}

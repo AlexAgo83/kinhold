@@ -23,6 +23,8 @@ type MessageParameters = {
 	lootLoad: { weight: string; limit: string };
 	hudEventTook: { item: string };
 	hudEventPackFull: { item: string };
+	hudEventDropped: { item: string };
+	sheetMenuLabel: { item: string };
 	combatMarker: { id: string };
 	failureDay: { day: string };
 	combatChance: { chance: string };
