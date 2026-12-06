@@ -128,16 +128,17 @@ def outline(points, centre, z, angles, band=0.03, sector=0.2):
     return reach
 
 
-def hanging_tube(name, points, collar, hem, rows, columns, opening, clearance, flare, folds, uv_repeat, seed):
+def hanging_tube(name, points, collar, hem, rows, columns, opening, clearance, flare, folds, uv_repeat, seed, ring=None):
     """Cloth that hangs around the body from a collar ring down to an uneven hem, open at the front
     below the throat by `opening(t)` radians each side. Each column rests on the body's outline and
     then falls straight from the widest point above it, flaring by `flare(t)`; soft vertical folds,
     pushed outwards only, deepen towards the hem by `folds(t)`. The figure faces -y; angle zero is
-    the middle of the back."""
+    the middle of the back. `ring` (centre, half width, half depth) sets the collar, by default the
+    neck's own outline."""
     rng = random.Random(seed)
     waves = [(rng.uniform(0.01, 0.025), k, rng.uniform(0, 2 * math.pi)) for k in (2, 3, 5)]
     pleats = [(k, rng.uniform(0, 2 * math.pi), weight) for k, weight in ((9, 1.0), (14, 0.45), (5, 0.35))]
-    neck_centre, neck_x, neck_y = slice_of(points, collar - 0.03, 0.02)
+    neck_centre, neck_x, neck_y = ring or slice_of(points, collar - 0.03, 0.02)
     mesh = bmesh.new()
     uv = mesh.loops.layers.uv.new("UVMap")
     grid = []
@@ -148,10 +149,11 @@ def hanging_tube(name, points, collar, hem, rows, columns, opening, clearance, f
         centre = slice_of(points, z)[0] if t > 0.1 else neck_centre
         reach = math.pi - opening(t)
         angles = [-reach + 2 * reach * c / columns for c in range(columns + 1)]
-        body = outline(points, centre, z, angles) if t > 0 else [max(neck_x, neck_y)] * len(angles)
+        collar_ring = [math.hypot(neck_x * math.sin(a), neck_y * math.cos(a)) for a in angles]
+        body = outline(points, centre, z, angles) if t > 0 else collar_ring
         row = []
         for c, (angle, radius) in enumerate(zip(angles, body)):
-            fallen[c] = max(fallen[c], radius + clearance)
+            fallen[c] = max(fallen[c], radius + (clearance if r else 0.004))
             pleat = sum(w * (0.5 + 0.5 * math.sin(k * angle + p)) for k, p, w in pleats) / 1.8
             out = fallen[c] + flare(t) + folds(t) * pleat
             bottom = sum(a * math.sin(k * angle + p) for a, k, p in waves) * t ** 3
@@ -164,6 +166,10 @@ def hanging_tube(name, points, collar, hem, rows, columns, opening, clearance, f
             face = mesh.faces.new((grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1]))
             for loop, (rr, cc) in zip(face.loops, ((r, c), (r + 1, c), (r + 1, c + 1), (r, c + 1))):
                 loop[uv].uv = (cc / columns * uv_repeat[0], 1 - rr / rows * uv_repeat[1])
+    if all(opening(r / rows) == 0 for r in range(rows + 1)):
+        # Closed all round: weld the two ends of each row so no seam can part.
+        ends = [row[0] for row in grid] + [row[-1] for row in grid]
+        bmesh.ops.remove_doubles(mesh, verts=ends, dist=1e-4)
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
     mesh.free()
@@ -180,7 +186,7 @@ def segment_distance(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def bind(obj, rig, collar_rows=0, columns=0, sigma=0.1, smoothing=6):
+def bind(obj, rig, collar=None, sigma=0.1, smoothing=6):
     """Weight each vertex to the bones it lies near in the current pose, smooth the weights over the
     cloth, move the vertices back to the rest pose and bind the cloth to the rig."""
     world = rig.matrix_world
@@ -195,7 +201,8 @@ def bind(obj, rig, collar_rows=0, columns=0, sigma=0.1, smoothing=6):
     for index, v in enumerate(vertices):
         p = obj.matrix_world @ v.co
         raw = {name: pull * math.exp(-(segment_distance(p, a, b) / sigma) ** 2) for name, (pull, a, b) in bones.items()}
-        if collar_rows and index < collar_rows * (columns + 1):
+        # The collar ring follows the neck and chest, whatever the bones below it do.
+        if collar is not None and p.z > collar:
             raw = {"neck": 0.6, "chest": 0.4}
         total = sum(raw.values()) or 1
         weights.append({k: w / total for k, w in raw.items()})
@@ -311,7 +318,7 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     )
     graph = bpy.context.evaluated_depsgraph_get()
     cloak_shape = {i: cloak.matrix_world @ v.co for i, v in enumerate(cloak.data.vertices)}
-    bind(cloak, rig, collar_rows=2, columns=columns)
+    bind(cloak, rig, collar=collar - (collar - calf) / rows * 1.5)
     attach(cloak, rig)
     check_drape(cloak, rig, cloak_shape)
     thicken(cloak, 0.012)
@@ -321,17 +328,23 @@ def cloak_and_capelet(rig, body, hood, idle="Idle"):
     # The capelet rests on the body and the cloak, so worn together they never cross.
     over = posed_collider(body + [cloak])
     over_points = [over.matrix_world @ v.co for v in over.data.vertices]
+    # The capelet starts just inside the hood's lower edge, so no gap opens between them.
+    graph = bpy.context.evaluated_depsgraph_get()
+    hood_points = [o.matrix_world @ v.co for o in hood for v in o.evaluated_get(graph).to_mesh().vertices]
+    top = collar + 0.015
+    centre, half_x, half_y = slice_of(hood_points, top, 0.012)
     capelet_rows, capelet_columns = 8, 40
     capelet = hanging_tube(
-        "capelet", over_points, collar + 0.008, collar - 0.22, capelet_rows, capelet_columns,
-        opening=lambda t: 0.03,
+        "capelet", over_points, top, collar - 0.22, capelet_rows, capelet_columns,
+        ring=(centre, half_x - 0.008, half_y - 0.008),
+        opening=lambda t: 0,
         clearance=0.006,
         flare=lambda t: 0.008 * t,
         folds=lambda t: 0.012 * min(1.0, t / 0.6),
         uv_repeat=(14, 5), seed=5,
     )
     capelet_shape = {i: capelet.matrix_world @ v.co for i, v in enumerate(capelet.data.vertices)}
-    bind(capelet, rig, collar_rows=2, columns=capelet_columns)
+    bind(capelet, rig, collar=top - (top - collar + 0.22) / capelet_rows * 1.5)
     attach(capelet, rig)
     check_drape(capelet, rig, capelet_shape)
     thicken(capelet, 0.008)
