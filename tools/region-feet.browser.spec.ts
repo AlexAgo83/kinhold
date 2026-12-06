@@ -85,7 +85,7 @@ test("walks across a slope with the clip as it is and stands with both feet on t
 	console.log(
 		`walking sole lift: ${Math.min(...lifts).toFixed(3)} to ${Math.max(...lifts).toFixed(3)} m`,
 	);
-	expect(Math.min(...lifts)).toBeGreaterThanOrEqual(-0.06);
+	expect(Math.min(...lifts)).toBeGreaterThanOrEqual(-0.03);
 
 	// Once arrived, both feet stand on the slope again.
 	for (let i = 0; i < 40; i++) {
