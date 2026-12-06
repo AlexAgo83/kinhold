@@ -209,15 +209,15 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const handOver = -Math.sin((15 * Math.PI) / 180);
 // The body climbs from 8 degrees at sunrise and sunset to 62 degrees at its peak: low enough for long
 // morning and evening shadows, never vertical, since a vertical light makes the cascade matrices degenerate.
-export const lowestElevation = (8 * Math.PI) / 180;
-export const highestElevation = (62 * Math.PI) / 180;
+const lowestElevation = (8 * Math.PI) / 180;
+const highestElevation = (62 * Math.PI) / 180;
 // Below this elevation the ground, lit almost only by this one light, would darken: the sky fill makes up for it.
 const grazing = Math.sin((25 * Math.PI) / 180);
 /**
  * From the body towards the ground. `arc` runs 0 to pi across the sky: the body rises in the east (+x),
  * crosses the south (-z) and sets in the west (-x), so its bearing sweeps 180 degrees.
  */
-export const lightDirection = (arc: number) => {
+const lightDirection = (arc: number) => {
 	const elevation =
 		lowestElevation +
 		(highestElevation - lowestElevation) * Math.max(0, Math.sin(arc));
