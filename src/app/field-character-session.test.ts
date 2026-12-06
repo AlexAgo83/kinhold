@@ -55,7 +55,7 @@ test("field orders train the member and a save restores practice, wounds and equ
 		false,
 	);
 	expect(loaded.inventory.load()).toEqual({
-		weight: 18_200,
+		weight: 20_900,
 		limit: 30_000,
 		tier: "normal",
 	});

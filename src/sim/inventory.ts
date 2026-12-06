@@ -1,8 +1,12 @@
+// In character sheet order: the first six down the left of the figure, the rest down the right.
 export const slots = [
 	"head",
+	"under",
 	"torso",
+	"hands",
 	"rightHand",
 	"legs",
+	"back",
 	"pack",
 	"tool",
 	"leftHand",

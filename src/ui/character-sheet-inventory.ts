@@ -29,6 +29,10 @@ export const itemLabels: Record<
 	bow: ["sheetBow", "sheetBowDesc"],
 	braies: ["sheetBraies", "sheetBraiesDesc"],
 	boots: ["sheetBoots", "sheetBootsDesc"],
+	shirt: ["sheetShirt", "sheetShirtDesc"],
+	cloak: ["sheetCloak", "sheetCloakDesc"],
+	hood: ["sheetHood", "sheetHoodDesc"],
+	gloves: ["sheetGloves", "sheetGlovesDesc"],
 };
 const tierLabels = {
 	normal: "sheetNormal",

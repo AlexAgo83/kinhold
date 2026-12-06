@@ -135,7 +135,7 @@
 .kf-sheet-doll {
 	display: grid;
 	position: relative;
-	grid-template: repeat(4, minmax(62px, 1fr)) / minmax(70px, 21%) 1fr minmax(
+	grid-template: repeat(6, minmax(56px, 1fr)) / minmax(70px, 21%) 1fr minmax(
 			70px,
 			21%
 		);
@@ -194,20 +194,33 @@
 	background: var(--surface-100);
 }
 
-.kf-sheet-slot:nth-of-type(n + 5) {
+.kf-sheet-slot:nth-of-type(n + 7) {
 	grid-column: 3;
 }
-.kf-sheet-slot:nth-of-type(4n + 1) {
+.kf-sheet-slot:nth-of-type(6n + 1) {
 	--slot-row: 1;
 }
-.kf-sheet-slot:nth-of-type(4n + 2) {
+.kf-sheet-slot:nth-of-type(6n + 2) {
 	--slot-row: 2;
 }
-.kf-sheet-slot:nth-of-type(4n + 3) {
+.kf-sheet-slot:nth-of-type(6n + 3) {
 	--slot-row: 3;
 }
-.kf-sheet-slot:nth-of-type(4n + 4) {
+.kf-sheet-slot:nth-of-type(6n + 4) {
 	--slot-row: 4;
+}
+.kf-sheet-slot:nth-of-type(6n + 5) {
+	--slot-row: 5;
+}
+.kf-sheet-slot:nth-of-type(6n + 6) {
+	--slot-row: 6;
+}
+/* The right column skips row 4, so the left hand sits level with the right. */
+.kf-sheet-slot:nth-of-type(10) {
+	--slot-row: 5;
+}
+.kf-sheet-slot:nth-of-type(11) {
+	--slot-row: 6;
 }
 .kf-sheet-slot:not([data-item]) {
 	background-color: var(--surface-200);

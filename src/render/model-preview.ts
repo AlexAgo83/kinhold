@@ -340,7 +340,14 @@ export function modelPreview(
 				).size,
 				animations: asset.animationGroups.map((group) => group.name),
 				props: [...props.keys()],
-				garments: [...outfit.garments.keys()],
+				// A `shirt@tunic` part follows its garment: list each garment once.
+				garments: [
+					...new Set(
+						[...outfit.garments.keys()].map(
+							(name) => name.split("@")[0] ?? name,
+						),
+					),
+				],
 				heads: [...outfit.heads.keys()],
 				hairs: [...outfit.hairs.keys()],
 				beards: [...outfit.beards.keys()],
