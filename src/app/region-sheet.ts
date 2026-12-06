@@ -15,12 +15,15 @@ type Deps = {
 		pack: ReturnType<typeof regionCompany>[number]["fieldCharacter"]["pack"],
 	) => boolean;
 	lowQuality: boolean;
+	/** Roster index of the member whose sheet opens first. */
+	start: number;
 	closed: () => void;
 };
 
 /** Opens the sheet of every member of the company; `closed` runs when it is dismissed. */
 export function openCompanySheet(deps: Deps) {
 	const { translator, company, sounds } = deps;
+	sounds.page();
 	openCharacterSheet(
 		translator,
 		company.map(({ fieldCharacter, name }) =>
@@ -34,5 +37,6 @@ export function openCompanySheet(deps: Deps) {
 		),
 		deps.closed,
 		sheetRenderer(deps.lowQuality),
+		deps.start,
 	);
 }

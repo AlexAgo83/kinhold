@@ -333,6 +333,17 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+
+	// The sheet opens on the member the card shows: the third one, not the first.
+	await page.keyboard.press("3");
+	await page.keyboard.press("i");
+	const sheet = page.getByRole("dialog", {
+		name: "Fiche de personnage et inventaire",
+	});
+	await expect(sheet).toBeVisible();
+	await expect(
+		sheet.locator(".kf-sheet-members button").nth(2),
+	).toHaveAttribute("aria-pressed", "true");
 });
 
 async function centre(locator: Locator): Promise<[number, number]> {

@@ -415,10 +415,10 @@ export async function startRegionSession(
 				sheetOpen = true;
 				const previousSpeed = speed;
 				setSpeed(0);
-				sounds.page();
 				openCompanySheet({
 					translator,
 					company,
+					start: leader,
 					sounds,
 					player: view.player,
 					drop: (id, pack) => loot.drop(id, pack),
