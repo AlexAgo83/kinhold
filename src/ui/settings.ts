@@ -7,6 +7,13 @@ import { element } from "./dom";
 import "./design-system";
 import type { fordPreferences } from "./ford-preferences";
 import { initializeMotion, setReducedMotion } from "./motion";
+import { rangeRow } from "./settings-range";
+import {
+	defaultSound,
+	loadSound,
+	type SoundLevels,
+	soundControls,
+} from "./settings-sound";
 import { settingButton, stepper } from "./settings-stepper";
 import "./settings.css";
 
@@ -55,6 +62,7 @@ export type Settings = {
 	keys: KeyBindings;
 	frameLimit: number;
 	performancePanel: boolean;
+	sound: SoundLevels;
 };
 
 const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
@@ -117,6 +125,7 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 			? (stored.frameLimit ?? 60)
 			: 60,
 		performancePanel: stored.performancePanel === true,
+		sound: loadSound(stored.sound),
 	};
 }
 
@@ -425,39 +434,29 @@ export function settingsDialog(
 			(value) => tune({ [name]: value }),
 		);
 	for (const [name, label, min, max] of [
-		["vegetation", "settingsVegetation", "0.25", "1"],
-		["blur", "settingsBlur", "0.25", "2"],
-		["resolution", "settingsResolution", "0.5", "1"],
+		["vegetation", "settingsVegetation", 0.25, 1],
+		["blur", "settingsBlur", 0.25, 2],
+		["resolution", "settingsResolution", 0.5, 1],
 	] as const) {
-		const range = element("input");
-		range.type = "range";
-		range.min = min;
-		range.max = max;
-		range.step = "0.05";
-		const output = element("output");
-		const pair = element("span", "kf-settings__range");
-		pair.append(range, output);
-		const row = element("label", "kf-settings__row");
-		row.append(element("span", "", formatMessage(label)), pair);
-		advanced.append(row);
-		refresh.push(() => {
-			range.value = String(settings.graphics[name]);
-			output.value = percent.format(settings.graphics[name]);
-		});
-		range.addEventListener("input", () => {
-			output.value = percent.format(Number(range.value));
-		});
-		range.addEventListener("change", () => {
-			tune({ [name]: Number(range.value) });
-			change();
-		});
+		const row = rangeRow(
+			formatMessage(label),
+			[min, max, 0.05],
+			percent.format,
+			() => settings.graphics[name],
+			(value) => {
+				tune({ [name]: value });
+				change();
+			},
+		);
+		advanced.append(row.root);
+		refresh.push(row.update);
 	}
 	display.append(advanced);
 
 	const bindings = keyControls(translator, settings, dialog, change);
 	input.append(bindings.list);
 	refresh.push(...bindings.refresh);
-	sound.append(element("p", "", formatMessage("settingsSoundEmpty")));
+	refresh.push(...soundControls(translator, settings.sound, sound, change));
 	choice(
 		game,
 		"language",
@@ -479,6 +478,7 @@ export function settingsDialog(
 		settings.frameLimit = 60;
 		settings.language = createTranslator(navigator.languages).locale;
 		settings.performancePanel = false;
+		Object.assign(settings.sound, defaultSound);
 		preferences.set("scale", 100);
 		preferences.set("theme", "system");
 		setReducedMotion(false);

@@ -326,6 +326,17 @@ export async function startRegionScene(
 		},
 		player: position,
 		placement,
+		/** The camera as the ears: position and orientation, in world units. */
+		listener: () => {
+			const { x, y, z } = camera.position;
+			const forward = camera.getDirection(Vector3.Forward());
+			const up = camera.getDirection(Vector3.Up());
+			return {
+				position: [x, y, z] as const,
+				forward: [forward.x, forward.y, forward.z] as const,
+				up: [up.x, up.y, up.z] as const,
+			};
+		},
 		/** Every member's place, in roster order, for the save. */
 		placements: () => members.map((member) => member.placement()),
 		/** Screen positions of every member, in roster order, to pick one by clicking. */
