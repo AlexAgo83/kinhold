@@ -85,13 +85,23 @@ async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
 }
 
 /** A new game with low graphics quality, and the sheet's locators; the sheet is still closed. */
-async function startSheet(page: Page) {
+async function startSheet(
+	page: Page,
+	theme: "parchment" | "dusk" = "parchment",
+) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await installRegionClock(page);
 	await page.goto("/");
 	const initial = await settings(page);
 	await setLowQuality(initial);
+	// Choosing the theme before the game starts spares the slow in-game pause menu.
+	if (theme === "dusk")
+		for (const _ of [1, 2])
+			await click(
+				page,
+				initial.getByRole("button", { name: "Valeur suivante pour Thème" }),
+			);
 	await closeSettings(page, initial);
 	await click(
 		page,
@@ -313,7 +323,7 @@ test("opens the character sheet, turns the figure, switches tabs and moves, rota
 	expect(errors).toEqual([]);
 });
 
-test("drags under the pointer, opens the item menu, drops and picks up, uses, and adapts to themes and sizes with real input", async ({
+test("drags under the pointer, opens the item menu, drops and picks up, and uses an item with real input", async ({
 	page,
 }) => {
 	const { errors, canvas, sheet, grid, helmet, rope, head, cell, close, tab } =
@@ -393,7 +403,7 @@ test("drags under the pointer, opens the item menu, drops and picks up, uses, an
 		await expect(rope).toBeVisible();
 	});
 
-	await test.step("Utiliser in the menu uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
+	await test.step("Utiliser in the menu uses a bandage", async () => {
 		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
 		await expect(sheet.getByRole("menuitem")).toHaveText(["Utiliser", "Jeter"]);
 		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
@@ -409,13 +419,13 @@ test("drags under the pointer, opens the item menu, drops and picks up, uses, an
 		await click(page, tab("Équipement"));
 		await click(page, close);
 		await expect(sheet).toBeHidden();
-		const theme = await settings(page);
-		const nextTheme = theme.getByRole("button", {
-			name: "Valeur suivante pour Thème",
-		});
-		await click(page, nextTheme);
-		await click(page, nextTheme);
-		await closeSettings(page, theme);
+	});
+	expect(errors).toEqual([]);
+});
+
+test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
+	const { errors, sheet, grid } = await startSheet(page, "dusk");
+	await test.step("the sheet fits 1440 and 375 pixels in dusk and parchment", async () => {
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 		await capture(page, "dusk");
