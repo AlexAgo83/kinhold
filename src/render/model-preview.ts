@@ -11,6 +11,7 @@ import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
 	type Fitting,
 	fitProp,
+	figureBody,
 	outfitNodes,
 	previewWeapons,
 	propNodes,
@@ -276,7 +277,7 @@ export function modelPreview(
 			const meshes = root.getChildMeshes();
 			shape = figureProportions(root, asset.animationGroups);
 			for (const mesh of meshes) mesh.isPickable = false;
-			const { min, max } = root.getHierarchyBoundingVectors();
+			const { min, max } = root.getHierarchyBoundingVectors(true, figureBody);
 			const size = max.subtract(min);
 			const radius = size.length() * 1.23;
 			studioScale = 1;

@@ -12,7 +12,7 @@ import {
 	gaitStride,
 	locomotion,
 } from "./figure-clips";
-import { bakeHairFit, outfitNodes, tintFigure, wear } from "./figure-equipment";
+import { bakeHairFit, figureBody, outfitNodes, tintFigure, wear } from "./figure-equipment";
 import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
@@ -200,7 +200,7 @@ export function fordPawnModels(
 			for (const root of spawned.rootNodes) root.parent = inner;
 			// The bounds come back in world space: residents are placed before they are built, so measure from the model.
 			const base = model.computeWorldMatrix(true).getTranslation();
-			const bounds = inner.getHierarchyBoundingVectors(true);
+			const bounds = inner.getHierarchyBoundingVectors(true, figureBody);
 			const min = bounds.min.subtract(base);
 			const max = bounds.max.subtract(base);
 			const scale = 1.8 / (max.y - min.y);

@@ -7,6 +7,16 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
+/**
+ * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the
+ * origin and the helmet above the head, so they stay out of the bounds that scale and ground it.
+ */
+export function figureBody(mesh: AbstractMesh) {
+	for (let node: { name: string; parent: unknown } | null = mesh; node; node = node.parent as typeof node)
+		if (/^(item-|gear-|garment-(helmet|pack))/.test(node.name)) return false;
+	return true;
+}
+
 /** Hand-tuned placement of a prop on its bone, in centimetres and degrees around the figure's own axes. */
 export type Fitting = {
 	visible: boolean;
