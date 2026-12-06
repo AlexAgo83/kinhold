@@ -22,10 +22,6 @@
 .kf-loot-marker:focus-visible {
 	opacity: 1;
 }
-.kf-loot-marker:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
 .kf-loot-marker svg {
 	width: 20px;
 	height: 20px;
@@ -47,9 +43,6 @@
 	color: var(--ink);
 	animation: kf-unfold var(--dur-slow) var(--ease-paper);
 	zoom: var(--ford-scale, 1);
-}
-.kf-loot:focus {
-	outline: none;
 }
 .kf-loot__head {
 	display: flex;

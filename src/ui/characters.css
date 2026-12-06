@@ -196,10 +196,6 @@
 	border: 0;
 	cursor: pointer;
 }
-.kf-bond:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
 .kf-tip__list li .kf-spill span {
 	font-style: normal;
 }

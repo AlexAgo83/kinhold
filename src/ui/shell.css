@@ -12,9 +12,9 @@ textarea {
 	-webkit-user-select: text;
 }
 
-/* The focus ring shows for keyboard navigation only, never on the scene. */
-canvas:focus,
-:focus:not(:focus-visible) {
+/* A desktop game: no focus rings, on the page or any element; the game's own selection states show what is chosen. */
+:focus,
+:focus-visible {
 	outline: none;
 }
 
