@@ -1,7 +1,7 @@
 import type { Character } from "./character-creator";
 
 /** First names for the two companions; they are proper names, the same in every language. */
-export const companionNames = [
+const companionNames = [
 	"Isaure",
 	"Brann",
 	"Maëlle",
