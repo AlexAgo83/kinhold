@@ -15,3 +15,7 @@ Scenarios live in the spec: `start` takes the plain scene and `hover` the hovere
 Add one there for a new change; each takes its shots with the `shot(name)` helper, which waits for the scene
 to settle, then writes `<name>-light.png` and `<name>-dark.png`.
 The spec skips itself unless `KINFALL_CAPTURE` is set, so CI never runs it.
+
+Spire works too: `KINFALL_CAPTURE_HOST=aagos@spire KINFALL_CAPTURE_SHELL="wsl.exe -d Ubuntu -- bash -s" tools/capture.sh <branch> <scenario>`
+(its `~/kh-repro` checkout is kept for this and is separate from the mission clone). To judge a few pixels of a capture,
+cut and enlarge a region with the `crop IN.png OUT.png X Y W H [SCALE]` helper kept beside the operator's local tools.

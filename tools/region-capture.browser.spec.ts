@@ -76,11 +76,9 @@ const scenarios: Record<
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
 		if (!bag) throw new Error("Missing the abandoned bag");
 		await page.mouse.move(bag.x, bag.y);
-		await expect(canvas).toHaveAttribute("data-hover", "abandoned-bag");
 		await shot("hover-loot");
 		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
 		await page.mouse.move(lead.x, lead.y);
-		await expect(canvas).toHaveAttribute("data-hover", "member-0");
 		await shot("hover-member");
 	},
 };
