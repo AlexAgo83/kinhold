@@ -12,7 +12,11 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
  * origin and the helmet above the head, so they stay out of the bounds that scale and ground it.
  */
 export function figureBody(mesh: AbstractMesh) {
-	for (let node: { name: string; parent: unknown } | null = mesh; node; node = node.parent as typeof node)
+	for (
+		let node: { name: string; parent: unknown } | null = mesh;
+		node;
+		node = node.parent as typeof node
+	)
 		if (/^(item-|gear-|garment-(helmet|pack))/.test(node.name)) return false;
 	return true;
 }

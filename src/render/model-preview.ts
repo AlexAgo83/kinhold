@@ -10,8 +10,8 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
 	type Fitting,
-	fitProp,
 	figureBody,
+	fitProp,
 	outfitNodes,
 	previewWeapons,
 	propNodes,

@@ -12,7 +12,13 @@ import {
 	gaitStride,
 	locomotion,
 } from "./figure-clips";
-import { bakeHairFit, figureBody, outfitNodes, tintFigure, wear } from "./figure-equipment";
+import {
+	bakeHairFit,
+	figureBody,
+	outfitNodes,
+	tintFigure,
+	wear,
+} from "./figure-equipment";
 import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
