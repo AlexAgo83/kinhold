@@ -1,20 +1,29 @@
 import { type AudioEngine, place } from "./audio-engine";
 
 type Vector = readonly [number, number, number];
-const asset = (name: string) => new URL(name, import.meta.url).href;
-// Kenney's CC0 packs, transcoded to Opus (see THIRD_PARTY.md).
+// Kenney's CC0 packs, transcoded to Opus (see THIRD_PARTY.md). Each path stays literal so the build emits the file.
 const files = {
-	"step-1": asset("../../assets/audio/effects/step-1.opus"),
-	"step-2": asset("../../assets/audio/effects/step-2.opus"),
-	"step-3": asset("../../assets/audio/effects/step-3.opus"),
-	"step-4": asset("../../assets/audio/effects/step-4.opus"),
-	"step-5": asset("../../assets/audio/effects/step-5.opus"),
-	"chest-open": asset("../../assets/audio/effects/chest-open.opus"),
-	pickup: asset("../../assets/audio/effects/pickup.opus"),
-	use: asset("../../assets/audio/effects/use.opus"),
-	rummage: asset("../../assets/audio/effects/rummage.opus"),
-	page: asset("../../assets/audio/effects/page.opus"),
-	click: asset("../../assets/audio/effects/click.opus"),
+	"step-1": new URL("../../assets/audio/effects/step-1.opus", import.meta.url)
+		.href,
+	"step-2": new URL("../../assets/audio/effects/step-2.opus", import.meta.url)
+		.href,
+	"step-3": new URL("../../assets/audio/effects/step-3.opus", import.meta.url)
+		.href,
+	"step-4": new URL("../../assets/audio/effects/step-4.opus", import.meta.url)
+		.href,
+	"step-5": new URL("../../assets/audio/effects/step-5.opus", import.meta.url)
+		.href,
+	"chest-open": new URL(
+		"../../assets/audio/effects/chest-open.opus",
+		import.meta.url,
+	).href,
+	pickup: new URL("../../assets/audio/effects/pickup.opus", import.meta.url)
+		.href,
+	use: new URL("../../assets/audio/effects/use.opus", import.meta.url).href,
+	rummage: new URL("../../assets/audio/effects/rummage.opus", import.meta.url)
+		.href,
+	page: new URL("../../assets/audio/effects/page.opus", import.meta.url).href,
+	click: new URL("../../assets/audio/effects/click.opus", import.meta.url).href,
 };
 export type Effect = keyof typeof files;
 
