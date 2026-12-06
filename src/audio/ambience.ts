@@ -60,18 +60,21 @@ export function ambience(engine: AudioEngine) {
 		const crickets = gain(0);
 		const tone = context.createOscillator();
 		tone.frequency.value = 4400;
-		const trill = gain(0);
-		const trillRate = context.createOscillator();
-		trillRate.type = "square";
-		trillRate.frequency.value = 28;
-		trillRate.connect(trill.gain);
-		const bursts = gain(0);
-		const burstRate = context.createOscillator();
-		burstRate.type = "square";
-		burstRate.frequency.value = 1.3;
-		burstRate.connect(bursts.gain);
+		// A square wave swings from -1 to 1: halved and added to 0.5 it gates the tone on and off.
+		// Fed straight into a gain it only flips the tone's phase and leaves a continuous whistle.
+		const gate = (rate: number) => {
+			const node = gain(0.5);
+			const clock = context.createOscillator();
+			clock.type = "square";
+			clock.frequency.value = rate;
+			clock.connect(gain(0.5)).connect(node.gain);
+			clock.start();
+			return node;
+		};
+		const trill = gate(28);
+		const bursts = gate(1.3);
 		tone.connect(trill).connect(bursts).connect(crickets).connect(destination);
-		for (const oscillator of [tone, trillRate, burstRate]) oscillator.start();
+		tone.start();
 		// River: low rushing noise from a point that follows the nearest stretch of water.
 		const river = context.createPanner();
 		river.panningModel = "HRTF";
@@ -138,7 +141,7 @@ export function ambience(engine: AudioEngine) {
 			shownNight = night;
 			const time = nodes.context.currentTime;
 			nodes.wind.gain.setTargetAtTime(0.16 * (1 - 0.5 * night), time, 1);
-			nodes.crickets.gain.setTargetAtTime(0.03 * night, time, 1);
+			nodes.crickets.gain.setTargetAtTime(0.012 * night, time, 1);
 		},
 	};
 }
