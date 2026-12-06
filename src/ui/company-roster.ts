@@ -83,6 +83,7 @@ export function companyRoster(
 				control.setAttribute("aria-pressed", String(member.selected));
 				if (keys[index]) control.setAttribute("aria-keyshortcuts", keys[index]);
 				const face = element("span", "kf-company__face");
+				face.dataset.initial = initial(member.name);
 				if (member.portrait) {
 					const image = element("img");
 					image.alt = "";

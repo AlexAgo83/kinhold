@@ -102,6 +102,28 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 	const loot = async () =>
 		JSON.parse((await canvas.getAttribute("data-loot")) ?? "[]") as Loot[];
 
+	await test.step("the faces and the sheet figure are really drawn, not an initial or an empty frame", async () => {
+		// A flat frame or an initial on a neutral ground shows a handful of colours; a drawn face or figure shows many.
+		const face = card.locator("img.kf-base-face__image");
+		await expect.poll(() => face.isVisible(), { timeout: 60_000 }).toBe(true);
+		expect(await colourCount(face)).toBeGreaterThan(40);
+		expect(await colourCount(company.locator("img").first())).toBeGreaterThan(
+			40,
+		);
+		await page.keyboard.press("i");
+		const sheet = page.getByRole("dialog", {
+			name: "Fiche de personnage et inventaire",
+		});
+		await expect(sheet).toBeVisible();
+		const stage = sheet.locator(".kf-sheet-stage__view");
+		await expect(stage).toHaveAttribute("data-turn", /\d/);
+		await expect
+			.poll(() => colourCount(stage), { timeout: 60_000 })
+			.toBeGreaterThan(200);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+	});
+
 	await test.step("nobody is selected: the gait buttons wait, the tile selects by click and by key 1", async () => {
 		await expect(stance("Marche")).toBeDisabled();
 		await click(page, tile);
@@ -152,6 +174,11 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		expect(
 			Math.hypot(sneaked.x - walked.x, sneaked.y - walked.y),
 		).toBeGreaterThan(0);
+		// A run in progress is "running", never "at rest".
+		await page.keyboard.press("r");
+		await expect(stance("Course")).toHaveAttribute("aria-pressed", "true");
+		await expect(card).toContainText("court");
+		await expect(card).not.toContainText("repos");
 		await page.keyboard.press("x");
 		await expect(card).not.toContainText("furtivement");
 	});
@@ -247,27 +274,5 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 			}
 		}
 	});
-	await test.step("the faces and the sheet figure are really drawn, not an initial or an empty frame", async () => {
-		// A flat frame or an initial on a neutral ground shows a handful of colours; a drawn face or figure shows many.
-		const face = card.locator("img.kf-base-face__image");
-		await expect.poll(() => face.isVisible(), { timeout: 60_000 }).toBe(true);
-		expect(await colourCount(face)).toBeGreaterThan(40);
-		expect(await colourCount(company.locator("img").first())).toBeGreaterThan(
-			40,
-		);
-		await page.keyboard.press("i");
-		const sheet = page.getByRole("dialog", {
-			name: "Fiche de personnage et inventaire",
-		});
-		await expect(sheet).toBeVisible();
-		const stage = sheet.locator(".kf-sheet-stage__view");
-		await expect(stage).toHaveAttribute("data-turn", /\d/);
-		await expect
-			.poll(() => colourCount(stage), { timeout: 60_000 })
-			.toBeGreaterThan(200);
-		await page.keyboard.press("Escape");
-		await expect(sheet).toBeHidden();
-	});
-
 	expect(errors).toEqual([]);
 });

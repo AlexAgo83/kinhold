@@ -27,7 +27,7 @@ async function draw(look: PortraitLook, size: number) {
 	const view = modelPreview(canvas, undefined, true);
 	// A figure that never draws must not keep a second engine rendering for good.
 	const giveUp = new Promise<false>((resolve) =>
-		setTimeout(resolve, 15000, false),
+		setTimeout(resolve, 60000, false),
 	);
 	try {
 		view.frame("face");
@@ -40,7 +40,9 @@ async function draw(look: PortraitLook, size: number) {
 		view.play("Idle", true);
 		if (!(await Promise.race([parts.drawn, giveUp]))) return undefined;
 		await new Promise((resolve) => requestAnimationFrame(resolve));
-		return canvas.toDataURL("image/png");
+		// A canvas that could not draw gives "data:,", which an image shows as broken.
+		const url = canvas.toDataURL("image/png");
+		return url.length > 32 ? url : undefined;
 	} finally {
 		view.dispose();
 		canvas.remove();

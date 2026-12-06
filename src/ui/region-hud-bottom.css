@@ -77,10 +77,15 @@
 	place-items: center;
 	background: var(--surface-300);
 }
-.kf-base-face__initial,
-.kf-company__initial {
+/* The initial is drawn, not written: the card's text stays the character's name. The image covers it. */
+:is(.kf-base-face, .kf-company__face)::before {
+	content: attr(data-initial);
+	grid-area: 1 / 1;
 	font: 700 28px / 1 var(--font-display);
 	color: var(--ink-muted);
+}
+:is(.kf-base-face, .kf-company__face) > img {
+	grid-area: 1 / 1;
 }
 .kf-base-face__image {
 	width: 100%;

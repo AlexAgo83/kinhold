@@ -92,8 +92,7 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 	root.type = "button";
 	const face = element("span", "kf-base-face");
 	// Until the 3D face lands (or when it cannot be drawn) the name's initial stands in on a neutral ground.
-	const fallback = element("span", "kf-base-face__initial", initial(name));
-	face.append(fallback);
+	face.dataset.initial = initial(name);
 	const image = element("img", "kf-base-face__image");
 	image.alt = "";
 	image.hidden = true;
@@ -156,7 +155,6 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 				? `${formatMessage("markWound")} ${stats.wound}`
 				: "";
 			image.hidden = !stats.portrait;
-			fallback.style.display = stats.portrait ? "none" : "";
 			if (stats.portrait && image.src !== stats.portrait)
 				image.src = stats.portrait;
 			root.classList.toggle("kf-base-chip--on", selected);
