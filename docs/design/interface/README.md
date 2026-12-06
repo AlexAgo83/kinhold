@@ -187,6 +187,8 @@ A save of version 3 that holds one character upgrades to version 4 with two gene
 
 Selection reaches the whole group: Ctrl+A selects every living member, Shift adds or a box takes everyone inside it, and a click, a roster tile or a number key narrows it back to one. A right-click move, Attendre, Se reposer and the gait buttons apply to every selected member (the move spreads the group on a 1.6 m ring around the clicked point); members not selected keep their task. The leader is still the HUD card and the camera follow, and a member who falls drops out of the selection. The `region-company` spec selects the group with the keyboard, orders it with the mouse and narrows it with a click and Shift.
 
+Trade: a right click on another member opens the two bags side by side (the loot panel with their bag in place of a chest); a long right press shows a menu with Échanger instead. It opens at once when the two stand within 2 m, otherwise the controlled member walks over first and stops 1.2 m short. Dragging an item, or clicking it, moves it across; both load lines ("Charge x / y kg") follow, there is no Tout prendre, and the window closes when they move more than 2 m apart or on Échap. There is no commerce with non-player characters. The `region-trade` spec drags the rations from one bag to the other with the mouse, checks both weights change, and sends them back with a click.
+
 Saved presets reuse the last character submitted from the creator and characters from game saves. Selecting a preset copies its values into the current draft. The Origin family shows Thistlewake, the available starting region.
 
 ## 5. Studio
