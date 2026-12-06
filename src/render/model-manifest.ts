@@ -52,7 +52,20 @@ const floraModels = (
 		}) satisfies StudioModel,
 );
 
+/** Animals from the Quaternius Ultimate Animated Animals pack, used as made. */
+const animalModels = [
+	{
+		id: "wolf",
+		category: "characters",
+		source: "https://quaternius.com/packs/ultimateanimatedanimals.html",
+		author: "Quaternius",
+		output: "assets/ford/wolf.glb",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
+] as const satisfies readonly StudioModel[];
+
 export const studioModels = [
 	...generatedModels,
+	...animalModels,
 	...floraModels,
 ] satisfies readonly StudioModel[];

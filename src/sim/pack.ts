@@ -1,0 +1,239 @@
+import {
+	bleed,
+	drawPart,
+	fightPace,
+	hitChance,
+	isDown,
+	type Stance,
+	strikeDamage,
+	strikeInterval,
+	type Weapon,
+	wound,
+} from "./combat";
+import { type FieldProfile, isDead } from "./field-character";
+import type { MapPoint } from "./point";
+
+/** A ditchdog of the feral pack. Health, Mêlée and Parade follow the combat note. */
+export type Dog = MapPoint & {
+	heading: number;
+	health: number;
+	maxHealth: number;
+	melee: number;
+	parry: number;
+	state: "lurk" | "chase" | "bite" | "flee" | "gone" | "dead";
+	/** Seconds on the fight clock when the next bite is due. */
+	next: number;
+	/** Index of the member being hunted. */
+	prey?: number;
+};
+
+/** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
+export type Prey = MapPoint & {
+	profile: FieldProfile;
+	weapon: Weapon;
+	stance: Stance;
+	down: boolean;
+};
+
+export type PackEvent =
+	| {
+			type: "bite";
+			dog: number;
+			member: number;
+			hit: boolean;
+			part?: string;
+			lost?: number;
+			bleeding?: boolean;
+			down?: boolean;
+			dead?: boolean;
+	  }
+	| {
+			type: "strike";
+			member: number;
+			dog: number;
+			hit: boolean;
+			slain: boolean;
+	  }
+	| { type: "flee"; dog: number }
+	| { type: "broken" };
+
+export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
+	Array.from({ length: count }, (_, index) => ({
+		x: centre.x + (index - (count - 1) / 2) * 2.2,
+		y: centre.y + (index % 2) * 1.6,
+		heading: 0,
+		health: 75,
+		maxHealth: 75,
+		melee: 6,
+		parry: 3,
+		state: "lurk",
+		next: 0,
+		prey: undefined,
+	}));
+
+export const sight = 22;
+const reach = 1.4;
+const chaseSpeed = 5.2;
+const fleeSpeed = 6.5;
+/** A dog that has run this far is gone for the night. */
+const vanish = 45;
+const fleeFraction = 0.3;
+const packBreaks = 2;
+
+/** A pack still on the field: some dog not yet dead or gone. */
+export const packActive = (dogs: readonly Dog[]) =>
+	dogs.some(({ state }) => state !== "gone" && state !== "dead");
+
+const standing = (prey: Prey) => !prey.down && !isDead(prey.profile);
+const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * Advances a pack and the company's answer by `dt` seconds of fight clock. The pack lurks until a standing
+ * member is in sight, runs them down, bites on its own cadence, and breaks once two dogs are down; members in reach
+ * strike back with their weapon unless they flee.
+ */
+export function stepPack(
+	dogs: Dog[],
+	company: Prey[],
+	clock: number,
+	dt: number,
+	random: () => number,
+	hour: number,
+	memberNext: number[],
+): PackEvent[] {
+	const events: PackEvent[] = [];
+	const broken =
+		dogs.filter(({ state }) => state === "dead").length >= packBreaks;
+	dogs.forEach((dog, index) => {
+		if (dog.state === "dead" || dog.state === "gone") return;
+		if (
+			dog.state !== "flee" &&
+			(broken || dog.health < dog.maxHealth * fleeFraction)
+		) {
+			dog.state = "flee";
+			events.push({ type: "flee", dog: index });
+		}
+		if (dog.state === "flee") {
+			const away = company.reduce<Prey | undefined>(
+				(near, prey) =>
+					!near || gap(dog, prey) < gap(dog, near) ? prey : near,
+				undefined,
+			);
+			const dx = away ? dog.x - away.x : 1;
+			const dy = away ? dog.y - away.y : 0;
+			const length = Math.hypot(dx, dy) || 1;
+			dog.x += (dx / length) * fleeSpeed * dt;
+			dog.y += (dy / length) * fleeSpeed * dt;
+			dog.heading = Math.atan2(dx, dy);
+			if (away && gap(dog, away) > vanish) dog.state = "gone";
+			return;
+		}
+		const prey = pickPrey(dog, company);
+		if (prey === undefined) {
+			dog.state = "lurk";
+			return;
+		}
+		dog.prey = prey;
+		const target = company[prey] as Prey;
+		const distance = gap(dog, target);
+		dog.heading = Math.atan2(target.x - dog.x, target.y - dog.y);
+		if (distance > reach) {
+			dog.state = "chase";
+			const step = Math.min(distance - reach * 0.9, chaseSpeed * dt);
+			dog.x += ((target.x - dog.x) / distance) * step;
+			dog.y += ((target.y - dog.y) / distance) * step;
+			return;
+		}
+		dog.state = "bite";
+		if (clock < dog.next) return;
+		dog.next = clock + strikeInterval("bite");
+		const holding = target.stance === "hold";
+		const parry = target.profile.stats.parry.level;
+		if (random() >= hitChance(dog.melee, parry, holding)) {
+			events.push({ type: "bite", dog: index, member: prey, hit: false });
+			return;
+		}
+		const hit = wound(
+			target.profile,
+			drawPart(random(), "bite", random()),
+			strikeDamage("bite", 10),
+			true,
+			hour,
+		);
+		target.down = target.down || isDown(target.profile, hit.lost);
+		events.push({
+			type: "bite",
+			dog: index,
+			member: prey,
+			hit: true,
+			part: hit.part,
+			lost: hit.lost,
+			bleeding: hit.bleeding,
+			down: target.down,
+			dead: hit.dead,
+		});
+	});
+	company.forEach((member, index) => {
+		if (
+			!standing(member) ||
+			member.stance === "flee" ||
+			clock < (memberNext[index] ?? 0)
+		)
+			return;
+		const target = nearestDog(dogs, member);
+		if (target === undefined) return;
+		const dog = dogs[target] as Dog;
+		memberNext[index] =
+			clock + strikeInterval(member.weapon, fightPace(member.profile));
+		const hit =
+			random() < hitChance(member.profile.stats.melee.level, dog.parry);
+		if (hit)
+			dog.health -= strikeDamage(
+				member.weapon,
+				member.profile.stats.strength.level,
+			);
+		const slain = dog.health <= 0;
+		if (slain) dog.state = "dead";
+		events.push({ type: "strike", member: index, dog: target, hit, slain });
+	});
+	for (const { profile } of company) bleed(profile, dt / 3600);
+	if (
+		!broken &&
+		dogs.filter(({ state }) => state === "dead").length >= packBreaks
+	)
+		events.push({ type: "broken" });
+	return events;
+}
+
+/** The standing member nearest a dog and in sight: its current prey while that one stands, the weakest otherwise. */
+function pickPrey(dog: Dog, company: Prey[]) {
+	const current = dog.prey === undefined ? undefined : company[dog.prey];
+	if (current && standing(current) && gap(dog, current) <= sight * 1.5)
+		return dog.prey;
+	let best: number | undefined;
+	company.forEach((member, index) => {
+		if (!standing(member) || gap(dog, member) > sight) return;
+		if (
+			best === undefined ||
+			gap(dog, member) < gap(dog, company[best] as Prey)
+		)
+			best = index;
+	});
+	return best;
+}
+
+/** A living dog within reach of a member, the nearest first. */
+function nearestDog(dogs: Dog[], member: MapPoint) {
+	let best: number | undefined;
+	dogs.forEach((dog, index) => {
+		if (
+			dog.state === "dead" ||
+			dog.state === "gone" ||
+			gap(dog, member) > reach + 0.4
+		)
+			return;
+		if (best === undefined || gap(dog, member) < gap(dogs[best] as Dog, member))
+			best = index;
+	});
+	return best;
+}
