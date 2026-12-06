@@ -268,7 +268,11 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	if (!first) return;
 
 	// One member selected: an order moves only them.
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
 	await page.keyboard.press("2");
+	await page.waitForTimeout(500);
+	expect(errors).toEqual([]);
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
 
