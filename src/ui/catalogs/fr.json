@@ -253,7 +253,7 @@
 	"model_wreckage": "Débris du débarcadère",
 	"basePaused": "En pause",
 	"baseControls": "Commandes",
-	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : donner un ordre ou ouvrir les actions (Maj pour ajouter un point de passage) · flèches : déplacer la vue · clic molette ou Alt + glisser : tourner · molette ou pincement : zoomer · Espace ou ` : pause · F1 à F3 : vitesse · F : basculer la caméra attachée · Origine : recentrer sur l’escouade · C : vue stratégique · M : carte de la région · R : courir · G : ramasser · T : travailler · H : attendre",
+	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : aller · clic droit maintenu : actions (Maj pour ajouter un point de passage) · flèches : déplacer la vue · clic molette ou Alt + glisser : tourner · molette ou pincement : zoomer · Espace ou ` : pause · F1 à F3 : vitesse · F : basculer la caméra attachée · Origine : recentrer sur l’escouade · C : vue stratégique · M : carte de la région · R : courir · G : ramasser · T : travailler · H : attendre",
 	"baseClose": "Fermer",
 	"menuGameName": "Kinhold",
 	"menuNewGame": "Nouvelle partie",

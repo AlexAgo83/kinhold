@@ -253,7 +253,7 @@
 	"model_wreckage": "Broken landing",
 	"basePaused": "Paused",
 	"baseControls": "Controls",
-	"baseControlsHelp": "Left click: select · drag: box select · right-click: order or open object actions (Shift queues a waypoint) · arrows: pan · middle or Alt + drag: orbit · wheel or pinch: zoom · Space or `: pause · F1–F3: speed · F: toggle attached camera · Home: centre on squad · C: strategic view · M: region map · R: run · G: gather · T: work · H: wait",
+	"baseControlsHelp": "Left click: select · drag: box select · right-click: go there · hold right-click: actions (Shift queues a waypoint) · arrows: pan · middle or Alt + drag: orbit · wheel or pinch: zoom · Space or `: pause · F1–F3: speed · F: toggle attached camera · Home: centre on squad · C: strategic view · M: region map · R: run · G: gather · T: work · H: wait",
 	"baseClose": "Close",
 	"menuGameName": "Kinhold",
 	"menuNewGame": "New game",
