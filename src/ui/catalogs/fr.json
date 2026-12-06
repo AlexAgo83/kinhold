@@ -358,6 +358,8 @@
 	"baseSaved": "Partie sauvegardée",
 	"baseSaveFailed": "Sauvegarde impossible",
 	"pauseTitle": "Partie en pause",
+	"pauseSaved": "Sauvegardée {age}",
+	"pauseNeverSaved": "Pas encore sauvegardée",
 	"pauseResume": "Reprendre",
 	"pauseQuit": "Quitter vers l’accueil",
 	"pauseConfirm": "Quitter sans sauvegarder ?",

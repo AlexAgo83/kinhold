@@ -10,6 +10,7 @@ import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
 import { startClientUpdates } from "./client-update";
 import { listSaves, readSave } from "./ford-save";
+import { menuSaves } from "./menu-saves";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
@@ -107,12 +108,7 @@ export function bootstrap(): void {
 		`${APP_VERSION} · ${import.meta.env.KINFALL_COMMIT}`,
 		settings,
 		preferences,
-		saves.map(({ save, ...slot }) => ({
-			...slot,
-			name: save.company[save.selected]?.character?.name,
-			day: save.day,
-			hour: save.hour,
-		})),
+		menuSaves(),
 		updates,
 		audio.apply,
 	);

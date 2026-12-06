@@ -375,3 +375,46 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 	await expect(performance).toBeHidden();
 	expect(errors).toEqual([]);
 });
+
+test("pauses with the game state, lists saves and opens settings beside the menu", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await start(page);
+	await click(page, page.getByRole("button", { name: /^Menu/ }));
+	const pause = page.locator(".kf-pause[open]");
+	await expect(pause).toContainText("Jour 1, 10 h, Thistlewake");
+	await expect(pause).toContainText("Pas encore sauvegardée");
+	await click(page, pause.getByRole("button", { name: "Sauvegarder" }));
+	await expect(pause).toContainText("Partie sauvegardée");
+	// The next opening reads the new save time.
+	await page.keyboard.press("Escape");
+	await expect(pause).toBeHidden();
+	await click(page, page.getByRole("button", { name: /^Menu/ }));
+	await expect(pause).toContainText(/Sauvegardée /);
+	// The load list is the main menu's: one card for the save just made.
+	await click(
+		page,
+		pause.getByRole("button", { name: "Charger une partie", exact: true }),
+	);
+	const saves = page.getByRole("dialog", { name: "Charger une partie" });
+	await expect(saves.getByRole("link")).toHaveCount(1);
+	await click(
+		page,
+		saves.getByRole("button", { name: "Retour à l'accueil", exact: true }),
+	);
+	await expect(saves).toBeHidden();
+	// The settings open next to the menu, which stays in view.
+	await click(
+		page,
+		pause.getByRole("button", { name: "Réglages", exact: true }),
+	);
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await expect(settings).toBeVisible();
+	const menuBox = await pause.boundingBox();
+	const settingsBox = await settings.boundingBox();
+	if (!menuBox || !settingsBox) throw new Error("Missing dialog bounds");
+	expect(settingsBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width);
+	expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(1366);
+	await page.screenshot({ path: ".jarvis-artifacts/pause-1366.png" });
+});

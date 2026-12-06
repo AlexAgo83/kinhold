@@ -9,6 +9,7 @@ const catalogs = { en, fr };
 type Locale = keyof typeof catalogs;
 type MessageParameters = {
 	sheetIdentity: { age: number; origin: string; trade: string };
+	pauseSaved: { age: string };
 	sheetWound: { part: string; days: number };
 	sheetWoundOneDay: { part: string; days: number };
 	sheetLastUse: { effect: string; practice: string };

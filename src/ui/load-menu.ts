@@ -26,7 +26,7 @@ export function savePlace(
 	return formatMessage(card ? "regionField" : "menuPlaceValley");
 }
 
-function relativeDate(translator: Translator, timestamp: number | null) {
+export function relativeDate(translator: Translator, timestamp: number | null) {
 	if (timestamp === null)
 		return translator.formatMessage("menuUnknownSaveDate");
 	const formatter = new Intl.RelativeTimeFormat(translator.locale, {

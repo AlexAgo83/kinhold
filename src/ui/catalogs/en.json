@@ -358,6 +358,8 @@
 	"baseSaved": "Game saved",
 	"baseSaveFailed": "Could not save",
 	"pauseTitle": "Game paused",
+	"pauseSaved": "Saved {age}",
+	"pauseNeverSaved": "Not saved yet",
 	"pauseResume": "Resume",
 	"pauseQuit": "Quit to main menu",
 	"pauseConfirm": "Quit without saving?",

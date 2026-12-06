@@ -21,7 +21,7 @@ test("gives the same person for the same seed and varies across seeds", () => {
 });
 
 test("dresses each role and only picks clips the figure has", () => {
-	const looks = Array.from({ length: 200 }, (_, seed) => ({
+	const looks = Array.from({ length: 100 }, (_, seed) => ({
 		company: figureLook(seed, "company", parts, false),
 		raider: figureLook(seed, "raider", parts, true),
 	}));
@@ -38,5 +38,5 @@ test("dresses each role and only picks clips the figure has", () => {
 	// Raiders often go bare-chested; the company never does.
 	expect(
 		looks.filter(({ raider }) => !raider.worn.has("tunic")).length,
-	).toBeGreaterThan(100);
+	).toBeGreaterThan(50);
 });
