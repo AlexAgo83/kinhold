@@ -156,8 +156,8 @@ test("a new game starts with the player and two companions drawn in the creator"
 	// The roster lists the three in order, and the edited name made it into the game.
 	const tiles = page.locator("[data-member]");
 	await expect(tiles).toHaveCount(3);
-	await expect(tiles.nth(0)).toContainText("Maëlle");
-	await expect(tiles.nth(1)).toContainText("Aubrac");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-label", "Maëlle");
+	await expect(tiles.nth(1)).toHaveAttribute("aria-label", "Aubrac");
 	await page.screenshot({
 		path: ".jarvis-artifacts/group-in-game-1366x768.png",
 	});
