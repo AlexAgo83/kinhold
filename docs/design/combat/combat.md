@@ -1,6 +1,6 @@
 # Combat, version one
 
-Status: proposed, awaiting operator review. Mockup: [combat.html](combat.html), captures [parchment](combat-parchment.png) and [dusk](combat-dusk.png), drawn over a capture of the real build.
+Approved by the operator on 2026-12-06. Mockup: [combat.html](combat.html), captures [parchment](combat-parchment.png) and [dusk](combat-dusk.png), drawn over a capture of the real build.
 
 Combat happens in the field, in real time, with the same pause and speeds as the rest of the game. No separate scene and no turns: the company keeps its place in the world, the clock keeps running, and the player steers it with stances and targets while each fighter strikes on its own. A fight is won or lost on preparation, numbers and timing more than on clicks.
 
