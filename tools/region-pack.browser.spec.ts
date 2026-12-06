@@ -16,7 +16,7 @@ const expect = assertion.configure({ timeout: 0 });
 
 test.use({
 	locale: "fr-CA",
-	viewport: { width: 1366, height: 768 },
+	viewport: { width: 960, height: 650 },
 	reducedMotion: "reduce",
 });
 
@@ -81,6 +81,7 @@ test("a pack of ditchdogs comes at dusk, bites the company, and is beaten or fle
 		await stepRegionClock(page, 1000);
 		await note();
 		const now = await states();
+		if (step % 20 === 0) console.log("PACK", step, now.join());
 		finished =
 			now.length > 0 &&
 			now.every((state) => state === "dead" || state === "gone");
