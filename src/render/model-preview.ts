@@ -325,7 +325,7 @@ export function modelPreview(
 					for (const observer of observers) observer.remove();
 					finishDraw = undefined;
 					modelDrawn = false;
-					if (drawn) canvas.dataset.ready = "true";
+					if (drawn && !capture) canvas.dataset.ready = "true";
 					resolve(drawn);
 				};
 			});
