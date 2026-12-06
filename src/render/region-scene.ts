@@ -329,8 +329,10 @@ export async function startRegionScene(
 		/** The camera as the ears: position and orientation, in world units. */
 		listener: () => {
 			const { x, y, z } = camera.position;
-			const forward = camera.getDirection(Vector3.Forward());
-			const up = camera.getDirection(Vector3.Up());
+			const forward = camera.getTarget().subtract(camera.position).normalize();
+			// The true up of the view, so a camera looking straight down still has one.
+			const right = Vector3.Cross(Vector3.Up(), forward).normalize();
+			const up = Vector3.Cross(forward, right);
 			return {
 				position: [x, y, z] as const,
 				forward: [forward.x, forward.y, forward.z] as const,
