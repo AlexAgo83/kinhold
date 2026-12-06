@@ -23,9 +23,18 @@ const duskStart = 19;
 const duskEnd = 22;
 const distance = 20;
 
+/** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
 const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
-	const held = items.find(({ at }) => at === "rightHand")?.kind;
-	return held === "sword" || held === "knife" ? held : "fists";
+	const wielded = items
+		.filter(
+			({ at }) => at === "rightHand" || at === "leftHand" || at === "tool",
+		)
+		.map(({ kind }) => kind);
+	return wielded.includes("sword")
+		? "sword"
+		: wielded.includes("knife")
+			? "knife"
+			: "fists";
 };
 
 /**

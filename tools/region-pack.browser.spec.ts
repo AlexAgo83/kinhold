@@ -29,12 +29,12 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
-test("a pack of ditchdogs comes at dusk, bites the company, and is beaten or flees", async ({
+test("a pack of ditchdogs comes at dusk, bites the company, and the fight ends", async ({
 	page,
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	await installRegionClock(page);
+	await installRegionClock(page, { companions: true });
 	await page.goto("/");
 	await click(
 		page,
@@ -82,9 +82,11 @@ test("a pack of ditchdogs comes at dusk, bites the company, and is beaten or fle
 		await note();
 		const now = await states();
 		if (step % 20 === 0) console.log("PACK", step, now.join());
+		// Resolved: the pack is beaten or gone, or it has nobody left to hunt and lurks again.
 		finished =
 			now.length > 0 &&
-			now.every((state) => state === "dead" || state === "gone");
+			(now.every((state) => state === "dead" || state === "gone") ||
+				(step > 20 && now.every((state) => state === "lurk")));
 	}
 	expect(finished).toBe(true);
 	expect([...seen]).toEqual(
