@@ -155,7 +155,9 @@ export function sheetWounds(
 			element(
 				"span",
 				"",
-				`${Math.round((100 * value) / profile.maxCondition)} %`,
+				msg("sheetPercent", {
+					value: Math.round((100 * value) / profile.maxCondition),
+				}),
 			),
 		);
 		wound.append(title);
