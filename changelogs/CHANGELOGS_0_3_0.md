@@ -1,4 +1,4 @@
-# Kinhold 0.3.0
+# Kinfall 0.3.0
 
 Reference build of Thistlewake: a survival base to build the rest of the game on. The Ford slice of 0.2.0 is retired.
 
