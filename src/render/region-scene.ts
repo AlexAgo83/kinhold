@@ -52,7 +52,7 @@ export async function startRegionScene(
 		/** Loot still lying around, placed in metres from the region start. */
 		loot: readonly {
 			id: string;
-			kind: "chest" | "bag" | "item";
+			kind: "chest" | "bag" | "item" | "bush";
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
@@ -319,6 +319,7 @@ export async function startRegionScene(
 		lootNear: near,
 		lootPosition: loot.position,
 		removeLoot: loot.remove,
+		lootRipe: loot.ripe,
 		placeLoot(id: string, item: string) {
 			// Half a metre in front of the character, where it stays in reach and in sight.
 			const { position: at, heading } = placement();

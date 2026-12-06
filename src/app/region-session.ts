@@ -464,7 +464,7 @@ export async function startRegionSession(
 		hud.clock(current, elapsed, sampleTime);
 		update();
 		hud.waypoints(view.waypoints());
-		loot.frame();
+		loot.frame(gameHours(elapsed));
 		if (watchCompany(company, journal, view.placements) && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;

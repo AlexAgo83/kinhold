@@ -10,6 +10,10 @@ Each member has three needs on a 0 to 100 scale, shown on the card and the chara
 
 Time passes on the needs whenever they are read, and a save stores them with the hour they were read, so a loaded game picks up where it stopped.
 
+## Foraging
+
+Three berry bushes grow around the ford. Pick (the first entry of a bush's menu) walks the selected member to the bush and takes all its berries into the pack, as far as there is room. A handful of berries (150 g) restores 8 hunger when used from the character sheet, against 30 for a ration. A picked bush stays, bare, and bears fruit again 60 game hours later (two and a half days); saves keep each bush's crop and regrowth hour.
+
 ## Rest
 
 Rest (N, or Rest in the ground menu) stops the selected member where it stands and sits it down. Resting clears fatigue by 12 an hour, so about eight hours from exhausted; hunger keeps falling. The member stands up on its own once fully rested, with a journal line, or as soon as it gets another order. While every member of the company rests, time runs at sleep speed (20 times normal) unless the game is paused.

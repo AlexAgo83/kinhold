@@ -78,3 +78,12 @@ test("an empty stomach wears the belly down until the character dies, and low ne
 	expect(profile.health.belly).toBe(0);
 	expect(isDead(profile)).toBe(true);
 });
+
+test("berries take less of the edge off hunger than rations", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	profile.needs.hunger = 50;
+	useSupply(profile, "eat", 0, 8);
+	expect(profile.needs.hunger).toBe(58);
+	useSupply(profile, "eat", 0);
+	expect(profile.needs.hunger).toBe(88);
+});
