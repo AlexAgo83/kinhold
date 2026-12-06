@@ -15,6 +15,8 @@ const audible = ([x, y, z]: Vector): Vector => [x, y, -z];
 
 /** Puts a panner at a world point. */
 export function place(panner: PannerNode, at: Vector) {
+	// A non-finite position would throw inside the frame loop.
+	if (!at.every(Number.isFinite)) return;
 	const [x, y, z] = audible(at);
 	const time = panner.context.currentTime;
 	panner.positionX.setValueAtTime(x, time);

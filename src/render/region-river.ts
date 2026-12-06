@@ -24,7 +24,17 @@ export function riverSurface(path: Region["river"], x: number, z: number) {
 /** The point of the flow line nearest a place, at the water surface: where the river is heard from. */
 export function riverPoint(path: Region["river"], x: number, z: number) {
 	const { point, surface } = nearestFlow(path, x, z);
-	return [point.x, surface + surfaceOffset, point.z] as const;
+	if (Number.isFinite(surface))
+		return [point.x, surface + surfaceOffset, point.z] as const;
+	// Far past either end the search window holds no segment: the nearer end is heard instead.
+	const [ex = 0, ez = 0, ey = 0] =
+		[path[0], path.at(-1)]
+			.filter((end) => end !== undefined)
+			.sort(
+				(a, b) =>
+					Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z),
+			)[0] ?? [];
+	return [ex, ey + surfaceOffset, ez] as const;
 }
 
 function nearestFlow(path: Region["river"], x: number, z: number) {
