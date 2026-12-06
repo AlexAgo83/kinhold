@@ -9,6 +9,7 @@ import {
 	setLowQuality,
 	stepRegionClock,
 } from "./region-browser-settings";
+import { holdRight } from "./region-pointer";
 
 test.describe.configure({ timeout: 180_000 });
 const expect = assertion.configure({ timeout: 0 });
@@ -208,8 +209,6 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await page.keyboard.press("0");
 		expect((await camera()).pitch).toBe(before.pitch);
 		expect((await camera()).distance).toBe(before.distance);
-		// The ground menu the order opened sits over this spot: closing it first keeps the drag on the scene.
-		await page.keyboard.press("Escape");
 		await page.mouse.move(800, 420);
 		await page.mouse.down({ button: "right" });
 		await page.mouse.move(850, 450, { steps: 3 });
@@ -272,11 +271,8 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 		await expect
 			.poll(async () => (await camera()).distance)
 			.toBeGreaterThan(40);
-		const openChest = async () => {
-			const point = await chest();
-			await page.mouse.click(point.x, point.y, { button: "right" });
-		};
 		const menu = page.getByRole("region", { name: "Coffre du moulin" });
+		const openChest = async () => holdRight(page, await chest(), menu);
 		await openChest();
 		await expect(menu).toBeVisible();
 		for (const name of ["Ouvrir", "Fouiller", "Porter", "Examiner"])

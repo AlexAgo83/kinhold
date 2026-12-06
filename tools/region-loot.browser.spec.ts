@@ -9,6 +9,7 @@ import {
 	setLowQuality,
 	stepRegionClock,
 } from "./region-browser-settings";
+import { holdRight } from "./region-pointer";
 
 // Three walks on a software renderer: CI needs more than the shared 180 s.
 test.describe.configure({ timeout: 360_000 });
@@ -79,9 +80,8 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 
 	await test.step("Fouiller walks to the bag; a tap and Tout prendre empty it and it disappears", async () => {
 		const bag = await spot("abandoned-bag");
-		await page.mouse.click(bag.x, bag.y, { button: "right" });
 		const menu = page.getByRole("region", { name: "Sac abandonné" });
-		await expect(menu).toBeVisible();
+		await holdRight(page, bag, menu);
 		await click(page, menu.getByRole("button", { name: /Fouiller/ }));
 		const panel = page.locator(".kf-loot:not([hidden])");
 		await walkUntil(async () => (await panel.count()) > 0);
@@ -102,8 +102,8 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 
 	await test.step("Ramasser walks to the sword and stows it without a window", async () => {
 		const sword = await spot("dropped-sword");
-		await page.mouse.click(sword.x, sword.y, { button: "right" });
 		const menu = page.getByRole("region", { name: "Épée courte" });
+		await holdRight(page, sword, menu);
 		await click(page, menu.getByRole("button", { name: /Ramasser/ }));
 		await walkUntil(
 			async () =>
@@ -116,8 +116,8 @@ test("searches a bag, picks up a sword and drags an item out of the chest with r
 
 	await test.step("Ouvrir walks to the chest; dragging the rations drops them in the backpack", async () => {
 		const chest = await spot("mill-chest");
-		await page.mouse.click(chest.x, chest.y, { button: "right" });
 		const menu = page.getByRole("region", { name: "Coffre du moulin" });
+		await holdRight(page, chest, menu);
 		await click(page, menu.getByRole("button", { name: /Ouvrir/ }));
 		const panel = page.locator(".kf-loot:not([hidden])");
 		await walkUntil(async () => (await panel.count()) > 0);

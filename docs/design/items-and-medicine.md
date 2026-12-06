@@ -37,7 +37,7 @@ The playable region starts with a 10 by 6 backpack. The carried weight includes 
 
 ### Loot
 
-Chests, bags on the ground and loose items share one model: an inventory grid with a place in the region. Each shows a marker above it, full when the character is within 2.5 m and faded otherwise. Right-clicking one, or clicking its marker, opens its actions: Open, Search, Carry and Examine for a chest; Search and Examine for a bag; Pick up and Examine for a loose item. When the character is out of reach, the action first walks them to the container and runs on arrival.
+Chests, bags on the ground and loose items share one model: an inventory grid with a place in the region. Each shows a marker above it, full when the character is within 2.5 m and faded otherwise. Holding a right press on one, or clicking its marker, opens its actions (a short right-click runs the first, the default): Open, Search, Carry and Examine for a chest; Search and Examine for a bag; Pick up and Examine for a loose item. When the character is out of reach, the action first walks them to the container and runs on arrival.
 
 Opening a chest or searching a bag shows one panel: the container's grid beside the character's backpack. A click or tap sends an item to the other grid at the first free cell, dragging drops it at the cell under the pointer (R turns it while dragging), and Take all (E) moves everything that fits. Picking up a loose item stows it directly, with a journal line when the backpack is full. A bag or loose item disappears once empty; a chest stays. Walking away closes the panel. On a phone the two grids become tabs. Saves keep what is left in each container; older saves start with the default loot.
 

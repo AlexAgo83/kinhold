@@ -117,7 +117,7 @@
 	"stanceSneakKey": "V",
 	"stanceWalkKey": "X",
 	"hudSneaking": "Sneaks to the indicated point",
-	"hudActHint": "Right-click the ground or an object to act",
+	"hudActHint": "Right-click: go · hold: actions",
 	"hudGround": "Ground",
 	"hudGoHere": "Go here",
 	"hudWaitHere": "Wait here",

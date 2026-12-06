@@ -84,7 +84,7 @@ Files: `src/ui/region-hud.ts`, `src/ui/field-hud.ts`, `src/ui/order-bar.ts`, `sr
   - The active order is an ink plate that slides between orders.
   - It must not overlap the portraits or the journal at 1366 px and wider.
 - **Queued orders.** Shift+right-click adds a waypoint. Queued waypoints show as numbered dots joined by a dashed line from the character.
-- **Context menu.** Right-click on an object opens a parchment menu titled with the object name ("Coffre du moulin"), with "Ouvrir" (marked "action par défaut"), "Fouiller", "Porter" and "Examiner". Escape or a click outside closes it.
+- **Context menu.** A right press held about 350 ms on an object opens a parchment menu titled with the object name ("Coffre du moulin"), with "Ouvrir" (marked "action par défaut"), "Fouiller", "Porter" and "Examiner". Escape or a click outside closes it.
 - **Journal, bottom right.**
   - "Journal" with "Cliquer pour y aller" on the right, and the last three events, each with its hour.
   - Clicking an event moves the camera to where it happened.
