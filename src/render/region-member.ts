@@ -1,0 +1,112 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { FieldEvent, fieldOrders } from "../sim/field-orders";
+import type { MapPoint } from "../sim/point";
+import { selectionRing } from "./field-picking";
+import { turnToward } from "./figure-facing";
+import {
+	type ChosenLook,
+	fordMaterial,
+	type fordPawnModels,
+} from "./ford-pawns";
+
+type Ground = {
+	height(x: number, z: number): number;
+	surface(x: number, z: number): number;
+	depth(x: number, z: number): number;
+	walkable(x: number, z: number): boolean;
+};
+
+/** One member of the company in the region: where the simulation puts it, and the figure drawn there. */
+export function regionMember(
+	scene: Scene,
+	makePawn: ReturnType<typeof fordPawnModels>,
+	index: number,
+	look: ChosenLook | undefined,
+	start: MapPoint,
+	heading: number,
+	orders: ReturnType<typeof fieldOrders>,
+	ground: Ground,
+) {
+	const player = new TransformNode(`member-${index}`, scene);
+	player.position.set(start.x, ground.height(start.x, start.y), start.y);
+	player.rotation.y = heading;
+	// Interpolate the displayed model between the movement simulation's ticks.
+	// Animation follows the distance this model actually moves on screen.
+	const figure = new TransformNode(`member-${index}-figure`, scene);
+	figure.position.copyFrom(player.position);
+	figure.rotation.y = player.rotation.y;
+	const pawn = makePawn("company", figure, index + 1, look);
+	const ring = selectionRing(scene, figure);
+	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
+	ring.setEnabled(false);
+	let pose = "idle";
+	const position = () => ({ x: player.position.x, y: player.position.z });
+	return {
+		orders,
+		player,
+		figure,
+		pawn,
+		ring,
+		position,
+		placement: () => ({ position: position(), heading: player.rotation.y }),
+		marker: (project: (point: Vector3) => MapPoint & { visible: boolean }) =>
+			project(player.position.add(new Vector3(0, 0.92, 0))),
+		get pose() {
+			return pose;
+		},
+		/** Advances the member's orders and moves, turns and animates its figure. */
+		step(
+			elapsed: number,
+			reduced: boolean,
+			event: (event: FieldEvent, point: MapPoint) => void,
+		) {
+			const { goals } = orders;
+			const priorX = figure.position.x;
+			const priorZ = figure.position.z;
+			if (elapsed > 0 && goals.length) {
+				const next = orders.advance(
+					elapsed,
+					position(),
+					ground.walkable,
+					event,
+					ground.depth,
+				);
+				if (next.heading !== undefined) player.rotation.y = next.heading;
+				const { x, y } = next.point;
+				player.position.set(x, ground.height(x, y), y);
+			}
+			const task = orders.task;
+			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
+			figure.position.x += (player.position.x - priorX) * weight;
+			figure.position.z += (player.position.z - priorZ) * weight;
+			const { x, z } = figure.position;
+			const afloat = orders.afloat(ground.depth(x, z));
+			// The swim clips are made around the water line: their origin goes on the surface.
+			figure.position.y = afloat ? ground.surface(x, z) : ground.height(x, z);
+			figure.rotation.y = turnToward(
+				figure.rotation.y,
+				player.rotation.y,
+				elapsed,
+				reduced,
+			);
+			const distance = Math.hypot(x - priorX, z - priorZ);
+			pose = afloat
+				? goals.length
+					? "swim"
+					: "tread"
+				: goals.length
+					? orders.gait
+					: task === "working" || task === "gathering"
+						? "work"
+						: "idle";
+			pawn.pose(
+				pose as Parameters<typeof pawn.pose>[0],
+				elapsed,
+				reduced,
+				distance,
+			);
+		},
+	};
+}

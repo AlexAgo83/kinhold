@@ -15,4 +15,4 @@ Loading also drops items the game no longer has from every sheet and container.
 
 ## Company
 
-The game still draws one character, the selected member; the others are kept in the save as they were. Saving writes the selected member back in place and leaves the others unchanged.
+The region draws every member. Clicking a figure, its roster tile or its number key hands it control; orders go to that member only. Saving writes every member back in roster order, with `selected` set to the member in control. Loot still goes to the pack of the member selected at load.

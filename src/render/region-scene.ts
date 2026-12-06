@@ -1,7 +1,6 @@
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type {
 	FieldEvent,
@@ -12,14 +11,14 @@ import type {
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
-import { fieldPicking, selectionRing } from "./field-picking";
-import { turnToward } from "./figure-facing";
+import { fieldPicking } from "./field-picking";
 import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
-import { type ChosenLook, fordMaterial, fordPawnModels } from "./ford-pawns";
+import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
 import { regionLootModels } from "./region-loot";
+import { regionMember } from "./region-member";
 import { profileRegion } from "./region-profile";
 import { buildRegionRiver, riverDistance, riverSurface } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
@@ -29,16 +28,21 @@ import { regionTiming } from "./region-timing";
 /** Eroded detail tiles around the company, with a continuous world below. */
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
-	lead: ChosenLook | undefined,
+	/** The company in roster order: each member's look, where it stands, and its orders. */
+	company: readonly {
+		look: ChosenLook | undefined;
+		spawn?: { position: MapPoint; heading: number };
+		orders: ReturnType<typeof fieldOrders>;
+	}[],
 	reducedMotion: () => boolean,
-	spawn: { position: MapPoint; heading: number } | undefined,
 	frameLimit: () => number,
 	game: {
 		elapsed(now: number): number;
 		hour(elapsed: number): number;
 		measure(): boolean;
 		sheetOpen(): boolean;
-		orders: ReturnType<typeof fieldOrders>;
+		/** The roster index of the member the player controls. */
+		selected(): number;
 		event(event: FieldEvent, point: MapPoint): void;
 		/** Loot still lying around, placed in metres from the region start. */
 		loot: readonly {
@@ -61,7 +65,7 @@ export async function startRegionScene(
 	const { regionMax, regionMin } = region;
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const saved = spawn?.position ?? region.start;
+	const saved = company[0]?.spawn?.position ?? region.start;
 	const start = {
 		x: clamp(saved.x, regionMin, regionMax),
 		y: clamp(saved.y, regionMin, regionMax),
@@ -93,7 +97,6 @@ export async function startRegionScene(
 			? point
 			: best,
 	);
-	let shownPose = "idle";
 	const depth = (x: number, z: number) =>
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
@@ -103,27 +106,30 @@ export async function startRegionScene(
 		loadModel(scene, "man-average-outfit"),
 	]);
 	const makePawn = fordPawnModels(scene, woman, woman, [woman, man]);
-	const player = new TransformNode("player", scene);
-	player.position.set(start.x, height(start.x, start.y), start.y);
-	player.rotation.y = spawn?.heading ?? 0;
-	// Interpolate the displayed model between the movement simulation's ticks.
-	// Animation follows the distance this model actually moves on screen.
-	const figure = new TransformNode("player-figure", scene);
-	figure.position.copyFrom(player.position);
-	figure.rotation.y = player.rotation.y;
-	const pawn = makePawn("company", figure, 1, lead);
-	const ring = selectionRing(scene, figure);
-	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
-	ring.setEnabled(false);
-	const { project, ray } = fieldPicking(canvas, scene, camera);
-	const marker = () => project(player.position.add(new Vector3(0, 0.92, 0)));
-	const position = () => ({ x: player.position.x, y: player.position.z });
-	const placement = () => ({
-		position: position(),
-		heading: player.rotation.y,
+	const ground = { height, surface, depth, walkable: tiles.walkable };
+	const members = company.map(({ look, spawn, orders }, index) => {
+		const at = spawn?.position ?? start;
+		return regionMember(
+			scene,
+			makePawn,
+			index,
+			look,
+			{
+				x: clamp(at.x, regionMin, regionMax),
+				y: clamp(at.y, regionMin, regionMax),
+			},
+			spawn?.heading ?? 0,
+			orders,
+			ground,
+		);
 	});
-	const { orders } = game;
-	const { goals } = orders;
+	const first = members[0];
+	if (!first) throw new Error("A region needs at least one company member.");
+	const lead = () => members[game.selected()] ?? first;
+	const { project, ray } = fieldPicking(canvas, scene, camera);
+	const marker = () => lead().marker(project);
+	const position = () => lead().position();
+	const placement = () => lead().placement();
 	const loot = regionLootModels(
 		scene,
 		game.loot.map(({ id, kind, offset, inventory }) => ({
@@ -133,7 +139,8 @@ export async function startRegionScene(
 			item: inventory.items[0]?.kind,
 		})),
 		height,
-		player,
+		// shortcut: chests open toward the first member; pass the opener once several members act.
+		first.player,
 		[...man.transformNodes, ...man.meshes],
 	);
 	// Loot within this many metres can be opened or picked up without walking.
@@ -142,8 +149,7 @@ export async function startRegionScene(
 		const point = loot.position(id);
 		return Boolean(
 			point &&
-				Math.hypot(point.x - player.position.x, point.y - player.position.z) <=
-					reach,
+				Math.hypot(point.x - position().x, point.y - position().y) <= reach,
 		);
 	};
 	const lootMarkers = () =>
@@ -175,7 +181,7 @@ export async function startRegionScene(
 		ready = resolve;
 	});
 	const profile = profileRegion(scene, canvas);
-	const timing = regionTiming(scene, figure);
+	const timing = regionTiming(scene, first.figure);
 	const inspectFeet = new URLSearchParams(location.search).has("inspectFeet");
 	let before = performance.now();
 	let beforeGame = game.elapsed(before);
@@ -205,51 +211,8 @@ export async function startRegionScene(
 		const elapsed = currentGame - beforeGame;
 		beforeGame = currentGame;
 		timing.measure("characters", () => {
-			const priorX = figure.position.x;
-			const priorZ = figure.position.z;
-			if (elapsed > 0 && goals.length) {
-				const next = orders.advance(
-					elapsed,
-					position(),
-					tiles.walkable,
-					game.event,
-					depth,
-				);
-				if (next.heading !== undefined) player.rotation.y = next.heading;
-				const { x, y } = next.point;
-				player.position.set(x, height(x, y), y);
-			}
-			const task = orders.task;
-			const reduced = reducedMotion();
-			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
-			figure.position.x += (player.position.x - priorX) * weight;
-			figure.position.z += (player.position.z - priorZ) * weight;
-			const afloat = orders.afloat(depth(figure.position.x, figure.position.z));
-			// The swim clips are made around the water line: their origin goes on the surface.
-			figure.position.y = afloat
-				? surface(figure.position.x, figure.position.z)
-				: height(figure.position.x, figure.position.z);
-			figure.rotation.y = turnToward(
-				figure.rotation.y,
-				player.rotation.y,
-				elapsed,
-				reduced,
-			);
-			const distance = Math.hypot(
-				figure.position.x - priorX,
-				figure.position.z - priorZ,
-			);
-			const pose = afloat
-				? goals.length
-					? "swim"
-					: "tread"
-				: goals.length
-					? orders.gait
-					: task === "working" || task === "gathering"
-						? "work"
-						: "idle";
-			shownPose = pose;
-			pawn.pose(pose, elapsed, reduced, distance);
+			for (const member of members)
+				member.step(elapsed, reducedMotion(), game.event);
 		});
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before, position());
@@ -287,10 +250,14 @@ export async function startRegionScene(
 		);
 		camera.setTarget(target);
 		timing.measure("characters", () => {
-			const near =
-				Vector3.DistanceSquared(camera.position, figure.position) <= 40 ** 2;
-			const feet = pawn.ground(height, near, reducedMotion());
-			if (inspectFeet && feet) canvas.dataset.feet = JSON.stringify(feet());
+			for (const member of members) {
+				const near =
+					Vector3.DistanceSquared(camera.position, member.figure.position) <=
+					40 ** 2;
+				const feet = member.pawn.ground(height, near, reducedMotion());
+				if (inspectFeet && feet && member === lead())
+					canvas.dataset.feet = JSON.stringify(feet());
+			}
 		});
 		const ground = timing.measure("terrain", () =>
 			tiles.updateDetail({ x, y: z }),
@@ -316,8 +283,13 @@ export async function startRegionScene(
 		canvas.dataset.player = JSON.stringify({
 			...placement(),
 			marker: marker(),
-			destination: goals[0]?.point,
-			pose: shownPose,
+			destination: lead().orders.goals[0]?.point,
+			pose: lead().pose,
+			company: members.map((member) => ({
+				...member.placement(),
+				marker: member.marker(project),
+				pose: member.pose,
+			})),
 			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
@@ -344,40 +316,52 @@ export async function startRegionScene(
 		removeLoot: loot.remove,
 		placeLoot(id: string, item: string) {
 			// Half a metre in front of the character, where it stays in reach and in sight.
-			const heading = player.rotation.y;
+			const { position: at, heading } = placement();
 			const point = {
-				x: player.position.x + Math.sin(heading) * 0.5,
-				y: player.position.z + Math.cos(heading) * 0.5,
+				x: at.x + Math.sin(heading) * 0.5,
+				y: at.y + Math.cos(heading) * 0.5,
 			};
 			loot.add({ id, kind: "item", point, item });
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
 		player: position,
 		placement,
+		/** Every member's place, in roster order, for the save. */
+		placements: () => members.map((member) => member.placement()),
+		/** Screen positions of every member, in roster order, to pick one by clicking. */
+		markers: () => members.map((member) => member.marker(project)),
 		savePlace: () =>
 			Math.hypot(
-				player.position.x - region.start.x,
-				player.position.z - region.start.y,
+				position().x - region.start.x,
+				position().y - region.start.y,
 			) <= 64
 				? ("ford" as const)
 				: ("thistlewake" as const),
-		select: (selected: boolean) => ring.setEnabled(selected),
-		dress: (worn: ReadonlySet<string>) => {
-			pawn.dress(worn);
-			canvas.dataset.worn = [...worn].join(" ");
+		/** Shows the selection ring under the controlled member, or under no one. */
+		select: (selected: boolean) => {
+			for (const member of members)
+				member.ring.setEnabled(selected && member === lead());
+		},
+		/** Dresses every member, in roster order. */
+		dress: (worn: readonly ReadonlySet<string>[]) => {
+			members.forEach((member, index) => {
+				const set = worn[index];
+				if (set) member.pawn.dress(set);
+			});
+			canvas.dataset.worn = [...(worn[game.selected()] ?? [])].join(" ");
 			scene.render();
 		},
 		timing: timing.read,
 		stats: () => ({
-			...orders.member,
-			task: orders.task,
-			gait: orders.gait,
+			...lead().orders.member,
+			task: lead().orders.task,
+			gait: lead().orders.gait,
 		}),
-		gait: (value: Gait) => orders.setGait(value),
+		gait: (value: Gait) => lead().orders.setGait(value),
 		waypoints: () =>
-			goals.length
-				? [position(), ...goals.map(({ point }) => point)].map(({ x, y }) =>
-						project(new Vector3(x, height(x, y) + 0.15, y)),
+			lead().orders.goals.length
+				? [position(), ...lead().orders.goals.map(({ point }) => point)].map(
+						({ x, y }) => project(new Vector3(x, height(x, y) + 0.15, y)),
 					)
 				: [],
 		lootAt(screen: MapPoint) {
@@ -392,7 +376,7 @@ export async function startRegionScene(
 		},
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,
-		wait: orders.wait,
+		wait: () => lead().orders.wait(),
 		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
@@ -407,7 +391,7 @@ export async function startRegionScene(
 				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
 				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
 			};
-			orders.add(point, order, queue);
+			lead().orders.add(point, order, queue);
 			game.event("ordered", point);
 			return true;
 		},
