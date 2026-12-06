@@ -60,6 +60,7 @@ export async function startRegionSession(
 		configureFinishes({
 			off: finishesOff(graphics),
 			vegetation: graphics.vegetation,
+			blur: graphics.blur,
 			resolution: graphics.resolution,
 		});
 	}

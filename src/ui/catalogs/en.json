@@ -277,6 +277,7 @@
 	"settingsOcclusion": "Ambient occlusion",
 	"settingsBloom": "Bloom",
 	"settingsVegetation": "Vegetation density (next game)",
+	"settingsBlur": "Depth of field strength",
 	"settingsResolution": "Resolution scale",
 	"settingsControls": "Controls",
 	"settingsSelect": "Select",

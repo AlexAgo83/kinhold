@@ -1,6 +1,6 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import { DepthOfFieldEffectBlurLevel } from "@babylonjs/core/PostProcesses/depthOfFieldEffect.js";
-import { benchOff, watchFinishes } from "./bench-off";
+import { benchOff, finishScale, watchFinishes } from "./bench-off";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
@@ -161,7 +161,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 			const focus =
 				Vector3.Distance(camera.position, camera.getTarget()) * 1000;
 			pipeline.depthOfField.focusDistance = focus;
-			pipeline.depthOfField.focalLength = focus * 0.03;
+			pipeline.depthOfField.focalLength = focus * 0.03 * finishScale("blur");
 		});
 		// The player's settings, now and whenever they change in game.
 		const manager = scene.postProcessRenderPipelineManager;

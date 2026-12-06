@@ -25,6 +25,7 @@ async function click(
 	locator: Locator,
 	button: "left" | "right" = "left",
 ) {
+	await locator.scrollIntoViewIfNeeded();
 	const { x, y } = await point(locator);
 	await page.mouse.click(x, y, { button });
 }

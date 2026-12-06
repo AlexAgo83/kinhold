@@ -18,6 +18,8 @@ export type Graphics = {
 	depthOfField: boolean;
 	/** Share of the planted vegetation that is drawn, 0.25 to 1. */
 	vegetation: number;
+	/** Strength of the depth-of-field blur, 0.25 to 2; 1 is the default. */
+	blur: number;
 	/** Share of the screen's pixels that are drawn, 0.5 to 1. */
 	resolution: number;
 };
@@ -63,6 +65,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		bloom: false,
 		depthOfField: false,
 		vegetation: 0.5,
+		blur: 1,
 		resolution: 0.75,
 	},
 	medium: {
@@ -72,6 +75,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		bloom: true,
 		depthOfField: true,
 		vegetation: 0.75,
+		blur: 1,
 		resolution: 1,
 	},
 	high: {
@@ -81,6 +85,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 		bloom: true,
 		depthOfField: true,
 		vegetation: 1,
+		blur: 1,
 		resolution: 1,
 	},
 };
@@ -419,14 +424,15 @@ export function settingsDialog(
 			() => settings.graphics[name],
 			(value) => tune({ [name]: value }),
 		);
-	for (const [name, label, min] of [
-		["vegetation", "settingsVegetation", "0.25"],
-		["resolution", "settingsResolution", "0.5"],
+	for (const [name, label, min, max] of [
+		["vegetation", "settingsVegetation", "0.25", "1"],
+		["blur", "settingsBlur", "0.25", "2"],
+		["resolution", "settingsResolution", "0.5", "1"],
 	] as const) {
 		const range = element("input");
 		range.type = "range";
 		range.min = min;
-		range.max = "1";
+		range.max = max;
 		range.step = "0.05";
 		const output = element("output");
 		const pair = element("span", "kf-settings__range");
