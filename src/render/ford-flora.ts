@@ -11,6 +11,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
+import { baseFootprint, seatPlant } from "./ford-flora-seat";
 import { groundNoise } from "./ford-ground";
 import { seeded } from "./terrain";
 
@@ -359,7 +360,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		const parts = sources[index] as Mesh[];
 		// The sources stay hidden. Their instances cull using the plant's reach.
 		for (const part of parts) part.addLODLevel(plant.reach, null);
-		return { plant, parts };
+		return { plant, parts, base: baseFootprint(parts) };
 	});
 	function scatter(
 		col: number,
@@ -378,7 +379,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		let instances = 0;
 		for (const [p, model] of models.entries()) {
 			if (only !== undefined && p !== only) continue;
-			const { plant, parts } = model;
+			const { plant, parts, base } = model;
 			// Ground cover concentrates near the play area.
 			if (
 				plant.ground &&
@@ -404,18 +405,21 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				const r = seeded(i, col * 31 + row, p * 23 + 5);
 				const size = plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r;
 				const tilt = (plant.tilt ?? 0.08) * (r - 0.5);
-				const rotation = Quaternion.RotationYawPitchRoll(
-					r * 6283.1,
-					tilt,
-					tilt * 0.7,
+				const seat = seatPlant(
+					site.height,
+					x,
+					z,
+					base,
+					size,
+					Quaternion.RotationYawPitchRoll(r * 6283.1, tilt, tilt * 0.7),
+					!plant.tree,
 				);
 				const position = new Vector3(
 					x,
-					seatHeight(site.height, x, z, footprint * size) -
-						(plant.sink ?? 0.02) * size,
+					seat.y - (plant.sink ?? 0.02) * size,
 					z,
 				);
-				place(parts, plant, position, size, rotation);
+				place(parts, plant, position, size, seat.rotation);
 				instances++;
 			}
 		}
@@ -452,23 +456,4 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			);
 		},
 	};
-}
-
-// Fraction of a plant's scale its base spreads from the stem, used to seat it on a slope.
-const footprint = 0.4;
-
-/** The lowest ground under a plant's base, so its downhill edge never floats on a slope. */
-export function seatHeight(
-	height: (x: number, z: number) => number,
-	x: number,
-	z: number,
-	radius: number,
-) {
-	return Math.min(
-		height(x, z),
-		height(x + radius, z),
-		height(x - radius, z),
-		height(x, z + radius),
-		height(x, z - radius),
-	);
 }
