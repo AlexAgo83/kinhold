@@ -501,6 +501,7 @@
 	"sheetCardSize": "{width} × {height} cells · {weight} kg",
 	"sheetLoadLabel": "Load",
 	"sheetSlotPlus": "+",
+	"sheetSlotItem": "{slot}: {item}",
 	"sheetNormal": "normal pace",
 	"sheetBurdened": "burdened",
 	"sheetOverloaded": "overloaded",

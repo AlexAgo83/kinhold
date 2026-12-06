@@ -16,6 +16,7 @@ type MessageParameters = {
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
 	sheetWoundTag: { part: string; value: number };
+	sheetSlotItem: { slot: string; item: string };
 	hudFrameSummary: { median: string; p95: string };
 	hudCpuGpu: { cpu: string; gpu: string };
 	hudMilliseconds: { value: string };

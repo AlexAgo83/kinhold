@@ -171,7 +171,10 @@ export function sheetInventory(
 			);
 			button.setAttribute(
 				"aria-label",
-				`${msg(slotLabels[key])}, ${item ? itemLabel(item) : msg("sheetEmptySlot")}`,
+				msg("sheetSlotItem", {
+					slot: msg(slotLabels[key]),
+					item: item ? itemLabel(item) : msg("sheetEmptySlot"),
+				}),
 			);
 			if (item) {
 				button.dataset.item = item.id;

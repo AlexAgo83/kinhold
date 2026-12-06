@@ -501,6 +501,7 @@
 	"sheetCardSize": "{width} × {height} cases · {weight} kg",
 	"sheetLoadLabel": "Charge",
 	"sheetSlotPlus": "+",
+	"sheetSlotItem": "{slot} : {item}",
 	"sheetNormal": "allure normale",
 	"sheetBurdened": "chargée",
 	"sheetOverloaded": "surchargée",

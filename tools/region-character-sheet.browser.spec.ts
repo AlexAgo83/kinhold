@@ -84,9 +84,8 @@ async function capture(page: Page, theme: "parchment" | "dusk", suffix = "") {
 	});
 }
 
-test("opens the character sheet and moves, rotates and equips items with real input", async ({
-	page,
-}) => {
+/** A new game with low graphics quality, and the sheet's locators; the sheet is still closed. */
+async function startSheet(page: Page) {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await installRegionClock(page);
@@ -123,6 +122,39 @@ test("opens the character sheet and moves, rotates and equips items with real in
 	const close = sheet.getByRole("button", { name: "Fermer (Échap)" });
 	const stage = sheet.locator(".kf-sheet-stage__view");
 	const tab = (name: string) => sheet.getByRole("tab", { name, exact: true });
+	return {
+		errors,
+		canvas,
+		sheet,
+		grid,
+		card,
+		helmet,
+		rope,
+		head,
+		cell,
+		close,
+		stage,
+		tab,
+	};
+}
+
+test("opens the character sheet, turns the figure, switches tabs and moves, rotates and equips items with real input", async ({
+	page,
+}) => {
+	const {
+		errors,
+		canvas,
+		sheet,
+		grid,
+		card,
+		helmet,
+		rope,
+		head,
+		cell,
+		close,
+		stage,
+		tab,
+	} = await startSheet(page);
 
 	await test.step("I opens and Escape closes the sheet and restores focus", async () => {
 		await page.keyboard.press("i");
@@ -278,14 +310,25 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(sheet).toBeVisible();
 	});
 
+	expect(errors).toEqual([]);
+});
+
+test("drags under the pointer, opens the item menu, drops and picks up, uses, and adapts to themes and sizes with real input", async ({
+	page,
+}) => {
+	const { errors, canvas, sheet, grid, helmet, rope, head, cell, close, tab } =
+		await startSheet(page);
+
+	await page.keyboard.press("i");
+	await expect(sheet).toBeVisible();
 	await test.step("a dragged item rides under the pointer at its grid size while its cell stays dimmed", async () => {
 		const tile = sheet.locator(".kf-sheet-tile");
-		await startDrag(page, helmet, cell(6, 3));
+		await startDrag(page, helmet, cell(2, 3));
 		await expect(tile).toBeVisible();
 		await expect(helmet).toHaveAttribute("data-lifted", "");
-		const end = await point(cell(6, 3));
+		const end = await point(cell(2, 3));
 		const box = await tile.boundingBox();
-		const size = await cell(6, 3).boundingBox();
+		const size = await cell(2, 3).boundingBox();
 		if (!box || !size) throw new Error("Missing drag tile bounds");
 		expect(end.x).toBeGreaterThan(box.x);
 		expect(end.x).toBeLessThan(box.x + box.width / 2);
@@ -293,11 +336,11 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		expect(end.y).toBeLessThan(box.y + box.height / 2);
 		expect(box.width).toBeGreaterThan(size.width * 1.8);
 		expect(box.height).toBeGreaterThan(size.height * 1.8);
-		await expect(cell(6, 3)).toHaveAttribute("data-target", "valid");
+		await expect(cell(2, 3)).toHaveAttribute("data-target", "valid");
 		await page.mouse.up();
 		await expect(tile).toBeHidden();
 		await expect(helmet).not.toHaveAttribute("data-lifted");
-		await expect(helmet).toHaveCSS("grid-area", "4 / 7 / span 2 / span 2");
+		await expect(helmet).toHaveCSS("grid-area", "4 / 3 / span 2 / span 2");
 	});
 
 	await test.step("right-click and Shift+F10 open the item menu with only the actions that apply", async () => {
