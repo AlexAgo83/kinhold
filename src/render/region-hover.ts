@@ -11,10 +11,15 @@ import type { MapPoint } from "../sim/point";
 import { pawnPickRadius } from "./field-picking";
 
 /** What lies under the pointer: a key that names it, and the meshes that make it up. */
-export type Hovered = { key: string; meshes: () => readonly unknown[] };
+export type Hovered = {
+	key: string;
+	meshes: () => readonly unknown[];
+	/** Outline thickness in model units; small things need a thicker line. */
+	width?: number;
+};
 
 const glow = Color3.FromHexString("#f7e5b3");
-/** Outline thickness in model units. */
+/** Default outline thickness in model units. */
 const outline = 0.035;
 
 /**
@@ -55,7 +60,7 @@ export function regionHover(
 			.filter((mesh): mesh is AbstractMesh => mesh instanceof AbstractMesh);
 		for (const mesh of meshes) {
 			mesh.outlineColor = glow;
-			mesh.outlineWidth = outline;
+			mesh.outlineWidth = found.width ?? outline;
 			mesh.renderOutline = true;
 		}
 		shown = { key: found.key, meshes };
@@ -67,6 +72,9 @@ export function regionHover(
 	});
 	document.addEventListener("pointerleave", clear);
 }
+
+/** Loot is small on screen: draw it with a thicker line than a figure. */
+const lootOutline = 0.09;
 
 type Sources = {
 	scene: Scene;
@@ -94,7 +102,8 @@ export function hoverTarget(
 ): Hovered | undefined {
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
-	if (markerId) return { key: markerId, meshes: lootMeshes(markerId) };
+	if (markerId)
+		return { key: markerId, meshes: lootMeshes(markerId), width: lootOutline };
 	const index = members.findIndex((member) => {
 		const at = member.marker(project);
 		return (
@@ -116,5 +125,7 @@ export function hoverTarget(
 		(mesh) => loot.picks(mesh) || ground(mesh),
 	);
 	const id = hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
-	return id === undefined ? undefined : { key: id, meshes: lootMeshes(id) };
+	return id === undefined
+		? undefined
+		: { key: id, meshes: lootMeshes(id), width: lootOutline };
 }
