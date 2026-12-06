@@ -174,11 +174,7 @@ export function mountRegionHud(
 	hud.top.append(performance.root);
 
 	const bottom = element("div", "kf-region-bottom");
-	const card = hud.portrait(
-		name ?? formatMessage("varn"),
-		"var(--action)",
-		actions.select,
-	);
+	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
 	const stances = stanceBar(translator, actions.stance);
 	const roster = companyRoster(translator, actions.pick);
 	const instruction = element(
