@@ -366,8 +366,6 @@
 	"creatorRotateRight": "Rotate right",
 	"creatorRandom": "Randomize",
 	"creatorUndo": "Undo",
-	"creatorPresets": "Saved presets",
-	"creatorNoPresets": "No saved presets yet.",
 	"creatorShouldersNarrow": "Narrow",
 	"creatorShouldersWide": "Broad",
 	"creatorChoiceCount": "{index} / {total}",

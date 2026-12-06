@@ -388,24 +388,6 @@
 	cursor: default;
 }
 
-.kf-creator__presets ul {
-	display: grid;
-	gap: var(--space-1);
-	margin: var(--space-1) 0 0;
-	padding: 0;
-	list-style: none;
-}
-
-.kf-creator__presets .kf-btn {
-	width: 100%;
-	justify-content: start;
-	border-color: var(--rule);
-	background: var(--surface-200);
-	box-shadow: none;
-	overflow-wrap: anywhere;
-	text-align: start;
-}
-
 .kf-creator__actions button {
 	font: var(--type-name);
 	min-height: 52px;

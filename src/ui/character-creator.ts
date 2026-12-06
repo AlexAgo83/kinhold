@@ -73,7 +73,6 @@ export function mountCharacterCreator(
 	createPreview: (canvas: HTMLCanvasElement) => Preview,
 	onStart: (character: Character) => void,
 	onReady?: () => void,
-	savedPresets: readonly Character[] = [],
 ) {
 	const { formatMessage: msg } = translator;
 	const stored = storedCompany();
@@ -194,30 +193,10 @@ export function mountCharacterCreator(
 	const edits = element("div", "kf-creator__edits");
 	edits.append(random, undo);
 
-	const presets = element("div", "kf-creator__presets");
-	presets.append(element("h2", "", msg("creatorPresets")));
-	const distinct = new Map(
-		[...(latest ? [latest] : []), ...savedPresets].map((preset) => [
-			JSON.stringify(preset),
-			preset,
-		]),
-	);
-	if (distinct.size) {
-		const list = element("ul");
-		for (const preset of distinct.values()) {
-			const item = element("li");
-			item.append(settingButton(preset.name, () => restore(preset)));
-			list.append(item);
-		}
-		presets.append(list);
-	} else {
-		presets.append(element("p", "", msg("creatorNoPresets")));
-	}
 	details.append(nameRow, idle.root, movement.root, edits);
 	details.append(
 		element("p", "kf-creator__note", msg("creatorGroupNote")),
 		group.again,
-		presets,
 	);
 
 	const actions = element("div", "kf-creator__actions");
