@@ -139,6 +139,25 @@ export function figureFeetLevel(root: TransformNode) {
 	};
 }
 
+/**
+ * Share of the Walk and Run cycles each sole rests on the ground, measured on the Quaternius clips
+ * (ankle within 2 cm of its lowest point). The cycles are not symmetric, so each side has its own.
+ */
+const stanceWindows: Record<
+	string,
+	Record<"L" | "R", readonly [number, number]>
+> = {
+	Walk: { L: [0.965, 0.3], R: [0.465, 0.695] },
+	Run: { L: [0.995, 0.06], R: [0.5, 0.56] },
+};
+
+/** Whether a cycle phase lies in a window that may wrap past the end of the cycle. */
+export function within(phase: number, [start, end]: readonly [number, number]) {
+	return start <= end
+		? phase >= start && phase <= end
+		: phase >= start || phase <= end;
+}
+
 export function figureGrounding(
 	root: TransformNode,
 	scale: number,
@@ -221,15 +240,11 @@ export function figureGrounding(
 				if (rotation) rotations[i]?.copyFrom(rotation);
 			}
 			adjusted = true;
+			const floor = point(root).y;
 			const feet = legs.map((leg) => {
 				const a = point(leg.ankle);
-				const cycle = (phase + (leg.side === "L" ? 0 : 0.5)) % 1;
-				const stance =
-					gait === "Walk"
-						? cycle >= 0.02 && cycle <= 0.54
-						: gait === "Run"
-							? cycle >= 0.1 && cycle <= 0.34
-							: true;
+				const window = gait ? stanceWindows[gait]?.[leg.side] : undefined;
+				const stance = window ? within(phase, window) : !gait;
 				const planted = Boolean(gait && stance && !blending);
 				const animatedSole = Vector3.TransformCoordinates(
 					leg.sole,
@@ -240,8 +255,10 @@ export function figureGrounding(
 				const { x, z } = leg.plant ?? animatedSole;
 				const ground = height(x, z);
 				const normal = terrainNormal(height, x, z);
-				const lower = Math.max(0, animatedSole.y - ground);
-				const sole = new Vector3(x, ground + (stance ? 0 : lower), z);
+				// Keep the clip's own lift above its floor and carry it onto the terrain under the foot:
+				// the run lands on the forefoot with the ankle raised, so pinning it to the ground bent the leg.
+				const lift = Math.max(0, animatedSole.y - floor);
+				const sole = new Vector3(x, ground + lift, z);
 				const target = sole.add(normal.scale(leg.height));
 				return { leg, a, stance, planted, sole, target, normal };
 			});
