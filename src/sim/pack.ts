@@ -1,5 +1,4 @@
 import {
-	bleed,
 	drawPart,
 	fightPace,
 	hitChance,
@@ -71,7 +70,7 @@ export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
 		prey: undefined,
 	}));
 
-export const sight = 22;
+const sight = 22;
 const reach = 1.4;
 const chaseSpeed = 5.2;
 const fleeSpeed = 6.5;
@@ -196,7 +195,6 @@ export function stepPack(
 		if (slain) dog.state = "dead";
 		events.push({ type: "strike", member: index, dog: target, hit, slain });
 	});
-	for (const { profile } of company) bleed(profile, dt / 3600);
 	if (
 		!broken &&
 		dogs.filter(({ state }) => state === "dead").length >= packBreaks

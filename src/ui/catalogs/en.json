@@ -700,5 +700,10 @@
 	"modelsChop": "Chop",
 	"modelsSneak": "Sneak",
 	"modelsSwim": "Swim",
-	"modelsTread": "Tread water"
+	"modelsTread": "Tread water",
+	"hudEventPackSeen": "Ditchdogs! A feral pack has caught sight of the company.",
+	"hudEventBitten": "{name} is bitten: {part}, {lost} points lost.",
+	"hudEventDogSlain": "{name} fells a ditchdog.",
+	"hudEventPackBroken": "The pack breaks and runs.",
+	"hudEventFallen": "{name} falls and cannot fight on."
 }
