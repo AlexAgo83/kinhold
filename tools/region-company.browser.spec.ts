@@ -221,6 +221,130 @@ test("an old save of one character loads with two generated companions beside th
 		).toBeLessThan(3);
 });
 
+test("selects the whole group with Ctrl+A and sends every member with one order", async ({
+	page,
+}) => {
+	await installRegionClock(page);
+	await page.addInitScript(() => {
+		if (localStorage.getItem("kinfall.saves")) return;
+		localStorage.setItem(
+			"kinfall.saves",
+			JSON.stringify([
+				{
+					id: "alone",
+					save: {
+						version: 3,
+						scene: "region",
+						region: "thistlewake",
+						day: 1,
+						hour: 10,
+						company: [
+							{ character: null, position: { x: 1030, y: 1030 }, heading: 0 },
+						],
+						selected: 0,
+					},
+					kind: "manual",
+					place: "thistlewake",
+					savedAt: Date.now(),
+				},
+			]),
+		);
+	});
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.goto("/?region=1&load=1&slot=alone");
+	const canvas = page.locator("canvas[data-ready=true]");
+	await expect(canvas).toBeFocused();
+	const tiles = page.locator("[data-member]");
+	await expect(tiles).toHaveCount(3);
+	const company = async (): Promise<Member[]> =>
+		JSON.parse((await canvas.getAttribute("data-player")) ?? "null").company;
+	const before = await company();
+	const first = before[0];
+	if (!first) return;
+
+	// One member selected: an order moves only them.
+	await page.mouse.click(first.marker.x, first.marker.y);
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("2");
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+
+	// Ctrl+A selects the whole group, and a right click sends all three.
+	await page.keyboard.press("Control+a");
+	for (const index of [0, 1, 2])
+		await expect(tiles.nth(index)).toHaveAttribute("aria-pressed", "true");
+	// The figures stream in after the scene is ready; give them time to be drawn before the capture.
+	await page.waitForTimeout(5000);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-selected-1366x768.png",
+		animations: "disabled",
+	});
+	await page.mouse.click(first.marker.x + 20, first.marker.y + 160, {
+		button: "right",
+	});
+	await stepRegionClock(page, 3000);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-walking-1366x768.png",
+		animations: "disabled",
+	});
+	await stepRegionClock(page, 24_000);
+	const after = await company();
+	for (const index of [0, 1, 2])
+		expect(
+			Math.hypot(
+				(after[index]?.position.x ?? 0) - (before[index]?.position.x ?? 0),
+				(after[index]?.position.y ?? 0) - (before[index]?.position.y ?? 0),
+			),
+		).toBeGreaterThan(1);
+
+	// The card counts the group, and the three arrive spread around the point, not on top of each other.
+	await expect(page.locator(".kf-base-chip")).toContainText("3 sélectionnés");
+	for (const [a, b] of [
+		[0, 1],
+		[0, 2],
+		[1, 2],
+	] as const)
+		expect(
+			Math.hypot(
+				(after[a]?.position.x ?? 0) - (after[b]?.position.x ?? 0),
+				(after[a]?.position.y ?? 0) - (after[b]?.position.y ?? 0),
+			),
+		).toBeGreaterThan(1);
+	await expect(page.getByText(/arrivée à destination/)).toHaveCount(1);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-arrived-1366x768.png",
+		animations: "disabled",
+	});
+
+	// Clicking one figure narrows the selection back to them; the others keep walking or stand.
+	await tiles.nth(1).click();
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "false");
+
+	// Shift adds a second member to the selection.
+	await tiles.nth(2).click({ modifiers: ["Shift"] });
+	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+
+	// The sheet opens on the member the card shows: the third one, not the first.
+	await page.keyboard.press("3");
+	await page.keyboard.press("i");
+	const sheet = page.getByRole("dialog", {
+		name: "Fiche de personnage et inventaire",
+	});
+	await expect(sheet).toBeVisible();
+	await expect(
+		sheet.locator(".kf-sheet-members button").nth(2),
+	).toHaveAttribute("aria-pressed", "true");
+});
+
 async function centre(locator: Locator): Promise<[number, number]> {
 	const box = await locator.boundingBox();
 	if (!box) throw new Error("Missing tab bounds");

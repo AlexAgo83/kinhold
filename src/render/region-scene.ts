@@ -31,6 +31,9 @@ import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
+/** How far from the ordered point each member of a group stands, in metres. */
+const formationRadius = 1.6;
+
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	/** The company in roster order: each member's look, where it stands, and its orders. */
@@ -221,7 +224,13 @@ export async function startRegionScene(
 		beforeGame = currentGame;
 		timing.measure("characters", () => {
 			for (const member of members)
-				member.step(elapsed, reducedMotion(), game.event);
+				member.step(elapsed, reducedMotion(), (event, point) => {
+					// A group order says "reached" once, when its last member gets there.
+					const others = members.some(
+						(other) => other !== member && other.orders.goals.length,
+					);
+					if (event !== "reached" || !others) game.event(event, point);
+				});
 		});
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before, position());
@@ -369,10 +378,11 @@ export async function startRegionScene(
 			) <= 64
 				? ("ford" as const)
 				: ("thistlewake" as const),
-		/** Shows the selection ring under the controlled member, or under no one. */
-		select: (selected: boolean) => {
-			for (const member of members)
-				member.ring.setEnabled(selected && member === lead());
+		/** Shows the selection ring under each selected member (roster indices), or under no one. */
+		select: (chosen: readonly number[]) => {
+			members.forEach((member, index) => {
+				member.ring.setEnabled(chosen.includes(index));
+			});
 		},
 		/** Dresses every member, in roster order. */
 		dress: (worn: readonly ReadonlySet<string>[]) => {
@@ -408,9 +418,19 @@ export async function startRegionScene(
 		},
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,
-		wait: () => lead().orders.wait(),
-		rest: () => lead().orders.rest(),
-		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
+		wait: (chosen: readonly number[]) => {
+			for (const index of chosen) members[index]?.orders.wait();
+		},
+		rest: (chosen: readonly number[]) => {
+			for (const index of chosen) members[index]?.orders.rest();
+		},
+		/** Sends the chosen members (roster indices) to a screen point, spread around it so they do not pile up. */
+		walkTo(
+			screen: MapPoint,
+			order: TravelOrder,
+			queue: boolean,
+			chosen: readonly number[] = [game.selected()],
+		) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
 				pointer,
@@ -424,7 +444,19 @@ export async function startRegionScene(
 				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
 				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
 			};
-			lead().orders.add(point, order, queue);
+			// Several members stand on a ring around the point, as far apart as they appear.
+			chosen.forEach((index, place) => {
+				const turn = (2 * Math.PI * place) / chosen.length - Math.PI / 2;
+				const ring = chosen.length > 1 ? formationRadius : 0;
+				members[index]?.orders.add(
+					{
+						x: clamp(point.x + ring * Math.cos(turn), regionMin, regionMax),
+						y: clamp(point.y + ring * Math.sin(turn), regionMin, regionMax),
+					},
+					order,
+					queue,
+				);
+			});
 			game.event("ordered", point);
 			return true;
 		},

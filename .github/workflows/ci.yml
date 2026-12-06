@@ -74,7 +74,7 @@ jobs:
             args: --project=region --grep "opens the chest from the world|queues waypoints|shows the river between"
             repeat_case: opens the chest, queues waypoints and lays out the HUD panels
           - name: region-4
-            args: --project=region --grep "opens the character sheet, turns|rotates items, and equips|a saved company of two|resting sits|left without food|the Sound tab"
+            args: --project=region --grep "opens the character sheet, turns|rotates items, and equips|resting sits|left without food|the Sound tab"
             repeat_case: opens the character sheet and moves, rotates and equips items with real input
           - name: region-5
             args: --project=region --grep "walks to the ordered spot|streams a nearby tile|shows land beyond Thistlewake|drags under the pointer"
@@ -83,7 +83,7 @@ jobs:
             args: --project=region tools/region-loot.browser.spec.ts tools/region-swim.browser.spec.ts
             repeat_case: searches a bag, picks up a sword, drags an item out of the chest and picks a bush with real input
           - name: region-7
-            args: --project=region tools/region-stance.browser.spec.ts
+            args: --project=region tools/region-stance.browser.spec.ts tools/region-company.browser.spec.ts
           - name: region-8
             args: --project=region --grep "draws the faces and the sheet figure|adapts the sheet to both themes"
     name: browser (${{ matrix.name }})

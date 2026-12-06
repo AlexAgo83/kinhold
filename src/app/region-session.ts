@@ -10,7 +10,6 @@ import {
 	createTranslator,
 	type Translator,
 } from "../ui/catalogs/format-message";
-import { openCharacterSheet } from "../ui/character-sheet";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
 import { mapPin } from "../ui/map-pin";
@@ -21,12 +20,7 @@ import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
 import { characterLook } from "./character-look";
-import {
-	bindFordInput,
-	driveFieldCamera,
-	type FordAction,
-	insideSelection,
-} from "./ford-input";
+import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import {
 	listSaves,
 	type RegionSave,
@@ -36,10 +30,16 @@ import {
 } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
-import { sheetRenderer } from "./region-card";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
+import {
+	chosenMembers,
+	isWoman,
+	livingMembers,
+	membersInside,
+} from "./region-selection";
+import { openCompanySheet } from "./region-sheet";
 import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
 
@@ -67,6 +67,7 @@ export async function startRegionSession(
 	applyGraphics();
 	const member = loaded?.company[loaded.selected];
 	let selected = false;
+	const others = new Set<number>(); // selected beside the leader
 	let sheetOpen = false;
 	let aiming = false;
 	let order: FieldOrder = "move";
@@ -277,9 +278,9 @@ export async function startRegionSession(
 			wound: body.wound,
 			portrait: lead().card.portrait,
 			name: lead().name(msg),
-			roster: companyRoster(company, msg, selected ? leader : -1),
+			roster: companyRoster(company, msg, new Set(chosen())),
 			speed,
-			selected,
+			selection: { count: chosen().length, feminine: isWoman(lead()) },
 			aiming,
 			stance: lead().orders.gait,
 			attached: view.rig.attached,
@@ -291,20 +292,32 @@ export async function startRegionSession(
 	/** Hands control to the member at `index`, and selects them. */
 	function pick(index: number, add = false) {
 		if (!company[index] || company[index].orders.down) return;
+		if (add && selected) others.add(leader);
+		else others.clear();
+		others.delete(index);
 		leader = index;
-		select(true, add);
+		select(true, true);
+	}
+	const chosen = () => chosenMembers(leader, selected, others, company);
+	function group(list: number[], add: boolean) {
+		if (!list.length) return select(false, add);
+		if (!(add && selected)) others.clear();
+		for (const index of list) others.add(index);
+		if (!list.includes(leader)) leader = list[0] ?? leader;
+		select(true, true);
 	}
 	function select(value: boolean, add = false) {
 		selected = value || (add && selected);
+		if (!selected || !add) others.clear();
 		aiming = false;
-		view.select(selected);
+		view.select(chosen());
 		update();
 	}
 	function move(point: MapPoint, queue = false) {
 		if (!selected) return;
 		loot.cancel();
 		const travel = order === "wait" || order === "rest" ? "move" : order;
-		if (view.walkTo(point, travel, queue)) {
+		if (view.walkTo(point, travel, queue, chosen())) {
 			order = travel;
 			aiming = false;
 		}
@@ -344,26 +357,19 @@ export async function startRegionSession(
 				setSpeed(action.value);
 				break;
 			case "selectAll":
-				return select(true);
+				return group(livingMembers(company), false);
 			case "group":
-				if (action.assign) {
-					if (selected) groups.set(action.number, leader);
-					else groups.delete(action.number);
-					// Unassigned, a number key picks the member on that roster tile.
-				} else pick(groups.get(action.number) ?? action.number - 1);
+				// Unassigned, a number key picks the member on that roster tile.
+				if (!action.assign)
+					return pick(groups.get(action.number) ?? action.number - 1);
+				if (selected) groups.set(action.number, leader);
+				else groups.delete(action.number);
 				return;
-			case "box": {
-				const inside = view
-					.markers()
-					.findIndex(
-						(marker) =>
-							marker.visible &&
-							insideSelection(marker, action.start, action.end),
-					);
-				return inside < 0
-					? select(false, action.add)
-					: pick(inside, action.add);
-			}
+			case "box":
+				return group(
+					membersInside(view.markers(), action, company),
+					action.add,
+				);
 			case "select": {
 				if (aiming) {
 					move(action.point, action.add);
@@ -394,33 +400,30 @@ export async function startRegionSession(
 				break;
 			}
 			case "gait":
-				if (selected) lead().orders.setGait(action.gait);
+				for (const index of chosen())
+					company[index]?.orders.setGait(action.gait);
 				break;
 			case "order":
 				if (!selected) return;
 				order = action.order;
 				aiming = order !== "wait" && order !== "rest";
-				if (order === "wait") view.wait();
-				if (order === "rest") view.rest();
+				if (order === "wait") view.wait(chosen());
+				if (order === "rest") view.rest(chosen());
 				break;
 			case "sheet": {
 				hud.closePanel();
 				sheetOpen = true;
 				const previousSpeed = speed;
 				setSpeed(0);
-				sounds.page();
-				openCharacterSheet(
+				openCompanySheet({
 					translator,
-					company.map(({ fieldCharacter, name }) =>
-						sounds.used(
-							fieldCharacter.sheet(
-								name(translator.formatMessage),
-								view.player,
-								(id) => loot.drop(id, fieldCharacter.pack),
-							),
-						),
-					),
-					() => {
+					company,
+					start: leader,
+					sounds,
+					player: view.player,
+					drop: (id, pack) => loot.drop(id, pack),
+					lowQuality: isMotionReduced() || settings.graphics.preset === "low",
+					closed: () => {
 						sheetOpen = false;
 						view.dress(
 							company.map(
@@ -431,10 +434,7 @@ export async function startRegionSession(
 						setSpeed(previousSpeed);
 						update();
 					},
-					sheetRenderer(
-						isMotionReduced() || settings.graphics.preset === "low",
-					),
-				);
+				});
 				break;
 			}
 			case "cancel":

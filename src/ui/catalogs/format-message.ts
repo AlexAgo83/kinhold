@@ -33,6 +33,8 @@ type MessageParameters = {
 	rosterNext: { count: number };
 	rosterMore: { count: number };
 	cardSelected: { activity: string };
+	cardSelectedFeminine: { activity: string };
+	cardSelectedMany: { activity: string; count: number };
 	cardIdle: { activity: string };
 	lootLoad: { weight: string; limit: string };
 	hudEventTook: { item: string };

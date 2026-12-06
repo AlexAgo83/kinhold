@@ -25,6 +25,8 @@ export function openCharacterSheet(
 	squad: readonly SheetMember[],
 	onClose: () => void,
 	renderer?: StageRenderer,
+	/** The member whose tab opens first: the one the player controls. */
+	start = 0,
 ) {
 	const msg = t.formatMessage;
 	const dialog = element("dialog", "kf-sheet kf-paper");
@@ -81,7 +83,7 @@ export function openCharacterSheet(
 		tabButtons[pages.findIndex(([entry]) => entry === key)]?.focus();
 	});
 
-	let active = 0;
+	let active = Math.max(0, Math.min(start, squad.length - 1));
 	const panes = squad.map((member, index) => {
 		const pane = element("div", "kf-sheet-member");
 		const tab = element("button", "kf-btn", member.name);
