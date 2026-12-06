@@ -35,7 +35,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	);
 	sky.rotationY = 1.9;
 	scene.environmentTexture = sky;
-	scene.environmentIntensity = 0.75;
+	scene.environmentIntensity = 0.3;
 	const box = CreateBox(resources.sky, { size: 1_400 }, scene);
 	const boxMaterial = new StandardMaterial(resources.sky, scene);
 	boxMaterial.backFaceCulling = false;
@@ -207,20 +207,24 @@ const smooth = (from: number, to: number, x: number) => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const handOver = -Math.sin((15 * Math.PI) / 180);
-// The ground takes almost all its light from this one light (the hemispheric fill barely shows on it),
-// so a grazing dawn sun left it near black: the light never drops below 25 degrees.
-const lowest = (25 * Math.PI) / 180;
-const highest = (75 * Math.PI) / 180;
-// The body's bearing, tilted towards the south, at an elevation kept between 25 and 75 degrees.
-const lightDirection = (arc: number, up: number) => {
-	const x = -Math.cos(arc) - 0.3;
-	const z = 0.45;
-	const across = Math.hypot(x, z);
-	const elevation = Math.min(highest, Math.max(lowest, Math.asin(up)));
+// The body climbs from 8 degrees at sunrise and sunset to 62 degrees at its peak: low enough for long
+// morning and evening shadows, never vertical, since a vertical light makes the cascade matrices degenerate.
+export const lowestElevation = (8 * Math.PI) / 180;
+export const highestElevation = (62 * Math.PI) / 180;
+// Below this elevation the ground, lit almost only by this one light, would darken: the sky fill makes up for it.
+const grazing = Math.sin((25 * Math.PI) / 180);
+/**
+ * From the body towards the ground. `arc` runs 0 to pi across the sky: the body rises in the east (+x),
+ * crosses the south (-z) and sets in the west (-x), so its bearing sweeps 180 degrees.
+ */
+export const lightDirection = (arc: number) => {
+	const elevation =
+		lowestElevation +
+		(highestElevation - lowestElevation) * Math.max(0, Math.sin(arc));
 	return new Vector3(
-		(x / across) * Math.cos(elevation),
+		-Math.cos(arc) * Math.cos(elevation),
 		-Math.sin(elevation),
-		(z / across) * Math.cos(elevation),
+		Math.sin(arc) * Math.cos(elevation),
 	);
 };
 
@@ -243,18 +247,23 @@ export function daylightAt(hour: number) {
 	// Night stays readable: the sky dims to moonlight, never to black.
 	const daylight = smooth(-0.2, 0.25, sunUp);
 	const dusk = smooth(0.35, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
+	const direction = lightDirection(arc);
+	const sun = sunIsUp ? 2.4 * rise : 1.1 * rise;
+	// What the ground loses when the body is low, given back as sky fill so dawn and dusk never go black.
+	const fill = sun * Math.max(0, grazing + direction.y);
 	return {
-		// Light travels from the body towards the ground; keep it 25 degrees up at least so shadows stay finite.
-		// Never straight down either: a vertical light makes the cascade matrices degenerate.
-		direction: lightDirection(arc, up),
-		sun: sunIsUp ? 2.4 * rise : 1.1 * rise,
+		direction,
+		sun,
 		sunColour: sunIsUp
 			? Color3.Lerp(day.sunLow, day.sunHigh, smooth(0, 0.5, up))
 			: day.moon.clone(),
 		// Around the hand-over the light is dim: the sky's glow makes up for it.
-		ambient: lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise),
+		ambient: lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise) + fill,
 		ambientColour: Color3.Lerp(day.skyNight, day.skyDay, daylight),
-		environment: lerp(0.4, 0.75, daylight),
+		// The photographed sky lights models (PBR) but not the ground: kept high, it lit the figures evenly from
+		// every side, day and night, so they looked flat while the ground followed the sun. It now stays a
+		// small fill that dims with the day, and the sun and the sky light shape the figures as they do the ground.
+		environment: lerp(0.06, 0.3, daylight),
 		sky: lerp(0.35, 1, daylight),
 		fog: Color3.Lerp(
 			Color3.Lerp(day.fogNight, day.fogDay, daylight),
