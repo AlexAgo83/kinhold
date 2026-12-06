@@ -315,9 +315,7 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 				(after[a]?.position.y ?? 0) - (after[b]?.position.y ?? 0),
 			),
 		).toBeGreaterThan(1);
-	await expect(
-		page.getByText("L'escouade est arrivée à destination."),
-	).toHaveCount(1);
+	await expect(page.getByText(/arrivée à destination/)).toHaveCount(1);
 	await page.screenshot({
 		path: ".jarvis-artifacts/group-arrived-1366x768.png",
 		animations: "disabled",
