@@ -1,15 +1,19 @@
 import { expect, test } from "vitest";
-import type { LootContainer } from "../../content/region-loot";
+import { type LootContainer, regionLoot } from "../../content/region-loot";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import { itemMenuActions } from "../ui/character-sheet-model";
 import type { lootHud } from "../ui/loot-hud";
 import { fieldCharacterSession } from "./field-character-session";
-import { regionLootSession } from "./region-loot-session";
+import { regionLootSession, uniqueItems } from "./region-loot-session";
 
-function ground(pack: Inventory) {
-	const containers: LootContainer[] = [];
-	const positions = new Map<string, MapPoint>();
+function ground(pack: Inventory, containers: LootContainer[] = []) {
+	let panel:
+		| { place(id: string, to: "box" | "pack"): boolean; takeAll(): void }
+		| undefined;
+	const positions = new Map<string, MapPoint>(
+		containers.map((box) => [box.id, box.offset]),
+	);
 	const journal: string[] = [];
 	let here = { x: 0, y: 0 };
 	const view = {
@@ -25,16 +29,23 @@ function ground(pack: Inventory) {
 		},
 	};
 	const hud = {
-		panel: { open: false, close: () => false },
-		update: () => {},
 		name: () => "",
+		panel: {
+			open: false,
+			close: () => false,
+			show: (spec: typeof panel) => {
+				panel = spec;
+			},
+		},
+		update: () => {},
 	} as unknown as ReturnType<typeof lootHud>;
 	const loot = regionLootSession(containers, pack, () => 30_000, {
 		view: () => view,
 		hud: () => hud,
-		translator: () => {
-			throw new Error("No panel in this test");
-		},
+		translator: () =>
+			({ formatMessage: () => "", locale: "en" }) as unknown as ReturnType<
+				Parameters<typeof regionLootSession>[3]["translator"]
+			>,
 		journal: (message) =>
 			journal.push(
 				typeof message === "string"
@@ -54,6 +65,7 @@ function ground(pack: Inventory) {
 		walkTo(point: MapPoint) {
 			here = point;
 		},
+		panel: () => panel,
 	};
 }
 
@@ -149,4 +161,75 @@ test("the item menu offers use, equip or take off, and drop", () => {
 	]);
 	expect(inventory.drop("rope")).toBe(true);
 	expect(dropped).toEqual(["rope"]);
+});
+
+test("an item id is never in two places through equip, take off, loot, drop and pick-up", () => {
+	const session = fieldCharacterSession(
+		null,
+		10,
+		undefined,
+		() => 10,
+		() => {},
+	);
+	const containers = regionLoot();
+	const world = ground(session.pack, containers);
+	const { inventory } = session.sheet(
+		"Scout",
+		() => ({ x: 0, y: 0 }),
+		world.loot.drop,
+	);
+	const places = () => {
+		const ids = [
+			session.pack,
+			...containers.map((box) => box.inventory),
+		].flatMap(({ items }) => items.map(({ id }) => id));
+		expect(new Set(ids).size).toBe(ids.length);
+		return ids.length;
+	};
+	const total = places();
+	expect(inventory.move("sword", "leftHand")).toBe(true);
+	world.loot.act("dropped-sword", "take");
+	expect(world.journal.at(-1)).toBe("hudEventTook sheetSword");
+	expect(inventory.move("dropped-sword-sword", "rightHand")).toBe(false);
+	expect(inventory.stow("bow")).toBe(true);
+	expect(inventory.move("dropped-sword-sword", "rightHand")).toBe(true);
+	expect(places()).toBe(total);
+	world.loot.act("mill-chest", "open");
+	world.panel()?.place("mill-chest-rope", "pack");
+	world.panel()?.place("rope", "box");
+	world.panel()?.takeAll();
+	expect(places()).toBe(total);
+	expect(inventory.drop("sword")).toBe(true);
+	expect(inventory.drop("dropped-sword-sword")).toBe(true);
+	expect(inventory.stow("sword")).toBe(false);
+	expect(places()).toBe(total);
+	const pile = containers.find((box) => box.id.startsWith("ground-"));
+	world.loot.act(pile?.id ?? "", "take");
+	world.loot.act(pile?.id ?? "", "take");
+	expect(places()).toBe(total);
+	expect(inventory.items.filter(({ kind }) => kind === "sword")).toHaveLength(
+		2,
+	);
+});
+
+test("a save holding the same item twice loads with one copy", () => {
+	const pack: Inventory = {
+		width: 10,
+		height: 6,
+		items: [
+			{ id: "sword", kind: "sword", at: "rightHand" },
+			{ id: "sword", kind: "sword", at: "leftHand" },
+		],
+	};
+	const containers = regionLoot();
+	containers[2]?.inventory.items.push({
+		id: "sword",
+		kind: "sword",
+		at: { x: 0, y: 0 },
+	});
+	uniqueItems(pack, containers);
+	expect(pack.items).toEqual([{ id: "sword", kind: "sword", at: "rightHand" }]);
+	expect(containers[2]?.inventory.items.map(({ id }) => id)).toEqual([
+		"dropped-sword-sword",
+	]);
 });

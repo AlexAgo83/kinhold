@@ -31,6 +31,18 @@ const pileReach = 1.2;
 const size = (item: { kind: string }, rotated?: boolean) =>
 	itemSize(itemDefinition(fieldItems, item.kind), rotated);
 
+/**
+ * Keeps each item id in one place, the pack first: a save that already holds the same id twice
+ * (in the pack and on the ground, or twice in one inventory) loads with the copies removed.
+ */
+export function uniqueItems(pack: Inventory, containers: LootContainer[]) {
+	const seen = new Set<string>();
+	for (const { items } of [pack, ...containers.map((box) => box.inventory)]) {
+		const kept = items.filter(({ id }) => !seen.has(id) && seen.add(id));
+		items.splice(0, items.length, ...kept);
+	}
+}
+
 /** Opening, searching and picking up loot, walking there first when it is out of reach. */
 export function regionLootSession(
 	containers: LootContainer[],

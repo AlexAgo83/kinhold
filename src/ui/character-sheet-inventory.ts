@@ -165,6 +165,7 @@ export function sheetInventory(
 
 	function render() {
 		overlays.drop();
+		for (const button of slotButtons.values()) delete button.dataset.lifted;
 		const active = document.activeElement;
 		const focusedId =
 			active instanceof HTMLElement && active.parentElement === grid

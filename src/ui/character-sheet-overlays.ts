@@ -16,7 +16,10 @@ export function sheetOverlays(
 	const tile = element("div", "kf-btn kf-sheet-grid-item kf-sheet-tile");
 	tile.setAttribute("aria-hidden", "true");
 	tile.hidden = true;
-	pane.append(menu, tile);
+	// Kept out of the pane's column grid: they go to the dialog itself on first use.
+	const attach = () => {
+		if (!menu.isConnected) (pane.closest("dialog") ?? pane).append(menu, tile);
+	};
 	let owner: string | undefined;
 	let restore: (() => void) | undefined;
 
@@ -51,7 +54,7 @@ export function sheetOverlays(
 		if (event.key !== "Tab") event.preventDefault();
 		event.stopPropagation();
 	});
-	pane.addEventListener(
+	(pane.closest("dialog") ?? pane).addEventListener(
 		"pointerdown",
 		(event) => {
 			if (event.target instanceof Node && !menu.contains(event.target))
@@ -71,6 +74,7 @@ export function sheetOverlays(
 			onClose: () => void,
 		) {
 			if (owner === id && !menu.hidden) return;
+			attach();
 			owner = id;
 			restore = onClose;
 			menu.setAttribute("aria-label", msg("sheetMenuLabel", { item: label }));
@@ -105,6 +109,7 @@ export function sheetOverlays(
 		},
 		/** Shows the item's tile at its grid size, the pointer on its first cell. */
 		lift(kind: string, label: string) {
+			attach();
 			tile.dataset.kind = kind;
 			tile.replaceChildren(...itemIcon(kind), element("span", "", label));
 			tile.hidden = false;

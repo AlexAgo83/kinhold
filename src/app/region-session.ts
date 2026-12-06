@@ -38,7 +38,7 @@ import {
 	insideSelection,
 } from "./ford-input";
 import { type RegionSave, regionId, writeSave } from "./ford-save";
-import { regionLootSession } from "./region-loot-session";
+import { regionLootSession, uniqueItems } from "./region-loot-session";
 
 const messages = {
 	arrived: "hudEventArrival",
@@ -125,6 +125,7 @@ export async function startRegionSession(
 		fieldCharacter.complete,
 	);
 	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
+	uniqueItems(fieldCharacter.pack, containers);
 	const loot = regionLootSession(
 		containers,
 		fieldCharacter.pack,
