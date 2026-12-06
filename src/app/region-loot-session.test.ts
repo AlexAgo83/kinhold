@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { type LootContainer, regionLoot } from "../../content/region-loot";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
@@ -6,6 +6,11 @@ import { itemMenuActions } from "../ui/character-sheet-model";
 import type { lootHud } from "../ui/loot-hud";
 import { fieldCharacterSession } from "./field-character-session";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
+
+// The loot panel formats weights: load the number formatting data once, outside the per-test budget.
+beforeAll(() =>
+	new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(1),
+);
 
 function ground(pack: Inventory, containers: LootContainer[] = []) {
 	let panel:
