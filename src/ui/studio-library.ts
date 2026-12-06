@@ -27,7 +27,8 @@ const categories = {
 } as const;
 
 export const triangleBudgets = {
-	characters: 30_000,
+	// A figure file carries every garment, hairstyle and beard it can wear; a dressed figure draws a share of it.
+	characters: 55_000,
 	buildings: 15_000,
 	flora: 5_000,
 	objects: 5_000,
