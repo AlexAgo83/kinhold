@@ -331,6 +331,12 @@ export async function startRegionScene(
 		},
 		player: position,
 		placement,
+		/** Each member's feet and pose, in roster order, for footsteps and splashes. */
+		soundSources: () =>
+			members.map(({ figure, pose }) => ({
+				at: [figure.position.x, figure.position.y, figure.position.z] as const,
+				pose,
+			})),
 		/** Where the river is heard from: its flow line point nearest the camera. */
 		riverSound: () =>
 			riverPoint(region.river, camera.position.x, camera.position.z),
