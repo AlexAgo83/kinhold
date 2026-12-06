@@ -17,10 +17,7 @@ async function mouseClick(page: Page, locator: Locator) {
 	await page.mouse.click(x + width / 2, y + height / 2);
 }
 
-for (const viewport of [
-	{ width: 1366, height: 800 },
-	{ width: 375, height: 812 },
-]) {
+for (const viewport of [{ width: 1366, height: 800 }]) {
 	test(`uses the character creator at ${viewport.width}px`, async ({
 		page,
 	}) => {
@@ -68,18 +65,6 @@ for (const viewport of [
 		await expect(selected).toHaveCSS("outline-width", "2px");
 
 		const shoulder = body.getByRole("slider", { name: "Carrure" });
-		if (viewport.width === 375) {
-			for (
-				let step = 0;
-				step < 15 &&
-				!(await shoulder.evaluate(
-					(control) => control === document.activeElement,
-				));
-				step++
-			) {
-				await page.keyboard.press("Tab");
-			}
-		}
 		const slider = await bounds(shoulder);
 		await modelExpect(canvas).toHaveAttribute("data-shoulder-wide", "0");
 		await page.mouse.move(
@@ -116,11 +101,6 @@ for (const viewport of [
 		);
 		await modelExpect(canvas).toHaveAttribute("data-ready", "true");
 
-		if (viewport.width === 375) {
-			await page.mouse.move(350, 720);
-			await page.mouse.wheel(0, -740);
-			await expect(selected).toBeInViewport();
-		}
 		const bodyRadius = Number(await canvas.getAttribute("data-radius"));
 		const bodyTarget = Number(await canvas.getAttribute("data-target-y"));
 		await mouseClick(
@@ -195,21 +175,7 @@ for (const viewport of [
 		const originalAppearance = await appearance();
 		const name = creator.getByRole("textbox", { name: "Nom" });
 		const random = creator.getByRole("button", { name: "Au hasard" });
-		if (viewport.width === 375) {
-			// Tab through the controls so the browser scrolls the identity pane into view.
-			for (
-				let step = 0;
-				step < 24 &&
-				!(await name.evaluate((node) => node === document.activeElement));
-				step++
-			)
-				await page.keyboard.press("Tab");
-			await expect(name).toBeFocused();
-			// Name, then the pose and movement steppers (three buttons each), then "Au hasard".
-			for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
-			await expect(random).toBeFocused();
-		}
-		if (viewport.width !== 375) await random.scrollIntoViewIfNeeded();
+		await random.scrollIntoViewIfNeeded();
 		let previous = { sliders: original, face: originalAppearance };
 		let beforeSecond = previous;
 		for (let press = 0; press < 2; press++) {

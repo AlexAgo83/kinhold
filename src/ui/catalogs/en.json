@@ -1,5 +1,6 @@
 {
 	"title": "Kinhold",
+	"windowTooSmall": "Kinhold is played on a computer, in a window of at least 1280 × 720 pixels. Enlarge the window to continue.",
 	"version": "Version {version}",
 	"updateAvailable": "A new version is available",
 	"updateApply": "Update",
