@@ -278,7 +278,8 @@ test("keeps the standing figure grounded and framed through repeated body input"
 		[x + width / 2, /^0(?:\.01)?$/],
 	] as const) {
 		await maintainPose(async () => {
-			await page.mouse.move(position, row, { steps: 12 });
+			// A few moves are enough to prove the drag; each one draws a full figure under SwiftShader.
+			await page.mouse.move(position, row, { steps: 4 });
 			await modelExpect(build).toHaveValue(value);
 		});
 	}
