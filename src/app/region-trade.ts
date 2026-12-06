@@ -70,7 +70,8 @@ export function regionTrade({
 		const mineBag = mine.fieldCharacter.pack;
 		const theirBag = theirs.fieldCharacter.pack;
 		hud().panel.show({
-			title: theirs.name(msg),
+			title: msg("tradeTitle"),
+			owner: theirs.name(msg),
 			box: { ...theirBag, size, load: load(theirs) },
 			pack: { ...mineBag, size, load: load(mine) },
 			place(id, to, at) {

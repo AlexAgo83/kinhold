@@ -158,6 +158,7 @@
 	"hudCarry": "Carry",
 	"hudExamine": "Examine",
 	"hudTrade": "Trade",
+	"tradeTitle": "Trade",
 	"hudDefaultAction": "default action",
 	"hudJournal": "Journal",
 	"hudJournalHint": "Click to go there",

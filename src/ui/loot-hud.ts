@@ -247,6 +247,8 @@ function lootPanel(
 	let spec:
 		| {
 				title: string;
+				/** The name over the first grid, when it is not the window title. */
+				owner?: string;
 				box: LootGrid & { load?(): string };
 				pack: LootGrid & { load(): string };
 				place(id: string, to: Side, at?: SheetCell): boolean;
@@ -400,15 +402,16 @@ function lootPanel(
 			spec?.takeAll?.();
 			render();
 		});
-		const box = grid("box", spec.box, spec.title);
+		const box = grid("box", spec.box, spec.owner ?? spec.title);
 		if (spec.takeAll) box.append(takeAll);
 		const pack = grid("pack", spec.pack, msg("lootMine"));
 		section.dataset.shown = shown;
+		section.dataset.mode = spec.takeAll ? "loot" : "trade";
 		body.replaceChildren(box, pack);
 		tabs.replaceChildren(
 			...(
 				[
-					["box", spec.title],
+					["box", spec.owner ?? spec.title],
 					["pack", msg("lootMine")],
 				] as const
 			).map(([side, text]) => {

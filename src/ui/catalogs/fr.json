@@ -158,6 +158,7 @@
 	"hudCarry": "Porter",
 	"hudExamine": "Examiner",
 	"hudTrade": "Échanger",
+	"tradeTitle": "Échange",
 	"hudDefaultAction": "action par défaut",
 	"hudJournal": "Journal",
 	"hudJournalHint": "Cliquer pour y aller",
