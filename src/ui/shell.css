@@ -18,6 +18,26 @@ textarea {
 	outline: none;
 }
 
+/* Kinhold is played on a computer: below 1280 x 720 a notice covers the game. */
+.kf-window-small {
+	display: none;
+}
+@media (max-width: 1279px), (max-height: 719px) {
+	.kf-window-small {
+		display: grid;
+		place-items: center;
+		position: fixed;
+		inset: 0;
+		z-index: 1000;
+		margin: 0;
+		padding: 32px;
+		text-align: center;
+		font-size: 18px;
+		background: #1d1a16;
+		color: #f3ead8;
+	}
+}
+
 .kf-shell {
 	margin: 0;
 	display: grid;

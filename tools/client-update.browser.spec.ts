@@ -192,9 +192,9 @@ test("offers the deployed build and reloads with the save created on the old bui
 		await expect(pauseNotice).toBeVisible();
 
 		if (process.env.KINFALL_UPDATE_SCREENSHOTS === "1") {
-			const widths = [1440, 375];
+			const widths = [1440];
 			const resize = (target: Page, width: number) =>
-				target.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+				target.setViewportSize({ width, height: 900 });
 			const gameSettings = game.getByRole("dialog", { name: "Réglages" });
 			for (const theme of ["light", "dark"]) {
 				await resize(game, 1440);

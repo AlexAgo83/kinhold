@@ -197,10 +197,7 @@ test("pauses the rendered playhead and advances one animation frame", async ({
 	await expect(timeline).not.toHaveAttribute("value", "0");
 });
 
-for (const viewport of [
-	{ width: 1440, height: 900 },
-	{ width: 375, height: 812 },
-]) {
+for (const viewport of [{ width: 1440, height: 900 }]) {
 	test(`captures the Studio in both themes at ${viewport.width}px`, async ({
 		page,
 	}) => {
