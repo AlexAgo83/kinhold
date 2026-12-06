@@ -358,6 +358,7 @@
 	"baseSaved": "Game saved",
 	"baseSaveFailed": "Could not save",
 	"pauseTitle": "Game paused",
+	"pauseWhere": "Day {day}, {hour}:00, Thistlewake",
 	"pauseSaved": "Saved {age}",
 	"pauseNeverSaved": "Not saved yet",
 	"pauseResume": "Resume",

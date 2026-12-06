@@ -358,6 +358,7 @@
 	"baseSaved": "Partie sauvegardée",
 	"baseSaveFailed": "Sauvegarde impossible",
 	"pauseTitle": "Partie en pause",
+	"pauseWhere": "Jour {day}, {hour} h, Thistlewake",
 	"pauseSaved": "Sauvegardée {age}",
 	"pauseNeverSaved": "Pas encore sauvegardée",
 	"pauseResume": "Reprendre",

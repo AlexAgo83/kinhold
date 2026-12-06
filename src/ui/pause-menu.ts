@@ -37,7 +37,7 @@ export function pauseMenu(actions: {
 		const saved = element("p", "kf-pause__saved");
 		refreshStatus = () => {
 			const { day, hour, savedAt } = actions.status();
-			where.textContent = `${msg("menuSavedOn", { day, hour })}, ${msg("regionField")}`;
+			where.textContent = msg("pauseWhere", { day, hour });
 			saved.textContent =
 				savedAt === null
 					? msg("pauseNeverSaved")
