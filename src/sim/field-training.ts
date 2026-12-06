@@ -1,5 +1,5 @@
 import { type LevelRise, type Practice, train } from "./characteristics";
-import { type FieldProfile, useSupply } from "./field-character";
+import { exert, type FieldProfile, useSupply } from "./field-character";
 import type { Gait, TravelOrder } from "./field-orders";
 import {
 	carriedGrams,
@@ -41,6 +41,7 @@ export function fieldTraining(
 		) {
 			const effort = Math.min(3, distance / 12);
 			const load = weight / limit();
+			exert(profile, effort, gait === "run");
 			if (gait === "run") practice("run", effort, point);
 			if (load >= 0.8) practice("carry", effort * load, point);
 			else if (load >= 0.5) practice("loadedWalk", effort * load, point);

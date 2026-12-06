@@ -4,6 +4,7 @@ import {
 	healthBand,
 	needState,
 	partHealth,
+	passNeeds,
 	startingProfile,
 	useSupply,
 	woundDays,
@@ -33,4 +34,18 @@ test("a wound reduces strength only in the injured arm and heals in game time", 
 	expect(useSupply(profile, "treat", 10)).toBe(true);
 	expect(woundDays(profile, 10)).toBe(1);
 	expect(useSupply(profile, "treat", 34)).toBe(false);
+});
+
+test("needs worsen with game time and morale follows them", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	passNeeds(profile, 0);
+	passNeeds(profile, -5);
+	expect(profile.needs).toEqual({ hunger: 72, fatigue: 30, morale: 64 });
+	passNeeds(profile, 10);
+	expect(profile.needs.hunger).toBe(62);
+	expect(profile.needs.fatigue).toBe(45);
+	expect(profile.needs.morale).toBe(67);
+	// Three days untended: starving, exhausted and in despair, never below zero.
+	passNeeds(profile, 72);
+	expect(profile.needs).toEqual({ hunger: 0, fatigue: 100, morale: 0 });
 });
