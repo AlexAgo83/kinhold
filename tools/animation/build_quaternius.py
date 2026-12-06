@@ -449,8 +449,8 @@ def build(sex, packs, output):
         bpy.data.objects.remove(pad, do_unlink=True)
     join([hood, capelet], "garment-hood")
     cloak = objects["garment-cloak"]
-    print("cloak vertices following the sheaths:", follow_sheaths(cloak, rig, sheaths))
     gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak)
+    print("cloak vertices following the sheaths and pack:", follow_sheaths(cloak, rig, [*sheaths, gear["pack+cloak"]]))
     legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers")]
     crossings = clearance(rig, CLIPS, [
         *((o, [*legs, cloak, objects["garment-tunic"]]) for o in sheaths),

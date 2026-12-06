@@ -286,7 +286,7 @@ def hang_gear(rig, head_meshes, body_meshes, cloak):
         lean = (y0 - y1) / (z1 - z0)
         rest = max(y - (y1 + lean * (z1 - b / 50)) for b, y in outline.items())
         bag = pack(name)
-        gap = 0.05 if under is body_meshes else 0.07
+        gap = 0.05 if under is body_meshes else 0.015
         bag.matrix_world = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest + gap, middle)) \
             @ Matrix.Rotation(atan(lean), 4, "X")
         bpy.context.view_layer.update()
@@ -395,9 +395,10 @@ def report_crossings(crossings, sheaths, legs):
 
 
 def follow_sheaths(cloth, rig, sheaths, reach=0.2):
-    """Let the cloth near the sheaths move as they do, fading out over `reach`: the cloak is skinned to
-    the body under it, while a scabbard swings between pelvis and thigh, and they would cross. Each
-    vertex keeps its idle place; only its weights and rest place change. Returns the vertices moved."""
+    """Let the cloth near the sheaths (and the pack worn over it) move as they do, fading out over
+    `reach`: the cloak is skinned to the body under it, while a scabbard swings between pelvis and
+    thigh, and they would cross. Each vertex keeps its idle place; only its weights and rest place
+    change. Returns the vertices moved."""
     idle(rig)
     world = rig.matrix_world
     skin = {b.name: world @ b.matrix @ rig.data.bones[b.name].matrix_local.inverted() @ world.inverted()
