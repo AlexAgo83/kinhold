@@ -35,6 +35,9 @@ const clipNames: Record<string, PlainMessage> = {
 	GetUp: "modelsGetUp",
 	Block: "modelsBlock",
 	Chop: "modelsChop",
+	Sneak: "modelsSneak",
+	Swim: "modelsSwim",
+	Tread: "modelsTread",
 };
 
 const featured = [

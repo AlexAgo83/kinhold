@@ -12,6 +12,12 @@ export const gaitPace = {
 	walk: 1.4,
 	run: 3.2,
 } as const satisfies Record<Gait, number>;
+/** Water deeper than this, in map units (about waist height), is swum rather than waded. */
+const swimDepth = 1.1;
+/** Swimming pace in map units per real second: slower than a walk, whatever the gait. */
+export const swimPace = 0.8;
+// shortcut: a heavy load does not yet forbid swimming; check carried weight here when loads matter.
+export const swims = (depth: number) => depth > swimDepth;
 export type ChestAction = "open" | "search" | "carry" | "examine";
 type FieldTask = FieldOrder | "idle" | "gathering" | "working";
 export type FieldEvent =
@@ -63,6 +69,8 @@ export function fieldOrders(
 		setGait(next: Gait) {
 			gait = next;
 		},
+		/** Whether water this deep is swum, for the scene to pick the swimming clips. */
+		afloat: swims,
 		wait() {
 			goals.length = 0;
 			pending = 0;
@@ -82,6 +90,7 @@ export function fieldOrders(
 			position: MapPoint,
 			walkable: (x: number, y: number) => boolean,
 			onReach: (event: FieldEvent, point: MapPoint) => void,
+			depth: (x: number, y: number) => number = () => 0,
 		) {
 			let point = position;
 			let heading: number | undefined;
@@ -92,7 +101,10 @@ export function fieldOrders(
 				let remaining = tick;
 				while (remaining > 0 && goals[0]) {
 					const goal = goals[0];
-					const pace = gaitPace[gait] * REAL_PER_SIMULATION * paceFactor();
+					const pace =
+						(swims(depth(point.x, point.y)) ? swimPace : gaitPace[gait]) *
+						REAL_PER_SIMULATION *
+						paceFactor();
 					const dx = goal.point.x - point.x;
 					const dy = goal.point.y - point.y;
 					const distance = Math.hypot(dx, dy);

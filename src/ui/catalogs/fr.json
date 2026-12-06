@@ -648,5 +648,8 @@
 	"modelsKnockback": "Recul sous le choc",
 	"modelsGetUp": "Se relever",
 	"modelsBlock": "Parade",
-	"modelsChop": "Couper du bois"
+	"modelsChop": "Couper du bois",
+	"modelsSneak": "Avancer accroupi",
+	"modelsSwim": "Nager",
+	"modelsTread": "Nager sur place"
 }
