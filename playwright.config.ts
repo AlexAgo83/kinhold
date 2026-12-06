@@ -49,6 +49,8 @@ export default defineConfig({
 						"--use-angle=gl-egl",
 						"--ignore-gpu-blocklist",
 						"--enable-gpu",
+						// WebGL stays on the card; the page is composited in software, so screenshots never miss a frame.
+						"--disable-gpu-compositing",
 					]
 				: [
 						"--disable-gpu",
