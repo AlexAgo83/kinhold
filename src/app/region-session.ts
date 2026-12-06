@@ -406,7 +406,7 @@ export async function startRegionSession(
 					{
 						create: async (stage) =>
 							(await import("../render/model-preview")).modelPreview(stage),
-						still: settings.graphics.preset === "low",
+						still: isMotionReduced() || settings.graphics.preset === "low",
 					},
 				);
 				break;

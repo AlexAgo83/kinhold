@@ -20,7 +20,7 @@ const bones: Record<Part, string> = {
 const glyphs = { hurt: "▲", critical: "◆" } as const;
 
 /** The model preview's controls the stage uses; the app layer supplies the renderer. */
-export type StagePreview = {
+type StagePreview = {
 	frame(mode: "body"): void;
 	hour(hour: number): void;
 	show(
@@ -36,7 +36,7 @@ export type StagePreview = {
 };
 export type StageRenderer = {
 	create(canvas: HTMLCanvasElement): Promise<StagePreview>;
-	/** Low quality holds the idle pose, so the figure only redraws while it turns. */
+	/** Reduced motion or low quality holds the idle pose, so the figure only redraws while it turns. */
 	still: boolean;
 };
 
