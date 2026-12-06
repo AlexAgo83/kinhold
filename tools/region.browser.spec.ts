@@ -258,7 +258,7 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	expect(restored.heading).toBe(saved.heading);
 	await expect(clock).toHaveAttribute("data-day", "1");
 	await expect(clock).toHaveAttribute("data-hour", "11");
-	await expect(region.portrait.filter({ hasText: /^Avel/ })).toBeVisible();
+	await expect(region.portrait.filter({ hasText: /Avel/ })).toBeVisible();
 	expect(errors).toEqual([]);
 });
 

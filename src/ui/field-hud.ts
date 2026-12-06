@@ -92,7 +92,9 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 	root.type = "button";
 	const face = element("span", "kf-base-face");
 	// Until the 3D face lands (or when it cannot be drawn) the name's initial stands in on a neutral ground.
-	face.dataset.initial = initial(name);
+	const mark = element("span", "kf-base-face__initial", initial(name));
+	mark.setAttribute("aria-hidden", "true");
+	face.append(mark);
 	const image = element("img", "kf-base-face__image");
 	image.alt = "";
 	image.hidden = true;

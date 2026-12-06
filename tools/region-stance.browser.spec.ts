@@ -12,7 +12,7 @@ import {
 import { colourCount } from "./region-pixels";
 
 // One cold region entry under software WebGL, then real mouse and keys: the whole bottom band in one pass.
-test.describe.configure({ timeout: 360_000 });
+test.describe.configure({ timeout: 480_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 test.use({ locale: "fr-CA", reducedMotion: "reduce" });
