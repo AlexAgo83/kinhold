@@ -208,6 +208,8 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await page.keyboard.press("0");
 		expect((await camera()).pitch).toBe(before.pitch);
 		expect((await camera()).distance).toBe(before.distance);
+		// The ground menu the order opened sits over this spot: closing it first keeps the drag on the scene.
+		await page.keyboard.press("Escape");
 		await page.mouse.move(800, 420);
 		await page.mouse.down({ button: "right" });
 		await page.mouse.move(850, 450, { steps: 3 });

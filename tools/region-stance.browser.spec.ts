@@ -185,6 +185,19 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 		await expect(menu).toBeVisible();
 		await page.mouse.click(marker.x + 200, marker.y - 160);
 		await expect(menu).toBeHidden();
+		// The buttons are real: a mouse click on a row picks it, and the next right click elsewhere moves the menu.
+		// The click that closed the menu also cleared the selection: key 1 brings the character back.
+		await page.keyboard.press("1");
+		await expect(tile).toHaveAttribute("aria-pressed", "true");
+		await page.mouse.click(marker.x - 120, marker.y + 40, { button: "right" });
+		await click(page, menu.getByRole("menuitem", { name: /^Travailler/ }));
+		await expect(menu).toBeHidden();
+		await expect(card).toContainText("travail");
+		await page.mouse.click(marker.x - 120, marker.y + 40, { button: "right" });
+		await expect(menu).toBeVisible();
+		await page.mouse.click(marker.x + 260, marker.y - 100, { button: "right" });
+		await expect(menu).toBeVisible();
+		await page.keyboard.press("Escape");
 	});
 
 	await test.step("a right click on the chest opens its menu and Examiner writes to the journal", async () => {
