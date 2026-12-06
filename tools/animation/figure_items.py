@@ -29,6 +29,8 @@ GAITS = {"Walk", "Run", "Sprint", "CarryWalk"}
 CORE = GAITS | {"Idle", "Talk", "FoldArms", "Nod", "ShakeHead", "HoldTorch", "HoldLantern",
                 "Drink", "Interact", "OpenChest", "PickUp"}
 
+CLOAK_PACK_GAP = 0.015
+
 
 def sample_frames(action):
     start, end = (int(f) for f in action.frame_range)
@@ -327,16 +329,24 @@ def hang_gear(rig, head_meshes, body_meshes, cloak):
         (z0, y0), (z1, y1) = ((b / 50, outline[b]) for b in (min(outline), max(outline)))
         lean = (y0 - y1) / (z1 - z0)
         rest = max(y - (y1 + lean * (z1 - b / 50)) for b, y in outline.items())
-        bag = pack(name)
-        gap = 0.004 if under is body_meshes else 0.037
-        bag.matrix_world = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest + gap, middle)) \
-            @ Matrix.Rotation(atan(lean), 4, "X")
-        bpy.context.view_layer.update()
+        back = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest, middle)) @ Matrix.Rotation(atan(lean), 4, "X")
+
+        def place(gap):
+            bag = pack(name)
+            bag.matrix_world = Matrix.Translation((0, gap, 0)) @ back
+            bpy.context.view_layer.update()
+            return bag
+
         # Mount the contoured back against the chest, or follow the cloth when the pack sits over it.
         if under is body_meshes:
+            bag = place(0.004)
             hang(bag, rig, "chest", fit_pack(rig, bag, body_meshes[0]))
             pack_straps(rig, bag, body_meshes, shoulder, middle)
         else:
+            # Over the cloak, sit as close as the cloth allows in the worst pose of the core clips.
+            # The cloth near the pack is reshaped afterwards to follow it, so the gap is the closest
+            # one the build's crossing check accepts in every clip, not the closest clear idle fit.
+            bag = place(CLOAK_PACK_GAP)
             skin_like(bag, rig, [cloak], rigid=True)
     pack("item-pack")
     rig.animation_data.action = None
