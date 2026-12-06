@@ -278,7 +278,16 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 			t.getAttribute("aria-pressed"),
 		),
 	}));
-	expect(JSON.stringify({ errors, probe })).toBe("");
+	await tiles.nth(1).click();
+	const again = await page.evaluate(() => ({
+		pressed: [...document.querySelectorAll("[data-member]")].map((t) =>
+			t.getAttribute("aria-pressed"),
+		),
+		poses: JSON.parse(
+			document.querySelector("canvas")?.getAttribute("data-player") ?? "{}",
+		).company?.map((m: { pose: string }) => m.pose),
+	}));
+	expect(JSON.stringify({ errors, probe, again })).toBe("");
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
 
