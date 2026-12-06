@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr" data-theme="parchment">
+<head>
+<meta charset="utf-8">
+<title>Créateur : un groupe de trois</title>
+<style>
+@font-face{font-family:"Cormorant Garamond";src:url("../../../assets/fonts/cormorant-garamond.woff2") format("woff2");font-weight:600 700}
+@font-face{font-family:Karla;src:url("../../../assets/fonts/karla.woff2") format("woff2");font-weight:400 600}
+:root{--surface-100:#f3ead8;--surface-200:#e9dcc2;--surface-300:#dccaa8;--ink:#2a2620;--ink-muted:#5f5647;--rule:#c7b38e;--action:#d9a55b;--state-calm:#4f7a3a;--rail:#2a2620;--rail-ink:#efe6d2;--sky:#9cc8e0;--ground:#d8c9a0}
+[data-theme="dusk"]{--surface-100:#1f1c18;--surface-200:#2a2620;--surface-300:#36302a;--ink:#efe6d2;--ink-muted:#b9ad95;--rule:#4a4238;--action:#d9a55b;--state-calm:#8fc06d;--rail:#141210;--rail-ink:#efe6d2;--sky:#2d3a52;--ground:#4a4636}
+*{box-sizing:border-box}
+body{margin:0;font:400 16px/24px Karla,system-ui,sans-serif;color:var(--ink)}
+.page{width:1366px;height:768px;display:grid;grid-template-columns:96px 400px 1fr 280px;background:var(--surface-100);overflow:hidden}
+.rail{background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;gap:6px;padding:12px 8px}
+.rail div{padding:10px 4px;text-align:center;font:600 13px/16px Karla,sans-serif;border-radius:3px}
+.rail .on{background:var(--surface-100);color:var(--ink)}
+.panel{padding:20px 24px;border-right:1px solid var(--rule)}
+h1{font:700 40px/42px "Cormorant Garamond",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--ink-muted);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);padding:14px 0 6px}
+.row b{font-weight:600}
+.track{height:7px;background:var(--surface-300);margin:8px 0}
+.track i{display:block;height:100%;width:50%;background:var(--ink)}
+.view{position:relative;background:linear-gradient(var(--sky) 0 38%,var(--ground) 38%);}
+.tabs{position:absolute;left:16px;top:16px;display:flex;gap:6px}
+.tab{padding:6px 14px;border:1px solid var(--rule);background:var(--surface-100);font:600 14px/20px Karla,sans-serif;border-radius:3px;display:flex;gap:8px;align-items:center}
+.tab.on{background:var(--ink);color:var(--surface-100);border-color:var(--ink)}
+.tab small{font:600 11px/14px Karla,sans-serif;color:var(--ink-muted)}
+.tab.on small{color:var(--surface-300)}
+.figure{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:170px;height:560px;background:var(--surface-300);border:1px dashed var(--rule);display:grid;place-items:center;color:var(--ink-muted);font-size:13px;text-align:center}
+.side{padding:16px;display:grid;gap:12px;align-content:start;background:var(--surface-100)}
+label{font-size:13px;color:var(--ink-muted)}
+.field{border:1px solid var(--rule);background:var(--surface-200);padding:8px 12px}
+.btn{border:1px solid var(--ink);background:var(--surface-100);padding:8px 12px;font-weight:600;text-align:center;border-radius:3px}
+.primary{background:var(--action);color:#2a2620;border-color:#a67a3a;font:700 18px/24px "Cormorant Garamond",serif;padding:12px}
+.note{font-size:13px;color:var(--ink-muted)}
+.chip{display:inline-block;border:1px solid var(--rule);padding:0 8px;font-size:12px;border-radius:10px;background:var(--surface-200)}
+</style>
+</head>
+<body>
+<div class="page">
+ <nav class="rail"><div class="on">Corps</div><div>Visage</div><div>Pilosité</div><div>Tenue</div><div>Origine</div></nav>
+ <section class="panel">
+  <h1>Corps</h1><div class="sub">Les proportions, toujours crédibles entre leurs bornes.</div>
+  <div class="row"><b>Silhouette</b><span>Homme 1 / 2</span></div>
+  <div class="row"><b>Corpulence</b><span>moyen</span></div><div class="track"><i></i></div>
+  <div class="row"><b>Taille</b><span>1,72 m</span></div><div class="track"><i></i></div>
+  <div class="row"><b>Carrure</b><span>100 %</span></div><div class="track"><i></i></div>
+  <div class="row"><b>Jambes</b><span>100 %</span></div><div class="track"><i></i></div>
+ </section>
+ <section class="view">
+  <div class="tabs" role="tablist" aria-label="Personnages">
+   <div class="tab on">Varn <small>Vous</small></div>
+   <div class="tab">Isaure <small>Compagne</small></div>
+   <div class="tab">Brann <small>Compagnon</small></div>
+  </div>
+  <div class="figure">Figure du personnage<br>choisi, comme aujourd'hui</div>
+ </section>
+ <aside class="side">
+  <div><label>Nom</label><div class="field">Varn</div></div>
+  <div><label>Pose au repos</label><div class="field">Debout</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="btn">Au hasard</div><div class="btn">Annuler</div></div>
+  <div class="note">Isaure et Brann sont tirés de la graine de la partie : visage, origine, compétences et équipement. Changez ce que vous voulez, ou tirez-les de nouveau.</div>
+  <div class="btn">Tirer les compagnons de nouveau</div>
+  <div style="margin-top:96px" class="btn primary">Commencer la partie</div>
+ </aside>
+</div>
+</body>
+</html>
