@@ -1,0 +1,121 @@
+import type { PlainMessage, Translator } from "./catalogs/format-message";
+import { element } from "./dom";
+import { hudPanel } from "./region-hud-panels";
+
+export type GroundAction = "go" | "gather" | "work" | "wait" | "examine";
+
+type Row = {
+	action: GroundAction;
+	label: PlainMessage;
+	hint: PlainMessage;
+};
+
+const rows: readonly Row[] = [
+	{ action: "go", label: "hudGoHere", hint: "hudDefaultAction" },
+	{ action: "gather", label: "hudGather", hint: "hudGatherKey" },
+	{ action: "work", label: "hudWork", hint: "hudWorkKey" },
+	{ action: "wait", label: "hudWaitHere", hint: "hudWaitKey" },
+	{ action: "examine", label: "hudExamine", hint: "hudDefaultAction" },
+];
+
+/**
+ * The right-click menu for the ground: what is under the pointer, then the actions that suit it.
+ * Arrows move between enabled rows, Enter picks, Escape or a click elsewhere closes.
+ */
+export function groundMenu(
+	root: HTMLElement,
+	{ formatMessage }: Translator,
+	pick: (action: GroundAction) => void,
+) {
+	const menu = hudPanel("kf-hud-context kf-ground-menu", "top");
+	menu.hidden = true;
+	menu.setAttribute("role", "menu");
+	menu.setAttribute("aria-label", formatMessage("hudActions"));
+	const heading = element("h2");
+	menu.append(heading);
+	root.append(menu);
+
+	const buttons = rows.map(({ action, label, hint }) => {
+		const control = element("button", "kf-btn kf-base-btn kf-hud-row");
+		control.type = "button";
+		control.dataset.action = action;
+		control.setAttribute("role", "menuitem");
+		control.append(
+			element("span", "", formatMessage(label)),
+			element(
+				"small",
+				action === "go" || action === "examine" ? "" : "kf-key",
+				action === "go"
+					? formatMessage("hudDefaultAction")
+					: action === "examine"
+						? ""
+						: formatMessage(hint),
+			),
+		);
+		control.addEventListener("click", () => {
+			close();
+			pick(action);
+		});
+		return control;
+	});
+
+	function close(focus = true) {
+		if (menu.hidden) return false;
+		menu.hidden = true;
+		if (focus) document.querySelector<HTMLElement>(".kf-base-canvas")?.focus();
+		return true;
+	}
+	function enabled() {
+		return buttons.filter((control) => !control.disabled);
+	}
+	function move(step: number) {
+		const list = enabled();
+		const at = list.indexOf(document.activeElement as HTMLButtonElement);
+		list[(at + step + list.length) % list.length]?.focus({
+			preventScroll: true,
+		});
+	}
+	menu.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			move(event.key === "ArrowDown" ? 1 : -1);
+		} else if (event.key === "Escape") {
+			// Handled here so the same key does not also open the pause menu.
+			event.preventDefault();
+			close();
+		}
+	});
+	root.addEventListener(
+		"pointerdown",
+		(event) => {
+			if (event.target instanceof Node && !menu.contains(event.target))
+				close(false);
+		},
+		true,
+	);
+
+	return {
+		show(
+			point: { x: number; y: number },
+			title: string,
+			allowed: ReadonlySet<GroundAction>,
+		) {
+			heading.textContent = title;
+			for (const control of buttons)
+				control.disabled = !allowed.has(control.dataset.action as GroundAction);
+			buttons[0]?.classList.add("kf-ground-menu__default");
+			menu.replaceChildren(heading, ...buttons);
+			menu.hidden = false;
+			const scale = Number(getComputedStyle(menu).zoom) || 1;
+			const maxX = innerWidth / scale - menu.offsetWidth;
+			const maxY = innerHeight / scale - menu.offsetHeight;
+			menu.style.left = `${Math.max(0, Math.min(point.x / scale, maxX))}px`;
+			menu.style.top = `${Math.max(0, Math.min(point.y / scale, maxY))}px`;
+			enabled()[0]?.focus({ preventScroll: true });
+		},
+		close,
+		get open() {
+			return !menu.hidden;
+		},
+	};
+}

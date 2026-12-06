@@ -1,5 +1,5 @@
 import type { createFordCamera } from "../render/ford-camera";
-import type { FieldOrder, GameSpeed } from "../sim/field-orders";
+import type { FieldOrder, Gait, GameSpeed } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 
 export type FordAction =
@@ -10,6 +10,7 @@ export type FordAction =
 	| { type: "group"; number: number; assign?: boolean }
 	| { type: "pause" | "cancel" | "attach" | "sheet" }
 	| { type: "order"; order: FieldOrder }
+	| { type: "gait"; gait: Gait }
 	| { type: "speed"; value: GameSpeed }
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
@@ -133,7 +134,9 @@ export function bindFordInput(
 		else if (code === "F1") action = { type: "speed", value: 1 };
 		else if (code === "F2") action = { type: "speed", value: 2 };
 		else if (code === "F3") action = { type: "speed", value: 3 };
-		else if (code === "KeyR") action = { type: "order", order: "run" };
+		else if (code === "KeyV") action = { type: "gait", gait: "sneak" };
+		else if (code === "KeyX") action = { type: "gait", gait: "walk" };
+		else if (code === "KeyR") action = { type: "gait", gait: "run" };
 		else if (code === "KeyG") action = { type: "order", order: "gather" };
 		else if (code === "KeyT") action = { type: "order", order: "work" };
 		else if (code === "KeyH") action = { type: "order", order: "wait" };

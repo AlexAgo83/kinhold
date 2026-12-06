@@ -2,8 +2,16 @@ import { REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
 
 export type GameSpeed = 0 | 1 | 2 | 3;
-export type FieldOrder = "move" | "run" | "gather" | "work" | "wait";
+export type FieldOrder = "move" | "gather" | "work" | "wait";
 export type TravelOrder = Exclude<FieldOrder, "wait">;
+/** How the character moves: a standing property, so it changes mid-walk without a new order. */
+export type Gait = "sneak" | "walk" | "run";
+/** Map units per real second at each gait before agility and load; sneaking is half a walk. */
+export const gaitPace = {
+	sneak: 0.7,
+	walk: 1.4,
+	run: 3.2,
+} as const satisfies Record<Gait, number>;
 export type ChestAction = "open" | "search" | "carry" | "examine";
 type FieldTask = FieldOrder | "idle" | "gathering" | "working";
 export type FieldEvent =
@@ -16,18 +24,24 @@ type Waypoint = { point: MapPoint; order: TravelOrder };
 
 export function fieldOrders(
 	paceFactor: () => number = () => 1,
-	onComplete?: (order: TravelOrder, distance: number, point: MapPoint) => void,
+	onComplete?: (
+		order: TravelOrder,
+		distance: number,
+		point: MapPoint,
+		gait: Gait,
+	) => void,
 ) {
 	const goals: Waypoint[] = [];
 	let pending = 0;
 	let traveled = 0;
 	const tick = 50;
+	let gait: Gait = "walk";
 	let task: FieldTask = "idle";
 	const member = { health: 100, mind: "calm" as const, wood: 0 };
 	function reach(point: MapPoint): FieldEvent {
 		const completed = goals.shift();
 		if (completed && traveled > 0)
-			onComplete?.(completed.order, traveled, point);
+			onComplete?.(completed.order, traveled, point, gait);
 		traveled = 0;
 		task = completed?.order === "work" ? "working" : "idle";
 		if (completed?.order === "gather") {
@@ -43,6 +57,12 @@ export function fieldOrders(
 			return goals[0]?.order ?? task;
 		},
 		member,
+		get gait() {
+			return gait;
+		},
+		setGait(next: Gait) {
+			gait = next;
+		},
 		wait() {
 			goals.length = 0;
 			pending = 0;
@@ -72,10 +92,7 @@ export function fieldOrders(
 				let remaining = tick;
 				while (remaining > 0 && goals[0]) {
 					const goal = goals[0];
-					const pace =
-						(goal.order === "run" ? 3.2 : 1.4) *
-						REAL_PER_SIMULATION *
-						paceFactor();
+					const pace = gaitPace[gait] * REAL_PER_SIMULATION * paceFactor();
 					const dx = goal.point.x - point.x;
 					const dy = goal.point.y - point.y;
 					const distance = Math.hypot(dx, dy);

@@ -143,6 +143,7 @@ export async function startRegionSession(
 		},
 	);
 	const groups = new Set<number>();
+	let groundPoint: MapPoint | undefined;
 	const actions: Parameters<typeof mountRegionHud>[3] = {
 		speed: (value) => dispatch({ type: "speed", value }),
 		pause: () => dispatch({ type: "pause" }),
@@ -155,8 +156,20 @@ export async function startRegionSession(
 			pause.open();
 			update();
 		},
-		order: (value) => {
-			dispatch({ type: "order", order: value });
+		ground: (action) => {
+			if (!groundPoint) return;
+			if (action === "wait") return dispatch({ type: "order", order: "wait" });
+			if (action === "examine") return;
+			const travel = action === "go" ? "move" : action;
+			loot.cancel();
+			if (view.walkTo(groundPoint, travel, false)) {
+				order = travel;
+				aiming = false;
+			}
+			update();
+		},
+		stance: (gait) => {
+			dispatch({ type: "gait", gait });
 			canvas.focus({ preventScroll: true });
 		},
 		select: (add, double) => {
@@ -286,7 +299,7 @@ export async function startRegionSession(
 			speed,
 			selected,
 			aiming,
-			order,
+			stance: orders.gait,
 			attached: view.rig.attached,
 			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
@@ -376,6 +389,17 @@ export async function startRegionSession(
 					}
 				}
 				move(action.point, action.queue);
+				if (selected && !action.queue) {
+					groundPoint = action.point;
+					hud.ground.show(
+						action.point,
+						translator.formatMessage("hudGround"),
+						new Set(["go", "gather", "work", "wait"]),
+					);
+				}
+				break;
+			case "gait":
+				if (selected) orders.setGait(action.gait);
 				break;
 			case "order":
 				if (!selected) return;
