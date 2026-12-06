@@ -57,7 +57,7 @@ async function start(page: Page) {
 	return canvas;
 }
 
-test("searches a bag, picks up a sword, drags an item out of the chest and picks a bush with real input", async ({
+test("searches a bag, picks up a sword, drags an item out of the chest, picks a bush and an herb patch with real input", async ({
 	page,
 }) => {
 	const errors: string[] = [];
@@ -194,6 +194,32 @@ test("searches a bag, picks up a sword, drags an item out of the chest and picks
 		await berries.first().click({ button: "right" });
 		await sheet.getByRole("menuitem", { name: "Utiliser" }).click();
 		await expect(berries).toHaveCount(2);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+	});
+
+	await test.step("Cueillir picks an herb patch clean, and an herb treats the wound from the sheet", async () => {
+		const patch = await spot("herbs-path");
+		const menu = page.getByRole("region", { name: "Herbes médicinales" });
+		await holdRight(page, patch, menu);
+		await click(page, menu.getByRole("button", { name: /Cueillir/ }));
+		await walkUntil(
+			async () =>
+				(await journal.textContent())?.includes("Herbes : rangé dans le sac") ??
+				false,
+		);
+		expect((await loot()).some(({ id }) => id === "herbs-path")).toBe(true);
+		await page.keyboard.press("i");
+		const sheet = page.getByRole("dialog", {
+			name: "Fiche de personnage et inventaire",
+		});
+		const herbs = sheet
+			.getByRole("group", { name: "Sac à dos" })
+			.getByRole("button", { name: "Herbes", exact: true });
+		await expect(herbs).toHaveCount(3);
+		await herbs.first().click({ button: "right" });
+		await sheet.getByRole("menuitem", { name: "Utiliser" }).click();
+		await expect(herbs).toHaveCount(2);
 		await page.keyboard.press("Escape");
 		await expect(sheet).toBeHidden();
 	});

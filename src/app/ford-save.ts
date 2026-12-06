@@ -180,6 +180,7 @@ function withKnownItems(save: RegionSave): RegionSave {
 					(box) =>
 						box.kind === "chest" ||
 						box.kind === "bush" ||
+						box.kind === "herbs" ||
 						box.inventory.items.length,
 				),
 		}),

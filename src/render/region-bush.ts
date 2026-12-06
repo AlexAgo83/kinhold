@@ -60,3 +60,64 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		},
 	};
 }
+
+// Herb tufts as [x, z, size]: a low patch about a metre across.
+const tufts = [
+	[0, 0, 0.42],
+	[0.32, 0.12, 0.3],
+	[-0.3, 0.08, 0.32],
+	[0.1, -0.3, 0.28],
+	[-0.12, 0.32, 0.26],
+	[0.34, -0.22, 0.22],
+] as const;
+
+/** An herb patch: low pale tufts with yellow flowers; picked, it is cut down to stubble until it grows back. */
+export function herbPatch(scene: Scene, root: TransformNode) {
+	root.scaling.setAll(1.35);
+	const leaves = fordMaterial(scene, "herb-leaves", "#7d9a45", false);
+	const yellow = fordMaterial(scene, "herb-flowers", "#e3c94f", false);
+	const parts = tufts.map(([x, z, size], index) => {
+		const tuft = CreateSphere(
+			`herb-tuft-${index}`,
+			{ diameter: size, segments: 5 },
+			scene,
+		);
+		tuft.position.set(x, size * 0.35, z);
+		tuft.scaling.y = 1.3;
+		return tuft;
+	});
+	const body = Mesh.MergeMeshes(parts, true);
+	if (body) {
+		body.parent = root;
+		body.material = leaves;
+	}
+	const blooms = tufts.flatMap(([x, z, size], index) =>
+		[0, 1].map((side) => {
+			const flower = CreateSphere(
+				`herb-flower-${index}-${side}`,
+				{ diameter: 0.07, segments: 3 },
+				scene,
+			);
+			const turn = index * 2.4 + side * Math.PI;
+			flower.position.set(
+				x + Math.cos(turn) * size * 0.3,
+				size * 0.7,
+				z + Math.sin(turn) * size * 0.3,
+			);
+			return flower;
+		}),
+	);
+	const flowers = Mesh.MergeMeshes(blooms, true);
+	if (flowers) {
+		flowers.parent = root;
+		flowers.material = yellow;
+	}
+	return {
+		// Inside the tufts, so a pick aimed at the marker hits the patch.
+		top: new Vector3(0, 0.2, 0),
+		ripe(ripe: boolean) {
+			flowers?.setEnabled(ripe);
+			if (body) body.scaling.y = ripe ? 1 : 0.35;
+		},
+	};
+}
