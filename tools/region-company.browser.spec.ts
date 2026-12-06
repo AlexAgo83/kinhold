@@ -136,6 +136,8 @@ test("a new game starts with the player and two companions drawn in the creator"
 	await expect(tabs).toHaveCount(3);
 	await expect(tabs.nth(0)).toContainText("Maëlle");
 	await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+	// No companion shares the player's name.
+	await expect(tabs.filter({ hasText: "Maëlle" })).toHaveCount(1);
 	const companion = ((await tabs.nth(1).innerText()) ?? "").split("\n")[0];
 	await page.mouse.click(...(await centre(tabs.nth(1))));
 	await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
@@ -158,6 +160,9 @@ test("a new game starts with the player and two companions drawn in the creator"
 	await expect(tiles).toHaveCount(3);
 	await expect(tiles.nth(0)).toHaveAttribute("aria-label", "Maëlle");
 	await expect(tiles.nth(1)).toHaveAttribute("aria-label", "Aubrac");
+	// Follow mode puts the camera on the group: the three figures stand side by side.
+	await page.keyboard.press("f");
+	await stepRegionClock(page, 1000);
 	await page.screenshot({
 		path: ".jarvis-artifacts/group-in-game-1366x768.png",
 	});

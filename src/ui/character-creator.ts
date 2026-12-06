@@ -121,6 +121,8 @@ export function mountCharacterCreator(
 	name.autocomplete = "off";
 	name.addEventListener("input", () => {
 		character.name = name.value;
+		// A companion who now shares the leader's name is drawn another.
+		if (active === 0) distinctNames(members);
 		group.update(active);
 	});
 	const nameRow = element("label", "kf-creator__name");
