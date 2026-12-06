@@ -107,12 +107,44 @@
 
 .kf-sheet-condition {
 	display: grid;
+	grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+	gap: var(--space-4);
+	align-items: start;
+}
+.kf-sheet-conditions {
+	display: grid;
 	gap: var(--space-3);
-	max-width: 720px;
+}
+.kf-sheet-card,
+.kf-sheet-wound {
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--rule);
+	background: var(--surface-200);
+}
+.kf-sheet-card h2 {
+	margin: 0 0 var(--space-2);
+	font: var(--type-heading);
+}
+.kf-sheet-wounds {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: var(--space-3);
+}
+.kf-sheet-wound {
+	border-color: var(--health);
+}
+.kf-sheet-wound h3 {
+	display: flex;
+	justify-content: space-between;
+	margin: 0 0 var(--space-2);
+	font: var(--type-heading);
+}
+.kf-sheet-wound p {
+	margin: 0 0 var(--space-3);
 }
 .kf-sheet-health {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	gap: var(--space-2) var(--space-6);
 }
 .kf-sheet-needs {
@@ -125,6 +157,12 @@
 	grid-template-columns: 72px 1fr 80px;
 }
 
+@media (max-width: 1050px) {
+	.kf-sheet-condition {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 @media (max-width: 720px) {
 	.kf-sheet-figure {
 		grid-template-columns: 72px minmax(0, 1fr) 72px;
@@ -133,4 +171,8 @@
 	.kf-sheet-attributes {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+}
+
+.kf-sheet-needs .kf-sheet-fill {
+	background: var(--state-calm);
 }

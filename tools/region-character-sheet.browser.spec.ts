@@ -90,6 +90,15 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 			sheet.getByRole("meter", { name: "Jambe droite" }),
 		).toBeInViewport({ ratio: 1 });
 		await expect(grid).toBeHidden();
+		// The live figure and its wound tags stand on this page too, beside the cards.
+		await expect(
+			sheet.locator('[data-page="wounds"] .kf-sheet-stage'),
+		).toBeVisible();
+		await expect(
+			sheet.getByRole("button", { name: "Soigner avec des bandages" }),
+		).toBeEnabled();
+		await expectTagsInsideStage(sheet);
+		await capture(page, "parchment", "-wounds");
 		await tab("Blessures").focus();
 		await page.keyboard.press("ArrowLeft");
 		await expect(tab("Compétences")).toBeFocused();
