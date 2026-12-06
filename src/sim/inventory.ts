@@ -1,15 +1,17 @@
 // In character sheet order: the first six down the left of the figure, the rest down the right.
+// In body order: the sheet shows the first six down the left of the figure, the rest down the right.
 export const slots = [
 	"head",
+	"back",
 	"under",
 	"torso",
+	"belt",
+	"legs",
 	"hands",
 	"rightHand",
-	"legs",
-	"back",
-	"pack",
-	"tool",
 	"leftHand",
+	"tool",
+	"pack",
 	"feet",
 ] as const;
 type EquipmentSlot = (typeof slots)[number];

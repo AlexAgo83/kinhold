@@ -3,8 +3,10 @@
 	z-index: 10;
 	display: grid;
 	min-width: 9rem;
-	padding: var(--space-1);
+	padding: 2px;
 	gap: 2px;
+	border: 1px solid var(--ink);
+	background: var(--surface-100);
 	box-shadow: var(--shadow-panel);
 }
 .kf-sheet-menu[hidden] {
@@ -12,7 +14,10 @@
 }
 .kf-sheet-menu__item {
 	justify-content: start;
+	min-height: 32px;
 	padding: 4px var(--space-2);
+	border-radius: 0;
+	box-shadow: none;
 	border-color: transparent;
 	background: transparent;
 	color: var(--ink);
@@ -24,8 +29,8 @@
 	background: var(--surface-200);
 }
 
-/* The item in hand: above everything, never under the pointer's hit test. */
-.kf-sheet-tile {
+/* The item in hand: above everything, never under the pointer's hit test (and over the grid tile's own placement). */
+.kf-item-tile.kf-sheet-tile {
 	position: fixed;
 	z-index: 11;
 	margin: 0;

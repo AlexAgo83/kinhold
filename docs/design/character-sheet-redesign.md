@@ -15,14 +15,14 @@ The capture is the dusk theme at 1440 by 900. The parchment theme uses the same 
 
 **Équipement tab, left half**
 - **3D stage.** The live character takes the middle, drawn with the same model, garments and head as in the scene. Dragging turns it. The small label "Glisser pour tourner" sits in the lower left corner.
-- **Slots.** Six slots on the left: head, under, torso, hands, right hand and legs. Five on the right: back, pack, tool, left hand and feet. Each slot is a 72 px frame filled by the item icon, with the item name below it at 13 px. An empty slot shows a dashed frame with a plus and the slot name.
+- **Slots.** Twelve slots in body order. Six on the left: head, back, under, torso, belt and legs. Six on the right: hands, right hand, left hand, tool, pack and feet. The belt has no item yet; it will take pouches and small things kept at hand. Each slot is a 72 px frame filled by the item icon, with the item name below it at 13 px. An empty slot shows a dashed frame with a plus and the slot name.
 - **Wounds.** Each wounded body part has a tag placed on the 3D figure, which follows it as it turns. The tag carries the mind-state glyph, the colour and the text, for example "Bras gauche 34 %". It never relies on colour alone.
 - **Attributes.** Four tiles along the bottom: Force, Endurance, Agilité and Perception.
 
 **Équipement tab, right half**
 - **Header row.** The "Sac à dos" heading, and a load gauge followed by "23 / 30 kg" and "allure normale".
 - **Grid.** 10 by 6 cells of 60 px. Every item is a tile at its grid size and rotation, showing its icon. A stack shows its count in the lower right corner. The selected tile has an ochre ring. Item names are no longer written on the tiles.
-- **Item card.** It shows the icon, the name, "1 × 3 cases · 1,1 kg" and the description. It has the actions that apply ("Équiper" or "Retirer", "Utiliser", "Jeter"), followed by "Clic droit pour les options, R pour tourner".
+- **Item card.** It shows the icon, the name, "1 × 3 cases · 1,1 kg" and the description. It ends with "Clic droit pour les options, R pour tourner": the actions that apply ("Équiper" or "Retirer", "Utiliser", "Jeter") are in the right-click menu only, a plain list of rows under the pointer. A dragged item rides under the pointer at its grid size with its picture centred.
 
 **Compétences tab.** It holds the skill families and gauges that sit in the middle column today.
 
