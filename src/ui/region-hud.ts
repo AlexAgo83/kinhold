@@ -31,6 +31,7 @@ const tasks = {
 	gather: "hudSeekingWood",
 	work: "hudGoingToWork",
 	wait: "hudWaiting",
+	rest: "hudResting",
 	gathering: "hudGathering",
 	working: "hudWorking",
 } as const;

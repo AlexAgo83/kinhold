@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
 	effectiveStrength,
 	healthBand,
+	isNight,
 	needState,
 	partHealth,
 	passNeeds,
@@ -48,4 +49,16 @@ test("needs worsen with game time and morale follows them", () => {
 	// Three days untended: starving, exhausted and in despair, never below zero.
 	passNeeds(profile, 72);
 	expect(profile.needs).toEqual({ hunger: 0, fatigue: 100, morale: 0 });
+});
+
+test("rest clears fatigue and a night awake tires twice as fast", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	passNeeds(profile, 2, { resting: true });
+	expect(profile.needs.fatigue).toBe(6);
+	expect(profile.needs.hunger).toBe(70);
+	passNeeds(profile, 1, { resting: true });
+	expect(profile.needs.fatigue).toBe(0);
+	passNeeds(profile, 2, { night: true });
+	expect(profile.needs.fatigue).toBe(6);
+	expect([5, 6, 21, 22].map(isNight)).toEqual([true, false, false, true]);
 });

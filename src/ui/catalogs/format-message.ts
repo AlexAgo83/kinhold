@@ -13,6 +13,7 @@ type MessageParameters = {
 	sheetWoundOneDay: { part: string; days: number };
 	sheetLastUse: { effect: string; practice: string };
 	sheetLevelRise: { name: string; statistic: string; level: number };
+	hudEventRested: { name: string };
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
 	sheetWoundTag: { part: string; value: number };

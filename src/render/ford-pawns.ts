@@ -97,6 +97,7 @@ const humanoidClips = {
 	sneak: "Walk",
 	swim: "Walk",
 	tread: "Idle",
+	sit: "Idle",
 	windUp: "Sword_Slash",
 	strike: "Sword_Slash",
 	stagger: "HitRecieve",
@@ -111,6 +112,7 @@ const wolfClips = {
 	sneak: "Walk",
 	swim: "Walk",
 	tread: "Idle",
+	sit: "Idle",
 	windUp: "Idle_2_HeadLow",
 	strike: "Attack",
 	stagger: "Idle_HitReact1",
@@ -136,6 +138,7 @@ const figureClips = (
 		sneak: or("Sneak", "Walk"),
 		swim: or("Swim", "Walk"),
 		tread: or("Tread", "Idle"),
+		sit: or("Sit", "Idle"),
 		windUp: strike,
 		strike,
 		stagger: or("Stagger", "Idle"),
@@ -320,7 +323,8 @@ export function fordPawnModels(
 					pose === "run" ||
 					pose === "sneak" ||
 					pose === "swim" ||
-					pose === "tread";
+					pose === "tread" ||
+					pose === "sit";
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				const start = pose === "strike" && !wolf ? 0.27 : 0;
@@ -380,6 +384,8 @@ export function fordPawnModels(
 					!near ||
 					current === "down" ||
 					(current && swimming(current)) ||
+					// Seated, the legs fold under the body: no feet to plant.
+					current === "sit" ||
 					current === "strike" ||
 					current === "stagger"
 				) {

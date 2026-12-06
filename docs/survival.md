@@ -5,7 +5,11 @@ Each member has three needs on a 0 to 100 scale, shown on the card and the chara
 ## Needs over time
 
 - **Hunger** (100 is sated) falls by 1 an hour. A new character starts at 72, so it starves in about three days if it never eats. A ration restores 30.
-- **Fatigue** (0 is rested) rises by 1.5 an hour, and each finished walk adds to it by its length: running costs three times as much as walking.
+- **Fatigue** (0 is rested) rises by 1.5 an hour, 3 at night (22:00 to 06:00), and each finished walk adds to it by its length: running costs three times as much as walking.
 - **Morale** drifts by up to 2 an hour toward a level the other needs allow: about 70 when fed and rested, lower as hunger passes below 60 and fatigue above 40.
 
 Time passes on the needs whenever they are read, and a save stores them with the hour they were read, so a loaded game picks up where it stopped.
+
+## Rest
+
+Rest (N, or Rest in the ground menu) stops the selected member where it stands and sits it down. Resting clears fatigue by 12 an hour, so about eight hours from exhausted; hunger keeps falling. The member stands up on its own once fully rested, with a journal line, or as soon as it gets another order. While every member of the company rests, time runs at sleep speed (20 times normal) unless the game is paused.

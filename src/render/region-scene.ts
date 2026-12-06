@@ -377,6 +377,7 @@ export async function startRegionScene(
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,
 		wait: () => lead().orders.wait(),
+		rest: () => lead().orders.rest(),
 		walkTo(screen: MapPoint, order: TravelOrder, queue: boolean) {
 			const pointer = ray(screen);
 			const detail = scene.pickWithRay(
