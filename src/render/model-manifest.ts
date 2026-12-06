@@ -22,7 +22,7 @@ export const generatedModels = [
 		edits:
 			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the female base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, and the hairstyles rigged to the head bone. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/woman-average-outfit.glb",
-		sha256: "40470828b26ac902e0493b1d2a070b55660eb6f562025f2048cc7185f52719ec",
+		sha256: "9f88acae42ce2e1a11eed96838b58a2c1317617a43719d17481914183d13836e",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 	{
@@ -33,7 +33,7 @@ export const generatedModels = [
 		edits:
 			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the male base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, and the hairstyles rigged to the head bone. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/man-average-outfit.glb",
-		sha256: "8498c798dfb0c798e854cb341ea4ae35fe99cee3a4b69b13d94ade703bc0a531",
+		sha256: "bb327018f76cb5a01e8ea385750af097bcaffd2af89c25e937dac0ea1c43a4db",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 ] as const;

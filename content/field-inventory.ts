@@ -21,6 +21,10 @@ export const fieldItems: ItemDefinitions = {
 	bow: { width: 1, height: 3, grams: 1600, slots: ["rightHand", "leftHand"] },
 	braies: { width: 2, height: 2, grams: 900, slots: ["legs"] },
 	boots: { width: 2, height: 1, grams: 1400, slots: ["feet"] },
+	shirt: { width: 2, height: 2, grams: 300, slots: ["under"] },
+	cloak: { width: 2, height: 2, grams: 1800, slots: ["back"] },
+	hood: { width: 2, height: 1, grams: 400, slots: ["head"] },
+	gloves: { width: 1, height: 1, grams: 200, slots: ["hands"] },
 };
 
 /** The figure garment each wearable item shows while it sits in its slot. */
@@ -28,6 +32,10 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	gambeson: "tunic",
 	braies: "trousers",
 	boots: "boots",
+	shirt: "shirt",
+	cloak: "cloak",
+	hood: "hood",
+	gloves: "gloves",
 };
 // Free backpack cells for the garments a new character starts without.
 const looseGarments = {
@@ -46,7 +54,7 @@ export function wornGarments(inventory: Inventory) {
 
 /** Starting gear; a garment the character was made without starts in the backpack. */
 export function startingInventory(
-	worn: readonly string[] = Object.values(itemGarments),
+	worn: readonly string[] = ["tunic", "trousers", "boots"],
 ): Inventory {
 	const locations = {
 		sword: { x: 0, y: 0 },
@@ -64,6 +72,10 @@ export function startingInventory(
 		bow: "rightHand",
 		braies: "legs",
 		boots: "feet",
+		shirt: "under",
+		cloak: { x: 6, y: 3 },
+		hood: { x: 8, y: 3 },
+		gloves: { x: 8, y: 4 },
 	} satisfies Record<string, Inventory["items"][number]["at"]>;
 	return {
 		width: 10,

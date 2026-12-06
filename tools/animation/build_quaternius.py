@@ -24,8 +24,11 @@ BONES = {source: name for name, source in MAP.items()}
 CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHead": "Idle_No_Loop"}
 LOOPS = {name for name, key in CLIPS.items() if key.endswith("_Loop")} | {"Drink"}
 # Which garment hides each region of the bare body, from the bone that weighs most on a face.
+# The shirt and gloves cover skin too: under them it is hidden, so it cannot show through.
 REGIONS = (
-    ("skin-tunic", ("spine_", "clavicle_")),
+    ("skin-tunic+shirt", ("spine_", "clavicle_")),
+    ("skin-shirt", ("upperarm_", "lowerarm_")),
+    ("skin-gloves", ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")),
     ("skin-trousers", ("pelvis", "thigh_")),
     ("skin-boots+trousers", ("calf_",)),
     ("skin-boots", ("foot_", "ball_")),
@@ -39,6 +42,16 @@ LOOKS = {
               # Her tunic has long sleeves: the bare arms hide under it, the hands stay.
               "beard": {}, "sleeves": ("upperarm_", "lowerarm_")},
 }
+
+
+# Garments made from the bare body: the bones whose faces they cover, how far out they sit, and their cloth.
+# The skin under them is hidden, so they sit just off it, under the pack garments and bracers.
+SHELLS = {
+    "gloves": (("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"), 0.001, (0.07, 0.04, 0.025)),
+    "shirt": (("spine_", "clavicle_", "upperarm_", "lowerarm_"), 0.0005, (0.72, 0.66, 0.55)),
+}
+WOOL = (0.42, 0.33, 0.24)
+CLOAK = (0.17, 0.15, 0.11)
 
 
 # The body each pack hairstyle was modelled on; on the other body it is refitted to that head.
@@ -108,9 +121,128 @@ def keep_faces(obj, wanted):
     mesh.free()
 
 
+def dominant(body):
+    """The name of the vertex group that weighs most on each face of the body."""
+    import bmesh
+    groups = {g.index: g.name for g in body.vertex_groups}
+    mesh = bmesh.new()
+    mesh.from_mesh(body.data)
+    owners = []
+    for face in mesh.faces:
+        weight = {}
+        for v in face.verts:
+            for g in body.data.vertices[v.index].groups:
+                weight[groups[g.group]] = weight.get(groups[g.group], 0) + g.weight
+        owners.append(max(weight, key=weight.get) if weight else "")
+    mesh.free()
+    return owners
+
+
+def cloth(name, colour, double=False):
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    shader = material.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*colour, 1)
+    shader.inputs["Roughness"].default_value = 0.95
+    material.use_backface_culling = not double
+    return material
+
+
+def shell(body, name, bones, offset, colour, hidden_under=None):
+    """A garment cut from the bare body's faces on the given bones and pushed out along their normals.
+    It keeps the body's weights, so it moves with the skin under it. Faces on hidden_under's bones go
+    to a `garment-<name>@<cover>` piece that the game hides while that cover is worn."""
+    owners = dominant(body)
+    material = cloth(name, colour)
+    pieces = []
+    for suffix, wanted in hidden_under or (("", bones),):
+        piece = body.copy()
+        piece.data = body.data.copy()
+        bpy.context.scene.collection.objects.link(piece)
+        keep_faces(piece, lambda f, wanted=wanted: owners[f.index].startswith(wanted))
+        for v in piece.data.vertices:
+            v.co += v.normal * offset
+        piece.data.materials.clear()
+        piece.data.materials.append(material)
+        piece.name = piece.data.name = f"garment-{name}{suffix}"
+        if piece.data.polygons:
+            pieces.append(piece)
+        else:
+            bpy.data.objects.remove(piece, do_unlink=True)
+    return pieces
+
+
+def recolour(objects, colour):
+    """Turn the pack's dyed texture into undyed cloth: keep its shading, replace its hue."""
+    for o in objects:
+        for material in o.data.materials:
+            for node in material.node_tree.nodes:
+                image = node.image if node.type == "TEX_IMAGE" else None
+                if image and not any(k in image.name for k in ("Normal", "ORM", "Rough", "Metal")):
+                    pixels = list(image.pixels)
+                    for i in range(0, len(pixels), 4):
+                        grey = 0.3 * pixels[i] + 0.59 * pixels[i + 1] + 0.11 * pixels[i + 2]
+                        pixels[i:i + 3] = (grey * colour[0] * 2, grey * colour[1] * 2, grey * colour[2] * 2)
+                    image.pixels = pixels
+
+
+def cloak(cover, rig):
+    """A cloak hung from the shoulders behind the tunic down to the knees, flaring a little. Its weights
+    run smoothly from the chest and shoulders at the top to the lower spine and hips at the hem."""
+    import bmesh
+    points = [cover.matrix_world @ v.co for v in cover.data.vertices]
+    top = max(p.z for p in points if abs(p.x) < 0.08) - 0.06
+    # Measure the chest below the armpits: at shoulder height the T-posed sleeves run outwards.
+    shoulder = max(abs(p.x) for p in points if abs(p.z - (top - 0.15)) < 0.03)
+    waist = min(p.z for p in points if abs(p.x) < 0.08)
+
+    def back(x, z):
+        near = [p.y for p in points if abs(p.x - x) < 0.05 and abs(p.z - z) < 0.05]
+        return max(near, default=0.12)
+
+    rows, columns, bottom = 14, 12, 0.5
+    mesh = bmesh.new()
+    grid, weights = [], []
+    for r in range(rows + 1):
+        t = r / rows
+        z = top + (bottom - top) * t
+        half = shoulder * (1 + 0.45 * t)
+        row = []
+        for c in range(columns + 1):
+            u = c / columns
+            x = -half + 2 * half * u
+            # Behind the outermost layer at this height, then a growing flare away from the legs.
+            row.append(mesh.verts.new((x, back(x * 0.9, max(z, waist)) + 0.045 + 0.12 * t ** 1.5, z)))
+            chest = max(0.0, 1 - 1.6 * t)
+            hips = 0.4 * min(1.0, max(0.0, (t - 0.6) / 0.4)) * (1 - chest)
+            shoulders = 0.6 * max(0.0, (abs(u - 0.5) - 0.3) / 0.2) * max(0.0, 1 - 4 * t)
+            weights.append({"spine_03": chest * (1 - shoulders), "spine_01": 1 - chest - hips, "pelvis": hips,
+                            "clavicle_l" if x > 0 else "clavicle_r": chest * shoulders})
+        grid.append(row)
+    for r in range(rows):
+        for c in range(columns):
+            mesh.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
+    data = bpy.data.meshes.new("garment-cloak")
+    mesh.to_mesh(data)
+    mesh.free()
+    for polygon in data.polygons:
+        polygon.use_smooth = True
+    obj = bpy.data.objects.new("garment-cloak", data)
+    bpy.context.scene.collection.objects.link(obj)
+    data.materials.append(cloth("cloak", CLOAK, double=True))
+    for index, weight in enumerate(weights):
+        for name, value in weight.items():
+            if value > 0:
+                group = obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
+                group.add([index], value, "REPLACE")
+    obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+    obj.modifiers.new("Armature", "ARMATURE").object = rig
+    return obj
+
+
 def split_body(body, sleeves=()):
-    """Cut the bare body into the panels each garment encloses; the head, neck, hands and, unless the
-    tunic has long sleeves, the arms always show."""
+    """Cut the bare body into the panels each garment encloses; the head and neck always show."""
     groups = {g.index: g.name for g in body.vertex_groups}
 
     def region(face):
@@ -118,7 +250,7 @@ def split_body(body, sleeves=()):
         for v in face.verts:
             for g in body.data.vertices[v.index].groups:
                 name = groups[g.group]
-                key = "skin-tunic" if name.startswith(sleeves) else next(
+                key = "skin-tunic+shirt" if name.startswith(sleeves) else next(
                     (r for r, bones in REGIONS if name.startswith(bones)), "skin")
                 weight[key] = weight.get(key, 0) + g.weight
         return max(weight, key=weight.get) if weight else "skin"
@@ -227,6 +359,17 @@ def build(sex, packs, output):
     cloth = [i for i, m in enumerate(arms.data.materials) if "Peasant" in m.name]
     keep_faces(arms, lambda f: f.material_index in cloth)
     join([by["Body"], arms], "garment-tunic")
+    tunic = by["Body"]
+    # Her sleeves end in fingerless gloves: hide them under worn gloves, or the two fight for the same pixels.
+    hands = SHELLS["gloves"][0]
+    owners = dominant(tunic)
+    if any(o.startswith(hands) for o in owners):
+        cuffs = tunic.copy()
+        cuffs.data = tunic.data.copy()
+        bpy.context.scene.collection.objects.link(cuffs)
+        keep_faces(cuffs, lambda f: owners[f.index].startswith(hands))
+        cuffs.name = cuffs.data.name = "garment-tunic@gloves"
+        keep_faces(tunic, lambda f: not owners[f.index].startswith(hands))
     by["Legs"].name = "garment-trousers"
     by["Feet"].name = "garment-boots"
     _, body = bring(find(packs, f"{look['body']}.gltf"), rig)
@@ -242,6 +385,17 @@ def build(sex, packs, output):
             heads[name] = head_box(next(o for o in new if o.name.lower().startswith("superhero")))
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)
+    bare = next(o for o in body if o.name.lower().startswith("superhero"))
+    # The shirt's body sits under the tunic: hide it there, and its sleeves too when the tunic has long ones.
+    covered = ("spine_", "clavicle_", *look["sleeves"])
+    for name, (bones, offset, colour) in SHELLS.items():
+        open_ = tuple(b for b in bones if b not in covered)
+        split = (("@tunic", covered), ("", open_)) if name == "shirt" else None
+        shell(bare, name, bones, offset, colour, split)
+    cloak(tunic, rig)
+    _, hood = bring(find(packs, f"{look['outfit'].split('_')[0]}_Ranger_Head_Hood.gltf"), rig)
+    recolour(hood, WOOL)
+    join(hood, "garment-hood")
     for o in body:
         if o.name.lower().startswith("superhero"):
             skin = bpy.data.images.load(str(find(packs, look["skin"])))

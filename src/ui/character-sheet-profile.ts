@@ -40,9 +40,12 @@ const practiceLabels: Partial<Record<string, PlainMessage>> = {
 };
 export const slotLabels = {
 	head: "sheetSlotHead",
+	under: "sheetSlotUnder",
 	torso: "sheetSlotTorso",
+	hands: "sheetSlotHands",
 	rightHand: "sheetSlotRightHand",
 	legs: "sheetSlotLegs",
+	back: "sheetSlotBack",
 	pack: "sheetSlotPack",
 	tool: "sheetSlotTool",
 	leftHand: "sheetSlotLeftHand",
@@ -108,7 +111,7 @@ export function sheetProfile(
 	const figure = icon(
 		100,
 		path(
-			"M4 13H45 M4 43H44 M4 73L35 64 M4 102H46 M96 13L57 23 M96 43H58 M96 73L65 64 M96 102H54",
+			"M4 10H45 M4 29L44 27 M4 48L44 40 M4 68L33 63 M4 87L35 65 M4 106L46 102 M96 10L57 22 M96 29L58 30 M96 48H58 M96 87L65 65 M96 106H54",
 		),
 		...profile.health.map(({ part, band }) => {
 			const limb = path(silhouette[part]);

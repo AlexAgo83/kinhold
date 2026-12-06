@@ -121,9 +121,14 @@ export function wear(
 	hair?: string,
 	beard?: string,
 ) {
-	for (const [name, node] of outfit.garments) node.setEnabled(worn.has(name));
+	for (const [name, node] of outfit.garments) {
+		// `shirt@tunic` is the part of the shirt the tunic covers.
+		const [garment = name, cover] = name.split("@");
+		node.setEnabled(worn.has(garment) && !(cover && worn.has(cover)));
+	}
 	for (const [name, node] of outfit.heads) node.setEnabled(name === head);
-	for (const [name, node] of outfit.hairs) node.setEnabled(name === hair);
+	for (const [name, node] of outfit.hairs)
+		node.setEnabled(name === hair && !worn.has("hood"));
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
 	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.
 	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])

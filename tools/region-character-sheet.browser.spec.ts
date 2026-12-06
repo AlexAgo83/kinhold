@@ -129,11 +129,11 @@ test("opens the character sheet and moves, rotates and equips items with real in
 			sheet.getByText("27 ans, Lowkin de Thistlewake, éclaireur"),
 		).toBeVisible();
 		await expect(
-			sheet.getByText("Charge 18,4 / 30 kg, allure normale"),
+			sheet.getByText("Charge 21,1 / 30 kg, allure normale"),
 		).toBeVisible();
 		await expect(grid.locator(".kf-sheet-cell")).toHaveCount(60);
 		await expect(sheet.locator(".kf-sheet-doll [data-part]")).toHaveCount(7);
-		await expect(sheet.locator("[data-slot]")).toHaveCount(8);
+		await expect(sheet.locator("[data-slot]")).toHaveCount(11);
 		await expect(
 			sheet.getByRole("meter", { name: "Bras gauche" }),
 		).toHaveAttribute("aria-valuenow", "34");
@@ -195,18 +195,45 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		const feet = sheet.locator('[data-slot="feet"]');
 		const boots = grid.getByRole("button", { name: "Bottes", exact: true });
 		await expect(feet.locator(".kf-item-icon")).toBeVisible();
-		await startDrag(page, feet, cell(6, 4));
+		await startDrag(page, feet, cell(6, 5));
 		await page.mouse.up();
 		await expect(feet).not.toHaveAttribute("data-item");
 		await expect(boots.locator(".kf-item-icon")).toBeVisible();
 		await page.keyboard.press("Escape");
-		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers");
+		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers shirt");
 		await page.keyboard.press("i");
 		await startDrag(page, boots, feet);
 		await page.mouse.up();
 		await expect(feet).toHaveAttribute("data-item", "boots");
 		await page.keyboard.press("Escape");
-		await expect(canvas).toHaveAttribute("data-worn", "tunic trousers boots");
+		await expect(canvas).toHaveAttribute(
+			"data-worn",
+			"tunic trousers boots shirt",
+		);
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+	});
+
+	await test.step("the cloak, hood and gloves equip from the backpack and dress the figure", async () => {
+		for (const [name, slot] of [
+			["Cape", "back"],
+			["Capuche", "head"],
+			["Gants", "hands"],
+		]) {
+			const target = sheet.locator(`[data-slot="${slot}"]`);
+			await startDrag(
+				page,
+				grid.getByRole("button", { name, exact: true }),
+				target,
+			);
+			await page.mouse.up();
+			await expect(target.locator(".kf-item-icon")).toBeVisible();
+		}
+		await page.keyboard.press("Escape");
+		await expect(canvas).toHaveAttribute(
+			"data-worn",
+			"tunic trousers boots shirt cloak hood gloves",
+		);
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 	});

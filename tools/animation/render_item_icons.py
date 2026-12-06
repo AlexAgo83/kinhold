@@ -11,8 +11,9 @@ from math import radians
 from mathutils import Vector
 
 SIZE = 256
-# Item kind, and the figure piece that dresses it.
-ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "garment-boots"}
+# Item kind, and the figure piece that dresses it, with its `@cover` parts.
+ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "garment-boots",
+         "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves"}
 
 
 def render(figure, folder):
@@ -40,13 +41,17 @@ def render(figure, folder):
     scene.collection.objects.link(camera)
     scene.camera = camera
     for kind, piece in ITEMS.items():
-        target = bpy.data.objects[piece]
+        targets = [o for o in bpy.data.objects if o.name == piece or o.name.startswith(piece + "@")]
         for o in bpy.data.objects:
             if o.type == "MESH":
-                o.hide_render = o is not target
+                o.hide_render = o not in targets
         bpy.context.view_layer.update()
-        evaluated = target.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        points = [evaluated.matrix_world @ v.co for v in evaluated.to_mesh().vertices]
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        points = [o.evaluated_get(depsgraph).matrix_world @ v.co
+                  for o in targets for v in o.evaluated_get(depsgraph).to_mesh().vertices]
+        if kind == "gloves":
+            # The T-posed hands sit far apart: frame one glove; the other falls outside the picture.
+            points = [p for p in points if p.x > 0]
         low = Vector(min(p[i] for p in points) for i in range(3))
         high = Vector(max(p[i] for p in points) for i in range(3))
         centre, extent = (low + high) / 2, (high - low).length
