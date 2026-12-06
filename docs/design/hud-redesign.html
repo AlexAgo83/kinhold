@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>En jeu : barre d'allure</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Karla:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bg{background:#6f7a45}
+.panel{background:#f1e8d4;border:1px solid #8a7a60;border-radius:4px;box-shadow:0 2px 0 #00000033,0 10px 24px -12px #000a;color:#2a2620}
+.key{display:inline-block;min-width:16px;padding:1px 5px;border:1px solid #8a7a60;border-radius:3px;font:700 11px/16px Karla,sans-serif;text-align:center;color:#5a4f3f;background:#fbf6ea}
+.seg{font:600 14px Karla,sans-serif;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:0;border-radius:3px;background:transparent;color:#2a2620}
+.on{background:#2a2620;color:#f1e8d4}
+.bar{height:6px;border-radius:3px;background:#d9cdb3;overflow:hidden}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:9px 12px;border:0;border-radius:3px;background:transparent;font:600 14px Karla,sans-serif;color:#2a2620;text-align:left}
+</style>
+</helmet>
+<div class="bg" style="width:1440px;height:900px;position:relative;overflow:hidden;font-family:Karla,sans-serif">
+
+<div class="panel" style="position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:4px;padding:4px">
+<button class="seg" style="border-right:1px solid #cdbf9f;border-radius:0"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" fill="none"></path></svg>Menu <span class="key">Échap</span></button>
+<button class="seg on">Suivre <span class="key" style="background:#3a342c;color:#f1e8d4;border-color:#6b5f4c">F</span></button>
+<button class="seg">Libre <span class="key">C</span></button>
+<button class="seg" aria-label="Orienter vers le nord"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" stroke="currentColor" fill="none"></circle><path d="M9 3l2.5 6H6.5z" fill="#b5502f"></path><path d="M9 15l-2.5-6h5z" fill="currentColor"></path></svg>N</button>
+<button class="seg">Carte <span class="key">M</span></button>
+</div>
+
+<div class="panel" style="position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:4px 4px 4px 16px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20a11 11 0 0 1 22 0" stroke="#8a7a60" fill="none" stroke-width="1.5"></path><circle cx="9.5" cy="11.5" r="3.2" fill="#d9a55b"></circle><path d="M2 20h24" stroke="#8a7a60"></path></svg>
+<div>
+<div style="font:700 22px/1 'Cormorant Garamond',serif">Jour 1, 10 h</div>
+<div style="font-size:12px;color:#5a4f3f;margin-top:2px">Fin d'été, ciel clair</div>
+</div>
+<div style="display:flex;gap:2px;padding:3px;border:1px solid #cdbf9f;border-radius:4px">
+<button class="seg" aria-label="Pause" style="height:34px">❚❚</button>
+<button class="seg on" style="height:34px">×1</button>
+<button class="seg" style="height:34px">×2</button>
+<button class="seg" style="height:34px">×3</button>
+</div>
+</div>
+
+<div style="position:absolute;left:600px;top:528px;width:74px;height:30px;border:3px solid #f7e5b3;border-radius:50%;box-shadow:0 0 8px #f7e5b3"></div>
+<div style="position:absolute;left:916px;top:610px;width:22px;height:22px;border-radius:50%;background:#f1e8d4;border:2px solid #2a2620;font:700 12px/22px Karla,sans-serif;text-align:center">1</div>
+
+<div class="panel" style="position:absolute;left:944px;top:424px;width:250px;padding:6px">
+<div style="padding:6px 12px 8px;border-bottom:1px solid #cdbf9f;margin-bottom:4px">
+<div style="font:700 17px/1.1 'Cormorant Garamond',serif">Pierre et herbes</div>
+<div style="font-size:12px;color:#5a4f3f">à 9 m de Varn</div>
+</div>
+<button class="mi" style="background:#2a2620;color:#f1e8d4">Aller ici <span style="font-size:12px;color:#d9cdb3">clic droit</span></button>
+<button class="mi">Ramasser <span class="key">G</span></button>
+<button class="mi">Travailler <span class="key">T</span></button>
+<button class="mi">Attendre ici <span class="key">H</span></button>
+<button class="mi">Examiner <span style="font-size:12px;color:#5a4f3f">clic</span></button>
+</div>
+
+<div class="panel" style="position:absolute;left:16px;bottom:16px;width:310px;box-sizing:border-box;padding:12px;display:flex;gap:12px">
+<img src="" alt="" alt="Portrait de Varn" style="width:64px;height:64px;flex:none;border:1px solid #8a7a60;border-radius:3px;object-fit:cover">
+<div style="flex:1;min-width:0">
+<div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:700 20px/1 'Cormorant Garamond',serif">Varn</span><span style="font-size:12px;color:#3f6b2e">● calme</span></div>
+<div style="font-size:12px;color:#5a4f3f;margin:3px 0 8px">Sélectionné · marche vers le point indiqué</div>
+<div style="display:grid;grid-template-columns:52px 1fr;gap:5px 8px;align-items:center;font-size:11px;color:#5a4f3f">
+<span>Faim</span><div class="bar"><div style="width:72%;height:100%;background:#5f8a3a"></div></div>
+<span>Fatigue</span><div class="bar"><div style="width:38%;height:100%;background:#5f8a3a"></div></div>
+<span>Moral</span><div class="bar"><div style="width:61%;height:100%;background:#5f8a3a"></div></div>
+</div>
+<div style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;font:600 12px Karla,sans-serif;padding:3px 8px;border:1px solid #b5502f;border-radius:3px;color:#8e3b20">◆ Bras gauche 34 %</div>
+</div>
+</div>
+
+<div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="font:600 12px Karla,sans-serif;color:#2a2620;background:#f1e8d4cc;padding:2px 10px;border-radius:3px">Clic droit sur le sol ou un objet pour agir</div>
+<div class="panel" style="display:flex;gap:4px;padding:5px" role="group" aria-label="Allure de Varn">
+<button style="width:128px;height:64px;border:0;border-radius:3px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 14px Karla,sans-serif;color:#2a2620"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="15" cy="4" r="2.6" fill="currentColor"></circle><path d="M5 18l5-4 3-5 5 3 4 1M13 9l-2 6 4 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"></path></svg><span>Furtif <span class="key">V</span></span></button>
+<button aria-pressed="true" style="width:128px;height:64px;border:0;border-radius:3px;background:#2a2620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 14px Karla,sans-serif;color:#f1e8d4;box-shadow:inset 0 -3px 0 #d9a55b"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><circle cx="11" cy="3" r="2.6" fill="currentColor"></circle><path d="M10 7l-1 7 3 6M9 14l-3 6M10 8l-4 4M10 8l4 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"></path></svg><span>Marche <span class="key" style="background:#3a342c;color:#f1e8d4;border-color:#6b5f4c">X</span></span></button>
+<button style="width:128px;height:64px;border:0;border-radius:3px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 14px Karla,sans-serif;color:#2a2620"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><circle cx="16" cy="3" r="2.6" fill="currentColor"></circle><path d="M14 7l-3 6 4 3-2 5M11 13l-6 2M14 8l-5 0-3 3M14 8l4 4 4-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"></path></svg><span>Course <span class="key">R</span></span></button>
+</div>
+<div class="panel" style="display:flex;align-items:center;gap:6px;padding:6px" role="group" aria-label="Compagnie, 14 personnages">
+<button aria-label="Personnages précédents" style="width:28px;height:74px;border:1px solid #cdbf9f;border-radius:3px;background:#fbf6ea;font:700 16px Karla,sans-serif;color:#5a4f3f">‹</button>
+<button aria-label="Varn" aria-pressed="true" style="position:relative;width:60px;height:74px;padding:0;border:2px solid #d9a55b;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:100%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">M</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">1</span></button><button aria-label="Maëlle" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:100%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">F</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">2</span></button><button aria-label="Oswin" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:80%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">M</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">3</span></button><button aria-label="Avel" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:34%;height:100%;background:#c0573a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">M</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">4</span><span style="position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#8e3b20;color:#fff;font:700 9px/14px Karla,sans-serif;text-align:center">◆</span></button><button aria-label="Brannoc" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:100%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">C</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">5</span></button><button aria-label="Ysolde" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:100%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">F</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">6</span></button><button aria-label="Garrick" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:65%;height:100%;background:#d9a55b"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">M</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">7</span></button><button aria-label="Tamsin" aria-pressed="false" style="position:relative;width:60px;height:74px;padding:0;border:1px solid #8a7a60;border-radius:3px;background:#2a2620;overflow:hidden;flex:none"><img src="" alt="" alt="" style="display:block;width:100%;height:60px;object-fit:cover"><span style="display:flex;align-items:center;gap:3px;height:14px;padding:0 3px"><span style="flex:1;height:4px;border-radius:2px;background:#4a4238;overflow:hidden"><span style="display:block;width:100%;height:100%;background:#6fa04a"></span></span><span style="font:700 9px Karla,sans-serif;color:#d9cdb3">M</span></span><span style="position:absolute;left:3px;top:3px;font:700 10px/14px Karla,sans-serif;color:#f1e8d4;background:#1f1c18b3;padding:0 4px;border-radius:2px">8</span></button>
+<button aria-label="Personnages suivants, 6 de plus" style="width:44px;height:74px;border:1px solid #cdbf9f;border-radius:3px;background:#fbf6ea;font:700 13px Karla,sans-serif;color:#2a2620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-size:16px">›</span>+6</button>
+</div>
+</div>
+
+<div class="panel" style="position:absolute;right:16px;bottom:16px;width:310px;box-sizing:border-box;padding:12px 14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font:700 19px 'Cormorant Garamond',serif">Journal</span><button style="border:0;background:none;font:600 12px Karla,sans-serif;color:#5a4f3f;text-decoration:underline">Tout voir</button></div>
+<div style="display:grid;grid-template-columns:40px 1fr;gap:5px 8px;font-size:13px">
+<span style="color:#5a4f3f">10 h</span><span>Varn se dirige vers le gué.</span>
+<span style="color:#5a4f3f">10 h</span><span>L'escouade est arrivée à Thistlewake.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+
+</body>
+</html>
