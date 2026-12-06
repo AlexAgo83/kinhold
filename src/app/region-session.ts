@@ -26,11 +26,13 @@ import {
 	type RegionSave,
 	regionId,
 	saveProgress,
+	snapshot,
 	writeSave,
 } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
+import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import {
@@ -42,6 +44,7 @@ import {
 import { openCompanySheet } from "./region-sheet";
 import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
+import { regionTrade } from "./region-trade";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -79,17 +82,12 @@ export async function startRegionSession(
 	const clock = regionTime(startingHour);
 	const gameHours = clock.hours;
 	const time = clock.calendar;
-	const events: JournalEntry[] = [];
-	function journal(message: JournalEntry["message"], point: MapPoint) {
-		events.unshift({ hour: time().hour, message, point });
-		if (events.length > 3) events.pop();
-		hud.journal(events);
-	}
-	function record(event: FieldEvent, point: MapPoint) {
-		journal(messages[event], point);
-		sounds.event(event, point);
-		if (event === "search") lead().fieldCharacter.search(point);
-	}
+	const { events, journal, record } = regionJournal(
+		() => time().hour,
+		(list) => hud.journal(list),
+		(event, point) => sounds.event(event, point),
+		(point) => lead().fieldCharacter.search(point),
+	);
 	const company = regionCompany(
 		loaded?.company ?? newCompany(),
 		startingHour,
@@ -121,6 +119,14 @@ export async function startRegionSession(
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
 		},
+	});
+	const trade = regionTrade({
+		company,
+		leader: () => leader,
+		view: () => view,
+		hud: () => hud.loot,
+		translator: () => translator,
+		walk: (point) => lead().orders.add(point, "move", false),
 	});
 	// Control group number to roster index.
 	const groups = new Map<number, number>();
@@ -168,21 +174,8 @@ export async function startRegionSession(
 		updates,
 	);
 	let savedProgress: string | undefined;
-	function currentSave(): RegionSave {
-		return {
-			version: 4,
-			scene: "region",
-			region: regionId,
-			...time(),
-			company: view.placements().map((place, index) => ({
-				...place,
-				character: company[index]?.character ?? null,
-				sheet: company[index]?.fieldCharacter.save(),
-			})),
-			selected: leader,
-			loot: containers,
-		};
-	}
+	const currentSave = () =>
+		snapshot(company, view.placements(), time(), leader, containers);
 	function save() {
 		const snapshot = currentSave();
 		if (!writeSave(snapshot, view.savePlace())) return false;
@@ -316,6 +309,7 @@ export async function startRegionSession(
 	function move(point: MapPoint, queue = false) {
 		if (!selected) return;
 		loot.cancel();
+		trade.cancel();
 		const travel = order === "wait" || order === "rest" ? "move" : order;
 		if (view.walkTo(point, travel, queue, chosen())) {
 			order = travel;
@@ -389,6 +383,11 @@ export async function startRegionSession(
 				return;
 			}
 			case "command": {
+				const mate = action.queue ? -1 : trade.at(action.point);
+				if (mate >= 0)
+					return action.hold
+						? trade.menu(mate, action.point)
+						: trade.start(mate);
 				const target = action.queue ? undefined : view.lootAt(action.point);
 				if (target && action.hold)
 					return hud.loot.showContext(target, action.point);
@@ -469,6 +468,7 @@ export async function startRegionSession(
 		update();
 		hud.waypoints(view.waypoints());
 		loot.frame(gameHours(elapsed));
+		trade.frame();
 		if (watchCompany(company, journal, view.placements) && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;

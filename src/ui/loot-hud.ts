@@ -10,6 +10,11 @@ export type LootAction = "open" | "search" | "carry" | "examine" | "take";
 export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs";
 type Side = "box" | "pack";
 type GridItem = { id: string; kind: string; at: SheetCell | string };
+type Load = {
+	load?(): string;
+	/** The weight carried over the weight allowed, and how heavy that feels: drawn as a bar. */
+	fill?(): { ratio: number; tier: "normal" | "burdened" | "overloaded" };
+};
 type LootGrid = {
 	width: number;
 	height: number;
@@ -99,18 +104,33 @@ export function lootHud(
 	function showContext(id: string, point: { x: number; y: number }) {
 		const marker = known.find((entry) => entry.id === id);
 		if (!marker) return;
-		heading.textContent = name(marker);
-		context.setAttribute("aria-label", name(marker));
-		const rows = menus[marker.kind].map(([action, key], index) => {
+		showMenu(
+			name(marker),
+			menus[marker.kind].map(([action, key]) => [
+				msg(key),
+				() => interact(id, action),
+			]),
+			point,
+		);
+	}
+	/** A menu of named actions at a screen point; the first one is the default. */
+	function showMenu(
+		title: string,
+		entries: readonly (readonly [string, () => void])[],
+		point: { x: number; y: number },
+	) {
+		heading.textContent = title;
+		context.setAttribute("aria-label", title);
+		const rows = entries.map(([text, run], index) => {
 			const control = element("button", "kf-btn kf-base-btn kf-hud-row");
 			control.type = "button";
-			control.append(msg(key));
+			control.append(text);
 			control.style.setProperty("--row-delay", `${index * 60}ms`);
 			if (index === 0)
 				control.append(element("small", "", msg("hudDefaultAction")));
 			control.addEventListener("click", () => {
 				closeContext();
-				interact(id, action);
+				run();
 			});
 			return control;
 		});
@@ -170,6 +190,7 @@ export function lootHud(
 			return marker ? name(marker) : "";
 		},
 		showContext,
+		showMenu,
 		/** The first action of the menu, the one a plain right click runs. */
 		runDefault(id: string) {
 			const marker = known.find((entry) => entry.id === id);
@@ -231,10 +252,18 @@ function lootPanel(
 	let spec:
 		| {
 				title: string;
-				box: LootGrid;
-				pack: LootGrid & { load(): string };
+				/** The name over the first grid, when it is not the window title. */
+				owner?: string;
+				/** The name over the second grid, when it is not "Mon sac". */
+				mine?: string;
+				/** Replaces the usual hint; `reach` sits at its right. */
+				hint?: string;
+				reach?: string;
+				box: LootGrid & Load;
+				pack: LootGrid & { load(): string } & Omit<Load, "load">;
 				place(id: string, to: Side, at?: SheetCell): boolean;
-				takeAll(): void;
+				/** Absent when the other grid is not to be emptied, as in a trade. */
+				takeAll?(): void;
 		  }
 		| undefined;
 	let shown: Side = "box";
@@ -253,9 +282,9 @@ function lootPanel(
 
 	close.addEventListener("click", () => hide());
 	section.addEventListener("keydown", (event) => {
-		if (event.key === "e" || event.key === "E") {
+		if ((event.key === "e" || event.key === "E") && spec?.takeAll) {
 			event.preventDefault();
-			spec?.takeAll();
+			spec.takeAll();
 			render();
 		}
 		if ((event.key === "r" || event.key === "R") && drag) {
@@ -282,8 +311,18 @@ function lootPanel(
 		wrap.dataset.side = side;
 		const top = element("div", "kf-loot__side-head");
 		top.append(element("h3", "", heading));
-		if (side === "pack" && spec)
-			top.append(element("span", "", spec.pack.load()));
+		const own = side === "pack" ? spec?.pack : spec?.box;
+		const load = own?.load?.();
+		if (load) top.append(element("span", "", load));
+		const fill = own?.fill?.();
+		let gauge: HTMLElement | undefined;
+		if (fill) {
+			gauge = element("div", "kf-loot__gauge");
+			gauge.dataset.tier = fill.tier;
+			const bar = element("i");
+			bar.style.width = `${Math.min(100, Math.round(fill.ratio * 100))}%`;
+			gauge.append(bar);
+		}
 		const cells = element("div", "kf-sheet-grid kf-loot__grid");
 		cells.setAttribute("role", "group");
 		cells.setAttribute("aria-label", heading);
@@ -362,7 +401,7 @@ function lootPanel(
 			cells.append(button);
 		}
 		grids.set(side, cells);
-		wrap.append(top, cells);
+		wrap.append(top, ...(gauge ? [gauge] : []), cells);
 		return wrap;
 	}
 
@@ -380,19 +419,27 @@ function lootPanel(
 		takeAll.setAttribute("aria-keyshortcuts", "E");
 		takeAll.disabled = !spec.box.items.length;
 		takeAll.addEventListener("click", () => {
-			spec?.takeAll();
+			spec?.takeAll?.();
 			render();
 		});
-		const box = grid("box", spec.box, spec.title);
-		box.append(takeAll);
-		const pack = grid("pack", spec.pack, msg("lootMine"));
+		const box = grid("box", spec.box, spec.owner ?? spec.title);
+		if (spec.takeAll) box.append(takeAll);
+		const pack = grid("pack", spec.pack, spec.mine ?? msg("lootMine"));
 		section.dataset.shown = shown;
+		section.dataset.mode = spec.takeAll ? "loot" : "trade";
+		hint.replaceChildren(spec.hint ?? msg("lootHint"));
+		if (spec.reach) hint.append(element("span", "", spec.reach));
+		close.replaceChildren(
+			...(spec.takeAll
+				? [msg("sheetCross")]
+				: [msg("tradeClose"), element("kbd", "kf-key", msg("tradeCloseKey"))]),
+		);
 		body.replaceChildren(box, pack);
 		tabs.replaceChildren(
 			...(
 				[
-					["box", spec.title],
-					["pack", msg("lootMine")],
+					["box", spec.owner ?? spec.title],
+					["pack", spec.mine ?? msg("lootMine")],
 				] as const
 			).map(([side, text]) => {
 				const tab = element("button", "kf-btn kf-loot__tab", text);

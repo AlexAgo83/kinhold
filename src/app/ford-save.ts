@@ -7,6 +7,7 @@ import type { Character } from "../ui/character-creator";
 import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
+import type { regionCompany } from "./region-company";
 
 export const regionId = "thistlewake";
 
@@ -245,4 +246,27 @@ export function saveProgress(snapshot: RegionSave) {
 			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
 		})),
 	});
+}
+
+/** The current save of a company: every member where they stand, with their sheet. */
+export function snapshot(
+	company: ReturnType<typeof regionCompany>,
+	placements: readonly { position: MapPoint; heading: number }[],
+	time: { day: number; hour: number },
+	selected: number,
+	loot: LootContainer[],
+): RegionSave {
+	return {
+		version: 4,
+		scene: "region",
+		region: regionId,
+		...time,
+		company: placements.map((place, index) => ({
+			...place,
+			character: company[index]?.character ?? null,
+			sheet: company[index]?.fieldCharacter.save(),
+		})),
+		selected,
+		loot,
+	};
 }
