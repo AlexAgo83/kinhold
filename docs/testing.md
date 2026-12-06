@@ -24,10 +24,22 @@ with **repeat_region** enabled to collect repeat counts.
 gh workflow run ci.yml --ref your-branch -f repeat_region=true
 ```
 
-Each of the six targeted cases gets a separate runner for ten consecutive
-executions with retries disabled. The list reporter records each attempt and
-the pass count. Standard PR runs keep the normal shard schedule. Use those
-runs to compare shard durations with main.
+The six targeted cases run ten consecutive times each with retries disabled.
+The list reporter records each attempt and the pass count.
+
+## Where the browser suite runs
+
+The WebGL scenes need a graphics card, so CI runs the whole browser suite in one
+job on a self-hosted GPU runner labelled `kinhold-gpu`, with `KINFALL_GPU=1`.
+That variable makes Playwright launch Chromium on the graphics card through
+ANGLE; without it, as on a workstation or a GitHub runner, Chromium draws with
+SwiftShader. GitHub's own runners keep the fast checks: types, unit tests, the
+build, the code map and the secret scan.
+
+Only pushes and pull requests from branches of this repository use the GPU
+runner. A pull request from a fork skips the browser job, so the validation
+check stays red until a maintainer brings the change into a branch here; outside
+contributors also need approval before any workflow runs.
 
 ## Checking a figure change by eye
 
