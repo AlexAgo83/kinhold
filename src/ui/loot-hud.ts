@@ -10,6 +10,11 @@ export type LootAction = "open" | "search" | "carry" | "examine" | "take";
 export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs";
 type Side = "box" | "pack";
 type GridItem = { id: string; kind: string; at: SheetCell | string };
+type Load = {
+	load?(): string;
+	/** The weight carried over the weight allowed, and how heavy that feels: drawn as a bar. */
+	fill?(): { ratio: number; tier: "normal" | "burdened" | "overloaded" };
+};
 type LootGrid = {
 	width: number;
 	height: number;
@@ -249,8 +254,13 @@ function lootPanel(
 				title: string;
 				/** The name over the first grid, when it is not the window title. */
 				owner?: string;
-				box: LootGrid & { load?(): string };
-				pack: LootGrid & { load(): string };
+				/** The name over the second grid, when it is not "Mon sac". */
+				mine?: string;
+				/** Replaces the usual hint; `reach` sits at its right. */
+				hint?: string;
+				reach?: string;
+				box: LootGrid & Load;
+				pack: LootGrid & { load(): string } & Omit<Load, "load">;
 				place(id: string, to: Side, at?: SheetCell): boolean;
 				/** Absent when the other grid is not to be emptied, as in a trade. */
 				takeAll?(): void;
@@ -301,8 +311,18 @@ function lootPanel(
 		wrap.dataset.side = side;
 		const top = element("div", "kf-loot__side-head");
 		top.append(element("h3", "", heading));
-		const load = side === "pack" ? spec?.pack.load() : spec?.box.load?.();
+		const own = side === "pack" ? spec?.pack : spec?.box;
+		const load = own?.load?.();
 		if (load) top.append(element("span", "", load));
+		const fill = own?.fill?.();
+		let gauge: HTMLElement | undefined;
+		if (fill) {
+			gauge = element("div", "kf-loot__gauge");
+			gauge.dataset.tier = fill.tier;
+			const bar = element("i");
+			bar.style.width = `${Math.min(100, Math.round(fill.ratio * 100))}%`;
+			gauge.append(bar);
+		}
 		const cells = element("div", "kf-sheet-grid kf-loot__grid");
 		cells.setAttribute("role", "group");
 		cells.setAttribute("aria-label", heading);
@@ -381,7 +401,7 @@ function lootPanel(
 			cells.append(button);
 		}
 		grids.set(side, cells);
-		wrap.append(top, cells);
+		wrap.append(top, ...(gauge ? [gauge] : []), cells);
 		return wrap;
 	}
 
@@ -404,15 +424,22 @@ function lootPanel(
 		});
 		const box = grid("box", spec.box, spec.owner ?? spec.title);
 		if (spec.takeAll) box.append(takeAll);
-		const pack = grid("pack", spec.pack, msg("lootMine"));
+		const pack = grid("pack", spec.pack, spec.mine ?? msg("lootMine"));
 		section.dataset.shown = shown;
 		section.dataset.mode = spec.takeAll ? "loot" : "trade";
+		hint.replaceChildren(spec.hint ?? msg("lootHint"));
+		if (spec.reach) hint.append(element("span", "", spec.reach));
+		close.replaceChildren(
+			...(spec.takeAll
+				? [msg("sheetCross")]
+				: [msg("tradeClose"), element("kbd", "kf-key", msg("tradeCloseKey"))]),
+		);
 		body.replaceChildren(box, pack);
 		tabs.replaceChildren(
 			...(
 				[
 					["box", spec.owner ?? spec.title],
-					["pack", msg("lootMine")],
+					["pack", spec.mine ?? msg("lootMine")],
 				] as const
 			).map(([side, text]) => {
 				const tab = element("button", "kf-btn kf-loot__tab", text);

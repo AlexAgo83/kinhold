@@ -2,6 +2,7 @@ import { fieldItems } from "../../content/field-inventory";
 import { pawnPickRadius } from "../render/field-picking";
 import {
 	carriedGrams,
+	encumbrance,
 	itemDefinition,
 	itemSize,
 	moveItem,
@@ -67,13 +68,23 @@ export function regionTrade({
 				),
 				limit: number.format(member.fieldCharacter.packLimit() / 1000),
 			});
+		const fill =
+			(member: typeof mine) =>
+			(): { ratio: number; tier: ReturnType<typeof encumbrance> } => {
+				const weight = carriedGrams(member.fieldCharacter.pack, fieldItems);
+				const limit = member.fieldCharacter.packLimit();
+				return { ratio: weight / limit, tier: encumbrance(weight, limit) };
+			};
 		const mineBag = mine.fieldCharacter.pack;
 		const theirBag = theirs.fieldCharacter.pack;
 		hud().panel.show({
 			title: msg("tradeTitle"),
 			owner: theirs.name(msg),
-			box: { ...theirBag, size, load: load(theirs) },
-			pack: { ...mineBag, size, load: load(mine) },
+			mine: mine.name(msg),
+			hint: msg("tradeHint"),
+			reach: msg("tradeReach"),
+			box: { ...theirBag, size, load: load(theirs), fill: fill(theirs) },
+			pack: { ...mineBag, size, load: load(mine), fill: fill(mine) },
 			place(id, to, at) {
 				const source = theirBag.items.some((item) => item.id === id)
 					? theirBag

@@ -95,6 +95,29 @@
 .kf-loot__grid {
 	max-width: calc(var(--columns) * 48px);
 }
+.kf-loot__gauge {
+	height: 7px;
+	background: var(--surface-300);
+}
+.kf-loot__gauge i {
+	display: block;
+	height: 100%;
+	background: var(--state-calm);
+}
+.kf-loot__gauge[data-tier="burdened"] i {
+	background: var(--state-shaken);
+}
+.kf-loot__gauge[data-tier="overloaded"] i {
+	background: var(--state-breaking);
+}
+.kf-loot[data-mode="trade"] .kf-loot__close {
+	padding-inline: var(--space-3);
+}
+.kf-loot[data-mode="trade"] .kf-loot__hint {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
 .kf-loot__take {
 	justify-content: center;
 	gap: var(--space-2);
