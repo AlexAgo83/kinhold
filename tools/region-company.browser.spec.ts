@@ -290,17 +290,7 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 		path: ".jarvis-artifacts/group-walking-1366x768.png",
 		animations: "disabled",
 	});
-	await stepRegionClock(page, 3000);
-	const found = await page.evaluate(() =>
-		[...document.querySelectorAll("body *")]
-			.filter((e) => {
-				const r = e.getBoundingClientRect();
-				return r.left <= 1200 && r.right >= 1200 && r.top <= 70 && r.bottom >= 70 && r.width < 700;
-			})
-			.map((e) => `${e.tagName}.${e.className}[${e.hidden}] ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`),
-	);
-	expect(found.join(" | ")).toBe("DEBUG");
-	await stepRegionClock(page, 21_000);
+	await stepRegionClock(page, 24_000);
 	const after = await company();
 	for (const index of [0, 1, 2])
 		expect(
