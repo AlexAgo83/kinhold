@@ -252,6 +252,7 @@
 .kf-ground-menu {
 	pointer-events: none;
 }
-.kf-ground-menu.is-armed {
-	pointer-events: auto;
+.kf-ground-menu .kf-hud-row.is-hover {
+	background-color: var(--ink);
+	color: var(--surface-100);
 }

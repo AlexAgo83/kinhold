@@ -121,15 +121,15 @@ test("switches the gait by click and key, also mid-walk, and acts from the right
 
 	await test.step("a sneak covers about half the ground of a walk, switched while walking", async () => {
 		const { marker } = await player();
-		await page.mouse.click(marker.x + 110, marker.y + 20, { button: "right" });
+		await page.mouse.click(marker.x + 330, marker.y + 40, { button: "right" });
 		await expect.poll(async () => (await player()).destination).toBeDefined();
 		await page.keyboard.press("Escape");
 		const before = (await player()).position;
-		await stepRegionClock(page, 400);
+		await stepRegionClock(page, 250);
 		const walked = (await player()).position;
 		await page.keyboard.press("v");
 		await expect(stance("Furtif")).toHaveAttribute("aria-pressed", "true");
-		await stepRegionClock(page, 400);
+		await stepRegionClock(page, 250);
 		const sneaked = (await player()).position;
 		const walk = Math.hypot(walked.x - before.x, walked.y - before.y);
 		const sneak = Math.hypot(sneaked.x - walked.x, sneaked.y - walked.y);

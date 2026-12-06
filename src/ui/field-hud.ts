@@ -80,7 +80,7 @@ export function fieldHud(
 	};
 }
 
-export type CardStats = {
+type CardStats = {
 	mind: MindState;
 	label: string;
 	health: number;

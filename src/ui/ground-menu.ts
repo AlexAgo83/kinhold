@@ -64,9 +64,6 @@ export function groundMenu(
 		menu.hidden = true;
 		window.removeEventListener("keydown", keys, true);
 		window.removeEventListener("pointermove", hover, true);
-		clearTimeout(arming);
-		arming = undefined;
-		menu.classList.remove("is-armed");
 		if (focus) document.querySelector<HTMLElement>(".kf-base-canvas")?.focus();
 		return true;
 	}
@@ -104,29 +101,27 @@ export function groundMenu(
 			close();
 		}
 	}
-	// The menu only catches the mouse once the pointer has rested on it: a quick next order, an orbit or a
-	// drag that starts over it still reaches the scene.
-	let arming: ReturnType<typeof setTimeout> | undefined;
-	function hover(event: PointerEvent) {
-		const box = menu.getBoundingClientRect();
-		const over =
-			event.clientX >= box.left &&
-			event.clientX <= box.right &&
-			event.clientY >= box.top &&
-			event.clientY <= box.bottom;
-		if (!over) {
-			clearTimeout(arming);
-			arming = undefined;
-			menu.classList.remove("is-armed");
-		} else if (!arming) {
-			arming = setTimeout(() => menu.classList.add("is-armed"), 150);
-		}
+	// The menu never takes the mouse: orders, orbits and drags that start over it still reach the scene.
+	// A left click that lands on a row is recognised by position (see click) and the pointer lights the row.
+	function rowAt(x: number, y: number) {
+		return buttons.find((control) => {
+			const box = control.getBoundingClientRect();
+			return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+		});
 	}
+	function hover(event: PointerEvent) {
+		const row = rowAt(event.clientX, event.clientY);
+		for (const control of buttons)
+			control.classList.toggle(
+				"is-hover",
+				control === row && !control.disabled,
+			);
+	}
+	// Any other press on the scene closes the menu; a left click is judged on release, in click().
 	root.addEventListener(
 		"pointerdown",
 		(event) => {
-			if (event.target instanceof Node && !menu.contains(event.target))
-				close(false);
+			if (event.button !== 0) close(false);
 		},
 		true,
 	);
@@ -156,6 +151,24 @@ export function groundMenu(
 			menu.style.top = `${Math.max(0, Math.min(point.y / scale, maxY))}px`;
 			window.addEventListener("keydown", keys, true);
 			window.addEventListener("pointermove", hover, true);
+		},
+		/**
+		 * A left click at a screen point: true when it picked a row or hit the menu, which keeps the scene's
+		 * selection untouched; false (and the menu closes) when it landed elsewhere.
+		 */
+		click(point: { x: number; y: number }) {
+			if (menu.hidden) return false;
+			// The scene fills the HUD, so its points are offsets from the HUD's corner.
+			const origin = root.getBoundingClientRect();
+			const x = origin.left + point.x;
+			const y = origin.top + point.y;
+			const row = rowAt(x, y);
+			const box = menu.getBoundingClientRect();
+			const inside =
+				x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+			if (row && !row.disabled) row.click();
+			else if (!inside) close(false);
+			return inside;
 		},
 		close,
 		get open() {
