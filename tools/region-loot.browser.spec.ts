@@ -80,6 +80,7 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 
 	await test.step("the pointer lights up loot and a member, and lets go of them", async () => {
 		const bag = await spot("abandoned-bag");
+		// The marker over the bag lights it up, and so does the bag itself below the marker.
 		await page.mouse.move(bag.x, bag.y);
 		await expect(canvas).toHaveCSS("cursor", "pointer");
 		await page.mouse.move(bag.x + 160, bag.y + 90);

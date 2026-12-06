@@ -1,9 +1,14 @@
 import "@babylonjs/core/Layers/effectLayerSceneComponent.js";
+import type { Ray } from "@babylonjs/core/Culling/ray.js";
 import { HighlightLayer } from "@babylonjs/core/Layers/highlightLayer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
+import { pawnPickRadius } from "./field-picking";
 
 /** What lies under the pointer: a key that names it, and the meshes that make it up. */
 export type Hovered = { key: string; meshes: () => readonly unknown[] };
@@ -12,12 +17,13 @@ const glow = Color3.FromHexString("#f7e5b3");
 
 /**
  * Lights up whatever interactive thing the pointer rests on (a character, a chest, loot, a bush).
- * `find` takes a point in CSS pixels on the canvas; nothing glows while a button is held.
+ * `find` takes a point in CSS pixels on the canvas, or the id of the loot marker the pointer rests on;
+ * nothing glows while a button is held.
  */
 export function regionHover(
 	canvas: HTMLCanvasElement,
 	scene: Scene,
-	find: (screen: MapPoint) => Hovered | undefined,
+	find: (screen: MapPoint, marker?: string) => Hovered | undefined,
 ) {
 	let layer: HighlightLayer | undefined;
 	let shown: { key: string; meshes: Mesh[] } | undefined;
@@ -28,13 +34,16 @@ export function regionHover(
 		shown = undefined;
 		canvas.style.cursor = "";
 	};
-	canvas.addEventListener("pointermove", (event) => {
+	document.addEventListener("pointermove", (event) => {
 		if (event.buttons) return clear();
+		const over = event.target instanceof Element ? event.target : undefined;
+		const marker = over?.closest<HTMLElement>("[data-loot]")?.dataset.loot;
+		if (over !== canvas && !marker) return clear();
 		const bounds = canvas.getBoundingClientRect();
-		const found = find({
-			x: event.clientX - bounds.left,
-			y: event.clientY - bounds.top,
-		});
+		const found = find(
+			{ x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+			marker,
+		);
 		if (found?.key === shown?.key) return;
 		clear();
 		if (!found) return;
@@ -49,5 +58,56 @@ export function regionHover(
 		shown = { key: found.key, meshes };
 		canvas.style.cursor = "pointer";
 	});
-	canvas.addEventListener("pointerleave", clear);
+	document.addEventListener("pointerleave", clear);
+}
+
+type Sources = {
+	scene: Scene;
+	members: {
+		figure: TransformNode;
+		marker(
+			project: (point: Vector3) => MapPoint & { visible: boolean },
+		): MapPoint & { visible: boolean };
+	}[];
+	project: (point: Vector3) => MapPoint & { visible: boolean };
+	ray: (screen: MapPoint) => Ray;
+	loot: {
+		picks(mesh: AbstractMesh): boolean;
+		pick(mesh: AbstractMesh): string | undefined;
+	};
+	/** True for the ground and the horizon, which block the view of what lies behind them. */
+	ground: (mesh: AbstractMesh) => boolean;
+};
+
+/** What the pointer rests on: a loot marker, a member, or loot seen in the world. */
+export function hoverTarget(
+	screen: MapPoint,
+	markerId: string | undefined,
+	{ scene, members, project, ray, loot, ground }: Sources,
+): Hovered | undefined {
+	const lootMeshes = (id: string) => () =>
+		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
+	if (markerId) return { key: markerId, meshes: lootMeshes(markerId) };
+	const index = members.findIndex((member) => {
+		const at = member.marker(project);
+		return (
+			at.visible &&
+			Math.hypot(screen.x - at.x, screen.y - at.y) < pawnPickRadius
+		);
+	});
+	const member = members[index];
+	if (member)
+		return {
+			key: `member-${index}`,
+			meshes: () =>
+				member.figure
+					.getChildMeshes()
+					.filter((mesh) => mesh.name !== "selection"),
+		};
+	const hit = scene.pickWithRay(
+		ray(screen),
+		(mesh) => loot.picks(mesh) || ground(mesh),
+	);
+	const id = hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
+	return id === undefined ? undefined : { key: id, meshes: lootMeshes(id) };
 }
