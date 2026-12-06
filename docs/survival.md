@@ -6,7 +6,7 @@ Each member has three needs on a 0 to 100 scale, shown on the card and the chara
 
 - **Hunger** (100 is sated) falls by 1 an hour. A new character starts at 72, so it starves in about three days if it never eats. A ration restores 30.
 - **Fatigue** (0 is rested) rises by 1.5 an hour, 3 at night (22:00 to 06:00), and each finished walk adds to it by its length: running costs three times as much as walking.
-- **Morale** drifts by up to 2 an hour toward a level the other needs allow: about 70 when fed and rested, lower as hunger passes below 60 and fatigue above 40.
+- **Morale** drifts by up to 2 an hour toward a level the other needs allow: about 70 when fed and rested, lower as hunger passes below 60 and fatigue above 40. The card shows it as a mood: calm from 40, shaken below 40, breaking below 15.
 
 Time passes on the needs whenever they are read, and a save stores them with the hour they were read, so a loaded game picks up where it stopped.
 
@@ -22,5 +22,5 @@ Rest (N, or Rest in the ground menu) stops the selected member where it stands a
 
 - Below 15 hunger a member walks at 80 % of its pace; above 85 fatigue, at 70 %. Both together multiply.
 - Once hunger reaches 0 the journal warns, and the belly loses 4 health an hour: about a day to death unless the member eats.
-- A member dies when its head, torso or belly reaches 0 health. It falls where it stands, takes no more orders and cannot be picked.
+- A member dies when its head, torso or belly reaches 0 health. It falls where it stands, takes no more orders and cannot be picked. When the member in control dies, control passes to the first living member.
 - When the whole company is dead, the game stops on an end screen: load the last save (when there is one) or go back to the main menu.

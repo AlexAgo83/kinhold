@@ -1,3 +1,4 @@
+import { mindState } from "../sim/field-character";
 import type { Translator } from "../ui/catalogs/format-message";
 import type { Character } from "../ui/character-creator";
 import { partLabels } from "../ui/character-sheet-profile";
@@ -7,6 +8,7 @@ import type { fieldCharacterSession } from "./field-character-session";
 
 type Condition = {
 	needs: { hunger: number; fatigue: number; morale: number };
+	mind: ReturnType<typeof mindState>;
 	worst: number;
 	wound?: string;
 };
@@ -95,6 +97,7 @@ export function regionCard(
 			cachedAt = now;
 			cached = {
 				needs,
+				mind: mindState(needs.morale),
 				worst: Math.round(worst.value),
 				wound:
 					worst.value < 50

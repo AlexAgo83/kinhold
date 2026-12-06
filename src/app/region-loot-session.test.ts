@@ -16,7 +16,8 @@ beforeAll(() =>
 	new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(1),
 );
 
-function ground(pack: Inventory, containers: LootContainer[] = []) {
+function ground(start: Inventory, containers: LootContainer[] = []) {
+	let pack = start;
 	let panel:
 		| { place(id: string, to: "box" | "pack"): boolean; takeAll(): void }
 		| undefined;
@@ -50,30 +51,38 @@ function ground(pack: Inventory, containers: LootContainer[] = []) {
 		},
 		update: () => {},
 	} as unknown as ReturnType<typeof lootHud>;
-	const loot = regionLootSession(containers, pack, () => 30_000, {
-		view: () => view,
-		hud: () => hud,
-		translator: () =>
-			({ formatMessage: () => "", locale: "en" }) as unknown as ReturnType<
-				Parameters<typeof regionLootSession>[3]["translator"]
-			>,
-		journal: (message) =>
-			journal.push(
-				typeof message === "string"
-					? message
-					: // A stand-in catalog: the key, then the item's label key.
-						message(((key: string, values?: { item?: string }) =>
-							`${key} ${values?.item ?? ""}`.trim()) as never),
-			),
-		searched: () => {},
-		walk: () => {},
-	});
+	const loot = regionLootSession(
+		containers,
+		() => ({ pack, packLimit: () => 30_000 }),
+		{
+			view: () => view,
+			hud: () => hud,
+			translator: () =>
+				({ formatMessage: () => "", locale: "en" }) as unknown as ReturnType<
+					Parameters<typeof regionLootSession>[2]["translator"]
+				>,
+			journal: (message) =>
+				journal.push(
+					typeof message === "string"
+						? message
+						: // A stand-in catalog: the key, then the item's label key.
+							message(((key: string, values?: { item?: string }) =>
+								`${key} ${values?.item ?? ""}`.trim()) as never),
+				),
+			searched: () => {},
+			walk: () => {},
+		},
+	);
 	return {
 		loot,
 		containers,
 		positions,
 		journal,
 		ripe,
+		/** Hands control, and the loot, to another member's pack. */
+		carry(next: Inventory) {
+			pack = next;
+		},
 		walkTo(point: MapPoint) {
 			here = point;
 		},
@@ -170,6 +179,19 @@ test("a bush is picked clean in one go, stays, and bears fruit again two and a h
 		"hudEventExamineBushBare",
 		"hudEventExamineBushBare",
 	]);
+});
+
+test("loot goes to the pack of the member in control, and a drop leaves the pack that held the item", () => {
+	const first = pack();
+	const second: Inventory = { width: 6, height: 4, items: [] };
+	const { loot, containers, carry } = ground(first, regionLoot());
+	carry(second);
+	loot.act("dropped-sword", "take");
+	expect(second.items.map(({ kind }) => kind)).toEqual(["sword"]);
+	expect(first.items.map(({ kind }) => kind)).not.toContain("sword");
+	expect(loot.drop("rations", first)).toBe(true);
+	expect(first.items.map(({ kind }) => kind)).not.toContain("rations");
+	expect(containers.some(({ id }) => id === "ground-1")).toBe(true);
 });
 
 test("the item menu offers use, equip or take off, and drop", () => {
@@ -282,7 +304,7 @@ test("a save holding the same item twice loads with one copy", () => {
 		kind: "sword",
 		at: { x: 0, y: 0 },
 	});
-	uniqueItems(pack, containers);
+	uniqueItems([pack], containers);
 	expect(pack.items).toEqual([{ id: "sword", kind: "sword", at: "rightHand" }]);
 	expect(containers[2]?.inventory.items.map(({ id }) => id)).toEqual([
 		"dropped-sword-sword",

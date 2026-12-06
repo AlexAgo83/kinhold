@@ -4,6 +4,7 @@ import {
 	healthBand,
 	isDead,
 	isNight,
+	mindState,
 	needState,
 	needsPace,
 	partHealth,
@@ -86,4 +87,15 @@ test("berries take less of the edge off hunger than rations", () => {
 	expect(profile.needs.hunger).toBe(58);
 	useSupply(profile, "eat", 0);
 	expect(profile.needs.hunger).toBe(88);
+});
+
+test("morale shows as calm, shaken or breaking", () => {
+	expect([70, 40, 39, 15, 14, 0].map(mindState)).toEqual([
+		"calm",
+		"calm",
+		"shaken",
+		"shaken",
+		"breaking",
+		"breaking",
+	]);
 });
