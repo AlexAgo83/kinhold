@@ -226,9 +226,9 @@ export async function startRegionScene(
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
 			const afloat = swims(depth(figure.position.x, figure.position.z));
-			// A swimmer floats with the water line at the chest.
+			// The swim clips are made around the water line: their origin goes on the surface.
 			figure.position.y = afloat
-				? surface(figure.position.x, figure.position.z) - 1.25
+				? surface(figure.position.x, figure.position.z)
 				: height(figure.position.x, figure.position.z);
 			figure.rotation.y = turnToward(
 				figure.rotation.y,

@@ -53,8 +53,12 @@ test("swims across deep water and treads water when stopped there", async ({
 		await stepRegionClock(page, 1000);
 		const { pose } = await read();
 		if (poses.at(-1) !== pose) poses.push(pose);
-		if (pose === "tread") break;
+		if (pose === "swim") break;
 	}
+	// Wait here (H) stops it in the water.
+	await page.keyboard.press("h");
+	await stepRegionClock(page, 1000);
+	poses.push((await read()).pose);
 	// It runs on the bank, swims once the water passes its hips, then treads water where it stops.
 	expect(poses[0]).toBe("run");
 	expect(poses).toContain("swim");
