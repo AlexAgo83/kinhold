@@ -21,7 +21,7 @@ const weapons: Record<
 	sword: { interval: 2.2, damage: 22, cuts: true },
 	bite: { interval: 1.2, damage: 10, cuts: true },
 };
-export const cuts = (weapon: Weapon) => weapons[weapon].cuts;
+const cuts = (weapon: Weapon) => weapons[weapon].cuts;
 
 /** The parry a stance of holding adds, as a probability taken off the attacker's chance. */
 const holdParry = 0.15;

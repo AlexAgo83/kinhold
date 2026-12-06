@@ -61,7 +61,7 @@ export function healthBand(health: number) {
 }
 
 /** The wounds still open at an hour: bleeding, or not yet healed. */
-export const activeWounds = (profile: FieldProfile, hour: number) =>
+const activeWounds = (profile: FieldProfile, hour: number) =>
 	profile.wounds.filter(({ bleeding, healsAt }) => bleeding || healsAt > hour);
 
 const daysLeft = (wound: Wound, hour: number) =>

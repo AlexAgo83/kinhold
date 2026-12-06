@@ -40,7 +40,7 @@ const fleeFraction = 0.3;
 const packBreaks = 2;
 const tick = 0.1;
 
-export type FightResult = {
+type FightResult = {
 	/** Seconds the fight lasted. */
 	seconds: number;
 	outcome: "pack-beaten" | "company-fallen" | "unfinished";
