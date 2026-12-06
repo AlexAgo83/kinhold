@@ -11,12 +11,13 @@ import type {
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
-import { fieldPicking } from "./field-picking";
+import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
+import { regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { profileRegion } from "./region-profile";
@@ -155,6 +156,38 @@ export async function startRegionScene(
 		first.player,
 		[...man.transformNodes, ...man.meshes],
 	);
+	regionHover(canvas, scene, (screen) => {
+		const index = members.findIndex((member) => {
+			const at = member.marker(project);
+			return (
+				at.visible &&
+				Math.hypot(screen.x - at.x, screen.y - at.y) < pawnPickRadius
+			);
+		});
+		const member = members[index];
+		if (member)
+			return {
+				key: `member-${index}`,
+				meshes: () =>
+					member.figure
+						.getChildMeshes()
+						.filter((mesh) => mesh.name !== "selection"),
+			};
+		const hit = scene.pickWithRay(
+			ray(screen),
+			(mesh) =>
+				loot.picks(mesh) ||
+				mesh.name === resources.ground ||
+				mesh === horizon.mesh,
+		);
+		const id = hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
+		return id === undefined
+			? undefined
+			: {
+					key: id,
+					meshes: () => scene.meshes.filter((mesh) => loot.pick(mesh) === id),
+				};
+	});
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;
 	const near = (id: string) => {
