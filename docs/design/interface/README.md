@@ -124,7 +124,7 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
     - "Société": Marchandage.
   - At the bottom: "Tout s'apprend en pratiquant. ▲ : a progressé aujourd'hui."
 - **Right column, backpack ("Sac à dos").** A Diablo-style grid of 10 by 6 cells, with "Charge 18,4 / 30 kg, allure normale" above it (the encumbrance tier follows the weight).
-  - Each item covers w by h cells: a short sword 1×3, a helmet 2×2, a rope 2×1, a water skin 1×2, rations 3×1, arrows 1×3, herbs and bandages 1×1, a notebook 1×2.
+  - Each item covers w by h cells: a short sword 1×3, a helmet 2×2, rations 3×1, bandages 1×1, a knife 1×2.
   - Labels are clipped inside their cells.
   - Dragging moves an item; it only drops where it fits, and the target cells show green or red while dragging.
   - R rotates the dragged item.
@@ -138,7 +138,7 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
   - an item that does not fit is refused;
   - rotation swaps w and h;
   - equipping frees the cells.
-- With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rope and it becomes 1×2. Drag the helmet to the "Tête" slot of the paper doll and it is equipped.
+- With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rations and they become 1×3. Drag the helmet to the "Tête" slot of the paper doll and it is equipped.
 - I opens the sheet and Escape closes it.
 
 The [character sheet browser spec](../../../tools/region-character-sheet.browser.spec.ts) drives opening, closing, moves, rejected overlaps, rotation, equipment and supplies with mouse and keyboard input. It captures Parchment and Dusk at 1440 by 900 and 375 by 812. The sheet temporarily pauses the field and restores its previous speed on close. It shows the current squad, which starts with one member in the playable region. Inventory, wound and training state travel with the region save. The [inventory](../../../src/sim/inventory.test.ts) and [characteristics](../../../src/sim/characteristics.test.ts) tests exercise the simulation rules headlessly.
@@ -214,7 +214,7 @@ File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the c
 - The facts table of the man model shows the triangle count that `model-preview.ts` reports.
 - Keep `tools/idle-poses.browser.spec.ts` ("lists and plays every standing pose in the studio") green, retargeted to the new controls if needed.
 
-The Studio manifest includes the two generated character rigs and a selection of licensed Thistlewake plants and rocks. Buildings and Objects show an empty state while their assets are unavailable. Entries without a category belong to Objects. The Studio reads row counts and file sizes from the GLB metadata and measures the selected model's geometry, materials, textures and rig in the preview. The starting triangle budgets are 30,000 for characters, 15,000 for buildings and 5,000 each for flora and objects.
+The Studio manifest includes the two generated character rigs and a selection of licensed Thistlewake plants and rocks. Buildings and Objects show an empty state while their assets are unavailable. Entries without a category belong to Objects. The Studio reads row counts and file sizes from the GLB metadata and measures the selected model's geometry, materials, textures and rig in the preview. The triangle budgets are 70,000 for characters (a figure file carries every garment, hairstyle, beard and its ten faces), 15,000 for buildings and 5,000 each for flora and objects.
 
 The equipment tab reads the same per-model fitting data as the previous viewer. Characters without an exported hat get a procedural fitting sample in the Studio. Reset restores the selected item's starting placement and keeps its visibility. Save writes the current fitting, including visibility, to the existing store. The animation setting and system preference disable the interface motion and start the preview paused. The transport remains available for deliberate clip playback and stepping.
 

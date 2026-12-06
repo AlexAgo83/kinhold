@@ -17,8 +17,8 @@ import {
 const fieldItems: ItemDefinitions = {
 	sword: { width: 1, height: 3, grams: 1900, slots: ["rightHand"] },
 	helmet: { width: 2, height: 2, grams: 2300, slots: ["head"] },
-	rope: { width: 2, height: 1, grams: 950 },
-	bow: { width: 1, height: 3, grams: 1600, slots: ["rightHand"] },
+	bundle: { width: 2, height: 1, grams: 950 },
+	staff: { width: 1, height: 3, grams: 1600, slots: ["rightHand"] },
 };
 
 function startingInventory(): Inventory {
@@ -28,8 +28,8 @@ function startingInventory(): Inventory {
 		items: [
 			{ id: "sword", kind: "sword", at: { x: 0, y: 0 } },
 			{ id: "helmet", kind: "helmet", at: { x: 1, y: 0 } },
-			{ id: "rope", kind: "rope", at: { x: 3, y: 0 } },
-			{ id: "bow", kind: "bow", at: "rightHand" },
+			{ id: "bundle", kind: "bundle", at: { x: 3, y: 0 } },
+			{ id: "staff", kind: "staff", at: "rightHand" },
 		],
 	};
 }
@@ -49,16 +49,16 @@ test("refuses an item that overlaps another item or crosses a grid edge", () => 
 
 test("rotation swaps width and height and only commits when the rotated footprint fits", () => {
 	const inventory = startingInventory();
-	const rope = itemDefinition(fieldItems, "rope");
+	const bundle = itemDefinition(fieldItems, "bundle");
 	const original = { x: 4, y: 5 };
 	const rotated = rotateItem(original);
-	expect(itemSize(rope)).toEqual({ width: 2, height: 1 });
-	expect(itemSize(rope, rotated.rotated)).toEqual({ width: 1, height: 2 });
-	expect(moveItem(inventory, fieldItems, "rope", rotated)).toBe(false);
-	expect(moveItem(inventory, fieldItems, "rope", { ...rotated, y: 4 })).toBe(
+	expect(itemSize(bundle)).toEqual({ width: 2, height: 1 });
+	expect(itemSize(bundle, rotated.rotated)).toEqual({ width: 1, height: 2 });
+	expect(moveItem(inventory, fieldItems, "bundle", rotated)).toBe(false);
+	expect(moveItem(inventory, fieldItems, "bundle", { ...rotated, y: 4 })).toBe(
 		true,
 	);
-	expect(inventory.items.find(({ id }) => id === "rope")?.at).toEqual({
+	expect(inventory.items.find(({ id }) => id === "bundle")?.at).toEqual({
 		x: 4,
 		y: 4,
 		rotated: true,
@@ -69,9 +69,9 @@ test("equipping frees cells and unequipping requires room in the grid", () => {
 	const inventory = startingInventory();
 	expect(canMove(inventory, fieldItems, "helmet", "feet")).toBe(false);
 	expect(canMove(inventory, fieldItems, "sword", "rightHand")).toBe(false);
-	expect(canMove(inventory, fieldItems, "rope", { x: 1, y: 0 })).toBe(false);
+	expect(canMove(inventory, fieldItems, "bundle", { x: 1, y: 0 })).toBe(false);
 	expect(moveItem(inventory, fieldItems, "helmet", "head")).toBe(true);
-	expect(moveItem(inventory, fieldItems, "rope", { x: 1, y: 0 })).toBe(true);
+	expect(moveItem(inventory, fieldItems, "bundle", { x: 1, y: 0 })).toBe(true);
 	expect(moveItem(inventory, fieldItems, "helmet", { x: 1, y: 0 })).toBe(false);
 	expect(inventory.items.find(({ id }) => id === "helmet")?.at).toBe("head");
 	expect(moveItem(inventory, fieldItems, "helmet", { x: 1, y: 3 })).toBe(true);
@@ -96,7 +96,7 @@ test("transfers between inventories at a cell or the first free one, and refuses
 	const chest: Inventory = {
 		width: 3,
 		height: 3,
-		items: [{ id: "chest-rope", kind: "rope", at: { x: 0, y: 0 } }],
+		items: [{ id: "chest-bundle", kind: "bundle", at: { x: 0, y: 0 } }],
 	};
 	expect(firstFit(chest, fieldItems, "sword")).toEqual({ x: 2, y: 0 });
 	expect(transferItem(pack, chest, fieldItems, "sword", { x: 1, y: 1 })).toBe(
@@ -108,10 +108,10 @@ test("transfers between inventories at a cell or the first free one, and refuses
 		{ id: "sword", kind: "sword", at: { x: 2, y: 0 } },
 		{ id: "helmet", kind: "helmet", at: { x: 0, y: 1 } },
 	]);
-	expect(transferItem(pack, chest, fieldItems, "bow")).toBe(false);
-	expect(pack.items.map((item) => item.id)).toEqual(["rope", "bow"]);
+	expect(transferItem(pack, chest, fieldItems, "staff")).toBe(false);
+	expect(pack.items.map((item) => item.id)).toEqual(["bundle", "staff"]);
 	expect(
-		transferItem(chest, pack, fieldItems, "chest-rope", { x: 0, y: 4 }),
+		transferItem(chest, pack, fieldItems, "chest-bundle", { x: 0, y: 4 }),
 	).toBe(true);
 	expect(chest.items.map((item) => item.id)).toEqual(["sword", "helmet"]);
 });

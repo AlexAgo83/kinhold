@@ -70,7 +70,7 @@ export type SheetInventory = {
 	use(id: string): boolean;
 	/** The equipment slots the item can go in. */
 	slotsFor(id: string): readonly SheetSlot[];
-	/** Whether the item has a use (eat, drink, treat). */
+	/** Whether the item has a use (eat, treat). */
 	usable(id: string): boolean;
 	/** Moves an equipped item back into the first free cell. */
 	stow(id: string): boolean;
