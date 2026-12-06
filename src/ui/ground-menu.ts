@@ -62,6 +62,7 @@ export function groundMenu(
 	function close(focus = true) {
 		if (menu.hidden) return false;
 		menu.hidden = true;
+		window.removeEventListener("keydown", keys, true);
 		if (focus) document.querySelector<HTMLElement>(".kf-base-canvas")?.focus();
 		return true;
 	}
@@ -71,20 +72,34 @@ export function groundMenu(
 	function move(step: number) {
 		const list = enabled();
 		const at = list.indexOf(document.activeElement as HTMLButtonElement);
-		list[(at + step + list.length) % list.length]?.focus({
-			preventScroll: true,
-		});
+		const target =
+			at < 0
+				? step > 0
+					? 0
+					: list.length - 1
+				: (at + step + list.length) % list.length;
+		list[target]?.focus({ preventScroll: true });
 	}
-	menu.addEventListener("keydown", (event) => {
+	// While the menu is open the arrows walk its rows and Enter picks, without moving the camera;
+	// the menu does not take focus, so every other key keeps working in the game.
+	function keys(event: KeyboardEvent) {
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
+			event.stopPropagation();
 			move(event.key === "ArrowDown" ? 1 : -1);
-		} else if (event.key === "Escape") {
-			// Handled here so the same key does not also open the pause menu.
+		} else if (event.key === "Enter") {
 			event.preventDefault();
+			event.stopPropagation();
+			const focused = buttons.find(
+				(control) => control === document.activeElement,
+			);
+			(focused ?? enabled()[0])?.click();
+		} else if (event.key === "Escape") {
+			event.preventDefault();
+			event.stopPropagation();
 			close();
 		}
-	});
+	}
 	root.addEventListener(
 		"pointerdown",
 		(event) => {
@@ -97,8 +112,14 @@ export function groundMenu(
 	return {
 		show(
 			point: { x: number; y: number },
-			title: string,
-			allowed: ReadonlySet<GroundAction>,
+			title = formatMessage("hudGround"),
+			// Nothing on bare ground can be examined.
+			allowed: ReadonlySet<GroundAction> = new Set([
+				"go",
+				"gather",
+				"work",
+				"wait",
+			]),
 		) {
 			heading.textContent = title;
 			for (const control of buttons)
@@ -111,7 +132,7 @@ export function groundMenu(
 			const maxY = innerHeight / scale - menu.offsetHeight;
 			menu.style.left = `${Math.max(0, Math.min(point.x / scale, maxX))}px`;
 			menu.style.top = `${Math.max(0, Math.min(point.y / scale, maxY))}px`;
-			enabled()[0]?.focus({ preventScroll: true });
+			window.addEventListener("keydown", keys, true);
 		},
 		close,
 		get open() {

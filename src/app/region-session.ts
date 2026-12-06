@@ -16,7 +16,6 @@ import {
 import type { MapPoint } from "../sim/point";
 import {
 	createTranslator,
-	type PlainMessage,
 	type Translator,
 } from "../ui/catalogs/format-message";
 import { savedCharacter } from "../ui/character-creator";
@@ -37,19 +36,15 @@ import {
 	type FordAction,
 	insideSelection,
 } from "./ford-input";
-import { type RegionSave, regionId, writeSave } from "./ford-save";
+import {
+	type RegionSave,
+	regionId,
+	saveProgress,
+	writeSave,
+} from "./ford-save";
+import { regionCard, sheetRenderer } from "./region-card";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
-
-const messages = {
-	arrived: "hudEventArrival",
-	ordered: "hudEventOrder",
-	reached: "hudEventReached",
-	wood: "hudEventWood",
-	open: "hudEventOpen",
-	search: "hudEventSearch",
-	carry: "hudEventCarry",
-	examine: "hudEventExamine",
-} as const satisfies Record<FieldEvent, PlainMessage>;
+import { messages } from "./region-messages";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -120,6 +115,13 @@ export async function startRegionSession(
 				point,
 			),
 	);
+	const card = regionCard(
+		character,
+		fieldCharacter,
+		() => translator,
+		() => settings.graphics.preset === "low",
+		() => update(),
+	);
 	const orders = fieldOrders(
 		fieldCharacter.paceFactor,
 		fieldCharacter.complete,
@@ -156,16 +158,14 @@ export async function startRegionSession(
 			pause.open();
 			update();
 		},
+		// The company holds one member for now: its first tile.
+		pick: (index, add) => index === 0 && select(true, add),
 		ground: (action) => {
 			if (!groundPoint) return;
 			if (action === "wait") return dispatch({ type: "order", order: "wait" });
 			if (action === "examine") return;
-			const travel = action === "go" ? "move" : action;
-			loot.cancel();
-			if (view.walkTo(groundPoint, travel, false)) {
-				order = travel;
-				aiming = false;
-			}
+			order = action === "go" ? "move" : action;
+			move(groundPoint);
 			update();
 		},
 		stance: (gait) => {
@@ -202,18 +202,10 @@ export async function startRegionSession(
 			loot: containers,
 		};
 	}
-	function progress(snapshot: RegionSave) {
-		const sheet = snapshot.sheet;
-		// Elapsed time counts as progress once a whole in-game minute has passed.
-		return JSON.stringify({
-			...snapshot,
-			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
-		});
-	}
 	function save() {
 		const snapshot = currentSave();
 		if (!writeSave(snapshot, view.savePlace())) return false;
-		savedProgress = progress(snapshot);
+		savedProgress = saveProgress(snapshot);
 		return true;
 	}
 
@@ -227,7 +219,7 @@ export async function startRegionSession(
 		save,
 		settings: openSettings,
 		controls: () => hud.showControls(),
-		hasUnsavedProgress: () => progress(currentSave()) !== savedProgress,
+		hasUnsavedProgress: () => saveProgress(currentSave()) !== savedProgress,
 		quit: () => {
 			location.href = "/";
 		},
@@ -295,7 +287,20 @@ export async function startRegionSession(
 
 	function update() {
 		if (!view) return;
+		const body = card.condition();
+		const stats = view.stats();
 		hud.update({
+			needs: body.needs,
+			wound: body.wound,
+			portrait: card.portrait,
+			roster: [
+				card.member(
+					character?.name ?? translator.formatMessage("varn"),
+					orders.gait,
+					selected,
+					body,
+				),
+			],
 			speed,
 			selected,
 			aiming,
@@ -303,7 +308,7 @@ export async function startRegionSession(
 			attached: view.rig.attached,
 			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
-			stats: view.stats(),
+			stats,
 		});
 	}
 
@@ -357,7 +362,9 @@ export async function startRegionSession(
 				if (action.assign) {
 					if (selected) groups.add(action.number);
 					else groups.delete(action.number);
-				} else if (groups.has(action.number)) select(true);
+				} else if (groups.has(action.number) || action.number === 1)
+					// The company holds one member: key 1 is its tile.
+					select(true);
 				return;
 			case "box": {
 				const marker = view.marker();
@@ -391,11 +398,7 @@ export async function startRegionSession(
 				move(action.point, action.queue);
 				if (selected && !action.queue) {
 					groundPoint = action.point;
-					hud.ground.show(
-						action.point,
-						translator.formatMessage("hudGround"),
-						new Set(["go", "gather", "work", "wait"]),
-					);
+					hud.ground.show(action.point);
 				}
 				break;
 			case "gait":
@@ -424,14 +427,13 @@ export async function startRegionSession(
 					() => {
 						sheetOpen = false;
 						view.dress(new Set(fieldCharacter.worn()));
+						card.refreshPortrait();
 						setSpeed(previousSpeed);
 						update();
 					},
-					{
-						create: async (stage) =>
-							(await import("../render/model-preview")).modelPreview(stage),
-						still: isMotionReduced() || settings.graphics.preset === "low",
-					},
+					sheetRenderer(
+						isMotionReduced() || settings.graphics.preset === "low",
+					),
 				);
 				break;
 			}
@@ -451,9 +453,10 @@ export async function startRegionSession(
 		update();
 	}
 
-	if (loaded) savedProgress = progress(currentSave());
+	if (loaded) savedProgress = saveProgress(currentSave());
 	clock = gameClock(clockNow());
 	record("arrived", view.player());
+	card.refreshPortrait();
 	let performancePaint = -Infinity;
 	// On the map the figure is a few pixels tall: a pin marks it.
 	const pin = document.createElement("div");

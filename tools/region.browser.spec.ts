@@ -55,27 +55,24 @@ async function enterRegion(page: Page, minimumResolution = false) {
 		marker,
 		destinationClick: { x: marker.x + 62, y: marker.y + 15 },
 		portrait: page.locator(".kf-base-chip"),
-		move: page.getByRole("button", { name: /^Aller/ }),
+		stance: page.getByRole("button", { name: /^Marche/ }),
 		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
 	};
 }
 
-// Select the character, pause, and give a move order with the Move button.
+// Select the character, pause, and give a move order with a right click on the ground.
 async function orderMove(
 	page: Page,
 	region: Awaited<ReturnType<typeof enterRegion>>,
 ) {
-	const { readPlayer, marker, destinationClick, portrait, move, resume } =
-		region;
+	const { readPlayer, marker, destinationClick, portrait, resume } = region;
 	await page.mouse.click(marker.x, marker.y);
 	await expect(portrait).toHaveAttribute("aria-pressed", "true");
 	await page.keyboard.press("Space");
 	await expect(resume).toBeVisible();
-	await move.click();
-	const instruction = page.locator(".kf-region-instruction");
-	await expect(instruction).toBeVisible();
-	await page.mouse.click(destinationClick.x, destinationClick.y);
-	await expect(instruction).toBeHidden();
+	await page.mouse.click(destinationClick.x, destinationClick.y, {
+		button: "right",
+	});
 	await expect.poll(async () => (await readPlayer()).destination).toBeDefined();
 	const destination = (await readPlayer()).destination;
 	if (!destination) throw new Error("Missing move destination");
@@ -86,9 +83,9 @@ test("selects the character and orders a move while paused in Thistlewake", asyn
 	page,
 }) => {
 	const region = await enterRegion(page);
-	const { readPlayer, position, destinationClick, portrait, move } = region;
+	const { readPlayer, position, destinationClick, portrait, stance } = region;
 	await expect(portrait).toHaveAttribute("aria-pressed", "false");
-	await expect(move).toBeDisabled();
+	await expect(stance).toBeDisabled();
 	// Nobody selected: a right click orders nothing.
 	await page.mouse.click(destinationClick.x, destinationClick.y, {
 		button: "right",

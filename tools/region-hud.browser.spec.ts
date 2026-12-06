@@ -184,7 +184,9 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await click(page, portrait);
 		await expect(portrait).toHaveAttribute("aria-pressed", "true");
 		await expect(portrait).toHaveAttribute("data-mind", "calm");
-		await expect(portrait.getByRole("meter")).toHaveAttribute("value", "100");
+		await expect(
+			portrait.getByRole("meter", { name: "Santé" }),
+		).toHaveAttribute("value", "100");
 		await page.keyboard.press("f");
 		await expect(attach).toHaveAttribute("aria-pressed", "true");
 		await page.keyboard.press("F3");
@@ -308,6 +310,7 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 	const portrait = page.locator(".kf-base-chip");
 	const journal = page.locator(".kf-hud-journal");
 	const orders = page.getByRole("toolbar");
+	const company = page.getByRole("group", { name: /^Compagnie/ });
 	const performance = page.locator(".kf-hud-performance");
 	const player = () =>
 		read<{ marker: Point; position: Point }>(canvas, "data-player");
@@ -353,7 +356,7 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await capture(page, "parchment");
 		await page.setViewportSize({ width: 1366, height: 768 });
-		await assertNoOverlap([portrait, orders, journal]);
+		await assertNoOverlap([portrait, orders, company, journal]);
 	});
 
 	await page.setViewportSize({ width: 375, height: 812 });
