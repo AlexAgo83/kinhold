@@ -21,9 +21,16 @@ export function riverSurface(path: Region["river"], x: number, z: number) {
 	return distance <= reach ? surface + surfaceOffset : Number.NEGATIVE_INFINITY;
 }
 
+/** The point of the flow line nearest a place, at the water surface: where the river is heard from. */
+export function riverPoint(path: Region["river"], x: number, z: number) {
+	const { point, surface } = nearestFlow(path, x, z);
+	return [point.x, surface + surfaceOffset, point.z] as const;
+}
+
 function nearestFlow(path: Region["river"], x: number, z: number) {
 	let best = Number.POSITIVE_INFINITY;
 	let surface = Number.NEGATIVE_INFINITY;
+	let point = { x, z };
 	const index = Math.round((z - (path[0]?.[1] ?? 0)) / 8);
 	for (
 		let i = Math.max(1, index - 3);
@@ -42,9 +49,10 @@ function nearestFlow(path: Region["river"], x: number, z: number) {
 		if (distance < best) {
 			best = distance;
 			surface = ay + (by - ay) * t;
+			point = { x: ax + dx * t, z: az + dz * t };
 		}
 	}
-	return { distance: best, surface };
+	return { distance: best, surface, point };
 }
 
 function currentTexture(scene: Scene) {

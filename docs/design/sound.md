@@ -35,7 +35,7 @@ One short motif of five notes, the "kin motif", sung or played by Lowkin instrum
 ## Production rules
 
 - Music is generated with the Suno API on a paid plan that allows commercial use, as instrumentals; every track is recorded in a manifest with its prompt, date and terms, like the concept art.
-- Several variants per biome and layer; one is chosen at runtime and only that one is downloaded. Shipped compressed (AAC or Opus), never as WAV, and stored outside Git history.
+- Several variants per biome and layer; one is chosen at runtime and only that one is downloaded. Shipped as Opus, never as WAV, in `assets/audio` beside the models (operator decision, 2026-12-06: two tracks, about 4 MB), loaded only when played; each is listed in THIRD_PARTY.md with its prompt and date.
 - Gameplay signals (Tenders, alerts, captures) are designed sounds with fixed meanings, never generated music.
 - Generated audio that players hear is declared where stores require it.
 - Sound effects (operator decision, 2026-12-02) come, in this order, from the royalty-free sound libraries Sonniss publishes each year for GDC (commercial use, no attribution required), from Freesound CC0 sounds only, then from generated effects on a paid plan that allows commercial use to fill gaps. Every effect is recorded in a manifest with its source, licence and date.
@@ -63,4 +63,6 @@ The audio files are not stored in Git; they stay with the generation records unt
 ## Implementation
 
 `src/audio/audio-engine.ts` holds the one audio graph: a master gain over music, ambience and effects buses, set from the Sound settings tab and muted while the window is hidden unless "Sound in the background" is on. Audio starts on the first press, as browsers require. The camera is the listener: the region passes its position and orientation every frame, so world sounds pan and fade from where it looks. Music, interface sounds and the background ambience are not placed in the world.
+
+The home screen loops the main theme. In the region, the Thistlewake exploration track plays once on arrival and again at dusk (19:00), then leaves silence. The ambience (`src/audio/ambience.ts`) is synthesized from filtered noise, so it needs no recordings: wind everywhere, quieter at night; crickets from dusk to dawn; and the river, whose sound sits on the flow line point nearest the camera and pans and fades with it.
 

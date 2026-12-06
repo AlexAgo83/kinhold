@@ -1,3 +1,5 @@
+import { audioEngine } from "../audio/audio-engine";
+import { musicPlayer } from "../audio/music";
 import { createTranslator } from "../ui/catalogs/format-message";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showLoading } from "../ui/loading";
@@ -90,6 +92,11 @@ export function bootstrap(): void {
 		);
 		return;
 	}
+	const audio = audioEngine(() => settings.sound);
+	musicPlayer(audio).play(
+		new URL("../../assets/audio/main-theme.opus", import.meta.url).href,
+		true,
+	);
 	const preferences = fordPreferences(translator.locale);
 	const saves = listSaves();
 	if (saves[0]) preferences.setGameHour(saves[0].save.hour);
@@ -105,5 +112,6 @@ export function bootstrap(): void {
 			hour: save.hour,
 		})),
 		updates,
+		audio.apply,
 	);
 }
