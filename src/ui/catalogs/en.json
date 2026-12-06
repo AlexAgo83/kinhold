@@ -646,5 +646,8 @@
 	"modelsKnockback": "Knockback",
 	"modelsGetUp": "Get up",
 	"modelsBlock": "Block",
-	"modelsChop": "Chop"
+	"modelsChop": "Chop",
+	"modelsSneak": "Sneak",
+	"modelsSwim": "Swim",
+	"modelsTread": "Tread water"
 }
