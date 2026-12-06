@@ -27,3 +27,47 @@
 .kf-pause p {
 	margin: 0;
 }
+
+.kf-pause__where,
+.kf-pause__saved {
+	color: var(--ink-muted);
+	font: var(--type-small);
+}
+
+.kf-pause__where {
+	margin-block-start: calc(-1 * var(--space-2));
+}
+
+.kf-pause__resume {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.kf-pause__quit {
+	margin-block-start: var(--space-3);
+	border-color: var(--danger, #c0573a);
+	color: var(--danger, #8e3b20);
+}
+
+/* Wide screens: the settings open beside the menu, over the paused game, instead of replacing it. */
+@media (min-width: 1180px) {
+	.kf-pause[open]:has(~ .kf-settings[open]) {
+		inset: 16.7vh auto auto calc(50% - 570px);
+		margin: 0;
+		width: 380px;
+	}
+
+	.kf-pause[open] ~ .kf-settings[open] {
+		position: fixed;
+		inset: 16.7vh auto auto calc(50% - 150px);
+		margin: 0;
+		width: 720px;
+	}
+
+	.kf-pause[open] ~ .kf-settings::backdrop {
+		background: transparent;
+		filter: none;
+		transform: none;
+	}
+}

@@ -35,6 +35,7 @@ import {
 	saveProgress,
 	writeSave,
 } from "./ford-save";
+import { menuSaves } from "./menu-saves";
 import { sheetRenderer } from "./region-card";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
@@ -199,6 +200,8 @@ export async function startRegionSession(
 		settings: openSettings,
 		controls: () => hud.showControls(),
 		hasUnsavedProgress: () => saveProgress(currentSave()) !== savedProgress,
+		status: () => ({ ...time(), savedAt: listSaves()[0]?.savedAt ?? null }),
+		saves: menuSaves,
 		quit: () => {
 			location.href = "/";
 		},
