@@ -204,6 +204,8 @@
 	padding: 0 4px;
 	border-radius: 2px;
 	background: #1f1c18b3;
+	/* Always paper on the dark chip: the tile's own colour turns dark in the dusk theme. */
+	color: #f3ead8;
 	font: 700 10px / 14px var(--font-body, inherit);
 }
 .kf-company__wound {

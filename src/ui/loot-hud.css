@@ -163,3 +163,8 @@
 		animation: none;
 	}
 }
+
+/* The aim and action hints sit where the window opens: they wait until it closes. */
+.kf-region:has(.kf-loot:not([hidden])) .kf-region-instruction {
+	visibility: hidden;
+}
