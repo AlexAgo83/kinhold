@@ -1,11 +1,13 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import type {
-	SheetCell,
-	SheetInventory,
-	SheetItem,
-	SheetSlot,
-	SheetTarget,
+import {
+	itemMenuActions,
+	type SheetCell,
+	type SheetInventory,
+	type SheetItem,
+	type SheetSlot,
+	type SheetTarget,
 } from "./character-sheet-model";
+import { type ItemAction, sheetOverlays } from "./character-sheet-overlays";
 import { slotLabels } from "./character-sheet-profile";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
@@ -74,6 +76,7 @@ export function sheetInventory(
 	const status = element("div", "kf-sheet-status");
 	status.setAttribute("role", "status");
 	root.append(head, grid, card, status);
+	const overlays = sheetOverlays(dialog, msg);
 	const slotButtons = new Map<SheetSlot, HTMLButtonElement>();
 	const itemButtons = new Map<string, HTMLButtonElement>();
 	let selected = inventory.items.find(({ at }) => typeof at !== "string")?.id;
@@ -161,6 +164,7 @@ export function sheetInventory(
 	}
 
 	function render() {
+		overlays.drop();
 		const active = document.activeElement;
 		const focusedId =
 			active instanceof HTMLElement && active.parentElement === grid
@@ -307,11 +311,34 @@ export function sheetInventory(
 				return;
 			drag.active = true;
 			dialog.setPointerCapture(event.pointerId);
+			const item = inventory.items.find((entry) => entry.id === drag?.id);
+			if (item) overlays.lift(item.kind, itemLabel(item, true));
+			source(drag.id)?.setAttribute("data-lifted", "");
 		}
 		drag.clientX = event.clientX;
 		drag.clientY = event.clientY;
+		carry();
 		preview(drag.id, target(drag.clientX, drag.clientY, drag.rotated));
 	});
+	/** The item's button in the grid or its equipment slot. */
+	function source(id: string) {
+		return (
+			itemButtons.get(id) ??
+			[...slotButtons.values()].find((button) => button.dataset.item === id)
+		);
+	}
+	function carry() {
+		const item = inventory.items.find((entry) => entry.id === drag?.id);
+		if (!drag || !item) return;
+		const cell = grid.getBoundingClientRect().width / inventory.width;
+		overlays.carry(
+			drag.clientX,
+			drag.clientY,
+			cell,
+			inventory.size(item, drag.rotated),
+			drag.rotated,
+		);
+	}
 	dialog.addEventListener("pointerup", (event) => {
 		if (!drag || drag.pointer !== event.pointerId) return;
 		const current = drag;
@@ -323,6 +350,8 @@ export function sheetInventory(
 	});
 	function cancelDrag() {
 		if (!drag) return;
+		source(drag.id)?.removeAttribute("data-lifted");
+		overlays.drop();
 		drag = undefined;
 		clearPreview();
 		setCard(inventory.items.find((item) => item.id === selected));
@@ -339,11 +368,49 @@ export function sheetInventory(
 		selected = inventory.items.some((item) => item.id === id) ? id : undefined;
 		render();
 	}
+	function actions(item: SheetItem): ItemAction[] {
+		const done = () => {
+			onUse();
+			render();
+		};
+		return itemMenuActions(inventory, item).map((entry) => {
+			if (entry.action === "use") return ["sheetMenuUse", () => use(item.id)];
+			if (entry.action === "equip")
+				return [
+					"sheetMenuEquip",
+					() => inventory.move(item.id, entry.slot) && done(),
+				];
+			if (entry.action === "unequip")
+				return [
+					"sheetMenuUnequip",
+					() => {
+						if (inventory.stow(item.id)) done();
+						else status.textContent = msg("sheetBlocked");
+					},
+				];
+			return [
+				"sheetMenuDrop",
+				() => {
+					if (!inventory.drop(item.id)) return;
+					selected = undefined;
+					done();
+				},
+			];
+		});
+	}
+	function menu(id: string, x: number, y: number) {
+		const item = inventory.items.find((entry) => entry.id === id);
+		if (!item || drag?.active) return;
+		select(id);
+		overlays.show(id, itemLabel(item), actions(item), x, y, () =>
+			(source(id) ?? grid).focus({ preventScroll: true }),
+		);
+	}
 	dialog.addEventListener("contextmenu", (event) => {
 		const id = itemAt(event);
 		if (!id) return;
 		event.preventDefault();
-		use(id);
+		menu(id, event.clientX, event.clientY);
 	});
 
 	const arrows: Record<string, readonly [number, number]> = {
@@ -359,11 +426,21 @@ export function sheetInventory(
 				true;
 			const item = inventory.items.find((item) => item.id === drag?.id);
 			setCard(item);
+			carry();
 			preview(drag.id, target(drag.clientX, drag.clientY, drag.rotated));
 			event.preventDefault();
 			return;
 		}
 		const focused = itemAt(event);
+		if (
+			focused &&
+			(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+		) {
+			event.preventDefault();
+			const box = (event.target as Element).getBoundingClientRect();
+			menu(focused, box.left + box.width / 2, box.top + box.height / 2);
+			return;
+		}
 		if (event.code === "KeyU" && focused) {
 			event.preventDefault();
 			use(focused);

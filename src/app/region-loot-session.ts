@@ -20,8 +20,13 @@ type LootView = {
 	lootPosition(id: string): MapPoint | undefined;
 	player(): MapPoint;
 	removeLoot(id: string): void;
+	/** Lays a loose item at the character's feet; returns its offset from the region start. */
+	placeLoot(id: string, item: string): MapPoint;
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
 };
+
+/** Items dropped within this many metres of a pile join it. */
+const pileReach = 1.2;
 
 const size = (item: { kind: string }, rotated?: boolean) =>
 	itemSize(itemDefinition(fieldItems, item.kind), rotated);
@@ -154,8 +159,49 @@ export function regionLootSession(
 		open(box);
 	}
 
+	/** Drops an item from the pack onto the ground: onto the pile at the character's feet, or a new one. */
+	function drop(id: string) {
+		const item = pack.items.find((entry) => entry.id === id);
+		if (!item) return false;
+		const view = session.view();
+		const here = view.player();
+		const pile = containers.find((box) => {
+			const point = box.id.startsWith("ground-") && view.lootPosition(box.id);
+			return (
+				point &&
+				Math.hypot(point.x - here.x, point.y - here.y) <= pileReach &&
+				transferItem(pack, box.inventory, fieldItems, id)
+			);
+		});
+		if (!pile) {
+			const { width, height } = itemDefinition(fieldItems, item.kind);
+			const inventory: Inventory = {
+				width: Math.max(6, width, height),
+				height: Math.max(4, width, height),
+				items: [],
+			};
+			if (!transferItem(pack, inventory, fieldItems, id)) return false;
+			const taken = new Set(containers.map((box) => box.id));
+			let next = 1;
+			while (taken.has(`ground-${next}`)) next++;
+			const box = `ground-${next}`;
+			containers.push({
+				id: box,
+				kind: "item",
+				offset: view.placeLoot(box, item.kind),
+				inventory,
+			});
+		}
+		session.journal(
+			(msg) => msg("hudEventDropped", { item: itemName(msg, item.kind) }),
+			here,
+		);
+		return true;
+	}
+
 	return {
 		act,
+		drop,
 		frame() {
 			const view = session.view();
 			session.hud().update(

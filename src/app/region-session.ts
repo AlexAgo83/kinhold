@@ -393,6 +393,7 @@ export async function startRegionSession(
 						fieldCharacter.sheet(
 							character?.name ?? translator.formatMessage("varn"),
 							view.player,
+							loot.drop,
 						),
 					],
 					() => {

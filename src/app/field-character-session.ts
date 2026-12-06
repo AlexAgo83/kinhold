@@ -27,6 +27,7 @@ import {
 	carriedGrams,
 	carryLimit,
 	encumbrance,
+	firstFit,
 	type Inventory,
 	itemDefinition,
 	itemSize,
@@ -101,7 +102,11 @@ export function fieldCharacterSession(
 		pack: inventory,
 		packLimit: () => carryLimit(profile.stats.strength.level),
 		worn: () => wornGarments(inventory),
-		sheet(name: string, player: () => MapPoint): SheetMember {
+		sheet(
+			name: string,
+			player: () => MapPoint,
+			drop: (id: string) => boolean,
+		): SheetMember {
 			return {
 				name,
 				body: character?.body ?? "man",
@@ -122,6 +127,16 @@ export function fieldCharacterSession(
 					move: (id, to) => moveItem(inventory, fieldItems, id, to),
 					rotate: rotateItem,
 					use: (id) => training.use(id, player()),
+					usable: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						return Boolean(item && itemDefinition(fieldItems, item.kind).use);
+					},
+					stow: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						const at = item && firstFit(inventory, fieldItems, item.kind);
+						return Boolean(at && moveItem(inventory, fieldItems, id, at));
+					},
+					drop,
 				},
 			};
 		},

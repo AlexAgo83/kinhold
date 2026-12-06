@@ -40,6 +40,7 @@ export async function startRegionScene(
 			id: string;
 			kind: "chest" | "bag" | "item";
 			offset: MapPoint;
+			inventory: { items: readonly { kind: string }[] };
 		}[];
 	},
 ) {
@@ -109,10 +110,11 @@ export async function startRegionScene(
 	const { goals } = orders;
 	const loot = regionLootModels(
 		scene,
-		game.loot.map(({ id, kind, offset }) => ({
+		game.loot.map(({ id, kind, offset, inventory }) => ({
 			id,
 			kind,
 			point: { x: region.start.x + offset.x, y: region.start.y + offset.y },
+			item: inventory.items[0]?.kind,
 		})),
 		height,
 		player,
@@ -309,6 +311,16 @@ export async function startRegionScene(
 		lootNear: near,
 		lootPosition: loot.position,
 		removeLoot: loot.remove,
+		placeLoot(id: string, item: string) {
+			// Half a metre in front of the character, where it stays in reach and in sight.
+			const heading = player.rotation.y;
+			const point = {
+				x: player.position.x + Math.sin(heading) * 0.5,
+				y: player.position.z + Math.cos(heading) * 0.5,
+			};
+			loot.add({ id, kind: "item", point, item });
+			return { x: point.x - region.start.x, y: point.y - region.start.y };
+		},
 		player: position,
 		placement,
 		savePlace: () =>

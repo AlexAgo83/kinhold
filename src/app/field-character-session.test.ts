@@ -11,7 +11,11 @@ test("field orders train the member and a save restores practice, wounds and equ
 		events.push(event),
 	);
 	const orders = fieldOrders(session.paceFactor, session.complete);
-	const member = session.sheet("Scout", () => origin);
+	const member = session.sheet(
+		"Scout",
+		() => origin,
+		() => false,
+	);
 	orders.add({ x: 12, y: 0 }, "run", false);
 	orders.advance(
 		4000,
@@ -37,7 +41,11 @@ test("field orders train the member and a save restores practice, wounds and equ
 		clock,
 		() => {},
 	);
-	const loaded = restored.sheet("Scout", () => origin);
+	const loaded = restored.sheet(
+		"Scout",
+		() => origin,
+		() => false,
+	);
 	expect(restored.save().profile.stats.agility.experience).toBe(experience);
 	expect(loaded.profile().wound).toEqual({ part: "leftArm", days: 1 });
 	expect(

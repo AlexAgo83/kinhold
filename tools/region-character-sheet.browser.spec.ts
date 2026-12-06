@@ -238,8 +238,77 @@ test("opens the character sheet and moves, rotates and equips items with real in
 		await expect(sheet).toBeVisible();
 	});
 
-	await test.step("right-click uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
+	await test.step("a dragged item rides under the pointer at its grid size while its cell stays dimmed", async () => {
+		const tile = sheet.locator(".kf-sheet-tile");
+		await startDrag(page, helmet, cell(6, 3));
+		await expect(tile).toBeVisible();
+		await expect(helmet).toHaveAttribute("data-lifted", "");
+		const end = await point(cell(6, 3));
+		const box = await tile.boundingBox();
+		const size = await cell(6, 3).boundingBox();
+		if (!box || !size) throw new Error("Missing drag tile bounds");
+		expect(end.x).toBeGreaterThan(box.x);
+		expect(end.x).toBeLessThan(box.x + box.width / 2);
+		expect(end.y).toBeGreaterThan(box.y);
+		expect(end.y).toBeLessThan(box.y + box.height / 2);
+		expect(box.width).toBeGreaterThan(size.width * 1.8);
+		expect(box.height).toBeGreaterThan(size.height * 1.8);
+		await expect(cell(6, 3)).toHaveAttribute("data-target", "valid");
+		await page.mouse.up();
+		await expect(tile).toBeHidden();
+		await expect(helmet).not.toHaveAttribute("data-lifted");
+		await expect(helmet).toHaveCSS("grid-area", "4 / 7 / span 2 / span 2");
+	});
+
+	await test.step("right-click and Shift+F10 open the item menu with only the actions that apply", async () => {
+		const menu = sheet.getByRole("menu");
+		await click(page, helmet, "right");
+		await expect(menu).toHaveAccessibleName("Actions : Casque");
+		await expect(menu.getByRole("menuitem")).toHaveText(["Équiper", "Jeter"]);
+		await expect(menu.getByRole("menuitem").first()).toBeFocused();
+		await page.keyboard.press("ArrowDown");
+		await expect(menu.getByRole("menuitem", { name: "Jeter" })).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(sheet).toBeVisible();
+		await expect(helmet).toBeFocused();
+		await page.keyboard.press("Shift+F10");
+		await expect(menu.getByRole("menuitem")).toHaveText(["Équiper", "Jeter"]);
+		await page.keyboard.press("Enter");
+		await expect(head).toHaveAttribute("data-item", "helmet");
+		await expect(head).toBeFocused();
+		await click(page, head, "right");
+		await expect(menu.getByRole("menuitem")).toHaveText(["Retirer", "Jeter"]);
+		await click(page, menu.getByRole("menuitem", { name: "Retirer" }));
+		await expect(head).not.toHaveAttribute("data-item");
+		await expect(helmet).toBeVisible();
+	});
+
+	await test.step("Jeter drops the rope at the character's feet, and it is picked up again", async () => {
+		await click(page, rope, "right");
+		await expect(sheet.getByRole("menuitem")).toHaveText(["Jeter"]);
+		await click(page, sheet.getByRole("menuitem", { name: "Jeter" }));
+		await expect(rope).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+		const marker = page.locator('.kf-loot-marker[data-loot="ground-1"]');
+		await expect(marker).toBeVisible();
+		await expect(marker).toHaveAttribute("data-near", "true");
+		await expect(marker).toHaveAccessibleName("Corde");
+		await expect(canvas).toHaveAttribute("data-loot", /"id":"ground-1"/);
+		await click(page, marker);
+		await click(page, page.getByRole("button", { name: /^Ramasser/ }));
+		await expect(marker).toHaveCount(0);
+		await expect(page.getByText("Corde : rangé dans le sac.")).toBeVisible();
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+		await expect(rope).toBeVisible();
+	});
+
+	await test.step("Utiliser in the menu uses a bandage, and the sheet adapts to both themes and viewport sizes", async () => {
 		await click(page, grid.getByRole("button", { name: "Bandes" }), "right");
+		await expect(sheet.getByRole("menuitem")).toHaveText(["Utiliser", "Jeter"]);
+		await click(page, sheet.getByRole("menuitem", { name: "Utiliser" }));
 		await expect(sheet.getByText(/guérit en 1 jour/)).toBeVisible();
 		await expect(grid.getByRole("button", { name: "Bandes" })).toHaveCount(0);
 		await expect(sheet.getByRole("meter", { name: "Soins" })).toHaveAttribute(
