@@ -248,8 +248,15 @@ export function mountCharacterCreator(
 		if (event.key === "Escape") location.href = back.href;
 	});
 
+	// A tab chosen while a figure loads is opened as soon as it is ready.
+	let queued: number | undefined;
 	function choose(index: number) {
-		if (loading || index === active || !members[index]) return;
+		if (!members[index]) return;
+		if (loading) {
+			queued = index;
+			return;
+		}
+		if (index === active) return;
 		// The working copy goes back into its slot; the next member is loaded into it.
 		members[active] = structuredClone(character);
 		active = index;
@@ -324,6 +331,11 @@ export function mountCharacterCreator(
 			previewGait = "idle";
 		showIdle();
 		onReady?.();
+		if (queued !== undefined) {
+			const next = queued;
+			queued = undefined;
+			choose(next);
+		}
 	}
 	onMotionChange(showIdle);
 	group.update(active);
