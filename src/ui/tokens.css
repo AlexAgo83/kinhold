@@ -44,6 +44,7 @@
 	--state-calm: #4f7a3a;
 	--state-shaken: #b07a1c;
 	--state-breaking: #7d2f1e;
+	--focus: #2f5f8a;
 	--shadow-panel: 0 2px 0 #c7b38e;
 }
 
@@ -60,5 +61,6 @@
 	--state-calm: #8fc06d;
 	--state-shaken: #e2b25a;
 	--state-breaking: #e07a5c;
+	--focus: #9cc8e0;
 	--shadow-panel: 0 2px 0 #0e0c0a;
 }
