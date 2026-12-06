@@ -3,8 +3,7 @@ import type { Ray } from "@babylonjs/core/Culling/ray.js";
 import { HighlightLayer } from "@babylonjs/core/Layers/highlightLayer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import "@babylonjs/core/Rendering/outlineRenderer.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -28,7 +27,7 @@ export function regionHover(
 	scene: Scene,
 	find: (screen: MapPoint, marker?: string) => Hovered | undefined,
 ) {
-	let shown: { key: string; meshes: Mesh[] } | undefined;
+	let shown: { key: string; meshes: AbstractMesh[] } | undefined;
 	const clear = () => {
 		if (!shown) return;
 		for (const mesh of shown.meshes)
@@ -36,6 +35,7 @@ export function regionHover(
 		shown = undefined;
 		canvas.style.cursor = "";
 		delete canvas.dataset.hover;
+		delete canvas.dataset.hoverMeshes;
 	};
 	document.addEventListener("pointermove", (event) => {
 		if (event.buttons) return clear();
@@ -52,7 +52,7 @@ export function regionHover(
 		if (!found) return;
 		const meshes = found
 			.meshes()
-			.filter((mesh): mesh is Mesh => mesh instanceof Mesh);
+			.filter((mesh): mesh is AbstractMesh => mesh instanceof AbstractMesh);
 		for (const mesh of meshes) {
 			mesh.outlineColor = glow;
 			mesh.outlineWidth = outline;
@@ -61,6 +61,9 @@ export function regionHover(
 		shown = { key: found.key, meshes };
 		canvas.style.cursor = "pointer";
 		canvas.dataset.hover = found.key;
+		canvas.dataset.hoverMeshes = meshes
+			.map((mesh) => mesh.getClassName())
+			.join();
 	});
 	document.addEventListener("pointerleave", clear);
 }
