@@ -7,6 +7,7 @@ The base body and the animations share one skeleton, so the clips play as made, 
 """
 
 import bpy
+import json
 import sys
 from pathlib import Path
 
@@ -14,12 +15,15 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
+from face_patch import base_texture, faces_at
 from garment_cloth import cloak_and_capelet
 from retarget import MAP
 
 FPS = 60
 TEXTURE_SIZE = 1024
 HAIR = (0.5, 0.36, 0.25)
+# The ten faces baked onto the front of the base head by bake_faces.py.
+FACES = Path(__file__).resolve().parent / "faces"
 # Bones the game names, and the pack clip ShakeHead takes (the libraries have no other head shake).
 BONES = {source: name for name, source in MAP.items()}
 CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHead": "Idle_No_Loop"}
@@ -169,6 +173,44 @@ def shell(body, name, bones, offset, colour, hidden_under=None):
         else:
             bpy.data.objects.remove(piece, do_unlink=True)
     return pieces
+
+
+def add_faces(sex):
+    """Cut the front of the bare head into `skin-head` and give it ten textured copies, `head-face-<x>`.
+
+    The pack eyebrows go with the bare patch: every face has its own painted brows.
+    """
+    skin = bpy.data.objects["skin"]
+    baked = json.loads((FACES / f"{sex}-faces.json").read_text())
+    patch = faces_at(skin, baked["centres"])
+    u0, v0, u1, v1 = baked["rect"]
+    bare = skin.copy()
+    bare.data = skin.data.copy()
+    bpy.context.scene.collection.objects.link(bare)
+    keep_faces(bare, lambda f: f.index in patch)
+    keep_faces(skin, lambda f: f.index not in patch)
+    source = bare.data.materials[0]
+    for letter in "abcdefghij":
+        head = bare.copy()
+        head.data = bare.data.copy()
+        bpy.context.scene.collection.objects.link(head)
+        uv = head.data.uv_layers[0].data
+        face_uv = head.data.uv_layers.new(name="face")
+        for i, loop in enumerate(uv):
+            u, v = (loop.uv.x - u0) / (u1 - u0), (loop.uv.y - v0) / (v1 - v0)
+            assert 0 <= u <= 1 and 0 <= v <= 1, "the face patch leaves the baked rectangle"
+            face_uv.data[i].uv = (u, v)
+        material = source.copy()
+        material.name = f"face-{letter}"
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        texture = base_texture(material)
+        texture.image = bpy.data.images.load(str(FACES / f"{sex}-face-{letter}.webp"))
+        mapping = nodes.new("ShaderNodeUVMap")
+        mapping.uv_map = "face"
+        links.new(mapping.outputs[0], texture.inputs["Vector"])
+        head.data.materials[0] = material
+        head.name = head.data.name = f"head-face-{letter}"
+    join([bare, bpy.data.objects["eyebrows"]], "skin-head")
 
 
 def split_body(body, sleeves=()):
@@ -335,6 +377,7 @@ def build(sex, packs, output):
             split_body(o, look["sleeves"])
         else:
             o.name = o.data.name = o.name.lower()
+    add_faces(sex)
     for kind in ("hair", "beard"):
         for style, source in look[kind].items():
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)

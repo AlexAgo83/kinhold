@@ -174,23 +174,11 @@ async function startSheet(
 	};
 }
 
-test("opens the character sheet, turns the figure, switches tabs and moves, rotates and equips items with real input", async ({
+test("opens the character sheet, turns the figure, switches tabs and moves items with real input", async ({
 	page,
 }) => {
-	const {
-		errors,
-		canvas,
-		sheet,
-		grid,
-		card,
-		helmet,
-		rope,
-		head,
-		cell,
-		close,
-		stage,
-		tab,
-	} = await startSheet(page);
+	const { errors, canvas, sheet, grid, card, helmet, cell, close, stage, tab } =
+		await startSheet(page);
 
 	await test.step("I opens and Escape closes the sheet and restores focus", async () => {
 		await page.keyboard.press("i");
@@ -272,6 +260,22 @@ test("opens the character sheet, turns the figure, switches tabs and moves, rota
 		await page.mouse.up();
 		await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
 	});
+
+	expect(errors).toEqual([]);
+});
+
+// Split from the test above so each keeps its own time budget on the software-rendered CI runners.
+test("rotates items, and equips and unequips them on the figure with real input", async ({
+	page,
+}) => {
+	const { errors, canvas, sheet, grid, card, helmet, rope, head, cell } =
+		await startSheet(page);
+	await page.keyboard.press("i");
+	await expect(sheet).toBeVisible();
+	// Where the test above leaves the helmet.
+	await startDrag(page, helmet, cell(1, 3));
+	await page.mouse.up();
+	await expect(helmet).toHaveCSS("grid-area", "4 / 2 / span 2 / span 2");
 
 	await test.step("R rotates the rope during a drag and the head slot equips and unequips the helmet", async () => {
 		await startDrag(page, rope, cell(4, 3));
