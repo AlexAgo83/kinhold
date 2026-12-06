@@ -11,12 +11,13 @@ test("pans at every zoom with held keys and stops when they are released", () =>
 	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
 	rig.zoom(-2_000);
 	const close = settle(rig);
-	expect(close.distance).toBe(5);
+	expect(close.distance).toBe(1.5);
 	rig.keys(1, 0, 0);
 	const moved = settle(rig, 1_000);
+	// Eye level pans slowest: 3 m/s plus half the distance.
 	expect(
 		Math.hypot(moved.target.x - 100, moved.target.y - 100),
-	).toBeGreaterThan(5);
+	).toBeGreaterThan(3);
 	rig.keys(0, 0, 0);
 	const stopped = settle(rig, 1_000);
 	const still = settle(rig, 500);
@@ -50,9 +51,11 @@ test("drag pan moves the ground with the pointer and centre glides to a point", 
 	expect(settle(rig).target).toEqual({ x: 10, y: 20 });
 });
 
-test("the free camera tilts down to the horizon, comes to eye level and switches back", () => {
+test("the free camera, the default, tilts down to the horizon, comes to eye level and switches back", () => {
 	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+	rig.toggleFree();
 	const strategic = settle(rig);
+	expect(rig.free).toBe(false);
 	rig.toggleFree();
 	expect(settle(rig).pitch).toBeCloseTo(strategic.pitch, 3);
 	rig.orbit(0, -2_000);
@@ -110,4 +113,22 @@ test("an attached camera trails a moving member smoothly and settles on it", () 
 	for (let t = 0; t < 3_000; t += 16) still = rig.update(16, member);
 	expect(still.target).toEqual(member);
 	expect(still.changed).toBe(false);
+});
+
+test("the map looks down on the region centre, ignores zoom and returns to the previous view", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+	rig.toggleAttached({ x: 100, y: 100 });
+	const before = settle(rig);
+	rig.toggleOverview({ x: 250, y: 250 }, 400);
+	expect(rig.attached).toBe(false);
+	rig.zoom(-4_000);
+	const map = settle(rig, 2_000);
+	expect(map.target).toEqual({ x: 250, y: 250 });
+	expect(map.distance).toBeCloseTo(400, 1);
+	expect(map.pitch).toBeCloseTo(80 * (Math.PI / 180), 3);
+	rig.toggleOverview({ x: 250, y: 250 }, 400);
+	const back = settle(rig, 2_000);
+	expect(rig.attached).toBe(true);
+	expect(back.distance).toBeCloseTo(before.distance, 3);
+	expect(back.pitch).toBeCloseTo(before.pitch, 3);
 });

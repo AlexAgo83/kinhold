@@ -31,6 +31,7 @@ const keyActions = [
 	"turnRight",
 	"centre",
 	"freeCamera",
+	"map",
 	"pause",
 ] as const;
 type KeyBindings = Record<(typeof keyActions)[number], string>;
@@ -43,6 +44,7 @@ const defaultKeys: KeyBindings = {
 	turnRight: "KeyE",
 	centre: "KeyF",
 	freeCamera: "KeyC",
+	map: "KeyM",
 	pause: "Space",
 };
 export type Settings = {
@@ -146,6 +148,7 @@ const keyNames: Record<(typeof keyActions)[number], PlainMessage> = {
 	turnRight: "settingsKeyTurnRight",
 	centre: "settingsFocus",
 	freeCamera: "settingsFreeCamera",
+	map: "settingsMap",
 	pause: "settingsPause",
 };
 // Mouse and fixed keys of the Ford's input layer (app/ford-input.ts).

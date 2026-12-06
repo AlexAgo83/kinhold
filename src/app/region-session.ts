@@ -325,6 +325,9 @@ export async function startRegionSession(
 		}
 
 		switch (action.type) {
+			case "map":
+				view.toggleMap();
+				break;
 			case "attach":
 				view.rig.toggleAttached(view.player());
 				break;
@@ -403,6 +406,10 @@ export async function startRegionSession(
 			}
 			case "cancel":
 				if (hud.closePanel()) return;
+				if (view.rig.overview) {
+					view.toggleMap();
+					break;
+				}
 				if (aiming) {
 					aiming = false;
 					break;
@@ -417,6 +424,11 @@ export async function startRegionSession(
 	clock = gameClock(clockNow());
 	record("arrived", view.player());
 	let performancePaint = -Infinity;
+	// On the map the figure is a few pixels tall: a pin marks it.
+	const pin = document.createElement("div");
+	pin.className = "kf-map-pin";
+	pin.setAttribute("aria-hidden", "true");
+	canvas.after(pin);
 	function paint() {
 		const now = performance.now();
 		const sampleTime = clockNow(now);
@@ -427,6 +439,12 @@ export async function startRegionSession(
 		update();
 		hud.waypoints(view.waypoints());
 		loot.frame();
+		pin.hidden = !view.rig.overview;
+		if (!pin.hidden) {
+			const { x, y } = view.marker();
+			pin.style.left = `${x}px`;
+			pin.style.top = `${y}px`;
+		}
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,

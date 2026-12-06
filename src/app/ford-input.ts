@@ -14,7 +14,7 @@ export type FordAction =
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
 	| { type: "pan"; delta: MapPoint }
-	| { type: "centre" | "selectAll" | "freeCamera" };
+	| { type: "centre" | "selectAll" | "freeCamera" | "map" };
 
 // Arrow keys always move the view; the letters come from the player's key settings.
 const arrows: Record<string, [number, number]> = {
@@ -35,6 +35,7 @@ export type FordKeys = Readonly<
 		| "turnRight"
 		| "centre"
 		| "freeCamera"
+		| "map"
 		| "pause",
 		string
 	>
@@ -125,6 +126,7 @@ export function bindFordInput(
 		else if (code === keys.centre) action = { type: "attach" };
 		else if (code === "Home") action = { type: "centre" };
 		else if (code === keys.freeCamera) action = { type: "freeCamera" };
+		else if (code === keys.map) action = { type: "map" };
 		else if (code === "Digit0" || code === "Backquote")
 			action = { type: "speed", value: 0 };
 		else if (code === "Escape") action = { type: "cancel" };
