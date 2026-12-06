@@ -8,6 +8,8 @@ export default defineConfig({
 	testDir: "./tools",
 	testMatch: "*.browser.spec.ts",
 	fullyParallel: true,
+	// The list reporter prints each test duration in the CI log, so the cost of every browser case stays measurable.
+	reporter: process.env.CI ? "list" : "line",
 	workers: 4,
 	// WebGL runs on SwiftShader: a CI runner needs well over the 30 s default for model sweeps and region loads.
 	timeout: 120_000,

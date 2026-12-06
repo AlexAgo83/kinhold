@@ -11,6 +11,7 @@ import {
 	test,
 } from "@playwright/test";
 import { build } from "vite";
+import { setLowQuality } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 0 });
 const updateInterval = 30 * 60 * 1000;
@@ -133,16 +134,8 @@ test("offers the deployed build and reloads with the save created on the old bui
 		const settings = page.getByRole("dialog", { name: "Réglages" });
 		const closeSettings = settings.getByRole("button", { name: "Fermer" });
 		await click(page, settingsButton);
-		const quality = settings.getByRole("group", {
-			name: "Qualité",
-			exact: true,
-		});
-		const previous = quality.getByRole("button", {
-			name: "Valeur précédente pour Qualité",
-		});
-		await click(page, previous);
-		await click(page, previous);
-		await expect(quality).toContainText("Basse");
+		// Nothing here is visual: the helper also drops the resolution and vegetation so both region loads stay cheap.
+		await setLowQuality(settings);
 		await click(page, closeSettings);
 		// Keep the original home document open while the player saves in another tab.
 		const openingGame = context.waitForEvent("page");
