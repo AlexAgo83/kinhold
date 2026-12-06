@@ -150,16 +150,18 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 			occlusion.samples = 16;
 			occlusion.maxZ = 160;
 		}
-		// Depth of field keeps what the camera looks at sharp: a light miniature effect from above,
-		// a soft distance in the free camera. Babylon measures focus in millimetres.
-		pipeline.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Low;
-		pipeline.depthOfField.focalLength = 50;
-		pipeline.depthOfField.fStop = 2.8;
+		// Depth of field keeps what the camera looks at sharp and blurs the background. Babylon measures
+		// focus in millimetres; a focal length proportional to the focus distance gives the same blur at
+		// every zoom: about half the blur at twice the distance, most of it beyond four times.
+		pipeline.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Medium;
+		pipeline.depthOfField.fStop = 1.4;
 		scene.onBeforeRenderObservable.add(() => {
 			if (!pipeline.depthOfFieldEnabled || !(camera instanceof TargetCamera))
 				return;
-			pipeline.depthOfField.focusDistance =
+			const focus =
 				Vector3.Distance(camera.position, camera.getTarget()) * 1000;
+			pipeline.depthOfField.focusDistance = focus;
+			pipeline.depthOfField.focalLength = focus * 0.03;
 		});
 		// The player's settings, now and whenever they change in game.
 		const manager = scene.postProcessRenderPipelineManager;
