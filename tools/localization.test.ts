@@ -44,11 +44,19 @@ function isLiteralCopy(
 	);
 }
 
-// One test per folder: parsing every source file grows with the code and each half stays in budget.
-test.each(["ui", "render"])(
-	"renders %s text only through catalog messages",
-	(folder) => {
+// Parsing every source file grows with the code: the interface folder is read in thirds and the renderer in
+// halves, so each test stays in its budget.
+test.each([
+	["ui", 0, 3],
+	["ui", 1, 3],
+	["ui", 2, 3],
+	["render", 0, 2],
+	["render", 1, 2],
+] as const)(
+	"renders %s text only through catalog messages (part %i of %i)",
+	(folder, part, parts) => {
 		const violations: string[] = [];
+		let seen = 0;
 		for (const path of repositoryFiles()) {
 			if (
 				!path.startsWith(`src/${folder}/`) ||
@@ -56,6 +64,7 @@ test.each(["ui", "render"])(
 				path.endsWith(".test.ts")
 			)
 				continue;
+			if (seen++ % parts !== part) continue;
 			const source = readFileSync(path, "utf8");
 			if (path.endsWith(".css")) {
 				for (const [, value] of source.matchAll(
