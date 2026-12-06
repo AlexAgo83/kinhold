@@ -100,6 +100,8 @@ export type SaveSlot = {
 	savedAt: number | null;
 	kind: "manual" | "automatic";
 	place: "ford" | "thistlewake";
+	/** A name the player gave this saved game; the leader's name shows without one. */
+	label?: string;
 };
 
 const legacyKey = "kinfall.save";
@@ -235,6 +237,40 @@ export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 	} catch {
 		return false;
 	}
+}
+
+function changeSlots(change: (slots: SaveSlot[]) => SaveSlot[]) {
+	try {
+		const slots = listSaves().filter(({ id }) => id !== "legacy");
+		localStorage.setItem(slotsKey, JSON.stringify(change(slots)));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Deletes one saved game, the legacy one included. */
+export function deleteSave(id: string) {
+	if (id === "legacy") {
+		localStorage.removeItem(legacyKey);
+		return true;
+	}
+	return changeSlots((slots) => slots.filter((slot) => slot.id !== id));
+}
+
+/** Gives a saved game a name; an empty name restores the leader's. The legacy slot cannot be renamed. */
+export function renameSave(id: string, label: string) {
+	const name = label.trim().slice(0, 40);
+	return (
+		id !== "legacy" &&
+		changeSlots((slots) =>
+			slots.map((slot) => {
+				if (slot.id !== id) return slot;
+				const { label: _, ...rest } = slot;
+				return name ? { ...rest, label: name } : rest;
+			}),
+		)
+	);
 }
 
 /** The save as the player would see it change: elapsed time counts once a whole in-game minute has passed. */

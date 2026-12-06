@@ -9,7 +9,7 @@ import { initializeMotion } from "../ui/motion";
 import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
 import { startClientUpdates } from "./client-update";
-import { listSaves, readSave } from "./ford-save";
+import { deleteSave, listSaves, readSave, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { APP_VERSION } from "./version";
 
@@ -109,6 +109,7 @@ export function bootstrap(): void {
 		settings,
 		preferences,
 		menuSaves(),
+		{ remove: deleteSave, rename: renameSave },
 		updates,
 		audio.apply,
 	);

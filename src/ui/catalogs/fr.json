@@ -702,5 +702,14 @@
 	"modelsChop": "Couper du bois",
 	"modelsSneak": "Avancer accroupi",
 	"modelsSwim": "Nager",
-	"modelsTread": "Nager sur place"
+	"modelsTread": "Nager sur place",
+	"menuSaveLoad": "Charger",
+	"menuSaveRename": "Renommer",
+	"menuSaveDelete": "Supprimer",
+	"menuSaveDeleteAsk": "Supprimer cette partie ? Cette action est définitive.",
+	"menuSaveDeleteYes": "Oui, la supprimer",
+	"menuSaveCancel": "Annuler",
+	"menuSaveNameLabel": "Nom de la partie",
+	"menuSaveRenameOk": "Enregistrer le nom",
+	"menuSaveActions": "Actions pour {name}"
 }
