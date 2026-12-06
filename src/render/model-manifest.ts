@@ -20,9 +20,9 @@ export const generatedModels = [
 		source: "https://quaternius.com/packs/universalbasecharacters.html",
 		author: "Quaternius",
 		edits:
-			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the female base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, the hairstyles rigged to the head bone, and the wool cloak and hood capelet shaped over the idle pose by tools/animation/garment_cloth.py. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
+			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the female base body, cut into the skin panels each garment encloses, its head with ten faces generated with Stability AI SPAR3D and baked onto its front by tools/animation/bake_faces.py, the peasant tunic, trousers and boots, the hairstyles rigged to the head bone, and the wool cloak and hood capelet shaped over the idle pose by tools/animation/garment_cloth.py. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/woman-average-outfit.glb",
-		sha256: "5424f02207596ea39c9d860b3de1e42266483fda3555464e68bc08e4880d1e26",
+		sha256: "3d1a11d8eac9b9ecab52506a2959e782d9bba86a11f30187bb0389393f25280d",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 	{
@@ -31,9 +31,9 @@ export const generatedModels = [
 		source: "https://quaternius.com/packs/universalbasecharacters.html",
 		author: "Quaternius",
 		edits:
-			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the male base body, cut into the skin panels each garment encloses, its head, the peasant tunic, trousers and boots, the hairstyles rigged to the head bone, and the wool cloak and hood capelet shaped over the idle pose by tools/animation/garment_cloth.py. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
+			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the male base body, cut into the skin panels each garment encloses, its head with ten faces generated with Stability AI SPAR3D and baked onto its front by tools/animation/bake_faces.py, the peasant tunic, trousers and boots, the hairstyles rigged to the head bone, and the wool cloak and hood capelet shaped over the idle pose by tools/animation/garment_cloth.py. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/man-average-outfit.glb",
-		sha256: "3da658483b25d32da593b0dc780b6ca78b6b58ea56d9e525969264c54f1f9711",
+		sha256: "59e8a3355fde9e36be3286a67e52320ac18ea0a7c96765f060ac7ac625a9a353",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 ] as const;
