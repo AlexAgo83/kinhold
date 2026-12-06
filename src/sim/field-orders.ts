@@ -69,6 +69,8 @@ export function fieldOrders(
 		setGait(next: Gait) {
 			gait = next;
 		},
+		/** Whether water this deep is swum, for the scene to pick the swimming clips. */
+		afloat: swims,
 		wait() {
 			goals.length = 0;
 			pending = 0;

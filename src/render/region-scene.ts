@@ -9,7 +9,6 @@ import type {
 	Gait,
 	TravelOrder,
 } from "../sim/field-orders";
-import { swims } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -225,7 +224,7 @@ export async function startRegionScene(
 			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
-			const afloat = swims(depth(figure.position.x, figure.position.z));
+			const afloat = orders.afloat(depth(figure.position.x, figure.position.z));
 			// The swim clips are made around the water line: their origin goes on the surface.
 			figure.position.y = afloat
 				? surface(figure.position.x, figure.position.z)
