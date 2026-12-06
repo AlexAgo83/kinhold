@@ -51,6 +51,11 @@ for (const theme of ["parchment", "dusk"] as const)
 			JSON.parse((await canvas.getAttribute("data-player")) ?? "null").company;
 		const [, other] = await company();
 		if (!other) throw new Error("Missing the second member");
+		// The numbers on the roster tiles stay readable on the dark chip in both themes.
+		await expect(page.locator(".kf-company__number").first()).toHaveCSS(
+			"color",
+			"rgb(243, 234, 216)",
+		);
 		const partner = await page
 			.locator("[data-member]")
 			.nth(1)
@@ -60,6 +65,9 @@ for (const theme of ["parchment", "dusk"] as const)
 		await page.mouse.click(other.marker.x, other.marker.y, { button: "right" });
 		const panel = page.locator(".kf-loot:not([hidden])");
 		await expect(panel).toHaveCount(1);
+		// The hint under the window would be covered: it waits until the window closes.
+		const hint = page.locator(".kf-region-hint");
+		await expect(hint).toBeHidden();
 		const mine = panel.getByRole("group", { name: "Maëlle" });
 		const theirs = panel.locator('[data-side="box"] .kf-loot__grid');
 		const load = (side: string) =>
@@ -141,5 +149,6 @@ for (const theme of ["parchment", "dusk"] as const)
 		await expect(mine.locator("[data-item]")).toHaveCount(kept);
 		await page.keyboard.press("Escape");
 		await expect(panel).toHaveCount(0);
+		await expect(hint).toBeVisible();
 		expect(errors).toEqual([]);
 	});
