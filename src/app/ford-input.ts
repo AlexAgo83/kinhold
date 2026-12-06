@@ -117,9 +117,14 @@ export function bindFordInput(
 			return;
 		}
 		let action: FordAction | undefined;
-		const digit = /^Digit([1-9])$/.exec(code)?.[1];
+		// Key 0 is the tenth tile of the company; Space and the backquote pause.
+		const digit = /^Digit([0-9])$/.exec(code)?.[1];
 		if (digit)
-			action = { type: "group", number: Number(digit), assign: event.ctrlKey };
+			action = {
+				type: "group",
+				number: Number(digit) || 10,
+				assign: event.ctrlKey,
+			};
 		else if (event.ctrlKey && code === "KeyA") action = { type: "selectAll" };
 		else if (event.ctrlKey) return;
 		else if (
@@ -131,8 +136,7 @@ export function bindFordInput(
 		else if (code === "Home") action = { type: "centre" };
 		else if (code === keys.freeCamera) action = { type: "freeCamera" };
 		else if (code === keys.map) action = { type: "map" };
-		else if (code === "Digit0" || code === "Backquote")
-			action = { type: "speed", value: 0 };
+		else if (code === "Backquote") action = { type: "speed", value: 0 };
 		else if (code === "Escape") action = { type: "cancel" };
 		else if (code === "F1") action = { type: "speed", value: 1 };
 		else if (code === "F2") action = { type: "speed", value: 2 };

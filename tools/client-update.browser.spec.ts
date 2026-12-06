@@ -156,7 +156,7 @@ test("offers the deployed build and reloads with the save created on the old bui
 		await game.setViewportSize({ width: 960, height: 650 });
 		const oldCanvas = game.locator("canvas[data-ready=true]");
 		await expect(oldCanvas).toBeFocused();
-		await game.keyboard.press("0");
+		await game.keyboard.press("Backquote");
 		const resume = game.getByRole("button", { name: "Reprendre", exact: true });
 		await expect(resume).toBeVisible();
 		const clock = game.locator(".kf-base-clock");
@@ -188,7 +188,7 @@ test("offers the deployed build and reloads with the save created on the old bui
 		);
 		await expect(oldCanvas).toBeVisible();
 		await expect(pauseNotice).toBeHidden();
-		await game.keyboard.press("0");
+		await game.keyboard.press("Backquote");
 		await expect(pauseNotice).toBeVisible();
 
 		if (process.env.KINFALL_UPDATE_SCREENSHOTS === "1") {
