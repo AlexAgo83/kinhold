@@ -5,7 +5,7 @@ import type { MapPoint } from "../sim/point";
 export type FordAction =
 	| { type: "camera"; x: number; y: number; turn: number }
 	| { type: "select"; point: MapPoint; add?: boolean; double?: boolean }
-	| { type: "command"; point: MapPoint; queue?: boolean }
+	| { type: "command"; point: MapPoint; queue?: boolean; hold?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
 	| { type: "pause" | "cancel" | "attach" | "sheet" }
@@ -18,6 +18,9 @@ export type FordAction =
 	| { type: "centre" | "selectAll" | "freeCamera" | "map" };
 
 // Arrow keys always move the view; the letters come from the player's key settings.
+/** How long a right press must stay put (milliseconds) to open the actions instead of giving the default order. */
+const holdDelay = 350;
+
 const arrows: Record<string, [number, number]> = {
 	ArrowUp: [0, 1],
 	ArrowDown: [0, -1],
@@ -167,6 +170,9 @@ export function bindFordInput(
 				moved: boolean;
 				add: boolean;
 				queue: boolean;
+				held: boolean;
+				down: number;
+				timer?: number;
 		  }
 		| undefined;
 	let lastClick: { point: MapPoint; time: number } | undefined;
@@ -190,7 +196,18 @@ export function bindFordInput(
 			moved: false,
 			add: event.shiftKey,
 			queue: event.shiftKey,
+			held: false,
+			down: event.timeStamp,
 		};
+		// A right press held in place opens the actions at the press point; a short one is the default action.
+		if (event.button === 2 && !event.shiftKey) {
+			const press = drag;
+			press.timer = window.setTimeout(() => {
+				if (drag !== press || press.moved) return;
+				press.held = true;
+				send({ type: "command", point: press.start, hold: true });
+			}, holdDelay);
+		}
 	});
 	canvas.addEventListener("pointermove", (event) => {
 		if (!drag || drag.pointer !== event.pointerId) return;
@@ -201,6 +218,7 @@ export function bindFordInput(
 		)
 			return;
 		drag.moved = true;
+		window.clearTimeout(drag.timer);
 		const delta = { x: end.x - drag.last.x, y: end.y - drag.last.y };
 		drag.last = end;
 		if (drag.rotate) send({ type: "orbit", amount: delta.x, tilt: delta.y });
@@ -211,6 +229,7 @@ export function bindFordInput(
 		if (!drag || drag.pointer !== event.pointerId) return;
 		const current = drag;
 		drag = undefined;
+		window.clearTimeout(current.timer);
 		showBox();
 		const point = at(event);
 		if (current.rotate) return;
@@ -233,11 +252,17 @@ export function bindFordInput(
 			send({ type: "select", point, add: current.add, double });
 			lastClick = double ? undefined : { point, time: event.timeStamp };
 		}
-		if (current.button === 2 && !current.moved)
-			send({ type: "command", point, queue: current.queue });
+		if (current.button === 2 && !current.moved) {
+			// The press was short but a busy page ran the timer late: take the menu back and give the order.
+			const late = current.held && event.timeStamp - current.down < holdDelay;
+			if (late) send({ type: "cancel" });
+			if (late || !current.held)
+				send({ type: "command", point, queue: current.queue });
+		}
 	});
 	function cancel(event: PointerEvent) {
 		if (drag?.pointer !== event.pointerId) return;
+		window.clearTimeout(drag.timer);
 		drag = undefined;
 		showBox();
 	}

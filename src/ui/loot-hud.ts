@@ -158,6 +158,12 @@ export function lootHud(
 			return marker ? name(marker) : "";
 		},
 		showContext,
+		/** The first action of the menu, the one a plain right click runs. */
+		runDefault(id: string) {
+			const marker = known.find((entry) => entry.id === id);
+			const action = marker && menus[marker.kind][0]?.[0];
+			if (action) interact(id, action);
+		},
 		panel,
 		close() {
 			return closeContext() || panel.close();

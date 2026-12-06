@@ -117,7 +117,7 @@
 	"stanceSneakKey": "V",
 	"stanceWalkKey": "X",
 	"hudSneaking": "Avance furtivement vers le point indiqué",
-	"hudActHint": "Clic droit sur le sol ou un objet pour agir",
+	"hudActHint": "Clic droit : aller · maintenir : actions",
 	"hudGround": "Sol",
 	"hudGoHere": "Aller ici",
 	"hudWaitHere": "Attendre ici",

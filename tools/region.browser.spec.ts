@@ -435,8 +435,6 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	await expect
 		.poll(async () => (await camera()).pitch)
 		.toBeCloseTo(75 * (Math.PI / 180), 2);
-	// The right click above opened the ground menu: close it so the orbit drags start on the scene.
-	await page.keyboard.press("Escape");
 	for (const [index, cardinal] of [
 		"east",
 		"north",

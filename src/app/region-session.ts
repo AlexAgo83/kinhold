@@ -387,20 +387,17 @@ export async function startRegionSession(
 				if (hit && action.double) view.rig.centre(view.player());
 				return;
 			}
-			case "command":
-				if (!action.queue) {
-					const target = view.lootAt(action.point);
-					if (target) {
-						hud.loot.showContext(target, action.point);
-						return;
-					}
-				}
-				move(action.point, action.queue);
-				if (selected && !action.queue) {
-					groundPoint = action.point;
-					hud.ground.show(action.point);
-				}
+			case "command": {
+				const target = action.queue ? undefined : view.lootAt(action.point);
+				if (target && action.hold)
+					return hud.loot.showContext(target, action.point);
+				if (target) return hud.loot.runDefault(target);
+				if (!action.hold) return move(action.point, action.queue);
+				if (!selected) return;
+				groundPoint = action.point;
+				hud.ground.show(action.point);
 				break;
+			}
 			case "gait":
 				if (selected) orders.setGait(action.gait);
 				break;
