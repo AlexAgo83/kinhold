@@ -33,6 +33,7 @@ export function regionHover(
 			if (!mesh.isDisposed()) layer?.removeMesh(mesh);
 		shown = undefined;
 		canvas.style.cursor = "";
+		delete canvas.dataset.hover;
 	};
 	document.addEventListener("pointermove", (event) => {
 		if (event.buttons) return clear();
@@ -57,6 +58,7 @@ export function regionHover(
 		for (const mesh of meshes) layer.addMesh(mesh, glow);
 		shown = { key: found.key, meshes };
 		canvas.style.cursor = "pointer";
+		canvas.dataset.hover = found.key;
 	});
 	document.addEventListener("pointerleave", clear);
 }
