@@ -65,7 +65,9 @@ export async function startRegionSession(
 		});
 	}
 	applyGraphics();
-	const character = loaded ? loaded.character : (savedCharacter() ?? null);
+	// shortcut: the scene still shows one character, the selected member; the others wait in the save.
+	const member = loaded?.company[loaded.selected];
+	const character = member ? member.character : (savedCharacter() ?? null);
 	let selected = false;
 	let sheetOpen = false;
 	let aiming = false;
@@ -79,7 +81,7 @@ export async function startRegionSession(
 			: undefined;
 	const clockNow = (now = performance.now()) => testClock?.now ?? now;
 	const startingHour =
-		loaded?.sheet?.hour ??
+		member?.sheet?.hour ??
 		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
 	const gameHours = (elapsed = clock?.sample(clockNow()) ?? 0) =>
 		startingHour + elapsed / SIMULATION_MILLISECONDS_PER_HOUR;
@@ -103,7 +105,7 @@ export async function startRegionSession(
 	const fieldCharacter = fieldCharacterSession(
 		character,
 		startingHour,
-		loaded?.sheet,
+		member?.sheet,
 		gameHours,
 		(event, point) =>
 			journal(
@@ -191,14 +193,22 @@ export async function startRegionSession(
 
 	let savedProgress: string | undefined;
 	function currentSave(): RegionSave {
-		return {
-			version: 2,
-			scene: "region",
-			region: regionId,
+		const company = loaded?.company ?? [];
+		const selected = loaded?.selected ?? 0;
+		const current = {
 			...view.placement(),
-			...time(),
 			character,
 			sheet: fieldCharacter.save(),
+		};
+		return {
+			version: 3,
+			scene: "region",
+			region: regionId,
+			...time(),
+			company: company.length
+				? company.map((other, index) => (index === selected ? current : other))
+				: [current],
+			selected,
 			loot: containers,
 		};
 	}
@@ -267,7 +277,7 @@ export async function startRegionSession(
 				? characterLook({ ...character, worn: fieldCharacter.worn() })
 				: undefined,
 			isMotionReduced,
-			loaded,
+			member,
 			() => settings.frameLimit,
 			{
 				elapsed: (now) => clock?.sample(clockNow(now)) ?? 0,

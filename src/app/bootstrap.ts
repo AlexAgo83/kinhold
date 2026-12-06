@@ -81,7 +81,9 @@ export function bootstrap(): void {
 					},
 					loading.done,
 					listSaves().flatMap(({ save }) =>
-						save.character ? [save.character] : [],
+						save.company.flatMap(({ character }) =>
+							character ? [character] : [],
+						),
 					),
 				);
 			},
@@ -98,7 +100,7 @@ export function bootstrap(): void {
 		preferences,
 		saves.map(({ save, ...slot }) => ({
 			...slot,
-			name: save.character?.name,
+			name: save.company[save.selected]?.character?.name,
 			day: save.day,
 			hour: save.hour,
 		})),

@@ -9,19 +9,57 @@ import type { FieldCharacterSave } from "./field-character-session";
 
 export const regionId = "thistlewake";
 
-export type RegionSave = {
-	version: 2;
-	scene: "region";
-	region: typeof regionId;
-	position: MapPoint;
-	heading: number;
-	day: number;
-	hour: number;
+/** One member of the company: who they are, their sheet, and where they stand. */
+export type CompanySave = {
 	character: Character | null;
 	sheet?: FieldCharacterSave;
+	position: MapPoint;
+	heading: number;
+};
+
+/** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
+export type RegionSave = {
+	version: 3;
+	scene: "region";
+	region: typeof regionId;
+	day: number;
+	hour: number;
+	/** Every member of the company, in roster order; `selected` indexes the one the player controls. */
+	company: CompanySave[];
+	selected: number;
 	/** Loot left in the region; older saves start with the default loot. */
 	loot?: LootContainer[];
 };
+
+/** Version 2 held a single character beside the region state. */
+type RegionSaveV2 = Omit<RegionSave, "version" | "company" | "selected"> & {
+	version: 2;
+} & CompanySave;
+
+/** Brings a stored save of any known version to the current format, or null if it is not a save. */
+export function upgradeSave(stored: unknown): RegionSave | null {
+	let save = stored as RegionSave | RegionSaveV2 | null;
+	if (save?.version === 2) {
+		const { version: _, character, sheet, position, heading, ...rest } = save;
+		save = {
+			...rest,
+			version: 3,
+			company: [{ character, sheet, position, heading }],
+			selected: 0,
+		} satisfies RegionSave;
+	}
+	return validSave(save) ? save : null;
+}
+
+const validMember = (member: CompanySave) =>
+	Number.isFinite(member?.position?.x) &&
+	Number.isFinite(member.position.y) &&
+	Number.isFinite(member.heading) &&
+	(member.character === null ||
+		(typeof member.character?.name === "string" &&
+			(member.character.body === "woman" || member.character.body === "man") &&
+			Array.isArray(member.character.worn) &&
+			Boolean(member.character.proportions)));
 
 export type SaveSlot = {
 	id: string;
@@ -36,23 +74,21 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 2 &&
+		save?.version === 3 &&
 		save.scene === "region" &&
 		save.region === regionId &&
-		Number.isFinite(save.position?.x) &&
-		Number.isFinite(save.position?.y) &&
-		Number.isFinite(save.heading) &&
+		Array.isArray(save.company) &&
+		save.company.length > 0 &&
+		save.company.every(validMember) &&
+		Number.isInteger(save.selected) &&
+		save.selected >= 0 &&
+		save.selected < save.company.length &&
 		Number.isSafeInteger(save.day) &&
 		save.day >= 1 &&
 		Number.isInteger(save.hour) &&
 		save.hour >= 0 &&
 		save.hour < HOURS_PER_DAY &&
-		(save.loot === undefined || Array.isArray(save.loot)) &&
-		(save.character === null ||
-			(typeof save.character?.name === "string" &&
-				(save.character.body === "woman" || save.character.body === "man") &&
-				Array.isArray(save.character.worn) &&
-				save.character.proportions))
+		(save.loot === undefined || Array.isArray(save.loot))
 	)
 		return true;
 	return false;
@@ -66,10 +102,15 @@ function readStorage(key: string): unknown {
 	}
 }
 
+function upgradeSlot(slot: SaveSlot | null): SaveSlot | null {
+	const save = upgradeSave(slot?.save);
+	return slot && save ? { ...slot, save } : null;
+}
+
 function validSlot(slot: SaveSlot | null): slot is SaveSlot {
 	return (
 		typeof slot?.id === "string" &&
-		validSave(slot.save) &&
+		slot.save !== undefined &&
 		Number.isSafeInteger(slot.savedAt) &&
 		(slot.kind === "manual" || slot.kind === "automatic") &&
 		(slot.place === "ford" || slot.place === "thistlewake")
@@ -89,9 +130,17 @@ function withKnownItems(save: RegionSave): RegionSave {
 	});
 	return {
 		...save,
-		...(save.sheet && {
-			sheet: { ...save.sheet, inventory: known(save.sheet.inventory) },
-		}),
+		company: save.company.map((member) =>
+			member.sheet
+				? {
+						...member,
+						sheet: {
+							...member.sheet,
+							inventory: known(member.sheet.inventory),
+						},
+					}
+				: member,
+		),
 		...(save.loot && {
 			loot: save.loot
 				.map((box) => ({ ...box, inventory: known(box.inventory) }))
@@ -104,12 +153,13 @@ export function listSaves(): SaveSlot[] {
 	const stored = readStorage(slotsKey);
 	const slots = Array.isArray(stored)
 		? stored
+				.map(upgradeSlot)
 				.filter(validSlot)
 				.map((slot) => ({ ...slot, save: withKnownItems(slot.save) }))
 				.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
 		: [];
-	const legacy = readStorage(legacyKey) as RegionSave | null;
-	if (validSave(legacy))
+	const legacy = upgradeSave(readStorage(legacyKey));
+	if (legacy)
 		slots.push({
 			id: "legacy",
 			save: withKnownItems(legacy),
@@ -150,9 +200,11 @@ export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 
 /** The save as the player would see it change: elapsed time counts once a whole in-game minute has passed. */
 export function saveProgress(snapshot: RegionSave) {
-	const sheet = snapshot.sheet;
 	return JSON.stringify({
 		...snapshot,
-		sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
+		company: snapshot.company.map(({ sheet, ...member }) => ({
+			...member,
+			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
+		})),
 	});
 }
