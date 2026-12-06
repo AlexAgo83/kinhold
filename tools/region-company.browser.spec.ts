@@ -285,7 +285,12 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 	await page.mouse.click(first.marker.x + 20, first.marker.y + 160, {
 		button: "right",
 	});
-	await stepRegionClock(page, 6000);
+	await stepRegionClock(page, 3000);
+	await page.screenshot({
+		path: ".jarvis-artifacts/group-walking-1366x768.png",
+		animations: "disabled",
+	});
+	await stepRegionClock(page, 3000);
 	const after = await company();
 	for (const index of [0, 1, 2])
 		expect(
