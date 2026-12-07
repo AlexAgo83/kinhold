@@ -706,6 +706,7 @@
 	"modelsTread": "Nager sur place",
 	"hudEventPackSeen": "Des chiens des fossés ! Une meute sauvage a repéré la compagnie.",
 	"hudEventBitten": "{name} est mordu : {part}, {lost} points perdus.",
+	"hudEventAbsorbed": "L’équipement de {name} arrête le coup : {part}, aucune blessure.",
 	"hudEventDogSlain": "{name} abat un chien des fossés.",
 	"hudEventPackBroken": "La meute se disperse et prend la fuite.",
 	"hudEventFallen": "{name} s’effondre et ne peut plus se battre.",

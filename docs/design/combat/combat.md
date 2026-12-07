@@ -11,7 +11,7 @@ Combat happens in the field, in real time, with the same pause and speeds as the
 - Damage to the seven existing body parts, bleeding, knocking down and death.
 - Stances, a target order, the combat banner, the journal lines and the roster state.
 
-Left for later: ranged weapons, armour layers, capture, taming a ditchdog, carrying a downed member, the other creatures and the factions.
+Left for later: ranged weapons, armour wear, capture, taming a ditchdog, carrying a downed member, the other creatures and the factions.
 
 ## How a fight runs
 
@@ -28,6 +28,7 @@ Left for later: ranged weapons, armour layers, capture, taming a ditchdog, carry
    - damage: knife 14, sword 22, fists 6, bite 10, scaled by strength as it already scales work;
    - body part: legs 30 %, arms 30 %, torso 20 %, belly 10 %, head 10 % for an upright target; a bite favours the legs.
    Cut damage (knife, sword, bite) starts bleeding on the part: 1 point an hour of game time per hit there until it is bandaged.
+   Worn gear takes points off a hostile's blow on the parts it covers, summed over the equipped items (`itemProtection` in `content/field-inventory.ts`): helmet 6 on the head, hood 1; gambeson 6 on torso and belly, 3 on each arm; shirt 1 on torso and belly; cloak 1 on the torso; braies 1 and boots 3 on each leg; gloves 1 on each arm. A blow reduced to 0 leaves no wound, no blood and no bleeding, and the journal reads "L’équipement de {name} arrête le coup". The reduction draws no randomness.
 5. **Wounds.** Health per part works as it does today. A part at 0 is out of use: an arm drops what it holds, a leg makes the member crawl at a quarter of its pace. Head, torso or belly at 0 kills, as starvation already does. A member whose total health falls under 25 % of the maximum, or who loses 30 points in one exchange, falls down: it stops fighting, the roster tile reads "À terre", and it gets up on its own an hour after the bleeding stops. Ditchdogs leave a downed member alone while someone still stands, then go for it.
 6. **Morale.** Each hit taken costs 4 morale, each member who falls costs the others 10, each hostile that dies or flees gives back 6. The mind states already exist: at "brisé" a member switches to Fuir. A ditchdog flees under 30 % health, and the pack flees once two are down.
 7. **After.** The banner closes once no hostile is within 25 m. The journal keeps every line. Gear wears only in combat, as the [items document](../items-and-medicine.md) says; Mêlée and Parade gain experience from each exchange through the existing training.

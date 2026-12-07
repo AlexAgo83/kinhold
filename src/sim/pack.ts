@@ -9,7 +9,7 @@ import {
 	type Weapon,
 	wound,
 } from "./combat";
-import { type FieldProfile, isDead } from "./field-character";
+import { type BodyPart, type FieldProfile, isDead } from "./field-character";
 import type { MapPoint } from "./point";
 
 /** A ditchdog of the feral pack. Health, Mêlée and Parade follow the combat note. */
@@ -39,6 +39,8 @@ export type Prey = MapPoint & {
 	weapon: Weapon;
 	stance: Stance;
 	down: boolean;
+	/** Damage points the worn gear takes off a blow on each part. */
+	armor?: Partial<Record<BodyPart, number>>;
 };
 
 export type PackEvent =
@@ -52,6 +54,8 @@ export type PackEvent =
 			bleeding?: boolean;
 			down?: boolean;
 			dead?: boolean;
+			/** The worn gear stopped the whole blow: no wound. */
+			absorbed?: boolean;
 	  }
 	| {
 			type: "strike";
@@ -202,13 +206,24 @@ export function stepPack(
 			events.push({ type: "bite", dog: index, member: prey, hit: false });
 			return;
 		}
-		const hit = wound(
-			target.profile,
-			drawPart(random(), weapon, random()),
-			strikeDamage(weapon, 10),
-			true,
-			hour,
+		const part = drawPart(random(), weapon, random());
+		const damage = Math.max(
+			0,
+			strikeDamage(weapon, 10) - (target.armor?.[part] ?? 0),
 		);
+		if (damage === 0) {
+			events.push({
+				type: "bite",
+				dog: index,
+				member: prey,
+				hit: true,
+				part,
+				lost: 0,
+				absorbed: true,
+			});
+			return;
+		}
+		const hit = wound(target.profile, part, damage, true, hour);
 		target.down = target.down || isDown(target.profile, hit.lost);
 		events.push({
 			type: "bite",

@@ -1,3 +1,4 @@
+import { wornProtection } from "../../content/field-inventory";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -91,7 +92,7 @@ export function regionPackSession(
 			if (!fallen.has(member)) session.view().cue(member, "stagger", 700);
 			session.journal(
 				(msg) =>
-					msg("hudEventBitten", {
+					msg(event.absorbed ? "hudEventAbsorbed" : "hudEventBitten", {
 						name: owner.name(msg),
 						part: msg(partLabels[part as keyof typeof partLabels]),
 						lost: lost ?? 0,
@@ -355,6 +356,7 @@ export function regionPackSession(
 						weapon: weaponOf(save.inventory.items),
 						stance: "attack",
 						down: fallen.has(index) || member.orders.down,
+						armor: wornProtection(save.inventory),
 					};
 				});
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.

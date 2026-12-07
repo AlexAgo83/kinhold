@@ -22,9 +22,10 @@ export function popFor(
 				spot,
 				event.hit ? 0.8 : 0.35,
 			);
-			if (event.hit) session.sound("cry", spot, 0.6);
-			if (event.hit && event.down) session.sound("fall", spot, 0.8);
-			if (event.hit && event.part) {
+			const wounded = event.hit && !event.absorbed;
+			if (wounded) session.sound("cry", spot, 0.6);
+			if (wounded && event.down) session.sound("fall", spot, 0.8);
+			if (wounded && event.part) {
 				const height =
 					event.part === "head" ? 1.5 : event.part.endsWith("Leg") ? 0.45 : 1;
 				view.blood.spray(spot, height);
