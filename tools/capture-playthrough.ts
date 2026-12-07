@@ -73,15 +73,21 @@ export async function playthroughShots(
 	}
 	await stepRegionClock(page, 1500);
 	await shot("fight-3-after");
-	const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
+	const loot = await read<{ id: string }[]>(canvas, "data-loot");
 	console.log(`PLAYTHROUGH loot ids: ${loot.map(({ id }) => id).join(", ")}`);
-	const body = loot.find(({ id }) => id.startsWith("carcass"));
 	await page.screenshot({ path: join(folder, "loot-ids.png") });
-	if (!body) return;
-	await page.mouse.move(body.x, body.y);
+	// The body's marker floats over it: a real click on that marker is what a player does.
+	const marker = page.locator(".kf-loot-marker[data-loot^=carcass]").first();
+	await marker.waitFor({ timeout: 10_000 });
+	await marker.hover();
 	await shot("loot-1-hover-body");
-	await page.mouse.click(body.x, body.y, { button: "right" });
-	await shot("loot-2-menu");
+	await marker.click();
+	await stepRegionClock(page, 4000);
+	await shot("loot-2-opened");
+	const dialog = page.locator("[role=dialog]:visible, .kf-loot-panel:visible");
+	console.log(
+		`PLAYTHROUGH panel: ${(await dialog.allInnerTexts()).join(" | ").slice(0, 400)}`,
+	);
 	const entries = await page.locator("button:visible").allInnerTexts();
 	console.log(`PLAYTHROUGH buttons: ${entries.join(" | ")}`);
 }
