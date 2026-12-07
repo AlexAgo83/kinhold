@@ -43,7 +43,7 @@ async function startGame(page: Page) {
 	);
 	const settings = page.getByRole("dialog", { name: "Réglages" });
 	await setLowQuality(settings);
-	// The worker renders in software: `wind` shows the particles at the medium preset, half the full pools.
+	// The default preset did not enter the region on the worker: `wind` shows the medium preset, half the particle pools.
 	if (scenario === "wind")
 		await settings
 			.getByRole("button", { name: "Valeur suivante pour Qualité" })
@@ -72,7 +72,35 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
 /** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
-async function wind(page: Page, shot: (name: string) => Promise<void>) {
+async function wind(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	page.on("console", (message) => {
+		if (message.type() === "error") console.log("console", message.text());
+	});
+	// The swaying plants grow by the ford: steer the view there with the arrows.
+	for (let step = 0; step < 80; step++) {
+		const { ford } = await read<{ ford: Point }>(canvas, "data-player");
+		const [dx, dy] = [ford.x - 683, ford.y - 384];
+		if (Math.abs(dx) < 120 && Math.abs(dy) < 120) break;
+		const key =
+			Math.abs(dx) > Math.abs(dy)
+				? dx > 0
+					? "ArrowRight"
+					: "ArrowLeft"
+				: dy > 0
+					? "ArrowDown"
+					: "ArrowUp";
+		await page.keyboard.down(key);
+		await page.waitForTimeout(250);
+		await page.keyboard.up(key);
+	}
+	console.log(
+		"ford",
+		(await read<{ ford: Point }>(canvas, "data-player")).ford,
+	);
 	// Close to the ground, where the grass and the particles can be seen moving.
 	await page.mouse.move(683, 384);
 	await page.mouse.wheel(0, -900);
@@ -142,8 +170,8 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
-	wind: (page, _canvas, shot) => wind(page, shot),
-	"wind-low": (page, _canvas, shot) => wind(page, shot),
+	wind: (page, canvas, shot) => wind(page, canvas, shot),
+	"wind-low": (page, canvas, shot) => wind(page, canvas, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");

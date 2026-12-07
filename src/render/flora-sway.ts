@@ -71,7 +71,7 @@ class FloraSway extends MaterialPluginBase {
 	float wave = sin((along - floraWind.w * floraGust.x) / floraGust.y * 6.2831853);
 	float gust = pow(max(0.0, wave), 4.0) * floraWind.z;
 	float sway = sin(floraWind.w * 2.5 + phase) * 0.35 + 0.65;
-	float lean = rise * rise * (0.06 + 0.18 * floraWind.z * sway + 0.22 * gust);
+	float lean = rise * (0.08 + 0.3 * floraWind.z * sway + 0.35 * gust);
 	worldPos.xz += floraWind.xy * lean;
 	vFloraGust = gust;
 }
