@@ -28,10 +28,10 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
-/** The wind scenarios show motion, so they keep it on; `wind` also keeps the default quality preset. */
+/** The wind scenarios show motion, so they keep it on; `wind` runs on the medium preset. */
 const moving = scenario === "wind" || scenario === "wind-low";
 
-/** A new game on the low preset (but for `wind`), in the French interface, ready to play. */
+/** A new game on the low preset (medium for `wind`), in the French interface, ready to play. */
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
@@ -42,7 +42,12 @@ async function startGame(page: Page) {
 		page.getByRole("button", { name: "Réglages", exact: true }),
 	);
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	if (scenario !== "wind") await setLowQuality(settings);
+	await setLowQuality(settings);
+	// The worker renders in software: `wind` shows the particles at the medium preset, half the full pools.
+	if (scenario === "wind")
+		await settings
+			.getByRole("button", { name: "Valeur suivante pour Qualité" })
+			.click();
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
