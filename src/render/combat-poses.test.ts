@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hop, hopTime, missCue, strikeCue } from "./combat-poses";
+import { hop, hopTime, missCue, replays, strikeCue } from "./combat-poses";
 
 describe("combat poses", () => {
 	it("swings each weapon its own way", () => {
@@ -22,5 +22,14 @@ describe("combat poses", () => {
 		expect(hop(hopTime / 2).up).toBeCloseTo(0.25);
 		expect(hop(0).back).toBeCloseTo(0);
 		expect(hop(-50).up).toBeCloseTo(0);
+	});
+
+	it("replays a hostile's swing while it keeps fighting, and not a member's", () => {
+		for (const swing of ["strike", "stab", "punch"]) {
+			expect(replays(swing, true, false)).toBe(true);
+			expect(replays(swing, false, false)).toBe(false);
+		}
+		expect(replays("strike", false, true)).toBe(true);
+		expect(replays("parry", true, false)).toBe(false);
 	});
 });
