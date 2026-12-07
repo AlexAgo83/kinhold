@@ -88,10 +88,16 @@ const scenarios: Record<
 	dogmenu: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		let target: Point | undefined;
+		let resumed = false;
 		for (let step = 0; step < 60 && !target; step++) {
 			await stepRegionClock(page, 3000);
 			const states = await read<string[]>(canvas, "data-pack");
 			if (states.includes("chase") || states.includes("bite")) {
+				// The fight paused the game on its own: play on until a dog stands in the open.
+				if (!resumed) {
+					await page.keyboard.press("Space");
+					resumed = true;
+				}
 				const screens = await read<(Point | undefined)[]>(
 					canvas,
 					"data-dog-screens",
@@ -99,11 +105,14 @@ const scenarios: Record<
 				// A dog in the open, away from the panels at the edges of the screen.
 				target = screens.find(
 					(at): at is Point =>
-						!!at && at.x > 250 && at.x < 1100 && at.y > 120 && at.y < 520,
+						!!at && at.x > 300 && at.x < 1000 && at.y > 120 && at.y < 520,
 				);
+				console.log("SCREENS", JSON.stringify(screens));
 			}
 		}
 		if (!target) throw new Error("The pack never came into view");
+		// Hold the game still to aim, as a player pauses to give orders.
+		await page.keyboard.press("Space");
 		await page.keyboard.press("Digit1");
 		await page.mouse.move(target.x, target.y);
 		console.log("HOVER", await canvas.getAttribute("data-hover"));
