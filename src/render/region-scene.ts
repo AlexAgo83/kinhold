@@ -169,6 +169,10 @@ export async function startRegionScene(
 			ray,
 			loot,
 			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
+			dogs: {
+				at: (point) => pack.at(project, point, pawnPickRadius),
+				meshes: pack.meshes,
+			},
 		}),
 	);
 	// Loot within this many metres can be opened or picked up without walking.
