@@ -23,7 +23,6 @@ import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPi
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
-import { skyDome } from "./sky-dome";
 
 /** Photographic sky, warm sun with soft shadows, haze and a filmic grade, after the illustrations. */
 export function fordLight(scene: Scene, regionViewDistance?: () => number) {
@@ -71,8 +70,6 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		]),
 	};
 
-	const clouds = skyDome(scene);
-
 	const sun = new DirectionalLight(
 		resources.sun,
 		new Vector3(-0.5, -0.62, 0.6),
@@ -114,7 +111,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	shadows.normalBias = 0.02;
 	const casts = (mesh: AbstractMesh) =>
 		mesh.name !== resources.ground &&
-		!mesh.name.startsWith("sky") &&
+		mesh.name !== resources.sky &&
 		mesh.name !== "region-horizon" &&
 		!mesh.name.startsWith("river") &&
 		!mesh.name.startsWith("ford-water") &&
@@ -123,7 +120,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	const register = (mesh: AbstractMesh) => {
 		// The sky sits outside every shadow cascade: sampling one there gave NaN and a black sky.
 		mesh.receiveShadows =
-			!mesh.name.startsWith("sky") && mesh.name !== "region-horizon";
+			mesh.name !== resources.sky && mesh.name !== "region-horizon";
 		// Loaders rename a mesh right after adding it: decide once the name is final. A hidden instance source
 		// left in the list would cast the shadow of every one of its instances.
 		queueMicrotask(() => {
@@ -212,24 +209,18 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		backdrop.level = light.sky;
 		scene.fogColor = light.fog;
 		const sky = skyBodies(hour);
-		// The discs hang just inside the far plane: any ground or horizon drawn in front of them hides them.
-		const far = (scene.activeCamera?.maxZ ?? skyDistance / 0.97) * 0.97;
-		clouds.update(far, light.fog);
 		for (const [name, body] of Object.entries(bodies) as [
 			"sun" | "moon",
 			typeof bodies.sun,
 		][]) {
-			const { toward, shown } = sky[name];
-			body.position.copyFrom(toward.scale(far));
-			body.scaling.setAll(far / skyDistance);
-			// Cloud cover dims a disc that passes behind it.
-			body.visibility = shown * (1 - clouds.coverToward(toward));
-			body.setEnabled(body.visibility > 0.01);
+			body.position.copyFrom(sky[name].toward.scale(skyDistance));
+			body.visibility = sky[name].shown;
+			body.setEnabled(sky[name].shown > 0.01);
 		}
 	};
 }
 
-/** The distance the discs' sizes are given for; they are scaled to hang just inside the far plane. */
+/** How far from the camera the sun and the moon hang, inside the 1,400 m sky box. */
 const skyDistance = 600;
 
 /** A glowing disc that stays at a fixed bearing in the sky and always faces the camera. */
@@ -259,8 +250,6 @@ function skyBody(
 	plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
 	plane.infiniteDistance = true;
 	plane.isPickable = false;
-	// Drawn before the cloud layer, so the clouds pass over it.
-	plane.alphaIndex = 0;
 	return plane;
 }
 
