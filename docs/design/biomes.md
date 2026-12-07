@@ -45,6 +45,8 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 | Dusk | #6f6f9a | #efa874 | #ffc483 | #e89a6a (0.30) |
 | Night | #1f2a44 | #43557a | #e9eef5 (moon) | #3a4a6e (0.62) |
 
+The sun and the moon are glowing discs (`src/render/ford-light.ts`) that hang just inside the camera's far plane, so any ground, hill or horizon mesh in front of them hides them as they rise and set. Clouds sit on their own layer (`src/render/sky-dome.ts`, `src/render/sky-clouds.ts`): a dome of soft banks baked once from fixed-seed noise into vertex colours, drawn after the discs and tinted by the hour's fog colour, thinning toward the horizon. A disc behind a bank is dimmed by the cover there. The clouds do not drift yet.
+
 ## Wind and motion
 
 One wind blows over a region (`src/render/world-wind.ts`): each game day draws its bearing and breeziness from the day number, the change from one day to the next is eased over the first hour, and gusts of a few game minutes come and go. The same value drives what is seen and what is heard: `src/app/region-session.ts` passes its strength to the ambience, so the wind in the grass swells with the gusts on screen.

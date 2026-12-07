@@ -76,7 +76,8 @@ export async function startRegionSession(
 	let resume: Exclude<GameSpeed, 0> = 1;
 	const startingHour =
 		member?.sheet?.hour ??
-		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY + (loaded?.hour ?? 10);
+		((loaded?.day ?? 1) - 1) * HOURS_PER_DAY +
+			(loaded?.hour ?? window.kinfallTestClock?.hour ?? 10);
 	const clock = regionTime(startingHour);
 	const gameHours = clock.hours;
 	const time = clock.calendar;

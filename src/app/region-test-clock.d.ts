@@ -6,5 +6,7 @@ interface Window {
 		portraits?: boolean;
 		/** Start a new game with the player's two companions: off in browser tests unless one asks. */
 		companions?: boolean;
+		/** The hour a new game starts at, so a test can reach dawn or dusk without crossing the day. */
+		hour?: number;
 	};
 }
