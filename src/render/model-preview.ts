@@ -489,6 +489,11 @@ export function modelPreview(
 			resize.disconnect();
 			engine.stopRenderLoop();
 			engine.dispose();
+			// A disposed engine leaves its context alive until the garbage collector runs: past 16, the browser
+			// drops the oldest, which is the game's own, and its view goes white. Lose this one now.
+			(canvas.getContext("webgl2") as WebGL2RenderingContext | null)
+				?.getExtension("WEBGL_lose_context")
+				?.loseContext();
 		},
 		hour(hour: number) {
 			studioHour = hour;
