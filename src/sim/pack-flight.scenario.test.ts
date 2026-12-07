@@ -61,3 +61,14 @@ test("a member who cannot chase never holds a fleer, even one that hobbles", () 
 	const { caught } = chase(dog, { ...member(0), y: 1.8 });
 	expect(caught).toBe(false);
 });
+
+test("a caught fleer runs on the moment the member holding it falls", () => {
+	const dog = fleer(22.5);
+	const runner = { ...member(4.2), y: 1.8 };
+	stepPack([dog], [runner], 0.1, 0.1, seededRandom(3), 20, [0]);
+	expect(dog.caught).toBe(true);
+	runner.down = true;
+	stepPack([dog], [runner], 0.2, 0.1, seededRandom(3), 20, [0]);
+	expect(dog.caught).toBe(false);
+	expect(dog.state).toBe("flee");
+});
