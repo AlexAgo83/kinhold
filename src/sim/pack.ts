@@ -10,6 +10,7 @@ import {
 	wound,
 } from "./combat";
 import { type BodyPart, type FieldProfile, isDead } from "./field-character";
+import { separate } from "./pack-spacing";
 import type { MapPoint } from "./point";
 
 /** A ditchdog of the feral pack. Health, Mêlée and Parade follow the combat note. */
@@ -128,7 +129,7 @@ const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 /**
  * Advances a pack and the company's answer by `dt` seconds of fight clock. The pack lurks until a standing
  * member is in sight, runs them down, bites on its own cadence, and breaks once two dogs are down; members in reach
- * strike back with their weapon unless they flee.
+ * strike back with their weapon unless they flee. Hostiles that close in are then kept apart (see `separate`).
  */
 export function stepPack(
 	dogs: Dog[],
@@ -138,6 +139,7 @@ export function stepPack(
 	random: () => number,
 	hour: number,
 	memberNext: number[],
+	walkable?: (x: number, y: number) => boolean,
 ): PackEvent[] {
 	const events: PackEvent[] = [];
 	const groups = ["dog", "bandit"] as const;
@@ -237,6 +239,7 @@ export function stepPack(
 			dead: hit.dead,
 		});
 	});
+	separate(dogs, company, dt, walkable);
 	company.forEach((member, index) => {
 		if (
 			!standing(member) ||

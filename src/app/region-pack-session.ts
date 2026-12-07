@@ -374,6 +374,7 @@ export function regionPackSession(
 						random,
 						total,
 						memberNext,
+						view.walkable,
 					);
 					for (const event of fresh) popFor(session, dogs, event, health);
 					events.push(...fresh);
