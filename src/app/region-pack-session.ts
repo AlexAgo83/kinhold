@@ -48,6 +48,8 @@ const distance = 20;
 /** How far a member runs from a dog, and how far away one counts as a threat. */
 const runAway = 15;
 const sight = 25;
+/** A stain lasts one game day. */
+const stainLife = HOURS_PER_DAY * SIMULATION_MILLISECONDS_PER_HOUR;
 /**
  * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
  * Members fight back with the weapon in their right hand until a stance control exists.
@@ -67,7 +69,7 @@ export function regionPackSession(
 			): void;
 			blood: {
 				spray(point: MapPoint, reduced: boolean): void;
-				stain(point: MapPoint, size: number): void;
+				stain(point: MapPoint, size: number, life: number): void;
 			};
 			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
 		};
@@ -177,7 +179,7 @@ export function regionPackSession(
 				if (event.hit && event.down) session.sound("fall", spot, 0.8);
 				if (event.hit) {
 					view.blood.spray(spot, isMotionReduced());
-					view.blood.stain(spot, event.down ? 0.9 : 0.35);
+					view.blood.stain(spot, event.down ? 0.9 : 0.35, stainLife);
 				}
 			}
 			const at = view.markers()[event.member];
@@ -196,7 +198,7 @@ export function regionPackSession(
 				if (event.slain) session.sound("fall", spot, 0.7);
 				if (event.hit) {
 					view.blood.spray(spot, isMotionReduced());
-					view.blood.stain(spot, event.slain ? 0.9 : 0.3);
+					view.blood.stain(spot, event.slain ? 0.9 : 0.3, stainLife);
 				}
 			}
 			const at = view.dogMarkers()[event.dog];
@@ -265,7 +267,7 @@ export function regionPackSession(
 					.save()
 					.profile.wounds.some(({ bleeding }) => bleeding)
 			)
-				session.view().blood.stain(at, 0.22);
+				session.view().blood.stain(at, 0.22, stainLife);
 			if (!at || fallen.has(index) || member.orders.down) return;
 			const near = living.reduce<Dog | undefined>(
 				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),

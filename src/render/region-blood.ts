@@ -4,15 +4,10 @@ import { CreateDisc } from "@babylonjs/core/Meshes/Builders/discBuilder.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import {
-	HOURS_PER_DAY,
-	SIMULATION_MILLISECONDS_PER_HOUR,
-} from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 
 const stainLimit = 80;
 const dropCount = 8;
-const life = HOURS_PER_DAY * SIMULATION_MILLISECONDS_PER_HOUR;
 const gravity = 9;
 
 /**
@@ -27,7 +22,7 @@ export function regionBlood(
 	red.diffuseColor = new Color3(0.35, 0.02, 0.02);
 	red.specularColor = Color3.Black();
 	red.alpha = 0.8;
-	const stains: { mesh: Mesh; born: number; size: number }[] = [];
+	const stains: { mesh: Mesh; born: number; size: number; life: number }[] = [];
 	const drops = Array.from({ length: dropCount * 3 }, () => {
 		const mesh = CreateSphere(
 			"blood-drop",
@@ -58,8 +53,8 @@ export function regionBlood(
 				drop.mesh.setEnabled(true);
 			}
 		},
-		/** A stain on the ground, `size` metres across; the oldest goes when there are too many. */
-		stain({ x, y }: MapPoint, size: number) {
+		/** A stain on the ground, `size` metres across, gone after `life` game milliseconds; the oldest goes when there are too many. */
+		stain({ x, y }: MapPoint, size: number, life: number) {
 			let entry = stains.length >= stainLimit ? stains.shift() : undefined;
 			if (!entry) {
 				const mesh = CreateDisc(
@@ -70,10 +65,11 @@ export function regionBlood(
 				mesh.rotation.x = Math.PI / 2;
 				mesh.material = red.clone("blood-stain");
 				mesh.isPickable = false;
-				entry = { mesh, born: now, size };
+				entry = { mesh, born: now, size, life };
 			}
 			entry.born = now;
 			entry.size = size;
+			entry.life = life;
 			entry.mesh.position.set(x, height(x, y) + 0.02, y);
 			entry.mesh.scaling.setAll(size);
 			entry.mesh.setEnabled(true);
@@ -93,7 +89,7 @@ export function regionBlood(
 				if (drop.left <= 0) drop.mesh.setEnabled(false);
 			}
 			for (const entry of [...stains]) {
-				const age = (now - entry.born) / life;
+				const age = (now - entry.born) / entry.life;
 				if (age >= 1) {
 					entry.mesh.dispose();
 					stains.splice(stains.indexOf(entry), 1);
