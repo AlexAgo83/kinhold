@@ -327,7 +327,9 @@ export function fordPawnModels(
 					pose === "sneak" ||
 					pose === "swim" ||
 					pose === "tread" ||
-					pose === "sit";
+					pose === "sit" ||
+					// A biting wolf snaps again and again; held on its last frame, its head stayed thrust out.
+					(wolf && pose === "strike");
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				const start = pose === "strike" && !wolf ? 0.27 : 0;
