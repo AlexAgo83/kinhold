@@ -20,6 +20,7 @@ import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
+import { regionTracks } from "./ambient-music";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import { listSaves, type RegionSave, regionId } from "./ford-save";
@@ -53,7 +54,7 @@ export async function startRegionSession(
 	initializeMotion();
 	const settings = loadSettings(translator.locale);
 	const audio = audioEngine(() => settings.sound);
-	const sounds = regionSounds(audio);
+	const sounds = regionSounds(audio, regionTracks[regionId]);
 	function applyGraphics() {
 		audio.apply();
 		const { graphics } = settings;

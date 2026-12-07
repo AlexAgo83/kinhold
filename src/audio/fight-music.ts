@@ -18,6 +18,3 @@ export function fightCue(
 	if (last === "combat") return "aftermath";
 	return last === "aftermath" && playing ? "aftermath" : undefined;
 }
-
-/** Hours of the night when a quiet company hears the close ambient: from 22:00 until 04:00. */
-export const quietNight = (hour: number) => hour >= 22 || hour < 4;

@@ -6,6 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ChestAction } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
+import type { Fruit } from "./bush-variation";
 import { fordMaterial } from "./ford-pawns";
 import { berryBush, herbPatch } from "./region-bush";
 import { regionChest } from "./region-chest";
@@ -115,7 +116,7 @@ export function regionLootModels(
 				centre: () => chest.centre,
 				position: () => chest.position,
 				act: chest.act,
-				ripe: () => {},
+				ripe: (_: Fruit) => {},
 				dispose: chest.dispose,
 				// A carried chest rides on the player: only one lying on the ground is seated.
 				seat: () => {
@@ -128,9 +129,9 @@ export function regionLootModels(
 			const root = new TransformNode(`loot-${id}`, scene);
 			root.position.set(point.x, ground, point.y);
 			const bush = (kind === "herbs" ? herbPatch : berryBush)(scene, root);
-			const meshes = root.getChildMeshes();
 			return {
-				picks: (mesh: AbstractMesh) => meshes.includes(mesh),
+				// The plants load after the call: ask the tree, not a list taken now.
+				picks: (mesh: AbstractMesh) => mesh.isDescendantOf(root),
 				centre: () => root.position.add(bush.top),
 				position: () => ({ ...point }),
 				act: (_: ChestAction) => {},
@@ -149,7 +150,7 @@ export function regionLootModels(
 					new Vector3(point.x, height(point.x, point.y) + 0.8, point.y),
 				position: () => ({ ...point }),
 				act: (_: ChestAction) => {},
-				ripe: () => {},
+				ripe: (_: Fruit) => {},
 				dispose: () => {},
 				seat: () => {},
 			};
@@ -166,7 +167,7 @@ export function regionLootModels(
 			centre: () => root.position.add(top),
 			position: () => ({ ...point }),
 			act: (_: ChestAction) => {},
-			ripe: () => {},
+			ripe: (_: Fruit) => {},
 			dispose: () => root.dispose(),
 			seat: () => {
 				root.position.y = height(point.x, point.y);
@@ -189,7 +190,7 @@ export function regionLootModels(
 		centre: (id: string) => models.get(id)?.centre(),
 		position: (id: string) => models.get(id)?.position(),
 		act: (id: string, action: ChestAction) => models.get(id)?.act(action),
-		ripe: (id: string, ripe: boolean) => models.get(id)?.ripe(ripe),
+		ripe: (id: string, fruit: Fruit) => models.get(id)?.ripe(fruit),
 		add(place: LootPlace) {
 			models.get(place.id)?.dispose();
 			models.set(place.id, model(place));

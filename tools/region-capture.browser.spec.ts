@@ -7,7 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
-import { caption, type Drawn, sink } from "./capture-overlap";
+import { caption, closeOnFight, type Drawn, sink } from "./capture-overlap";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -18,7 +18,7 @@ import {
 const scenario = process.env.KINFALL_CAPTURE;
 const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
 test.skip(!scenario, "Set KINFALL_CAPTURE to a scenario name");
-test.describe.configure({ timeout: 240_000 });
+test.describe.configure({ timeout: 600_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 async function click(page: Page, locator: Locator) {
@@ -56,8 +56,9 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee plays on through them.
-	if (scenario === "melee" || scenario === "overlap")
+	// Raiders and the pack would pause the game each time they show up: the melee, the overlap shots and the
+	// bushes play on through them.
+	if (scenario === "melee" || scenario === "overlap" || scenario === "bushes")
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -247,11 +248,14 @@ async function wind(page: Page, shot: (name: string) => Promise<void>) {
 	await shot(`${scenario}-2`);
 }
 
-/** Brings the lead to the middle of the screen with the arrow keys, each press `hold` milliseconds long. */
-async function centre(page: Page, canvas: Locator, hold: number) {
+/** Steers the view with the arrows until the loot `id` sits near the middle, then zooms in close on it. */
+async function closeTo(page: Page, canvas: Locator, id: string, zoom = -900) {
 	for (let step = 0; step < 60; step++) {
-		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
-		const [dx, dy] = [lead.x - 683, lead.y - 430];
+		const marker = (
+			await read<(Point & { id: string })[]>(canvas, "data-loot")
+		).find((entry) => entry.id === id);
+		if (!marker) throw new Error(`Missing loot ${id}`);
+		const [dx, dy] = [marker.x - 683, marker.y - 430];
 		if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
 		const key =
 			Math.abs(dx) > Math.abs(dy)
@@ -262,31 +266,54 @@ async function centre(page: Page, canvas: Locator, hold: number) {
 					? "ArrowDown"
 					: "ArrowUp";
 		await page.keyboard.down(key);
-		await page.waitForTimeout(hold);
+		await page.waitForTimeout(120);
 		await page.keyboard.up(key);
 	}
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, zoom);
 }
 
-/** Waits for the pack's night attack until two dogs bite, centres the lead, zooms to about 5 m and centres again. */
-async function closeOnFight(page: Page, canvas: Locator) {
-	await stepRegionClock(page, 570_000);
-	for (let step = 0; step < 60; step++) {
-		await stepRegionClock(page, 3000);
-		const dogs = await read<string[]>(canvas, "data-pack");
-		if (dogs.filter((state) => state === "bite").length >= 2) break;
-	}
-	await stepRegionClock(page, 3000);
-	await centre(page, canvas, 120);
-	await page.mouse.move(683, 430);
-	await page.mouse.wheel(0, -1000);
+/**
+ * A plant seen close, about 2.5 m away: the camera rests on it, the pointer moves off it (its hover outline
+ * would cover it), and three shots go round it a quarter turn apart.
+ */
+async function around(
+	page: Page,
+	canvas: Locator,
+	id: string,
+	name: string,
+	shot: (name: string) => Promise<void>,
+) {
+	await closeTo(page, canvas, id, -1450);
 	await page.waitForTimeout(1500);
-	// The zoom moves the view: centre the lead again after it.
-	await centre(page, canvas, 40);
+	// The zoom moves the plant on screen: centre it again once the camera has settled.
+	await closeTo(page, canvas, id, 0);
+	await page.waitForTimeout(800);
 	await page.mouse.move(683, 120);
-	console.log(
-		"camera",
-		JSON.stringify(await read<unknown>(canvas, "data-camera")),
-	);
+	for (const side of ["a", "b", "c"]) {
+		await shot(`${name}-${side}`);
+		const { width, height } = { width: 1366, height: 768 };
+		await page.mouse.move(width / 2, height - 180);
+		await page.mouse.down({ button: "middle" });
+		for (let step = 1; step <= 10; step++)
+			await page.mouse.move(width / 2 + (196 * step) / 10, height - 180);
+		await page.mouse.up({ button: "middle" });
+		await page.mouse.move(683, 120);
+		await page.waitForTimeout(800);
+	}
+	await page.mouse.wheel(0, 1450);
+	await page.waitForTimeout(1500);
+}
+
+async function bushes(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	await around(page, canvas, "herbs-path", "herbs-ripe", shot);
+	await around(page, canvas, "bush-path", "bush-ripe", shot);
+	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
+	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
 }
 
 // Each scenario takes the shots it wants; add one here for a new change.
@@ -423,6 +450,7 @@ const scenarios: Record<
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
+	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");

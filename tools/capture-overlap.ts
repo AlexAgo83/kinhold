@@ -1,7 +1,10 @@
-/** Measures, for the overlap captures, how deep the drawn fighters sink into each other. */
-import type { Page } from "@playwright/test";
+/** For the fight captures: closes on the night fight, and measures how deep the drawn fighters sink into each other. */
+import type { Locator, Page } from "@playwright/test";
+import { stepRegionClock } from "./region-browser-settings";
 
 type Point = { x: number; y: number };
+const read = async <Shape>(canvas: Locator, name: string) =>
+	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
 /** Drawn half-widths, in metres: a man's shoulders and arms, a wolf's body about its spine. */
 const drawnMan = 0.3;
@@ -55,4 +58,46 @@ export async function caption(page: Page, text: string) {
 			"position:fixed;left:50%;top:90px;transform:translateX(-50%);padding:4px 10px;background:#000c;color:#fff;font:600 18px sans-serif;z-index:99",
 		);
 	}, text);
+}
+
+/** Brings the lead to the middle of the screen with the arrow keys, each press `hold` milliseconds long. */
+async function centre(page: Page, canvas: Locator, hold: number) {
+	for (let step = 0; step < 60; step++) {
+		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
+		const [dx, dy] = [lead.x - 683, lead.y - 430];
+		if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
+		const key =
+			Math.abs(dx) > Math.abs(dy)
+				? dx > 0
+					? "ArrowRight"
+					: "ArrowLeft"
+				: dy > 0
+					? "ArrowDown"
+					: "ArrowUp";
+		await page.keyboard.down(key);
+		await page.waitForTimeout(hold);
+		await page.keyboard.up(key);
+	}
+}
+
+/** Waits for the pack's night attack until two dogs bite, centres the lead, zooms to about 5 m and centres again. */
+export async function closeOnFight(page: Page, canvas: Locator) {
+	await stepRegionClock(page, 570_000);
+	for (let step = 0; step < 60; step++) {
+		await stepRegionClock(page, 3000);
+		const dogs = await read<string[]>(canvas, "data-pack");
+		if (dogs.filter((state) => state === "bite").length >= 2) break;
+	}
+	await stepRegionClock(page, 3000);
+	await centre(page, canvas, 120);
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, -1000);
+	await page.waitForTimeout(1500);
+	// The zoom moves the view: centre the lead again after it.
+	await centre(page, canvas, 40);
+	await page.mouse.move(683, 120);
+	console.log(
+		"camera",
+		JSON.stringify(await read<unknown>(canvas, "data-camera")),
+	);
 }
