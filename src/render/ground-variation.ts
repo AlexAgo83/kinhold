@@ -142,25 +142,25 @@ const details: Record<
 	{ density: number; seed: number; where: (relief: Relief) => number }
 > = {
 	pebble: {
-		density: 0.04,
+		density: 0.08,
 		seed: 41,
 		where: ({ slope, wet }) =>
 			Math.max(smooth(0.25, 0.7, slope), wet * 0.6, 0.06),
 	},
 	tuft: {
-		density: 0.06,
+		density: 0.12,
 		seed: 42,
 		where: ({ slope, hollow, wet }) =>
 			(1 - smooth(0.08, 0.3, slope)) *
 			(1 - Math.max(smooth(0.15, 0.8, hollow), wet)),
 	},
 	flower: {
-		density: 0.015,
+		density: 0.03,
 		seed: 43,
 		where: ({ slope, wet }) => (1 - smooth(0.05, 0.2, slope)) * (1 - wet) * 0.7,
 	},
 	leaf: {
-		density: 0.02,
+		density: 0.04,
 		seed: 44,
 		where: ({ slope, hollow, wet }) =>
 			(1 - smooth(0.3, 0.6, slope)) *
@@ -200,7 +200,7 @@ export function placeDetails(
 			)
 				continue;
 			const turn = seeded(i, cx + cz, seed + 300);
-			out.push(x, height(x, z), z, turn * Math.PI * 2, 0.7 + 0.6 * turn);
+			out.push(x, height(x, z), z, turn * Math.PI * 2, 1.4 + 1.2 * turn);
 		}
 		placed[kind] = out;
 	}

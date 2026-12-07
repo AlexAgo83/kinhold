@@ -22,7 +22,7 @@ const shapes: Record<DetailKind, Shape> = {
 			0.07, 0.01, 0, -0.07, 0.01, 0, 0, 0.01, 0.05, 0, 0.01, -0.05, 0, 0.045, 0,
 		],
 		indices: [0, 4, 2, 2, 4, 1, 1, 4, 3, 3, 4, 0],
-		colour: "#8a8478",
+		colour: "#77716a",
 	},
 	// Three crossed blades.
 	tuft: {
@@ -31,7 +31,7 @@ const shapes: Record<DetailKind, Shape> = {
 			0.28, 0, -0.04, 0, -0.04, 0.04, 0, 0.04, 0.03, 0.25, -0.02,
 		],
 		indices: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-		colour: "#7f9a4c",
+		colour: "#5f7a34",
 	},
 	// A stem and a small head.
 	flower: {
@@ -48,7 +48,7 @@ const shapes: Record<DetailKind, Shape> = {
 			-0.06, 0.012, 0, 0, 0.004, 0.03, 0.06, 0.012, 0, 0, 0.004, -0.03,
 		],
 		indices: [0, 1, 2, 0, 2, 3],
-		colour: "#9a6a34",
+		colour: "#7a4f26",
 	},
 };
 
