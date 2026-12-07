@@ -398,11 +398,18 @@ const scenarios: Record<
 				...company.map(({ position }) => position),
 			];
 			let most = 0;
+			let pair = "";
+			const kind = (body: Drawn, index: number) =>
+				index >= hostiles.length ? "member" : body.snout ? "wolf" : "raider";
 			for (const [index, body] of bodies.entries())
-				for (const other of bodies.slice(index + 1))
-					most = Math.max(most, sink(body, other));
+				for (const [later, other] of bodies.slice(index + 1).entries()) {
+					const depth = sink(body, other);
+					if (depth <= most) continue;
+					most = depth;
+					pair = `${kind(body, index)}-${kind(other, index + 1 + later)}`;
+				}
 			worst = Math.max(worst, most);
-			const line = `overlap ${most.toFixed(2)} m, worst so far ${worst.toFixed(2)} m`;
+			const line = `overlap ${most.toFixed(2)} m ${pair}, worst so far ${worst.toFixed(2)} m`;
 			console.log(`overlap-${frame}`, line);
 			await caption(page, line);
 			await shot(`overlap-${frame}`);
