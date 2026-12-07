@@ -7,6 +7,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { combatPoses } from "./combat-poses";
 import {
 	figureClips as clipPlayer,
 	gaitStride,
@@ -101,8 +102,13 @@ const humanoidClips = {
 	sit: "Idle",
 	windUp: "Sword_Slash",
 	strike: "Sword_Slash",
+	stab: "Sword_Slash",
+	punch: "Sword_Slash",
+	parry: "Idle",
+	dodge: "HitRecieve",
 	stagger: "HitRecieve",
 	down: "Death",
+	rise: "Idle",
 };
 const wolfClips = {
 	idle: "Idle",
@@ -116,8 +122,13 @@ const wolfClips = {
 	sit: "Idle",
 	windUp: "Idle_2_HeadLow",
 	strike: "Attack",
+	stab: "Attack",
+	punch: "Attack",
+	parry: "Idle_HitReact1",
+	dodge: "Idle_HitReact1",
 	stagger: "Idle_HitReact1",
 	down: "Death",
+	rise: "Idle",
 };
 // Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
 const figureClips = (
@@ -142,8 +153,13 @@ const figureClips = (
 		sit: or("Sit", "Idle"),
 		windUp: strike,
 		strike,
+		stab: or("Stab", strike),
+		punch: or("Punch", strike),
+		parry: or("Block", "Idle"),
+		dodge: or("Duck", or("Crouch", "Idle")),
 		stagger: or("Stagger", "Idle"),
 		down: or("Death", "Idle"),
+		rise: or("GetUp", "Idle"),
 	};
 };
 export type Pose = keyof typeof humanoidClips;
@@ -297,19 +313,23 @@ export function fordPawnModels(
 				groundingClip = gait ? clips[pose] : undefined;
 				if (changed) {
 					const last = current && clips[current];
+					// Blows, blocks and falls crossfade so one never snaps into the next.
 					const blend = Boolean(
-						figure &&
-							!reduced &&
-							(swimming(pose) ||
-								(current && swimming(current)) ||
-								last === clips.sneak ||
-								pose === "sneak" ||
-								(gait &&
-									(last === clips.idle ||
-										last === clips.work ||
-										locomotion(last))) ||
-								(locomotion(last) &&
-									(pose === "idle" || pose === "work" || pose === "rest"))),
+						(!reduced &&
+							(combatPoses.has(pose) ||
+								(current && combatPoses.has(current)))) ||
+							(figure &&
+								!reduced &&
+								(swimming(pose) ||
+									(current && swimming(current)) ||
+									last === clips.sneak ||
+									pose === "sneak" ||
+									(gait &&
+										(last === clips.idle ||
+											last === clips.work ||
+											locomotion(last))) ||
+									(locomotion(last) &&
+										(pose === "idle" || pose === "work" || pose === "rest")))),
 					);
 					if (!gait || !locomotion(last)) phase = 0;
 					current = pose;
@@ -328,7 +348,9 @@ export function fordPawnModels(
 					pose === "sit";
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
-				const start = pose === "strike" && !wolf ? 0.27 : 0;
+				// The sword clip opens on a wind-up: a swing played from it starts past that.
+				const start =
+					clips[pose] === clips.strike && pose !== "windUp" && !wolf ? 0.27 : 0;
 				const end = pose === "windUp" && !wolf ? 0.27 : 1;
 				if (reduced) {
 					if (!changed && sampledReduced) return false;
@@ -337,7 +359,12 @@ export function fordPawnModels(
 						down: 1,
 						windUp: wolf ? 0.45 : end,
 						strike: 0.52,
+						stab: 0.52,
+						punch: 0.52,
+						parry: 0.5,
+						dodge: 0.5,
 						stagger: 0.38,
+						rise: 1,
 					} as const;
 					player.sample(
 						group.from + span * (pose in at ? at[pose as keyof typeof at] : 0),
