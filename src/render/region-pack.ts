@@ -153,7 +153,14 @@ export function regionPack(
 						"rightHand",
 						dog.state === "chase" || dog.state === "bite",
 					);
-				body.pawn.pose(pose, step / 1000, reduced, moved);
+				// A swing held by the state alone, with no blow met, replays for as long as the hostile keeps fighting.
+				body.pawn.pose(
+					pose,
+					step / 1000,
+					reduced,
+					moved,
+					!body.cue && dog.state === "bite",
+				);
 				poses[index] = pose;
 			});
 			// The captures read which clip each hostile plays.

@@ -144,6 +144,10 @@ export async function startRegionSession(
 		hud: () => hud.loot,
 		translator: () => translator,
 		walk: (point) => lead().orders.add(point, "move", false),
+		clock: () => clock.elapsed(),
+		down: (index) => pack.down(index),
+		revive: (index) => pack.revive(index),
+		journal,
 	});
 	// Control group number to roster index.
 	const groups = new Map<number, number>();

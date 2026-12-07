@@ -51,3 +51,8 @@ export function hop(left: number) {
 		up: 0.25 * Math.sin(t * Math.PI),
 	};
 }
+
+/** A pose that loops while it is held: a hostile's swing kept up through the fight, and a wolf's bite always. */
+export const replays = (pose: string, repeat: boolean, wolf: boolean) =>
+	(wolf && pose === "strike") ||
+	(repeat && (pose === "strike" || pose === "stab" || pose === "punch"));
