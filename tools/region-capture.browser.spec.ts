@@ -144,6 +144,8 @@ const scenarios: Record<
 			.click();
 		await shot("save-1-saved");
 		await page.keyboard.press("Escape");
+		await expect(pause).toBeHidden();
+		await page.keyboard.press("Escape");
 		await page.getByRole("button", { name: "Quitter vers l’accueil" }).click();
 		const discard = page.getByRole("button", {
 			name: "Quitter sans sauvegarder",
