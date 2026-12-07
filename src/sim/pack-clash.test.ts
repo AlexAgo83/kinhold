@@ -8,9 +8,9 @@ function brawl(seed: number) {
 	const random = seededRandom(seed);
 	const events: PackEvent[] = [];
 	let clock = 0;
-	while (clock < 120) {
-		clock += 0.1;
-		events.push(...stepPack(dogs, [], clock, 0.1, random, 20, []));
+	while (clock < 60) {
+		clock += 0.2;
+		events.push(...stepPack(dogs, [], clock, 0.2, random, 20, []));
 	}
 	return { dogs, events };
 }
