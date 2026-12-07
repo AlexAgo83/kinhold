@@ -27,6 +27,8 @@ import { type FigureLook, figureLook } from "./figure-variety";
 
 /** The wolf pack's models are drawn at this scale, to sit beside the 1.8 m figures. */
 export const wolfScale = 0.44;
+/** How tall the game draws every figure, in metres. */
+export const figureHeight = 1.8;
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
 const colors = { company: "#75d7ae", villager: "#f0d998", raider: "#e79a5a" };
@@ -235,7 +237,7 @@ export function fordPawnModels(
 		let boots = look?.worn.has("boots") ?? true;
 		let outfit: ReturnType<typeof outfitNodes> | undefined;
 		if (figure) {
-			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to 1.8 m.
+			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to `figureHeight`.
 			const inner = new TransformNode("figure", scene);
 			inner.parent = model;
 			for (const root of spawned.rootNodes) root.parent = inner;
@@ -244,7 +246,7 @@ export function fordPawnModels(
 			const bounds = inner.getHierarchyBoundingVectors(true, figureBody);
 			const min = bounds.min.subtract(base);
 			const max = bounds.max.subtract(base);
-			const scale = 1.8 / (max.y - min.y);
+			const scale = figureHeight / (max.y - min.y);
 			const sole = (name: string) =>
 				inner.getHierarchyBoundingVectors(
 					true,

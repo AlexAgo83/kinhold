@@ -1,4 +1,5 @@
 import { fieldItems } from "../../content/field-inventory";
+import { bodyAt, type OnScreen } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
 import {
 	carriedGrams,
@@ -26,7 +27,7 @@ type Deps = {
 	/** Roster index of the member who trades: the one the player controls. */
 	leader: () => number;
 	view: () => {
-		markers(): (MapPoint & { visible: boolean })[];
+		markers(): (MapPoint & { visible: boolean; body: OnScreen })[];
 		placements(): { position: MapPoint }[];
 	};
 	hud: () => ReturnType<typeof lootHud>;
@@ -115,15 +116,17 @@ export function regionTrade({
 	return {
 		/** The roster index of the other member standing under a screen point, or -1. */
 		at(point: MapPoint) {
-			return view()
-				.markers()
-				.findIndex(
-					(marker, index) =>
-						index !== leader() &&
-						!company[index]?.orders.down &&
-						marker.visible &&
-						Math.hypot(point.x - marker.x, point.y - marker.y) < pawnPickRadius,
-				);
+			return bodyAt(
+				point,
+				view()
+					.markers()
+					.map(({ body }, index) =>
+						index === leader() || company[index]?.orders.down
+							? undefined
+							: body,
+					),
+				pawnPickRadius,
+			);
 		},
 		start,
 		menu(index: number, point: MapPoint) {
