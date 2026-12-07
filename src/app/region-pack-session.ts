@@ -26,7 +26,7 @@ import type { FloatBar } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
-import { memberGoals } from "./region-pack-goals";
+import { chasePace, memberGoals } from "./region-pack-goals";
 import {
 	bladeOut,
 	gap,
@@ -195,6 +195,7 @@ export function regionPackSession(
 			places,
 			stances,
 			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
+			(index) => chasePace(company[index], stances[index]),
 		).forEach((goal, index) => {
 			if (goal) session.walk(index, goal);
 		});
@@ -435,6 +436,7 @@ export function regionPackSession(
 						stance: "attack",
 						down: fallen.has(index) || member.orders.down,
 						armor: wornProtection(save.inventory),
+						pace: chasePace(member, stances[index]),
 					};
 				});
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.

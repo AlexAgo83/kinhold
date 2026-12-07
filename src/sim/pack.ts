@@ -11,6 +11,7 @@ import {
 	wound,
 } from "./combat";
 import { type BodyPart, type FieldProfile, isDead } from "./field-character";
+import { fleePace, onLegs } from "./pack-flight";
 import { separate } from "./pack-spacing";
 import type { MapPoint } from "./point";
 
@@ -33,6 +34,10 @@ export type Dog = MapPoint & {
 	weapon?: Weapon;
 	/** Picks the raider's look. */
 	seed?: number;
+	/** Health points lost to blows on the legs: a fleeing hostile runs the slower for them (`fleePace`). */
+	legs?: number;
+	/** A fleeing hostile a member has caught up with: it turns and fights while they stay in reach. */
+	caught?: boolean;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -43,6 +48,8 @@ export type Prey = MapPoint & {
 	down: boolean;
 	/** Damage points the worn gear takes off a blow on each part. */
 	armor?: Partial<Record<BodyPart, number>>;
+	/** How fast the member runs after a fleeing hostile, in metres a second; without it they never catch one. */
+	pace?: number;
 };
 
 export type PackEvent =
@@ -119,7 +126,6 @@ const sight = 22;
 const reach = (wolf: boolean) => (wolf ? 1.7 : 1.4);
 const isWolf = (dog: Dog) => dog.kind !== "bandit";
 const chaseSpeed = 5.2;
-const fleeSpeed = 6.5;
 /** A dog that has run this far is gone for the night. */
 const vanish = 45;
 const fleeFraction = 0.3;
@@ -158,22 +164,42 @@ export function stepPack(
 		if (dog.state === "dead" || dog.state === "gone") return;
 		if (
 			dog.state !== "flee" &&
+			!dog.caught &&
 			(broken(group(dog)) || dog.health < dog.maxHealth * fleeFraction)
 		) {
 			dog.state = "flee";
 			events.push({ type: "flee", dog: index });
 		}
-		if (dog.state === "flee") {
+		if (dog.state === "flee" || dog.caught) {
 			const away = company.reduce<Prey | undefined>(
 				(near, prey) =>
 					!near || gap(dog, prey) < gap(dog, near) ? prey : near,
 				undefined,
 			);
+			// An attacker faster than it and in reach has caught it: it turns on them, and runs on once they drop
+			// back. A slower one never closes, so a hostile breaking off in a fight gets away from walkers.
+			const catcher = company.findIndex(
+				(prey) =>
+					standing(prey) &&
+					prey.stance === "attack" &&
+					(prey.pace ?? 0) > fleePace(dog) &&
+					gap(dog, prey) <= reach(isWolf(dog)),
+			);
+			const held = company[catcher];
+			dog.caught = held !== undefined;
+			if (held) {
+				dog.prey = catcher;
+				dog.state = "bite";
+				dog.heading = Math.atan2(held.x - dog.x, held.y - dog.y);
+				bite(dog, index, catcher, held, clock, random, hour, events);
+				return;
+			}
+			dog.state = "flee";
 			const dx = away ? dog.x - away.x : 1;
 			const dy = away ? dog.y - away.y : 0;
 			const length = Math.hypot(dx, dy) || 1;
-			dog.x += (dx / length) * fleeSpeed * dt;
-			dog.y += (dy / length) * fleeSpeed * dt;
+			dog.x += (dx / length) * fleePace(dog) * dt;
+			dog.y += (dy / length) * fleePace(dog) * dt;
 			dog.heading = Math.atan2(dx, dy);
 			if (away && gap(dog, away) > vanish) dog.state = "gone";
 			return;
@@ -219,45 +245,7 @@ export function stepPack(
 			return;
 		}
 		dog.state = "bite";
-		if (clock < dog.next) return;
-		const weapon = dog.weapon ?? "bite";
-		dog.next = clock + strikeInterval(weapon);
-		const holding = target.stance === "hold";
-		const parry = target.profile.stats.parry.level;
-		if (random() >= hitChance(dog.melee, parry, holding)) {
-			events.push({ type: "bite", dog: index, member: prey, hit: false });
-			return;
-		}
-		const part = drawPart(random(), weapon, random());
-		const damage = Math.max(
-			0,
-			strikeDamage(weapon, 10) - (target.armor?.[part] ?? 0),
-		);
-		if (damage === 0) {
-			events.push({
-				type: "bite",
-				dog: index,
-				member: prey,
-				hit: true,
-				part,
-				lost: 0,
-				absorbed: true,
-			});
-			return;
-		}
-		const hit = wound(target.profile, part, damage, true, hour);
-		target.down = target.down || isDown(target.profile, hit.lost);
-		events.push({
-			type: "bite",
-			dog: index,
-			member: prey,
-			hit: true,
-			part: hit.part,
-			lost: hit.lost,
-			bleeding: hit.bleeding,
-			down: target.down,
-			dead: hit.dead,
-		});
+		bite(dog, index, prey, target, clock, random, hour, events);
 	});
 	separate(dogs, company, dt, walkable);
 	company.forEach((member, index) => {
@@ -272,13 +260,18 @@ export function stepPack(
 		const dog = dogs[target] as Dog;
 		memberNext[index] =
 			clock + strikeInterval(member.weapon, fightPace(member.profile));
-		const hit =
-			random() < hitChance(member.profile.stats.melee.level, dog.parry);
-		if (hit)
-			dog.health -= strikeDamage(
+		const chance = hitChance(member.profile.stats.melee.level, dog.parry);
+		const roll = random();
+		const hit = roll < chance;
+		if (hit) {
+			const lost = strikeDamage(
 				member.weapon,
 				member.profile.stats.strength.level,
 			);
+			dog.health -= lost;
+			if (onLegs(roll, chance, member.weapon))
+				dog.legs = (dog.legs ?? 0) + lost;
+		}
 		const slain = dog.health <= 0;
 		if (slain) dog.state = "dead";
 		events.push({ type: "strike", member: index, dog: target, hit, slain });
@@ -337,9 +330,12 @@ function clash(
 	if (clock < dog.next) return;
 	const weapon = dog.weapon ?? "bite";
 	dog.next = clock + strikeInterval(weapon);
-	const hit = random() < hitChance(dog.melee, foe.parry);
+	const chance = hitChance(dog.melee, foe.parry);
+	const roll = random();
+	const hit = roll < chance;
 	const lost = hit ? strikeDamage(weapon, 10) : 0;
 	foe.health -= lost;
+	if (hit && onLegs(roll, chance, weapon)) foe.legs = (foe.legs ?? 0) + lost;
 	const slain = foe.health <= 0;
 	if (slain) foe.state = "dead";
 	events.push({ type: "clash", dog: index, foe: target, hit, slain, lost });
@@ -376,4 +372,56 @@ function nearestDog(dogs: Dog[], member: MapPoint) {
 			best = index;
 	});
 	return best;
+}
+
+/** A hostile in reach of a member bites or swings at them, on its own cadence. */
+function bite(
+	dog: Dog,
+	index: number,
+	prey: number,
+	target: Prey,
+	clock: number,
+	random: () => number,
+	hour: number,
+	events: PackEvent[],
+) {
+	if (clock < dog.next) return;
+	const weapon = dog.weapon ?? "bite";
+	dog.next = clock + strikeInterval(weapon);
+	const holding = target.stance === "hold";
+	const parry = target.profile.stats.parry.level;
+	if (random() >= hitChance(dog.melee, parry, holding)) {
+		events.push({ type: "bite", dog: index, member: prey, hit: false });
+		return;
+	}
+	const part = drawPart(random(), weapon, random());
+	const damage = Math.max(
+		0,
+		strikeDamage(weapon, 10) - (target.armor?.[part] ?? 0),
+	);
+	if (damage === 0) {
+		events.push({
+			type: "bite",
+			dog: index,
+			member: prey,
+			hit: true,
+			part,
+			lost: 0,
+			absorbed: true,
+		});
+		return;
+	}
+	const hit = wound(target.profile, part, damage, true, hour);
+	target.down = target.down || isDown(target.profile, hit.lost);
+	events.push({
+		type: "bite",
+		dog: index,
+		member: prey,
+		hit: true,
+		part: hit.part,
+		lost: hit.lost,
+		bleeding: hit.bleeding,
+		down: target.down,
+		dead: hit.dead,
+	});
 }

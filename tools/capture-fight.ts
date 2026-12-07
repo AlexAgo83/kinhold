@@ -26,9 +26,13 @@ async function centreLead(page: Page, canvas: Locator, hold: number) {
 	}
 }
 
-/** Waits for the pack's night attack until two dogs bite, then centres the lead and zooms to about 5 m. */
-export async function closeOnFight(page: Page, canvas: Locator) {
-	await stepRegionClock(page, 570_000);
+/** Waits `wait` game milliseconds (by default until the pack's night attack), then until two hostiles bite, then centres the lead and zooms to about 5 m. */
+export async function closeOnFight(
+	page: Page,
+	canvas: Locator,
+	wait = 570_000,
+) {
+	await stepRegionClock(page, wait);
 	for (let step = 0; step < 60; step++) {
 		await stepRegionClock(page, 3000);
 		const dogs = await read<string[]>(canvas, "data-pack");
