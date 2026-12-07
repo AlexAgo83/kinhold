@@ -19,6 +19,7 @@ type MessageParameters = {
 	hudEventStarving: { name: string };
 	hudEventDied: { name: string };
 	hudEventBitten: { name: string; part: string; lost: number };
+	hudEventAbsorbed: { name: string; part: string; lost: number };
 	hudEventDogSlain: { name: string };
 	hudEventFallen: { name: string };
 	hudEventRisen: { name: string };
