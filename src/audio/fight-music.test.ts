@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import {
 	type FightCue,
 	fightCue,
-	quietNight,
 	type Threat,
 } from "./fight-music";
 
@@ -64,17 +63,5 @@ test("a fight that flares up again during the aftermath returns to combat", () =
 		"combat",
 		"aftermath",
 		"combat",
-	]);
-});
-
-test("the close ambient waits for the dead of night", () => {
-	expect([21, 22, 23.5, 0, 3.9, 4, 12].map(quietNight)).toEqual([
-		false,
-		true,
-		true,
-		true,
-		true,
-		false,
-		false,
 	]);
 });

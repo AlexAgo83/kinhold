@@ -9,7 +9,7 @@ import { mountMainMenu } from "../ui/main-menu";
 import { initializeMotion } from "../ui/motion";
 import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
-import { ambientTracks, playAmbient } from "./ambient-music";
+import { menuTracks, playAmbient } from "./ambient-music";
 import { startClientUpdates } from "./client-update";
 import { deleteSave, listSaves, readSave, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
@@ -96,7 +96,7 @@ export function bootstrap(): void {
 	// The menu cycles the ambient playlist, never the same track twice in a row.
 	playAmbient(
 		musicPlayer(audio),
-		ambientPlaylist(ambientTracks, Math.random),
+		ambientPlaylist(menuTracks, Math.random),
 		true,
 	);
 	const preferences = fordPreferences(translator.locale);
