@@ -726,5 +726,8 @@
 	"combatFlee": "Flee",
 	"combatFleeKey": "U",
 	"markFight": "In a fight",
-	"markDown": "Down"
+	"markDown": "Down",
+	"settingsPauseOnFight": "Pause on a fight",
+	"settingsPauseOnFightHint": "Stop the clock when hostiles attack",
+	"hudEventRisen": "{name} gets up."
 }

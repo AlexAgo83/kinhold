@@ -110,3 +110,17 @@ export const isDown = (profile: FieldProfile, lostInExchange = 0) =>
 /** A part at zero is out of use: an arm drops what it holds, a leg makes the character crawl. */
 export const partOut = (profile: FieldProfile, part: BodyPart) =>
 	profile.health[part] <= 0;
+
+/** Moves morale by `points`, kept between 0 and 100: a hit costs some, a fallen friend more, a beaten foe gives some back. */
+export function shake(profile: FieldProfile, points: number) {
+	profile.needs.morale = clamp(
+		profile.needs.morale + points,
+		0,
+		maximumCondition,
+	);
+}
+
+/** Whether a fallen character can get up: the bleeding has stopped and the body is above the falling line. */
+export const canRise = (profile: FieldProfile) =>
+	!profile.wounds.some(({ bleeding }) => bleeding) &&
+	wholeness(profile) >= downFraction;

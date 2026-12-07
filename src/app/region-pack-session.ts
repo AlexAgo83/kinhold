@@ -1,4 +1,4 @@
-import { bleed, type Stance, type Weapon } from "../sim/combat";
+import { bleed, canRise, type Stance, shake, type Weapon } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
@@ -70,6 +70,13 @@ export function regionPackSession(
 	const stances: Stance[] = company.map(() => "attack");
 	let moved = 0;
 
+	/** Morale moves for the whole company, but not for those already down. */
+	const cheer = (points: number, except = -1) =>
+		company.forEach((member, index) => {
+			if (index !== except && !fallen.has(index) && !member.orders.down)
+				shake(member.fieldCharacter.save().profile, points);
+		});
+
 	function note(event: PackEvent) {
 		const place = (index: number) =>
 			session.view().placements()[index]?.position ?? { x: 0, y: 0 };
@@ -77,6 +84,7 @@ export function regionPackSession(
 			const { member, part, lost, down } = event;
 			const owner = company[member];
 			if (!owner) return;
+			shake(owner.fieldCharacter.save().profile, -4);
 			session.journal(
 				(msg) =>
 					msg("hudEventBitten", {
@@ -89,18 +97,22 @@ export function regionPackSession(
 			if (down && !fallen.has(member) && !owner.orders.down) {
 				fallen.add(member);
 				owner.orders.wait();
+				cheer(-10, member);
 				session.journal(
 					(msg) => msg("hudEventFallen", { name: owner.name(msg) }),
 					place(member),
 				);
 			}
 		} else if (event.type === "strike" && event.slain) {
+			cheer(6);
 			const owner = company[event.member];
 			if (owner)
 				session.journal(
 					(msg) => msg("hudEventDogSlain", { name: owner.name(msg) }),
 					place(event.member),
 				);
+		} else if (event.type === "flee") {
+			cheer(6);
 		} else if (event.type === "broken") {
 			session.journal("hudEventPackBroken", place(0));
 		}
@@ -179,6 +191,18 @@ export function regionPackSession(
 						member.fieldCharacter.save().profile,
 						(dt * 1000) / SIMULATION_MILLISECONDS_PER_HOUR,
 					);
+			// Once the pack is gone, the fallen get up when the bleeding has stopped.
+			if (!packActive(dogs))
+				for (const index of [...fallen]) {
+					const member = company[index];
+					if (member && canRise(member.fieldCharacter.save().profile)) {
+						fallen.delete(index);
+						session.journal(
+							(msg) => msg("hudEventRisen", { name: member.name(msg) }),
+							places[index]?.position ?? { x: 0, y: 0 },
+						);
+					}
+				}
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
 				const preys: Prey[] = company.map((member, index) => {

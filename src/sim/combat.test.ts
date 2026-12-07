@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import {
 	bleed,
+	canRise,
 	drawPart,
 	hitChance,
 	isDown,
 	partOut,
+	shake,
 	strikeDamage,
 	strikeInterval,
 	wound,
@@ -108,4 +110,29 @@ test("a member falls under a quarter of the body, or after one exchange that cos
 	] as const)
 		profile.health[part] = 0;
 	expect(isDown(profile)).toBe(true);
+});
+
+test("morale moves with the fight and stays between 0 and 100", () => {
+	const profile = fresh();
+	profile.needs.morale = 50;
+	shake(profile, -4);
+	expect(profile.needs.morale).toBe(46);
+	shake(profile, -100);
+	expect(profile.needs.morale).toBe(0);
+	shake(profile, 500);
+	expect(profile.needs.morale).toBe(100);
+});
+
+test("a fallen member can get up once the bleeding has stopped and the body is above the falling line", () => {
+	const profile = fresh();
+	expect(canRise(profile)).toBe(true);
+	wound(profile, "belly", 20, true, 10);
+	expect(canRise(profile)).toBe(false);
+	for (const each of profile.wounds) each.bleeding = false;
+	expect(canRise(profile)).toBe(true);
+	for (const part of Object.keys(
+		profile.health,
+	) as (keyof typeof profile.health)[])
+		profile.health[part] = 10;
+	expect(canRise(profile)).toBe(false);
 });

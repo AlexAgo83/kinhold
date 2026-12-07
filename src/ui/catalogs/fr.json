@@ -726,5 +726,8 @@
 	"combatFlee": "Fuir",
 	"combatFleeKey": "U",
 	"markFight": "Au combat",
-	"markDown": "À terre"
+	"markDown": "À terre",
+	"settingsPauseOnFight": "Pause au combat",
+	"settingsPauseOnFightHint": "Arrête l’horloge quand des hostiles attaquent",
+	"hudEventRisen": "{name} se relève."
 }
