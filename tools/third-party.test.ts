@@ -48,7 +48,8 @@ test.each(generatedModels)(
 	},
 );
 
-test.each(generatedModels)(
+// The animals are used as made: only the dressed figures carry outfit pieces and fitted loops.
+test.each(generatedModels.filter(({ id }) => id.endsWith("-outfit")))(
 	"ships dense, closed loops and every outfit piece of $id",
 	({ id, output }) => {
 		const loops = [

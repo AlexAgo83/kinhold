@@ -30,7 +30,7 @@ async function click(page: Page, locator: Locator) {
 
 /** A new game on the low preset, in the French interface, ready to play. */
 async function startGame(page: Page) {
-	await installRegionClock(page);
+	await installRegionClock(page, { companions: scenario === "pack" });
 	await page.goto("/");
 	await click(
 		page,
@@ -71,6 +71,17 @@ const scenarios: Record<
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
+	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	pack: async (page, canvas, shot) => {
+		await stepRegionClock(page, 570_000);
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 3000);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (dogs.filter((state) => state === "bite").length >= 2) break;
+		}
+		for (let step = 0; step < 4; step++) await stepRegionClock(page, 3000);
+		await shot("pack-fight");
+	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");

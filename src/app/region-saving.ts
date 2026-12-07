@@ -1,0 +1,45 @@
+import type { LootContainer } from "../../content/region-loot";
+import type { MapPoint } from "../sim/point";
+import {
+	type RegionSave,
+	type SaveSlot,
+	saveProgress,
+	snapshot,
+	writeSave,
+} from "./ford-save";
+import type { regionCompany } from "./region-company";
+
+/** Saving the company as it stands, and telling whether anything has changed since the last save. */
+export function regionSaving(session: {
+	company: ReturnType<typeof regionCompany>;
+	view: () => {
+		placements(): { position: MapPoint; heading: number }[];
+		savePlace(): SaveSlot["place"];
+	};
+	time: () => { day: number; hour: number };
+	leader: () => number;
+	containers: LootContainer[];
+}) {
+	let saved: string | undefined;
+	const current = (): RegionSave =>
+		snapshot(
+			session.company,
+			session.view().placements(),
+			session.time(),
+			session.leader(),
+			session.containers,
+		);
+	return {
+		save() {
+			const now = current();
+			if (!writeSave(now, session.view().savePlace())) return false;
+			saved = saveProgress(now);
+			return true;
+		},
+		/** Marks the state as it is now as saved, as after loading a save. */
+		settle: () => {
+			saved = saveProgress(current());
+		},
+		changed: () => saveProgress(current()) !== saved,
+	};
+}

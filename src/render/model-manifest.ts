@@ -36,6 +36,17 @@ export const generatedModels = [
 		sha256: "4e45dfff11bcd369f7de8e587ca4b8de5227e5e49e302d55eacd70607d4b6b79",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
+	{
+		id: "wolf",
+		category: "characters",
+		source: "https://quaternius.com/packs/ultimateanimatedanimals.html",
+		author: "Quaternius",
+		edits:
+			"Used as made from the Quaternius Ultimate Animated Animals pack; the render layer tints it mangy brown for the ditchdog pack.",
+		output: "assets/ford/wolf.glb",
+		sha256: "e3e9cbda69e7b46a6a0ce465204f54c2d957301ae4006e16c1d9230ffc4e6931",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
 ] as const;
 
 const floraModels = (

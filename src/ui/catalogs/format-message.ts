@@ -18,6 +18,9 @@ type MessageParameters = {
 	hudEventRested: { name: string };
 	hudEventStarving: { name: string };
 	hudEventDied: { name: string };
+	hudEventBitten: { name: string; part: string; lost: number };
+	hudEventDogSlain: { name: string };
+	hudEventFallen: { name: string };
 	gameOverBody: { day: number };
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
