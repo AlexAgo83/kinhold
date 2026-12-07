@@ -3,6 +3,7 @@ import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
+import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
@@ -271,6 +272,12 @@ export async function startRegionSession(
 			isMotionReduced,
 			() => settings.frameLimit,
 			{
+				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
+				...{
+					totalHours: () => gameHours(clock.elapsed()),
+					quality: () => settings.graphics.preset,
+					reducedMotion: isMotionReduced,
+				},
 				elapsed: clock.elapsed,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
@@ -537,7 +544,11 @@ export async function startRegionSession(
 			pick(company.findIndex(({ orders }) => !orders.down));
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
-		sounds.frame(view, gameHours(elapsed) % HOURS_PER_DAY);
+		sounds.frame(
+			view,
+			gameHours(elapsed) % HOURS_PER_DAY,
+			windAt(gameHours(elapsed)).strength,
+		);
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,

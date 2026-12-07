@@ -43,10 +43,12 @@ export function regionSounds(audio: AudioEngine) {
 				soundSources(): { at: Vector; pose: string }[];
 			},
 			hourOfDay: number,
+			/** The shared wind's strength, from 0 to 1: a gust seen is a gust heard. */
+			wind = 0.4,
 		) {
 			const listener = view.listener();
 			audio.listen(listener);
-			sounds.update(hourOfDay, view.riverSound(), listener.position);
+			sounds.update(hourOfDay, view.riverSound(), listener.position, wind);
 			// Music comes in episodes: on arrival, then again at dusk.
 			if (Math.floor(hourOfDay) === 19 && !music.busy) music.play(exploreMusic);
 			view.soundSources().forEach(({ at, pose }, index) => {

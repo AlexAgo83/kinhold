@@ -119,7 +119,7 @@ export function ambience(engine: AudioEngine) {
 	let nextCall = 0;
 	return {
 		/** Called every frame with the hour of the day, where the river is heard from and where the ears are. */
-		update(hourOfDay: number, river: Vector, ears: Vector) {
+		update(hourOfDay: number, river: Vector, ears: Vector, strength = 0.4) {
 			if (!nodes) {
 				const output = engine.output("ambience");
 				if (!output) return;
@@ -140,7 +140,12 @@ export function ambience(engine: AudioEngine) {
 			if (night === shownNight) return;
 			shownNight = night;
 			const time = nodes.context.currentTime;
-			nodes.wind.gain.setTargetAtTime(0.16 * (1 - 0.5 * night), time, 1);
+			// The wind is as loud as the shared wind blows: 0.4, an ordinary breeze, keeps the old level.
+			nodes.wind.gain.setTargetAtTime(
+				0.16 * (1 - 0.5 * night) * (0.4 + 1.5 * strength),
+				time,
+				1,
+			);
 			nodes.crickets.gain.setTargetAtTime(0.012 * night, time, 1);
 		},
 	};
