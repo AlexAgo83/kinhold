@@ -345,6 +345,7 @@ const scenarios: Record<
 			const bodies: Drawn[] = [...hostiles, ...crowd];
 			let most = 0;
 			let pair = "";
+			let detail = "";
 			const kind = (body: Drawn, index: number) =>
 				index >= hostiles.length ? "member" : body.snout ? "wolf" : "raider";
 			for (const [index, body] of bodies.entries())
@@ -353,10 +354,11 @@ const scenarios: Record<
 					if (depth <= most) continue;
 					most = depth;
 					pair = `${kind(body, index)}-${kind(other, index + 1 + later)}`;
+					detail = JSON.stringify([body, other]);
 				}
 			worst = Math.max(worst, most);
 			const line = `overlap ${most.toFixed(2)} m ${pair}, worst so far ${worst.toFixed(2)} m`;
-			console.log(`overlap-${frame}`, line);
+			console.log(`overlap-${frame}`, line, detail);
 			await caption(page, line);
 			await shot(`overlap-${frame}`);
 		}
