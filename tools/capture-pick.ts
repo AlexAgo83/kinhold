@@ -34,14 +34,28 @@ export async function pickShots(
 	canvas: Locator,
 	shot: (name: string, clip?: Clip) => Promise<void>,
 ) {
+	// The sweep sends pointer moves inside the page, thousands in one go; the shots below use the real mouse.
+	const swept = await canvas.evaluate((element: HTMLCanvasElement) => {
+		const bounds = element.getBoundingClientRect();
+		const found: [string, number, number][] = [];
+		for (let y = 150; y <= 700; y += 10)
+			for (let x = 383; x <= 983; x += 10) {
+				element.dispatchEvent(
+					new PointerEvent("pointermove", {
+						clientX: bounds.left + x,
+						clientY: bounds.top + y,
+						bubbles: true,
+					}),
+				);
+				const key = element.dataset.hover;
+				if (key?.startsWith("dog-") || key?.startsWith("member-"))
+					found.push([key, x, y]);
+			}
+		return found;
+	});
 	const hits = new Map<string, Point[]>();
-	for (let y = 150; y <= 700; y += 10)
-		for (let x = 383; x <= 983; x += 10) {
-			await page.mouse.move(x, y);
-			const key = await canvas.getAttribute("data-hover");
-			if (key?.startsWith("dog-") || key?.startsWith("member-"))
-				hits.set(key, [...(hits.get(key) ?? []), { x, y }]);
-		}
+	for (const [key, x, y] of swept)
+		hits.set(key, [...(hits.get(key) ?? []), { x, y }]);
 	const drawn = await read<{ snout?: Point }[]>(canvas, "data-pack-bodies");
 	const kind = (key: string) =>
 		key.startsWith("member-")
