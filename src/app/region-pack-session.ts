@@ -19,6 +19,19 @@ import { isMotionReduced } from "../ui/motion";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import type { regionCompany } from "./region-company";
 
+/** What a save keeps of the pack and the fight: the dogs, the day they came, and each member's stance. */
+export type PackSave = {
+	dogs: Dog[];
+	spawnedOn: number;
+	seen: boolean;
+	clock: number;
+	stances: Stance[];
+	fallen: number[];
+	memberNext: number[];
+};
+
+const stanceNames: readonly string[] = ["attack", "hold", "flee"];
+
 /** The pack comes out between these hours of the day, once a day, some way from the company. */
 const duskStart = 19;
 const duskEnd = 22;
@@ -172,6 +185,40 @@ export function regionPackSession(
 				: "dogWhole";
 
 	return {
+		/** The pack as it stands, for a save. */
+		snapshot(): PackSave {
+			return {
+				dogs: dogs.map((dog) => ({ ...dog })),
+				spawnedOn,
+				seen,
+				clock,
+				stances: [...stances],
+				fallen: [...fallen],
+				memberNext: [...memberNext],
+			};
+		},
+		/** Puts the pack back as a save kept it; what makes no sense is ignored. */
+		restore(saved: Partial<PackSave>) {
+			const finite = (value: unknown): value is number =>
+				typeof value === "number" && Number.isFinite(value);
+			dogs = (saved.dogs ?? []).filter(
+				(dog) => finite(dog?.x) && finite(dog?.y) && finite(dog?.health),
+			);
+			if (finite(saved.spawnedOn)) spawnedOn = saved.spawnedOn;
+			seen = saved.seen === true;
+			if (finite(saved.clock)) clock = saved.clock;
+			saved.stances?.forEach((stance, index) => {
+				if (index in stances && stanceNames.includes(stance))
+					stances[index] = stance;
+			});
+			fallen.clear();
+			for (const index of saved.fallen ?? [])
+				if (index in stances) fallen.add(index);
+			saved.memberNext?.forEach((next, index) => {
+				if (index in memberNext && finite(next)) memberNext[index] = next;
+			});
+			before = session.clock.elapsed();
+		},
 		/** The ditchdog under a screen point, or -1. */
 		dogAt: (point: MapPoint) => session.view().dogAt(point),
 		/** The menu of a hostile: send the chosen members at it, or look at it. */

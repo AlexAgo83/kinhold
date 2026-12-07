@@ -4,6 +4,7 @@ import type { MapPoint } from "../sim/point";
 import {
 	type RegionSave,
 	type SaveSlot,
+	type SessionSave,
 	saveProgress,
 	snapshot,
 	writeSave,
@@ -20,6 +21,7 @@ export function regionSaving(session: {
 	time: () => { day: number; hour: number };
 	leader: () => number;
 	camera: () => CameraView | undefined;
+	game: () => SessionSave;
 	containers: LootContainer[];
 }) {
 	let saved: string | undefined;
@@ -31,6 +33,7 @@ export function regionSaving(session: {
 			session.leader(),
 			session.containers,
 			session.camera(),
+			session.game(),
 		);
 	return {
 		save() {
