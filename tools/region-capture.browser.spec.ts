@@ -30,7 +30,9 @@ async function click(page: Page, locator: Locator) {
 
 /** A new game on the low preset, in the French interface, ready to play. */
 async function startGame(page: Page) {
-	await installRegionClock(page, { companions: scenario === "pack" });
+	await installRegionClock(page, {
+		companions: scenario === "pack" || scenario === "dogmenu",
+	});
 	await page.goto("/");
 	await click(
 		page,
@@ -81,6 +83,34 @@ const scenarios: Record<
 		}
 		for (let step = 0; step < 4; step++) await stepRegionClock(page, 3000);
 		await shot("pack-fight");
+	},
+	// A hostile under the pointer: hold right on a dog and show the menu.
+	dogmenu: async (page, canvas, shot) => {
+		await stepRegionClock(page, 570_000);
+		let target: Point | undefined;
+		for (let step = 0; step < 60 && !target; step++) {
+			await stepRegionClock(page, 3000);
+			const states = await read<string[]>(canvas, "data-pack");
+			if (states.includes("chase") || states.includes("bite")) {
+				const screens = await read<(Point | undefined)[]>(
+					canvas,
+					"data-dog-screens",
+				);
+				target = screens.find(
+					(at): at is Point => !!at && at.x > 0 && at.y > 0,
+				);
+			}
+		}
+		if (!target) throw new Error("The pack never came into view");
+		await page.keyboard.press("Digit1");
+		await page.mouse.move(target.x, target.y);
+		await page.mouse.down({ button: "right" });
+		await page.waitForTimeout(900);
+		await page.mouse.up({ button: "right" });
+		await expect(
+			page.locator(".kf-hud-context:not([hidden])").first(),
+		).toBeVisible();
+		await shot("dog-menu");
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
