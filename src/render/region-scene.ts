@@ -8,6 +8,7 @@ import type {
 	Gait,
 	TravelOrder,
 } from "../sim/field-orders";
+import type { Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -358,7 +359,18 @@ export async function startRegionScene(
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
 		/** Shows the pack: its dogs, placed and animated by their state. */
-		showPack: pack.sync,
+		showPack: (dogs: readonly Dog[], elapsed: number, reduced: boolean) => {
+			pack.sync(dogs, elapsed, reduced);
+			// Where each living dog is on the screen: the capture tests aim the pointer with it.
+			if (dogs.length)
+				canvas.dataset.dogScreens = JSON.stringify(
+					dogs.map(({ x, y, state }) =>
+						state === "dead" || state === "gone"
+							? undefined
+							: project(new Vector3(x, height(x, y) + 0.5, y)),
+					),
+				);
+		},
 		/** The living ditchdog under a screen point (its index in the pack), or -1. */
 		dogAt: (screen: MapPoint) => pack.at(project, screen, pawnPickRadius),
 		player: position,
