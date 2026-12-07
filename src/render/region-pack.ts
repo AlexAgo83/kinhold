@@ -4,8 +4,9 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
+import { bodyAt } from "./body-shapes";
 import { type CombatCue, hop, strikeCue } from "./combat-poses";
-import { selectionRing } from "./field-picking";
+import { bodyOnScreen, type Project, selectionRing } from "./field-picking";
 import { fordMaterial, type fordPawnModels } from "./ford-pawns";
 import { crowdOf } from "./member-spread";
 import { regionBlood } from "./region-blood";
@@ -58,37 +59,38 @@ export function regionPack(
 		}
 		bodies[index] = { node, pawn };
 	}
+	/** A hostile's head on screen and its body as drawn, where its model stands along its heading; none once dead or gone. */
+	const outline = (project: Project, dog: Dog, index: number) => {
+		const body = bodies[index];
+		const at =
+			body?.node.position ?? new Vector3(dog.x, height(dog.x, dog.y), dog.y);
+		return {
+			...project(new Vector3(dog.x, height(dog.x, dog.y) + 1.1, dog.y)),
+			body:
+				dog.state === "dead" || dog.state === "gone"
+					? undefined
+					: bodyOnScreen(
+							scene,
+							project,
+							at,
+							dog.heading,
+							dog.seed === undefined ? "wolf" : "man",
+						),
+		};
+	};
 	return {
 		blood,
 		/** Places the dogs and plays the clip of their state; `elapsed` is game milliseconds. */
-		/** Where each dog's head is on screen, in pack order. */
-		markers: (
-			project: (point: Vector3) => { x: number; y: number; visible: boolean },
-		) =>
-			current.map((dog) =>
-				project(new Vector3(dog.x, height(dog.x, dog.y) + 1.1, dog.y)),
+		/** Where each hostile is on screen, in pack order: its head, for labels, and its body, to pick it. */
+		markers: (project: Project) =>
+			current.map((dog, index) => outline(project, dog, index)),
+		/** The living hostile under a screen point, the nearest when several overlap, or -1; `slack` in pixels. */
+		at: (project: Project, point: { x: number; y: number }, slack: number) =>
+			bodyAt(
+				point,
+				current.map((dog, index) => outline(project, dog, index).body),
+				slack,
 			),
-		/** The living dog nearest a screen point, within `radius` pixels, or -1. */
-		at(
-			project: (point: Vector3) => { x: number; y: number; visible: boolean },
-			point: { x: number; y: number },
-			radius: number,
-		) {
-			let best = -1;
-			let nearest = radius;
-			current.forEach((dog, index) => {
-				if (dog.state === "dead" || dog.state === "gone") return;
-				const screen = project(
-					new Vector3(dog.x, height(dog.x, dog.y) + 0.5, dog.y),
-				);
-				const gap = Math.hypot(point.x - screen.x, point.y - screen.y);
-				if (screen.visible && gap < nearest) {
-					nearest = gap;
-					best = index;
-				}
-			});
-			return best;
-		},
 		/** The meshes of one dog, for the hover outline. */
 		meshes: (index: number) => bodies[index]?.node.getChildMeshes() ?? [],
 		/** `inspected` is the hostile the player looks at, ringed until it is cleared. */

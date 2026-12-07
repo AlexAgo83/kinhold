@@ -1,8 +1,9 @@
 import { closeSync, openSync, readSync } from "node:fs";
 import { expect, test } from "vitest";
-import { wolfScale } from "../render/ford-pawns";
+import { shapes } from "../render/body-shapes";
+import { figureHeight, wolfScale } from "../render/ford-pawns";
 import { figureSpacing } from "../render/member-spread";
-import { manRadius, wolfCircles } from "../sim/bodies";
+import { bodyShapes, manRadius, wolfCircles } from "../sim/bodies";
 
 type Node = {
 	name?: string;
@@ -84,6 +85,7 @@ function rest(path: string) {
 		};
 		const max = {
 			x: Math.max(...corners.map(({ max }) => max[0] ?? 0)),
+			y: Math.max(...corners.map(({ max }) => max[1] ?? 0)),
 			z: Math.max(...corners.map(({ max }) => max[2] ?? 0)),
 		};
 		return { at, min, max };
@@ -124,4 +126,13 @@ test("a man's circle holds his shoulders at the height the game draws the figure
 
 test("members' figures part to the width of a man's body as the fight sees it", () => {
 	expect(figureSpacing).toBe(manRadius * 2);
+});
+
+test("picking stands each body as tall as the game draws it, with the fight's numbers", () => {
+	const wolf = rest("assets/ford/wolf.glb");
+	expect(
+		Math.abs(bodyShapes.wolf.height - wolf.max.y * wolfScale),
+	).toBeLessThan(0.03);
+	expect(bodyShapes.man.height).toBe(figureHeight);
+	expect(shapes).toEqual(bodyShapes);
 });

@@ -1,6 +1,7 @@
 import { regionLoot } from "../../content/region-loot";
 import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
+import { bodyAt } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
 import { startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
@@ -409,16 +410,16 @@ export async function startRegionSession(
 					move(action.point, action.add);
 					break;
 				}
-				const hit = view
-					.markers()
-					.findIndex(
-						(marker) =>
-							marker.visible &&
-							Math.hypot(action.point.x - marker.x, action.point.y - marker.y) <
-								pawnPickRadius,
-					);
+				// The body under the pointer, the nearest of the members and the hostiles.
+				const members = view.markers();
+				const nearest = bodyAt(
+					action.point,
+					[...members, ...view.dogMarkers()].map(({ body }) => body),
+					pawnPickRadius,
+				);
+				const hit = nearest < members.length ? nearest : -1;
 				// A hostile is only looked at: the members stay selected and get no order.
-				const dog = hit < 0 ? pack.dogAt(action.point) : -1;
+				const dog = nearest >= members.length ? nearest - members.length : -1;
 				pack.inspect(dog < 0 ? undefined : dog);
 				if (dog >= 0) break;
 				if (hit < 0) return select(false, action.add);
@@ -428,11 +429,19 @@ export async function startRegionSession(
 			}
 			case "command": {
 				const mate = action.queue ? -1 : trade.at(action.point);
-				if (mate >= 0)
+				let dog = action.queue ? -1 : pack.dogAt(action.point);
+				// Where a member and a hostile overlap on screen, the one nearer the camera is the one meant.
+				const depth = (marker?: { body?: { depth: number } }) =>
+					marker?.body?.depth ?? 1;
+				if (mate >= 0 && dog >= 0)
+					dog =
+						depth(view.dogMarkers()[dog]) < depth(view.markers()[mate])
+							? dog
+							: -1;
+				if (mate >= 0 && dog < 0)
 					return action.hold
 						? trade.menu(mate, action.point)
 						: trade.start(mate);
-				const dog = action.queue ? -1 : pack.dogAt(action.point);
 				if (dog >= 0 && selected)
 					return action.hold ? pack.menu(dog, action.point) : pack.attack(dog);
 				const target = action.queue ? undefined : view.lootAt(action.point);
