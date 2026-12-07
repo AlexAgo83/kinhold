@@ -31,7 +31,8 @@ async function click(page: Page, locator: Locator) {
 /** A new game on the low preset, in the French interface, ready to play. */
 async function startGame(page: Page) {
 	await installRegionClock(page, {
-		companions: scenario === "pack" || scenario === "inspect",
+		companions:
+			scenario === "pack" || scenario === "inspect" || scenario === "melee",
 	});
 	await page.goto("/");
 	await click(
@@ -92,6 +93,23 @@ const scenarios: Record<
 		await shot("pack-fight");
 	},
 	// The pack on the company again: hover a hostile, then click it to read its sheet.
+	// The pack's night attack seen close: three shots a game second apart once two dogs bite.
+	melee: async (page, canvas, shot) => {
+		await stepRegionClock(page, 570_000);
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 3000);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (dogs.filter((state) => state === "bite").length >= 2) break;
+		}
+		await stepRegionClock(page, 3000);
+		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
+		await page.mouse.move(lead.x, lead.y);
+		await page.mouse.wheel(0, -500);
+		for (let frame = 1; frame <= 3; frame++) {
+			await stepRegionClock(page, 1000);
+			await shot(`melee-${frame}`);
+		}
+	},
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {

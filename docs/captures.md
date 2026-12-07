@@ -11,7 +11,7 @@ The script checks the branch out on a remote worker (Citadel by default; `KINFAL
 runs `tools/region-capture.browser.spec.ts` with `KINFALL_CAPTURE=<scenario>`, and copies the PNG files
 to `out-dir` (`.jarvis-artifacts/captures` by default). Never run it on a workstation: it starts a browser.
 
-Scenarios live in the spec: `start` takes the plain scene, `ground` the ground patches at 1366 and 375 wide, `hover` the hovered bag and member, and `inspect` a hovered then selected hostile with its sheet.
+Scenarios live in the spec: `start` takes the plain scene, `ground` the ground patches at 1366 and 375 wide, `hover` the hovered bag and member, `inspect` a hovered then selected hostile with its sheet, and `melee` the pack's night attack close up, three shots a game second apart.
 Add one there for a new change; each takes its shots with the `shot(name)` helper, which waits for the scene
 to settle, then writes `<name>-light.png` and `<name>-dark.png`.
 The spec skips itself unless `KINFALL_CAPTURE` is set, so CI never runs it.
