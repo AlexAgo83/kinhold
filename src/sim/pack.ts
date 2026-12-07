@@ -1,3 +1,4 @@
+import { slotTurn } from "./bodies";
 import {
 	drawPart,
 	fightPace,
@@ -124,6 +125,7 @@ export const packActive = (dogs: readonly Dog[]) =>
 	dogs.some(({ state }) => state !== "gone" && state !== "dead");
 
 const standing = (prey: Prey) => !prey.down && !isDead(prey.profile);
+const standingDog = (dog: Dog) => dog.state === "chase" || dog.state === "bite";
 const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
@@ -193,9 +195,22 @@ export function stepPack(
 		if (distance > reach) {
 			dog.state = "chase";
 			const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
-			const step = Math.min(distance - reach * 0.9, speed * dt);
-			dog.x += ((target.x - dog.x) / distance) * step;
-			dog.y += ((target.y - dog.y) / distance) * step;
+			// Each hunter of one member runs for its own place on a ring around them, not the same point.
+			const rank = dogs
+				.slice(0, index)
+				.filter((other) => other.prey === prey && standingDog(other)).length;
+			const bearing =
+				Math.atan2(dog.x - target.x, dog.y - target.y) + slotTurn(rank);
+			const slot = {
+				x: target.x + Math.sin(bearing) * reach * 0.9,
+				y: target.y + Math.cos(bearing) * reach * 0.9,
+			};
+			const left = gap(dog, slot);
+			const step = Math.min(left, speed * dt);
+			if (left > 1e-6) {
+				dog.x += ((slot.x - dog.x) / left) * step;
+				dog.y += ((slot.y - dog.y) / left) * step;
+			}
 			return;
 		}
 		dog.state = "bite";
