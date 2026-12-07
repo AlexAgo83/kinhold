@@ -13,6 +13,17 @@ export async function playthroughShots(
 	shot: (name: string) => Promise<void>,
 ) {
 	const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
+	// No 3D run on a software renderer: the card must be the one drawing.
+	const renderer = await page.evaluate(() => {
+		const gl = document.createElement("canvas").getContext("webgl2");
+		const info = gl?.getExtension("WEBGL_debug_renderer_info");
+		return String(gl?.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? 0));
+	});
+	console.log(`PLAYTHROUGH renderer: ${renderer}`);
+	if (/llvmpipe|swiftshader/i.test(renderer))
+		throw new Error(
+			`Rendering on the CPU (${renderer}), not the graphics card`,
+		);
 	const lead = async () =>
 		(await read<{ marker: Point }>(canvas, "data-player")).marker;
 	const chip = page.locator(".kf-base-chip").first();
