@@ -153,10 +153,9 @@ const scenarios: Record<
 		if (await discard.isVisible()) await discard.click();
 		await page.reload();
 		await page.getByRole("button", { name: /^Charger une partie/ }).click();
-		await page
-			.getByRole("dialog", { name: "Charger une partie" })
-			.getByRole("link")
-			.click();
+		const saves = page.getByRole("dialog", { name: "Charger une partie" });
+		await saves.getByRole("link").first().click();
+		await saves.getByRole("link", { name: "Charger", exact: true }).click();
 		await page
 			.locator(".kf-base-canvas[data-ready=true]")
 			.waitFor({ timeout: 90_000 });
