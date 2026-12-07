@@ -76,7 +76,7 @@ async function faceWest(page: Page) {
 	await page.mouse.up({ button: "middle" });
 }
 
-/** Steps the clock (20 s of game clock an hour) to each hour from `start`, with a shot at each. */
+/** Steps the clock (a real minute of test clock a game hour) to each hour from `start`, with a shot at each. */
 async function hours(
 	page: Page,
 	start: number,
@@ -85,7 +85,7 @@ async function hours(
 ) {
 	let hour = start;
 	for (const next of marks) {
-		await stepRegionClock(page, (next - hour) * 20_000);
+		await stepRegionClock(page, (next - hour) * 60_000);
 		hour = next;
 		const minutes = Math.round((next % 1) * 60);
 		await shot(
