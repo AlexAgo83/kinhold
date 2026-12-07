@@ -107,6 +107,12 @@ export function regionPackSession(
 			point: MapPoint,
 		) => void;
 		translator: () => Translator;
+		/** A sound of the fight at a map point. */
+		sound: (
+			kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
+			point: MapPoint,
+			volume?: number,
+		) => void;
 		/** Bars over the entities and numbers rising from them. */
 		floats: {
 			update(bars: readonly FloatBar[]): void;
@@ -181,6 +187,12 @@ export function regionPackSession(
 		const { formatMessage: msg } = session.translator();
 		const view = session.view();
 		if (event.type === "bite") {
+			const spot = view.placements()[event.member]?.position;
+			if (spot) {
+				session.sound("bite", spot, event.hit ? 0.8 : 0.35);
+				if (event.hit) session.sound("cry", spot, 0.6);
+				if (event.hit && event.down) session.sound("fall", spot, 0.8);
+			}
 			const at = view.markers()[event.member];
 			if (!at) return;
 			session.floats.pop(
@@ -189,6 +201,13 @@ export function regionPackSession(
 					: { ...at, text: msg("hudFloatMiss"), kind: "miss" },
 			);
 		} else if (event.type === "strike") {
+			const dog = dogs[event.dog];
+			if (dog) {
+				const spot = { x: dog.x, y: dog.y };
+				session.sound(event.hit ? "blow" : "whoosh", spot, 0.8);
+				if (event.hit) session.sound("yelp", spot, 0.6);
+				if (event.slain) session.sound("fall", spot, 0.7);
+			}
 			const at = view.dogMarkers()[event.dog];
 			if (!at) return;
 			const lost = Math.round(

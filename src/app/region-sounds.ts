@@ -1,6 +1,6 @@
 import { ambience } from "../audio/ambience";
 import type { AudioEngine, ListenerPose } from "../audio/audio-engine";
-import { soundEffects } from "../audio/effects";
+import { type FightSound, soundEffects } from "../audio/effects";
 import { musicPlayer } from "../audio/music";
 import type { FieldEvent } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
@@ -77,6 +77,9 @@ export function regionSounds(audio: AudioEngine) {
 			const name = eventSounds[event];
 			if (name) effects.play(name, { at: [point.x, ground + 0.5, point.y] });
 		},
+		/** A sound of a fight, at a map point. */
+		fight: (kind: FightSound, point: MapPoint, volume?: number) =>
+			effects.fight(kind, [point.x, ground + 0.5, point.y], volume),
 		/** The paper sound of the character sheet unfolding. */
 		page: () => effects.play("page", { volume: 0.7 }),
 		/** Adds the sound of using an item (eating, bandaging) to a sheet member. */

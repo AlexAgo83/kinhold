@@ -26,6 +26,7 @@ const files = {
 	click: new URL("../../assets/audio/effects/click.opus", import.meta.url).href,
 };
 export type Effect = keyof typeof files;
+export type FightSound = "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh";
 
 /**
  * Short sounds on the effects bus. A sound given a world point plays from there through an HRTF panner,
@@ -100,6 +101,74 @@ export function soundEffects(engine: AudioEngine) {
 				.connect(gain)
 				.connect(spatial(context, destination, at));
 			source.start();
+		},
+		/**
+		 * The sounds of a fight, made from oscillators and noise like the splash: a bite, a blow landed,
+		 * a cry of pain, a dog's yelp, a body falling, a swing that misses.
+		 */
+		fight(kind: FightSound, at: Vector, volume = 0.7) {
+			const output = engine.output("effects");
+			if (!output) return;
+			const { context, destination } = output;
+			const now = context.currentTime;
+			const target = spatial(context, destination, at);
+			const out = context.createGain();
+			out.gain.value = volume;
+			out.connect(target);
+			const tone = (
+				type: OscillatorType,
+				from: number,
+				to: number,
+				length: number,
+				level: number,
+			) => {
+				const oscillator = context.createOscillator();
+				const gain = context.createGain();
+				oscillator.type = type;
+				oscillator.frequency.setValueAtTime(from, now);
+				oscillator.frequency.exponentialRampToValueAtTime(to, now + length);
+				gain.gain.setValueAtTime(level, now);
+				gain.gain.exponentialRampToValueAtTime(0.001, now + length);
+				oscillator.connect(gain).connect(out);
+				oscillator.start(now);
+				oscillator.stop(now + length);
+			};
+			const noise = (
+				length: number,
+				filter: BiquadFilterType,
+				frequency: number,
+				level: number,
+			) => {
+				const samples = Math.round(context.sampleRate * length);
+				const buffer = context.createBuffer(1, samples, context.sampleRate);
+				const data = buffer.getChannelData(0);
+				for (let index = 0; index < samples; index++)
+					data[index] = (Math.random() * 2 - 1) * (1 - index / samples) ** 2;
+				const source = context.createBufferSource();
+				source.buffer = buffer;
+				const band = context.createBiquadFilter();
+				band.type = filter;
+				band.frequency.value = frequency;
+				const gain = context.createGain();
+				gain.gain.value = level;
+				source.connect(band).connect(gain).connect(out);
+				source.start(now);
+			};
+			if (kind === "bite") {
+				noise(0.18, "bandpass", 2200, 0.8);
+				tone("sawtooth", 150, 70, 0.25, 0.35);
+			} else if (kind === "blow") {
+				tone("sine", 140, 45, 0.22, 0.9);
+				noise(0.1, "lowpass", 900, 0.6);
+			} else if (kind === "cry") {
+				tone("triangle", 460, 240, 0.4, 0.6);
+				tone("sawtooth", 230, 120, 0.4, 0.15);
+			} else if (kind === "yelp") {
+				tone("square", 900, 420, 0.22, 0.25);
+			} else if (kind === "fall") {
+				tone("sine", 90, 35, 0.5, 0.9);
+				noise(0.4, "lowpass", 400, 0.6);
+			} else noise(0.16, "highpass", 3000, 0.25);
 		},
 		/** A dry click on every button press, here and in later screens. */
 		clickButtons() {
