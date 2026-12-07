@@ -26,12 +26,13 @@ export function openCompanySheet(deps: Deps) {
 	sounds.page();
 	openCharacterSheet(
 		translator,
-		company.map(({ fieldCharacter, name }) =>
+		company.map(({ fieldCharacter, name, orders }) =>
 			sounds.used(
 				fieldCharacter.sheet(
 					name(translator.formatMessage),
 					deps.player,
 					(id) => deps.drop(id, fieldCharacter.pack),
+					() => orders.task === "working",
 				),
 			),
 		),

@@ -26,6 +26,8 @@ export type ItemDefinition = {
 	food?: number;
 	/** Hours of healing a "treat" item gives; bandages give the default, a day. */
 	heal?: number;
+	/** The kind the item becomes once cooked, for raw food. */
+	cooksInto?: string;
 };
 export type ItemDefinitions = Record<string, ItemDefinition>;
 export type GridPosition = { x: number; y: number; rotated?: boolean };

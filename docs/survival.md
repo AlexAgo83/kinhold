@@ -14,6 +14,8 @@ Time passes on the needs whenever they are read, and a save stores them with the
 
 Three berry bushes grow around the ford. Pick (the first entry of a bush's menu) walks the selected member to the bush and takes all its berries into the pack, as far as there is room. A handful of berries (150 g) restores 8 hunger when used from the character sheet, against 30 for a ration. A picked bush stays, bare, and bears fruit again 60 game hours later (two and a half days); saves keep each bush's crop and regrowth hour.
 
+Wolf, raider and ditchdog carcasses give raw meat (600 g, restores 14 hunger). A member at work (the Work order, once it reaches its spot) stands at a cooking fire: the item menu of raw meat in the character sheet then offers Cook, which turns it into cooked meat (450 g, restores 30, as a ration) and practises Cooking. Raw meat can still be eaten as it is. A visible fire in the scene is left for later.
+
 Three patches of healing herbs grow there too, picked the same way and on the same regrowth. A picked patch is cut down to stubble until it grows back. A bunch of herbs (50 g) takes 8 hours off a wound's healing when used from the character sheet, a third of what bandages do; the Wounds page treats with bandages first and with herbs when they are all that is left.
 
 ## Rest
