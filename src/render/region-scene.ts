@@ -442,6 +442,18 @@ export async function startRegionScene(
 		rest: (chosen: readonly number[]) => {
 			for (const index of chosen) members[index]?.orders.rest();
 		},
+		/** Sends members (roster indices) to a point of the ground, in map metres: how a fight moves them. */
+		walkToGround: (point: MapPoint, chosen: readonly number[]) => {
+			for (const index of chosen)
+				members[index]?.orders.add(
+					{
+						x: clamp(point.x, regionMin, regionMax),
+						y: clamp(point.y, regionMin, regionMax),
+					},
+					"move",
+					false,
+				);
+		},
 		/** Sends the chosen members (roster indices) to a screen point, spread around it so they do not pile up. */
 		walkTo(
 			screen: MapPoint,

@@ -716,7 +716,7 @@
 	"menuSaveRenameOk": "Save name",
 	"menuSaveActions": "Actions for {name}",
 	"combatAttack": "Attack",
-	"combatAttackKey": "A",
+	"combatAttackKey": "B",
 	"combatHold": "Hold",
 	"combatHoldKey": "K",
 	"combatFlee": "Flee",

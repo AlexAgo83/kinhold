@@ -120,7 +120,7 @@ export async function startRegionSession(
 		view: () => view,
 		clock,
 		journal,
-		walk: (index, point) => view?.walkTo(point, "move", false, [index]),
+		walk: (index, point) => view?.walkToGround(point, [index]),
 		pause: () => settings.pauseOnFight && setSpeed(0),
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
