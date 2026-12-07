@@ -2,7 +2,7 @@ import type { Inventory } from "../src/sim/inventory";
 import type { MapPoint } from "../src/sim/point";
 
 /** A chest, a bush or an herb patch stays when emptied; a bag or a loose item is gone once empty. */
-export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs";
+export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 export type LootContainer = {
 	id: string;
 	kind: LootKind;
@@ -11,7 +11,36 @@ export type LootContainer = {
 	inventory: Inventory;
 	/** A picked bush or herb patch grows again at this game hour. */
 	regrowsAt?: number;
+	/** A carcass: the pack's dog it came from, and the game hour its body is gone. */
+	dog?: number;
+	expiresAt?: number;
 };
+
+/** Game hours a ditchdog's body lies on the ground: one day. */
+export const carcassLife = 24;
+
+/** The body of a slain ditchdog: two cuts of raw meat. */
+export const carcass = (
+	id: string,
+	dog: number,
+	offset: MapPoint,
+	hour: number,
+): LootContainer => ({
+	id,
+	kind: "carcass",
+	offset,
+	dog,
+	expiresAt: hour + carcassLife,
+	inventory: {
+		width: 2,
+		height: 1,
+		items: [0, 1].map((x) => ({
+			id: `${id}-meat-${x}`,
+			kind: "meat",
+			at: { x, y: 0 },
+		})),
+	},
+});
 
 /** Game hours a picked bush or herb patch takes to grow again: two and a half days. */
 export const bushRegrowth = 60;

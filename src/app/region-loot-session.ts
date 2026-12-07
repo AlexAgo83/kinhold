@@ -1,6 +1,7 @@
 import { fieldItems } from "../../content/field-inventory";
 import {
 	bushRegrowth,
+	carcass,
 	crop,
 	grows,
 	type LootContainer,
@@ -28,7 +29,7 @@ type LootView = {
 	/** Shows or hides a plant's crop. */
 	lootRipe(id: string, ripe: boolean): void;
 	/** Lays a loose item at the character's feet; returns its offset from the region start. */
-	placeLoot(id: string, item: string): MapPoint;
+	placeLoot(id: string, item: string, spot?: MapPoint): MapPoint;
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
 };
 
@@ -65,6 +66,8 @@ export function regionLootSession(
 		journal(message: JournalEntry["message"], point: MapPoint): void;
 		searched(point: MapPoint): void;
 		walk(point: MapPoint): void;
+		/** A carcass left the field: the dog it came from is gone with it. */
+		expired?(dog: number): void;
 	},
 ) {
 	let pending: { id: string; action: LootAction } | undefined;
@@ -251,15 +254,29 @@ export function regionLootSession(
 		return true;
 	}
 
+	/** Leaves the body of a slain dog where it fell, with its meat. */
+	function leave(dog: number, point: MapPoint) {
+		const id = `carcass-${dog}-${Math.floor(hour)}`;
+		if (containers.some((box) => box.id === id)) return;
+		const offset = session.view().placeLoot(id, "meat", point);
+		containers.push(carcass(id, dog, offset, hour));
+	}
+
 	return {
 		act,
 		drop,
+		leave,
 		/** Called every frame with the game hour. */
 		frame(now: number) {
 			hour = now;
 			const view = session.view();
-			for (const box of containers)
-				if (grows(box)) {
+			for (const box of [...containers])
+				if (box.expiresAt !== undefined && now >= box.expiresAt) {
+					containers.splice(containers.indexOf(box), 1);
+					view.removeLoot(box.id);
+					if (opened === box.id) session.hud().panel.close();
+					if (box.dog !== undefined) session.expired?.(box.dog);
+				} else if (grows(box)) {
 					if (box.regrowsAt !== undefined && now >= box.regrowsAt) {
 						box.inventory = crop(box.id, box.kind, now);
 						delete box.regrowsAt;

@@ -1,4 +1,5 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
+import { combatFloats } from "./combat-floats";
 import type { MindState } from "./component-state";
 import { element, icon, path } from "./dom";
 import { fieldHud } from "./field-hud";
@@ -210,6 +211,7 @@ export function mountRegionHud(
 	hud.root.append(waypoints.root, journal.root, bottom);
 
 	const loot = lootHud(hud.root, canvas, translator, actions.interact);
+	const floats = combatFloats(canvas);
 	const ground = groundMenu(hud.root, translator, actions.ground);
 
 	if (previous) previous.replaceWith(hud.root);
@@ -238,6 +240,7 @@ export function mountRegionHud(
 		},
 		journal: journal.update,
 		combat: combat.update,
+		floats,
 		waypoints: waypoints.update,
 		performance: performance.update,
 

@@ -115,6 +115,7 @@ export async function startRegionSession(
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
 		},
+		expired: (dog) => pack.bury(dog),
 	});
 	const pack = regionPackSession(company, {
 		view: () => view,
@@ -125,6 +126,11 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
+		slain: (dog, point) => loot.leave(dog, point),
+		floats: {
+			update: (bars) => hud.floats.update(bars),
+			pop: (pop) => hud.floats.pop(pop),
+		},
 	});
 	const trade = regionTrade({
 		company,
@@ -189,6 +195,14 @@ export async function startRegionSession(
 		time,
 		leader: () => leader,
 		camera: () => view?.rig.view(),
+		game: () => ({
+			// A save is made from the menu, which paused the game: keep the speed it paused.
+			speed: speed === 0 ? speedBeforeMenu : speed,
+			selected,
+			others: [...others],
+			groups: [...groups],
+			pack: pack.snapshot(),
+		}),
 		containers,
 	});
 	let speedBeforeMenu: GameSpeed = 1;
@@ -468,7 +482,23 @@ export async function startRegionSession(
 		}
 		update();
 	}
-	if (loaded) saving.settle();
+	if (loaded) {
+		loaded.company.forEach((saved, index) => {
+			if (saved.orders) company[index]?.orders.restore(saved.orders);
+		});
+		const game = loaded.session;
+		if (game) {
+			pack.restore(game.pack ?? {});
+			selected = game.selected === true;
+			for (const index of game.others ?? [])
+				if (company[index]) others.add(index);
+			for (const [number, index] of game.groups ?? [])
+				if (company[index]) groups.set(number, index);
+			if (game.selected) view.select(chosen());
+			if (game.speed !== speed) setSpeed(game.speed);
+		}
+		saving.settle();
+	}
 	clock.start();
 	record("arrived", view.player());
 	sounds.arrive();

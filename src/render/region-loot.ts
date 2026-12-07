@@ -12,7 +12,7 @@ import { regionChest } from "./region-chest";
 
 type LootPlace = {
 	id: string;
-	kind: "chest" | "bag" | "item" | "bush" | "herbs";
+	kind: "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 	point: MapPoint;
 	/** The item on top of a loose pile, which picks its model. */
 	item?: string;
@@ -133,6 +133,16 @@ export function regionLootModels(
 				dispose: () => root.dispose(),
 			};
 		}
+		if (kind === "carcass")
+			// The slain dog itself lies there; only its marker is added.
+			return {
+				picks: () => false,
+				centre: () => new Vector3(point.x, ground + 0.8, point.y),
+				position: () => ({ ...point }),
+				act: (_: ChestAction) => {},
+				ripe: () => {},
+				dispose: () => {},
+			};
 		const root = new TransformNode(`loot-${id}`, scene);
 		root.position.set(point.x, ground, point.y);
 		// shortcut: the pile keeps the model of the item it was made with, or a crate for a garment; redraw it when the top item changes if piles grow common.
