@@ -7,18 +7,18 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
-import { holdRight } from "./region-pointer";
 import {
 	installRegionClock,
 	setLowQuality,
 	stepRegionClock,
 } from "./region-browser-settings";
+import { holdRight } from "./region-pointer";
 
 // Real-build captures for a pull request: run through `tools/capture.sh`, never part of CI.
 const scenario = process.env.KINFALL_CAPTURE;
 const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
 test.skip(!scenario, "Set KINFALL_CAPTURE to a scenario name");
-test.describe.configure({ timeout: 240_000 });
+test.describe.configure({ timeout: 600_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 async function click(page: Page, locator: Locator) {
@@ -177,18 +177,47 @@ async function passHours(page: Page, hours: number) {
  * The berry bush by the path ripe, then picked by the lead, then green while it grows back, and an herb patch:
  * each close up.
  */
+/**
+ * A plant seen close, about 2.5 m away: the camera rests on it, the pointer moves off it (its hover outline
+ * would cover it), and three shots go round it a quarter turn apart.
+ */
+async function around(
+	page: Page,
+	canvas: Locator,
+	id: string,
+	name: string,
+	shot: (name: string) => Promise<void>,
+) {
+	await closeTo(page, canvas, id, -1450);
+	await page.waitForTimeout(1500);
+	await page.mouse.move(683, 120);
+	for (const side of ["a", "b", "c"]) {
+		await shot(`${name}-${side}`);
+		const { width, height } = { width: 1366, height: 768 };
+		await page.mouse.move(width / 2, height - 180);
+		await page.mouse.down({ button: "middle" });
+		for (let step = 1; step <= 10; step++)
+			await page.mouse.move(width / 2 + (196 * step) / 10, height - 180);
+		await page.mouse.up({ button: "middle" });
+		await page.mouse.move(683, 120);
+		await page.waitForTimeout(800);
+	}
+	await page.mouse.wheel(0, 1450);
+	await page.waitForTimeout(1500);
+}
+
 async function bushes(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 ) {
 	await page.keyboard.press("Space");
-	await closeTo(page, canvas, "herbs-path");
-	await shot("herbs-ripe");
-	await page.mouse.wheel(0, 900);
-	await closeTo(page, canvas, "bush-path");
-	await shot("bush-ripe");
-	// A held right press opens the bush's actions: Cueillir walks there and picks it clean.
+	await around(page, canvas, "herbs-path", "herbs-ripe", shot);
+	await around(page, canvas, "bush-path", "bush-ripe", shot);
+	// A held right press opens the bush's actions: Cueillir walks there and picks it clean. The marker is read
+	// once the camera has settled.
+	await closeTo(page, canvas, "bush-path", 0);
+	await page.waitForTimeout(1500);
 	const bush = (
 		await read<(Point & { id: string })[]>(canvas, "data-loot")
 	).find((entry) => entry.id === "bush-path");
@@ -203,12 +232,10 @@ async function bushes(
 		await stepRegionClock(page, 1000);
 	}
 	await expect(journal).toContainText("Baies : rangé dans le sac");
-	await closeTo(page, canvas, "bush-path", 0);
-	await shot("bush-picked");
+	await around(page, canvas, "bush-path", "bush-picked", shot);
 	// Green berries show over the second half of the 60 hour regrowth: 47 hours on is the third morning.
 	await passHours(page, 47);
-	await closeTo(page, canvas, "bush-path", 0);
-	await shot("bush-unripe");
+	await around(page, canvas, "bush-path", "bush-unripe", shot);
 }
 
 // Each scenario takes the shots it wants; add one here for a new change.

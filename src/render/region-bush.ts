@@ -1,7 +1,7 @@
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
+import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -9,8 +9,10 @@ import { finishScale } from "./bench-off";
 import {
 	berrySpots,
 	bushLook,
+	bushSprays,
 	type Fruit,
 	flowering,
+	fullBerries,
 	herbLook,
 	tints,
 } from "./bush-variation";
@@ -92,12 +94,9 @@ async function plant(
 	};
 }
 
-/** Sprays per bush, round its stem. */
-const bushSpokes = 4;
-
 /** Berries per bush: fewer on a lower vegetation setting. */
 const berryCount = () =>
-	Math.round(20 * (0.35 + 0.65 * finishScale("vegetation")));
+	Math.round(fullBerries * (0.35 + 0.65 * finishScale("vegetation")));
 
 /**
  * A berry bush: one of the Poly Haven shrubs, grown from its id (shape, size, turn and tint), with berries
@@ -113,9 +112,9 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	// The berries need no file: they hang at once, merged into one mesh over the crown the sprays will fill.
 	const berries = Mesh.MergeMeshes(
 		berrySpots(look.berries, berryCount()).map((spot, index) => {
-			const berry = CreateSphere(
+			const berry = CreateIcoSphere(
 				`${root.name}-berry-${index}`,
-				{ diameter: 0.11, segments: 4 },
+				{ radius: 0.055, subdivisions: 1 },
 				scene,
 			);
 			// The crown narrows toward its top: berries follow it, not a cylinder.
@@ -150,10 +149,10 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	const spray = look.height * 0.45;
 	const tilt = Math.asin(Math.min(0.9, (look.height - spray) / length));
 	const ready = Promise.all(
-		Array.from({ length: bushSpokes }, (_, index) => {
+		Array.from({ length: bushSprays }, (_, index) => {
 			const spoke = new TransformNode(`${root.name}-spoke-${index}`, scene);
 			spoke.parent = holder;
-			spoke.rotation.set(0, (index * Math.PI * 2) / bushSpokes, tilt);
+			spoke.rotation.set(0, (index * Math.PI * 2) / bushSprays, tilt);
 			return plant(scene, spoke, look.model, spray, look.tint, length);
 		}),
 	)
@@ -172,7 +171,7 @@ export function berryBush(scene: Scene, root: TransformNode) {
 }
 
 /**
- * An herb patch: four to six plants (fern or nettle, flowering stems and weeds) grown from its id. Ripe, it
+ * An herb patch: three or four plants (a fern or a weed, celandines and weeds) grown from its id. Ripe, it
  * flowers; growing back, it is shorter without flowers; picked, it is cut down to stubble.
  */
 export function herbPatch(scene: Scene, root: TransformNode) {

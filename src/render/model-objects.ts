@@ -86,9 +86,11 @@ export async function objectSummary(
 	measuring ??= Promise.resolve(new Scene(new NullEngine()));
 	const scene = await measuring;
 	const container = await loadObject(scene, id, () => figure(scene));
+	// Only what is drawn: a plant's hidden source mesh, cloned for each copy, never is.
 	const triangles = container.meshes.reduce(
 		(sum, mesh) =>
-			sum + (mesh instanceof Mesh ? mesh.getTotalIndices() / 3 : 0),
+			sum +
+			(mesh instanceof Mesh && mesh.isVisible ? mesh.getTotalIndices() / 3 : 0),
 		0,
 	);
 	container.dispose();

@@ -35,20 +35,25 @@ function generator(seed: number) {
 	};
 }
 
-/** The Poly Haven shrubs a berry bush grows from, and the plants an herb patch gathers. */
-// shrub_02 is a hedge row six metres long: too long for a spray.
-const shrubModels = ["shrub_03", "shrub_04"] as const;
-const herbModels = [
-	"fern_02",
-	"nettle_plant",
-	"weed_plant_02",
-	"celandine_01",
-	"dandelion_01",
-] as const;
-export type HerbModel = (typeof herbModels)[number];
+/**
+ * The Poly Haven plants a berry bush and an herb patch grow from, with their triangle counts: a bush or a
+ * patch stays inside the studio's 5,000 triangle budget for an object. shrub_02 is a hedge row six metres
+ * long, shrub_04 too heavy for three sprays, nettle_plant and dandelion_01 over 4,000 each: all left out.
+ */
+export const plantTriangles = {
+	shrub_03: 1488,
+	fern_02: 1998,
+	weed_plant_02: 1131,
+	celandine_01: 1000,
+} as const;
+export type HerbModel = "fern_02" | "weed_plant_02" | "celandine_01";
 /** The flowering stems: they show only while the patch is ripe. */
-export const flowering = (model: HerbModel) =>
-	model === "celandine_01" || model === "dandelion_01";
+export const flowering = (model: HerbModel) => model === "celandine_01";
+/** Sprays per bush, round its stem. */
+export const bushSprays = 3;
+/** Berries per bush at the full vegetation setting, and the triangles of each (an icosphere). */
+export const fullBerries = 20;
+export const berryTriangles = 20;
 
 /** Leaf tints a plant is multiplied by, from a fresh green to a dry olive. */
 export const tints = ["#ffffff", "#e6f0c8", "#d8e2b8", "#f2e6c4"] as const;
@@ -57,7 +62,7 @@ export const tints = ["#ffffff", "#e6f0c8", "#d8e2b8", "#f2e6c4"] as const;
 export function bushLook(id: string) {
 	const random = generator(seedOf(id));
 	return {
-		model: shrubModels[Math.floor(random() * shrubModels.length)] ?? "shrub_03",
+		model: "shrub_03" as const,
 		height: 0.95 + random() * 0.4,
 		stretch: 0.85 + random() * 0.3,
 		/** How far the crown reaches from the stem, in metres. */
@@ -83,21 +88,16 @@ export function berrySpots(seed: number, count: number) {
 	}));
 }
 
-/** An herb patch: four to six plants, at least one fern or nettle and one flowering stem, a metre across. */
+/**
+ * An herb patch, a metre across: a fern or a weed at its heart, a flowering celandine, a weed, and a second
+ * celandine when the heart is the lighter weed, so a patch stays inside the triangle budget.
+ */
 export function herbLook(id: string) {
 	const random = generator(seedOf(id));
-	const count = 4 + Math.floor(random() * 3);
-	const plants = Array.from({ length: count }, (_, index) => {
-		const model: HerbModel =
-			index === 0
-				? random() < 0.5
-					? "fern_02"
-					: "nettle_plant"
-				: index === 1
-					? random() < 0.5
-						? "celandine_01"
-						: "dandelion_01"
-					: (herbModels[Math.floor(random() * herbModels.length)] ?? "fern_02");
+	const heart: HerbModel = random() < 0.5 ? "fern_02" : "weed_plant_02";
+	const models: HerbModel[] = [heart, "celandine_01", "weed_plant_02"];
+	if (heart === "weed_plant_02") models.push("celandine_01");
+	const plants = models.map((model, index) => {
 		const turn = index * 2.399 + random() * 0.8;
 		const reach = index === 0 ? 0 : 0.18 + random() * 0.32;
 		return {

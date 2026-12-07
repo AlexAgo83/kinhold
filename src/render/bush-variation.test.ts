@@ -1,10 +1,14 @@
 import { expect, test } from "vitest";
 import {
 	berrySpots,
+	berryTriangles,
 	bushLook,
+	bushSprays,
 	flowering,
 	fruitOf,
+	fullBerries,
 	herbLook,
+	plantTriangles,
 } from "./bush-variation";
 
 test("a bush bears while it holds berries, stands bare once picked and shows green berries late in its regrowth", () => {
@@ -22,10 +26,6 @@ test("each bush keeps its own look across loads, and no two of a region look the
 		JSON.stringify(bushLook(`bush-${index}`)),
 	);
 	expect(new Set(looks).size).toBe(12);
-	const models = new Set(
-		Array.from({ length: 30 }, (_, index) => bushLook(`b${index}`).model),
-	);
-	expect(models.size).toBe(2);
 	for (const index of [0, 1, 2, 3, 4]) {
 		const look = bushLook(`bush-${index}`);
 		expect(look.height).toBeGreaterThanOrEqual(0.95);
@@ -49,10 +49,22 @@ test("an herb patch mixes species, always with leaves and a flowering stem", () 
 	expect(herbLook("herbs-1")).toEqual(herbLook("herbs-1"));
 	for (let index = 0; index < 20; index++) {
 		const { plants } = herbLook(`herbs-${index}`);
-		expect(plants.length).toBeGreaterThanOrEqual(4);
-		expect(plants.length).toBeLessThanOrEqual(6);
+		expect(plants.length).toBeGreaterThanOrEqual(3);
 		expect(plants.some(({ model }) => flowering(model))).toBe(true);
 		expect(plants.some(({ model }) => !flowering(model))).toBe(true);
 		for (const { x, z } of plants) expect(Math.hypot(x, z)).toBeLessThan(0.51);
+	}
+});
+
+test("a bush and an herb patch each stay inside the studio's 5,000 triangle budget for an object", () => {
+	expect(
+		bushSprays * plantTriangles.shrub_03 + fullBerries * berryTriangles,
+	).toBeLessThanOrEqual(5000);
+	for (let index = 0; index < 40; index++) {
+		const triangles = herbLook(`herbs-${index}`).plants.reduce(
+			(sum, { model }) => sum + plantTriangles[model],
+			0,
+		);
+		expect(triangles).toBeLessThanOrEqual(5000);
 	}
 });
