@@ -109,6 +109,7 @@ export function regionLootModels(
 ) {
 	function model({ id, kind, point, item }: LootPlace) {
 		const ground = height(point.x, point.y);
+		for (const wait of [1000, 6000, 12000]) setTimeout(() => console.error(`PROBE later ${kind} ${id} at ${wait}: created=${ground} now=${height(point.x, point.y)}`), wait);
 		if (kind === "chest") {
 			const chest = regionChest(scene, point, ground, player);
 			return {
