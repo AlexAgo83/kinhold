@@ -153,3 +153,25 @@ test("wounding bites and strikes spray at their targets while missed attacks lea
 		step.mockRestore();
 	}
 });
+
+test("a hostile is looked at while it stands, and a save forgets the look", () => {
+	const pack = make();
+	const dogs = simulation.ditchdogs({ x: 10, y: 20 });
+	pack.restore({ dogs });
+	pack.inspect(1);
+	expect(pack.inspected()?.index).toBe(1);
+	pack.inspect();
+	expect(pack.inspected()).toBeUndefined();
+	// A dead dog cannot be looked at.
+	pack.restore({
+		dogs: dogs.map((dog, index) =>
+			index === 1 ? { ...dog, state: "dead" as const } : dog,
+		),
+	});
+	pack.inspect(1);
+	expect(pack.inspected()).toBeUndefined();
+	pack.inspect(0);
+	expect(pack.inspected()?.index).toBe(0);
+	pack.restore({ dogs });
+	expect(pack.inspected()).toBeUndefined();
+});

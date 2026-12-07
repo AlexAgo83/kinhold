@@ -30,7 +30,9 @@ async function click(page: Page, locator: Locator) {
 
 /** A new game on the low preset, in the French interface, ready to play. */
 async function startGame(page: Page) {
-	await installRegionClock(page, { companions: scenario === "pack" });
+	await installRegionClock(page, {
+		companions: scenario === "pack" || scenario === "inspect",
+	});
 	await page.goto("/");
 	await click(
 		page,
@@ -88,6 +90,36 @@ const scenarios: Record<
 		}
 		for (let step = 0; step < 4; step++) await stepRegionClock(page, 3000);
 		await shot("pack-fight");
+	},
+	// The pack on the company again: hover a hostile, then click it to read its sheet.
+	inspect: async (page, canvas, shot) => {
+		await stepRegionClock(page, 570_000);
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 3000);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (dogs.some((state) => state === "chase" || state === "bite")) break;
+		}
+		// A hostile's bar floats over its head: the body is just below it.
+		const bar = page.locator(".kf-float-bar[data-hostile=true]").first();
+		const box = await bar.boundingBox();
+		if (!box) throw new Error("No hostile on screen");
+		let target: Point | undefined;
+		for (const drop of [20, 30, 40, 50, 60]) {
+			const point = { x: box.x + box.width / 2, y: box.y + drop };
+			await page.mouse.move(point.x, point.y);
+			if ((await canvas.getAttribute("data-hover"))?.startsWith("dog-")) {
+				target = point;
+				break;
+			}
+		}
+		if (!target) throw new Error("The pointer never rested on a hostile");
+		await shot("inspect-hover");
+		await page.mouse.click(target.x, target.y);
+		await expect(canvas).toHaveAttribute("data-inspected", /\d+/);
+		await expect(page.locator(".kf-hostile-card")).toBeVisible();
+		await shot("inspect-selected");
+		await page.keyboard.press("Escape");
+		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");

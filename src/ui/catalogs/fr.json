@@ -762,5 +762,16 @@
 	"dogWhole": "Un chien des fossés, entier et grondant.",
 	"dogWounded": "Un chien des fossés, blessé.",
 	"dogFleeing": "Un chien des fossés, qui s’enfuit.",
-	"combatStanceLabel": "Posture"
+	"combatStanceLabel": "Posture",
+	"hostileSheet": "Hostile",
+	"hostileWeapon": "Arme",
+	"hostileState": "État",
+	"hostileHunts": "Traque",
+	"hostileNobody": "Personne",
+	"hostileTeeth": "Crocs",
+	"hostileFists": "Mains nues",
+	"hostileLurking": "Aux aguets",
+	"hostileCharging": "À la charge",
+	"hostileStriking": "À l’attaque",
+	"hostileFleeing": "En fuite"
 }

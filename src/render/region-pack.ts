@@ -4,7 +4,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
-import type { fordPawnModels } from "./ford-pawns";
+import { selectionRing } from "./field-picking";
+import { fordMaterial, type fordPawnModels } from "./ford-pawns";
 import { regionBlood } from "./region-blood";
 
 const mange = Color3.FromHexString("#6b5238");
@@ -24,6 +25,12 @@ export function regionPack(
 	const blood = regionBlood(scene, height);
 	let last = 0;
 	let current: readonly Dog[] = [];
+	// The hostile under inspection wears a ring like a selected member's, in a warning red.
+	// It hangs on its own node, which follows the dog, so a dog's body can be replaced under it.
+	const anchor = new TransformNode("inspected", scene);
+	const ring = selectionRing(scene, anchor);
+	ring.material = fordMaterial(scene, "inspected", "#d9573b", false);
+	ring.setEnabled(false);
 	function add(index: number, seed?: number, weapon = "knife") {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
 		if (seed !== undefined) {
@@ -80,7 +87,13 @@ export function regionPack(
 		},
 		/** The meshes of one dog, for the hover outline. */
 		meshes: (index: number) => bodies[index]?.node.getChildMeshes() ?? [],
-		sync(dogs: readonly Dog[], elapsed: number, reduced: boolean) {
+		/** `inspected` is the hostile the player looks at, ringed until it is cleared. */
+		sync(
+			dogs: readonly Dog[],
+			elapsed: number,
+			reduced: boolean,
+			inspected?: number,
+		) {
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
@@ -116,6 +129,11 @@ export function regionPack(
 					);
 				body.pawn.pose(pose, step / 1000, reduced, moved);
 			});
+			const marked = inspected === undefined ? undefined : bodies[inspected];
+			if (marked) anchor.position.copyFrom(marked.node.position);
+			ring.setEnabled(Boolean(marked));
+			if (inspected === undefined) delete canvas.dataset.inspected;
+			else canvas.dataset.inspected = String(inspected);
 		},
 	};
 }

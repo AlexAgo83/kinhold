@@ -86,7 +86,12 @@ export type PackHooks = {
 			stain(point: MapPoint, diameter: number, life: number): void;
 			frame(elapsed: number, reduced: boolean): void;
 		};
-		showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
+		showPack(
+			dogs: readonly Dog[],
+			elapsed: number,
+			reduced: boolean,
+			inspected?: number,
+		): void;
 	};
 	clock: { elapsed(): number; hours(): number };
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;
