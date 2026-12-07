@@ -250,13 +250,13 @@ test("lists the game's objects and shows each with the region's own model", asyn
 		await mouseClick(page, page.getByRole("button", { name: "Objets" }));
 		const rows = page.locator(".kf-models__row");
 		await expect(rows).toHaveCount(13);
-		await mouseClick(page, page.getByText("Épée courte", { exact: true }));
+		await mouseClick(page, rows.filter({ hasText: "Épée courte" }));
 		await expect(canvas).toHaveAttribute("data-model", "object-sword");
 		const meat = rows.filter({ hasText: "Viande crue" });
 		await expect(meat).toContainText("Pas de modèle propre");
 		await mouseClick(page, meat);
 		await expect(canvas).toHaveAttribute("data-model", "object-meat");
-		await mouseClick(page, page.getByText("Buisson de baies", { exact: true }));
+		await mouseClick(page, rows.filter({ hasText: "Buisson de baies" }));
 		await expect(canvas).toHaveAttribute("data-model", "object-berry-bush");
 		await expect(rows.first()).toContainText(/\d+ triangles/);
 		await page.screenshot({
