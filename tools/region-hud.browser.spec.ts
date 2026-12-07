@@ -142,7 +142,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	const speeds = page.getByRole("group", { name: "Vitesse du jeu" });
 	const time = page.locator(".kf-base-time");
 	const clock = time.locator(".kf-base-clock");
-	const portrait = page.locator(".kf-base-chip");
+	const portrait = page.locator("button.kf-base-chip");
 	const attach = page.getByRole("button", { name: "Suivre", exact: true });
 	const player = () =>
 		read<{ marker: Point; position: Point; destination?: Point }>(
@@ -154,6 +154,12 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 			canvas,
 			"data-camera",
 		);
+
+	// The meter shows the worst body part: a new character starts with the left arm at 34 %.
+	await expect(portrait.getByRole("meter", { name: "Santé" })).toHaveAttribute(
+		"value",
+		"34",
+	);
 
 	await test.step("F1 to F3 run the same clock at their respective rates", async () => {
 		const sample = () => read<ClockSample>(time, "data-clock-sample");
@@ -193,10 +199,6 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await click(page, portrait);
 		await expect(portrait).toHaveAttribute("aria-pressed", "true");
 		await expect(portrait).toHaveAttribute("data-mind", "calm");
-		// The meter shows the worst body part: a new character starts with the left arm at 34 %.
-		await expect(
-			portrait.getByRole("meter", { name: "Santé" }),
-		).toHaveAttribute("value", "34");
 		await page.keyboard.press("f");
 		await expect(attach).toHaveAttribute("aria-pressed", "true");
 		await page.keyboard.press("F3");
