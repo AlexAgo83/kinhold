@@ -26,6 +26,7 @@ import type { FloatBar } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
+import { memberGoals } from "./region-pack-goals";
 import {
 	bladeOut,
 	gap,
@@ -56,9 +57,6 @@ const stanceNames: readonly string[] = ["attack", "hold", "flee"];
 const duskStart = 19;
 const duskEnd = 22;
 const distance = 20;
-/** How far a member runs from a dog, and how far away one counts as a threat. */
-const runAway = 15;
-const sight = 25;
 const dripInterval = 1000;
 /** A lurking hostile this close to a member sets the music on edge, before it charges. */
 const hostileView = 40;
@@ -192,25 +190,13 @@ export function regionPackSession(
 
 	/** Once a second: attackers close on the nearest living dog, runners get away from it. */
 	function move(places: MapPoint[]) {
-		const living = dogs.filter(
-			({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
-		);
-		company.forEach((member, index) => {
-			const at = places[index];
-			if (!at || fallen.has(index) || member.orders.down) return;
-			const near = living.reduce<Dog | undefined>(
-				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
-				undefined,
-			);
-			if (!near || gap(near, at) > sight) return;
-			if (stances[index] === "attack") session.walk(index, outside(near, at));
-			else if (stances[index] === "flee") {
-				const length = gap(near, at) || 1;
-				session.walk(index, {
-					x: at.x + ((at.x - near.x) / length) * runAway,
-					y: at.y + ((at.y - near.y) / length) * runAway,
-				});
-			}
+		memberGoals(
+			dogs,
+			places,
+			stances,
+			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
+		).forEach((goal, index) => {
+			if (goal) session.walk(index, goal);
 		});
 	}
 

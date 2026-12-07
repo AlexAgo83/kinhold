@@ -11,6 +11,7 @@ import {
 	fordMaterial,
 	type fordPawnModels,
 } from "./ford-pawns";
+import { joinCrowd, partFigure } from "./member-spread";
 
 type Ground = {
 	height(x: number, z: number): number;
@@ -39,6 +40,7 @@ export function regionMember(
 	figure.position.copyFrom(player.position);
 	figure.rotation.y = player.rotation.y;
 	const pawn = makePawn("company", figure, index + 1, look);
+	const crowd = joinCrowd(scene, figure);
 	const ring = selectionRing(scene, figure);
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
 	ring.setEnabled(false);
@@ -100,6 +102,8 @@ export function regionMember(
 			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
 			figure.position.x += (player.position.x - priorX) * weight;
 			figure.position.z += (player.position.z - priorZ) * weight;
+			// Two members sent to one spot (a fight, a formation squeezed by the ground) stand side by side.
+			partFigure(figure, crowd);
 			const { x, z } = figure.position;
 			const afloat = orders.afloat(ground.depth(x, z));
 			// The swim clips are made around the water line: their origin goes on the surface.

@@ -7,6 +7,7 @@ import type { Dog } from "../sim/pack";
 import { type CombatCue, hop, strikeCue } from "./combat-poses";
 import { selectionRing } from "./field-picking";
 import { fordMaterial, type fordPawnModels } from "./ford-pawns";
+import { crowdOf } from "./member-spread";
 import { regionBlood } from "./region-blood";
 
 const mange = Color3.FromHexString("#6b5238");
@@ -155,6 +156,39 @@ export function regionPack(
 			});
 			// The captures read which clip each hostile plays.
 			canvas.dataset.packPoses = JSON.stringify(poses);
+			// Where each hostile is drawn, for the captures that measure overlap on screen: a wolf by the bones
+			// of its head and tail as the clip moves them, so a lunge or a turn shows.
+			canvas.dataset.packBodies = JSON.stringify(
+				dogs.map((dog, index) => {
+					const node = bodies[index]?.node;
+					const bone = (name: string) =>
+						node
+							?.getChildTransformNodes(false)
+							.find((child) => child.name === name)
+							?.getAbsolutePosition();
+					const head = dog.seed === undefined ? bone("Head") : undefined;
+					const tail = dog.seed === undefined ? bone("Tail1") : undefined;
+					const ahead = (from: Vector3 | undefined, metres: number) =>
+						from && {
+							x: from.x + Math.sin(dog.heading) * metres,
+							y: from.z + Math.cos(dog.heading) * metres,
+						};
+					return {
+						x: node?.position.x ?? dog.x,
+						y: node?.position.z ?? dog.y,
+						state: dog.state,
+						// The snout is 0.3 m past the head joint, the haunches 0.25 m behind the tail's root.
+						snout: ahead(head, 0.3),
+						rump: ahead(tail, -0.25),
+					};
+				}),
+			);
+			canvas.dataset.crowd = JSON.stringify(
+				crowdOf(scene).map(({ position }) => ({
+					x: position.x,
+					y: position.z,
+				})),
+			);
 			const marked = inspected === undefined ? undefined : bodies[inspected];
 			if (marked) anchor.position.copyFrom(marked.node.position);
 			ring.setEnabled(Boolean(marked));

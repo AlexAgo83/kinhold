@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
 import { closeOnFight } from "./capture-fight";
+import { overlapShots } from "./capture-overlap";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -48,7 +49,8 @@ async function startGame(page: Page) {
 			scenario === "pack" ||
 			scenario === "inspect" ||
 			scenario === "melee" ||
-			scenario === "combat",
+			scenario === "combat" ||
+			scenario === "overlap",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -56,9 +58,14 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee, the combat shots and the
-	// bushes play on through them.
-	if (scenario === "melee" || scenario === "combat" || scenario === "bushes")
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat and overlap
+	// shots and the bushes play on through them.
+	if (
+		scenario === "melee" ||
+		scenario === "combat" ||
+		scenario === "overlap" ||
+		scenario === "bushes"
+	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -365,6 +372,11 @@ const scenarios: Record<
 			);
 			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
+	},
+	// The night fight close up, brightened, with the overlap of the drawn bodies measured and printed on each shot.
+	overlap: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		await overlapShots(page, canvas, shot);
 	},
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);

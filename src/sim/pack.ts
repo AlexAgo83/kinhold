@@ -112,7 +112,12 @@ export const bandits = (centre: MapPoint, day: number, count = 3): Dog[] =>
 /** Seconds a man covers at a run, against a dog's gallop. */
 const banditSpeed = 4.2;
 const sight = 22;
-const reach = 1.4;
+/**
+ * How close a hostile closes before it bites or swings, centre to centre: a man's arm length past two men's
+ * bodies, or a wolf's head (`bodies`) just touching what it bites, and as far again against a wolf.
+ */
+const reach = (wolf: boolean) => (wolf ? 1.7 : 1.4);
+const isWolf = (dog: Dog) => dog.kind !== "bandit";
 const chaseSpeed = 5.2;
 const fleeSpeed = 6.5;
 /** A dog that has run this far is gone for the night. */
@@ -192,7 +197,7 @@ export function stepPack(
 		const target = company[prey] as Prey;
 		const distance = gap(dog, target);
 		dog.heading = Math.atan2(target.x - dog.x, target.y - dog.y);
-		if (distance > reach) {
+		if (distance > reach(isWolf(dog))) {
 			dog.state = "chase";
 			const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
 			// Each hunter of one member runs for its own place on a ring around them, not the same point.
@@ -202,8 +207,8 @@ export function stepPack(
 			const bearing =
 				Math.atan2(dog.x - target.x, dog.y - target.y) + slotTurn(rank);
 			const slot = {
-				x: target.x + Math.sin(bearing) * reach * 0.9,
-				y: target.y + Math.cos(bearing) * reach * 0.9,
+				x: target.x + Math.sin(bearing) * reach(isWolf(dog)) * 0.9,
+				y: target.y + Math.cos(bearing) * reach(isWolf(dog)) * 0.9,
 			};
 			const left = gap(dog, slot);
 			const step = Math.min(left, speed * dt);
@@ -319,10 +324,11 @@ function clash(
 ) {
 	const distance = gap(dog, foe);
 	dog.heading = Math.atan2(foe.x - dog.x, foe.y - dog.y);
-	if (distance > reach) {
+	const near = reach(isWolf(dog) || isWolf(foe));
+	if (distance > near) {
 		dog.state = "chase";
 		const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
-		const step = Math.min(distance - reach * 0.9, speed * dt);
+		const step = Math.min(distance - near * 0.9, speed * dt);
 		dog.x += ((foe.x - dog.x) / distance) * step;
 		dog.y += ((foe.y - dog.y) / distance) * step;
 		return;
@@ -363,7 +369,7 @@ function nearestDog(dogs: Dog[], member: MapPoint) {
 		if (
 			dog.state === "dead" ||
 			dog.state === "gone" ||
-			gap(dog, member) > reach + 0.4
+			gap(dog, member) > reach(isWolf(dog)) + 0.4
 		)
 			return;
 		if (best === undefined || gap(dog, member) < gap(dogs[best] as Dog, member))
