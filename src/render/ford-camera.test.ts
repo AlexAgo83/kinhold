@@ -132,3 +132,29 @@ test("the map looks down on the region centre, ignores zoom and returns to the p
 	expect(back.distance).toBeCloseTo(before.distance, 3);
 	expect(back.pitch).toBeCloseTo(before.pitch, 3);
 });
+
+test("restores the view a save kept, and gives it back unchanged", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, true);
+	const saved = {
+		x: 140,
+		y: 90,
+		zoom: 40,
+		yaw: 1.2,
+		pitch: 0.7,
+		free: true,
+		attached: false,
+	};
+	rig.restore(saved);
+	expect(rig.view()).toEqual(saved);
+});
+
+test("ignores camera values that make no sense", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, true);
+	const before = rig.view();
+	rig.restore({
+		x: Number.NaN,
+		zoom: Number.POSITIVE_INFINITY,
+		yaw: Number.NaN,
+	});
+	expect(rig.view()).toEqual({ ...before, attached: false });
+});

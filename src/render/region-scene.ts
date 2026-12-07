@@ -12,7 +12,7 @@ import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
 import { fieldPicking, pawnPickRadius } from "./field-picking";
-import { createFordCamera } from "./ford-camera";
+import { type CameraView, createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
@@ -50,6 +50,8 @@ export async function startRegionScene(
 		elapsed(now: number): number;
 		hour(elapsed: number): number;
 		measure(): boolean;
+		/** The camera as a save kept it, when loading one. */
+		camera?: Partial<CameraView>;
 		sheetOpen(): boolean;
 		/** The roster index of the member the player controls. */
 		selected(): number;
@@ -193,6 +195,7 @@ export async function startRegionScene(
 		reducedMotion(),
 		regionMin,
 	);
+	if (game.camera) rig.restore(game.camera);
 	const densityLevel = engine.getHardwareScalingLevel();
 	let redraw = true;
 	const fit = () => {
