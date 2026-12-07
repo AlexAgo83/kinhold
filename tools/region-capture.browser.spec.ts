@@ -21,6 +21,8 @@ test.describe.configure({ timeout: 240_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 async function click(page: Page, locator: Locator) {
+	// The settings dialog scrolls: its close button can sit below the fold.
+	await locator.scrollIntoViewIfNeeded();
 	const bounds = await locator.boundingBox();
 	if (!bounds) throw new Error("Missing control bounds");
 	await page.mouse.click(
@@ -50,7 +52,7 @@ async function startGame(page: Page) {
 	);
 	const settings = page.getByRole("dialog", { name: "Réglages" });
 	if (scenario !== "wind-default") await setLowQuality(settings);
-	// The default preset did not enter the region on the worker: `wind` shows the medium preset, half the particle pools.
+	// `wind` and `gust` show the medium preset, half the particle pools.
 	if (scenario === "wind" || scenario === "gust")
 		await settings
 			.getByRole("button", { name: "Valeur suivante pour Qualité" })
