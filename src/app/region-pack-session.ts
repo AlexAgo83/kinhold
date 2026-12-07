@@ -6,6 +6,7 @@ import {
 	missCue,
 	strikeCue,
 } from "../render/combat-poses";
+import { slotTurn } from "../sim/bodies";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -195,6 +196,10 @@ export function regionPackSession(
 		const living = dogs.filter(
 			({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
 		);
+		// Members on one hostile take places round it, as hunters do round a member: the first comes straight
+		// on, the next fan out from the first's bearing, so two attackers never stop on one spot.
+		const attackers = new Map<Dog, number>();
+		const firstBearing = new Map<Dog, number>();
 		company.forEach((member, index) => {
 			const at = places[index];
 			if (!at || fallen.has(index) || member.orders.down) return;
@@ -203,8 +208,21 @@ export function regionPackSession(
 				undefined,
 			);
 			if (!near || gap(near, at) > sight) return;
-			if (stances[index] === "attack") session.walk(index, outside(near, at));
-			else if (stances[index] === "flee") {
+			if (stances[index] === "attack") {
+				const rank = attackers.get(near) ?? 0;
+				attackers.set(near, rank + 1);
+				const own = Math.atan2(at.x - near.x, at.y - near.y);
+				const bearing = (firstBearing.get(near) ?? own) + slotTurn(rank);
+				if (!rank) firstBearing.set(near, own);
+				const far = gap(near, at) + 2;
+				session.walk(
+					index,
+					outside(near, {
+						x: near.x + Math.sin(bearing) * far,
+						y: near.y + Math.cos(bearing) * far,
+					}),
+				);
+			} else if (stances[index] === "flee") {
 				const length = gap(near, at) || 1;
 				session.walk(index, {
 					x: at.x + ((at.x - near.x) / length) * runAway,
