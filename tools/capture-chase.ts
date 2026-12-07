@@ -83,8 +83,10 @@ export async function chaseShots(
 		);
 	}, chaseSave(lead));
 	await page.goto("/?region=1&load=1&slot=chase");
+	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
+	console.log("chase loaded", page.url());
 	const loaded = page.locator(".kf-base-canvas[data-ready=true]");
-	await expect(loaded).toBeFocused();
+	await expect(loaded).toBeFocused({ timeout: 60_000 });
 	await page.waitForTimeout(4000);
 	await centreLead(page, loaded, 120);
 	await page.mouse.move(683, 430);
