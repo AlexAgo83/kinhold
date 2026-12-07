@@ -34,13 +34,12 @@ export async function pickShots(
 	canvas: Locator,
 	shot: (name: string, clip?: Clip) => Promise<void>,
 ) {
-	// The fight is at night: brighten the view so the outlines and bodies read on the shots.
-	await page.addStyleTag({ content: "canvas { filter: brightness(1.8) }" });
+	// No brightening filter: it would wash the outline colours out.
 	// The sweep sends pointer moves inside the page, thousands in one go; the shots below use the real mouse.
 	const swept = await canvas.evaluate((element: HTMLCanvasElement) => {
 		const bounds = element.getBoundingClientRect();
 		const found: [string, number, number][] = [];
-		for (let y = 150; y <= 700; y += 10)
+		for (let y = 150; y <= 740; y += 10)
 			for (let x = 383; x <= 983; x += 10) {
 				element.dispatchEvent(
 					new PointerEvent("pointermove", {
