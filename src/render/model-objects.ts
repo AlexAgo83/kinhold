@@ -58,6 +58,8 @@ export async function loadObject(
 	const root = new TransformNode(id, scene);
 	build(scene, root, entry.build, nodes);
 	const container = new AssetContainer(scene);
+	// The studio hangs a file's root nodes under its own root to frame them.
+	container.rootNodes.push(root);
 	for (const mesh of scene.meshes.filter((mesh) => !before.meshes.has(mesh)))
 		container.meshes.push(mesh);
 	for (const node of scene.transformNodes.filter(

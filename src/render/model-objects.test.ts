@@ -57,6 +57,7 @@ test.each(objectModels.map(({ id }) => id))(
 		// Everything the build made left the scene for the container.
 		expect(scene.meshes.length).toBe(before);
 		expect(container.meshes.length).toBeGreaterThan(0);
+		expect(container.rootNodes.map(({ name }) => name)).toEqual([id]);
 		const names = container.meshes.map(({ name }) => name);
 		const sword = names.some((name) => name.endsWith("item-sword-mesh"));
 		if (id === "object-sword") expect(sword).toBe(true);
