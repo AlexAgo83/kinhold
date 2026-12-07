@@ -76,7 +76,7 @@ function shapeMesh(scene: Scene, kind: DetailKind) {
 	data.colors = positions.flatMap((_, i) => (i % 3 ? [] : [r, g, b, 1]));
 	// Lit as the ground under them: thin upright blades would otherwise read black from above.
 	data.normals = positions.map((_, i) => (i % 3 === 1 ? 1 : 0));
-	const mesh = new Mesh(`ground-detail-${kind}`, scene);
+	const mesh = new Mesh(`ground-cover-detail-${kind}`, scene);
 	data.applyToMesh(mesh);
 	mesh.material = detailMaterial(scene);
 	mesh.isPickable = false;
@@ -120,6 +120,7 @@ export function addGroundDetails(
 			transform.copyToArray(buffer, at);
 		}
 		const mesh = shapeMesh(scene, kind);
+		// Named as ground cover: it casts no shadow, as the light setup decides by name.
 		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
 		mesh.thinInstanceRefreshBoundingInfo(false);
 		mesh.parent = ground;
