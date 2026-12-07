@@ -55,18 +55,19 @@ test("the objects tab lists every object the game lays down or carries, labelled
 	).toEqual(["object-meat", "object-cooked-meat"]);
 });
 
-test.each(
-	objectModels.map(({ id }) => id),
-)("%s is drawn by the region's own code into a container", async (id) => {
-	const before = scene.meshes.length;
-	const container = await loadObject(scene, id, async () => figure);
-	// Everything the build made left the scene for the container.
-	expect(scene.meshes.length).toBe(before);
-	expect(container.meshes.length).toBeGreaterThan(0);
-	const names = container.meshes.map(({ name }) => name);
-	if (id === "object-sword")
-		expect(names.some((name) => name.endsWith("item-sword-mesh"))).toBe(true);
-	if (id === "object-meat") expect(names).toContain("crate-body");
-	if (id === "object-chest") expect(names).toContain("chest-lid");
-	container.dispose();
-});
+test.each(objectModels.map(({ id }) => id))(
+	"%s is drawn by the region's own code into a container",
+	async (id) => {
+		const before = scene.meshes.length;
+		const container = await loadObject(scene, id, async () => figure);
+		// Everything the build made left the scene for the container.
+		expect(scene.meshes.length).toBe(before);
+		expect(container.meshes.length).toBeGreaterThan(0);
+		const names = container.meshes.map(({ name }) => name);
+		const sword = names.some((name) => name.endsWith("item-sword-mesh"));
+		if (id === "object-sword") expect(sword).toBe(true);
+		if (id === "object-meat") expect(names).toContain("crate-body");
+		if (id === "object-chest") expect(names).toContain("chest-lid");
+		container.dispose();
+	},
+);
