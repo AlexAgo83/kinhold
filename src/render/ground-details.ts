@@ -74,8 +74,8 @@ function shapeMesh(scene: Scene, kind: DetailKind) {
 	data.positions = positions;
 	data.indices = indices;
 	data.colors = positions.flatMap((_, i) => (i % 3 ? [] : [r, g, b, 1]));
-	data.normals = [];
-	VertexData.ComputeNormals(positions, indices, data.normals);
+	// Lit as the ground under them: thin upright blades would otherwise read black from above.
+	data.normals = positions.map((_, i) => (i % 3 === 1 ? 1 : 0));
 	const mesh = new Mesh(`ground-detail-${kind}`, scene);
 	data.applyToMesh(mesh);
 	mesh.material = detailMaterial(scene);

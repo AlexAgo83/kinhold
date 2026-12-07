@@ -168,6 +168,8 @@ const details: Record<
 	},
 };
 export const detailKinds = Object.keys(details) as DetailKind[];
+/** Side of the square (m) over which details share one reading of the relief. */
+const reliefCell = 4;
 /** Nothing is placed this close to the river's centre line: it is under water. */
 const dryFrom = 6.5;
 
@@ -186,6 +188,23 @@ export function placeDetails(
 	const placed = {} as Record<DetailKind, number[]>;
 	const cx = Math.round(x0);
 	const cz = Math.round(z0);
+	// The relief and the water are read once per cell, not once per try: placing stays cheap at any density.
+	const across = Math.ceil(side / reliefCell);
+	const cells = new Map<number, (Relief & { dry: boolean }) | undefined>();
+	const cellAt = (x: number, z: number) => {
+		const col = Math.min(across - 1, Math.floor((x - x0) / reliefCell));
+		const row = Math.min(across - 1, Math.floor((z - z0) / reliefCell));
+		const key = row * across + col;
+		if (!cells.has(key)) {
+			const mx = x0 + (col + 0.5) * reliefCell;
+			const mz = z0 + (row + 0.5) * reliefCell;
+			cells.set(key, {
+				...groundRelief(mx, mz, height, water),
+				dry: !water || water(mx, mz) >= dryFrom,
+			});
+		}
+		return cells.get(key) as Relief & { dry: boolean };
+	};
 	for (const kind of detailKinds) {
 		const { density, seed, where } = details[kind];
 		const out: number[] = [];
@@ -193,11 +212,8 @@ export function placeDetails(
 		for (let i = 0; i < tries; i++) {
 			const x = x0 + seeded(cx + i, cz, seed) * side;
 			const z = z0 + seeded(cx, cz + i, seed + 100) * side;
-			if (water && water(x, z) < dryFrom) continue;
-			if (
-				seeded(cx + i, cz + i, seed + 200) >
-				where(groundRelief(x, z, height, water))
-			)
+			const cell = cellAt(x, z);
+			if (!cell.dry || seeded(cx + i, cz + i, seed + 200) > where(cell))
 				continue;
 			const turn = seeded(i, cx + cz, seed + 300);
 			out.push(x, height(x, z), z, turn * Math.PI * 2, 1.4 + 1.2 * turn);
