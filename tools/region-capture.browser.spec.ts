@@ -63,7 +63,10 @@ async function startGame(page: Page) {
 type Point = { x: number; y: number };
 
 /** Half a turn (0.008 rad a pixel) from the start, which faces east, and a tilt down to the horizon. */
-async function faceWest(page: Page) {
+async function faceWest(page: Page, canvas: Locator) {
+	const camera = async () =>
+		read<{ yaw: number; pitch: number }>(canvas, "data-camera");
+	const before = await camera();
 	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
 	await page.mouse.move(width / 2, height / 2);
 	await page.mouse.down({ button: "middle" });
@@ -74,6 +77,10 @@ async function faceWest(page: Page) {
 			height / 2 - (900 * step) / 40,
 		);
 	await page.mouse.up({ button: "middle" });
+	await expect
+		.poll(async () => (await camera()).yaw - before.yaw)
+		.toBeGreaterThan(3);
+	console.log("camera", JSON.stringify(await camera()));
 }
 
 /** Steps the clock (a real minute of test clock a game hour) to each hour from `start`, with a shot at each. */
@@ -155,12 +162,12 @@ const scenarios: Record<
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
 	// The west horizon as the sun sets (17:30, 18:00, 18:15) and as the moon sets (05:45, 06:00, 06:15).
-	dusk: async (page, _canvas, shot) => {
-		await faceWest(page);
+	dusk: async (page, canvas, shot) => {
+		await faceWest(page, canvas);
 		await hours(page, 17, [17.5, 18, 18.25], shot);
 	},
-	dawn: async (page, _canvas, shot) => {
-		await faceWest(page);
+	dawn: async (page, canvas, shot) => {
+		await faceWest(page, canvas);
 		await hours(page, 5, [5.75, 6, 6.25], shot);
 	},
 	hover: async (page, canvas, shot) => {
