@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import {
 	berrySpots,
 	berryTriangles,
-	bushLook,
 	bushFerns,
+	bushLook,
 	flowering,
 	fruitOf,
 	fullBerries,
