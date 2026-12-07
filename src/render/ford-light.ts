@@ -10,12 +10,15 @@ import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascaded
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
+import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
@@ -51,6 +54,21 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	box.infiniteDistance = true;
 	box.isPickable = false;
 	box.renderingGroupId = 0;
+
+	const bodies = {
+		sun: skyBody(scene, "sky-sun", 170, [
+			[0, "rgba(255,248,226,1)"],
+			[0.16, "rgba(255,244,214,1)"],
+			[0.2, "rgba(255,214,150,0.55)"],
+			[1, "rgba(255,190,120,0)"],
+		]),
+		moon: skyBody(scene, "sky-moon", 90, [
+			[0, "rgba(236,240,255,1)"],
+			[0.3, "rgba(226,232,252,1)"],
+			[0.36, "rgba(170,188,240,0.4)"],
+			[1, "rgba(150,170,230,0)"],
+		]),
+	};
 
 	const sun = new DirectionalLight(
 		resources.sun,
@@ -190,7 +208,49 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		scene.environmentIntensity = light.environment;
 		backdrop.level = light.sky;
 		scene.fogColor = light.fog;
+		const sky = skyBodies(hour);
+		for (const [name, body] of Object.entries(bodies) as [
+			"sun" | "moon",
+			typeof bodies.sun,
+		][]) {
+			body.position.copyFrom(sky[name].toward.scale(skyDistance));
+			body.visibility = sky[name].shown;
+			body.setEnabled(sky[name].shown > 0.01);
+		}
 	};
+}
+
+/** How far from the camera the sun and the moon hang, inside the 1,400 m sky box. */
+const skyDistance = 600;
+
+/** A glowing disc that stays at a fixed bearing in the sky and always faces the camera. */
+function skyBody(
+	scene: Scene,
+	name: string,
+	size: number,
+	stops: readonly (readonly [number, string])[],
+) {
+	const texture = new DynamicTexture(name, 128, scene, true);
+	const context = texture.getContext();
+	const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+	for (const [at, colour] of stops) gradient.addColorStop(at, colour);
+	context.fillStyle = gradient;
+	context.fillRect(0, 0, 128, 128);
+	texture.hasAlpha = true;
+	texture.update();
+	const plane = CreatePlane(name, { size }, scene);
+	const material = new StandardMaterial(name, scene);
+	material.emissiveTexture = texture;
+	material.opacityTexture = texture;
+	material.disableLighting = true;
+	material.backFaceCulling = false;
+	material.fogEnabled = false;
+	material.disableDepthWrite = true;
+	plane.material = material;
+	plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
+	plane.infiniteDistance = true;
+	plane.isPickable = false;
+	return plane;
 }
 
 const day = {
@@ -229,6 +289,29 @@ const lightDirection = (arc: number) => {
 		Math.sin(arc) * Math.cos(elevation),
 	);
 };
+
+/**
+ * Where the sun and the moon hang in the sky at an hour: a unit vector from the viewer towards each, and
+ * how visible it is (fading out as it sinks to the horizon). They follow the arcs of the light, but keep
+ * going below the horizon instead of holding low.
+ */
+export function skyBodies(hour: number) {
+	const angle = ((hour - 6) / 12) * Math.PI;
+	const place = (arc: number) => {
+		const level = Math.sin(arc);
+		const elevation =
+			level >= 0
+				? lowestElevation + (highestElevation - lowestElevation) * level
+				: lowestElevation + highestElevation * level;
+		const toward = new Vector3(
+			Math.cos(arc) * Math.cos(elevation),
+			Math.sin(elevation),
+			-Math.sin(arc) * Math.cos(elevation),
+		);
+		return { toward, shown: smooth(-0.04, 0.12, Math.sin(elevation)) };
+	};
+	return { sun: place(angle), moon: place(angle + Math.PI) };
+}
 
 /**
  * Continuous day: the sun rises in the east at 06:00, crosses the southern sky and sets at
