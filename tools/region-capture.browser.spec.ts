@@ -173,9 +173,32 @@ const scenarios: Record<
 			if (dogs.filter((state) => state === "bite").length >= 2) break;
 		}
 		await stepRegionClock(page, 3000);
-		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
-		await page.mouse.move(lead.x, lead.y);
-		await page.mouse.wheel(0, -500);
+		// Bring the lead to the middle of the screen with the arrow keys, then zoom to about 5 m from the fight.
+		for (let step = 0; step < 60; step++) {
+			const lead = (await read<{ marker: Point }>(canvas, "data-player"))
+				.marker;
+			const [dx, dy] = [lead.x - 683, lead.y - 430];
+			if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
+			const key =
+				Math.abs(dx) > Math.abs(dy)
+					? dx > 0
+						? "ArrowRight"
+						: "ArrowLeft"
+					: dy > 0
+						? "ArrowDown"
+						: "ArrowUp";
+			await page.keyboard.down(key);
+			await page.waitForTimeout(120);
+			await page.keyboard.up(key);
+		}
+		await page.mouse.move(683, 430);
+		await page.mouse.wheel(0, -1000);
+		await page.waitForTimeout(1500);
+		await page.mouse.move(683, 120);
+		console.log(
+			"camera",
+			JSON.stringify(await read<unknown>(canvas, "data-camera")),
+		);
 		for (let frame = 1; frame <= 3; frame++) {
 			await stepRegionClock(page, 1000);
 			await shot(`melee-${frame}`);
