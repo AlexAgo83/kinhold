@@ -1,5 +1,6 @@
 import type { Inventory } from "../src/sim/inventory";
 import type { MapPoint } from "../src/sim/point";
+import { fieldItems } from "./field-inventory";
 
 /** A chest, a bush or an herb patch stays when emptied; a bag or a loose item is gone once empty. */
 export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
@@ -19,28 +20,35 @@ export type LootContainer = {
 /** Game hours a ditchdog's body lies on the ground: one day. */
 export const carcassLife = 24;
 
-/** The body of a slain ditchdog: two cuts of raw meat. */
+/** What a ditchdog's body holds. */
+export const dogMeat = ["meat", "meat"] as const;
+
+/** The body of a slain ditchdog or raider, with what it carries laid out in a row. */
 export const carcass = (
 	id: string,
 	dog: number,
 	offset: MapPoint,
 	hour: number,
-): LootContainer => ({
-	id,
-	kind: "carcass",
-	offset,
-	dog,
-	expiresAt: hour + carcassLife,
-	inventory: {
-		width: 2,
-		height: 1,
-		items: [0, 1].map((x) => ({
-			id: `${id}-meat-${x}`,
-			kind: "meat",
-			at: { x, y: 0 },
-		})),
-	},
-});
+	items: readonly string[] = dogMeat,
+): LootContainer => {
+	let x = 0;
+	let height = 1;
+	const placed = items.map((kind, index) => {
+		const { width = 1, height: tall = 1 } = fieldItems[kind] ?? {};
+		const at = { x, y: 0 };
+		x += width;
+		height = Math.max(height, tall);
+		return { id: `${id}-${kind}-${index}`, kind, at };
+	});
+	return {
+		id,
+		kind: "carcass",
+		offset,
+		dog,
+		expiresAt: hour + carcassLife,
+		inventory: { width: Math.max(2, x), height, items: placed },
+	};
+};
 
 /** Game hours a picked bush or herb patch takes to grow again: two and a half days. */
 export const bushRegrowth = 60;

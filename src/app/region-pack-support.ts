@@ -1,5 +1,10 @@
 import type { Weapon } from "../sim/combat";
+import { bandits, type Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
+import { seededRandom } from "../sim/random";
+import type { Translator } from "../ui/catalogs/format-message";
+import type { FloatBar, FloatPop } from "../ui/combat-floats";
+import type { JournalEntry } from "../ui/region-hud-panels";
 
 export const gap = (a: MapPoint, b: MapPoint) =>
 	Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,4 +33,78 @@ export const weaponOf = (
 		: wielded.includes("knife")
 			? "knife"
 			: "fists";
+};
+
+/** Raiders walk in on about half the days, between these hours, some way from the company. */
+const raidStart = 9;
+const raidEnd = 16;
+
+/** The band that shows up on this day at this hour, if one does: a day never brings two. */
+export function raiders(
+	day: number,
+	hour: number,
+	lead: MapPoint,
+	last: number,
+	distance: number,
+): Dog[] | undefined {
+	if (last >= day || hour < raidStart || hour >= raidEnd) return undefined;
+	const draw = seededRandom(day + 313);
+	if (draw() >= 0.5) return undefined;
+	const bearing = draw() * 2 * Math.PI;
+	return bandits(
+		{
+			x: lead.x + Math.cos(bearing) * distance,
+			y: lead.y + Math.sin(bearing) * distance,
+		},
+		day,
+		2 + Math.floor(draw() * 2),
+	);
+}
+
+/** What the body of a slain hostile holds: a ditchdog's meat, or a raider's blade and ration. */
+export const spoils = (dog: Dog): readonly string[] =>
+	dog.kind === "bandit" ? [dog.weapon ?? "knife", "rations"] : ["meat", "meat"];
+
+/** What the pack session needs from the rest of the game. */
+export type PackHooks = {
+	view: () => {
+		dogAt(point: MapPoint): number;
+		placements(): { position: MapPoint }[];
+		markers(): (MapPoint & { visible: boolean })[];
+		dogMarkers(): (MapPoint & { visible: boolean })[];
+		cue(index: number, pose?: "strike" | "stagger" | "down", ms?: number): void;
+		blood: {
+			spray(point: MapPoint, reduced: boolean): void;
+			stain(point: MapPoint, size: number, life: number): void;
+		};
+		showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
+	};
+	clock: { elapsed(): number; hours(): number };
+	journal: (message: JournalEntry["message"], point: MapPoint) => void;
+	/** Walks one member to a point. */
+	walk: (index: number, point: MapPoint) => void;
+	/** Stops the clock when a fight starts. */
+	pause: () => void;
+	/** The members the player has selected, in roster order. */
+	chosen: () => number[];
+	/** Opens a menu of named actions at a screen point. */
+	menu: (
+		title: string,
+		entries: readonly (readonly [string, () => void])[],
+		point: MapPoint,
+	) => void;
+	translator: () => Translator;
+	/** A dog died at a point: its body stays. */
+	slain: (dog: number, point: MapPoint, items: readonly string[]) => void;
+	/** A sound of the fight at a map point. */
+	sound: (
+		kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
+		point: MapPoint,
+		volume?: number,
+	) => void;
+	/** Bars over the entities and numbers rising from them. */
+	floats: {
+		update(bars: readonly FloatBar[]): void;
+		pop(pop: FloatPop): void;
+	};
 };

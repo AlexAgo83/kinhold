@@ -16,13 +16,21 @@ export function regionPack(
 	makePawn: ReturnType<typeof fordPawnModels>,
 	height: (x: number, y: number) => number,
 ) {
-	const bodies: { node: TransformNode; pawn: ReturnType<typeof makePawn> }[] =
-		[];
+	const bodies: {
+		node: TransformNode;
+		pawn: ReturnType<typeof makePawn>;
+		seed?: number;
+	}[] = [];
 	const blood = regionBlood(scene, height);
 	let last = 0;
 	let current: readonly Dog[] = [];
-	function add(index: number) {
+	function add(index: number, seed?: number) {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
+		if (seed !== undefined) {
+			// A raider is a man drawn from the seed, not a mangy dog.
+			bodies[index] = { node, pawn: makePawn("raider", node, seed), seed };
+			return;
+		}
 		const pawn = makePawn("wolf", node, 7000 + index);
 		for (const mesh of node.getChildMeshes()) {
 			if (!(mesh instanceof Mesh) || !mesh.material) continue;
@@ -76,7 +84,9 @@ export function regionPack(
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
 			dogs.forEach((dog, index) => {
-				if (!bodies[index]) add(index);
+				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
+				if (!bodies[index] || bodies[index].seed !== dog.seed)
+					add(index, dog.seed);
 				const body = bodies[index];
 				if (!body) return;
 				body.node.setEnabled(dog.state !== "gone");
