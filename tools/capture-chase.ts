@@ -94,6 +94,9 @@ export async function chaseShots(
 	await page.waitForTimeout(1500);
 	await centreLead(page, loaded, 40);
 	await page.mouse.move(683, 120);
+	// Follow the lead, so the chase stays in the frame as the members run.
+	await page.getByRole("button", { name: /Suivre/ }).click();
+	await page.mouse.move(683, 120);
 	console.log("chase start", await loaded.getAttribute("data-pack"));
 	await shot("chase-start");
 	let caught = false;
