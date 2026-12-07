@@ -123,6 +123,84 @@ async function wind(page: Page, shot: (name: string) => Promise<void>) {
 	await shot(`${scenario}-2`);
 }
 
+/** Steers the view with the arrows until the loot `id` sits near the middle, then zooms in close on it. */
+async function closeTo(page: Page, canvas: Locator, id: string, zoom = -900) {
+	for (let step = 0; step < 60; step++) {
+		const marker = (
+			await read<(Point & { id: string })[]>(canvas, "data-loot")
+		).find((entry) => entry.id === id);
+		if (!marker) throw new Error(`Missing loot ${id}`);
+		const [dx, dy] = [marker.x - 683, marker.y - 430];
+		if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
+		const key =
+			Math.abs(dx) > Math.abs(dy)
+				? dx > 0
+					? "ArrowRight"
+					: "ArrowLeft"
+				: dy > 0
+					? "ArrowDown"
+					: "ArrowUp";
+		await page.keyboard.down(key);
+		await page.waitForTimeout(120);
+		await page.keyboard.up(key);
+	}
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, zoom);
+}
+
+/** Game hours the HUD reports, from its clock sample (20 000 game ms an hour). */
+const elapsedHours = async (page: Page) =>
+	(
+		JSON.parse(
+			(await page.locator(".kf-base-time").getAttribute("data-clock-sample")) ??
+				"{}",
+		) as { elapsed: number }
+	).elapsed / 20_000;
+
+/** Lets `hours` of game time pass, resuming the game whenever an event paused it. */
+async function passHours(page: Page, hours: number) {
+	const target = (await elapsedHours(page)) + hours;
+	for (
+		let step = 0;
+		step < 200 && (await elapsedHours(page)) < target;
+		step++
+	) {
+		const before = await elapsedHours(page);
+		await stepRegionClock(page, Math.min(10, target - before) * 60_000);
+		if ((await elapsedHours(page)) - before < 0.01)
+			await page.keyboard.press("Space");
+	}
+}
+
+/**
+ * The berry bush by the path ripe, then picked by the lead, then green while it grows back, and an herb patch:
+ * each close up.
+ */
+async function bushes(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	await page.keyboard.press("Space");
+	await closeTo(page, canvas, "herbs-path");
+	await shot("herbs-ripe");
+	await page.mouse.wheel(0, 900);
+	await closeTo(page, canvas, "bush-path");
+	await shot("bush-ripe");
+	// A short right press on the bush is its first action: pick.
+	const bush = (
+		await read<(Point & { id: string })[]>(canvas, "data-loot")
+	).find((entry) => entry.id === "bush-path");
+	if (!bush) throw new Error("Missing the bush by the path");
+	await page.mouse.click(bush.x, bush.y, { button: "right" });
+	await passHours(page, 0.05);
+	await shot("bush-picked");
+	// Green berries show over the second half of the 60 hour regrowth: 47 hours on is the third morning.
+	await passHours(page, 47);
+	await closeTo(page, canvas, "bush-path", 0);
+	await shot("bush-unripe");
+}
+
 // Each scenario takes the shots it wants; add one here for a new change.
 const scenarios: Record<
 	string,
@@ -185,6 +263,7 @@ const scenarios: Record<
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
+	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
