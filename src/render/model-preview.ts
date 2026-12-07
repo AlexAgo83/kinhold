@@ -28,7 +28,7 @@ import {
 import { figureProportions, type Proportions } from "./figure-proportions";
 import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
-import { loadModel } from "./model-assets";
+import { disposeEngine, loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
 import { addStudioHat } from "./studio-hat";
 
@@ -488,7 +488,7 @@ export function modelPreview(
 			request++;
 			resize.disconnect();
 			engine.stopRenderLoop();
-			engine.dispose();
+			disposeEngine(engine, canvas);
 		},
 		hour(hour: number) {
 			studioHour = hour;

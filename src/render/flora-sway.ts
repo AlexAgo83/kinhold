@@ -2,6 +2,7 @@ import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import { RegisterClass } from "@babylonjs/core/Misc/typeStore.js";
 import { gustLength, gustSpeed, type Wind } from "./world-wind";
 
 /** What every swaying material reads each frame: the shared wind and the game clock in minutes. */
@@ -22,7 +23,8 @@ export function setFloraWind(wind: Wind, minutes: number) {
 class FloraSway extends MaterialPluginBase {
 	constructor(
 		material: Material,
-		private readonly gusts: boolean,
+		/** Settable: a cloned material parses its plugin back with the default, and the caller sets it again. */
+		public gusts = false,
 	) {
 		super(material, "FloraSway", 200, { FLORASWAY: false, FLORAGUST: false });
 		this._enable(true);
@@ -93,15 +95,18 @@ surfaceAlbedo *= 1.0 + 0.35 * vFloraGust;
 export const sways = (id: string) =>
 	/^(grass|dandelion|celandine|nettle|weed|fern|shrub)/.test(id);
 
+// A material clone rebuilds its plugins by class name: without this the clone throws "FloraSway not found".
+RegisterClass("BABYLON.FloraSway", FloraSway);
+
 /**
  * Makes a plant's materials bend with the wind; ground cover also shows the gusts crossing it. Only PBR
  * materials (what the plant files load as) take it, as the tint works on their albedo.
  */
 export function swayWithWind(materials: readonly Material[], gusts: boolean) {
-	for (const material of materials)
-		if (
-			material.getClassName() === "PBRMaterial" &&
-			!material.pluginManager?.getPlugin("FloraSway")
-		)
-			new FloraSway(material, gusts);
+	for (const material of materials) {
+		if (material.getClassName() !== "PBRMaterial") continue;
+		const plugin = material.pluginManager?.getPlugin("FloraSway");
+		if (plugin) (plugin as FloraSway).gusts = gusts;
+		else new FloraSway(material, gusts);
+	}
 }
