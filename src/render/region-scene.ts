@@ -362,12 +362,10 @@ export async function startRegionScene(
 			loot.add({ id, kind: spot ? "carcass" : "item", point, item });
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
-		/** Shows the pack: its dogs, placed and animated by their state. */
 		showPack: pack.sync,
 		cue: (index: number, pose?: "strike" | "stagger" | "down", ms?: number) =>
 			members[index]?.cue(pose, ms),
 		dogMarkers: () => pack.markers(project),
-		/** The living ditchdog under a screen point (its index in the pack), or -1. */
 		dogAt,
 		player: position,
 		placement,
