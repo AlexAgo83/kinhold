@@ -7,7 +7,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { combatPoses } from "./combat-poses";
+import { combatPoses, replays } from "./combat-poses";
 import {
 	figureClips as clipPlayer,
 	gaitStride,
@@ -306,7 +306,14 @@ export function fordPawnModels(
 			for (const skeleton of spawned.skeletons) skeleton.dispose();
 		});
 		return {
-			pose(pose: Pose, elapsed: number, reduced: boolean, distance = 0) {
+			pose(
+				pose: Pose,
+				elapsed: number,
+				reduced: boolean,
+				distance = 0,
+				/** A swing held for a whole fight, a hostile's, plays again and again instead of freezing on its last frame. */
+				repeat = false,
+			) {
 				if (grounding) grounding.restore();
 				const group = groups.get(clips[pose]);
 				if (!group) return false;
@@ -349,7 +356,7 @@ export function fordPawnModels(
 					pose === "tread" ||
 					pose === "sit" ||
 					// A biting wolf snaps again and again; held on its last frame, its head stayed thrust out.
-					(wolf && pose === "strike");
+					replays(pose, repeat, wolf);
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				// The sword clip opens on a wind-up: a swing played from it starts past that.
