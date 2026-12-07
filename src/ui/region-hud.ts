@@ -100,7 +100,7 @@ export function mountRegionHud(
 		});
 		control.setAttribute(
 			"aria-keyshortcuts",
-			index === 0 ? "0 Space" : `F${index}`,
+			index === 0 ? "Space" : `F${index}`,
 		);
 		control.title =
 			index === 0

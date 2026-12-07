@@ -20,7 +20,12 @@ import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
-import { finishesOff, loadSettings, settingsDialog } from "../ui/settings";
+import {
+	finishesOff,
+	loadSettings,
+	saveSettings,
+	settingsDialog,
+} from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
 import { regionTracks } from "./ambient-music";
 import { characterLook } from "./character-look";
@@ -392,6 +397,10 @@ export async function startRegionSession(
 			case "pause":
 				setSpeed(speed === 0 ? resume : 0);
 				break;
+			case "performance":
+				settings.performancePanel = !settings.performancePanel;
+				saveSettings(settings);
+				return;
 			case "speed":
 				setSpeed(action.value);
 				break;
