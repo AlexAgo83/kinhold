@@ -138,16 +138,8 @@ async function wind(page: Page, shot: (name: string) => Promise<void>) {
 	await shot(`${scenario}-2`);
 }
 
-/** Waits for the pack's night attack until two dogs bite, then centres the lead and zooms to about 5 m. */
-async function closeOnFight(page: Page, canvas: Locator) {
-	await stepRegionClock(page, 570_000);
-	for (let step = 0; step < 60; step++) {
-		await stepRegionClock(page, 3000);
-		const dogs = await read<string[]>(canvas, "data-pack");
-		if (dogs.filter((state) => state === "bite").length >= 2) break;
-	}
-	await stepRegionClock(page, 3000);
-	// Bring the lead to the middle of the screen with the arrow keys, then zoom to about 5 m from the fight.
+/** Brings the lead to the middle of the screen with the arrow keys; `hold` is how long each press lasts. */
+async function centreLead(page: Page, canvas: Locator, hold: number) {
 	for (let step = 0; step < 60; step++) {
 		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
 		const [dx, dy] = [lead.x - 683, lead.y - 430];
@@ -161,12 +153,26 @@ async function closeOnFight(page: Page, canvas: Locator) {
 					? "ArrowDown"
 					: "ArrowUp";
 		await page.keyboard.down(key);
-		await page.waitForTimeout(120);
+		await page.waitForTimeout(hold);
 		await page.keyboard.up(key);
 	}
+}
+
+/** Waits for the pack's night attack until two dogs bite, then centres the lead and zooms to about 5 m. */
+async function closeOnFight(page: Page, canvas: Locator) {
+	await stepRegionClock(page, 570_000);
+	for (let step = 0; step < 60; step++) {
+		await stepRegionClock(page, 3000);
+		const dogs = await read<string[]>(canvas, "data-pack");
+		if (dogs.filter((state) => state === "bite").length >= 2) break;
+	}
+	await stepRegionClock(page, 3000);
+	// Centre the lead, zoom to about 5 m from the fight, then centre again: the zoom moves the view.
+	await centreLead(page, canvas, 120);
 	await page.mouse.move(683, 430);
 	await page.mouse.wheel(0, -1000);
 	await page.waitForTimeout(1500);
+	await centreLead(page, canvas, 40);
 	await page.mouse.move(683, 120);
 	console.log(
 		"camera",
@@ -215,7 +221,7 @@ const scenarios: Record<
 	// a swing, a block, a dodge and a blow taken from them.
 	combat: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
-		for (let frame = 1; frame <= 16; frame++) {
+		for (let frame = 1; frame <= 24; frame++) {
 			await stepRegionClock(page, 330);
 			console.log(
 				`combat-${frame}`,
