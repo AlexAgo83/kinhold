@@ -705,5 +705,14 @@
 	"hudEventBitten": "{name} est mordu : {part}, {lost} points perdus.",
 	"hudEventDogSlain": "{name} abat un chien des fossés.",
 	"hudEventPackBroken": "La meute se disperse et prend la fuite.",
-	"hudEventFallen": "{name} s’effondre et ne peut plus se battre."
+	"hudEventFallen": "{name} s’effondre et ne peut plus se battre.",
+	"menuSaveLoad": "Charger",
+	"menuSaveRename": "Renommer",
+	"menuSaveDelete": "Supprimer",
+	"menuSaveDeleteAsk": "Supprimer cette partie ? Cette action est définitive.",
+	"menuSaveDeleteYes": "Oui, la supprimer",
+	"menuSaveCancel": "Annuler",
+	"menuSaveNameLabel": "Nom de la partie",
+	"menuSaveRenameOk": "Enregistrer le nom",
+	"menuSaveActions": "Actions pour {name}"
 }

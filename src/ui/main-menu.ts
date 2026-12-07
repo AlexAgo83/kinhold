@@ -1,7 +1,13 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
 import type { fordPreferences } from "./ford-preferences";
-import { type MenuSave, saveHref, savePlace, savesDialog } from "./load-menu";
+import {
+	type MenuSave,
+	type SaveActions,
+	saveHref,
+	savePlace,
+	savesDialog,
+} from "./load-menu";
 import "./main-menu.css";
 import { type Settings, saveSettings, settingsDialog } from "./settings";
 import { settingButton } from "./settings-stepper";
@@ -19,6 +25,7 @@ export function mountMainMenu(
 	settings: Settings,
 	preferences: ReturnType<typeof fordPreferences>,
 	saves: readonly MenuSave[],
+	saveActions: SaveActions,
 	updates?: UpdateControls,
 	/** Applies a change of volume at once. */
 	soundChanged?: () => void,
@@ -36,7 +43,7 @@ export function mountMainMenu(
 	);
 	const nav = element("nav", "kf-menu__list kf-paper");
 	nav.setAttribute("aria-label", formatMessage("menuGameName"));
-	const load = savesDialog(translator, saves);
+	const load = savesDialog(translator, saves, saveActions);
 	const settingsPanel = settingsDialog(
 		translator,
 		settings,

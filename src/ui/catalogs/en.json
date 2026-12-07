@@ -705,5 +705,14 @@
 	"hudEventBitten": "{name} is bitten: {part}, {lost} points lost.",
 	"hudEventDogSlain": "{name} fells a ditchdog.",
 	"hudEventPackBroken": "The pack breaks and runs.",
-	"hudEventFallen": "{name} falls and cannot fight on."
+	"hudEventFallen": "{name} falls and cannot fight on.",
+	"menuSaveLoad": "Load",
+	"menuSaveRename": "Rename",
+	"menuSaveDelete": "Delete",
+	"menuSaveDeleteAsk": "Delete this saved game? This cannot be undone.",
+	"menuSaveDeleteYes": "Yes, delete it",
+	"menuSaveCancel": "Cancel",
+	"menuSaveNameLabel": "Name of the saved game",
+	"menuSaveRenameOk": "Save name",
+	"menuSaveActions": "Actions for {name}"
 }
