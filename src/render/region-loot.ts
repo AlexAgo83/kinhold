@@ -94,6 +94,7 @@ function groundItem(
 	// Rest the lowest point on the ground.
 	const { min, max } = mirror.getHierarchyBoundingVectors(true);
 	copy.position.y = root.position.y - min.y;
+	console.error(`PROBE ${kind} root=${root.position.y} abs=${root.getAbsolutePosition().y} min=${min.y} max=${max.y} copy=${copy.position.y} skinned=${copy.getChildMeshes().some((m) => !!m.skeleton)}`);
 	return new Vector3(0, max.y - min.y, 0);
 }
 

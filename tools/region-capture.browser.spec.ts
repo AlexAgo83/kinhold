@@ -117,6 +117,7 @@ for (const theme of ["light", "dark"] as const) {
 			reducedMotion: "reduce",
 		});
 		const page = await context.newPage();
+		page.on("console", (m) => { if (m.text().startsWith("PROBE")) console.error(m.text()); });
 		mkdirSync(folder, { recursive: true });
 		const canvas = await startGame(page);
 		await run(page, canvas, async (name) => {
