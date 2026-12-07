@@ -1,0 +1,125 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import {
+	Matrix,
+	Quaternion,
+	Vector3,
+} from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import "@babylonjs/core/Meshes/thinInstanceMesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import { finishScale } from "./bench-off";
+import { type DetailKind, detailKinds, placeDetails } from "./ground-variation";
+
+type Shape = { positions: number[]; indices: number[]; colour: string };
+
+/** Low-poly shapes, a few centimetres to a hand across, coloured per vertex. */
+const shapes: Record<DetailKind, Shape> = {
+	// A flattened octahedron.
+	pebble: {
+		positions: [
+			0.07, 0.01, 0, -0.07, 0.01, 0, 0, 0.01, 0.05, 0, 0.01, -0.05, 0, 0.045, 0,
+		],
+		indices: [0, 4, 2, 2, 4, 1, 1, 4, 3, 3, 4, 0],
+		colour: "#8a8478",
+	},
+	// Three crossed blades.
+	tuft: {
+		positions: [
+			-0.06, 0, 0, 0.06, 0, 0, 0.01, 0.32, 0.02, 0, 0, -0.06, 0, 0, 0.06, -0.02,
+			0.28, 0, -0.04, 0, -0.04, 0.04, 0, 0.04, 0.03, 0.25, -0.02,
+		],
+		indices: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+		colour: "#7f9a4c",
+	},
+	// A stem and a small head.
+	flower: {
+		positions: [
+			-0.005, 0, 0, 0.005, 0, 0, 0, 0.16, 0, -0.035, 0.16, -0.035, 0.035, 0.16,
+			-0.035, 0.035, 0.17, 0.035, -0.035, 0.17, 0.035,
+		],
+		indices: [0, 1, 2, 3, 4, 5, 3, 5, 6],
+		colour: "#e8d35a",
+	},
+	// A leaf lying flat, a little curled.
+	leaf: {
+		positions: [
+			-0.06, 0.012, 0, 0, 0.004, 0.03, 0.06, 0.012, 0, 0, 0.004, -0.03,
+		],
+		indices: [0, 1, 2, 0, 2, 3],
+		colour: "#9a6a34",
+	},
+};
+
+const materials = new WeakMap<Scene, StandardMaterial>();
+function detailMaterial(scene: Scene) {
+	let material = materials.get(scene);
+	if (!material) {
+		material = new StandardMaterial("ground-detail", scene);
+		material.specularColor = Color3.Black();
+		material.backFaceCulling = false;
+		materials.set(scene, material);
+		scene.onDisposeObservable.addOnce(() => materials.delete(scene));
+	}
+	return material;
+}
+
+function shapeMesh(scene: Scene, kind: DetailKind) {
+	const { positions, indices, colour } = shapes[kind];
+	const { r, g, b } = Color3.FromHexString(colour);
+	const data = new VertexData();
+	data.positions = positions;
+	data.indices = indices;
+	data.colors = positions.flatMap((_, i) => (i % 3 ? [] : [r, g, b, 1]));
+	data.normals = [];
+	VertexData.ComputeNormals(positions, indices, data.normals);
+	const mesh = new Mesh(`ground-detail-${kind}`, scene);
+	data.applyToMesh(mesh);
+	mesh.material = detailMaterial(scene);
+	mesh.isPickable = false;
+	return mesh;
+}
+
+/**
+ * Pebbles, tufts, flowers and dead leaves over one square of near ground, baked once as thin
+ * instances and parented to the ground mesh so they go with it. Nothing moves, so reduced motion
+ * needs nothing more; their number scales with the preset's vegetation share (half on low).
+ */
+export function addGroundDetails(
+	ground: Mesh,
+	x0: number,
+	z0: number,
+	side: number,
+	height: (x: number, z: number) => number,
+	water?: (x: number, z: number) => number,
+) {
+	const share = finishScale("vegetation");
+	if (share <= 0) return;
+	const placed = placeDetails(x0, z0, side, share, height, water);
+	const scene = ground.getScene();
+	const transform = Matrix.Identity();
+	const scale = Vector3.One();
+	const position = Vector3.Zero();
+	for (const kind of detailKinds) {
+		const values = placed[kind];
+		if (!values.length) continue;
+		const buffer = new Float32Array((values.length / 5) * 16);
+		for (let i = 0, at = 0; i < values.length; i += 5, at += 16) {
+			const [x = 0, y = 0, z = 0, turn = 0, size = 1] = values.slice(i, i + 5);
+			position.set(x, y, z);
+			scale.setAll(size);
+			Matrix.ComposeToRef(
+				scale,
+				Quaternion.RotationYawPitchRoll(turn, 0, 0),
+				position,
+				transform,
+			);
+			transform.copyToArray(buffer, at);
+		}
+		const mesh = shapeMesh(scene, kind);
+		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
+		mesh.parent = ground;
+		mesh.freezeWorldMatrix();
+	}
+}

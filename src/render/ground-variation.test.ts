@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { groundPatches } from "./ground-variation";
+import {
+	groundPatches,
+	groundRelief,
+	groundSurface,
+	placeDetails,
+	reliefTint,
+} from "./ground-variation";
 
 const sample = () =>
 	Array.from({ length: 30 * 30 }, (_, index) =>
@@ -18,4 +24,39 @@ test("ground patches leave plain meadow and tint some of it, within a gentle ran
 	const values = colours.flat();
 	expect(Math.min(...values)).toBeGreaterThan(0.5);
 	expect(Math.max(...values)).toBeLessThan(1.15);
+});
+
+const flat = () => 0;
+const steep = (x: number) => 0.8 * x;
+const bowl = (x: number, z: number) => 0.05 * (x * x + z * z);
+
+test("the relief tints steep ground as rock, hollows as moss and flat ground as lush grass", () => {
+	const [rockR, rockG] = reliefTint(groundRelief(3, 3, steep));
+	expect(rockG).toBeLessThan(0.8);
+	expect(Math.abs(rockR - rockG)).toBeLessThan(0.06);
+	const [mossR, mossG] = reliefTint(groundRelief(0, 0, bowl));
+	expect(mossG - mossR).toBeGreaterThan(0.1);
+	const [lushR, lushG] = reliefTint(groundRelief(0, 0, flat));
+	expect(lushG).toBeGreaterThan(1);
+	expect(lushG).toBeGreaterThan(lushR);
+	// Water nearby greens even flat ground.
+	const wet = groundRelief(0, 0, flat, () => 2);
+	expect(wet.wet).toBe(1);
+});
+
+test("surface details are seeded and follow the slope", () => {
+	const place = (height: (x: number, z: number) => number) =>
+		placeDetails(100, 200, 40, 1, height);
+	expect(place(steep)).toEqual(place(steep));
+	const onSteep = place(steep);
+	const onFlat = place(flat);
+	expect(onSteep.pebble.length).toBeGreaterThan(onFlat.pebble.length);
+	expect(onFlat.tuft.length).toBeGreaterThan(onSteep.tuft.length);
+	expect(onSteep.tuft.length).toBe(0);
+	// Nothing lands in the river.
+	expect(placeDetails(0, 0, 40, 1, flat, () => 1).tuft).toEqual([]);
+	// The full surface colour is the same on every call.
+	expect(groundSurface(12.5, -7, bowl, () => 9)).toEqual(
+		groundSurface(12.5, -7, bowl, () => 9),
+	);
 });

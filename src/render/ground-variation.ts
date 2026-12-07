@@ -49,8 +49,160 @@ export function groundPatches(x: number, z: number): [number, number, number] {
 			tint = patch.tint;
 		}
 	}
-	const [r = 1, g = 1, b = 1] = tint.map(
-		(value) => 1 + (value - 1) * strongest,
+	return mix([1, 1, 1], tint, strongest);
+}
+
+type Colour = [number, number, number];
+const mix = (from: readonly number[], to: readonly number[], t: number) =>
+	from.map((value, i) => value + ((to[i] as number) - value) * t) as Colour;
+const times = (a: Colour, b: readonly number[]): Colour => [
+	a[0] * (b[0] as number),
+	a[1] * (b[1] as number),
+	a[2] * (b[2] as number),
+];
+
+/** How the relief reads at a point: rise per metre, how far it sits below its surroundings (m), and whether water is near. */
+export type Relief = { slope: number; hollow: number; wet: number };
+
+/** Hollows are measured against the ground this far around, in metres. */
+const hollowRadius = 6;
+/** Water within this distance (m) of the river's centre line greens the ground. */
+const wetReach = 14;
+
+export function groundRelief(
+	x: number,
+	z: number,
+	height: (x: number, z: number) => number,
+	water?: (x: number, z: number) => number,
+): Relief {
+	const here = height(x, z);
+	const slope =
+		Math.hypot(
+			height(x + 1, z) - height(x - 1, z),
+			height(x, z + 1) - height(x, z - 1),
+		) / 2;
+	const r = hollowRadius;
+	const around =
+		(height(x + r, z) +
+			height(x - r, z) +
+			height(x, z + r) +
+			height(x, z - r)) /
+		4;
+	const wet = water ? 1 - smooth(wetReach * 0.4, wetReach, water(x, z)) : 0;
+	return { slope, hollow: around - here, wet };
+}
+
+// Relief tints: bare rock and earth on steep ground, moss in hollows and by water, lush grass on the flat.
+const rock = [0.78, 0.74, 0.7];
+const moss = [0.74, 0.88, 0.7];
+const lush = [0.93, 1.05, 0.86];
+// Large dry and green zones (m), and the fine grain that breaks a flat colour.
+const zoneScale = 140;
+const dryZone = [1.06, 1.01, 0.82];
+const greenZone = [0.92, 1.02, 0.9];
+const grainScale = 2.5;
+const grain = 0.05;
+
+/** What the relief alone asks for: rock on slopes, moss in hollows and by water, lush grass where it is flat. */
+export function reliefTint({ slope, hollow, wet }: Relief): Colour {
+	const steep = smooth(0.35, 0.75, slope);
+	const damp = Math.max(smooth(0.15, 0.8, hollow), wet);
+	const flat = 1 - smooth(0.05, 0.18, slope);
+	let tint: Colour = mix([1, 1, 1], lush, flat * (1 - damp) * 0.8);
+	tint = mix(tint, moss, damp * (1 - steep));
+	return mix(tint, rock, steep);
+}
+
+/** The full colour over the ground photographs: large zones, relief, medium patches, then fine grain, all from fixed seeds. */
+export function groundSurface(
+	x: number,
+	z: number,
+	height: (x: number, z: number) => number,
+	water?: (x: number, z: number) => number,
+): Colour {
+	const zone = mix(
+		greenZone,
+		dryZone,
+		smooth(0.3, 0.7, groundNoise(x, z, zoneScale, 31)),
 	);
-	return [r, g, b];
+	const fine = 1 + grain * (groundNoise(x, z, grainScale, 32) * 2 - 1);
+	return times(
+		times(
+			times(zone, reliefTint(groundRelief(x, z, height, water))),
+			groundPatches(x, z),
+		),
+		[fine, fine, fine],
+	);
+}
+
+export type DetailKind = "pebble" | "tuft" | "flower" | "leaf";
+/** Instances per square metre where a detail is fully at home, and how its home reads from the relief. */
+const details: Record<
+	DetailKind,
+	{ density: number; seed: number; where: (relief: Relief) => number }
+> = {
+	pebble: {
+		density: 0.04,
+		seed: 41,
+		where: ({ slope, wet }) =>
+			Math.max(smooth(0.25, 0.7, slope), wet * 0.6, 0.06),
+	},
+	tuft: {
+		density: 0.06,
+		seed: 42,
+		where: ({ slope, hollow, wet }) =>
+			(1 - smooth(0.08, 0.3, slope)) *
+			(1 - Math.max(smooth(0.15, 0.8, hollow), wet)),
+	},
+	flower: {
+		density: 0.015,
+		seed: 43,
+		where: ({ slope, wet }) => (1 - smooth(0.05, 0.2, slope)) * (1 - wet) * 0.7,
+	},
+	leaf: {
+		density: 0.02,
+		seed: 44,
+		where: ({ slope, hollow, wet }) =>
+			(1 - smooth(0.3, 0.6, slope)) *
+			Math.max(smooth(0.1, 0.6, hollow), wet * 0.5, 0.12),
+	},
+};
+export const detailKinds = Object.keys(details) as DetailKind[];
+/** Nothing is placed this close to the river's centre line: it is under water. */
+const dryFrom = 6.5;
+
+/**
+ * Where each surface detail sits on a square of ground, as x, y, z, turn and size per instance.
+ * Seeded by the square's corner, so the same square gets the same details every time.
+ */
+export function placeDetails(
+	x0: number,
+	z0: number,
+	side: number,
+	share: number,
+	height: (x: number, z: number) => number,
+	water?: (x: number, z: number) => number,
+) {
+	const placed = {} as Record<DetailKind, number[]>;
+	const cx = Math.round(x0);
+	const cz = Math.round(z0);
+	for (const kind of detailKinds) {
+		const { density, seed, where } = details[kind];
+		const out: number[] = [];
+		const tries = Math.floor(density * side * side * share);
+		for (let i = 0; i < tries; i++) {
+			const x = x0 + seeded(cx + i, cz, seed) * side;
+			const z = z0 + seeded(cx, cz + i, seed + 100) * side;
+			if (water && water(x, z) < dryFrom) continue;
+			if (
+				seeded(cx + i, cz + i, seed + 200) >
+				where(groundRelief(x, z, height, water))
+			)
+				continue;
+			const turn = seeded(i, cx + cz, seed + 300);
+			out.push(x, height(x, z), z, turn * Math.PI * 2, 0.7 + 0.6 * turn);
+		}
+		placed[kind] = out;
+	}
+	return placed;
 }

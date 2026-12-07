@@ -7,6 +7,7 @@ import {
 	disposeFordGroundMaterial,
 	fordGroundMaterial,
 } from "./ford-ground";
+import { addGroundDetails } from "./ground-details";
 import { clamp, detailedStride, type Region } from "./region-terrain";
 
 export function patchDistance(
@@ -53,6 +54,7 @@ export function buildRegionGround(
 			segments: segments / stride,
 			edgeHeight,
 			material: detail ? nearMaterial : farMaterial,
+			water: river,
 			patch: {
 				u: (x - tileX) / tileSize,
 				v: (z - tileZ) / tileSize,
@@ -62,6 +64,7 @@ export function buildRegionGround(
 			},
 		});
 		mesh.freezeWorldMatrix();
+		if (detail) addGroundDetails(mesh, x, z, size, height, river);
 		return mesh;
 	};
 	for (let row = 0; row < across; row++) {
