@@ -36,7 +36,8 @@ function generator(seed: number) {
 }
 
 /** The Poly Haven shrubs a berry bush grows from, and the plants an herb patch gathers. */
-export const shrubModels = ["shrub_02", "shrub_03", "shrub_04"] as const;
+// shrub_02 is a hedge row six metres long: too long for a spray.
+export const shrubModels = ["shrub_03", "shrub_04"] as const;
 export const herbModels = [
 	"fern_02",
 	"nettle_plant",
@@ -56,9 +57,11 @@ export const tints = ["#ffffff", "#e6f0c8", "#d8e2b8", "#f2e6c4"] as const;
 export function bushLook(id: string) {
 	const random = generator(seedOf(id));
 	return {
-		model: shrubModels[Math.floor(random() * shrubModels.length)] ?? "shrub_02",
+		model: shrubModels[Math.floor(random() * shrubModels.length)] ?? "shrub_03",
 		height: 0.95 + random() * 0.4,
 		stretch: 0.85 + random() * 0.3,
+		/** How far the crown reaches from the stem, in metres. */
+		radius: 0.5 + random() * 0.2,
 		turn: random() * Math.PI * 2,
 		tint: Math.floor(random() * tints.length),
 		/** Seed for the berries' places, kept apart so the bush's shape does not move them. */

@@ -26,7 +26,8 @@ async function parts(scene: Scene, id: string) {
 	sources.set(scene, loaded);
 	const cached = loaded.get(id);
 	// The studio disposes an object's container, sources included: load them again after that.
-	if (cached && !(await cached).some((part) => part.isDisposed())) return cached;
+	if (cached && !(await cached).some((part) => part.isDisposed()))
+		return cached;
 	const fresh = loadParts(scene, id);
 	loaded.set(id, fresh);
 	return fresh;
@@ -50,13 +51,17 @@ function tintedMaterial(scene: Scene, material: Material, tint: number) {
 	return copy;
 }
 
-/** Clones a plant under `holder`, scaled to `height` and set on the ground; returns its scaled bounds. */
+/**
+ * Clones a plant under `holder`, scaled to `height` and set on the ground; returns its scaled bounds. With
+ * `length`, the plant is stretched to that length along x and starts at the holder's origin: one spoke of a bush.
+ */
 async function plant(
 	scene: Scene,
 	holder: TransformNode,
 	id: string,
 	height: number,
 	tint: number,
+	length?: number,
 ) {
 	const sourceParts = await parts(scene, id);
 	let min = new Vector3(Infinity, Infinity, Infinity);
@@ -67,10 +72,12 @@ async function plant(
 		max = Vector3.Maximize(max, box.maximum);
 	}
 	const scale = height / Math.max(0.01, max.y - min.y);
+	const across = length ? length / Math.max(0.01, max.x - min.x) : scale;
 	const body = new TransformNode(`${holder.name}-${id}`, scene);
 	body.parent = holder;
-	body.scaling.setAll(scale);
+	body.scaling.set(across, scale, across);
 	body.position.y = -min.y * scale;
+	if (length) body.position.x = -min.x * across - length * 0.15;
 	for (const part of sourceParts) {
 		const copy = part.clone(`${holder.name}-${part.name}`, body);
 		copy.isVisible = true;
@@ -79,10 +86,13 @@ async function plant(
 			copy.material = tintedMaterial(scene, part.material, tint);
 	}
 	return {
-		radius: Math.max(-min.x, max.x, -min.z, max.z) * scale,
+		radius: length ?? Math.max(-min.x, max.x, -min.z, max.z) * scale,
 		height,
 	};
 }
+
+/** Sprays per bush, round its stem. */
+const bushSpokes = 4;
 
 /** Berries per bush: fewer on a lower vegetation setting. */
 const berryCount = () =>
@@ -101,7 +111,7 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	holder.scaling.set(look.stretch, 1, look.stretch);
 	const berries = CreateSphere(
 		`${root.name}-berries`,
-		{ diameter: 0.075, segments: 4 },
+		{ diameter: 0.11, segments: 4 },
 		scene,
 	);
 	berries.parent = holder;
@@ -114,8 +124,22 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		berries.material = fruit === "unripe" ? green : red;
 	};
 	show();
-	const ready = plant(scene, holder, look.model, look.height, look.tint)
-		.then(({ radius, height }) => {
+	// The Poly Haven shrubs are long low sprays, not round bushes: a ring of them, raised from the stem like
+	// spokes of an open umbrella, makes the dome. Each spray is a little under half the bush's height, and its
+	// tilt lifts its tip to the top of the crown.
+	const length = look.radius * 1.3;
+	const spray = look.height * 0.45;
+	const tilt = Math.asin(Math.min(0.9, (look.height - spray) / length));
+	const spokes = Array.from({ length: bushSpokes }, (_, index) => {
+		const spoke = new TransformNode(`${root.name}-spoke-${index}`, scene);
+		spoke.parent = holder;
+		spoke.rotation.set(0, (index * Math.PI * 2) / bushSpokes, tilt);
+		return plant(scene, spoke, look.model, spray, look.tint, length);
+	});
+	const radius = look.radius;
+	const height = look.height;
+	const ready = Promise.all(spokes)
+		.then(() => {
 			const matrices = new Float32Array(berryCount() * 16);
 			berrySpots(look.berries, berryCount()).forEach((spot, index) => {
 				// The shrub narrows toward its top: berries follow the crown, not a cylinder.

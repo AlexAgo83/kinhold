@@ -25,7 +25,7 @@ test("each bush keeps its own look across loads, and no two of a region look the
 	const models = new Set(
 		Array.from({ length: 30 }, (_, index) => bushLook(`b${index}`).model),
 	);
-	expect(models.size).toBe(3);
+	expect(models.size).toBe(2);
 	for (const index of [0, 1, 2, 3, 4]) {
 		const look = bushLook(`bush-${index}`);
 		expect(look.height).toBeGreaterThanOrEqual(0.95);
