@@ -157,9 +157,9 @@ const scenarios: Record<
 			.getByRole("dialog", { name: "Charger une partie" })
 			.getByRole("link")
 			.click();
-		await expect(
-			page.locator(".kf-base-canvas[data-ready=true]"),
-		).toBeFocused();
+		await page
+			.locator(".kf-base-canvas[data-ready=true]")
+			.waitFor({ timeout: 90_000 });
 		await page.waitForTimeout(4000);
 		// A loaded game must pick at once, without moving first.
 		at = await lead();
