@@ -11,6 +11,7 @@ export type FordAction =
 	| { type: "pause" | "cancel" | "attach" | "sheet" }
 	| { type: "order"; order: FieldOrder }
 	| { type: "gait"; gait: Gait }
+	| { type: "fight"; stance: "attack" | "hold" | "flee" }
 	| { type: "speed"; value: GameSpeed }
 	| { type: "zoom"; amount: number }
 	| { type: "orbit"; amount: number; tilt?: number }
@@ -144,6 +145,9 @@ export function bindFordInput(
 		else if (code === "KeyV") action = { type: "gait", gait: "sneak" };
 		else if (code === "KeyX") action = { type: "gait", gait: "walk" };
 		else if (code === "KeyR") action = { type: "gait", gait: "run" };
+		else if (code === "KeyA") action = { type: "fight", stance: "attack" };
+		else if (code === "KeyK") action = { type: "fight", stance: "hold" };
+		else if (code === "KeyU") action = { type: "fight", stance: "flee" };
 		else if (code === "KeyG") action = { type: "order", order: "gather" };
 		else if (code === "KeyT") action = { type: "order", order: "work" };
 		else if (code === "KeyH") action = { type: "order", order: "wait" };

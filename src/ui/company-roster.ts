@@ -12,6 +12,9 @@ export type RosterMember = {
 	condition: number;
 	gait: Stance;
 	wounded: boolean;
+	/** In a fight, or down and unable to fight. */
+	fighting?: boolean;
+	down?: boolean;
 	selected: boolean;
 };
 
@@ -121,6 +124,21 @@ export function companyRoster(
 					);
 					wound.setAttribute("aria-hidden", "true");
 					control.append(wound);
+				}
+				if (member.fighting || member.down) {
+					const state = element(
+						"span",
+						"kf-company__fight",
+						member.down ? formatMessage("markDown") : "⚔",
+					);
+					state.setAttribute("aria-hidden", "true");
+					if (member.fighting)
+						control.setAttribute(
+							"aria-description",
+							formatMessage("markFight"),
+						);
+					control.dataset.fight = member.down ? "down" : "fighting";
+					control.append(state);
 				}
 				control.addEventListener("click", (event) =>
 					select(index, event.shiftKey),

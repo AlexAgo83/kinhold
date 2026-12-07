@@ -714,5 +714,17 @@
 	"menuSaveCancel": "Annuler",
 	"menuSaveNameLabel": "Nom de la partie",
 	"menuSaveRenameOk": "Enregistrer le nom",
-	"menuSaveActions": "Actions pour {name}"
+	"menuSaveActions": "Actions pour {name}",
+	"combatTitle": "Combat",
+	"combatPaused": "Des chiens des fossés attaquent. Jeu en pause.",
+	"combatRunning": "Combat en cours.",
+	"combatResumeKey": "Espace",
+	"combatAttack": "Attaquer",
+	"combatAttackKey": "A",
+	"combatHold": "Tenir",
+	"combatHoldKey": "K",
+	"combatFlee": "Fuir",
+	"combatFleeKey": "U",
+	"markFight": "Au combat",
+	"markDown": "À terre"
 }

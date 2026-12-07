@@ -714,5 +714,17 @@
 	"menuSaveCancel": "Cancel",
 	"menuSaveNameLabel": "Name of the saved game",
 	"menuSaveRenameOk": "Save name",
-	"menuSaveActions": "Actions for {name}"
+	"menuSaveActions": "Actions for {name}",
+	"combatTitle": "Combat",
+	"combatPaused": "Ditchdogs attack. Game paused.",
+	"combatRunning": "Fight in progress.",
+	"combatResumeKey": "Space",
+	"combatAttack": "Attack",
+	"combatAttackKey": "A",
+	"combatHold": "Hold",
+	"combatHoldKey": "K",
+	"combatFlee": "Flee",
+	"combatFleeKey": "U",
+	"markFight": "In a fight",
+	"markDown": "Down"
 }

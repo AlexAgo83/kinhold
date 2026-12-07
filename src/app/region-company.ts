@@ -102,6 +102,7 @@ export const companyRoster = (
 	company: ReturnType<typeof regionCompany>,
 	msg: Translator["formatMessage"],
 	selected: ReadonlySet<number>,
+	marks?: { fighting(index: number): boolean; down(index: number): boolean },
 ) =>
 	company.map(({ card, name, orders }, index) => ({
 		...card.member(
@@ -111,4 +112,6 @@ export const companyRoster = (
 			card.condition(),
 		),
 		id: String(index),
+		fighting: marks?.fighting(index) ?? false,
+		down: orders.down || (marks?.down(index) ?? false),
 	}));

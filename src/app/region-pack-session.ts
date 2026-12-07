@@ -1,4 +1,4 @@
-import { bleed, type Weapon } from "../sim/combat";
+import { bleed, type Stance, type Weapon } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
@@ -22,6 +22,10 @@ import type { regionCompany } from "./region-company";
 const duskStart = 19;
 const duskEnd = 22;
 const distance = 20;
+/** How far a member runs from a dog, and how far away one counts as a threat. */
+const runAway = 15;
+const sight = 25;
+const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
 const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
@@ -50,6 +54,10 @@ export function regionPackSession(
 		};
 		clock: { elapsed(): number; hours(): number };
 		journal: (message: JournalEntry["message"], point: MapPoint) => void;
+		/** Walks one member to a point. */
+		walk: (index: number, point: MapPoint) => void;
+		/** Stops the clock when a fight starts. */
+		pause: () => void;
 	},
 ) {
 	let dogs: Dog[] = [];
@@ -59,6 +67,8 @@ export function regionPackSession(
 	let clock = 0;
 	const fallen = new Set<number>();
 	const memberNext = company.map(() => 0);
+	const stances: Stance[] = company.map(() => "attack");
+	let moved = 0;
 
 	function note(event: PackEvent) {
 		const place = (index: number) =>
@@ -96,7 +106,47 @@ export function regionPackSession(
 		}
 	}
 
+	/** Once a second: attackers close on the nearest living dog, runners get away from it. */
+	function move(places: MapPoint[]) {
+		const living = dogs.filter(
+			({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
+		);
+		company.forEach((member, index) => {
+			const at = places[index];
+			if (!at || fallen.has(index) || member.orders.down) return;
+			const near = living.reduce<Dog | undefined>(
+				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
+				undefined,
+			);
+			if (!near || gap(near, at) > sight) return;
+			if (stances[index] === "attack") session.walk(index, near);
+			else if (stances[index] === "flee") {
+				const length = gap(near, at) || 1;
+				session.walk(index, {
+					x: at.x + ((at.x - near.x) / length) * runAway,
+					y: at.y + ((at.y - near.y) / length) * runAway,
+				});
+			}
+		});
+	}
+
 	return {
+		/** The stance of one member. */
+		stance: (index: number): Stance => stances[index] ?? "attack",
+		setStance(index: number, stance: Stance) {
+			if (index in stances) stances[index] = stance;
+		},
+		/** Hostiles are on the company. */
+		engaged: () =>
+			packActive(dogs) &&
+			dogs.some(({ state }) => state === "chase" || state === "bite"),
+		fighting: (index: number) =>
+			!fallen.has(index) &&
+			dogs.some(
+				({ state, prey }) =>
+					(state === "chase" || state === "bite") && prey === index,
+			),
+		down: (index: number) => fallen.has(index),
 		/** Called every frame. */
 		frame() {
 			const now = session.clock.elapsed();
@@ -162,8 +212,13 @@ export function regionPackSession(
 				if (!seen && dogs.some(({ state }) => state === "chase")) {
 					seen = true;
 					session.journal("hudEventPackSeen", lead ?? { x: 0, y: 0 });
+					session.pause();
 				}
 				for (const event of events) note(event);
+				if (clock - moved >= 1) {
+					moved = clock;
+					move(places.map(({ position }) => position));
+				}
 			}
 			session.view().showPack(dogs, now, isMotionReduced());
 		},
