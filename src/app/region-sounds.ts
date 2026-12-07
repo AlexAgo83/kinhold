@@ -1,6 +1,12 @@
 import { ambience } from "../audio/ambience";
 import type { AudioEngine, ListenerPose } from "../audio/audio-engine";
 import { type FightSound, soundEffects } from "../audio/effects";
+import {
+	type FightCue,
+	fightCue,
+	quietNight,
+	type Threat,
+} from "../audio/fight-music";
 import { musicPlayer } from "../audio/music";
 import type { FieldEvent } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
@@ -8,6 +14,17 @@ import type { MapPoint } from "../sim/point";
 type Vector = readonly [number, number, number];
 const exploreMusic = new URL(
 	"../../assets/audio/thistlewake-explore.opus",
+	import.meta.url,
+).href;
+const fightMusic: Record<FightCue, string> = {
+	tension: new URL("../../assets/audio/ford-tension.opus", import.meta.url)
+		.href,
+	combat: new URL("../../assets/audio/ford-combat.opus", import.meta.url).href,
+	aftermath: new URL("../../assets/audio/ford-aftermath.opus", import.meta.url)
+		.href,
+};
+const nightMusic = new URL(
+	"../../assets/audio/close-ambient.opus",
 	import.meta.url,
 ).href;
 // Map units walked between two footfalls at each gait, and how loud each footfall is.
@@ -33,9 +50,11 @@ export function regionSounds(audio: AudioEngine) {
 	effects.clickButtons();
 	const walked: { at: Vector; travelled: number }[] = [];
 	let ground = 0;
+	let cue: FightCue | undefined;
+	let nightHeard = false;
 	return {
 		arrive: () => music.play(exploreMusic),
-		/** Called every frame with the scene and the time of day. */
+		/** Called every frame with the scene, the time of day and how close a fight is. */
 		frame(
 			view: {
 				listener(): ListenerPose;
@@ -43,14 +62,29 @@ export function regionSounds(audio: AudioEngine) {
 				soundSources(): { at: Vector; pose: string }[];
 			},
 			hourOfDay: number,
+			threat: Threat = "none",
 			/** The shared wind's strength, from 0 to 1: a gust seen is a gust heard. */
 			wind = 0.4,
 		) {
 			const listener = view.listener();
 			audio.listen(listener);
 			sounds.update(hourOfDay, view.riverSound(), listener.position, wind);
-			// Music comes in episodes: on arrival, then again at dusk.
-			if (Math.floor(hourOfDay) === 19 && !music.busy) music.play(exploreMusic);
+			// A fight scores itself: a change crossfades, the same track never restarts.
+			const next = fightCue(threat, cue, music.busy);
+			if (next !== cue) {
+				if (next) music.play(fightMusic[next], next !== "aftermath");
+				else if (cue !== "aftermath") music.stop();
+				cue = next;
+			}
+			// Otherwise music comes in episodes: on arrival, at dusk, and once on a quiet night.
+			const night = quietNight(hourOfDay);
+			if (!night) nightHeard = false;
+			else if (!cue && !nightHeard && !music.busy) {
+				nightHeard = true;
+				music.play(nightMusic);
+			}
+			if (!cue && Math.floor(hourOfDay) === 19 && !music.busy)
+				music.play(exploreMusic);
 			view.soundSources().forEach(({ at, pose }, index) => {
 				const last = walked[index] ?? { at, travelled: 0 };
 				const step = Math.hypot(at[0] - last.at[0], at[2] - last.at[2]);
@@ -80,8 +114,11 @@ export function regionSounds(audio: AudioEngine) {
 			if (name) effects.play(name, { at: [point.x, ground + 0.5, point.y] });
 		},
 		/** A sound of a fight, at a map point. */
-		fight: (kind: FightSound, point: MapPoint, volume?: number) =>
-			effects.fight(kind, [point.x, ground + 0.5, point.y], volume),
+		fight(kind: FightSound, point: MapPoint, volume?: number) {
+			// The music steps back so the blow stays readable.
+			music.duck();
+			effects.fight(kind, [point.x, ground + 0.5, point.y], volume);
+		},
 		/** The paper sound of the character sheet unfolding. */
 		page: () => effects.play("page", { volume: 0.7 }),
 		/** Adds the sound of using an item (eating, bandaging) to a sheet member. */

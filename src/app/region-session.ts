@@ -547,6 +547,7 @@ export async function startRegionSession(
 		sounds.frame(
 			view,
 			gameHours(elapsed) % HOURS_PER_DAY,
+			pack.threat(),
 			windAt(gameHours(elapsed)).strength,
 		);
 		if (!settings.performancePanel || now - performancePaint >= 250) {

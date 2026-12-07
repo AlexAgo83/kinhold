@@ -83,6 +83,8 @@ export function regionMember(
 				const { x, y } = next.point;
 				player.position.set(x, ground.height(x, y), y);
 			}
+			// The terrain streams in after the member is made, and a loaded game places them early: keep the body on the ground it stands on so picking and the marker follow.
+			player.position.y = ground.height(player.position.x, player.position.z);
 			const task = orders.task;
 			const weight = reduced ? 1 : 1 - Math.exp(-Math.max(0, elapsed) / 32);
 			figure.position.x += (player.position.x - priorX) * weight;
