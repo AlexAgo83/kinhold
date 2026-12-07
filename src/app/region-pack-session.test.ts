@@ -9,6 +9,7 @@ const make = () =>
 			placements: () => [],
 			markers: () => [],
 			dogMarkers: () => [],
+			blood: { spray: () => {}, stain: () => {} },
 			cue: () => {},
 			showPack: () => {},
 		}),

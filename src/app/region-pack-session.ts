@@ -26,6 +26,7 @@ import type { FloatBar, FloatPop } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import type { regionCompany } from "./region-company";
+import { gap, outside, weaponOf } from "./region-pack-support";
 
 /** What a save keeps of the pack and the fight: the dogs, the day they came, and each member's stance. */
 export type PackSave = {
@@ -47,32 +48,6 @@ const distance = 20;
 /** How far a member runs from a dog, and how far away one counts as a threat. */
 const runAway = 15;
 const sight = 25;
-const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
-/** A point just short of a dog on the way from a member, so the two never share the ground. */
-const standoff = 1.1;
-const outside = (dog: MapPoint, from: MapPoint): MapPoint => {
-	const length = gap(dog, from);
-	if (length <= standoff) return from;
-	return {
-		x: dog.x + ((from.x - dog.x) / length) * standoff,
-		y: dog.y + ((from.y - dog.y) / length) * standoff,
-	};
-};
-
-/** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
-const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
-	const wielded = items
-		.filter(
-			({ at }) => at === "rightHand" || at === "leftHand" || at === "tool",
-		)
-		.map(({ kind }) => kind);
-	return wielded.includes("sword")
-		? "sword"
-		: wielded.includes("knife")
-			? "knife"
-			: "fists";
-};
-
 /**
  * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
  * Members fight back with the weapon in their right hand until a stance control exists.
@@ -90,6 +65,10 @@ export function regionPackSession(
 				pose?: "strike" | "stagger" | "down",
 				ms?: number,
 			): void;
+			blood: {
+				spray(point: MapPoint, reduced: boolean): void;
+				stain(point: MapPoint, size: number): void;
+			};
 			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
 		};
 		clock: { elapsed(): number; hours(): number };
@@ -196,6 +175,10 @@ export function regionPackSession(
 				session.sound("bite", spot, event.hit ? 0.8 : 0.35);
 				if (event.hit) session.sound("cry", spot, 0.6);
 				if (event.hit && event.down) session.sound("fall", spot, 0.8);
+				if (event.hit) {
+					view.blood.spray(spot, isMotionReduced());
+					view.blood.stain(spot, event.down ? 0.9 : 0.35);
+				}
 			}
 			const at = view.markers()[event.member];
 			if (!at) return;
@@ -211,6 +194,10 @@ export function regionPackSession(
 				session.sound(event.hit ? "blow" : "whoosh", spot, 0.8);
 				if (event.hit) session.sound("yelp", spot, 0.6);
 				if (event.slain) session.sound("fall", spot, 0.7);
+				if (event.hit) {
+					view.blood.spray(spot, isMotionReduced());
+					view.blood.stain(spot, event.slain ? 0.9 : 0.3);
+				}
 			}
 			const at = view.dogMarkers()[event.dog];
 			if (!at) return;
@@ -271,6 +258,14 @@ export function regionPackSession(
 		);
 		company.forEach((member, index) => {
 			const at = places[index];
+			// An open cut drips where its owner stands.
+			if (
+				at &&
+				member.fieldCharacter
+					.save()
+					.profile.wounds.some(({ bleeding }) => bleeding)
+			)
+				session.view().blood.stain(at, 0.22);
 			if (!at || fallen.has(index) || member.orders.down) return;
 			const near = living.reduce<Dog | undefined>(
 				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),

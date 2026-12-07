@@ -5,6 +5,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
 import type { fordPawnModels } from "./ford-pawns";
+import { regionBlood } from "./region-blood";
 
 const mange = Color3.FromHexString("#6b5238");
 
@@ -17,6 +18,7 @@ export function regionPack(
 ) {
 	const bodies: { node: TransformNode; pawn: ReturnType<typeof makePawn> }[] =
 		[];
+	const blood = regionBlood(scene, height);
 	let last = 0;
 	let current: readonly Dog[] = [];
 	function add(index: number) {
@@ -34,6 +36,7 @@ export function regionPack(
 		bodies[index] = { node, pawn };
 	}
 	return {
+		blood,
 		/** Places the dogs and plays the clip of their state; `elapsed` is game milliseconds. */
 		/** Where each dog's head is on screen, in pack order. */
 		markers: (
@@ -67,6 +70,7 @@ export function regionPack(
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
+			blood.frame(elapsed);
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
 			dogs.forEach((dog, index) => {
