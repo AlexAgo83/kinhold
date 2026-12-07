@@ -21,7 +21,7 @@ set -e
 cd ~/$repo
 git fetch -q origin "$branch" && git checkout -qf FETCH_HEAD && npm ci >/dev/null 2>&1
 rm -rf captures
-KINFALL_GPU="${KINFALL_GPU-1}" KINFALL_PORT="${KINFALL_PORT:-4173}" KINFALL_CAPTURE="$scenario" npx playwright test --no-deps --project=region \
+GALLIUM_DRIVER=d3d12 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA KINFALL_GPU="${KINFALL_GPU-1}" KINFALL_PORT="${KINFALL_PORT:-4173}" KINFALL_CAPTURE="$scenario" npx playwright test --no-deps --project=region \
   tools/region-capture.browser.spec.ts --reporter=line >&2 || failed=1
 # Shots taken before a failure still come back: they show where it stopped.
 for file in captures/*.png captures/*.webm; do [ -f "\$file" ] && { echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; }; done
