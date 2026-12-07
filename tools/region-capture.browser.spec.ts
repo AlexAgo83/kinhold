@@ -32,7 +32,7 @@ async function click(page: Page, locator: Locator) {
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
-		hour: scenario === "dusk" ? 16.5 : scenario === "dawn" ? 4.5 : undefined,
+		hour: scenario === "dusk" ? 17 : scenario === "dawn" ? 5 : undefined,
 	});
 	await page.goto("/");
 	await click(
@@ -67,8 +67,12 @@ async function faceWest(page: Page) {
 	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
 	await page.mouse.move(width / 2, height / 2);
 	await page.mouse.down({ button: "middle" });
-	await page.mouse.move(width / 2 + 196, height / 2 - 200, { steps: 8 });
-	await page.mouse.move(width / 2 + 393, height / 2 - 400, { steps: 8 });
+	// Small steps: the drag starts a few pixels in, and the tilt stops at the horizon however far it goes.
+	for (let step = 1; step <= 40; step++)
+		await page.mouse.move(
+			width / 2 + (393 * step) / 40,
+			height / 2 - (900 * step) / 40,
+		);
 	await page.mouse.up({ button: "middle" });
 }
 
@@ -83,7 +87,10 @@ async function hours(
 	for (const next of marks) {
 		await stepRegionClock(page, (next - hour) * 20_000);
 		hour = next;
-		await shot(`sky-${String(next).padStart(2, "0")}h`);
+		const minutes = Math.round((next % 1) * 60);
+		await shot(
+			`sky-${String(Math.floor(next)).padStart(2, "0")}h${String(minutes).padStart(2, "0")}`,
+		);
 	}
 }
 const read = async <Shape>(canvas: Locator, name: string) =>
@@ -147,14 +154,14 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
-	// The west horizon, where the sun and the moon set: 17, 18 and 19 h, then 5, 6 and 7 h.
+	// The west horizon as the sun sets (17:30, 18:00, 18:15) and as the moon sets (05:45, 06:00, 06:15).
 	dusk: async (page, _canvas, shot) => {
 		await faceWest(page);
-		await hours(page, 16.5, [17, 18, 19], shot);
+		await hours(page, 17, [17.5, 18, 18.25], shot);
 	},
 	dawn: async (page, _canvas, shot) => {
 		await faceWest(page);
-		await hours(page, 4.5, [5, 6, 7], shot);
+		await hours(page, 5, [5.75, 6, 6.25], shot);
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
