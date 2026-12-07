@@ -27,6 +27,25 @@ export type FieldEvent =
 	| "wood"
 	| ChestAction;
 type Waypoint = { point: MapPoint; order: TravelOrder };
+/** What a save keeps of a member's orders. */
+export type OrdersSave = {
+	gait: Gait;
+	task: string;
+	goals: Waypoint[];
+	wood: number;
+};
+const tasks: readonly string[] = [
+	"idle",
+	"move",
+	"gather",
+	"work",
+	"wait",
+	"rest",
+	"gathering",
+	"working",
+	"down",
+];
+const travels: readonly string[] = ["move", "gather", "work"];
 
 export function fieldOrders(
 	paceFactor: () => number = () => 1,
@@ -63,6 +82,35 @@ export function fieldOrders(
 			return goals[0]?.order ?? task;
 		},
 		member,
+		/** The orders as they stand, for a save. */
+		snapshot(): OrdersSave {
+			return {
+				gait,
+				task,
+				goals: goals.map(({ point, order }) => ({
+					point: { ...point },
+					order,
+				})),
+				wood: member.wood,
+			};
+		},
+		/** Puts the orders back as a save kept them; anything unknown is ignored. */
+		restore(saved: Partial<OrdersSave>) {
+			if (saved.gait && saved.gait in gaitPace) gait = saved.gait;
+			if (saved.task && tasks.includes(saved.task))
+				task = saved.task as FieldTask;
+			goals.length = 0;
+			for (const goal of saved.goals ?? [])
+				if (
+					travels.includes(goal.order) &&
+					Number.isFinite(goal.point?.x) &&
+					Number.isFinite(goal.point?.y)
+				)
+					goals.push({ point: { ...goal.point }, order: goal.order });
+			member.wood = Number.isFinite(saved.wood) ? (saved.wood as number) : 0;
+			pending = 0;
+			traveled = 0;
+		},
 		get gait() {
 			return gait;
 		},

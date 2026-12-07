@@ -2,6 +2,7 @@ import { fieldItems } from "../../content/field-inventory";
 import type { LootContainer } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
 import type { Wound } from "../sim/field-character";
+import type { GameSpeed, OrdersSave } from "../sim/field-orders";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
@@ -10,6 +11,7 @@ import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
 import type { regionCompany } from "./region-company";
+import type { PackSave } from "./region-pack-session";
 
 export const regionId = "thistlewake";
 
@@ -17,8 +19,20 @@ export const regionId = "thistlewake";
 export type CompanySave = {
 	character: Character | null;
 	sheet?: FieldCharacterSave;
+	/** Its gait, task and queued goals; older saves start idle. */
+	orders?: OrdersSave;
 	position: MapPoint;
 	heading: number;
+};
+
+/** What a save keeps of the game around the company. */
+export type SessionSave = {
+	speed: GameSpeed;
+	/** Whether anyone was selected, the others selected beside the leader, and the groups bound to number keys. */
+	selected: boolean;
+	others: number[];
+	groups: [number, number][];
+	pack?: PackSave;
 };
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
@@ -35,6 +49,8 @@ export type RegionSave = {
 	loot?: LootContainer[];
 	/** Where the camera was; older saves open on the leader. */
 	camera?: CameraView;
+	/** The game around the company: its speed, the selection and groups, and the pack. */
+	session?: SessionSave;
 };
 
 /** Version 4 stored one scripted wound per character, where version 5 keeps a list. */
@@ -335,6 +351,7 @@ export function snapshot(
 	selected: number,
 	loot: LootContainer[],
 	camera?: CameraView,
+	game?: SessionSave,
 ): RegionSave {
 	return {
 		version: 5,
@@ -345,9 +362,11 @@ export function snapshot(
 			...place,
 			character: company[index]?.character ?? null,
 			sheet: company[index]?.fieldCharacter.save(),
+			orders: company[index]?.orders.snapshot(),
 		})),
 		selected,
 		loot,
 		camera,
+		session: game,
 	};
 }
