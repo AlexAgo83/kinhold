@@ -121,7 +121,7 @@ export async function startRegionSession(
 		clock,
 		journal,
 		walk: (index, point) => view?.walkTo(point, "move", false, [index]),
-		pause: () => setSpeed(0),
+		pause: () => settings.pauseOnFight && setSpeed(0),
 	});
 	const trade = regionTrade({
 		company,

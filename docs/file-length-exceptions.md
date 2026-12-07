@@ -9,3 +9,4 @@
 - `tools/animation/faces/man-faces.json`: written by `tools/animation/bake_faces.py`, the centres of the 1,500 faces of the man's face patch, which the figure build cuts out by position.
 - `tools/animation/faces/woman-faces.json`: written by `tools/animation/bake_faces.py`, the centres of the 1,500 faces of the woman's face patch, which the figure build cuts out by position.
 - `src/app/region-session.ts`: the session closes over one selection, one clock and one view, so its dispatch, selection and frame loop share state; splitting them would mean threading that state through every helper.
+- `src/ui/settings.ts`: one dialog builds every settings control from one table of choices; a control is a few lines, and splitting the table would scatter the settings across files.

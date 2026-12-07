@@ -62,6 +62,8 @@ export type Settings = {
 	keys: KeyBindings;
 	frameLimit: number;
 	performancePanel: boolean;
+	/** Stop the clock when a fight starts. */
+	pauseOnFight: boolean;
 	sound: SoundLevels;
 };
 
@@ -125,6 +127,7 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 			? (stored.frameLimit ?? 60)
 			: 60,
 		performancePanel: stored.performancePanel === true,
+		pauseOnFight: stored.pauseOnFight !== false,
 		sound: loadSound(stored.sound),
 	};
 }
@@ -404,6 +407,19 @@ export function settingsDialog(
 	);
 	choice(
 		display,
+		"settingsPauseOnFight",
+		[
+			[true, formatMessage("settingsOn")],
+			[false, formatMessage("settingsOff")],
+		] as const,
+		() => settings.pauseOnFight,
+		(value) => {
+			settings.pauseOnFight = value;
+		},
+		"settingsPauseOnFightHint",
+	);
+	choice(
+		display,
 		"settingsAnimations",
 		[
 			[false, formatMessage("settingsAnimationsAll")],
@@ -478,6 +494,7 @@ export function settingsDialog(
 		settings.frameLimit = 60;
 		settings.language = createTranslator(navigator.languages).locale;
 		settings.performancePanel = false;
+		settings.pauseOnFight = true;
 		Object.assign(settings.sound, defaultSound);
 		preferences.set("scale", 100);
 		preferences.set("theme", "system");
