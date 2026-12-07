@@ -11,6 +11,7 @@ import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
+import { film, keepFilm, playthroughShots } from "./capture-playthrough";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -42,7 +43,7 @@ const moving = ["wind", "wind-low", "wind-default", "gust"].includes(
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
 /** The fight scenarios: they bring the companions and play on through the fights. */
-const playOn = ["melee", "combat", "overlap", "pick", "flee"];
+const playOn = ["melee", "combat", "overlap", "pick", "flee", "playthrough"];
 
 async function startGame(page: Page) {
 	page.on("console", (message) => {
@@ -382,6 +383,8 @@ const scenarios: Record<
 		await pickShots(page, canvas, shot);
 	},
 	// The company, fresh, running after the morning raiders that break off, until one is caught.
+	playthrough: (page, canvas, shot) =>
+		playthroughShots(page, canvas, shot, folder),
 	flee: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas, 0);
 		await fleeShots(page, canvas, shot);
@@ -476,6 +479,7 @@ for (const theme of ["light", "dark"] as const) {
 			locale: "fr-CA",
 			viewport: { width: 1366, height: 768 },
 			reducedMotion: moving ? "no-preference" : "reduce",
+			...film(scenario, theme, folder),
 		});
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
@@ -488,5 +492,6 @@ for (const theme of ["light", "dark"] as const) {
 			});
 		});
 		await context.close();
+		if (scenario === "playthrough") await keepFilm(page.video(), folder);
 	});
 }

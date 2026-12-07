@@ -24,7 +24,7 @@ rm -rf captures
 KINFALL_PORT="${KINFALL_PORT:-4173}" KINFALL_CAPTURE="$scenario" npx playwright test --no-deps --project=region \
   tools/region-capture.browser.spec.ts --reporter=line >&2 || failed=1
 # Shots taken before a failure still come back: they show where it stopped.
-for file in captures/*.png; do [ -f "\$file" ] && { echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; }; done
+for file in captures/*.png captures/*.webm; do [ -f "\$file" ] && { echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; }; done
 exit \${failed:-0}
 REMOTE
 
