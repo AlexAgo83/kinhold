@@ -500,6 +500,10 @@ for (const theme of ["light", "dark"] as const) {
 			locale: "fr-CA",
 			viewport: { width: 1366, height: 768 },
 			reducedMotion: moving ? "no-preference" : "reduce",
+			// The playthrough is filmed (light theme only) so the operator can watch the run.
+			...(scenario === "playthrough" && theme === "light"
+				? { recordVideo: { dir: folder, size: { width: 960, height: 540 } } }
+				: {}),
 		});
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
@@ -509,5 +513,10 @@ for (const theme of ["light", "dark"] as const) {
 			await page.screenshot({ path: join(folder, `${name}-${theme}.png`) });
 		});
 		await context.close();
+		const film = page.video();
+		if (film) {
+			await film.saveAs(join(folder, `${scenario}-${theme}.webm`));
+			await film.delete();
+		}
 	});
 }
