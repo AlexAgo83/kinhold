@@ -340,6 +340,18 @@ export function regionPackSession(
 					(state === "chase" || state === "bite") && prey === index,
 			),
 		down: (index: number) => fallen.has(index),
+		/** Gets a knocked-down member up at once, when the bleeding has stopped and the body can bear it. */
+		revive(index: number) {
+			const member = company[index];
+			if (!member || !fallen.has(index)) return;
+			if (!canRise(member.fieldCharacter.save().profile)) return;
+			fallen.delete(index);
+			session.view().cue(index);
+			session.journal(
+				(msg) => msg("hudEventRisen", { name: member.name(msg) }),
+				session.view().placements()[index]?.position ?? { x: 0, y: 0 },
+			);
+		},
 		/** Called every frame. */
 		frame() {
 			const now = session.clock.elapsed();

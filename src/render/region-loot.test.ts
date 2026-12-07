@@ -11,7 +11,7 @@ test("loot made before the terrain streams in is seated on the ground once it ha
 	regionLootModels(
 		scene,
 		[
-			{ id: "a", kind: "bush", point: place },
+			{ id: "a", kind: "item", point: place, item: "meat" },
 			{ id: "b", kind: "item", point: place, item: "meat" },
 		],
 		() => ground,
