@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { holdRight } from "./region-pointer";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -187,13 +188,22 @@ async function bushes(
 	await page.mouse.wheel(0, 900);
 	await closeTo(page, canvas, "bush-path");
 	await shot("bush-ripe");
-	// A short right press on the bush is its first action: pick.
+	// A held right press opens the bush's actions: Cueillir walks there and picks it clean.
 	const bush = (
 		await read<(Point & { id: string })[]>(canvas, "data-loot")
 	).find((entry) => entry.id === "bush-path");
 	if (!bush) throw new Error("Missing the bush by the path");
-	await page.mouse.click(bush.x, bush.y, { button: "right" });
-	await passHours(page, 0.05);
+	const menu = page.getByRole("region", { name: "Buisson à baies" });
+	await holdRight(page, bush, menu);
+	await click(page, menu.getByRole("button", { name: /Cueillir/ }));
+	const journal = page.locator(".kf-hud-journal");
+	for (let step = 0; step < 80; step++) {
+		if ((await journal.textContent())?.includes("Baies : rangé dans le sac"))
+			break;
+		await stepRegionClock(page, 1000);
+	}
+	await expect(journal).toContainText("Baies : rangé dans le sac");
+	await closeTo(page, canvas, "bush-path", 0);
 	await shot("bush-picked");
 	// Green berries show over the second half of the 60 hour regrowth: 47 hours on is the third morning.
 	await passHours(page, 47);
