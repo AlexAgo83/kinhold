@@ -6,6 +6,7 @@ import {
 	grows,
 	type LootContainer,
 } from "../../content/region-loot";
+import { type Fruit, fruitOf } from "../render/bush-variation";
 import {
 	carriedGrams,
 	type Inventory,
@@ -27,7 +28,7 @@ type LootView = {
 	player(): MapPoint;
 	removeLoot(id: string): void;
 	/** Shows or hides a plant's crop. */
-	lootRipe(id: string, ripe: boolean): void;
+	lootRipe(id: string, fruit: Fruit): void;
 	/** Lays a loose item at the character's feet; returns its offset from the region start. */
 	placeLoot(id: string, item: string, spot?: MapPoint): MapPoint;
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
@@ -282,7 +283,15 @@ export function regionLootSession(
 						delete box.regrowsAt;
 						if (opened === box.id) session.hud().panel.close();
 					}
-					view.lootRipe(box.id, box.inventory.items.length > 0);
+					view.lootRipe(
+						box.id,
+						fruitOf(
+							box.inventory.items.length,
+							box.regrowsAt,
+							now,
+							bushRegrowth,
+						),
+					);
 				}
 			session.hud().update(
 				view.lootMarkers().flatMap((marker) => {
