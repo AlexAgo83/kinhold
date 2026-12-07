@@ -5,10 +5,10 @@ import type { MapPoint } from "./point";
  * across, shoulders and elbows; a wolf (`assets/ford/wolf.glb`, about 2.4 m nose to tail at the scale the
  * game draws it, 0.47 m wide) is two circles along its heading, chest and haunches, the tail left out.
  */
-export const manRadius = 0.4;
-export const wolfRadius = 0.32;
+const manRadius = 0.4;
+const wolfRadius = 0.32;
 /** Distance from a wolf's centre to the centre of its chest and haunch circles. */
-export const wolfReach = 0.55;
+const wolfReach = 0.55;
 
 export type Body = MapPoint & {
 	/** Radians, as the pack keeps it: 0 faces +y, a quarter turn faces +x. */
@@ -19,7 +19,7 @@ export type Body = MapPoint & {
 type Circle = MapPoint & { radius: number };
 
 /** The circles a body fills. */
-export function circles(body: Body): Circle[] {
+function circles(body: Body): Circle[] {
 	if (!body.wolf) return [{ x: body.x, y: body.y, radius: manRadius }];
 	const forward = { x: Math.sin(body.heading), y: Math.cos(body.heading) };
 	return [1, -1].map((side) => ({
