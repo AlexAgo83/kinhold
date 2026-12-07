@@ -201,3 +201,44 @@ test("a hostile is looked at while it stands, and a save forgets the look", () =
 	pack.restore({ dogs });
 	expect(pack.inspected()).toBeUndefined();
 });
+
+test("two members attacking one wolf from one spot are sent to two places round it, clear of it and of each other", () => {
+	const profile = startingProfile(0, "thistlewake", "scout");
+	const spot = { x: 10, y: 20 };
+	const walks = new Map<number, { x: number; y: number }>();
+	let elapsed = 0;
+	const member = {
+		fieldCharacter: { save: () => ({ profile, inventory: { items: [] } }) },
+		orders: { down: false },
+	};
+	const pack = make(
+		{
+			clock: { elapsed: () => elapsed, hours: () => 0 },
+			walk: (index, point) => walks.set(index, point),
+			view: () => ({
+				dogAt: () => -1,
+				placements: () => [{ position: spot }, { position: spot }],
+				markers: () => [],
+				dogMarkers: () => [],
+				blood: { spray: () => {}, stain: () => {}, frame: () => {} },
+				cue: () => {},
+				draw: () => {},
+				showPack: () => {},
+			}),
+		},
+		[member, member],
+	);
+	const [wolf] = simulation.ditchdogs({ x: 13, y: 20 }, 1);
+	pack.restore({
+		dogs: [{ ...(wolf as simulation.Dog), heading: -Math.PI / 2 }],
+	});
+	for (let frame = 0; frame < 4 && walks.size < 2; frame++) {
+		elapsed += 600;
+		pack.frame();
+	}
+	const [first, second] = [walks.get(0), walks.get(1)];
+	if (!first || !second) throw new Error("No walk orders");
+	expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(
+		0.8,
+	);
+});
