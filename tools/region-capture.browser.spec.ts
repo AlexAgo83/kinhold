@@ -71,6 +71,13 @@ const scenarios: Record<
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
+	// The ground patches, on a wide and a phone screen.
+	ground: async (page, _canvas, shot) => {
+		await shot("ground-1366");
+		await page.setViewportSize({ width: 375, height: 812 });
+		await stepRegionClock(page, 3000);
+		await shot("ground-375");
+	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
 	pack: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);

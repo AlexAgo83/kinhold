@@ -12,7 +12,7 @@ import { finishScale } from "./bench-off";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
 import { baseFootprint, seatPlant } from "./ford-flora-seat";
-import { groundNoise } from "./ford-ground";
+import { groundNoise } from "./ground-variation";
 import { seeded } from "./terrain";
 
 type Plant = {

@@ -7,7 +7,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
-import { seeded } from "./terrain";
+import { groundNoise, groundPatches } from "./ground-variation";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
 export type GroundMix = (x: number, z: number) => [number, number, number];
@@ -20,20 +20,6 @@ const texture = (name: string, scene: Scene, tiles: number) => {
 	map.anisotropicFilteringLevel = 8;
 	return map;
 };
-
-/** Smooth value noise in [0, 1], for macro tint and patches. */
-export function groundNoise(x: number, z: number, scale: number, seed: number) {
-	const gx = Math.floor(x / scale);
-	const gz = Math.floor(z / scale);
-	const fx = x / scale - gx;
-	const fz = z / scale - gz;
-	const sx = fx * fx * (3 - 2 * fx);
-	const sz = fz * fz * (3 - 2 * fz);
-	const at = (i: number, j: number) => seeded(gx + i, gz + j, seed);
-	const top = at(0, 0) + (at(1, 0) - at(0, 0)) * sx;
-	const bottom = at(0, 1) + (at(1, 1) - at(0, 1)) * sx;
-	return top + (bottom - top) * sz;
-}
 
 /** One textured ground for the whole valley: photographic layers blended by a painted mix map. */
 export function buildFordGround(
@@ -83,7 +69,8 @@ export function buildFordGround(
 			0.3 * groundNoise(z + 5.7, x * 1.07 + 13.9, 23, 12) +
 			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
 		const tint = Color3.Lerp(cool, warm, n);
-		colors.push(tint.r, tint.g, tint.b, 1);
+		const [r, g, b] = groundPatches(x, z);
+		colors.push(tint.r * r, tint.g * g, tint.b * b, 1);
 		return index;
 	};
 	const edgeSteps = patch?.edgeSteps ?? 1;
