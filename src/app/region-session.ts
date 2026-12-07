@@ -115,6 +115,7 @@ export async function startRegionSession(
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
 		},
+		expired: (dog) => pack.bury(dog),
 	});
 	const pack = regionPackSession(company, {
 		view: () => view,
@@ -125,6 +126,7 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
+		slain: (dog, point) => loot.leave(dog, point),
 		sound: (kind, point, volume) => sounds.fight(kind, point, volume),
 		floats: {
 			update: (bars) => hud.floats.update(bars),

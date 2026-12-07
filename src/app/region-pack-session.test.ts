@@ -19,6 +19,7 @@ const make = () =>
 		chosen: () => [],
 		menu: () => {},
 		translator: () => ({}) as never,
+		slain: () => {},
 		sound: () => {},
 		floats: { update: () => {}, pop: () => {} },
 	});

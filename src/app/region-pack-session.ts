@@ -107,6 +107,8 @@ export function regionPackSession(
 			point: MapPoint,
 		) => void;
 		translator: () => Translator;
+		/** A dog died at a point: its body stays. */
+		slain: (dog: number, point: MapPoint) => void;
 		/** A sound of the fight at a map point. */
 		sound: (
 			kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
@@ -168,6 +170,8 @@ export function regionPackSession(
 		} else if (event.type === "strike") {
 			session.view().cue(event.member, "strike", 900);
 			if (!event.slain) return;
+			const body = dogs[event.dog];
+			if (body) session.slain(event.dog, { x: body.x, y: body.y });
 			cheer(6);
 			const owner = company[event.member];
 			if (owner)
@@ -364,6 +368,11 @@ export function regionPackSession(
 			);
 		},
 		attack,
+		/** A body that lay a day is gone. */
+		bury(index: number) {
+			const dog = dogs[index];
+			if (dog) dog.state = "gone";
+		},
 		/** The stance of one member. */
 		stance: (index: number): Stance => stances[index] ?? "attack",
 		setStance(index: number, stance: Stance) {

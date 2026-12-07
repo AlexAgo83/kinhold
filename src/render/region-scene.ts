@@ -59,7 +59,7 @@ export async function startRegionScene(
 		/** Loot still lying around, placed in metres from the region start. */
 		loot: readonly {
 			id: string;
-			kind: "chest" | "bag" | "item" | "bush" | "herbs";
+			kind: "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
@@ -350,14 +350,14 @@ export async function startRegionScene(
 		lootPosition: loot.position,
 		removeLoot: loot.remove,
 		lootRipe: loot.ripe,
-		placeLoot(id: string, item: string) {
+		placeLoot(id: string, item: string, spot?: MapPoint) {
 			// Half a metre in front of the character, where it stays in reach and in sight.
 			const { position: at, heading } = placement();
-			const point = {
+			const point = spot ?? {
 				x: at.x + Math.sin(heading) * 0.5,
 				y: at.y + Math.cos(heading) * 0.5,
 			};
-			loot.add({ id, kind: "item", point, item });
+			loot.add({ id, kind: spot ? "carcass" : "item", point, item });
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
 		/** Shows the pack: its dogs, placed and animated by their state. */

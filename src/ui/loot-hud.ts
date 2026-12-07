@@ -7,7 +7,7 @@ import "./loot-hud.css";
 import { hudPanel } from "./region-hud-panels";
 
 export type LootAction = "open" | "search" | "carry" | "examine" | "take";
-export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs";
+export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 type Side = "box" | "pack";
 type GridItem = { id: string; kind: string; at: SheetCell | string };
 type Load = {
@@ -39,6 +39,10 @@ const menus: Record<LootKind, readonly [LootAction, PlainMessage][]> = {
 		["examine", "hudExamine"],
 	],
 	bag: [
+		["search", "hudSearch"],
+		["examine", "hudExamine"],
+	],
+	carcass: [
 		["search", "hudSearch"],
 		["examine", "hudExamine"],
 	],
@@ -77,7 +81,9 @@ export function lootHud(
 					? msg("lootBush")
 					: marker.kind === "herbs"
 						? msg("lootHerbs")
-						: label(marker.item ?? "");
+						: marker.kind === "carcass"
+							? msg("lootCarcass")
+							: label(marker.item ?? "");
 
 	const markers = new Map<string, HTMLButtonElement>();
 	let known: readonly LootMarker[] = [];
@@ -219,7 +225,9 @@ function lootIcon(kind: LootKind) {
 					? "M4 15c-2-5 2-9 6-9s8 4 6 9zM10 15v3M8 10h.01M12 12h.01"
 					: kind === "herbs"
 						? "M10 17V8M10 12c-3 0-5-2-5-5 3 0 5 2 5 5zm0-2c0-3 2-5 5-5 0 3-2 5-5 5zM6 17h8"
-						: "M5 15 14 6m-2-1 3 3M4 16l2-2",
+						: kind === "carcass"
+							? "M3 13c0-3 3-5 7-5s7 2 7 5zM5 13l-1 4M9 13l-1 4M13 13l1 4M16 9l2-2M4 9 2 8"
+							: "M5 15 14 6m-2-1 3 3M4 16l2-2",
 	);
 	svg.append(path);
 	return svg;
