@@ -341,6 +341,13 @@ function clash(
 	events.push({ type: "clash", dog: index, foe: target, hit, slain, lost });
 }
 
+/** How fast a hostile is running, in metres a game second: fleeing, hunting, or not at all while it bites or lurks. */
+export function runPace(dog: Dog) {
+	if (dog.state === "flee") return fleePace(dog);
+	if (dog.state !== "chase") return 0;
+	return dog.kind === "bandit" ? banditSpeed : chaseSpeed;
+}
+
 /** The standing member nearest a dog and in sight: its current prey while that one stands, the weakest otherwise. */
 function pickPrey(dog: Dog, company: Prey[]) {
 	const current = dog.prey === undefined ? undefined : company[dog.prey];

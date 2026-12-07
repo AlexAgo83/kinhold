@@ -34,7 +34,7 @@ test("an attacker runs to where a fleer it can outrun will be, and lets a faster
 	).toBeUndefined();
 });
 
-test("an attacker who cannot run, or one too far behind, does not chase", () => {
+test("an attacker who cannot run, or one with the fleer out of sight, does not chase", () => {
 	expect(
 		memberGoals(
 			[fleer(22.5)],
@@ -47,7 +47,7 @@ test("an attacker who cannot run, or one too far behind, does not chase", () => 
 	expect(
 		memberGoals(
 			[fleer(22.5)],
-			[{ x: 0, y: -20 }],
+			[{ x: 0, y: -21 }],
 			["attack"],
 			() => false,
 			() => 9,
@@ -78,4 +78,63 @@ test("a member runs after fleers at their gait's pace, and not on a hurt leg or 
 	expect(chasePace(undefined)).toBe(0);
 	profile.health.leftLeg = 40;
 	expect(chasePace(member, "attack")).toBe(0);
+});
+
+/** A wolf at `y` metres north, biting (standing) or hunting east. */
+const wolf = (y: number, state: Dog["state"] = "bite"): Dog => ({
+	...(ditchdogs({ x: 0, y }, 1)[0] as Dog),
+	state,
+	heading: Math.PI / 2,
+});
+
+test("an attacker keeps its target until it falls, even with another one nearer", () => {
+	const first = wolf(3);
+	const second = wolf(5);
+	const targets = new Map<number, Dog>();
+	const goal = () =>
+		memberGoals(
+			[first, second],
+			[{ x: 0, y: 0 }],
+			["attack"],
+			() => false,
+			() => 4,
+			targets,
+		)[0];
+	expect(goal()?.y).toBeLessThan(3);
+	second.y = 2.5;
+	expect(goal()?.y).toBeLessThan(3);
+	expect(targets.get(0)).toBe(first);
+	first.state = "dead";
+	goal();
+	expect(targets.get(0)).toBe(second);
+	expect(
+		memberGoals(
+			[second],
+			[{ x: 0, y: 0 }],
+			["hold"],
+			() => false,
+			() => 4,
+			targets,
+		)[0],
+	).toBeUndefined();
+	expect(targets.has(0)).toBe(false);
+});
+
+test("an attacker aims where a running target will be, and follows a fleer past the old 12 m", () => {
+	const [goal] = memberGoals(
+		[wolf(6, "chase")],
+		[{ x: 0, y: 0 }],
+		["attack"],
+		() => false,
+		() => 6,
+	);
+	expect(goal?.x).toBeGreaterThan(3);
+	const [far] = memberGoals(
+		[fleer(22.5)],
+		[{ x: 0, y: -15 }],
+		["attack"],
+		() => false,
+		() => 9,
+	);
+	expect(far?.y).toBeCloseTo(5 + fleePace(fleer(22.5)));
 });

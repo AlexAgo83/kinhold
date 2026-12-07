@@ -5,7 +5,7 @@ import { type FieldProfile, maximumCondition } from "../sim/field-character";
 import { gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
 import { carriedGrams, carryLimit, encumbrance } from "../sim/inventory";
-import type { Dog } from "../sim/pack";
+import { type Dog, runPace } from "../sim/pack";
 import { fleePace } from "../sim/pack-flight";
 import type { MapPoint } from "../sim/point";
 import { gap, outside } from "./region-pack-support";
@@ -14,8 +14,6 @@ import { gap, outside } from "./region-pack-support";
 const runAway = 15;
 /** Members leave hostiles farther than this alone, in metres. */
 const sight = 25;
-/** An attacker gives up on a fleeing hostile once it is this far ahead, in metres. */
-const chaseGap = 12;
 /** A member with either leg below this share of its condition stops chasing fleeing hostiles. */
 const chaseLegs = 0.5;
 
@@ -57,11 +55,26 @@ export function chasePace(
 }
 
 /**
- * Where each member makes for, once a second: an attacker closes on the nearest living hostile in sight, a
- * runner gets away from it; nothing for the others, or for those `out` of the fight. Members on one hostile
- * take places round it, as hunters do round a member: the first comes straight on, the next fan out from the
- * first's bearing, so two attackers never stop on one spot. An attacker also runs after a fleeing hostile it can
- * catch (faster at its `pace`, and less than `chaseGap` behind), aiming where the fleer will be in a second.
+ * Where a hostile will be by the time a member at `pace` reaches it, at most a second ahead: a fleer or a
+ * hunter keeps running along its heading, one biting stays put.
+ */
+function ahead(dog: Dog, from: MapPoint, pace: number): MapPoint {
+	const time = Math.min(1, pace > 0 ? gap(dog, from) / pace : 1);
+	const run = runPace(dog) * time;
+	return {
+		x: dog.x + Math.sin(dog.heading) * run,
+		y: dog.y + Math.cos(dog.heading) * run,
+	};
+}
+
+/**
+ * Where each member makes for, every step of the fight. An attacker keeps one target, a hostile in sight
+ * still fighting or a fleer it can outrun (faster at its `pace`), and goes on after it until it falls, runs
+ * out of sight, gets away or the stance changes; only then does it take the nearest one. `targets` holds those
+ * choices from one step to the next. It aims where the target will be (`ahead`). Members on one hostile take
+ * places round it, as hunters do round a member: the first comes straight on, the next fan out from the first's
+ * bearing, so two attackers never stop on one spot. A runner gets away from the nearest living hostile; nothing
+ * for the others, or for those `out` of the fight.
  */
 export function memberGoals(
 	dogs: readonly Dog[],
@@ -69,49 +82,61 @@ export function memberGoals(
 	stances: readonly Stance[],
 	out: (member: number) => boolean,
 	pace: (member: number) => number = () => 0,
+	targets = new Map<number, Dog>(),
 ) {
 	const living = dogs.filter(
 		({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
 	);
-	const fleeing = dogs.filter(({ state }) => state === "flee");
 	const attackers = new Map<Dog, number>();
 	const firstBearing = new Map<Dog, number>();
 	return places.map((at, index): MapPoint | undefined => {
+		if (!at || out(index) || stances[index] !== "attack") targets.delete(index);
 		if (!at || out(index)) return undefined;
+		if (stances[index] === "attack") {
+			const fair = (dog: Dog) =>
+				dogs.includes(dog) &&
+				dog.state !== "dead" &&
+				dog.state !== "gone" &&
+				gap(dog, at) <= sight &&
+				(dog.state !== "flee" || pace(index) > fleePace(dog));
+			const kept = targets.get(index);
+			const target =
+				kept && fair(kept)
+					? kept
+					: dogs.reduce<Dog | undefined>(
+							(best, dog) =>
+								fair(dog) && (!best || gap(dog, at) < gap(best, at))
+									? dog
+									: best,
+							undefined,
+						);
+			if (!target) {
+				targets.delete(index);
+				return undefined;
+			}
+			targets.set(index, target);
+			const lead = ahead(target, at, pace(index));
+			if (target.state === "flee") return lead;
+			const rank = attackers.get(target) ?? 0;
+			attackers.set(target, rank + 1);
+			const own = Math.atan2(at.x - lead.x, at.y - lead.y);
+			const bearing = (firstBearing.get(target) ?? own) + slotTurn(rank);
+			if (!rank) firstBearing.set(target, own);
+			const far = gap(lead, at) + 2;
+			return outside(
+				{ ...target, ...lead },
+				{
+					x: lead.x + Math.sin(bearing) * far,
+					y: lead.y + Math.cos(bearing) * far,
+				},
+			);
+		}
 		const near = living.reduce<Dog | undefined>(
 			(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
 			undefined,
 		);
-		// A fleer this attacker can catch, unless a hostile still fighting stands nearer: run where it will be.
-		const quarry = fleeing.reduce<Dog | undefined>(
-			(best, dog) =>
-				stances[index] === "attack" &&
-				gap(dog, at) <= chaseGap &&
-				pace(index) > fleePace(dog) &&
-				(!best || gap(dog, at) < gap(best, at))
-					? dog
-					: best,
-			undefined,
-		);
-		if (quarry && (!near || gap(quarry, at) < gap(near, at)))
-			return {
-				x: quarry.x + Math.sin(quarry.heading) * fleePace(quarry),
-				y: quarry.y + Math.cos(quarry.heading) * fleePace(quarry),
-			};
-		if (!near || gap(near, at) > sight) return undefined;
-		if (stances[index] === "attack") {
-			const rank = attackers.get(near) ?? 0;
-			attackers.set(near, rank + 1);
-			const own = Math.atan2(at.x - near.x, at.y - near.y);
-			const bearing = (firstBearing.get(near) ?? own) + slotTurn(rank);
-			if (!rank) firstBearing.set(near, own);
-			const far = gap(near, at) + 2;
-			return outside(near, {
-				x: near.x + Math.sin(bearing) * far,
-				y: near.y + Math.cos(bearing) * far,
-			});
-		}
-		if (stances[index] !== "flee") return undefined;
+		if (!near || gap(near, at) > sight || stances[index] !== "flee")
+			return undefined;
 		const length = gap(near, at) || 1;
 		return {
 			x: at.x + ((at.x - near.x) / length) * runAway,

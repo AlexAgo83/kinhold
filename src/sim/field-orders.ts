@@ -148,6 +148,12 @@ export function fieldOrders(
 		},
 		add(point: MapPoint, order: TravelOrder, queue: boolean) {
 			if (task === "down") return;
+			// A new point for the one move under way (a chase steered every step) keeps its stride and distance.
+			const only = goals.length === 1 ? goals[0] : undefined;
+			if (!queue && only?.order === order) {
+				only.point = point;
+				return;
+			}
 			if (!queue) {
 				goals.length = 0;
 				pending = 0;

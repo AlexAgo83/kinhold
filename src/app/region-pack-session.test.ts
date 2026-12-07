@@ -242,8 +242,8 @@ test("two members attacking one wolf from one spot are sent to two places round 
 		elapsed += 600;
 		pack.frame();
 	}
-	const [first, second] = [walks.get(0), walks.get(1)];
-	if (!first || !second) throw new Error("No walk orders");
+	// A member already standing at its place is not sent there again.
+	const [first, second] = [walks.get(0) ?? spot, walks.get(1) ?? spot];
 	expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(
 		0.8,
 	);
