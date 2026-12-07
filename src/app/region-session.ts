@@ -528,7 +528,7 @@ export async function startRegionSession(
 			pick(company.findIndex(({ orders }) => !orders.down));
 		pace();
 		pin(view.rig.overview ? view.marker() : undefined);
-		sounds.frame(view, gameHours(elapsed) % HOURS_PER_DAY);
+		sounds.frame(view, gameHours(elapsed) % HOURS_PER_DAY, pack.threat());
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(
 				settings.performancePanel,
