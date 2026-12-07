@@ -715,12 +715,8 @@
 	"menuSaveNameLabel": "Nom de la partie",
 	"menuSaveRenameOk": "Enregistrer le nom",
 	"menuSaveActions": "Actions pour {name}",
-	"combatTitle": "Combat",
-	"combatPaused": "Des chiens des fossés attaquent. Jeu en pause.",
-	"combatRunning": "Combat en cours.",
-	"combatResumeKey": "Espace",
 	"combatAttack": "Attaquer",
-	"combatAttackKey": "A",
+	"combatAttackKey": "B",
 	"combatHold": "Tenir",
 	"combatHoldKey": "K",
 	"combatFlee": "Fuir",
@@ -734,5 +730,6 @@
 	"combatAttackDog": "Attaquer",
 	"dogWhole": "Un chien des fossés, entier et grondant.",
 	"dogWounded": "Un chien des fossés, blessé.",
-	"dogFleeing": "Un chien des fossés, qui s’enfuit."
+	"dogFleeing": "Un chien des fossés, qui s’enfuit.",
+	"combatStanceLabel": "Posture"
 }

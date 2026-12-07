@@ -184,6 +184,7 @@ export function fieldJournal(
 								: message(formatMessage),
 						),
 					);
+					if (message === "hudEventPackSeen") row.dataset.alert = "true";
 					row.addEventListener("click", () => go(point));
 					return row;
 				}),

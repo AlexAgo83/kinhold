@@ -145,7 +145,7 @@ export function bindFordInput(
 		else if (code === "KeyV") action = { type: "gait", gait: "sneak" };
 		else if (code === "KeyX") action = { type: "gait", gait: "walk" };
 		else if (code === "KeyR") action = { type: "gait", gait: "run" };
-		else if (code === "KeyA") action = { type: "fight", stance: "attack" };
+		else if (code === "KeyB") action = { type: "fight", stance: "attack" };
 		else if (code === "KeyK") action = { type: "fight", stance: "hold" };
 		else if (code === "KeyU") action = { type: "fight", stance: "flee" };
 		else if (code === "KeyG") action = { type: "order", order: "gather" };

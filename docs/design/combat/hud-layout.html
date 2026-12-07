@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr" data-theme="parchment">
+<head>
+<meta charset="utf-8">
+<title>Combat : un groupe attaqué par des chiens de fossé</title>
+<link rel="stylesheet" href="../../../src/ui/fonts.css">
+<style>
+:root{--paper:#f3ead8;--inset:#e9dcc2;--hover:#dccaa8;--ink:#2a2620;--muted:#5f5647;--rule:#c7b38e;--frame:#8a7a60;--danger:#b5603f;--good:#4e7a3a;--on:#2a2620;--on-ink:#f3ead8}
+[data-theme="dusk"]{--paper:#1f1c18;--inset:#2a2620;--hover:#36302a;--ink:#efe6d2;--muted:#b9ad95;--rule:#4a4238;--frame:#6b5f4c;--danger:#d9825f;--good:#8db255;--on:#efe6d2;--on-ink:#1f1c18}
+body{margin:0;background:#000}
+.stage{position:relative;width:1366px;height:768px;overflow:hidden;background:url(field.jpg) 0 0/1366px 768px;font:14px Karla,sans-serif;color:var(--ink)}
+[data-theme="dusk"] .stage{filter:none}
+[data-theme="dusk"] .stage::before{content:"";position:absolute;inset:0;background:#0b1020;opacity:.42;pointer-events:none}
+.paper{position:absolute;background:var(--paper);border:1px solid var(--frame);box-shadow:0 2px 0 #0003,0 10px 24px -12px #000a}
+.key{display:inline-block;min-width:14px;padding:0 4px;border:1px solid var(--frame);border-radius:3px;font:700 11px/16px Karla,sans-serif;text-align:center;color:var(--muted)}
+h3{margin:0;font:700 22px "Cormorant Garamond",serif}
+.muted{color:var(--muted)}
+.seg{display:flex;gap:0;border:1px solid var(--rule)}
+.seg b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font:600 13px Karla,sans-serif}
+.seg b+b{border-left:1px solid var(--rule)}
+.seg .on{background:var(--on);color:var(--on-ink)}
+.seg .on .key{color:var(--on-ink);border-color:var(--on-ink)}
+.bar{height:5px;background:var(--hover)}
+.bar i{display:block;height:100%;background:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--danger);color:var(--danger);font:600 13px Karla,sans-serif}
+.callout{position:absolute;font:700 12px Karla,sans-serif;color:#fff;background:#2a2620;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;box-shadow:0 0 0 2px #fff}
+</style>
+</head>
+<body>
+<div class="stage">
+<!-- Field: three ditchdogs close in on the group; red rings mark hostiles, a dashed line shows Maëlle's target. -->
+<svg width="1366" height="768" style="position:absolute;inset:0" aria-hidden="true">
+	<defs>
+		<g id="dog">
+			<ellipse cx="0" cy="0" rx="17" ry="7" fill="#3b2e24"/>
+			<ellipse cx="17" cy="-4" rx="7" ry="5" fill="#3b2e24"/>
+			<path d="M20 -8l4 -6l1 6z" fill="#3b2e24"/>
+			<path d="M-16 -2l-9 -5" stroke="#3b2e24" stroke-width="3"/>
+			<path d="M-10 4v8M-4 4v7M8 4v8M13 3v7" stroke="#3b2e24" stroke-width="3"/>
+		</g>
+	</defs>
+	<g fill="none" stroke="#b5603f" stroke-width="2.5">
+		<ellipse cx="770" cy="372" rx="24" ry="9"/>
+		<ellipse cx="742" cy="440" rx="24" ry="9"/>
+		<ellipse cx="812" cy="318" rx="24" ry="9"/>
+	</g>
+	<use href="#dog" x="770" y="362" transform="rotate(200 770 362)"/>
+	<use href="#dog" x="742" y="430" transform="rotate(170 742 430)"/>
+	<use href="#dog" x="812" y="308" transform="rotate(215 812 308)"/>
+	<g>
+		<rect x="752" y="340" width="36" height="4" fill="#f3ead8"/><rect x="752" y="340" width="12" height="4" fill="#b5603f"/>
+		<rect x="724" y="408" width="36" height="4" fill="#f3ead8"/><rect x="724" y="408" width="30" height="4" fill="#b5603f"/>
+		<rect x="794" y="286" width="36" height="4" fill="#f3ead8"/><rect x="794" y="286" width="36" height="4" fill="#b5603f"/>
+	</g>
+	<path d="M706 362L760 368" stroke="#f3ead8" stroke-width="2" stroke-dasharray="5 4"/>
+	<g fill="none" stroke="#f3ead8" stroke-width="2">
+		<ellipse cx="704" cy="376" rx="18" ry="7"/>
+	</g>
+	<!-- the downed member: a cross on the ground -->
+	<path d="M700 446l12 6M712 446l-12 6" stroke="#b5603f" stroke-width="2.5"/>
+</svg>
+
+<!-- Roster tiles: who fights, who is down. -->
+<div class="paper" style="left:582px;top:666px;width:200px;height:84px;display:flex;gap:6px;padding:6px;box-sizing:border-box">
+	<div style="flex:1;border:1px solid var(--frame);background:var(--inset);position:relative;text-align:center;font:700 26px/52px 'Cormorant Garamond',serif">M<span style="position:absolute;top:2px;left:4px;font:700 11px Karla">1</span><span style="position:absolute;top:0;right:3px;font:14px Karla;color:var(--danger)">⚔</span><div class="bar" style="position:absolute;left:4px;right:4px;bottom:6px;background:var(--hover)"><i style="width:58%;background:var(--danger)"></i></div></div>
+	<div style="flex:1;border:1px solid var(--frame);background:var(--inset);position:relative;text-align:center;font:700 26px/52px 'Cormorant Garamond',serif">A<span style="position:absolute;top:2px;left:4px;font:700 11px Karla">2</span><span style="position:absolute;top:0;right:3px;font:14px Karla;color:var(--danger)">⚔</span><div class="bar" style="position:absolute;left:4px;right:4px;bottom:6px;background:var(--hover)"><i style="width:84%;background:var(--danger)"></i></div></div>
+	<div style="flex:1;border:1px solid var(--danger);background:var(--hover);position:relative;text-align:center;font:700 26px/52px 'Cormorant Garamond',serif;opacity:.75">T<span style="position:absolute;top:2px;left:4px;font:700 11px Karla">3</span><span style="position:absolute;left:0;right:0;bottom:12px;font:600 11px Karla;color:var(--danger)">À terre</span></div>
+</div>
+
+
+<!-- The old gait bar sits in the capture: cover it with plain grass, since the block moved right. -->
+<div style="position:absolute;left:470px;top:548px;width:430px;height:118px;background:url(field.jpg) -20px -230px/1366px 768px"></div>
+<!-- Hint line above the roster. -->
+<div class="paper" style="left:560px;top:636px;width:246px;padding:3px 8px;text-align:center;font-size:13px">Clic droit : aller · maintenir : actions</div>
+
+<!-- Member card: no stance row any more (it moved to the right block). -->
+<div class="paper" style="left:16px;top:608px;width:310px;height:144px;padding:12px;box-sizing:border-box">
+	<div style="display:flex;justify-content:space-between;align-items:baseline">
+		<h3>Maëlle</h3><span class="muted"><span style="color:var(--danger)">●</span> ébranlée</span>
+	</div>
+	<div style="margin:2px 0 8px">Se bat contre un chien de fossé</div>
+	<div style="display:flex;align-items:center;gap:8px"><span style="width:52px">Moral</span><div class="bar" style="flex:1"><i style="width:31%"></i></div></div>
+	<div style="margin-top:8px"><span class="chip">◆ Jambe droite 58 % · saigne</span></div>
+</div>
+
+<!-- Performance panel (P): sits behind the journal while shown. -->
+<div class="paper" style="left:1010px;top:16px;width:340px;height:210px;padding:10px 12px;box-sizing:border-box;opacity:.92">
+	<div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Performance</h3><span class="muted">P</span></div>
+	<div class="muted" style="margin-top:6px">Médiane 26,9 ms · p95 29,6 ms</div>
+</div>
+
+<!-- Journal: top right, over the performance panel; the newest line is highlighted when a fight starts. -->
+<div class="paper" style="left:1040px;top:48px;width:310px;padding:0;box-sizing:border-box">
+	<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 12px;border-bottom:1px solid var(--rule)"><h3>Journal</h3><span class="muted">Cliquer pour y aller</span></div>
+	<div style="display:grid;grid-template-columns:40px 1fr;gap:4px 8px;padding:8px 12px;font-size:13px">
+		<span style="background:#b5603f33;margin:-3px 0 -3px -12px;padding:3px 0 3px 12px;border-left:3px solid var(--danger);color:var(--ink)"><b>19 h</b></span><span style="background:#b5603f33;margin:-3px -12px -3px 0;padding:3px 12px 3px 0"><b>Des chiens des fossés attaquent. Jeu en pause.</b></span>
+		<span>19 h</span><span>Un chien mord la jambe droite de Maëlle.</span>
+		<span>10 h</span><span>L’escouade est arrivée à Thistlewake.</span>
+	</div>
+</div>
+
+<!-- Right block: gait and stance together, always shown. -->
+<div class="paper" style="left:1040px;top:628px;width:310px;height:124px;padding:10px 12px;box-sizing:border-box">
+	<div class="muted" style="font:600 12px Karla,sans-serif;margin-bottom:3px">Allure</div>
+	<div class="seg">
+		<b style="flex-direction:row;gap:6px">Furtif <span class="key">V</span></b>
+		<b class="on" style="flex-direction:row;gap:6px">Marche <span class="key">X</span></b>
+		<b style="flex-direction:row;gap:6px">Course <span class="key">R</span></b>
+	</div>
+	<div class="muted" style="font:600 12px Karla,sans-serif;margin:8px 0 3px">Posture</div>
+	<div class="seg">
+		<b class="on" style="flex-direction:row;gap:6px">Attaquer <span class="key">B</span></b>
+		<b style="flex-direction:row;gap:6px">Tenir <span class="key">K</span></b>
+		<b style="flex-direction:row;gap:6px">Fuir <span class="key">U</span></b>
+	</div>
+</div>
+
+<!-- Paused clock, as the game shows it (covers the one in the capture). -->
+<div class="paper" style="left:480px;top:16px;width:416px;height:64px;box-sizing:border-box;padding:8px 14px;display:flex;justify-content:space-between;align-items:center"><span><h3 style="margin:0;display:block">Jour 1, 19 h</h3><span class="muted" style="font-size:13px">Fin d’été, ciel clair</span></span><span class="seg" style="gap:0"><b style="padding:6px 10px">‹</b><b class="on" style="padding:6px 12px">❚❚</b><b style="padding:6px 10px">×1</b><b style="padding:6px 10px">×2</b><b style="padding:6px 10px">×3</b><b style="padding:6px 10px">›</b></span></div>
+</div>
+</body>
+</html>
