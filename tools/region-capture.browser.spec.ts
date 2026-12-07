@@ -44,7 +44,10 @@ async function startGame(page: Page) {
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
 		companions:
-			scenario === "pack" || scenario === "inspect" || scenario === "melee",
+			scenario === "pack" ||
+			scenario === "inspect" ||
+			scenario === "melee" ||
+			scenario === "overlap",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -53,7 +56,7 @@ async function startGame(page: Page) {
 					: undefined,
 	});
 	// Raiders and the pack would pause the game each time they show up: the melee plays on through them.
-	if (scenario === "melee")
+	if (scenario === "melee" || scenario === "overlap")
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -243,6 +246,102 @@ async function wind(page: Page, shot: (name: string) => Promise<void>) {
 	await shot(`${scenario}-2`);
 }
 
+/** Brings the lead to the middle of the screen with the arrow keys, each press `hold` milliseconds long. */
+async function centre(page: Page, canvas: Locator, hold: number) {
+	for (let step = 0; step < 60; step++) {
+		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
+		const [dx, dy] = [lead.x - 683, lead.y - 430];
+		if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
+		const key =
+			Math.abs(dx) > Math.abs(dy)
+				? dx > 0
+					? "ArrowRight"
+					: "ArrowLeft"
+				: dy > 0
+					? "ArrowDown"
+					: "ArrowUp";
+		await page.keyboard.down(key);
+		await page.waitForTimeout(hold);
+		await page.keyboard.up(key);
+	}
+}
+
+/** Waits for the pack's night attack until two dogs bite, centres the lead, zooms to about 5 m and centres again. */
+async function closeOnFight(page: Page, canvas: Locator) {
+	await stepRegionClock(page, 570_000);
+	for (let step = 0; step < 60; step++) {
+		await stepRegionClock(page, 3000);
+		const dogs = await read<string[]>(canvas, "data-pack");
+		if (dogs.filter((state) => state === "bite").length >= 2) break;
+	}
+	await stepRegionClock(page, 3000);
+	await centre(page, canvas, 120);
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, -1000);
+	await page.waitForTimeout(1500);
+	// The zoom moves the view: centre the lead again after it.
+	await centre(page, canvas, 40);
+	await page.mouse.move(683, 120);
+	console.log(
+		"camera",
+		JSON.stringify(await read<unknown>(canvas, "data-camera")),
+	);
+}
+
+/** Drawn half-widths, in metres: a man's shoulders and arms, a wolf's body about its spine. */
+const drawnMan = 0.3;
+const drawnWolf = 0.18;
+type Drawn = Point & { snout?: Point; rump?: Point; state?: string };
+
+/** The closest point to `point` on the segment from `a` to `b`. */
+function nearest(point: Point, a: Point, b: Point): Point {
+	const [dx, dy] = [b.x - a.x, b.y - a.y];
+	const length = dx * dx + dy * dy;
+	const t = length
+		? Math.max(
+				0,
+				Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length),
+			)
+		: 0;
+	return { x: a.x + dx * t, y: a.y + dy * t };
+}
+
+/** How deep two drawn bodies sink into each other, in metres, a wolf as its spine from haunches to snout. */
+function sink(first: Drawn, second: Drawn) {
+	const spine = (body: Drawn): [Point, Point] =>
+		body.snout && body.rump ? [body.rump, body.snout] : [body, body];
+	const width = (body: Drawn) => (body.snout ? drawnWolf : drawnMan);
+	const [a, b] = spine(first);
+	const [c, d] = spine(second);
+	let gap = Number.POSITIVE_INFINITY;
+	for (const [point, from, to] of [
+		[a, c, d],
+		[b, c, d],
+		[c, a, b],
+		[d, a, b],
+	] as const) {
+		const on = nearest(point, from, to);
+		gap = Math.min(gap, Math.hypot(point.x - on.x, point.y - on.y));
+	}
+	return Math.max(0, width(first) + width(second) - gap);
+}
+
+/** Prints a line over the scene, for the shots. */
+async function caption(page: Page, text: string) {
+	await page.evaluate((line) => {
+		const tag =
+			document.getElementById("capture-caption") ??
+			document.body.appendChild(
+				Object.assign(document.createElement("div"), { id: "capture-caption" }),
+			);
+		tag.textContent = line;
+		tag.setAttribute(
+			"style",
+			"position:fixed;left:50%;top:90px;transform:translateX(-50%);padding:4px 10px;background:#000c;color:#fff;font:600 18px sans-serif;z-index:99",
+		);
+	}, text);
+}
+
 // Each scenario takes the shots it wants; add one here for a new change.
 const scenarios: Record<
 	string,
@@ -274,42 +373,39 @@ const scenarios: Record<
 	// The pack on the company again: hover a hostile, then click it to read its sheet.
 	// The pack's night attack seen close: three shots a game second apart once two dogs bite.
 	melee: async (page, canvas, shot) => {
-		await stepRegionClock(page, 570_000);
-		for (let step = 0; step < 60; step++) {
-			await stepRegionClock(page, 3000);
-			const dogs = await read<string[]>(canvas, "data-pack");
-			if (dogs.filter((state) => state === "bite").length >= 2) break;
-		}
-		await stepRegionClock(page, 3000);
-		// Bring the lead to the middle of the screen with the arrow keys, then zoom to about 5 m from the fight.
-		for (let step = 0; step < 60; step++) {
-			const lead = (await read<{ marker: Point }>(canvas, "data-player"))
-				.marker;
-			const [dx, dy] = [lead.x - 683, lead.y - 430];
-			if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
-			const key =
-				Math.abs(dx) > Math.abs(dy)
-					? dx > 0
-						? "ArrowRight"
-						: "ArrowLeft"
-					: dy > 0
-						? "ArrowDown"
-						: "ArrowUp";
-			await page.keyboard.down(key);
-			await page.waitForTimeout(120);
-			await page.keyboard.up(key);
-		}
-		await page.mouse.move(683, 430);
-		await page.mouse.wheel(0, -1000);
-		await page.waitForTimeout(1500);
-		await page.mouse.move(683, 120);
-		console.log(
-			"camera",
-			JSON.stringify(await read<unknown>(canvas, "data-camera")),
-		);
+		await closeOnFight(page, canvas);
 		for (let frame = 1; frame <= 3; frame++) {
 			await stepRegionClock(page, 1000);
 			await shot(`melee-${frame}`);
+		}
+	},
+	// The night fight close up, brightened, with the overlap of the drawn bodies measured and printed on each shot.
+	overlap: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		await page.addStyleTag({ content: "canvas { filter: brightness(2.4) }" });
+		let worst = 0;
+		for (let frame = 1; frame <= 8; frame++) {
+			await stepRegionClock(page, 500);
+			const hostiles = (await read<Drawn[]>(canvas, "data-pack-bodies")).filter(
+				({ state }) => state === "bite" || state === "chase",
+			);
+			const { company } = await read<{ company: { position: Point }[] }>(
+				canvas,
+				"data-player",
+			);
+			const bodies: Drawn[] = [
+				...hostiles,
+				...company.map(({ position }) => position),
+			];
+			let most = 0;
+			for (const [index, body] of bodies.entries())
+				for (const other of bodies.slice(index + 1))
+					most = Math.max(most, sink(body, other));
+			worst = Math.max(worst, most);
+			const line = `overlap ${most.toFixed(2)} m, worst so far ${worst.toFixed(2)} m`;
+			console.log(`overlap-${frame}`, line);
+			await caption(page, line);
+			await shot(`overlap-${frame}`);
 		}
 	},
 	inspect: async (page, canvas, shot) => {
