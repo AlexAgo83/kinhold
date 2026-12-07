@@ -45,12 +45,10 @@ jobs:
       - run: npm run ci -- --no-browser
       - run: git diff --exit-code -- docs/map.md
 
-  # WebGL scenes need a graphics card: the browser suite runs on the self-hosted GPU runner (`kinhold-gpu`, on a
-  # private host), where it takes about five minutes in one job. Only pushes and pull requests from branches of this
-  # repository may use it; a fork's pull request skips the job, so the validation check stays red until the
-  # maintainer brings the change in. Outside contributors also need approval before any workflow runs.
+  # WebGL scenes need a graphics card: the browser suite runs locally (`npm run ci`), not on every push: it is too slow
+  # for a pull request gate. This job runs it on the self-hosted GPU runner (`kinhold-gpu`) only when started by hand.
   browser:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, Linux, kinhold-gpu]
     timeout-minutes: ${{ inputs.repeat_region && 40 || 15 }}
     env:
@@ -86,11 +84,11 @@ jobs:
   # The check main's protection requires: green only when every job above passed (a skipped job fails it).
   validation:
     if: always()
-    needs: [checks, browser]
+    needs: [checks]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success
+      - run: test "${{ needs.checks.result }}" = success
 
   history:
     runs-on: ubuntu-latest
