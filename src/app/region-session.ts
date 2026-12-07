@@ -127,6 +127,10 @@ export async function startRegionSession(
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
 		slain: (dog, point) => loot.leave(dog, point),
+		floats: {
+			update: (bars) => hud.floats.update(bars),
+			pop: (pop) => hud.floats.pop(pop),
+		},
 	});
 	const trade = regionTrade({
 		company,
