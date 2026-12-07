@@ -56,7 +56,7 @@ A second test (2026-12-02, model V6) drafted the Ford layers of Thistlewake: ten
 - Ford combat: both `05-ford-combat-1` and `05-ford-combat-2`, as runtime variants.
 - Ford aftermath: `06-ford-aftermath-1`.
 
-In the game (2026-12-07), the close ambience plays `03-close-ambient-1`, once on a quiet night. The Ford layers are wired (`assets/audio/ford-tension.opus`, `ford-combat.opus`, `ford-aftermath.opus`) but their takes are not on any host: they need a new generation with `tools/music/generate.py 04-ford-tension 05-ford-combat 06-ford-aftermath`, then the same transcoding and a THIRD_PARTY.md line each. Until then the player skips them and the game plays on in silence.
+In the game (2026-12-07), the close ambience plays `03-close-ambient-1`, once on a quiet night. The Ford layers play the first takes generated on 2026-12-07: `04-ford-tension-1`, `05-ford-combat-1` and `06-ford-aftermath-1`, transcoded to `assets/audio/ford-tension.opus`, `ford-combat.opus` and `ford-aftermath.opus`.
 
 Shared key and tempo are what the prompts asked for, not a measured property of the tracks; check them when the layers are wired into the game.
 

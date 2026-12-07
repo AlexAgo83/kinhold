@@ -16,7 +16,6 @@ const exploreMusic = new URL(
 	"../../assets/audio/thistlewake-explore.opus",
 	import.meta.url,
 ).href;
-// shortcut: the three Ford takes still have to be generated (docs/design/sound.md); until then they fail to load and are skipped.
 const fightMusic: Record<FightCue, string> = {
 	tension: new URL("../../assets/audio/ford-tension.opus", import.meta.url)
 		.href,
