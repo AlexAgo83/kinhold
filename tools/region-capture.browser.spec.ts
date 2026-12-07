@@ -28,7 +28,10 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
-/** A new game on the low preset, in the French interface, ready to play. */
+/** The wind scenarios show motion, so they keep it on; `wind` also keeps the default quality preset. */
+const moving = scenario === "wind" || scenario === "wind-low";
+
+/** A new game on the low preset (but for `wind`), in the French interface, ready to play. */
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
@@ -39,7 +42,7 @@ async function startGame(page: Page) {
 		page.getByRole("button", { name: "Réglages", exact: true }),
 	);
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	await setLowQuality(settings);
+	if (scenario !== "wind") await setLowQuality(settings);
 	await click(
 		page,
 		settings.getByRole("button", { name: "Fermer", exact: true }),
@@ -62,6 +65,13 @@ async function startGame(page: Page) {
 type Point = { x: number; y: number };
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
+
+/** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
+async function wind(page: Page, shot: (name: string) => Promise<void>) {
+	await shot(`${scenario}-1`);
+	await stepRegionClock(page, 3000);
+	await shot(`${scenario}-2`);
+}
 
 // Each scenario takes the shots it wants; add one here for a new change.
 const scenarios: Record<
@@ -121,6 +131,8 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
+	wind: (page, _canvas, shot) => wind(page, shot),
+	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
@@ -146,7 +158,7 @@ for (const theme of ["light", "dark"] as const) {
 			colorScheme: theme,
 			locale: "fr-CA",
 			viewport: { width: 1366, height: 768 },
-			reducedMotion: "reduce",
+			reducedMotion: moving ? "no-preference" : "reduce",
 		});
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
