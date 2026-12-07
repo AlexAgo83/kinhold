@@ -6,6 +6,8 @@ export type StudioModel = {
 	author: string;
 	license: string;
 	category?: ModelCategory;
+	/** Shown by another object's model, having none of its own. */
+	fallback?: boolean;
 };
 export type ModelId = (typeof studioModels)[number]["id"];
 
@@ -63,7 +65,58 @@ const floraModels = (
 		}) satisfies StudioModel,
 );
 
+const repository = "https://github.com/AlexAgo83/kinhold/blob/main";
+/** How the studio draws an object: an item model from the figure file, or the region's own builder. */
+export type ObjectBuild =
+	| { item: string }
+	| { builder: "crate" | "bag" | "chest" | "berryBush" | "herbPatch" };
+const figureItem = (id: string, item: string) =>
+	({
+		id,
+		category: "objects",
+		build: { item },
+		output: "assets/ford/man-average-outfit.glb",
+		source: `${repository}/tools/animation/figure_item_models.py`,
+		author: "Kinfall contributors",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
+	}) as const;
+const builtObject = (
+	id: string,
+	builder: Extract<ObjectBuild, { builder: string }>["builder"],
+	file: string,
+	fallback?: true,
+) =>
+	({
+		id,
+		category: "objects",
+		build: { builder },
+		output: file,
+		source: `${repository}/${file}`,
+		author: "Kinfall contributors",
+		license: `${repository}/LICENSE`,
+		...(fallback && { fallback }),
+	}) as const;
+
+/** Everything the game lays on the ground or carries, drawn by the region's own code. */
+export const objectModels = [
+	figureItem("object-sword", "sword"),
+	figureItem("object-knife", "knife"),
+	figureItem("object-helmet", "helmet"),
+	figureItem("object-pack", "pack"),
+	figureItem("object-rations", "rations"),
+	figureItem("object-bandages", "bandages"),
+	// Meat has no model of its own: a pile of it lies as a crate, as loose garments do.
+	builtObject("object-meat", "crate", "src/render/region-loot.ts", true),
+	builtObject("object-cooked-meat", "crate", "src/render/region-loot.ts", true),
+	builtObject("object-chest", "chest", "src/render/region-chest.ts"),
+	builtObject("object-bag", "bag", "src/render/region-loot.ts"),
+	builtObject("object-crate", "crate", "src/render/region-loot.ts"),
+	builtObject("object-berry-bush", "berryBush", "src/render/region-bush.ts"),
+	builtObject("object-herb-patch", "herbPatch", "src/render/region-bush.ts"),
+] satisfies readonly (StudioModel & { build: ObjectBuild })[];
+
 export const studioModels = [
 	...generatedModels,
 	...floraModels,
+	...objectModels,
 ] satisfies readonly StudioModel[];

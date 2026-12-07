@@ -102,6 +102,14 @@
 	margin-top: var(--space-1);
 	font: var(--type-label);
 }
+/* An object shown by another's model: a dashed, hollow swatch and an italic note. */
+.kf-models__swatch[data-fallback] {
+	border-style: dashed;
+	background: transparent;
+}
+.kf-models__row .kf-models__fallback {
+	font-style: italic;
+}
 .kf-models__preview {
 	display: grid;
 	grid-template-rows: minmax(0, 1fr) auto;

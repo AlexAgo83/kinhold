@@ -239,6 +239,32 @@ for (const viewport of [{ width: 1440, height: 900 }]) {
 	});
 }
 
+test("lists the game's objects and shows each with the region's own model", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	for (const theme of ["parchment", "dusk"]) {
+		await page.goto(`/?viewer=1&lang=fr&theme=${theme}`);
+		const canvas = page.getByLabel("Aperçu orbital du modèle");
+		await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+		await mouseClick(page, page.getByRole("button", { name: "Objets" }));
+		const rows = page.locator(".kf-models__row");
+		await expect(rows).toHaveCount(13);
+		await mouseClick(page, page.getByText("Épée courte", { exact: true }));
+		await expect(canvas).toHaveAttribute("data-model", "object-sword");
+		const meat = rows.filter({ hasText: "Viande crue" });
+		await expect(meat).toContainText("Pas de modèle propre");
+		await mouseClick(page, meat);
+		await expect(canvas).toHaveAttribute("data-model", "object-meat");
+		await mouseClick(page, page.getByText("Buisson de baies", { exact: true }));
+		await expect(canvas).toHaveAttribute("data-model", "object-berry-bush");
+		await expect(rows.first()).toContainText(/\d+ triangles/);
+		await page.screenshot({
+			path: `.jarvis-artifacts/studio-objects-1366x768-${theme}.png`,
+		});
+	}
+});
+
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(
