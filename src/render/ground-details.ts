@@ -19,25 +19,27 @@ const shapes: Record<DetailKind, Shape> = {
 	// A flattened octahedron.
 	pebble: {
 		positions: [
-			0.07, 0.01, 0, -0.07, 0.01, 0, 0, 0.01, 0.05, 0, 0.01, -0.05, 0, 0.045, 0,
+			0.09, 0.012, 0, -0.09, 0.012, 0, 0, 0.012, 0.065, 0, 0.012, -0.065, 0,
+			0.05, 0,
 		],
 		indices: [0, 4, 2, 2, 4, 1, 1, 4, 3, 3, 4, 0],
 		colour: "#77716a",
 	},
-	// Three crossed blades.
+	// Four blades leaning out from the root, wide seen from above.
 	tuft: {
 		positions: [
-			-0.06, 0, 0, 0.06, 0, 0, 0.01, 0.32, 0.02, 0, 0, -0.06, 0, 0, 0.06, -0.02,
-			0.28, 0, -0.04, 0, -0.04, 0.04, 0, 0.04, 0.03, 0.25, -0.02,
+			-0.03, 0, 0, 0.03, 0, 0, 0.02, 0.2, 0.18, 0, 0, -0.03, 0, 0, 0.03, 0.18,
+			0.18, -0.02, -0.03, 0, 0, 0.03, 0, 0, -0.02, 0.2, -0.18, 0, 0, -0.03, 0,
+			0, 0.03, -0.18, 0.18, 0.02,
 		],
-		indices: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+		indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
 		colour: "#5f7a34",
 	},
-	// A stem and a small head.
+	// A stem and a head that faces the sky.
 	flower: {
 		positions: [
-			-0.005, 0, 0, 0.005, 0, 0, 0, 0.16, 0, -0.035, 0.16, -0.035, 0.035, 0.16,
-			-0.035, 0.035, 0.17, 0.035, -0.035, 0.17, 0.035,
+			-0.006, 0, 0, 0.006, 0, 0, 0, 0.14, 0, -0.06, 0.14, -0.06, 0.06, 0.14,
+			-0.06, 0.06, 0.15, 0.06, -0.06, 0.15, 0.06,
 		],
 		indices: [0, 1, 2, 3, 4, 5, 3, 5, 6],
 		colour: "#e8d35a",
@@ -45,7 +47,7 @@ const shapes: Record<DetailKind, Shape> = {
 	// A leaf lying flat, a little curled.
 	leaf: {
 		positions: [
-			-0.06, 0.012, 0, 0, 0.004, 0.03, 0.06, 0.012, 0, 0, 0.004, -0.03,
+			-0.08, 0.014, 0, 0, 0.005, 0.04, 0.08, 0.014, 0, 0, 0.005, -0.04,
 		],
 		indices: [0, 1, 2, 0, 2, 3],
 		colour: "#7a4f26",
@@ -119,6 +121,7 @@ export function addGroundDetails(
 		}
 		const mesh = shapeMesh(scene, kind);
 		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
+		mesh.thinInstanceRefreshBoundingInfo(false);
 		mesh.parent = ground;
 		mesh.freezeWorldMatrix();
 	}
