@@ -715,10 +715,6 @@
 	"menuSaveNameLabel": "Name of the saved game",
 	"menuSaveRenameOk": "Save name",
 	"menuSaveActions": "Actions for {name}",
-	"combatTitle": "Combat",
-	"combatPaused": "Ditchdogs attack. Game paused.",
-	"combatRunning": "Fight in progress.",
-	"combatResumeKey": "Space",
 	"combatAttack": "Attack",
 	"combatAttackKey": "A",
 	"combatHold": "Hold",
@@ -734,5 +730,6 @@
 	"combatAttackDog": "Attack",
 	"dogWhole": "A ditchdog, whole and snarling.",
 	"dogWounded": "A ditchdog, wounded.",
-	"dogFleeing": "A ditchdog, running away."
+	"dogFleeing": "A ditchdog, running away.",
+	"combatStanceLabel": "Stance"
 }

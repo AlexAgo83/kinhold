@@ -181,10 +181,7 @@ export function mountRegionHud(
 	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
 	const stances = stanceBar(translator, actions.stance);
 	const roster = companyRoster(translator, actions.pick);
-	const combat = combatPanel(translator, {
-		stance: actions.combatStance,
-		resume: actions.pause,
-	});
+	const combat = combatPanel(translator, { stance: actions.combatStance });
 	const instruction = element(
 		"p",
 		"kf-region-instruction kf-paper",
@@ -199,15 +196,18 @@ export function mountRegionHud(
 	const journal = fieldJournal(translator, actions.go);
 	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.
 	const middle = element("div", "kf-region-centre");
-	middle.append(instruction, hint, stances.root, combat.root, roster.root);
-	bottom.append(card.root, middle, journal.root);
+	middle.append(instruction, hint, roster.root);
+	// Gait and stance sit together at the right of the band; the journal moved to the top right.
+	const orders = element("div", "kf-region-orders");
+	orders.append(stances.root, combat.root);
+	bottom.append(card.root, middle, orders);
 	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
 	if (typeof ResizeObserver === "function")
 		new ResizeObserver(() => {
 			bottom.dataset.compact = String(bottom.clientWidth < 1100);
 		}).observe(bottom);
 	const waypoints = waypointOverlay(translator);
-	hud.root.append(waypoints.root, bottom);
+	hud.root.append(waypoints.root, journal.root, bottom);
 
 	const loot = lootHud(hud.root, canvas, translator, actions.interact);
 	const ground = groundMenu(hud.root, translator, actions.ground);

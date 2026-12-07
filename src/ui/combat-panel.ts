@@ -1,17 +1,8 @@
 import type { Translator } from "./catalogs/format-message";
 import { element } from "./dom";
-import { hudPanel } from "./region-hud-panels";
 
 /** How a member fights: the same three words the simulation uses. */
 export type CombatStance = "attack" | "hold" | "flee";
-
-export type CombatState = {
-	/** A fight is on: hostiles are hunting the company. */
-	engaged: boolean;
-	paused: boolean;
-	/** The stance of the selected members, or undefined when they differ. */
-	stance?: CombatStance;
-};
 
 const stances = [
 	["attack", "combatAttack", "combatAttackKey"],
@@ -19,61 +10,42 @@ const stances = [
 	["flee", "combatFlee", "combatFleeKey"],
 ] as const;
 
-/** The banner and the stance row shown while a fight lasts. */
+/** The stance row beside the gait: Attaquer, Tenir, Fuir, with the one the chosen members share lit. */
 export function combatPanel(
 	{ formatMessage }: Translator,
-	actions: { stance(stance: CombatStance): void; resume(): void },
+	actions: { stance(stance: CombatStance): void },
 ) {
-	const root = hudPanel("kf-combat", "bottom");
-	root.hidden = true;
+	const root = element("div", "kf-combat");
 	root.setAttribute("role", "group");
-	root.setAttribute("aria-label", formatMessage("combatTitle"));
-	const sentence = element("p", "kf-combat__text");
-	sentence.setAttribute("role", "status");
-	const resume = element("button", "kf-combat__resume");
-	resume.type = "button";
-	resume.append(
-		element("span", "", formatMessage("combatResume")),
-		element("kbd", "", formatMessage("combatResumeKey")),
-	);
-	resume.addEventListener("click", actions.resume);
+	root.setAttribute("aria-label", formatMessage("combatStanceLabel"));
+	const label = element("span", "kf-combat__label");
+	label.textContent = formatMessage("combatStanceLabel");
 	const row = element("div", "kf-combat__stances");
-	const buttons = stances.map(([stance, label, key]) => {
+	const buttons = stances.map(([stance, name, key]) => {
 		const button = element("button", "kf-combat__stance");
 		button.type = "button";
 		button.dataset.stance = stance;
 		button.setAttribute("aria-keyshortcuts", formatMessage(key));
 		button.append(
-			element("span", "", formatMessage(label)),
+			element("span", "", formatMessage(name)),
 			element("kbd", "", formatMessage(key)),
 		);
 		button.addEventListener("click", () => actions.stance(stance));
 		return button;
 	});
 	row.append(...buttons);
-	root.append(
-		element("strong", "kf-combat__title", formatMessage("combatTitle")),
-		sentence,
-		resume,
-		row,
-	);
-	let signature = "";
+	root.append(label, row);
+	let signature: string | undefined = "";
 	return {
 		root,
-		update(state: CombatState) {
-			const key = JSON.stringify(state);
-			if (key === signature) return;
-			signature = key;
-			root.hidden = !state.engaged;
-			root.dataset.paused = String(state.paused);
-			sentence.textContent = formatMessage(
-				state.paused ? "combatPaused" : "combatRunning",
-			);
-			resume.hidden = !state.paused;
+		/** `stance` is the one the chosen members share, or undefined when they differ. */
+		update(stance?: CombatStance) {
+			if (stance === signature) return;
+			signature = stance;
 			for (const button of buttons)
 				button.setAttribute(
 					"aria-pressed",
-					String(button.dataset.stance === state.stance),
+					String(button.dataset.stance === stance),
 				);
 		},
 	};

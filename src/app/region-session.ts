@@ -274,7 +274,7 @@ export async function startRegionSession(
 		const body = lead().card.condition();
 		const stats = view.stats();
 		const msg = translator.formatMessage;
-		hud.combat(combatState(pack, chosen(), speed === 0));
+		hud.combat(combatState(pack, chosen()));
 		hud.update({
 			needs: body.needs,
 			wound: body.wound,

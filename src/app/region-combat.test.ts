@@ -8,15 +8,9 @@ const pack = (stances: Record<number, "attack" | "hold" | "flee">) =>
 	}) as Parameters<typeof combatState>[0];
 
 test("shows the stance the chosen members share", () => {
-	expect(combatState(pack({}), [0, 1], true)).toEqual({
-		engaged: true,
-		paused: true,
-		stance: "attack",
-	});
+	expect(combatState(pack({}), [0, 1])).toBe("attack");
 });
 
 test("shows no stance when the chosen members differ", () => {
-	expect(
-		combatState(pack({ 1: "flee" }), [0, 1], false).stance,
-	).toBeUndefined();
+	expect(combatState(pack({ 1: "flee" }), [0, 1])).toBeUndefined();
 });

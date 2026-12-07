@@ -240,38 +240,49 @@
 	opacity: 0.45;
 }
 
-/* The journal: on a narrow screen it keeps its title and last line and opens on a click. */
+/* The journal: top right, over the performance panel when that is shown. */
 .kf-hud-journal {
+	position: absolute;
+	top: var(--space-4);
+	right: var(--space-4);
 	box-sizing: border-box;
-	width: 100%;
-	max-width: 310px;
+	width: min(310px, 40vw);
+	z-index: 2;
+}
+.kf-region:has(.kf-hud-performance:not([hidden])) .kf-hud-journal {
+	top: calc(var(--space-4) + 36px);
 }
 .kf-hud-journal__toggle {
 	display: none;
 }
-.kf-region-bottom[data-compact="true"] {
-	grid-template-columns: 310px minmax(0, 1fr) minmax(0, 200px);
+.kf-hud-journal .kf-hud-entries {
+	max-height: 188px;
+	overflow-y: auto;
 }
-.kf-region-bottom[data-compact="true"]
-	.kf-hud-journal:not([data-open])
-	.kf-hud-entries
-	> :nth-child(n + 2) {
-	display: none;
+/* The line that tells a fight has started stays lit. */
+.kf-hud-journal .kf-hud-row[data-alert="true"] {
+	background: #8e3b2033;
+	box-shadow: inset 3px 0 0 #8e3b20;
+	font-weight: 700;
 }
-.kf-region-bottom[data-compact="true"]
-	.kf-hud-journal:not([data-open])
-	.kf-hud-heading
-	span {
-	display: none;
+/* Gait and stance in one block at the right of the band. */
+.kf-region-orders {
+	display: grid;
+	gap: var(--space-2);
+	justify-self: end;
+	width: min(310px, 100%);
 }
-.kf-region-bottom[data-compact="true"] .kf-hud-journal__toggle {
-	display: inline;
+.kf-region-orders .kf-orders {
+	width: 100%;
+	box-sizing: border-box;
 }
-.kf-region-bottom[data-compact="true"] .kf-hud-journal[data-open] {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	width: 310px;
+.kf-combat {
+	display: grid;
+	gap: 4px;
+}
+.kf-combat__label {
+	font: 600 12px / 1 var(--font-body, inherit);
+	opacity: 0.8;
 }
 .kf-company__tile[data-fight="down"] {
 	opacity: 0.55;
@@ -286,25 +297,6 @@
 	color: #fff;
 	font: 700 9px / 14px var(--font-body, inherit);
 }
-.kf-combat {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 12px;
-	padding: 6px 10px;
-	border-color: #8e3b20;
-}
-.kf-combat[hidden] {
-	display: none;
-}
-.kf-combat__title {
-	color: #8e3b20;
-}
-.kf-combat__text {
-	margin: 0;
-	flex: 1 1 12em;
-}
-.kf-combat__resume,
 .kf-combat__stance {
 	display: inline-flex;
 	gap: 6px;
@@ -318,7 +310,8 @@
 	cursor: pointer;
 }
 .kf-combat__stances {
-	display: flex;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
 	gap: 6px;
 }
 .kf-combat__stance[aria-pressed="true"] {
