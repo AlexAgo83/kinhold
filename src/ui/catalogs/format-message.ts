@@ -63,6 +63,7 @@ type MessageParameters = {
 	creatorStyle: { number: number };
 	creatorTone: { number: number };
 	menuSavedOn: { day: number; hour: number };
+	menuSaveActions: { name: string };
 	menuContinueNote: { name: string; day: number; hour: number; place: string };
 	menuSaveCount: { count: number };
 	menuManualSave: { age: string };

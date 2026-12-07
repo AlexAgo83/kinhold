@@ -10,6 +10,14 @@ export type MenuSave = {
 	place: "ford" | "thistlewake";
 	kind: "manual" | "automatic";
 	savedAt: number | null;
+	/** False for the old single save, which keeps its name. */
+	renamable?: boolean;
+};
+
+/** What the load list can do to a saved game. */
+export type SaveActions = {
+	remove(id: string): boolean;
+	rename(id: string, name: string): boolean;
 };
 
 export function saveHref(id: string) {
@@ -42,7 +50,12 @@ export function relativeDate(translator: Translator, timestamp: number | null) {
 	return formatter.format(-seconds, "second");
 }
 
-function saveCard(translator: Translator, save: MenuSave, index: number) {
+function saveCard(
+	translator: Translator,
+	save: MenuSave,
+	index: number,
+	actions?: SaveActions,
+) {
 	const { formatMessage } = translator;
 	const link = element("a", "kf-save-card kf-paper");
 	link.href = saveHref(save.id);
@@ -76,12 +89,90 @@ function saveCard(translator: Translator, save: MenuSave, index: number) {
 	);
 	details.append(name, clock, place, stamp);
 	link.append(landscape, details);
-	return link;
+	if (!actions) return link;
+	const entry = element("div", "kf-save");
+	const bar = saveBar(translator, save, link, entry, actions);
+	// A click opens the actions; Enter on the focused card still loads it.
+	link.addEventListener("click", (event) => {
+		if (event.detail === 0) return;
+		event.preventDefault();
+		bar.hidden = !bar.hidden;
+		entry.dataset.open = String(!bar.hidden);
+	});
+	entry.style.setProperty("--row-delay", `${80 * index}ms`);
+	entry.append(link, bar);
+	return entry;
+}
+
+/** Load, rename and delete for one saved game; deleting asks first. */
+function saveBar(
+	{ formatMessage }: Translator,
+	save: MenuSave,
+	link: HTMLAnchorElement,
+	entry: HTMLElement,
+	actions: SaveActions,
+) {
+	const bar = element("div", "kf-save__actions kf-paper");
+	bar.hidden = true;
+	bar.setAttribute(
+		"aria-label",
+		formatMessage("menuSaveActions", {
+			name: save.name ?? formatMessage("varn"),
+		}),
+	);
+	bar.setAttribute("role", "group");
+	const load = element("a", "kf-btn", formatMessage("menuSaveLoad"));
+	load.href = link.href;
+	const row = element("div", "kf-save__row");
+	const back = () => {
+		row.replaceChildren(...buttons);
+	};
+	const ask = element("p", "kf-save__ask", formatMessage("menuSaveDeleteAsk"));
+	const input = element("input", "kf-save__name");
+	input.maxLength = 40;
+	input.value = save.name ?? "";
+	input.setAttribute("aria-label", formatMessage("menuSaveNameLabel"));
+	const confirmRename = settingButton(formatMessage("menuSaveRenameOk"), () => {
+		if (!actions.rename(save.id, input.value)) return;
+		const name = input.value.trim();
+		const title = entry.querySelector("h3");
+		if (title && name) title.textContent = name;
+		back();
+	});
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") confirmRename.click();
+		if (event.key === "Escape") {
+			event.stopPropagation();
+			back();
+		}
+	});
+	const cancel = settingButton(formatMessage("menuSaveCancel"), back);
+	const rename = settingButton(formatMessage("menuSaveRename"), () => {
+		row.replaceChildren(input, confirmRename, cancel);
+		input.focus();
+		input.select();
+	});
+	rename.hidden = save.renamable === false;
+	const remove = settingButton(formatMessage("menuSaveDelete"), () =>
+		row.replaceChildren(
+			ask,
+			settingButton(formatMessage("menuSaveDeleteYes"), () => {
+				if (actions.remove(save.id)) entry.remove();
+			}),
+			cancel,
+		),
+	);
+	const buttons = [load, rename, remove];
+	row.append(...buttons);
+	bar.append(row);
+	return bar;
 }
 
 export function savesDialog(
 	translator: Translator,
 	saves: readonly MenuSave[],
+	/** Without actions a card simply loads its saved game. */
+	actions?: SaveActions,
 ) {
 	const { formatMessage } = translator;
 	const title = formatMessage("menuLoad");
@@ -94,7 +185,9 @@ export function savesDialog(
 	header.append(element("h2", "", title), back);
 	panel.append(header);
 	const grid = element("div", "kf-load__grid");
-	const cards = saves.map((save, index) => saveCard(translator, save, index));
+	const cards = saves.map((save, index) =>
+		saveCard(translator, save, index, actions),
+	);
 	if (cards.length) {
 		grid.append(...cards);
 		panel.append(grid);

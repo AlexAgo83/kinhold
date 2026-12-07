@@ -157,6 +157,36 @@ test("loads the selected slot with Enter", async ({ page }) => {
 	await expect(page).toHaveURL(/\?region=1&load=1&slot=dusk-slot$/);
 });
 
+test("a click on a saved game offers to load, rename or delete it", async ({
+	page,
+}) => {
+	const { openLoad, load } = menu(page);
+	await mouseClick(page, openLoad);
+	await mouseClick(page, load.getByRole("link", { name: /Maëlle/ }));
+	await expect(page).not.toHaveURL(/slot=/);
+	const actions = load.getByRole("group", { name: "Actions pour Maëlle" });
+	await expect(actions.getByRole("link", { name: "Charger" })).toHaveAttribute(
+		"href",
+		/slot=day-slot$/,
+	);
+	await mouseClick(page, actions.getByRole("button", { name: "Renommer" }));
+	await page.keyboard.press("Control+A");
+	await page.keyboard.type("Avant le gué");
+	await page.keyboard.press("Enter");
+	await expect(load.getByRole("link", { name: /Avant le gué/ })).toBeVisible();
+	await mouseClick(page, actions.getByRole("button", { name: "Supprimer" }));
+	await expect(actions).toContainText("Cette action est définitive.");
+	await mouseClick(
+		page,
+		actions.getByRole("button", { name: "Oui, la supprimer" }),
+	);
+	await expect(load.getByRole("link")).toHaveCount(2);
+	await page.reload();
+	await mouseClick(page, openLoad);
+	await expect(load.getByRole("link")).toHaveCount(2);
+	await expect(load.getByRole("link", { name: /Maëlle/ })).toHaveCount(0);
+});
+
 test("covers windows smaller than 1280 x 720 with a notice", async ({
 	page,
 }) => {

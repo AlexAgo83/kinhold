@@ -1,9 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { startingInventory } from "../../content/field-inventory";
 import {
+	deleteSave,
 	listSaves,
 	type RegionSave,
 	readSave,
+	renameSave,
 	upgradeSave,
 	writeSave,
 } from "./ford-save";
@@ -177,4 +179,26 @@ test("an old save holding removed items loads without them", () => {
 	expect(
 		loaded?.loot?.map(({ id, inventory }) => [id, inventory.items.length]),
 	).toEqual([["mill-chest", 0]]);
+});
+
+test("a saved game can be renamed and deleted without touching the others", () => {
+	const store = new Map<string, string>();
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => store.get(key) ?? null,
+		setItem: (key: string, value: string) => store.set(key, value),
+		removeItem: (key: string) => store.delete(key),
+	});
+	expect(writeSave(save, "thistlewake")).toBe(true);
+	expect(writeSave({ ...save, hour: 11 }, "thistlewake")).toBe(true);
+	const [newest, oldest] = listSaves();
+	expect(renameSave(oldest?.id ?? "", "  Before the ford  ")).toBe(true);
+	expect(listSaves().map(({ label }) => label)).toEqual([
+		undefined,
+		"Before the ford",
+	]);
+	expect(renameSave(oldest?.id ?? "", " ")).toBe(true);
+	expect(listSaves()[1]?.label).toBeUndefined();
+	expect(deleteSave(newest?.id ?? "")).toBe(true);
+	expect(listSaves().map(({ id }) => id)).toEqual([oldest?.id]);
+	expect(renameSave("legacy", "x")).toBe(false);
 });

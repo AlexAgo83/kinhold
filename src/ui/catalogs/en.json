@@ -700,5 +700,14 @@
 	"modelsChop": "Chop",
 	"modelsSneak": "Sneak",
 	"modelsSwim": "Swim",
-	"modelsTread": "Tread water"
+	"modelsTread": "Tread water",
+	"menuSaveLoad": "Load",
+	"menuSaveRename": "Rename",
+	"menuSaveDelete": "Delete",
+	"menuSaveDeleteAsk": "Delete this saved game? This cannot be undone.",
+	"menuSaveDeleteYes": "Yes, delete it",
+	"menuSaveCancel": "Cancel",
+	"menuSaveNameLabel": "Name of the saved game",
+	"menuSaveRenameOk": "Save name",
+	"menuSaveActions": "Actions for {name}"
 }
