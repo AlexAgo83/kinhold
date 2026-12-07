@@ -7,7 +7,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
-import { groundNoise, groundPatches } from "./ground-variation";
+import { groundNoise, groundSurface } from "./ground-variation";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
 export type GroundMix = (x: number, z: number) => [number, number, number];
@@ -41,6 +41,8 @@ export function buildFordGround(
 			tileSize: number;
 		};
 		material?: TerrainMaterial;
+		/** Distance from the river's centre line, to green the banks. */
+		water?: (x: number, z: number) => number;
 	},
 ) {
 	// A region tile sits at its own origin, samples heights in world space across its borders for
@@ -69,7 +71,7 @@ export function buildFordGround(
 			0.3 * groundNoise(z + 5.7, x * 1.07 + 13.9, 23, 12) +
 			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
 		const tint = Color3.Lerp(cool, warm, n);
-		const [r, g, b] = groundPatches(x, z);
+		const [r, g, b] = groundSurface(x, z, height, tile?.water);
 		colors.push(tint.r * r, tint.g * g, tint.b * b, 1);
 		return index;
 	};
