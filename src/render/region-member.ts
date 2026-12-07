@@ -42,6 +42,8 @@ export function regionMember(
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
 	ring.setEnabled(false);
 	let pose = "idle";
+	/** A combat pose held for a while (a strike, a blow taken) or until cleared (down). */
+	let cue: { pose: "strike" | "stagger" | "down"; left: number } | undefined;
 	const position = () => ({ x: player.position.x, y: player.position.z });
 	return {
 		orders,
@@ -55,6 +57,10 @@ export function regionMember(
 			project(player.position.add(new Vector3(0, 0.92, 0))),
 		get pose() {
 			return pose;
+		},
+		/** Plays a combat pose for `ms` milliseconds (forever when infinite); no pose clears it. */
+		cue(next?: "strike" | "stagger" | "down", ms = 800) {
+			cue = next ? { pose: next, left: ms } : undefined;
 		},
 		/** Advances the member's orders and moves, turns and animates its figure. */
 		step(
@@ -105,6 +111,11 @@ export function regionMember(
 							: task === "working" || task === "gathering"
 								? "work"
 								: "idle";
+			if (cue) {
+				cue.left -= Math.max(0, elapsed);
+				if (cue.left <= 0) cue = undefined;
+				else if (!goals.length || cue.pose === "down") pose = cue.pose;
+			}
 			pawn.pose(
 				pose as Parameters<typeof pawn.pose>[0],
 				elapsed,

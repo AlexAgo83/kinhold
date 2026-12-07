@@ -7,6 +7,7 @@ const make = () =>
 		view: () => ({
 			dogAt: () => -1,
 			placements: () => [],
+			cue: () => {},
 			showPack: () => {},
 		}),
 		clock: { elapsed: () => 0, hours: () => 0 },
