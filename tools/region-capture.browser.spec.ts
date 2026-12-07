@@ -6,6 +6,7 @@ import {
 	type Page,
 	test,
 } from "@playwright/test";
+import { windAt } from "../src/render/world-wind";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -28,11 +29,17 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
-/** The wind scenarios show motion, so they keep it on; `wind` runs on the medium preset. */
-const moving = scenario === "wind" || scenario === "wind-low";
+/** The wind scenarios show motion, so they keep it on; `wind` and `gust` run on the medium preset. */
+const moving = ["wind", "wind-low", "wind-default", "gust"].includes(
+	scenario ?? "",
+);
 
-/** A new game on the low preset (medium for `wind`), in the French interface, ready to play. */
+/** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
 async function startGame(page: Page) {
+	page.on("console", (message) => {
+		if (message.type() === "error") console.log("console", message.text());
+	});
+	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
 	});
@@ -42,9 +49,9 @@ async function startGame(page: Page) {
 		page.getByRole("button", { name: "Réglages", exact: true }),
 	);
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	await setLowQuality(settings);
+	if (scenario !== "wind-default") await setLowQuality(settings);
 	// The default preset did not enter the region on the worker: `wind` shows the medium preset, half the particle pools.
-	if (scenario === "wind")
+	if (scenario === "wind" || scenario === "gust")
 		await settings
 			.getByRole("button", { name: "Valeur suivante pour Qualité" })
 			.click();
@@ -71,18 +78,41 @@ type Point = { x: number; y: number };
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
-/** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
-async function wind(page: Page, shot: (name: string) => Promise<void>) {
-	page.on("console", (message) => {
-		if (message.type() === "error") console.log("console", message.text());
-	});
-	// Tilt down to the horizon, where the grass stands in profile and its lean shows.
+/** Tilts down to the horizon, where the grass stands in profile and its lean shows, and zooms by `zoom`. */
+async function lookAlongTheGrass(page: Page, zoom: number) {
 	await page.mouse.move(683, 384);
 	await page.mouse.down({ button: "middle" });
 	for (let step = 1; step <= 30; step++)
 		await page.mouse.move(683, 384 - step * 30);
 	await page.mouse.up({ button: "middle" });
-	await page.mouse.wheel(0, -300);
+	await page.mouse.wheel(0, zoom);
+}
+
+/**
+ * Ten close shots, a third of a game minute apart, through the next strong gust: the wind module tells when it
+ * comes, from the game hour the HUD reports (the game starts at 10 h; 20 000 game ms an hour, a test ms a third).
+ */
+async function gust(page: Page, shot: (name: string) => Promise<void>) {
+	await lookAlongTheGrass(page, -700);
+	await page.keyboard.press("Space");
+	await stepRegionClock(page, 1000);
+	const sample = JSON.parse(
+		(await page.locator(".kf-base-time").getAttribute("data-clock-sample")) ??
+			"{}",
+	) as { elapsed: number };
+	const now = 10 + sample.elapsed / 20_000;
+	let at = now;
+	while (windAt(at).strength < 0.8 && at < now + 3) at += 1 / 600;
+	await stepRegionClock(page, Math.max(0, (at - now - 1 / 60) * 60_000));
+	for (let frame = 0; frame < 10; frame++) {
+		await shot(`gust-${String(frame).padStart(2, "0")}`);
+		await stepRegionClock(page, 330);
+	}
+}
+
+/** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
+async function wind(page: Page, shot: (name: string) => Promise<void>) {
+	await lookAlongTheGrass(page, -300);
 	// The raiders seen on arrival pause the game: play on, or the plants hold still.
 	await page.keyboard.press("Space");
 	await stepRegionClock(page, 1000);
@@ -151,6 +181,8 @@ const scenarios: Record<
 	},
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
+	"wind-default": (page, _canvas, shot) => wind(page, shot),
+	gust: (page, _canvas, shot) => gust(page, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");

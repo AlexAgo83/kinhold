@@ -82,28 +82,28 @@ type Look = {
 const looks: Record<ParticleKind, Look> = {
 	leaves: {
 		colours: ["#7f9a3c", "#a8823e"],
-		size: [0.08, 0.16],
+		size: [0.14, 0.26],
 		life: [3, 6],
 		box: [24, 0.2, 2],
 		speed: 3.5,
 	},
 	dust: {
 		colours: ["#d8c49a", "#bfa77a"],
-		size: [0.3, 0.7],
+		size: [0.5, 1.1],
 		life: [2, 4],
 		box: [24, 0, 0.6],
 		speed: 1.2,
 	},
 	pollen: {
 		colours: ["#fff6c8", "#f4f1e0"],
-		size: [0.03, 0.06],
+		size: [0.06, 0.12],
 		life: [6, 10],
 		box: [20, 0.3, 2.5],
 		speed: 0.4,
 	},
 	fireflies: {
 		colours: ["#e8ff7a", "#c9f25a"],
-		size: [0.06, 0.1],
+		size: [0.1, 0.16],
 		life: [3, 6],
 		box: [20, 0.2, 1.5],
 		speed: 0.3,
