@@ -17,6 +17,7 @@ const make = () =>
 		chosen: () => [],
 		menu: () => {},
 		translator: () => ({}) as never,
+		slain: () => {},
 	});
 
 test("a pack, its stances and its fallen come back as a save kept them", () => {
