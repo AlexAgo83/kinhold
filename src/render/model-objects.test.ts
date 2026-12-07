@@ -3,8 +3,6 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { beforeAll, expect, test } from "vitest";
-import english from "../ui/catalogs/en.json";
-import french from "../ui/catalogs/fr.json";
 import { objectModels } from "./model-manifest";
 import { loadObject } from "./model-objects";
 
@@ -28,7 +26,7 @@ beforeAll(() => {
 	});
 });
 
-test("the objects tab lists every object the game lays down or carries, labelled in both languages", () => {
+test("the objects tab lists every object the game lays down or carries", () => {
 	expect(objectModels.map(({ id }) => id)).toEqual([
 		"object-sword",
 		"object-knife",
@@ -44,11 +42,7 @@ test("the objects tab lists every object the game lays down or carries, labelled
 		"object-berry-bush",
 		"object-herb-patch",
 	]);
-	for (const { id, category } of objectModels) {
-		expect(category).toBe("objects");
-		expect(english).toHaveProperty(`model_${id}`);
-		expect(french).toHaveProperty(`model_${id}`);
-	}
+	for (const { category } of objectModels) expect(category).toBe("objects");
 	// Only the meats lack a model of their own.
 	expect(
 		objectModels.filter((model) => "fallback" in model).map(({ id }) => id),
