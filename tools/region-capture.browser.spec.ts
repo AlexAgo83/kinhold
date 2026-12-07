@@ -73,6 +73,9 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 
 /** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
 async function wind(page: Page, shot: (name: string) => Promise<void>) {
+	// The raiders seen on arrival pause the game: play on, or the plants hold still.
+	await page.keyboard.press("Space");
+	await stepRegionClock(page, 1000);
 	await shot(`${scenario}-1`);
 	await stepRegionClock(page, 3000);
 	await shot(`${scenario}-2`);
