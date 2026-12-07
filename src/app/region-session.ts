@@ -24,7 +24,7 @@ import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import { listSaves, type RegionSave, regionId } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
-import { combatState } from "./region-combat";
+import { combatState, inspectedHostile } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
@@ -292,6 +292,7 @@ export async function startRegionSession(
 		const stats = view.stats();
 		const msg = translator.formatMessage;
 		hud.combat(combatState(pack, chosen()));
+		hud.inspect(inspectedHostile(pack.inspected()?.dog, company, msg));
 		hud.update({
 			needs: body.needs,
 			wound: body.wound,
@@ -403,6 +404,10 @@ export async function startRegionSession(
 							Math.hypot(action.point.x - marker.x, action.point.y - marker.y) <
 								pawnPickRadius,
 					);
+				// A hostile is only looked at: the members stay selected and get no order.
+				const dog = hit < 0 ? pack.dogAt(action.point) : -1;
+				pack.inspect(dog < 0 ? undefined : dog);
+				if (dog >= 0) break;
 				if (hit < 0) return select(false, action.add);
 				pick(hit, action.add);
 				if (action.double) view.rig.centre(view.player());
@@ -470,6 +475,10 @@ export async function startRegionSession(
 			}
 			case "cancel":
 				if (hud.closePanel()) return;
+				if (pack.inspected()) {
+					pack.inspect();
+					break;
+				}
 				if (view.rig.overview) {
 					view.toggleMap();
 					break;

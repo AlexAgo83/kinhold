@@ -1,16 +1,41 @@
 import { expect, test } from "vitest";
-import { combatState } from "./region-combat";
+import { bandits, ditchdogs } from "../sim/pack";
+import { inspectedHostile } from "./region-combat";
 
-const pack = (stances: Record<number, "attack" | "hold" | "flee">) =>
-	({
-		stance: (index: number) => stances[index] ?? "attack",
-		engaged: () => true,
-	}) as Parameters<typeof combatState>[0];
+const company = [{ name: () => "Varn" }, { name: () => "Ilsa" }];
 
-test("shows the stance the chosen members share", () => {
-	expect(combatState(pack({}), [0, 1])).toBe("attack");
+test("the hostile sheet names the member a charging raider hunts", () => {
+	const [raider] = bandits({ x: 0, y: 0 }, 1, 2);
+	if (!raider) throw new Error("No raider");
+	raider.state = "chase";
+	raider.prey = 1;
+	raider.health -= 3;
+	expect(inspectedHostile(raider, company, undefined)).toEqual({
+		kind: "bandit",
+		health: raider.maxHealth - 3,
+		maxHealth: raider.maxHealth,
+		weapon: raider.weapon,
+		state: "chase",
+		prey: "Ilsa",
+	});
 });
 
-test("shows no stance when the chosen members differ", () => {
-	expect(combatState(pack({ 1: "flee" }), [0, 1])).toBeUndefined();
+test("a lurking ditchdog bites with its teeth and hunts no one yet", () => {
+	const [dog] = ditchdogs({ x: 0, y: 0 }, 1);
+	if (!dog) throw new Error("No dog");
+	dog.prey = 0;
+	expect(inspectedHostile(dog, company, undefined)).toMatchObject({
+		kind: "dog",
+		weapon: "bite",
+		state: "lurk",
+		prey: undefined,
+	});
+});
+
+test("a dead or gone hostile has no sheet", () => {
+	const [dog] = ditchdogs({ x: 0, y: 0 }, 1);
+	if (!dog) throw new Error("No dog");
+	dog.state = "dead";
+	expect(inspectedHostile(dog, company, undefined)).toBeUndefined();
+	expect(inspectedHostile(undefined, company, undefined)).toBeUndefined();
 });

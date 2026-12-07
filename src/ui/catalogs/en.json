@@ -748,5 +748,16 @@
 	"dogWhole": "A ditchdog, whole and snarling.",
 	"dogWounded": "A ditchdog, wounded.",
 	"dogFleeing": "A ditchdog, running away.",
-	"combatStanceLabel": "Stance"
+	"combatStanceLabel": "Stance",
+	"hostileSheet": "Hostile",
+	"hostileWeapon": "Weapon",
+	"hostileState": "State",
+	"hostileHunts": "Hunts",
+	"hostileNobody": "No one",
+	"hostileTeeth": "Teeth",
+	"hostileFists": "Bare hands",
+	"hostileLurking": "Lurking",
+	"hostileCharging": "Charging",
+	"hostileStriking": "Striking",
+	"hostileFleeing": "Fleeing"
 }

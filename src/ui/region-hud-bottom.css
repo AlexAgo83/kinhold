@@ -334,3 +334,23 @@
 	font: 700 10px / 1 var(--font-body, inherit);
 	opacity: 0.8;
 }
+/* A hostile's sheet stands where the member card was; it reads only, so it never looks pressed. */
+.kf-region .kf-hostile-card {
+	border-color: var(--state-breaking);
+	cursor: default;
+}
+.kf-region .kf-hostile-card:active {
+	transform: none;
+}
+.kf-hostile-card__facts {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 2px var(--space-2);
+	margin: 0;
+}
+.kf-hostile-card__facts dt {
+	color: var(--ink-muted);
+}
+.kf-hostile-card__facts dd {
+	margin: 0;
+}

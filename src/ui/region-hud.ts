@@ -16,6 +16,7 @@ import "./hud-bar.css";
 import { type CombatStance, combatPanel } from "./combat-panel";
 import { companyRoster, type RosterMember } from "./company-roster";
 import { type GroundAction, groundMenu } from "./ground-menu";
+import { hostileCard, type InspectedHostile } from "./hostile-card";
 import { type Stance, stanceBar } from "./stance-bar";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
@@ -180,6 +181,7 @@ export function mountRegionHud(
 
 	const bottom = element("div", "kf-region-bottom");
 	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
+	const hostile = hostileCard(translator);
 	const stances = stanceBar(translator, actions.stance);
 	const roster = companyRoster(translator, actions.pick);
 	const combat = combatPanel(translator, { stance: actions.combatStance });
@@ -201,7 +203,7 @@ export function mountRegionHud(
 	// Gait and stance sit together at the right of the band; the journal moved to the top right.
 	const orders = element("div", "kf-region-orders");
 	orders.append(stances.root, combat.root);
-	bottom.append(card.root, middle, orders);
+	bottom.append(card.root, hostile.root, middle, orders);
 	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
 	if (typeof ResizeObserver === "function")
 		new ResizeObserver(() => {
@@ -240,6 +242,11 @@ export function mountRegionHud(
 		},
 		journal: journal.update,
 		combat: combat.update,
+		/** Puts a hostile's sheet in place of the member card, or gives the card back. */
+		inspect(target: InspectedHostile | undefined) {
+			hostile.update(target);
+			card.root.hidden = Boolean(target);
+		},
 		floats,
 		waypoints: waypoints.update,
 		performance: performance.update,
