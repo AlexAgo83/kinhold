@@ -28,7 +28,7 @@ import {
 import { figureProportions, type Proportions } from "./figure-proportions";
 import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
-import { loadModel } from "./model-assets";
+import { disposeEngine, loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
 import { addStudioHat } from "./studio-hat";
 
@@ -488,12 +488,7 @@ export function modelPreview(
 			request++;
 			resize.disconnect();
 			engine.stopRenderLoop();
-			engine.dispose();
-			// A disposed engine leaves its context alive until the garbage collector runs: past 16, the browser
-			// drops the oldest, which is the game's own, and its view goes white. Lose this one now.
-			(canvas.getContext("webgl2") as WebGL2RenderingContext | null)
-				?.getExtension("WEBGL_lose_context")
-				?.loseContext();
+			disposeEngine(engine, canvas);
 		},
 		hour(hour: number) {
 			studioHour = hour;

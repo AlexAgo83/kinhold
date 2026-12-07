@@ -125,3 +125,17 @@ async function readSummary(url: string) {
 		void reader.cancel().catch(() => undefined);
 	}
 }
+
+/**
+ * Disposes an engine and loses its canvas's WebGL context at once. A disposed engine leaves its context alive until the garbage collector
+ * runs: past 16 the browser drops the oldest, which is the game's own, and its view goes white.
+ */
+export function disposeEngine(
+	engine: { dispose(): void },
+	canvas: HTMLCanvasElement,
+) {
+	engine.dispose();
+	(canvas.getContext("webgl2") as WebGL2RenderingContext | null)
+		?.getExtension("WEBGL_lose_context")
+		?.loseContext();
+}
