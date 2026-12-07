@@ -6,6 +6,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
 import { selectionRing } from "./field-picking";
 import { fordMaterial, type fordPawnModels } from "./ford-pawns";
+import { crowdOf } from "./member-spread";
 import { regionBlood } from "./region-blood";
 
 const mange = Color3.FromHexString("#6b5238");
@@ -155,6 +156,12 @@ export function regionPack(
 						rump: ahead(tail, -0.25),
 					};
 				}),
+			);
+			canvas.dataset.crowd = JSON.stringify(
+				crowdOf(scene).map(({ position }) => ({
+					x: position.x,
+					y: position.z,
+				})),
 			);
 			const marked = inspected === undefined ? undefined : bodies[inspected];
 			if (marked) anchor.position.copyFrom(marked.node.position);

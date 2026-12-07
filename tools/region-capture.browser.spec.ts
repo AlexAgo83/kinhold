@@ -389,14 +389,13 @@ const scenarios: Record<
 			const hostiles = (await read<Drawn[]>(canvas, "data-pack-bodies")).filter(
 				({ state }) => state === "bite" || state === "chase",
 			);
-			const { company } = await read<{ company: { position: Point }[] }>(
-				canvas,
-				"data-player",
-			);
-			const bodies: Drawn[] = [
-				...hostiles,
-				...company.map(({ position }) => position),
-			];
+			// The members as drawn; a build without that list has them where the simulation keeps them.
+			const crowd =
+				(await read<Point[] | null>(canvas, "data-crowd")) ??
+				(
+					await read<{ company: { position: Point }[] }>(canvas, "data-player")
+				).company.map(({ position }) => position);
+			const bodies: Drawn[] = [...hostiles, ...crowd];
 			let most = 0;
 			let pair = "";
 			const kind = (body: Drawn, index: number) =>
