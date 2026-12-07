@@ -8,7 +8,7 @@ export type FordAction =
 	| { type: "command"; point: MapPoint; queue?: boolean; hold?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
-	| { type: "pause" | "cancel" | "attach" | "sheet" }
+	| { type: "pause" | "cancel" | "attach" | "sheet" | "performance" }
 	| { type: "order"; order: FieldOrder }
 	| { type: "gait"; gait: Gait }
 	| { type: "fight"; stance: "attack" | "hold" | "flee" }
@@ -98,6 +98,15 @@ export function bindFordInput(
 		)
 			return;
 		const { code } = event;
+		if (
+			!event.ctrlKey &&
+			(code === "Space" || event.key.toLowerCase() === "p")
+		) {
+			event.preventDefault();
+			if (!event.repeat)
+				send({ type: code === "Space" ? "pause" : "performance" });
+			return;
+		}
 		if (!event.ctrlKey && code === "KeyI") {
 			event.preventDefault();
 			if (!event.repeat) {
@@ -118,7 +127,7 @@ export function bindFordInput(
 			return;
 		}
 		let action: FordAction | undefined;
-		// Key 0 is the tenth tile of the company; Space and the backquote pause.
+		// Key 0 is the tenth tile of the company.
 		const digit = /^Digit([0-9])$/.exec(code)?.[1];
 		if (digit)
 			action = {
@@ -126,10 +135,11 @@ export function bindFordInput(
 				number: Number(digit) || 10,
 				assign: event.ctrlKey,
 			};
-		else if (event.ctrlKey && code === "KeyA") action = { type: "selectAll" };
+		else if (event.ctrlKey && event.key.toLowerCase() === "a")
+			action = { type: "selectAll" };
 		else if (event.ctrlKey) return;
 		else if (
-			(code === keys.pause || code === "Space") &&
+			code === keys.pause &&
 			!(target instanceof HTMLElement && target.closest("button, a"))
 		)
 			action = { type: "pause" };
