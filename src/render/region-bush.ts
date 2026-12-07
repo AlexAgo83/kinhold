@@ -1,9 +1,8 @@
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import "@babylonjs/core/Meshes/thinInstanceMesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
@@ -45,6 +44,8 @@ function tintedMaterial(scene: Scene, material: Material, tint: number) {
 		const colour = (copy as Material & { albedoColor?: Color3 }).albedoColor;
 		if (colour)
 			colour.multiplyInPlace(Color3.FromHexString(tints[tint] ?? "#ffffff"));
+		// Mipmapped leaf alpha thins out with distance: a lower cut-out keeps a bush a bush, not a few specks.
+		(copy as Material & { alphaCutOff?: number }).alphaCutOff = 0.2;
 		swayWithWind([copy], false);
 		cache.set(key, copy);
 	}
@@ -109,19 +110,37 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	holder.parent = root;
 	holder.rotation.y = look.turn;
 	holder.scaling.set(look.stretch, 1, look.stretch);
-	const berries = CreateSphere(
-		`${root.name}-berries`,
-		{ diameter: 0.11, segments: 4 },
-		scene,
+	// The berries need no file: they hang at once, merged into one mesh over the crown the sprays will fill.
+	const berries = Mesh.MergeMeshes(
+		berrySpots(look.berries, berryCount()).map((spot, index) => {
+			const berry = CreateSphere(
+				`${root.name}-berry-${index}`,
+				{ diameter: 0.11, segments: 4 },
+				scene,
+			);
+			// The crown narrows toward its top: berries follow it, not a cylinder.
+			const reach =
+				look.radius * spot.out * Math.sin(Math.PI * (0.35 + spot.up * 0.6));
+			berry.position.set(
+				Math.cos(spot.around) * reach,
+				look.height * spot.up,
+				Math.sin(spot.around) * reach,
+			);
+			return berry;
+		}),
+		true,
 	);
-	berries.parent = holder;
-	berries.isPickable = false;
+	if (berries) {
+		berries.name = `${root.name}-berries`;
+		berries.parent = holder;
+		berries.isPickable = false;
+	}
 	const red = fordMaterial(scene, "bush-berries", "#a3252f", false);
 	const green = fordMaterial(scene, "bush-berries-green", "#7d9a3e", false);
 	let fruit: Fruit = "ripe";
 	const show = () => {
-		berries.setEnabled(fruit !== "bare" && berries.thinInstanceCount > 0);
-		berries.material = fruit === "unripe" ? green : red;
+		berries?.setEnabled(fruit !== "bare");
+		if (berries) berries.material = fruit === "unripe" ? green : red;
 	};
 	show();
 	// The Poly Haven shrubs are long low sprays, not round bushes: a ring of them, raised from the stem like
@@ -130,30 +149,15 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	const length = look.radius * 1.3;
 	const spray = look.height * 0.45;
 	const tilt = Math.asin(Math.min(0.9, (look.height - spray) / length));
-	const spokes = Array.from({ length: bushSpokes }, (_, index) => {
-		const spoke = new TransformNode(`${root.name}-spoke-${index}`, scene);
-		spoke.parent = holder;
-		spoke.rotation.set(0, (index * Math.PI * 2) / bushSpokes, tilt);
-		return plant(scene, spoke, look.model, spray, look.tint, length);
-	});
-	const radius = look.radius;
-	const height = look.height;
-	const ready = Promise.all(spokes)
-		.then(() => {
-			const matrices = new Float32Array(berryCount() * 16);
-			berrySpots(look.berries, berryCount()).forEach((spot, index) => {
-				// The shrub narrows toward its top: berries follow the crown, not a cylinder.
-				const reach =
-					radius * spot.out * Math.sin(Math.PI * (0.35 + spot.up * 0.6));
-				Matrix.Translation(
-					Math.cos(spot.around) * reach,
-					height * spot.up,
-					Math.sin(spot.around) * reach,
-				).copyToArray(matrices, index * 16);
-			});
-			berries.thinInstanceSetBuffer("matrix", matrices, 16);
-			show();
-		})
+	const ready = Promise.all(
+		Array.from({ length: bushSpokes }, (_, index) => {
+			const spoke = new TransformNode(`${root.name}-spoke-${index}`, scene);
+			spoke.parent = holder;
+			spoke.rotation.set(0, (index * Math.PI * 2) / bushSpokes, tilt);
+			return plant(scene, spoke, look.model, spray, look.tint, length);
+		}),
+	)
+		.then(() => undefined)
 		.catch((error: unknown) => console.warn(`Berry bush ${root.name}`, error));
 	return {
 		// Inside the foliage, so a pick aimed at the marker hits the bush.
