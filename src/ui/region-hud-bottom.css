@@ -279,6 +279,8 @@
 .kf-combat {
 	display: grid;
 	gap: 4px;
+	padding: var(--space-2) var(--space-3);
+	box-sizing: border-box;
 }
 .kf-combat__label {
 	font: 600 12px / 1 var(--font-body, inherit);

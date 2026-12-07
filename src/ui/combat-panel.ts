@@ -15,7 +15,7 @@ export function combatPanel(
 	{ formatMessage }: Translator,
 	actions: { stance(stance: CombatStance): void },
 ) {
-	const root = element("div", "kf-combat");
+	const root = element("div", "kf-combat kf-paper");
 	root.setAttribute("role", "group");
 	root.setAttribute("aria-label", formatMessage("combatStanceLabel"));
 	const label = element("span", "kf-combat__label");
