@@ -65,7 +65,7 @@ type Point = { x: number; y: number };
 /** Half a turn (0.008 rad a pixel) from the start, which faces east, and a tilt down to the horizon. */
 async function faceWest(page: Page, canvas: Locator) {
 	const camera = async () =>
-		read<{ yaw: number; pitch: number }>(canvas, "data-camera");
+		read<{ yaw: number; pitch: number; target: Point }>(canvas, "data-camera");
 	const before = await camera();
 	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
 	await page.mouse.move(width / 2, height / 2);
@@ -80,6 +80,15 @@ async function faceWest(page: Page, canvas: Locator) {
 	await expect
 		.poll(async () => (await camera()).yaw - before.yaw)
 		.toBeGreaterThan(3);
+	// The hill west of the start hides the horizon: climb its crest, where the far land and the sky show.
+	const start = await camera();
+	await page.keyboard.down("ArrowUp");
+	await expect
+		.poll(async () => start.target.x - (await camera()).target.x, {
+			timeout: 60_000,
+		})
+		.toBeGreaterThan(160);
+	await page.keyboard.up("ArrowUp");
 	console.log("camera", JSON.stringify(await camera()));
 }
 
