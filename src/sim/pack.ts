@@ -24,6 +24,8 @@ export type Dog = MapPoint & {
 	next: number;
 	/** Index of the member being hunted. */
 	prey?: number;
+	/** Index of the hostile of the other kind being fought, while there is one. */
+	foe?: number;
 	/** A raider is a man with a blade; a dog has only its teeth. */
 	kind?: "bandit";
 	weapon?: Weapon;
@@ -59,7 +61,15 @@ export type PackEvent =
 			slain: boolean;
 	  }
 	| { type: "flee"; dog: number }
-	| { type: "broken" };
+	| {
+			type: "clash";
+			dog: number;
+			foe: number;
+			hit: boolean;
+			slain: boolean;
+			lost: number;
+	  }
+	| { type: "broken"; group: "dog" | "bandit" };
 
 export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
 	Array.from({ length: count }, (_, index) => ({
@@ -126,13 +136,16 @@ export function stepPack(
 	memberNext: number[],
 ): PackEvent[] {
 	const events: PackEvent[] = [];
-	const broken =
-		dogs.filter(({ state }) => state === "dead").length >= packBreaks;
+	const groups = ["dog", "bandit"] as const;
+	const broken = (kind: Group) =>
+		dogs.filter((dog) => group(dog) === kind && dog.state === "dead").length >=
+		packBreaks;
+	const wasBroken = groups.map(broken);
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone") return;
 		if (
 			dog.state !== "flee" &&
-			(broken || dog.health < dog.maxHealth * fleeFraction)
+			(broken(group(dog)) || dog.health < dog.maxHealth * fleeFraction)
 		) {
 			dog.state = "flee";
 			events.push({ type: "flee", dog: index });
@@ -153,6 +166,16 @@ export function stepPack(
 			return;
 		}
 		const prey = pickPrey(dog, company);
+		const foe = pickFoe(dog, dogs);
+		const near = (point: MapPoint | undefined) =>
+			point ? gap(dog, point) : Number.POSITIVE_INFINITY;
+		if (foe !== undefined && near(dogs[foe]) < near(company[prey ?? -1])) {
+			dog.prey = undefined;
+			dog.foe = foe;
+			clash(dog, index, dogs[foe] as Dog, foe, clock, dt, random, events);
+			return;
+		}
+		dog.foe = undefined;
 		if (prey === undefined) {
 			dog.state = "lurk";
 			return;
@@ -222,12 +245,65 @@ export function stepPack(
 		if (slain) dog.state = "dead";
 		events.push({ type: "strike", member: index, dog: target, hit, slain });
 	});
-	if (
-		!broken &&
-		dogs.filter(({ state }) => state === "dead").length >= packBreaks
-	)
-		events.push({ type: "broken" });
+	groups.forEach((kind, index) => {
+		if (!wasBroken[index] && broken(kind))
+			events.push({ type: "broken", group: kind });
+	});
 	return events;
+}
+
+type Group = "dog" | "bandit";
+const group = (dog: Dog): Group => (dog.kind === "bandit" ? "bandit" : "dog");
+
+/** The nearest living hostile of the other group in sight, if any. */
+function pickFoe(dog: Dog, dogs: Dog[]) {
+	let best: number | undefined;
+	dogs.forEach((other, index) => {
+		if (
+			group(other) === group(dog) ||
+			other.state === "dead" ||
+			other.state === "gone" ||
+			other.state === "flee" ||
+			gap(dog, other) > sight
+		)
+			return;
+		if (best === undefined || gap(dog, other) < gap(dog, dogs[best] as Dog))
+			best = index;
+	});
+	return best;
+}
+
+/** One hostile closing on, or striking, a hostile of the other group. */
+function clash(
+	dog: Dog,
+	index: number,
+	foe: Dog,
+	target: number,
+	clock: number,
+	dt: number,
+	random: () => number,
+	events: PackEvent[],
+) {
+	const distance = gap(dog, foe);
+	dog.heading = Math.atan2(foe.x - dog.x, foe.y - dog.y);
+	if (distance > reach) {
+		dog.state = "chase";
+		const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
+		const step = Math.min(distance - reach * 0.9, speed * dt);
+		dog.x += ((foe.x - dog.x) / distance) * step;
+		dog.y += ((foe.y - dog.y) / distance) * step;
+		return;
+	}
+	dog.state = "bite";
+	if (clock < dog.next) return;
+	const weapon = dog.weapon ?? "bite";
+	dog.next = clock + strikeInterval(weapon);
+	const hit = random() < hitChance(dog.melee, foe.parry);
+	const lost = hit ? strikeDamage(weapon, 10) : 0;
+	foe.health -= lost;
+	const slain = foe.health <= 0;
+	if (slain) foe.state = "dead";
+	events.push({ type: "clash", dog: index, foe: target, hit, slain, lost });
 }
 
 /** The standing member nearest a dog and in sight: its current prey while that one stands, the weakest otherwise. */

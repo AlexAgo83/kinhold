@@ -62,3 +62,13 @@ Each slice is one pull request with two captures of the real build, at 1366 x 76
 - A member alone against the pack falls in at least 7 runs out of 10.
 - The game pauses within one frame of contact, and nothing moves until Space.
 - Every journal line and label exists in English and French.
+
+## Hostile groups against each other
+
+The field's hostiles live in one list, as before, with a `kind` (dogs have none, raiders are `"bandit"`). Two groups can be on the field at once, one of each kind.
+
+- **Groups.** A group is the hostiles of one kind. It breaks, and flees, when two of its own are dead; the other group is not affected. A day brings at most one raid and one pack, so a raid still on the field at dusk meets the pack.
+- **Targets.** Each hostile looks for the nearest standing member or the nearest living hostile of the other kind within sight, and takes the closer one. A hostile after a foe has no member prey (`prey` is cleared, `foe` is set). The first-sight pause only fires for a hostile hunting a member.
+- **Strikes.** A hostile in reach of a foe strikes on its weapon's cadence: the chance is `hitChance(melee, foe.parry)`, the damage is the weapon's, and a foe at zero health is dead. The event is `clash` (attacker, foe, hit, slain). Sounds, floating numbers, blood and bodies follow the same paths as other blows.
+- **Indices.** A new group is appended while another is on the field, so dog indices (carcass ids, hover keys, bodies) stay valid. The list is replaced only when no hostile is left.
+- **Save.** The same list is saved, with `foe` per hostile; nothing else changes.
