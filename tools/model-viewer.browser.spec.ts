@@ -256,7 +256,9 @@ test("lists the game's objects and shows each with the region's own model", asyn
 		await expect(meat).toContainText("Pas de modèle propre");
 		await mouseClick(page, meat);
 		await expect(canvas).toHaveAttribute("data-model", "object-meat");
-		await mouseClick(page, rows.filter({ hasText: "Buisson de baies" }));
+		const bush = rows.filter({ hasText: "Buisson de baies" });
+		await bush.scrollIntoViewIfNeeded();
+		await mouseClick(page, bush);
 		await expect(canvas).toHaveAttribute("data-model", "object-berry-bush");
 		await expect(rows.first()).toContainText(/\d+ triangles/);
 		await page.screenshot({
