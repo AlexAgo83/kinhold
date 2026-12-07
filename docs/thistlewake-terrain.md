@@ -20,6 +20,6 @@ Over the photographic layers, every ground vertex carries a colour that breaks t
 - medium patches of dry grass, bare earth and moss, 9 to 14 m wide, where only the strongest patch tints a vertex so overlaps never darken the ground;
 - a fine grain of a few percent at 2.5 m.
 
-The near ground (the detailed patches within about 190 m) also carries surface details: pebbles on slopes and banks, grass tufts and small flowers on flat ground, dead leaves in hollows. They are small procedural shapes with no asset, placed from the same seeds by the same relief rules and drawn as thin instances, one draw per kind and patch. Nothing goes in the river. Their number scales with the quality preset's vegetation share, as the plants do: half on low.
+The near ground (the detailed patches within about 190 m) also carries surface details: pebbles on slopes and banks, grass tufts and small flowers on flat ground, dead leaves in hollows. They are small procedural shapes with no asset, placed from the same seeds by the same relief rules and drawn as thin instances, one draw per kind and quarter of a patch (128 m), which keeps each mesh to a couple of thousand instances. Nothing goes in the river. Their number scales with the quality preset's vegetation share, as the plants do: half on low.
 
 All of it is baked once when a patch mesh is built and leaves with the patch: nothing runs per frame, nothing moves (reduced motion needs no special case), and the same place looks the same after a reload.

@@ -98,32 +98,51 @@ export function addGroundDetails(
 ) {
 	const share = finishScale("vegetation");
 	if (share <= 0) return;
-	const placed = placeDetails(x0, z0, side, share, height, water);
 	const scene = ground.getScene();
 	const transform = Matrix.Identity();
 	const scale = Vector3.One();
 	const position = Vector3.Zero();
-	for (const kind of detailKinds) {
-		const values = placed[kind];
-		if (!values.length) continue;
-		const buffer = new Float32Array((values.length / 5) * 16);
-		for (let i = 0, at = 0; i < values.length; i += 5, at += 16) {
-			const [x = 0, y = 0, z = 0, turn = 0, size = 1] = values.slice(i, i + 5);
-			position.set(x, y, z);
-			scale.setAll(size);
-			Matrix.ComposeToRef(
-				scale,
-				Quaternion.RotationYawPitchRoll(turn, 0, 0),
-				position,
-				transform,
-			);
-			transform.copyToArray(buffer, at);
+	// Quarters keep each mesh to a couple of thousand instances: a capture lost the figures past about eight thousand.
+	const quarter = side / 2;
+	for (const [dx, dz] of [
+		[0, 0],
+		[1, 0],
+		[0, 1],
+		[1, 1],
+	] as const) {
+		const placed = placeDetails(
+			x0 + dx * quarter,
+			z0 + dz * quarter,
+			quarter,
+			share,
+			height,
+			water,
+		);
+		for (const kind of detailKinds) {
+			const values = placed[kind];
+			if (!values.length) continue;
+			const buffer = new Float32Array((values.length / 5) * 16);
+			for (let i = 0, at = 0; i < values.length; i += 5, at += 16) {
+				const [x = 0, y = 0, z = 0, turn = 0, size = 1] = values.slice(
+					i,
+					i + 5,
+				);
+				position.set(x, y, z);
+				scale.setAll(size);
+				Matrix.ComposeToRef(
+					scale,
+					Quaternion.RotationYawPitchRoll(turn, 0, 0),
+					position,
+					transform,
+				);
+				transform.copyToArray(buffer, at);
+			}
+			const mesh = shapeMesh(scene, kind);
+			// Named as ground cover: it casts no shadow, as the light setup decides by name.
+			mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
+			mesh.thinInstanceRefreshBoundingInfo(false);
+			mesh.parent = ground;
+			mesh.freezeWorldMatrix();
 		}
-		const mesh = shapeMesh(scene, kind);
-		// Named as ground cover: it casts no shadow, as the light setup decides by name.
-		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
-		mesh.thinInstanceRefreshBoundingInfo(false);
-		mesh.parent = ground;
-		mesh.freezeWorldMatrix();
 	}
 }

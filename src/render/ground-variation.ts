@@ -148,7 +148,7 @@ const details: Record<
 			Math.max(smooth(0.25, 0.7, slope), wet * 0.6, 0.06),
 	},
 	tuft: {
-		density: 0.25,
+		density: 0.12,
 		seed: 42,
 		where: ({ slope, hollow, wet }) =>
 			(1 - smooth(0.08, 0.3, slope)) *
