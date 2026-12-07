@@ -11,6 +11,7 @@ const make = () =>
 			dogMarkers: () => [],
 			blood: { spray: () => {}, stain: () => {} },
 			cue: () => {},
+			draw: () => {},
 			showPack: () => {},
 		}),
 		clock: { elapsed: () => 0, hours: () => 0 },

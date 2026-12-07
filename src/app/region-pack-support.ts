@@ -73,6 +73,8 @@ export type PackHooks = {
 		markers(): (MapPoint & { visible: boolean })[];
 		dogMarkers(): (MapPoint & { visible: boolean })[];
 		cue(index: number, pose?: "strike" | "stagger" | "down", ms?: number): void;
+		/** Draws a member's blade into the right hand, or sheathes it. */
+		draw(index: number, on: boolean): void;
 		blood: {
 			spray(point: MapPoint, reduced: boolean): void;
 			stain(point: MapPoint, size: number, life: number): void;
@@ -108,3 +110,22 @@ export type PackHooks = {
 		pop(pop: FloatPop): void;
 	};
 };
+
+/** Whether a member has a blade out: armed, on their feet and a hostile within sight. */
+export const bladeOut = (
+	armed: boolean,
+	at: MapPoint | undefined,
+	down: boolean,
+	dogs: readonly Dog[],
+	sight = 25,
+) =>
+	armed &&
+	!down &&
+	!!at &&
+	dogs.some(
+		({ state, x, y }) =>
+			state !== "dead" &&
+			state !== "gone" &&
+			state !== "flee" &&
+			gap({ x, y }, at) <= sight,
+	);

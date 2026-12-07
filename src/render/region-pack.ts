@@ -24,11 +24,15 @@ export function regionPack(
 	const blood = regionBlood(scene, height);
 	let last = 0;
 	let current: readonly Dog[] = [];
-	function add(index: number, seed?: number) {
+	function add(index: number, seed?: number, weapon = "knife") {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
 		if (seed !== undefined) {
 			// A raider is a man drawn from the seed, not a mangy dog.
-			bodies[index] = { node, pawn: makePawn("raider", node, seed), seed };
+			const pawn = makePawn("raider", node, seed);
+			pawn.dress(
+				new Set(["tunic", "trousers", "boots", `${weapon}:rightHand`]),
+			);
+			bodies[index] = { node, pawn, seed };
 			return;
 		}
 		const pawn = makePawn("wolf", node, 7000 + index);
@@ -86,7 +90,7 @@ export function regionPack(
 			dogs.forEach((dog, index) => {
 				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
 				if (!bodies[index] || bodies[index].seed !== dog.seed)
-					add(index, dog.seed);
+					add(index, dog.seed, dog.weapon);
 				const body = bodies[index];
 				if (!body) return;
 				body.node.setEnabled(dog.state !== "gone");
@@ -105,6 +109,12 @@ export function regionPack(
 							: dog.state === "chase" || dog.state === "flee"
 								? "run"
 								: "idle";
+				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
+				if (dog.seed !== undefined)
+					body.pawn.draw(
+						"rightHand",
+						dog.state === "chase" || dog.state === "bite",
+					);
 				body.pawn.pose(pose, step / 1000, reduced, moved);
 			});
 		},
