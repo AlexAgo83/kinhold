@@ -107,6 +107,7 @@ export function regionPack(
 				const body = bodies[dog];
 				if (body) body.cue = { pose, left: ms };
 			}
+			const poses: string[] = [];
 			dogs.forEach((dog, index) => {
 				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
 				if (!bodies[index] || bodies[index].seed !== dog.seed)
@@ -150,7 +151,10 @@ export function regionPack(
 						dog.state === "chase" || dog.state === "bite",
 					);
 				body.pawn.pose(pose, step / 1000, reduced, moved);
+				poses[index] = pose;
 			});
+			// The captures read which clip each hostile plays.
+			canvas.dataset.packPoses = JSON.stringify(poses);
 			const marked = inspected === undefined ? undefined : bodies[inspected];
 			if (marked) anchor.position.copyFrom(marked.node.position);
 			ring.setEnabled(Boolean(marked));
