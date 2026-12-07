@@ -32,7 +32,12 @@ export function musicPlayer(engine: AudioEngine) {
 		const target = wanted;
 		if (!output || !target) return;
 		const buffer = await load(output.context, target.url);
-		if (!buffer || wanted !== target) return;
+		if (wanted !== target) return;
+		// A track that cannot play leaves the music free for the next one.
+		if (!buffer) {
+			wanted = undefined;
+			return;
+		}
 		fadeOut(2);
 		const { context, destination } = output;
 		const gain = context.createGain();
@@ -56,6 +61,16 @@ export function musicPlayer(engine: AudioEngine) {
 		play(url: string, loop = false) {
 			wanted = { url, loop };
 			void begin();
+		},
+		/** Lowers the track under an important sound, then brings it back. */
+		duck(depth = 0.4, seconds = 1.2) {
+			if (!playing) return;
+			const { gain } = playing.gain;
+			const time = playing.gain.context.currentTime;
+			gain.cancelScheduledValues(time);
+			gain.setValueAtTime(gain.value, time);
+			gain.linearRampToValueAtTime(depth, time + 0.05);
+			gain.linearRampToValueAtTime(1, time + seconds);
 		},
 		stop(seconds = 3) {
 			wanted = undefined;

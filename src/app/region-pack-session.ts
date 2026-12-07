@@ -1,4 +1,5 @@
 import { wornProtection } from "../../content/field-inventory";
+import type { Threat } from "../audio/fight-music";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -53,6 +54,8 @@ const distance = 20;
 const runAway = 15;
 const sight = 25;
 const dripInterval = 1000;
+/** A lurking hostile this close to a member sets the music on edge, before it charges. */
+const hostileView = 40;
 /**
  * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
  * Members fight back with the weapon in their right hand until a stance control exists.
@@ -283,6 +286,19 @@ export function regionPackSession(
 		stance: (index: number): Stance => stances[index] ?? "attack",
 		setStance(index: number, stance: Stance) {
 			if (index in stances) stances[index] = stance;
+		},
+		/** How close the fight is, for the music: hostiles on the company, in view of it, or none. */
+		threat(): Threat {
+			if (!packActive(dogs)) return "none";
+			if (dogs.some(({ state }) => state === "chase" || state === "bite"))
+				return "fight";
+			const places = session.view().placements();
+			const near = dogs.some(
+				(dog) =>
+					dog.state === "lurk" &&
+					places.some(({ position }) => gap(dog, position) < hostileView),
+			);
+			return near ? "near" : "none";
 		},
 		/** Hostiles are on the company. */
 		engaged: () =>
