@@ -19,6 +19,7 @@ import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
 import {
+	bladeOut,
 	gap,
 	outside,
 	type PackHooks,
@@ -66,6 +67,7 @@ export function regionPackSession(
 	let before = session.clock.elapsed();
 	let clock = 0;
 	const fallen = new Set<number>();
+	const drawn = new Set<number>();
 	const memberNext = company.map(() => 0);
 	const stances: Stance[] = company.map(() => "attack");
 	let moved = 0;
@@ -393,6 +395,20 @@ export function regionPackSession(
 					move(places.map(({ position }) => position));
 				}
 			}
+			// Members who carry a blade draw it while a hostile is near, and sheathe it when the field is clear.
+			company.forEach((member, index) => {
+				const out = bladeOut(
+					weaponOf(member.fieldCharacter.save().inventory.items) !== "fists",
+					places[index]?.position,
+					fallen.has(index),
+					dogs,
+				);
+				if (out !== drawn.has(index)) {
+					view.draw(index, out);
+					if (out) drawn.add(index);
+					else drawn.delete(index);
+				}
+			});
 			view.showPack(dogs, now, reduced);
 			session.floats.update(bars(session, dogs, company, fallen));
 		},
