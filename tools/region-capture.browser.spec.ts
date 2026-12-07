@@ -135,16 +135,38 @@ async function hours(
 	start: number,
 	marks: readonly number[],
 	shot: (name: string) => Promise<void>,
+	views = false,
 ) {
 	let hour = start;
 	for (const next of marks) {
 		await stepRegionClock(page, (next - hour) * 60_000);
 		hour = next;
 		const minutes = Math.round((next % 1) * 60);
-		await shot(
-			`sky-${String(Math.floor(next)).padStart(2, "0")}h${String(minutes).padStart(2, "0")}`,
-		);
+		const name = `sky-${String(Math.floor(next)).padStart(2, "0")}h${String(minutes).padStart(2, "0")}`;
+		await shot(name);
+		if (!views) continue;
+		// The same hour from higher up, and turned about 35 degrees to either side.
+		await page.mouse.wheel(0, 1500);
+		await page.waitForTimeout(500);
+		await shot(`${name}-high`);
+		await page.mouse.wheel(0, -1500);
+		await turn(page, -75);
+		await shot(`${name}-left`);
+		await turn(page, 150);
+		await shot(`${name}-right`);
+		await turn(page, -75);
 	}
+}
+
+/** Turns the camera by `pixels` of middle drag (0.008 rad a pixel) without tilting it. */
+async function turn(page: Page, pixels: number) {
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 10; step++)
+		await page.mouse.move(width / 2 + (pixels * step) / 10, height / 2);
+	await page.mouse.up({ button: "middle" });
+	await page.waitForTimeout(300);
 }
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
@@ -224,15 +246,15 @@ const scenarios: Record<
 		await faceWest(page, canvas, true);
 		await hours(page, 5, [5.75, 6, 6.25], shot);
 	},
-	// The moon on its own: rising in the east at the start's own view (17:15 to 18:00), and setting behind
-	// the west crest (06:00 to 06:45), where it crosses the horizon half an hour after the sun rises.
+	// The moon on its own, each hour also from higher up and turned to either side: rising in the east from the
+	// start (17:30 to 19:00), and setting behind the west crest (05:00 to 07:00).
 	"moon-rise": async (page, canvas, shot) => {
 		await faceEast(page, canvas);
-		await hours(page, 17, [17.25, 17.5, 17.75, 18], shot);
+		await hours(page, 17, [17.5, 18, 18.5, 19], shot, true);
 	},
 	"moon-set": async (page, canvas, shot) => {
 		await faceWest(page, canvas);
-		await hours(page, 5, [6, 6.25, 6.5, 6.75], shot);
+		await hours(page, 5, [5, 5.5, 6, 6.5, 7], shot, true);
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
