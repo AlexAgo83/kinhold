@@ -34,6 +34,17 @@ async function startGame(page: Page) {
 		companions:
 			scenario === "pack" || scenario === "inspect" || scenario === "melee",
 	});
+	// Raiders and the pack would pause the game each time they show up: the melee plays on through them.
+	if (scenario === "melee")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
 	await page.goto("/");
 	await click(
 		page,
@@ -95,8 +106,6 @@ const scenarios: Record<
 	// The pack on the company again: hover a hostile, then click it to read its sheet.
 	// The pack's night attack seen close: three shots a game second apart once two dogs bite.
 	melee: async (page, canvas, shot) => {
-		// The raiders seen on arrival pause the game: play on, or the clock holds at 10 h.
-		await page.keyboard.press("Space");
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
 			await stepRegionClock(page, 3000);
