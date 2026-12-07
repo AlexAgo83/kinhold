@@ -30,7 +30,7 @@ async function click(page: Page, locator: Locator) {
 
 /** A new game on the low preset, in the French interface, ready to play. */
 async function startGame(page: Page) {
-	await installRegionClock(page, { companions: scenario === "pack" });
+	await installRegionClock(page, { companions: scenario === "pack" || scenario === "fight" });
 	await page.goto("/");
 	await click(
 		page,
@@ -88,6 +88,23 @@ const scenarios: Record<
 		}
 		for (let step = 0; step < 4; step++) await stepRegionClock(page, 3000);
 		await shot("pack-fight");
+	},
+	// The fight itself: resume after the first sight and shoot while the blows land.
+	fight: async (page, canvas, shot) => {
+		await stepRegionClock(page, 570_000);
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 3000);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (dogs.some((state) => state === "chase" || state === "bite")) break;
+		}
+		await page.keyboard.press("Space");
+		for (const name of ["fight-a", "fight-b", "fight-c"]) {
+			await stepRegionClock(page, 2500);
+			await shot(name);
+		}
+		await page.keyboard.press("p");
+		await stepRegionClock(page, 1500);
+		await shot("fight-performance");
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
