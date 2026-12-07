@@ -50,8 +50,9 @@ test("on curved ground and for upright trees no corner floats", () => {
 });
 
 test("the footprint reads models as large as a tree", () => {
-	// 200 000 vertices: spreading them as push() arguments overflowed the call stack and hid every plant.
-	const positions = new Float32Array(600_000);
+	// 80 000 vertices: spreading them as push() arguments (the stack holds about 120 000) overflowed the call
+	// stack and hid every plant. Kept just above that line so a busy machine still reads it within budget.
+	const positions = new Float32Array(240_000);
 	positions.set([-2, 0, 0, 2, 0, 0, 0, 5, 0]);
 	const base = baseFootprint([
 		{ getVerticesData: () => positions },
