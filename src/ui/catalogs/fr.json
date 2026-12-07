@@ -729,5 +729,10 @@
 	"markDown": "À terre",
 	"settingsPauseOnFight": "Pause au combat",
 	"settingsPauseOnFightHint": "Arrête l’horloge quand des hostiles attaquent",
-	"hudEventRisen": "{name} se relève."
+	"hudEventRisen": "{name} se relève.",
+	"dogName": "Chien des fossés",
+	"combatAttackDog": "Attaquer",
+	"dogWhole": "Un chien des fossés, entier et grondant.",
+	"dogWounded": "Un chien des fossés, blessé.",
+	"dogFleeing": "Un chien des fossés, qui s’enfuit."
 }

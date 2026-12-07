@@ -729,5 +729,10 @@
 	"markDown": "Down",
 	"settingsPauseOnFight": "Pause on a fight",
 	"settingsPauseOnFightHint": "Stop the clock when hostiles attack",
-	"hudEventRisen": "{name} gets up."
+	"hudEventRisen": "{name} gets up.",
+	"dogName": "Ditchdog",
+	"combatAttackDog": "Attack",
+	"dogWhole": "A ditchdog, whole and snarling.",
+	"dogWounded": "A ditchdog, wounded.",
+	"dogFleeing": "A ditchdog, running away."
 }

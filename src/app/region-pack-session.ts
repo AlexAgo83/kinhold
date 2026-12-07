@@ -13,6 +13,7 @@ import {
 } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
+import type { Translator } from "../ui/catalogs/format-message";
 import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
 import type { JournalEntry } from "../ui/region-hud-panels";
@@ -49,6 +50,7 @@ export function regionPackSession(
 	company: ReturnType<typeof regionCompany>,
 	session: {
 		view: () => {
+			dogAt(point: MapPoint): number;
 			placements(): { position: MapPoint }[];
 			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
 		};
@@ -58,6 +60,15 @@ export function regionPackSession(
 		walk: (index: number, point: MapPoint) => void;
 		/** Stops the clock when a fight starts. */
 		pause: () => void;
+		/** The members the player has selected, in roster order. */
+		chosen: () => number[];
+		/** Opens a menu of named actions at a screen point. */
+		menu: (
+			title: string,
+			entries: readonly (readonly [string, () => void])[],
+			point: MapPoint,
+		) => void;
+		translator: () => Translator;
 	},
 ) {
 	let dogs: Dog[] = [];
@@ -142,7 +153,46 @@ export function regionPackSession(
 		});
 	}
 
+	/** Sends the chosen members at a dog, in the attacking stance. */
+	function attack(index: number) {
+		const dog = dogs[index];
+		if (!dog) return;
+		for (const member of session.chosen()) {
+			stances[member] = "attack";
+			session.walk(member, { x: dog.x, y: dog.y });
+		}
+	}
+
+	/** What a look at a dog says: whole, wounded or running. */
+	const condition = (dog: Dog) =>
+		dog.state === "flee"
+			? "dogFleeing"
+			: dog.health < dog.maxHealth
+				? "dogWounded"
+				: "dogWhole";
+
 	return {
+		/** The ditchdog under a screen point, or -1. */
+		dogAt: (point: MapPoint) => session.view().dogAt(point),
+		/** The menu of a hostile: send the chosen members at it, or look at it. */
+		menu(index: number, point: MapPoint) {
+			const dog = dogs[index];
+			if (!dog) return;
+			const { formatMessage: msg } = session.translator();
+			session.menu(
+				msg("dogName"),
+				[
+					[msg("combatAttackDog"), () => attack(index)],
+					[
+						msg("hudExamine"),
+						() =>
+							session.journal((m) => m(condition(dog)), { x: dog.x, y: dog.y }),
+					],
+				],
+				point,
+			);
+		},
+		attack,
 		/** The stance of one member. */
 		stance: (index: number): Stance => stances[index] ?? "attack",
 		setStance(index: number, stance: Stance) {
