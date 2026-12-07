@@ -1,7 +1,6 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { fieldOrders } from "../sim/field-orders";
 import { regionMember } from "./region-member";
 
 test("a member made before the terrain streamed in follows the ground at rest", () => {
@@ -20,7 +19,14 @@ test("a member made before the terrain streamed in follows the ground at rest", 
 		undefined,
 		{ x: 3, y: 4 },
 		0,
-		fieldOrders(),
+		{
+			goals: [],
+			task: "idle",
+			down: false,
+			resting: false,
+			gait: "walk",
+			afloat: () => false,
+		} as never,
 		ground,
 	);
 	expect(member.player.position.y).toBe(20);
