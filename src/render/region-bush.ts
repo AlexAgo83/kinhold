@@ -9,7 +9,6 @@ import { finishScale } from "./bench-off";
 import {
 	berrySpots,
 	bushLook,
-	bushSprays,
 	type Fruit,
 	flowering,
 	fullBerries,
@@ -56,7 +55,7 @@ function tintedMaterial(scene: Scene, material: Material, tint: number) {
 
 /**
  * Clones a plant under `holder`, scaled to `height` and set on the ground; returns its scaled bounds. With
- * `length`, the plant is stretched to that length along x and starts at the holder's origin: one spoke of a bush.
+ * `width`, the plant is scaled across to that width and centred over the holder.
  */
 async function plant(
 	scene: Scene,
@@ -64,7 +63,7 @@ async function plant(
 	id: string,
 	height: number,
 	tint: number,
-	length?: number,
+	width?: number,
 ) {
 	const sourceParts = await parts(scene, id);
 	let min = new Vector3(Infinity, Infinity, Infinity);
@@ -75,12 +74,15 @@ async function plant(
 		max = Vector3.Maximize(max, box.maximum);
 	}
 	const scale = height / Math.max(0.01, max.y - min.y);
-	const across = length ? length / Math.max(0.01, max.x - min.x) : scale;
+	const across = width ? width / Math.max(0.01, max.x - min.x) : scale;
 	const body = new TransformNode(`${holder.name}-${id}`, scene);
 	body.parent = holder;
 	body.scaling.set(across, scale, across);
 	body.position.y = -min.y * scale;
-	if (length) body.position.x = -min.x * across - length * 0.15;
+	if (width) {
+		body.position.x = (-(min.x + max.x) / 2) * across;
+		body.position.z = (-(min.z + max.z) / 2) * across;
+	}
 	for (const part of sourceParts) {
 		const copy = part.clone(`${holder.name}-${part.name}`, body);
 		copy.isVisible = true;
@@ -89,7 +91,7 @@ async function plant(
 			copy.material = tintedMaterial(scene, part.material, tint);
 	}
 	return {
-		radius: length ?? Math.max(-min.x, max.x, -min.z, max.z) * scale,
+		radius: width ? width / 2 : Math.max(-min.x, max.x, -min.z, max.z) * scale,
 		height,
 	};
 }
@@ -99,9 +101,9 @@ const berryCount = () =>
 	Math.round(fullBerries * (0.35 + 0.65 * finishScale("vegetation")));
 
 /**
- * A berry bush: one of the Poly Haven shrubs, grown from its id (shape, size, turn and tint), with berries
- * hung over its outer leaves as thin instances: red when ripe, green while they grow back, none once picked.
- * The shrub loads after the call; `ready` settles when it stands.
+ * A berry bush: two crossed Poly Haven ferns, grown from its id (size, turn and tint), with berries hung
+ * over its fronds in one merged mesh: red when ripe, green while they grow back, none once picked.
+ * The ferns load after the call; `ready` settles when they stand.
  */
 export function berryBush(scene: Scene, root: TransformNode) {
 	const look = bushLook(root.name);
@@ -109,7 +111,7 @@ export function berryBush(scene: Scene, root: TransformNode) {
 	holder.parent = root;
 	holder.rotation.y = look.turn;
 	holder.scaling.set(look.stretch, 1, look.stretch);
-	// The berries need no file: they hang at once, merged into one mesh over the crown the sprays will fill.
+	// The berries need no file: they hang at once, merged into one mesh over the fronds the ferns will spread.
 	const berries = Mesh.MergeMeshes(
 		berrySpots(look.berries, berryCount()).map((spot, index) => {
 			const berry = CreateIcoSphere(
@@ -122,7 +124,7 @@ export function berryBush(scene: Scene, root: TransformNode) {
 				look.radius * spot.out * Math.sin(Math.PI * (0.35 + spot.up * 0.6));
 			berry.position.set(
 				Math.cos(spot.around) * reach,
-				look.height * spot.up,
+				look.height * spot.up * 0.75,
 				Math.sin(spot.around) * reach,
 			);
 			return berry;
@@ -142,25 +144,30 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		if (berries) berries.material = fruit === "unripe" ? green : red;
 	};
 	show();
-	// The Poly Haven shrubs are long low sprays, not round bushes: a ring of them, raised from the stem like
-	// spokes of an open umbrella, makes the dome. Each spray is a little under half the bush's height, and its
-	// tilt lifts its tip to the top of the crown.
-	const length = look.radius * 1.3;
-	const spray = look.height * 0.45;
-	const tilt = Math.asin(Math.min(0.9, (look.height - spray) / length));
+	// Two ferns crossed make the bush: a wide low one and a narrower taller one a quarter turn round. The
+	// Poly Haven shrubs lie as long flat sprays and read as specks once raised.
 	const ready = Promise.all(
-		Array.from({ length: bushSprays }, (_, index) => {
-			const spoke = new TransformNode(`${root.name}-spoke-${index}`, scene);
-			spoke.parent = holder;
-			spoke.rotation.set(0, (index * Math.PI * 2) / bushSprays, tilt);
-			return plant(scene, spoke, look.model, spray, look.tint, length);
+		[
+			{ width: look.radius * 2, height: look.height * 0.75, turn: 0 },
+			{ width: look.radius * 1.5, height: look.height, turn: Math.PI / 2 },
+		].map((frond, index) => {
+			const spot = new TransformNode(`${root.name}-fern-${index}`, scene);
+			spot.parent = holder;
+			spot.rotation.y = frond.turn;
+			return plant(
+				scene,
+				spot,
+				look.model,
+				frond.height,
+				look.tint,
+				frond.width,
+			);
 		}),
 	)
 		.then(() => undefined)
 		.catch((error: unknown) => console.warn(`Berry bush ${root.name}`, error));
 	return {
-		// Low in the foliage, where the sprays cross over the stem, so a pick aimed at the marker hits the bush:
-		// the dome is open at its top.
+		// Low in the fronds, where both ferns cross, so a pick aimed at the marker hits the bush.
 		top: new Vector3(0, look.height * 0.25, 0),
 		ripe(next: Fruit) {
 			fruit = next;

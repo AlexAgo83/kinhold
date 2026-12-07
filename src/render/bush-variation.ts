@@ -37,11 +37,10 @@ function generator(seed: number) {
 
 /**
  * The Poly Haven plants a berry bush and an herb patch grow from, with their triangle counts: a bush or a
- * patch stays inside the studio's 5,000 triangle budget for an object. shrub_02 is a hedge row six metres
- * long, shrub_04 too heavy for three sprays, nettle_plant and dandelion_01 over 4,000 each: all left out.
+ * patch stays inside the studio's 5,000 triangle budget for an object. The shrub files lie as long flat
+ * sprays, and nettle_plant and dandelion_01 are over 4,000 each: all left out.
  */
 export const plantTriangles = {
-	shrub_03: 1488,
 	fern_02: 1998,
 	weed_plant_02: 1131,
 	celandine_01: 1000,
@@ -49,8 +48,8 @@ export const plantTriangles = {
 export type HerbModel = "fern_02" | "weed_plant_02" | "celandine_01";
 /** The flowering stems: they show only while the patch is ripe. */
 export const flowering = (model: HerbModel) => model === "celandine_01";
-/** Sprays per bush, round its stem. */
-export const bushSprays = 3;
+/** Ferns per bush, crossed. */
+export const bushFerns = 2;
 /** Berries per bush at the full vegetation setting, and the triangles of each (an icosphere). */
 export const fullBerries = 20;
 export const berryTriangles = 20;
@@ -58,11 +57,11 @@ export const berryTriangles = 20;
 /** Leaf tints a plant is multiplied by, from a fresh green to a dry olive. */
 export const tints = ["#ffffff", "#e6f0c8", "#d8e2b8", "#f2e6c4"] as const;
 
-/** One berry bush's look: which shrub, how tall and wide, its turn and its tint. */
+/** One berry bush's look: how tall and wide, its turn and its tint. */
 export function bushLook(id: string) {
 	const random = generator(seedOf(id));
 	return {
-		model: "shrub_03" as const,
+		model: "fern_02" as const,
 		height: 0.95 + random() * 0.4,
 		stretch: 0.85 + random() * 0.3,
 		/** How far the crown reaches from the stem, in metres. */

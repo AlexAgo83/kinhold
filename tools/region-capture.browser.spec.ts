@@ -12,7 +12,6 @@ import {
 	setLowQuality,
 	stepRegionClock,
 } from "./region-browser-settings";
-import { holdRight } from "./region-pointer";
 
 // Real-build captures for a pull request: run through `tools/capture.sh`, never part of CI.
 const scenario = process.env.KINFALL_CAPTURE;
@@ -49,7 +48,9 @@ async function startGame(page: Page) {
 	// Raiders and the pack would pause the game each time they show up: the bushes play on through them.
 	if (scenario === "bushes")
 		await page.addInitScript(() => {
-			const stored = JSON.parse(localStorage.getItem("kinfall.settings") ?? "{}");
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
 			localStorage.setItem(
 				"kinfall.settings",
 				JSON.stringify({ ...stored, pauseOnFight: false }),
@@ -158,34 +159,6 @@ async function closeTo(page: Page, canvas: Locator, id: string, zoom = -900) {
 	await page.mouse.wheel(0, zoom);
 }
 
-/** Game hours the HUD reports, from its clock sample (20 000 game ms an hour). */
-const elapsedHours = async (page: Page) =>
-	(
-		JSON.parse(
-			(await page.locator(".kf-base-time").getAttribute("data-clock-sample")) ??
-				"{}",
-		) as { elapsed: number }
-	).elapsed / 20_000;
-
-/** Lets `hours` of game time pass, resuming the game whenever an event paused it. */
-async function passHours(page: Page, hours: number) {
-	const target = (await elapsedHours(page)) + hours;
-	for (
-		let step = 0;
-		step < 200 && (await elapsedHours(page)) < target;
-		step++
-	) {
-		const before = await elapsedHours(page);
-		await stepRegionClock(page, Math.min(10, target - before) * 60_000);
-		if ((await elapsedHours(page)) - before < 0.01)
-			await page.keyboard.press("Space");
-	}
-}
-
-/**
- * The berry bush by the path ripe, then picked by the lead, then green while it grows back, and an herb patch:
- * each close up.
- */
 /**
  * A plant seen close, about 2.5 m away: the camera rests on it, the pointer moves off it (its hover outline
  * would cover it), and three shots go round it a quarter turn apart.
@@ -199,6 +172,9 @@ async function around(
 ) {
 	await closeTo(page, canvas, id, -1450);
 	await page.waitForTimeout(1500);
+	// The zoom moves the plant on screen: centre it again once the camera has settled.
+	await closeTo(page, canvas, id, 0);
+	await page.waitForTimeout(800);
 	await page.mouse.move(683, 120);
 	for (const side of ["a", "b", "c"]) {
 		await shot(`${name}-${side}`);
@@ -222,28 +198,8 @@ async function bushes(
 ) {
 	await around(page, canvas, "herbs-path", "herbs-ripe", shot);
 	await around(page, canvas, "bush-path", "bush-ripe", shot);
-	// A held right press opens the bush's actions: Cueillir walks there and picks it clean. The marker is read
-	// once the camera has settled.
-	await closeTo(page, canvas, "bush-path", 0);
-	await page.waitForTimeout(1500);
-	const bush = (
-		await read<(Point & { id: string })[]>(canvas, "data-loot")
-	).find((entry) => entry.id === "bush-path");
-	if (!bush) throw new Error("Missing the bush by the path");
-	const menu = page.getByRole("region", { name: "Buisson à baies" });
-	await holdRight(page, bush, menu);
-	await click(page, menu.getByRole("button", { name: /Cueillir/ }));
-	const journal = page.locator(".kf-hud-journal");
-	for (let step = 0; step < 80; step++) {
-		if ((await journal.textContent())?.includes("Baies : rangé dans le sac"))
-			break;
-		await stepRegionClock(page, 1000);
-	}
-	await expect(journal).toContainText("Baies : rangé dans le sac");
-	await around(page, canvas, "bush-path", "bush-picked", shot);
-	// Green berries show over the second half of the 60 hour regrowth: 47 hours on is the third morning.
-	await passHours(page, 47);
-	await around(page, canvas, "bush-path", "bush-unripe", shot);
+	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
+	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
 }
 
 // Each scenario takes the shots it wants; add one here for a new change.

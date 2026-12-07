@@ -3,7 +3,7 @@ import {
 	berrySpots,
 	berryTriangles,
 	bushLook,
-	bushSprays,
+	bushFerns,
 	flowering,
 	fruitOf,
 	fullBerries,
@@ -58,7 +58,7 @@ test("an herb patch mixes species, always with leaves and a flowering stem", () 
 
 test("a bush and an herb patch each stay inside the studio's 5,000 triangle budget for an object", () => {
 	expect(
-		bushSprays * plantTriangles.shrub_03 + fullBerries * berryTriangles,
+		bushFerns * plantTriangles.fern_02 + fullBerries * berryTriangles,
 	).toBeLessThanOrEqual(5000);
 	for (let index = 0; index < 40; index++) {
 		const triangles = herbLook(`herbs-${index}`).plants.reduce(
