@@ -78,7 +78,7 @@ export function regionPackSession(
 	const drawn = new Set<number>();
 	const memberNext = company.map(() => 0);
 	const stances: Stance[] = company.map(() => "attack");
-	let moved = 0;
+	const targets = new Map<number, Dog>(); // Who each attacker is after, step to step.
 	let nextDrip = before + dripInterval;
 
 	/** Morale moves for the whole company, but not for those already down. */
@@ -188,7 +188,7 @@ export function regionPackSession(
 		}
 	}
 
-	/** Once a second: attackers close on the nearest living dog, runners get away from it. */
+	/** Every step: attackers keep after their target, runners get away from the nearest dog. */
 	function move(places: MapPoint[]) {
 		memberGoals(
 			dogs,
@@ -196,8 +196,11 @@ export function regionPackSession(
 			stances,
 			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
 			(index) => chasePace(company[index], stances[index]),
+			targets,
 		).forEach((goal, index) => {
-			if (goal) session.walk(index, goal);
+			// One already there stays put: a fresh goal each step would say "reached" each step.
+			if (goal && gap(goal, places[index] ?? goal) > 0.2)
+				session.walk(index, goal);
 		});
 	}
 
@@ -473,10 +476,7 @@ export function regionPackSession(
 					session.pause();
 				}
 				for (const event of events) note(event);
-				if (clock - moved >= 1) {
-					moved = clock;
-					move(places.map(({ position }) => position));
-				}
+				move(places.map(({ position }) => position));
 			}
 			// Members who carry a blade draw it while a hostile is near, and sheathe it when the field is clear.
 			company.forEach((member, index) => {

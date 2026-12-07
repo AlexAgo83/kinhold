@@ -23,3 +23,20 @@ test("orders come back as a save kept them, and nonsense in a save is ignored", 
 		wood: 0,
 	});
 });
+
+test("a move steered every frame keeps walking", () => {
+	const orders = fieldOrders();
+	let at = { x: 0, y: 0 };
+	for (let frame = 0; frame < 30; frame++) {
+		orders.add({ x: 10, y: frame * 0.1 }, "move", false);
+		at = orders.advance(
+			16,
+			at,
+			() => true,
+			() => {},
+		).point;
+	}
+	// 480 ms at the walking pace, less the part of a tick still pending.
+	expect(at.x).toBeGreaterThan(1.5);
+	expect(orders.snapshot().goals).toHaveLength(1);
+});
