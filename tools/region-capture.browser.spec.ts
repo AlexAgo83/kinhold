@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
 import { closeOnFight } from "./capture-fight";
+import { fleeShots } from "./capture-flee";
 import { overlapShots } from "./capture-overlap";
 import {
 	installRegionClock,
@@ -50,7 +51,8 @@ async function startGame(page: Page) {
 			scenario === "inspect" ||
 			scenario === "melee" ||
 			scenario === "combat" ||
-			scenario === "overlap",
+			scenario === "overlap" ||
+			scenario === "flee",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -58,12 +60,13 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee, the combat and overlap
-	// shots and the bushes play on through them.
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap
+	// and flee shots and the bushes play on through them.
 	if (
 		scenario === "melee" ||
 		scenario === "combat" ||
 		scenario === "overlap" ||
+		scenario === "flee" ||
 		scenario === "bushes"
 	)
 		await page.addInitScript(() => {
@@ -377,6 +380,11 @@ const scenarios: Record<
 	overlap: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
 		await overlapShots(page, canvas, shot);
+	},
+	// The company running after the hostiles that break off, until one is caught.
+	flee: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		await fleeShots(page, canvas, shot);
 	},
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);

@@ -83,7 +83,10 @@ function fightFixture() {
 		},
 		[
 			{
-				fieldCharacter: { save: () => ({ profile, inventory: { items: [] } }) },
+				fieldCharacter: {
+					save: () => ({ profile, inventory: { items: [] } }),
+					paceFactor: () => 1,
+				},
 				orders: { down: false },
 			},
 		],
@@ -208,7 +211,10 @@ test("two members attacking one wolf from one spot are sent to two places round 
 	const walks = new Map<number, { x: number; y: number }>();
 	let elapsed = 0;
 	const member = {
-		fieldCharacter: { save: () => ({ profile, inventory: { items: [] } }) },
+		fieldCharacter: {
+			save: () => ({ profile, inventory: { items: [] } }),
+			paceFactor: () => 1,
+		},
 		orders: { down: false },
 	};
 	const pack = make(
