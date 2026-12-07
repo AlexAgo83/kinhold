@@ -8,14 +8,12 @@ import {
 	type Threat,
 } from "../audio/fight-music";
 import { musicPlayer } from "../audio/music";
+import { ambientPlaylist } from "../audio/playlist";
 import type { FieldEvent } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
+import { ambientTracks, playAmbient } from "./ambient-music";
 
 type Vector = readonly [number, number, number];
-const exploreMusic = new URL(
-	"../../assets/audio/thistlewake-explore.opus",
-	import.meta.url,
-).href;
 const fightMusic: Record<FightCue, string> = {
 	tension: new URL("../../assets/audio/ford-tension.opus", import.meta.url)
 		.href,
@@ -45,6 +43,7 @@ const eventSounds: Partial<
 /** Everything the region sounds like: music in episodes, ambience, and effects placed where they happen. */
 export function regionSounds(audio: AudioEngine) {
 	const music = musicPlayer(audio);
+	const playlist = ambientPlaylist(ambientTracks, Math.random);
 	const sounds = ambience(audio);
 	const effects = soundEffects(audio);
 	effects.clickButtons();
@@ -53,7 +52,7 @@ export function regionSounds(audio: AudioEngine) {
 	let cue: FightCue | undefined;
 	let nightHeard = false;
 	return {
-		arrive: () => music.play(exploreMusic),
+		arrive: () => playAmbient(music, playlist, false),
 		/** Called every frame with the scene, the time of day and how close a fight is. */
 		frame(
 			view: {
@@ -82,7 +81,7 @@ export function regionSounds(audio: AudioEngine) {
 				music.play(nightMusic);
 			}
 			if (!cue && Math.floor(hourOfDay) === 19 && !music.busy)
-				music.play(exploreMusic);
+				playAmbient(music, playlist, false);
 			view.soundSources().forEach(({ at, pose }, index) => {
 				const last = walked[index] ?? { at, travelled: 0 };
 				const step = Math.hypot(at[0] - last.at[0], at[2] - last.at[2]);
