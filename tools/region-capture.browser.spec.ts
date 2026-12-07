@@ -96,19 +96,37 @@ const scenarios: Record<
 					canvas,
 					"data-dog-screens",
 				);
+				// A dog in the open, away from the panels at the edges of the screen.
 				target = screens.find(
-					(at): at is Point => !!at && at.x > 0 && at.y > 0,
+					(at): at is Point =>
+						!!at && at.x > 250 && at.x < 1100 && at.y > 120 && at.y < 520,
 				);
 			}
 		}
 		if (!target) throw new Error("The pack never came into view");
 		await page.keyboard.press("Digit1");
 		await page.mouse.move(target.x, target.y);
+		console.log("HOVER", await canvas.getAttribute("data-hover"));
+		await shot("dog-hover");
 		await page.mouse.down({ button: "right" });
 		await page.waitForTimeout(900);
 		await page.mouse.up({ button: "right" });
 		console.log("DOGTARGET", JSON.stringify(target));
+		console.log(
+			"MENU",
+			await page.locator(".kf-hud-context:not([hidden])").count(),
+		);
 		await shot("dog-menu");
+		// A plain right click on the dog orders the chosen members at it.
+		await page.keyboard.press("Escape");
+		const before = (await read<{ marker: Point }>(canvas, "data-player"))
+			.marker;
+		await page.mouse.click(target.x, target.y, { button: "right" });
+		await page.keyboard.press("Space");
+		for (let step = 0; step < 6; step++) await stepRegionClock(page, 1000);
+		const after = (await read<{ marker: Point }>(canvas, "data-player")).marker;
+		console.log("MOVED", JSON.stringify({ before, after, target }));
+		await shot("dog-attack");
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
