@@ -46,6 +46,15 @@ async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
 	});
+	// Raiders and the pack would pause the game each time they show up: the bushes play on through them.
+	if (scenario === "bushes")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(localStorage.getItem("kinfall.settings") ?? "{}");
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
 	await page.goto("/");
 	await click(
 		page,
@@ -211,7 +220,6 @@ async function bushes(
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 ) {
-	await page.keyboard.press("Space");
 	await around(page, canvas, "herbs-path", "herbs-ripe", shot);
 	await around(page, canvas, "bush-path", "bush-ripe", shot);
 	// A held right press opens the bush's actions: Cueillir walks there and picks it clean. The marker is read

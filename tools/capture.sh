@@ -15,14 +15,17 @@ mkdir -p "$out"
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
-ssh "$host" "$shell" >"$log" <<REMOTE
+status=0
+ssh "$host" "$shell" >"$log" <<REMOTE || status=$?
 set -e
 cd ~/$repo
 git fetch -q origin "$branch" && git checkout -qf FETCH_HEAD && npm ci >/dev/null 2>&1
 rm -rf captures
 KINFALL_PORT="${KINFALL_PORT:-4173}" KINFALL_CAPTURE="$scenario" npx playwright test --no-deps --project=region \
-  tools/region-capture.browser.spec.ts --reporter=line >&2
-for file in captures/*.png; do echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; done
+  tools/region-capture.browser.spec.ts --reporter=line >&2 || failed=1
+# Shots taken before a failure still come back: they show where it stopped.
+for file in captures/*.png; do [ -f "\$file" ] && { echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; }; done
+exit \${failed:-0}
 REMOTE
 
 python3 - "$log" "$out" <<'PY'
@@ -37,3 +40,4 @@ for line in pathlib.Path(log).read_text().splitlines():
         print(out / name)
         name = None
 PY
+exit "$status"
