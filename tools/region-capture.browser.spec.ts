@@ -32,6 +32,7 @@ async function click(page: Page, locator: Locator) {
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
+		hour: scenario === "dusk" ? 16.5 : scenario === "dawn" ? 4.5 : undefined,
 	});
 	await page.goto("/");
 	await click(
@@ -60,6 +61,31 @@ async function startGame(page: Page) {
 }
 
 type Point = { x: number; y: number };
+
+/** Half a turn (0.008 rad a pixel) from the start, which faces east, and a tilt down to the horizon. */
+async function faceWest(page: Page) {
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.down({ button: "middle" });
+	await page.mouse.move(width / 2 + 196, height / 2 - 200, { steps: 8 });
+	await page.mouse.move(width / 2 + 393, height / 2 - 400, { steps: 8 });
+	await page.mouse.up({ button: "middle" });
+}
+
+/** Steps the clock (20 s of game clock an hour) to each hour from `start`, with a shot at each. */
+async function hours(
+	page: Page,
+	start: number,
+	marks: readonly number[],
+	shot: (name: string) => Promise<void>,
+) {
+	let hour = start;
+	for (const next of marks) {
+		await stepRegionClock(page, (next - hour) * 20_000);
+		hour = next;
+		await shot(`sky-${String(next).padStart(2, "0")}h`);
+	}
+}
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
@@ -121,26 +147,14 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
-	// The west horizon at dusk and dawn, where the sun and the moon set: 17, 18 and 19 h, then 5, 6 and 7 h.
-	sky: async (page, _canvas, shot) => {
-		const { width, height } = page.viewportSize() ?? {
-			width: 1366,
-			height: 768,
-		};
-		const middle = { x: width / 2, y: height / 2 };
-		// Half a turn (0.008 rad a pixel) to face west, and a tilt up to the horizon.
-		await page.mouse.move(middle.x, middle.y);
-		await page.mouse.down({ button: "middle" });
-		await page.mouse.move(middle.x + 196, middle.y - 200, { steps: 8 });
-		await page.mouse.move(middle.x + 393, middle.y - 400, { steps: 8 });
-		await page.mouse.up({ button: "middle" });
-		// The day starts at 10 h; an hour is 20 s of game clock.
-		let hour = 10;
-		for (const next of [17, 18, 19, 29, 30, 31]) {
-			await stepRegionClock(page, (next - hour) * 20_000);
-			hour = next;
-			await shot(`sky-${String(next % 24).padStart(2, "0")}h`);
-		}
+	// The west horizon, where the sun and the moon set: 17, 18 and 19 h, then 5, 6 and 7 h.
+	dusk: async (page, _canvas, shot) => {
+		await faceWest(page);
+		await hours(page, 16.5, [17, 18, 19], shot);
+	},
+	dawn: async (page, _canvas, shot) => {
+		await faceWest(page);
+		await hours(page, 4.5, [5, 6, 7], shot);
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
