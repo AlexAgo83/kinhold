@@ -5,10 +5,15 @@ import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
+import { type OnScreen, onScreen, type Seen, type shapes } from "./body-shapes";
 
 const world = Matrix.Identity();
 
-export const pawnPickRadius = 19;
+/** Pixels of slack round a body's outline when picking it, so a small far figure is still easy to point at. */
+export const pawnPickRadius = 4;
+
+/** World to screen: CSS pixels, depth and whether the point is in view. */
+export type Project = (position: Vector3) => Seen;
 
 export function fieldPicking(
 	canvas: HTMLCanvasElement,
@@ -17,7 +22,7 @@ export function fieldPicking(
 ) {
 	const engine = scene.getEngine();
 	return {
-		project(position: Vector3) {
+		project(position: Vector3): ReturnType<Project> {
 			const viewport = camera.viewport.toGlobal(
 				engine.getRenderWidth(),
 				engine.getRenderHeight(),
@@ -31,6 +36,7 @@ export function fieldPicking(
 			return {
 				x: (point.x * canvas.clientWidth) / viewport.width,
 				y: (point.y * canvas.clientHeight) / viewport.height,
+				depth: point.z,
 				visible: point.z >= 0 && point.z <= 1,
 			};
 		},
@@ -56,4 +62,23 @@ export function selectionRing(scene: Scene, root: TransformNode) {
 	ring.parent = root;
 	ring.position.y = 0.12;
 	return ring;
+}
+
+/** The outline of a body of `kind` standing at `at` and facing `heading`, as the scene's camera sees it. */
+export function bodyOnScreen(
+	scene: Scene,
+	project: Project,
+	at: Vector3,
+	heading: number,
+	kind: keyof typeof shapes,
+): OnScreen {
+	const right =
+		scene.activeCamera?.getDirection(Vector3.Right()) ?? Vector3.Right();
+	return onScreen(
+		(x, y, z) => project(new Vector3(x, y, z)),
+		right,
+		at,
+		heading,
+		kind,
+	);
 }

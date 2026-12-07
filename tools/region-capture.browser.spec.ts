@@ -9,6 +9,7 @@ import {
 import { windAt } from "../src/render/world-wind";
 import { closeOnFight } from "./capture-fight";
 import { overlapShots } from "./capture-overlap";
+import { pickShots } from "./capture-pick";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -50,7 +51,8 @@ async function startGame(page: Page) {
 			scenario === "inspect" ||
 			scenario === "melee" ||
 			scenario === "combat" ||
-			scenario === "overlap",
+			scenario === "overlap" ||
+			scenario === "pick",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -58,12 +60,13 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee, the combat and overlap
-	// shots and the bushes play on through them.
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap and
+	// pick shots and the bushes play on through them.
 	if (
 		scenario === "melee" ||
 		scenario === "combat" ||
 		scenario === "overlap" ||
+		scenario === "pick" ||
 		scenario === "bushes"
 	)
 		await page.addInitScript(() => {
@@ -329,7 +332,10 @@ const scenarios: Record<
 	(
 		page: Page,
 		canvas: Locator,
-		shot: (name: string) => Promise<void>,
+		shot: (
+			name: string,
+			clip?: { x: number; y: number; width: number; height: number },
+		) => Promise<void>,
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
@@ -377,6 +383,11 @@ const scenarios: Record<
 	overlap: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
 		await overlapShots(page, canvas, shot);
+	},
+	// The fight close up, the pointer on the head, belly and legs of a member, a raider and a wolf.
+	pick: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		await pickShots(page, canvas, shot);
 	},
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
@@ -472,9 +483,12 @@ for (const theme of ["light", "dark"] as const) {
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
 		const canvas = await startGame(page);
-		await run(page, canvas, async (name) => {
+		await run(page, canvas, async (name, clip) => {
 			await page.waitForTimeout(800);
-			await page.screenshot({ path: join(folder, `${name}-${theme}.png`) });
+			await page.screenshot({
+				path: join(folder, `${name}-${theme}.png`),
+				clip,
+			});
 		});
 		await context.close();
 	});

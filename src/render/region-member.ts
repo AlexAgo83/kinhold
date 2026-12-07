@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { FieldEvent, fieldOrders } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import type { CombatCue } from "./combat-poses";
-import { selectionRing } from "./field-picking";
+import { bodyOnScreen, type Project, selectionRing } from "./field-picking";
 import { turnToward } from "./figure-facing";
 import {
 	type ChosenLook,
@@ -56,8 +56,18 @@ export function regionMember(
 		ring,
 		position,
 		placement: () => ({ position: position(), heading: player.rotation.y }),
-		marker: (project: (point: Vector3) => MapPoint & { visible: boolean }) =>
-			project(player.position.add(new Vector3(0, 0.92, 0))),
+		/** Where the member is on screen: a point over the belly for labels and box selection, and the body to pick. */
+		// shortcut: a member down on the ground is still picked standing; lay the capsule down if that misleads.
+		marker: (project: Project) => ({
+			...project(player.position.add(new Vector3(0, 0.92, 0))),
+			body: bodyOnScreen(
+				scene,
+				project,
+				figure.position,
+				figure.rotation.y,
+				"man",
+			),
+		}),
 		get pose() {
 			return pose;
 		},

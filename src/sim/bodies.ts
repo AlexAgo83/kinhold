@@ -15,6 +15,16 @@ export const wolfCircles = [
 	{ ahead: 0.9, radius: 0.22 },
 ] as const;
 
+/**
+ * Each kind's body as picking sees it too: every circle stands as a vertical capsule from the ground to the
+ * kind's height (a figure is drawn 1.8 m tall; a wolf's raised head reaches 1.17 m at the scale it is drawn).
+ * The render layer keeps a copy its type holds to these numbers.
+ */
+export const bodyShapes = {
+	man: { height: 1.8, circles: [{ ahead: 0, radius: manRadius }] },
+	wolf: { height: 1.17, circles: wolfCircles },
+} as const;
+
 export type Body = MapPoint & {
 	/** Radians, as the pack keeps it: 0 faces +y, a quarter turn faces +x. */
 	heading: number;

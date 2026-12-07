@@ -45,7 +45,7 @@ function sink(first: Drawn, second: Drawn) {
 }
 
 /** Prints a line over the scene, for the shots. */
-async function caption(page: Page, text: string) {
+export async function caption(page: Page, text: string) {
 	await page.evaluate((line) => {
 		const tag =
 			document.getElementById("capture-caption") ??
