@@ -56,6 +56,8 @@ export function regionPack(
 			});
 			return best;
 		},
+		/** The meshes of one dog, for the hover outline. */
+		meshes: (index: number) => bodies[index]?.node.getChildMeshes() ?? [],
 		sync(dogs: readonly Dog[], elapsed: number, reduced: boolean) {
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.

@@ -86,6 +86,11 @@ type Sources = {
 	}[];
 	project: (point: Vector3) => MapPoint & { visible: boolean };
 	ray: (screen: MapPoint) => Ray;
+	/** The living ditchdogs: which one lies under a screen point, and its meshes. */
+	dogs: {
+		at(screen: MapPoint): number;
+		meshes(index: number): readonly unknown[];
+	};
 	loot: {
 		picks(mesh: AbstractMesh): boolean;
 		pick(mesh: AbstractMesh): string | undefined;
@@ -98,12 +103,14 @@ type Sources = {
 export function hoverTarget(
 	screen: MapPoint,
 	markerId: string | undefined,
-	{ scene, members, project, ray, loot, ground }: Sources,
+	{ scene, members, project, ray, loot, ground, dogs }: Sources,
 ): Hovered | undefined {
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
 	if (markerId)
 		return { key: markerId, meshes: lootMeshes(markerId), width: lootOutline };
+	const dog = dogs.at(screen);
+	if (dog >= 0) return { key: `dog-${dog}`, meshes: () => dogs.meshes(dog) };
 	const index = members.findIndex((member) => {
 		const at = member.marker(project);
 		return (
