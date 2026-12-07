@@ -1,8 +1,8 @@
 import type { MapPoint } from "./point";
 
 /**
- * Bodies as the fight sees them, measured from the models at the scale the game draws them (`bodies.test.ts`
- * in the render layer reads the model files and holds these to them): a man (raider or member) is a circle
+ * Bodies as the fight sees them, measured from the models at the scale the game draws them (`src/app/fighter-bodies.test.ts`
+ * reads the model files and holds these to them): a man (raider or member) is a circle
  * 0.8 m across, shoulders and elbows; a wolf (`assets/ford/wolf.glb`, 2.44 m nose to tail, 0.47 m wide) is
  * three circles along its heading, haunches, chest and head, the tail left out. The head reaches the snout,
  * 1.13 m ahead of the wolf's centre: without it a biting wolf's head was drawn inside its prey.

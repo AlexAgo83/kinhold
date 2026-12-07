@@ -1,6 +1,8 @@
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { manRadius } from "../sim/bodies";
+
+/** How far apart members' figures stand at least: a man's body as the fight sees it (`manRadius` in `src/sim/bodies.ts`, twice). */
+export const figureSpacing = 0.8;
 
 /** The members' figures drawn in each scene, so each can keep clear of the others. */
 const crowds = new WeakMap<Scene, TransformNode[]>();
@@ -26,7 +28,7 @@ export function partFigure(
 	figure: TransformNode,
 	crowd: readonly TransformNode[],
 ) {
-	const apart = manRadius * 2;
+	const apart = figureSpacing;
 	for (const other of crowd) {
 		if (other === figure || !other.isEnabled()) continue;
 		const dx = other.position.x - figure.position.x;
