@@ -73,6 +73,9 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 
 /** Two shots three game minutes apart: the plants sway, gusts cross the grass and the particles drift. */
 async function wind(page: Page, shot: (name: string) => Promise<void>) {
+	// Close to the ground, where the grass and the particles can be seen moving.
+	await page.mouse.move(683, 384);
+	await page.mouse.wheel(0, -900);
 	// The raiders seen on arrival pause the game: play on, or the plants hold still.
 	await page.keyboard.press("Space");
 	await stepRegionClock(page, 1000);
