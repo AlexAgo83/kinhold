@@ -1,11 +1,4 @@
-import {
-	bleed,
-	canRise,
-	type Stance,
-	shake,
-	type Weapon,
-	wholeness,
-} from "../sim/combat";
+import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
@@ -20,11 +13,9 @@ import {
 } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
-import type { Translator } from "../ui/catalogs/format-message";
 import { partLabels } from "../ui/character-sheet-profile";
-import type { FloatBar, FloatPop } from "../ui/combat-floats";
+import type { FloatBar } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
-import type { JournalEntry } from "../ui/region-hud-panels";
 import type { regionCompany } from "./region-company";
 import {
 	bladeOut,
@@ -60,6 +51,7 @@ const runAway = 15;
 const sight = 25;
 /** A stain lasts one game day. */
 const stainLife = HOURS_PER_DAY * SIMULATION_MILLISECONDS_PER_HOUR;
+const dripInterval = 1000;
 /**
  * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
  * Members fight back with the weapon in their right hand until a stance control exists.
@@ -79,6 +71,7 @@ export function regionPackSession(
 	const memberNext = company.map(() => 0);
 	const stances: Stance[] = company.map(() => "attack");
 	let moved = 0;
+	let nextDrip = before + dripInterval;
 
 	/** Morale moves for the whole company, but not for those already down. */
 	const cheer = (points: number, except = -1) =>
@@ -160,9 +153,12 @@ export function regionPackSession(
 				);
 				if (event.hit) session.sound("cry", spot, 0.6);
 				if (event.hit && event.down) session.sound("fall", spot, 0.8);
-				if (event.hit) {
-					view.blood.spray(spot, isMotionReduced());
-					view.blood.stain(spot, event.down ? 0.9 : 0.35, stainLife);
+				if (event.hit && event.part) {
+					const height =
+						event.part === "head" ? 1.5 : event.part.endsWith("Leg") ? 0.45 : 1;
+					view.blood.spray(spot, height);
+					if (event.bleeding)
+						view.blood.stain(spot, event.down ? 0.7 : 0.35, stainLife);
 				}
 			}
 			const at = view.markers()[event.member];
@@ -181,7 +177,7 @@ export function regionPackSession(
 					session.sound(dog.kind === "bandit" ? "cry" : "yelp", spot, 0.6);
 				if (event.slain) session.sound("fall", spot, 0.7);
 				if (event.hit) {
-					view.blood.spray(spot, isMotionReduced());
+					view.blood.spray(spot, dog.kind === "bandit" ? 1 : 0.55);
 					view.blood.stain(spot, event.slain ? 0.9 : 0.3, stainLife);
 				}
 			}
@@ -244,14 +240,6 @@ export function regionPackSession(
 		);
 		company.forEach((member, index) => {
 			const at = places[index];
-			// An open cut drips where its owner stands.
-			if (
-				at &&
-				member.fieldCharacter
-					.save()
-					.profile.wounds.some(({ bleeding }) => bleeding)
-			)
-				session.view().blood.stain(at, 0.22, stainLife);
 			if (!at || fallen.has(index) || member.orders.down) return;
 			const near = living.reduce<Dog | undefined>(
 				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
@@ -331,6 +319,7 @@ export function regionPackSession(
 				if (index in memberNext && finite(next)) memberNext[index] = next;
 			});
 			before = session.clock.elapsed();
+			nextDrip = before + dripInterval;
 		},
 		/** The ditchdog under a screen point, or -1. */
 		dogAt: (point: MapPoint) => session.view().dogAt(point),
@@ -382,7 +371,10 @@ export function regionPackSession(
 			const total = session.clock.hours();
 			const day = Math.floor(total / HOURS_PER_DAY);
 			const hourOfDay = total % HOURS_PER_DAY;
-			const places = session.view().placements();
+			const view = session.view();
+			const reduced = isMotionReduced();
+			view.blood.frame(now, reduced);
+			const places = view.placements();
 			const lead = places[0]?.position;
 			if (
 				!packActive(dogs) &&
@@ -428,6 +420,16 @@ export function regionPackSession(
 						);
 					}
 				}
+			// Wounds still leave traces after the fight ends, including wounds restored from a save.
+			if (now >= nextDrip) {
+				nextDrip = now + dripInterval;
+				company.forEach((member, index) => {
+					const at = places[index]?.position;
+					const { wounds } = member.fieldCharacter.save().profile;
+					if (at && wounds.some(({ bleeding }) => bleeding))
+						view.blood.stain(at, 0.22, stainLife);
+				});
+			}
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
 				const preys: Prey[] = company.map((member, index) => {
@@ -484,12 +486,12 @@ export function regionPackSession(
 					dogs,
 				);
 				if (out !== drawn.has(index)) {
-					session.view().draw(index, out);
+					view.draw(index, out);
 					if (out) drawn.add(index);
 					else drawn.delete(index);
 				}
 			});
-			session.view().showPack(dogs, now, isMotionReduced());
+			view.showPack(dogs, now, reduced);
 			session.floats.update(bars());
 		},
 	};

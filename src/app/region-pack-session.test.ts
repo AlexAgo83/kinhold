@@ -1,15 +1,19 @@
-import { expect, test } from "vitest";
-import { ditchdogs } from "../sim/pack";
+import { expect, test, vi } from "vitest";
+import { startingProfile } from "../sim/field-character";
+import * as simulation from "../sim/pack";
 import { regionPackSession } from "./region-pack-session";
+import type { PackHooks } from "./region-pack-support";
 
-const make = () =>
-	regionPackSession([{}, {}] as never, {
+vi.mock("../ui/motion", () => ({ isMotionReduced: () => false }));
+
+const make = (hooks: Partial<PackHooks> = {}, company = [{}, {}]) =>
+	regionPackSession(company as never, {
 		view: () => ({
 			dogAt: () => -1,
 			placements: () => [],
 			markers: () => [],
 			dogMarkers: () => [],
-			blood: { spray: () => {}, stain: () => {} },
+			blood: { spray: () => {}, stain: () => {}, frame: () => {} },
 			cue: () => {},
 			draw: () => {},
 			showPack: () => {},
@@ -24,12 +28,13 @@ const make = () =>
 		slain: () => {},
 		sound: () => {},
 		floats: { update: () => {}, pop: () => {} },
+		...hooks,
 	});
 
 test("a pack, its stances and its fallen come back as a save kept them", () => {
 	const pack = make();
 	const saved = {
-		dogs: ditchdogs({ x: 10, y: 20 }),
+		dogs: simulation.ditchdogs({ x: 10, y: 20 }),
 		spawnedOn: 2,
 		raidedOn: -1,
 		seen: true,
@@ -52,4 +57,99 @@ test("a save with nonsense in it leaves the pack empty and the stances as they w
 	expect(pack.snapshot().dogs).toEqual([]);
 	expect(pack.snapshot().stances).toEqual(["attack", "attack"]);
 	expect(pack.snapshot().fallen).toEqual([]);
+});
+
+function fightFixture() {
+	const profile = startingProfile(0, "thistlewake", "scout");
+	const point = { x: 10, y: 20 };
+	const stain = vi.fn();
+	const spray = vi.fn();
+	const slain = vi.fn();
+	let elapsed = 0;
+	const pack = make(
+		{
+			clock: { elapsed: () => elapsed, hours: () => 0 },
+			view: () => ({
+				dogAt: () => -1,
+				placements: () => [{ position: point }],
+				markers: () => [],
+				dogMarkers: () => [],
+				blood: { spray, stain, frame: () => {} },
+				cue: () => {},
+				draw: () => {},
+				showPack: () => {},
+			}),
+			slain,
+		},
+		[
+			{
+				fieldCharacter: { save: () => ({ profile, inventory: { items: [] } }) },
+				orders: { down: false },
+			},
+		],
+	);
+	return {
+		pack,
+		point,
+		profile,
+		spray,
+		stain,
+		slain,
+		advance: (dt: number) => {
+			elapsed += dt;
+			pack.frame();
+		},
+	};
+}
+
+test("an open wound leaves ground stains with no active pack and stops after bandaging", () => {
+	const { profile, point, spray, stain, advance } = fightFixture();
+	const wound = profile.wounds[0];
+	if (!wound) throw new Error("Missing starting wound");
+	wound.bleeding = true;
+
+	advance(0);
+	expect(stain).not.toHaveBeenCalled();
+	advance(1000);
+	advance(0);
+	expect(stain).toHaveBeenCalledExactlyOnceWith(point, 0.22, 480_000);
+	wound.bleeding = false;
+	advance(1000);
+	expect(stain).toHaveBeenCalledTimes(1);
+	expect(spray).not.toHaveBeenCalled();
+});
+
+test("wounding bites and strikes spray at their targets while missed attacks leave no blood", () => {
+	const { pack, point, spray, stain, slain, advance } = fightFixture();
+	const body = { x: 11, y: 20 };
+	pack.restore({ dogs: simulation.ditchdogs(body, 1) });
+	const step = vi.spyOn(simulation, "stepPack").mockReturnValueOnce([
+		{ type: "bite", dog: 0, member: 0, hit: false },
+		{ type: "bite", dog: 0, member: 0, hit: true, lost: 0 },
+		{
+			type: "bite",
+			dog: 0,
+			member: 0,
+			hit: true,
+			part: "rightLeg",
+			lost: 12,
+			bleeding: true,
+		},
+		{ type: "strike", dog: 0, member: 0, hit: false, slain: false },
+		{ type: "strike", dog: 0, member: 0, hit: true, slain: true },
+	]);
+	try {
+		advance(100);
+		expect(spray.mock.calls).toEqual([
+			[point, 0.45],
+			[body, 0.55],
+		]);
+		expect(stain.mock.calls).toEqual([
+			[point, 0.35, 480_000],
+			[body, 0.9, 480_000],
+		]);
+		expect(slain).toHaveBeenCalledExactlyOnceWith(0, body, ["meat", "meat"]);
+	} finally {
+		step.mockRestore();
+	}
 });
