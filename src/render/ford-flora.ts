@@ -9,6 +9,7 @@ import {
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { finishScale } from "./bench-off";
+import { sways, swayWithWind } from "./flora-sway";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
 import { baseFootprint, seatPlant } from "./ford-flora-seat";
@@ -93,6 +94,7 @@ async function loadParts(scene: Scene, id: string, flatLight = false) {
 				true;
 		}
 	}
+	if (sways(id)) swayWithWind(container.materials, flatLight);
 	const meshes = container.meshes.filter(
 		(mesh): mesh is Mesh => mesh instanceof Mesh && mesh.getTotalVertices() > 0,
 	);

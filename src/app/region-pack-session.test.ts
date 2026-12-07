@@ -154,6 +154,32 @@ test("wounding bites and strikes spray at their targets while missed attacks lea
 	}
 });
 
+test("the music hears a lurking pack in view as near, a chasing one as a fight, a far one as none", () => {
+	const pack = make({
+		view: () => ({
+			dogAt: () => -1,
+			placements: () => [{ position: { x: 0, y: 0 } }],
+			markers: () => [],
+			dogMarkers: () => [],
+			blood: { spray: () => {}, stain: () => {}, frame: () => {} },
+			cue: () => {},
+			draw: () => {},
+			showPack: () => {},
+		}),
+	});
+	expect(pack.threat()).toBe("none");
+	pack.restore({ dogs: simulation.ditchdogs({ x: 30, y: 0 }) });
+	expect(pack.threat()).toBe("near");
+	pack.restore({ dogs: simulation.ditchdogs({ x: 60, y: 0 }) });
+	expect(pack.threat()).toBe("none");
+	const dogs = simulation.ditchdogs({ x: 60, y: 0 });
+	dogs.forEach((dog, index) => {
+		dog.state = index ? "dead" : "chase";
+	});
+	pack.restore({ dogs });
+	expect(pack.threat()).toBe("fight");
+});
+
 test("a hostile is looked at while it stands, and a save forgets the look", () => {
 	const pack = make();
 	const dogs = simulation.ditchdogs({ x: 10, y: 20 });

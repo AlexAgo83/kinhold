@@ -13,7 +13,6 @@ import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
 import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
-import { fordLight } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { buildRegionHorizon } from "./region-horizon";
@@ -31,6 +30,7 @@ import {
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
+import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
 /** How far from the ordered point each member of a group stands, in metres. */
@@ -188,7 +188,7 @@ export async function startRegionScene(
 			return centre ? [{ id, near: near(id), ...project(centre) }] : [];
 		});
 	let viewDistance = 22;
-	const light = fordLight(scene, () => viewDistance);
+	const light = worldLife(scene, () => viewDistance, game);
 	light(game.hour(0));
 	scene.fogDensity = 0.00055;
 	const rig = createFordCamera(

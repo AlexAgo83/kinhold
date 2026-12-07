@@ -1,30 +1,24 @@
+import { type Body, overlap } from "./bodies";
 import type { Dog } from "./pack";
 import type { MapPoint } from "./point";
 
-/** Closest two bodies stand, centre to centre, in metres. */
-export const spacing = 0.8;
 /** Fastest a body is shoved aside, in metres a second, so a crowd parts instead of jumping. */
-const shove = 3;
+const shove = 4;
 /** Spreads bodies that share one spot around a stable turn, as sunflower seeds are laid out. */
 const goldenTurn = Math.PI * (3 - Math.sqrt(5));
 
 const standing = (dog: Dog) =>
 	dog.state !== "dead" && dog.state !== "gone" && dog.state !== "flee";
 
-/** The way from `from` to `to`, or a stable bearing of `turn` when the two share a spot. */
-function away(from: MapPoint, to: MapPoint, turn: number) {
-	const dx = to.x - from.x;
-	const dy = to.y - from.y;
-	const length = Math.hypot(dx, dy);
-	if (length > 1e-6) return { x: dx / length, y: dy / length, length };
-	return { x: Math.cos(turn), y: Math.sin(turn), length: 0 };
-}
+/** A hostile's body: a raider is a man, any other is a wolf. */
+const bodyOf = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
 
 /**
- * Keeps hostiles from standing in one another or in a member: every pair closer than `spacing` is pushed
- * apart, half each between hostiles and all of it on the hostile against a member, who never moves here.
- * Pushes are summed before any is applied, so the order of the list changes nothing, and a push onto
- * ground that cannot be walked is dropped. Fleeing, dead and gone hostiles are left alone.
+ * Keeps hostiles from standing in one another or in a member, by their real size (see `bodies`): every pair
+ * whose bodies sink into each other is pushed apart, half each between hostiles and all of it on the hostile
+ * against a member, who never moves here (the movement simulation owns the members). Pushes are summed before
+ * any is applied, so the order of the list changes nothing, and a push onto ground that cannot be walked is
+ * dropped. Fleeing, dead and gone hostiles are left alone.
  */
 export function separate(
 	dogs: Dog[],
@@ -34,15 +28,20 @@ export function separate(
 ) {
 	const pushes = dogs.map(() => ({ x: 0, y: 0 }));
 	const turn = (dog: Dog, index: number) => (dog.seed ?? index) * goldenTurn;
+	const bodies = dogs.map(bodyOf);
 	dogs.forEach((dog, index) => {
 		if (!standing(dog)) return;
 		const push = pushes[index] as MapPoint;
+		const body = bodies[index] as Body;
 		for (let other = index + 1; other < dogs.length; other++) {
-			const next = dogs[other] as Dog;
-			if (!standing(next)) continue;
-			const way = away(dog, next, turn(dog, index) + turn(next, other));
-			if (way.length >= spacing) continue;
-			const half = (spacing - way.length) / 2;
+			if (!standing(dogs[other] as Dog)) continue;
+			const way = overlap(
+				body,
+				bodies[other] as Body,
+				turn(dog, index) + turn(dogs[other] as Dog, other),
+			);
+			if (!way.depth) continue;
+			const half = way.depth / 2;
 			const pushed = pushes[other] as MapPoint;
 			push.x -= way.x * half;
 			push.y -= way.y * half;
@@ -50,10 +49,13 @@ export function separate(
 			pushed.y += way.y * half;
 		}
 		for (const member of company) {
-			const way = away(member, dog, turn(dog, index));
-			if (way.length >= spacing) continue;
-			push.x += way.x * (spacing - way.length);
-			push.y += way.y * (spacing - way.length);
+			const way = overlap(
+				{ ...member, heading: 0, wolf: false },
+				body,
+				turn(dog, index),
+			);
+			push.x += way.x * way.depth;
+			push.y += way.y * way.depth;
 		}
 	});
 	const most = shove * dt;

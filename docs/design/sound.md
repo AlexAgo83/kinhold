@@ -56,6 +56,8 @@ A second test (2026-12-02, model V6) drafted the Ford layers of Thistlewake: ten
 - Ford combat: both `05-ford-combat-1` and `05-ford-combat-2`, as runtime variants.
 - Ford aftermath: `06-ford-aftermath-1`.
 
+In the game (2026-12-07), the close ambience plays `03-close-ambient-1`, once on a quiet night. The Ford layers play the first takes generated on 2026-12-07: `04-ford-tension-1`, `05-ford-combat-1` and `06-ford-aftermath-1`, transcoded to `assets/audio/ford-tension.opus`, `ford-combat.opus` and `ford-aftermath.opus`.
+
 Shared key and tempo are what the prompts asked for, not a measured property of the tracks; check them when the layers are wired into the game.
 
 The audio files are not stored in Git; they stay with the generation records until the asset store exists.
@@ -64,7 +66,7 @@ The audio files are not stored in Git; they stay with the generation records unt
 
 `src/audio/audio-engine.ts` holds the one audio graph: a master gain over music, ambience and effects buses, set from the Sound settings tab and muted while the window is hidden unless "Sound in the background" is on. Audio starts on the first press, as browsers require. The camera is the listener: the region passes its position and orientation every frame, so world sounds pan and fade from where it looks. Music, interface sounds and the background ambience are not placed in the world.
 
-The home screen loops the main theme. In the region, the Thistlewake exploration track plays once on arrival and again at dusk (19:00), then leaves silence. The ambience (`src/audio/ambience.ts`) is synthesized from filtered noise, so it needs no recordings: wind everywhere, quieter at night; crickets from dusk to dawn; and the river, whose sound sits on the flow line point nearest the camera and pans and fades with it.
+The home screen loops the main theme. In the region, the Thistlewake exploration track plays once on arrival and again at dusk (19:00), then leaves silence. A fight scores itself (`src/audio/fight-music.ts`, decided every frame from `threat()` in `src/app/region-pack-session.ts`): tension once a lurking hostile is within 40 m of a member, combat while any hostile chases or strikes (and through a lull while hostiles stay about), the aftermath once when the fight ends, then silence again; a threat that leaves without a fight ends the tension in silence. Each change crossfades (3 s in, 2 s out) and the same track never restarts. From 22:00 to 04:00 a quiet company hears the close ambience once a night. The music ducks to 40 % for a moment under every fight sound (`duck` in `src/audio/music.ts`), so blows stay readable. A track that fails to load is skipped and frees the music for the next. The ambience (`src/audio/ambience.ts`) is synthesized from filtered noise, so it needs no recordings: wind everywhere, quieter at night and louder with the region's wind (see Wind and motion in `biomes.md`); crickets from dusk to dawn; and the river, whose sound sits on the flow line point nearest the camera and pans and fades with it.
 
 Effects (`src/audio/effects.ts`, `src/app/region-sounds.ts`): a footfall from each member's feet every stride (shorter and quieter sneaking, longer and louder running), a synthesized splash every stroke when swimming, a creak when a chest opens, a rummage when it is searched, a leather sound when loot is carried or an item is used, a page when the character sheet opens, and a dry click on every button. Birds call by day from random points around the camera. World effects play through HRTF panners at their source.
 

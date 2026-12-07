@@ -47,6 +47,17 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 The sun and the moon are glowing discs (`src/render/ford-light.ts`) that hang just inside the camera's far plane, so any ground, hill or horizon mesh in front of them hides them as they rise and set. Clouds sit on their own layer (`src/render/sky-dome.ts`, `src/render/sky-clouds.ts`): a dome of soft banks baked once from fixed-seed noise into vertex colours, drawn after the discs and tinted by the hour's fog colour, thinning toward the horizon. A disc behind a bank is dimmed by the cover there. The clouds do not drift yet.
 
+## Wind and motion
+
+One wind blows over a region (`src/render/world-wind.ts`): each game day draws its bearing and breeziness from the day number, the change from one day to the next is eased over the first hour, and gusts of a few game minutes come and go. The same value drives what is seen and what is heard: `src/app/region-session.ts` passes its strength to the ambience, so the wind in the grass swells with the gusts on screen.
+
+- Grasses, flowers, nettles, ferns and shrubs bend in their material's vertex shader (`src/render/flora-sway.ts`): the higher a vertex stands above the plant's foot, the further it leans, with a sway phase from where the plant stands. Rocks, stumps and trees stand still.
+- Gusts cross the ground cover as a band of lighter tint moving along the wind (`gustAt`).
+- Light life rides the wind around the view (`src/render/world-particles.ts`): leaves and blades on gusts, dust and pollen by day, fireflies from dusk to dawn, a few birds by day. Each kind is one pooled particle system with a fixed cap (half on the medium preset, none on the low preset).
+- Reduced motion keeps the plants at a fixed lean, with no sway or gust passing, and removes the particles.
+
+`src/render/world-life.ts` updates the light of the hour and all of this once a frame.
+
 ## Weather and its effect on play
 
 - **Shower**: reduced view and covering noise; the squad is heard less, bows lose range.
