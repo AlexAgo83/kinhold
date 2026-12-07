@@ -21,6 +21,8 @@ export async function fleeShots(
 	for (let step = 0; step < 240 && caught < 0; step++) {
 		await stepRegionClock(page, 500);
 		const pack = await states(canvas);
+		if (fled.size && step % 4 === 0)
+			console.log("flee step", step, JSON.stringify(pack));
 		for (const [index, state] of pack.entries()) {
 			if (state === "flee" && !fled.size) {
 				console.log("flee first", index, step);

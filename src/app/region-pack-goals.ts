@@ -1,6 +1,7 @@
 import { fieldItems } from "../../content/field-inventory";
 import { slotTurn } from "../sim/bodies";
-import { type Stance, wholeness } from "../sim/combat";
+import type { Stance } from "../sim/combat";
+import { type FieldProfile, maximumCondition } from "../sim/field-character";
 import { gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
 import { carriedGrams, carryLimit, encumbrance } from "../sim/inventory";
@@ -15,19 +16,19 @@ const runAway = 15;
 const sight = 25;
 /** An attacker gives up on a fleeing hostile once it is this far ahead, in metres. */
 const chaseGap = 12;
-/** A member left with less of their body than this stops chasing fleeing hostiles. */
-const chaseWhole = 0.6;
+/** A member with either leg below this share of its condition stops chasing fleeing hostiles. */
+const chaseLegs = 0.5;
 
 /**
  * How fast a member on the attack runs after a fleeing hostile, in metres a game second: their gait's pace
- * with agility and load, as they walk; nothing when hurt or overloaded, or on another stance.
+ * with agility and load, as they walk; nothing with a leg below half, overloaded, or on another stance.
  */
 export function chasePace(
 	member:
 		| {
 				fieldCharacter: {
 					save(): {
-						profile: Parameters<typeof wholeness>[0];
+						profile: FieldProfile;
 						inventory: Parameters<typeof carriedGrams>[0];
 					};
 					paceFactor(): number;
@@ -43,11 +44,10 @@ export function chasePace(
 		carriedGrams(inventory, fieldItems),
 		carryLimit(profile.stats.strength.level),
 	);
-	if (
-		stance !== "attack" ||
-		load === "overloaded" ||
-		wholeness(profile) < chaseWhole
-	)
+	const legs =
+		Math.min(profile.health.leftLeg, profile.health.rightLeg) /
+		maximumCondition;
+	if (stance !== "attack" || load === "overloaded" || legs < chaseLegs)
 		return 0;
 	return (
 		gaitPace[member.orders.gait] *

@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
+import { startingProfile } from "../sim/field-character";
 import { type Dog, ditchdogs } from "../sim/pack";
 import { fleePace } from "../sim/pack-flight";
-import { memberGoals } from "./region-pack-goals";
+import { chasePace, memberGoals } from "./region-pack-goals";
 
 /** A wolf 5 m north of the member, running north, its legs hurt by `legs` points. */
 const fleer = (legs: number): Dog => ({
@@ -61,4 +62,20 @@ test("an attacker who cannot run, or one too far behind, does not chase", () => 
 			() => 9,
 		)[0],
 	).toBeUndefined();
+});
+
+test("a member runs after fleers at their gait's pace, and not on a hurt leg or another stance", () => {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	const member = {
+		fieldCharacter: {
+			save: () => ({ profile, inventory: { width: 6, height: 4, items: [] } }),
+			paceFactor: () => 1,
+		},
+		orders: { gait: "run" as const },
+	};
+	expect(chasePace(member, "attack")).toBeCloseTo(9.6);
+	expect(chasePace(member, "hold")).toBe(0);
+	expect(chasePace(undefined)).toBe(0);
+	profile.health.leftLeg = 40;
+	expect(chasePace(member, "attack")).toBe(0);
 });
