@@ -84,12 +84,23 @@ export async function playthroughShots(
 	await marker.click();
 	await stepRegionClock(page, 4000);
 	await shot("loot-2-opened");
-	const dialog = page.locator("[role=dialog]:visible, .kf-loot-panel:visible");
+	await page.getByText("Fouiller", { exact: true }).first().click();
+	await stepRegionClock(page, 6000);
+	await shot("loot-3-searched");
+	const panel = page.locator(".kf-loot");
 	console.log(
-		`PLAYTHROUGH panel: ${(await dialog.allInnerTexts()).join(" | ").slice(0, 400)}`,
+		`PLAYTHROUGH body panel: ${(await panel.allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 400)}`,
 	);
-	const entries = await page.locator("button:visible").allInnerTexts();
-	console.log(`PLAYTHROUGH buttons: ${entries.join(" | ")}`);
+	await page.keyboard.press("Escape");
+	// The fallen ally: its name in the company bar opens the care and trade menu.
+	const fallen = page.locator("[class*=kf-base-chip]", { hasText: "À terre" });
+	if (await fallen.count()) {
+		await fallen.first().click({ button: "right" });
+		await shot("heal-1-fallen-menu");
+		console.log(
+			`PLAYTHROUGH fallen menu: ${(await page.locator("[role=menu]:visible, .kf-menu:visible").allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 300)}`,
+		);
+	}
 }
 
 /** The playthrough is filmed (light theme only, small) so the operator can watch the run. */
