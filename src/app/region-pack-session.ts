@@ -1,5 +1,11 @@
 import { wornProtection } from "../../content/field-inventory";
 import type { Threat } from "../audio/fight-music";
+import {
+	type CombatCue,
+	hopTime,
+	missCue,
+	strikeCue,
+} from "../render/combat-poses";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -17,12 +23,6 @@ import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
 import { partLabels } from "../ui/character-sheet-profile";
 import type { FloatBar } from "../ui/combat-floats";
-import {
-	type CombatCue,
-	hopTime,
-	missCue,
-	strikeCue,
-} from "../render/combat-poses";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
