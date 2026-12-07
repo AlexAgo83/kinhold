@@ -255,11 +255,11 @@ export function regionLootSession(
 	}
 
 	/** Leaves the body of a slain dog where it fell, with its meat. */
-	function leave(dog: number, point: MapPoint) {
+	function leave(dog: number, point: MapPoint, items?: readonly string[]) {
 		const id = `carcass-${dog}-${Math.floor(hour)}`;
 		if (containers.some((box) => box.id === id)) return;
 		const offset = session.view().placeLoot(id, "meat", point);
-		containers.push(carcass(id, dog, offset, hour));
+		containers.push(carcass(id, dog, offset, hour, items));
 	}
 
 	return {

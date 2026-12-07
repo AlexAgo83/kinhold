@@ -24,6 +24,11 @@ export type Dog = MapPoint & {
 	next: number;
 	/** Index of the member being hunted. */
 	prey?: number;
+	/** A raider is a man with a blade; a dog has only its teeth. */
+	kind?: "bandit";
+	weapon?: Weapon;
+	/** Picks the raider's look. */
+	seed?: number;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -70,6 +75,26 @@ export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
 		prey: undefined,
 	}));
 
+/** A band of raiders: two or three men, one of them with a sword, spread around a point. */
+export const bandits = (centre: MapPoint, day: number, count = 3): Dog[] =>
+	Array.from({ length: count }, (_, index) => ({
+		x: centre.x + (index - (count - 1) / 2) * 2.4,
+		y: centre.y + (index % 2) * 1.8,
+		heading: 0,
+		health: 100,
+		maxHealth: 100,
+		melee: 7,
+		parry: 4,
+		state: "lurk",
+		next: 0,
+		prey: undefined,
+		kind: "bandit",
+		weapon: index === 0 ? "sword" : "knife",
+		seed: 8000 + day * 10 + index,
+	}));
+
+/** Seconds a man covers at a run, against a dog's gallop. */
+const banditSpeed = 4.2;
 const sight = 22;
 const reach = 1.4;
 const chaseSpeed = 5.2;
@@ -138,14 +163,16 @@ export function stepPack(
 		dog.heading = Math.atan2(target.x - dog.x, target.y - dog.y);
 		if (distance > reach) {
 			dog.state = "chase";
-			const step = Math.min(distance - reach * 0.9, chaseSpeed * dt);
+			const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
+			const step = Math.min(distance - reach * 0.9, speed * dt);
 			dog.x += ((target.x - dog.x) / distance) * step;
 			dog.y += ((target.y - dog.y) / distance) * step;
 			return;
 		}
 		dog.state = "bite";
 		if (clock < dog.next) return;
-		dog.next = clock + strikeInterval("bite");
+		const weapon = dog.weapon ?? "bite";
+		dog.next = clock + strikeInterval(weapon);
 		const holding = target.stance === "hold";
 		const parry = target.profile.stats.parry.level;
 		if (random() >= hitChance(dog.melee, parry, holding)) {
@@ -154,8 +181,8 @@ export function stepPack(
 		}
 		const hit = wound(
 			target.profile,
-			drawPart(random(), "bite", random()),
-			strikeDamage("bite", 10),
+			drawPart(random(), weapon, random()),
+			strikeDamage(weapon, 10),
 			true,
 			hour,
 		);

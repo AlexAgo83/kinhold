@@ -9,6 +9,7 @@ const make = () =>
 			placements: () => [],
 			markers: () => [],
 			dogMarkers: () => [],
+			blood: { spray: () => {}, stain: () => {} },
 			cue: () => {},
 			showPack: () => {},
 		}),
@@ -29,6 +30,7 @@ test("a pack, its stances and its fallen come back as a save kept them", () => {
 	const saved = {
 		dogs: ditchdogs({ x: 10, y: 20 }),
 		spawnedOn: 2,
+		raidedOn: -1,
 		seen: true,
 		clock: 12.5,
 		stances: ["flee", "hold"] as ("flee" | "hold")[],

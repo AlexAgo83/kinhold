@@ -1,0 +1,26 @@
+import { expect, test } from "vitest";
+import { bandits, stepPack } from "../sim/pack";
+import { raiders, spoils } from "./region-pack-support";
+
+const lead = { x: 100, y: 100 };
+
+test("raiders come on some days, by day, once, and the same ones every time", () => {
+	const days = Array.from({ length: 30 }, (_, day) => day + 1);
+	const coming = days.filter((day) => raiders(day, 10, lead, -1, 20));
+	expect(coming.length).toBeGreaterThan(5);
+	expect(coming.length).toBeLessThan(25);
+	const day = coming[0] ?? 0;
+	expect(raiders(day, 10, lead, -1, 20)).toEqual(
+		raiders(day, 10, lead, -1, 20),
+	);
+	expect(raiders(day, 20, lead, -1, 20)).toBeUndefined();
+	expect(raiders(day, 10, lead, day, 20)).toBeUndefined();
+});
+
+test("a raider cuts with its blade and leaves it on the body", () => {
+	const band = bandits({ x: 0, y: 0 }, 3);
+	expect(band[0]?.weapon).toBe("sword");
+	expect(spoils(band[0] as never)).toEqual(["sword", "rations"]);
+	expect(spoils({ kind: undefined } as never)).toEqual(["meat", "meat"]);
+	expect(stepPack).toBeTypeOf("function");
+});

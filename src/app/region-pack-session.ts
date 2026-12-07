@@ -26,11 +26,21 @@ import type { FloatBar, FloatPop } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import type { regionCompany } from "./region-company";
+import {
+	gap,
+	outside,
+	type PackHooks,
+	raiders,
+	spoils,
+	weaponOf,
+} from "./region-pack-support";
 
 /** What a save keeps of the pack and the fight: the dogs, the day they came, and each member's stance. */
 export type PackSave = {
 	dogs: Dog[];
 	spawnedOn: number;
+	/** The last day raiders came. */
+	raidedOn?: number;
 	seen: boolean;
 	clock: number;
 	stances: Stance[];
@@ -47,83 +57,19 @@ const distance = 20;
 /** How far a member runs from a dog, and how far away one counts as a threat. */
 const runAway = 15;
 const sight = 25;
-const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
-/** A point just short of a dog on the way from a member, so the two never share the ground. */
-const standoff = 1.1;
-const outside = (dog: MapPoint, from: MapPoint): MapPoint => {
-	const length = gap(dog, from);
-	if (length <= standoff) return from;
-	return {
-		x: dog.x + ((from.x - dog.x) / length) * standoff,
-		y: dog.y + ((from.y - dog.y) / length) * standoff,
-	};
-};
-
-/** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
-const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
-	const wielded = items
-		.filter(
-			({ at }) => at === "rightHand" || at === "leftHand" || at === "tool",
-		)
-		.map(({ kind }) => kind);
-	return wielded.includes("sword")
-		? "sword"
-		: wielded.includes("knife")
-			? "knife"
-			: "fists";
-};
-
+/** A stain lasts one game day. */
+const stainLife = HOURS_PER_DAY * SIMULATION_MILLISECONDS_PER_HOUR;
 /**
  * The feral pack of ditchdogs: it comes at dusk, lurks, hunts the company in sight and breaks when beaten.
  * Members fight back with the weapon in their right hand until a stance control exists.
  */
 export function regionPackSession(
 	company: ReturnType<typeof regionCompany>,
-	session: {
-		view: () => {
-			dogAt(point: MapPoint): number;
-			placements(): { position: MapPoint }[];
-			markers(): (MapPoint & { visible: boolean })[];
-			dogMarkers(): (MapPoint & { visible: boolean })[];
-			cue(
-				index: number,
-				pose?: "strike" | "stagger" | "down",
-				ms?: number,
-			): void;
-			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
-		};
-		clock: { elapsed(): number; hours(): number };
-		journal: (message: JournalEntry["message"], point: MapPoint) => void;
-		/** Walks one member to a point. */
-		walk: (index: number, point: MapPoint) => void;
-		/** Stops the clock when a fight starts. */
-		pause: () => void;
-		/** The members the player has selected, in roster order. */
-		chosen: () => number[];
-		/** Opens a menu of named actions at a screen point. */
-		menu: (
-			title: string,
-			entries: readonly (readonly [string, () => void])[],
-			point: MapPoint,
-		) => void;
-		translator: () => Translator;
-		/** A dog died at a point: its body stays. */
-		slain: (dog: number, point: MapPoint) => void;
-		/** A sound of the fight at a map point. */
-		sound: (
-			kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
-			point: MapPoint,
-			volume?: number,
-		) => void;
-		/** Bars over the entities and numbers rising from them. */
-		floats: {
-			update(bars: readonly FloatBar[]): void;
-			pop(pop: FloatPop): void;
-		};
-	},
+	session: PackHooks,
 ) {
 	let dogs: Dog[] = [];
 	let spawnedOn = -1;
+	let raidedOn = -1;
 	let seen = false;
 	let before = session.clock.elapsed();
 	let clock = 0;
@@ -171,18 +117,30 @@ export function regionPackSession(
 			session.view().cue(event.member, "strike", 900);
 			if (!event.slain) return;
 			const body = dogs[event.dog];
-			if (body) session.slain(event.dog, { x: body.x, y: body.y });
+			if (body)
+				session.slain(event.dog, { x: body.x, y: body.y }, spoils(body));
 			cheer(6);
 			const owner = company[event.member];
 			if (owner)
 				session.journal(
-					(msg) => msg("hudEventDogSlain", { name: owner.name(msg) }),
+					(msg) =>
+						msg(
+							body?.kind === "bandit"
+								? "hudEventBanditSlain"
+								: "hudEventDogSlain",
+							{ name: owner.name(msg) },
+						),
 					place(event.member),
 				);
 		} else if (event.type === "flee") {
 			cheer(6);
 		} else if (event.type === "broken") {
-			session.journal("hudEventPackBroken", place(0));
+			session.journal(
+				dogs[0]?.kind === "bandit"
+					? "hudEventBanditsBroken"
+					: "hudEventPackBroken",
+				place(0),
+			);
 		}
 	}
 
@@ -193,9 +151,17 @@ export function regionPackSession(
 		if (event.type === "bite") {
 			const spot = view.placements()[event.member]?.position;
 			if (spot) {
-				session.sound("bite", spot, event.hit ? 0.8 : 0.35);
+				session.sound(
+					dogs[event.dog]?.kind === "bandit" ? "blow" : "bite",
+					spot,
+					event.hit ? 0.8 : 0.35,
+				);
 				if (event.hit) session.sound("cry", spot, 0.6);
 				if (event.hit && event.down) session.sound("fall", spot, 0.8);
+				if (event.hit) {
+					view.blood.spray(spot, isMotionReduced());
+					view.blood.stain(spot, event.down ? 0.9 : 0.35, stainLife);
+				}
 			}
 			const at = view.markers()[event.member];
 			if (!at) return;
@@ -209,8 +175,13 @@ export function regionPackSession(
 			if (dog) {
 				const spot = { x: dog.x, y: dog.y };
 				session.sound(event.hit ? "blow" : "whoosh", spot, 0.8);
-				if (event.hit) session.sound("yelp", spot, 0.6);
+				if (event.hit)
+					session.sound(dog.kind === "bandit" ? "cry" : "yelp", spot, 0.6);
 				if (event.slain) session.sound("fall", spot, 0.7);
+				if (event.hit) {
+					view.blood.spray(spot, isMotionReduced());
+					view.blood.stain(spot, event.slain ? 0.9 : 0.3, stainLife);
+				}
 			}
 			const at = view.dogMarkers()[event.dog];
 			if (!at) return;
@@ -271,6 +242,14 @@ export function regionPackSession(
 		);
 		company.forEach((member, index) => {
 			const at = places[index];
+			// An open cut drips where its owner stands.
+			if (
+				at &&
+				member.fieldCharacter
+					.save()
+					.profile.wounds.some(({ bleeding }) => bleeding)
+			)
+				session.view().blood.stain(at, 0.22, stainLife);
 			if (!at || fallen.has(index) || member.orders.down) return;
 			const near = living.reduce<Dog | undefined>(
 				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
@@ -302,12 +281,14 @@ export function regionPackSession(
 	}
 
 	/** What a look at a dog says: whole, wounded or running. */
-	const condition = (dog: Dog) =>
-		dog.state === "flee"
-			? "dogFleeing"
+	const condition = (dog: Dog) => {
+		const who = dog.kind === "bandit" ? "bandit" : "dog";
+		return dog.state === "flee"
+			? (`${who}Fleeing` as "dogFleeing")
 			: dog.health < dog.maxHealth
-				? "dogWounded"
-				: "dogWhole";
+				? (`${who}Wounded` as "dogWounded")
+				: (`${who}Whole` as "dogWhole");
+	};
 
 	return {
 		/** The pack as it stands, for a save. */
@@ -315,6 +296,7 @@ export function regionPackSession(
 			return {
 				dogs: dogs.map((dog) => ({ ...dog })),
 				spawnedOn,
+				raidedOn,
 				seen,
 				clock,
 				stances: [...stances],
@@ -330,6 +312,7 @@ export function regionPackSession(
 				(dog) => finite(dog?.x) && finite(dog?.y) && finite(dog?.health),
 			);
 			if (finite(saved.spawnedOn)) spawnedOn = saved.spawnedOn;
+			if (finite(saved.raidedOn)) raidedOn = saved.raidedOn;
 			seen = saved.seen === true;
 			if (finite(saved.clock)) clock = saved.clock;
 			saved.stances?.forEach((stance, index) => {
@@ -355,7 +338,7 @@ export function regionPackSession(
 			if (!dog) return;
 			const { formatMessage: msg } = session.translator();
 			session.menu(
-				msg("dogName"),
+				msg(dog.kind === "bandit" ? "banditName" : "dogName"),
 				[
 					[msg("combatAttackDog"), () => attack(index)],
 					[
@@ -414,6 +397,15 @@ export function regionPackSession(
 				});
 				seen = false;
 			}
+			const band =
+				!packActive(dogs) && lead
+					? raiders(day, hourOfDay, lead, raidedOn, distance)
+					: undefined;
+			if (band) {
+				raidedOn = day;
+				dogs = band;
+				seen = false;
+			}
 			// Open cuts bleed with game time, whether or not the pack is still there.
 			if (dt > 0)
 				for (const member of company)
@@ -467,7 +459,12 @@ export function regionPackSession(
 				}
 				if (!seen && dogs.some(({ state }) => state === "chase")) {
 					seen = true;
-					session.journal("hudEventPackSeen", lead ?? { x: 0, y: 0 });
+					session.journal(
+						dogs[0]?.kind === "bandit"
+							? "hudEventBanditsSeen"
+							: "hudEventPackSeen",
+						lead ?? { x: 0, y: 0 },
+					);
 					session.pause();
 				}
 				for (const event of events) note(event);

@@ -5,6 +5,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
 import type { fordPawnModels } from "./ford-pawns";
+import { regionBlood } from "./region-blood";
 
 const mange = Color3.FromHexString("#6b5238");
 
@@ -15,12 +16,21 @@ export function regionPack(
 	makePawn: ReturnType<typeof fordPawnModels>,
 	height: (x: number, y: number) => number,
 ) {
-	const bodies: { node: TransformNode; pawn: ReturnType<typeof makePawn> }[] =
-		[];
+	const bodies: {
+		node: TransformNode;
+		pawn: ReturnType<typeof makePawn>;
+		seed?: number;
+	}[] = [];
+	const blood = regionBlood(scene, height);
 	let last = 0;
 	let current: readonly Dog[] = [];
-	function add(index: number) {
+	function add(index: number, seed?: number) {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
+		if (seed !== undefined) {
+			// A raider is a man drawn from the seed, not a mangy dog.
+			bodies[index] = { node, pawn: makePawn("raider", node, seed), seed };
+			return;
+		}
 		const pawn = makePawn("wolf", node, 7000 + index);
 		for (const mesh of node.getChildMeshes()) {
 			if (!(mesh instanceof Mesh) || !mesh.material) continue;
@@ -34,6 +44,7 @@ export function regionPack(
 		bodies[index] = { node, pawn };
 	}
 	return {
+		blood,
 		/** Places the dogs and plays the clip of their state; `elapsed` is game milliseconds. */
 		/** Where each dog's head is on screen, in pack order. */
 		markers: (
@@ -69,10 +80,13 @@ export function regionPack(
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
+			blood.frame(elapsed);
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
 			dogs.forEach((dog, index) => {
-				if (!bodies[index]) add(index);
+				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
+				if (!bodies[index] || bodies[index].seed !== dog.seed)
+					add(index, dog.seed);
 				const body = bodies[index];
 				if (!body) return;
 				body.node.setEnabled(dog.state !== "gone");
