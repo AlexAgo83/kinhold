@@ -117,6 +117,11 @@ export function regionLootModels(
 				act: chest.act,
 				ripe: () => {},
 				dispose: chest.dispose,
+				// A carried chest rides on the player: only one lying on the ground is seated.
+				seat: () => {
+					if (!chest.root.parent)
+						chest.root.position.y = height(point.x, point.y);
+				},
 			};
 		}
 		if (kind === "bush" || kind === "herbs") {
@@ -131,17 +136,22 @@ export function regionLootModels(
 				act: (_: ChestAction) => {},
 				ripe: bush.ripe,
 				dispose: () => root.dispose(),
+				seat: () => {
+					root.position.y = height(point.x, point.y);
+				},
 			};
 		}
 		if (kind === "carcass")
 			// The slain dog itself lies there; only its marker is added.
 			return {
 				picks: () => false,
-				centre: () => new Vector3(point.x, ground + 0.8, point.y),
+				centre: () =>
+					new Vector3(point.x, height(point.x, point.y) + 0.8, point.y),
 				position: () => ({ ...point }),
 				act: (_: ChestAction) => {},
 				ripe: () => {},
 				dispose: () => {},
+				seat: () => {},
 			};
 		const root = new TransformNode(`loot-${id}`, scene);
 		root.position.set(point.x, ground, point.y);
@@ -158,9 +168,18 @@ export function regionLootModels(
 			act: (_: ChestAction) => {},
 			ripe: () => {},
 			dispose: () => root.dispose(),
+			seat: () => {
+				root.position.y = height(point.x, point.y);
+			},
 		};
 	}
 	const models = new Map(places.map((place) => [place.id, model(place)]));
+	// The terrain streams in after the loot is made: seat every piece on the ground as it stands now.
+	let frames = 0;
+	scene.onBeforeRenderObservable.add(() => {
+		if (frames++ % 30 === 0)
+			for (const placed of models.values()) placed.seat();
+	});
 	return {
 		ids: () => [...models.keys()],
 		pick: (mesh: AbstractMesh) =>
