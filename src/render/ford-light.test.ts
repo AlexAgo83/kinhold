@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { daylightAt } from "./ford-light";
+import { daylightAt, skyBodies } from "./ford-light";
 
 // The light at every minute of one day, computed once for the tests below.
 const minutes = Array.from({ length: 24 * 60 + 1 }, (_, minute) =>
@@ -105,4 +105,18 @@ test("keeps the night moonlit, never black", () => {
 	expect(midnight.sun).toBeGreaterThan(0.5);
 	expect(midnight.ambient).toBeGreaterThan(0.4);
 	expect(midnight.sky).toBeGreaterThan(0.3);
+});
+
+test("the sun and the moon cross the sky, one up while the other is down", () => {
+	const noon = skyBodies(12);
+	expect(noon.sun.toward.y).toBeGreaterThan(0.8);
+	expect(noon.sun.shown).toBe(1);
+	expect(noon.moon.shown).toBe(0);
+	const midnight = skyBodies(0);
+	expect(midnight.moon.toward.y).toBeGreaterThan(0.8);
+	expect(midnight.sun.shown).toBe(0);
+	// Morning in the east (+x), evening in the west (-x).
+	expect(skyBodies(8).sun.toward.x).toBeGreaterThan(0);
+	expect(skyBodies(16).sun.toward.x).toBeLessThan(0);
+	expect(skyBodies(12).sun.toward.length()).toBeCloseTo(1, 5);
 });
