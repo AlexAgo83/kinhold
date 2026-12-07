@@ -32,11 +32,12 @@ async function click(page: Page, locator: Locator) {
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
-		hour: scenario?.endsWith("dusk")
-			? 17
-			: scenario?.endsWith("dawn")
-				? 5
-				: undefined,
+		hour:
+			scenario?.endsWith("dusk") || scenario === "moon-rise"
+				? 17
+				: scenario?.endsWith("dawn") || scenario === "moon-set"
+					? 5
+					: undefined,
 	});
 	await page.goto("/");
 	await click(
@@ -106,6 +107,16 @@ async function faceWest(page: Page, canvas: Locator, edge = false) {
 	await page.keyboard.up("ArrowUp");
 	if (edge) await page.mouse.wheel(0, -2000);
 	console.log("camera", JSON.stringify(await camera()));
+}
+
+/** The start already faces east: only tilt the camera down to the horizon. */
+async function faceEast(page: Page) {
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 40; step++)
+		await page.mouse.move(width / 2, height / 2 - (900 * step) / 40);
+	await page.mouse.up({ button: "middle" });
 }
 
 /** Steps the clock (a real minute of test clock a game hour) to each hour from `start`, with a shot at each. */
@@ -202,6 +213,16 @@ const scenarios: Record<
 	"edge-dawn": async (page, canvas, shot) => {
 		await faceWest(page, canvas, true);
 		await hours(page, 5, [5.75, 6, 6.25], shot);
+	},
+	// The moon on its own: rising in the east at the start's own view (17:15 to 18:00), and setting behind
+	// the west crest (06:00 to 06:45), where it crosses the horizon half an hour after the sun rises.
+	"moon-rise": async (page, _canvas, shot) => {
+		await faceEast(page);
+		await hours(page, 17, [17.25, 17.5, 17.75, 18], shot);
+	},
+	"moon-set": async (page, canvas, shot) => {
+		await faceWest(page, canvas);
+		await hours(page, 5, [6, 6.25, 6.5, 6.75], shot);
 	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
