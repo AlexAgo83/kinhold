@@ -77,3 +77,9 @@ The field's hostiles live in one list, as before, with a `kind` (dogs have none,
 - **Places around a target.** Hostiles hunting one member do not run for the same point: each runs for its own place on a ring at reach around them, the first straight on, the next ones 0.95 rad to either side in turn, by its rank among the member's hunters (`slotTurn`). Three wolves on one member end on distinct bearings around them, at bite range, and hold still; with two raiders among them, raiders and wolves also fight each other, and no standing body sinks into another or into the member by more than a 3 cm graze.
 - **Indices.** A new group is appended while another is on the field, so dog indices (carcass ids, hover keys, bodies) stay valid. The list is replaced only when no hostile is left.
 - **Save.** The same list is saved, with `foe` per hostile; nothing else changes.
+
+## Bodies and bandages
+
+A member who is down, or dead, can be searched: the same two-bag panel as a trade opens (the menu entry reads "Search the body" instead of "Trade"), so the other members take what the body carries. The items stay in the member's own bag, so someone who gets up keeps what was left. A dead member's body stays where it fell; there is no burial yet.
+
+"Treat" binds a wound of an ally with a bandage from the carrier's bag: the carrier walks over, stands still for four seconds of game clock, and the bandage is used (it stops a bleeding first, otherwise it shortens the slowest wound, as when used on oneself). A blow to the one treating, or walking away, breaks it and the bandage is kept. A knocked-down member who has stopped bleeding and can bear their wounds gets up at once, even while the pack is still about.
