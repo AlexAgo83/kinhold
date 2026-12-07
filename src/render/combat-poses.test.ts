@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { hop, hopTime, missCue, strikeCue } from "./combat-poses";
+
+describe("combat poses", () => {
+	it("swings each weapon its own way", () => {
+		expect(strikeCue("sword")).toBe("strike");
+		expect(strikeCue("knife")).toBe("stab");
+		expect(strikeCue("fists")).toBe("punch");
+		expect(strikeCue("bite")).toBe("strike");
+	});
+
+	it("blocks when holding or out-parrying, dodges otherwise, and a wolf always dodges", () => {
+		expect(missCue(false, true, 0, 9)).toBe("parry");
+		expect(missCue(false, false, 5, 4)).toBe("parry");
+		expect(missCue(false, false, 3, 4)).toBe("dodge");
+		expect(missCue(true, true, 9, 0)).toBe("dodge");
+	});
+
+	it("hops a wolf back and up, and lands it where it stood", () => {
+		expect(hop(hopTime)).toEqual({ back: 0, up: 0 });
+		expect(hop(hopTime / 2).back).toBeCloseTo(0.4);
+		expect(hop(hopTime / 2).up).toBeCloseTo(0.25);
+		expect(hop(0).back).toBeCloseTo(0);
+		expect(hop(-50).up).toBeCloseTo(0);
+	});
+});

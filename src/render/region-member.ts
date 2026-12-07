@@ -3,6 +3,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { FieldEvent, fieldOrders } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
+import type { CombatCue } from "./combat-poses";
 import { selectionRing } from "./field-picking";
 import { turnToward } from "./figure-facing";
 import {
@@ -42,8 +43,8 @@ export function regionMember(
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);
 	ring.setEnabled(false);
 	let pose = "idle";
-	/** A combat pose held for a while (a strike, a blow taken) or until cleared (down). */
-	let cue: { pose: "strike" | "stagger" | "down"; left: number } | undefined;
+	/** A combat pose held for a while (a swing, a block, a blow taken) or until cleared (down). */
+	let cue: { pose: CombatCue; left: number } | undefined;
 	const position = () => ({ x: player.position.x, y: player.position.z });
 	return {
 		orders,
@@ -58,9 +59,19 @@ export function regionMember(
 		get pose() {
 			return pose;
 		},
-		/** Plays a combat pose for `ms` milliseconds (forever when infinite); no pose clears it. */
-		cue(next?: "strike" | "stagger" | "down", ms = 800) {
-			cue = next ? { pose: next, left: ms } : undefined;
+		/**
+		 * Plays a combat pose for `ms` milliseconds (forever when infinite); no pose clears it, and a member
+		 * cleared from the ground gets up first. A swing plays to its end: only a fall cuts it short.
+		 */
+		cue(next?: CombatCue, ms = 800) {
+			if (!next)
+				cue = cue?.pose === "down" ? { pose: "rise", left: 1500 } : undefined;
+			else if (
+				!cue ||
+				next === "down" ||
+				!(cue.pose === "strike" || cue.pose === "stab" || cue.pose === "punch")
+			)
+				cue = { pose: next, left: ms };
 		},
 		/** Advances the member's orders and moves, turns and animates its figure. */
 		step(
