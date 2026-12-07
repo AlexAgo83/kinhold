@@ -1,7 +1,9 @@
 import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
 import { type ModelId, studioModels } from "./model-manifest";
+import { isObjectModel, loadObject, objectSummary } from "./model-objects";
 
 registerBuiltInLoaders();
 
@@ -14,7 +16,28 @@ function modelUrl(id: ModelId) {
 		: new URL(`../../assets/ford/${id}.glb?no-inline`, import.meta.url).href;
 }
 
+// shortcut: the figure file stays loaded for the scene's life once an item was shown; free it if the studio grows.
+const figures = new WeakMap<Scene, Promise<TransformNode[]>>();
+/** The figure file's nodes, whose item models the objects reuse, loaded once per scene. */
+function figureNodes(scene: Scene) {
+	let nodes = figures.get(scene);
+	if (!nodes) {
+		nodes = loadFile(scene, "man-average-outfit").then((figure) => [
+			...figure.transformNodes,
+			...figure.meshes,
+		]);
+		figures.set(scene, nodes);
+	}
+	return nodes;
+}
+
 export function loadModel(scene: Scene, id: ModelId) {
+	return isObjectModel(id)
+		? loadObject(scene, id, () => figureNodes(scene))
+		: loadFile(scene, id);
+}
+
+function loadFile(scene: Scene, id: ModelId) {
 	return loadAssetContainerAsync(modelUrl(id), scene, {
 		pluginExtension: ".glb",
 		pluginOptions: { gltf: { animationStartMode: 0 } },
@@ -38,7 +61,11 @@ const summaries = new Map<
 export function modelSummary(id: ModelId) {
 	let summary = summaries.get(id);
 	if (!summary) {
-		summary = readSummary(modelUrl(id)).catch((error: unknown) => {
+		summary = (
+			isObjectModel(id)
+				? objectSummary(id, figureNodes)
+				: readSummary(modelUrl(id))
+		).catch((error: unknown) => {
 			summaries.delete(id);
 			throw error;
 		});

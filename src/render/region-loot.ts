@@ -19,7 +19,7 @@ type LootPlace = {
 };
 
 /** Loose garments, which have no model of their own off the figure, lie on the ground as a small crate. */
-function groundCrate(scene: Scene, root: TransformNode) {
+export function groundCrate(scene: Scene, root: TransformNode) {
 	const wood = fordMaterial(scene, "crate-wood", "#8a6a43", false);
 	const band = fordMaterial(scene, "crate-band", "#4d3a28", false);
 	const body = CreateBox(
@@ -41,7 +41,7 @@ function groundCrate(scene: Scene, root: TransformNode) {
 	return new Vector3(0, 0.24, 0);
 }
 
-function groundBag(scene: Scene, root: TransformNode) {
+export function groundBag(scene: Scene, root: TransformNode) {
 	const cloth = fordMaterial(scene, "bag-cloth", "#9b8259", false);
 	const body = CreateSphere("bag-body", { diameter: 1, segments: 8 }, scene);
 	body.parent = root;
@@ -72,7 +72,7 @@ const groundModels: Readonly<
 };
 
 /** A copy of the item's own model from the figure file, resting on the ground; undefined without one. */
-function groundItem(
+export function groundItem(
 	root: TransformNode,
 	kind: string | undefined,
 	figure: readonly TransformNode[],
