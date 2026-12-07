@@ -6,6 +6,7 @@ import {
 	type RegionSave,
 	readSave,
 	renameSave,
+	saveProgress,
 	upgradeSave,
 	writeSave,
 } from "./ford-save";
@@ -201,4 +202,20 @@ test("a saved game can be renamed and deleted without touching the others", () =
 	expect(deleteSave(newest?.id ?? "")).toBe(true);
 	expect(listSaves().map(({ id }) => id)).toEqual([oldest?.id]);
 	expect(renameSave("legacy", "x")).toBe(false);
+});
+
+test("the camera is kept in a save but never counts as progress", () => {
+	const camera = {
+		x: 1040,
+		y: 1020,
+		zoom: 30,
+		yaw: 0.5,
+		pitch: 0.6,
+		free: true,
+		attached: false,
+	};
+	expect(saveProgress({ ...save, camera })).toBe(saveProgress(save));
+	expect(saveProgress({ ...save, camera: { ...camera, x: 1100 } })).toBe(
+		saveProgress({ ...save, camera }),
+	);
 });

@@ -188,6 +188,7 @@ export async function startRegionSession(
 		view: () => view,
 		time,
 		leader: () => leader,
+		camera: () => view?.rig.view(),
 		containers,
 	});
 	let speedBeforeMenu: GameSpeed = 1;
@@ -258,6 +259,7 @@ export async function startRegionSession(
 				elapsed: clock.elapsed,
 				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
+				camera: loaded?.camera,
 				sheetOpen: () => sheetOpen,
 				selected: () => leader,
 				event: record,

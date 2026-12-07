@@ -1,4 +1,5 @@
 import type { LootContainer } from "../../content/region-loot";
+import type { CameraView } from "../render/ford-camera";
 import type { MapPoint } from "../sim/point";
 import {
 	type RegionSave,
@@ -18,6 +19,7 @@ export function regionSaving(session: {
 	};
 	time: () => { day: number; hour: number };
 	leader: () => number;
+	camera: () => CameraView | undefined;
 	containers: LootContainer[];
 }) {
 	let saved: string | undefined;
@@ -28,6 +30,7 @@ export function regionSaving(session: {
 			session.time(),
 			session.leader(),
 			session.containers,
+			session.camera(),
 		);
 	return {
 		save() {

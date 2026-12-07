@@ -1,5 +1,6 @@
 import { fieldItems } from "../../content/field-inventory";
 import type { LootContainer } from "../../content/region-loot";
+import type { CameraView } from "../render/ford-camera";
 import type { Wound } from "../sim/field-character";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
@@ -32,6 +33,8 @@ export type RegionSave = {
 	selected: number;
 	/** Loot left in the region; older saves start with the default loot. */
 	loot?: LootContainer[];
+	/** Where the camera was; older saves open on the leader. */
+	camera?: CameraView;
 };
 
 /** Version 4 stored one scripted wound per character, where version 5 keeps a list. */
@@ -313,7 +316,8 @@ export function renameSave(id: string, label: string) {
 }
 
 /** The save as the player would see it change: elapsed time counts once a whole in-game minute has passed. */
-export function saveProgress(snapshot: RegionSave) {
+export function saveProgress({ camera: _, ...snapshot }: RegionSave) {
+	// The camera moves all the time and is no progress: it is left out of the comparison.
 	return JSON.stringify({
 		...snapshot,
 		company: snapshot.company.map(({ sheet, ...member }) => ({
@@ -330,6 +334,7 @@ export function snapshot(
 	time: { day: number; hour: number },
 	selected: number,
 	loot: LootContainer[],
+	camera?: CameraView,
 ): RegionSave {
 	return {
 		version: 5,
@@ -343,5 +348,6 @@ export function snapshot(
 		})),
 		selected,
 		loot,
+		camera,
 	};
 }

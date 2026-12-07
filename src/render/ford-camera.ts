@@ -19,6 +19,17 @@ function strategicPitch(distance: number) {
 	);
 }
 
+/** What a save keeps of the camera: where it looks, how far, which way, and how it is tilted. */
+export type CameraView = {
+	x: number;
+	y: number;
+	zoom: number;
+	yaw: number;
+	pitch: number;
+	free: boolean;
+	attached: boolean;
+};
+
 /** A strategy camera that follows the company only when attached. */
 export function createFordCamera(
 	initial: MapPoint,
@@ -85,6 +96,43 @@ export function createFordCamera(
 		},
 		get overview() {
 			return Boolean(overview);
+		},
+		/** The view to save: the one before the map was opened, if the map is open. */
+		view(): CameraView {
+			const home = overview ?? { focus, zoomGoal, free, attached };
+			return {
+				x: home.focus.x,
+				y: home.focus.y,
+				zoom: home.zoomGoal,
+				yaw: yawGoal,
+				pitch: home.free ? freePitch : pitch,
+				free: home.free,
+				attached: home.attached,
+			};
+		},
+		/** Puts the camera back as a save kept it; values that make no sense are ignored. */
+		restore(saved: Partial<CameraView>) {
+			const number = (value: unknown): value is number =>
+				typeof value === "number" && Number.isFinite(value);
+			if (number(saved.x) && number(saved.y))
+				focus = {
+					x: clamp(saved.x, minimumPosition, side),
+					y: clamp(saved.y, minimumPosition, side),
+				};
+			if (saved.free === false) free = false;
+			if (number(saved.zoom)) {
+				zoomGoal = clamp(saved.zoom, free ? freeMinimum : minimum, maximum);
+				distance = zoomGoal;
+			}
+			if (number(saved.yaw)) yaw = yawGoal = saved.yaw;
+			if (number(saved.pitch)) {
+				pitch = clamp(saved.pitch, 2 * degrees, 85 * degrees);
+				freePitch = pitch;
+			}
+			attached = saved.attached === true;
+			snap = undefined;
+			velocity = { x: 0, y: 0 };
+			needsFrame = true;
 		},
 		/** Map view: the region's centre from `height` metres, looking almost straight down; again to return. */
 		toggleOverview(centre: MapPoint, height: number) {
