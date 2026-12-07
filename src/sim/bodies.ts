@@ -1,14 +1,19 @@
 import type { MapPoint } from "./point";
 
 /**
- * Bodies as the fight sees them, measured from the models: a man (raider or member) is a circle about 0.8 m
- * across, shoulders and elbows; a wolf (`assets/ford/wolf.glb`, about 2.4 m nose to tail at the scale the
- * game draws it, 0.47 m wide) is two circles along its heading, chest and haunches, the tail left out.
+ * Bodies as the fight sees them, measured from the models at the scale the game draws them (`bodies.test.ts`
+ * in the render layer reads the model files and holds these to them): a man (raider or member) is a circle
+ * 0.8 m across, shoulders and elbows; a wolf (`assets/ford/wolf.glb`, 2.44 m nose to tail, 0.47 m wide) is
+ * three circles along its heading, haunches, chest and head, the tail left out. The head reaches the snout,
+ * 1.13 m ahead of the wolf's centre: without it a biting wolf's head was drawn inside its prey.
  */
-const manRadius = 0.4;
-const wolfRadius = 0.32;
-/** Distance from a wolf's centre to the centre of its chest and haunch circles. */
-const wolfReach = 0.55;
+export const manRadius = 0.4;
+/** Each wolf circle: how far ahead of the wolf's centre it sits, and its radius, in metres. */
+export const wolfCircles = [
+	{ ahead: -0.35, radius: 0.3 },
+	{ ahead: 0.4, radius: 0.3 },
+	{ ahead: 0.9, radius: 0.22 },
+] as const;
 
 export type Body = MapPoint & {
 	/** Radians, as the pack keeps it: 0 faces +y, a quarter turn faces +x. */
@@ -19,13 +24,13 @@ export type Body = MapPoint & {
 type Circle = MapPoint & { radius: number };
 
 /** The circles a body fills. */
-function circles(body: Body): Circle[] {
+export function circles(body: Body): Circle[] {
 	if (!body.wolf) return [{ x: body.x, y: body.y, radius: manRadius }];
 	const forward = { x: Math.sin(body.heading), y: Math.cos(body.heading) };
-	return [1, -1].map((side) => ({
-		x: body.x + forward.x * wolfReach * side,
-		y: body.y + forward.y * wolfReach * side,
-		radius: wolfRadius,
+	return wolfCircles.map(({ ahead, radius }) => ({
+		x: body.x + forward.x * ahead,
+		y: body.y + forward.y * ahead,
+		radius,
 	}));
 }
 

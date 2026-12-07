@@ -24,6 +24,8 @@ import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 
+/** The wolf pack's models are drawn at this scale, to sit beside the 1.8 m figures. */
+export const wolfScale = 0.44;
 export type FordPawn = "company" | "villager" | "raider" | "wolf";
 
 const colors = { company: "#75d7ae", villager: "#f0d998", raider: "#e79a5a" };
@@ -202,7 +204,7 @@ export function fordPawnModels(
 		const model = new TransformNode(kind, scene);
 		model.parent = parent;
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
-		if (wolf) model.scaling.setAll(0.44);
+		if (wolf) model.scaling.setAll(wolfScale);
 		// Keep the source names: outfits and proportions find their pieces and joints by name.
 		// Figures own their materials so each person can carry their own skin and hair tones.
 		const spawned = asset.instantiateModelsToScene(

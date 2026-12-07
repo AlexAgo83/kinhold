@@ -1,3 +1,4 @@
+import { circles, manRadius } from "../sim/bodies";
 import type { Weapon } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -12,15 +13,32 @@ import type { JournalEntry } from "../ui/region-hud-panels";
 
 export const gap = (a: MapPoint, b: MapPoint) =>
 	Math.hypot(a.x - b.x, a.y - b.y);
-/** A point just short of a dog on the way from a member, so the two never share the ground. */
-const standoff = 1.1;
-export const outside = (dog: MapPoint, from: MapPoint): MapPoint => {
+/** A gap a member keeps from a hostile's body, in metres, so the two figures never sink into each other. */
+const clearance = 0.1;
+/**
+ * The point where a member coming from `from` stops by a hostile: just clear of its body (a wolf's head,
+ * chest or haunches, a raider's shoulders: see `bodies`), along the line from the hostile to the member.
+ */
+export const outside = (dog: Dog, from: MapPoint): MapPoint => {
 	const length = gap(dog, from);
-	if (length <= standoff) return from;
-	return {
-		x: dog.x + ((from.x - dog.x) / length) * standoff,
-		y: dog.y + ((from.y - dog.y) / length) * standoff,
-	};
+	if (length < 1e-6) return from;
+	const way = { x: (from.x - dog.x) / length, y: (from.y - dog.y) / length };
+	const body = { ...dog, wolf: dog.kind !== "bandit" };
+	let reach = 0;
+	for (const circle of circles(body)) {
+		// How far out along `way` the member's circle first stops touching this one.
+		const along = (circle.x - dog.x) * way.x + (circle.y - dog.y) * way.y;
+		const side = Math.hypot(
+			circle.x - dog.x - way.x * along,
+			circle.y - dog.y - way.y * along,
+		);
+		const touch = circle.radius + manRadius + clearance;
+		if (side < touch)
+			reach = Math.max(reach, along + Math.sqrt(touch * touch - side * side));
+	}
+	// One already at the edge stays put; one standing inside the body steps back out of it.
+	if (Math.abs(length - reach) < 0.05) return from;
+	return { x: dog.x + way.x * reach, y: dog.y + way.y * reach };
 };
 
 /** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
