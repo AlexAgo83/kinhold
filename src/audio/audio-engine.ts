@@ -34,8 +34,19 @@ export function audioEngine(levels: () => SoundLevels) {
 		| { context: AudioContext; master: GainNode; buses: Record<Bus, GainNode> }
 		| undefined;
 	const started: (() => void)[] = [];
+	function resume() {
+		const context = graph?.context;
+		if (!context || context.state === "running" || context.state === "closed")
+			return;
+		// If the browser requires a gesture, the next input can try again.
+		void context.resume().catch(() => undefined);
+	}
 	function start() {
-		if (graph || typeof AudioContext === "undefined") return;
+		if (graph) {
+			resume();
+			return;
+		}
+		if (typeof AudioContext === "undefined") return;
 		const context = new AudioContext();
 		const master = context.createGain();
 		master.connect(context.destination);
@@ -50,6 +61,7 @@ export function audioEngine(levels: () => SoundLevels) {
 			buses: { music: bus(), ambience: bus(), effects: bus() },
 		};
 		apply();
+		resume();
 		for (const run of started) run();
 	}
 	function apply() {
@@ -64,9 +76,12 @@ export function audioEngine(levels: () => SoundLevels) {
 		for (const name of ["music", "ambience", "effects"] as const)
 			set(buses[name], level[name]);
 	}
-	for (const event of ["pointerdown", "keydown"])
-		addEventListener(event, start, { once: true, capture: true });
-	document.addEventListener("visibilitychange", apply);
+	for (const event of ["pointerdown", "pointerup", "keydown"])
+		addEventListener(event, start, { capture: true });
+	document.addEventListener("visibilitychange", () => {
+		apply();
+		if (!document.hidden) resume();
+	});
 	return {
 		/** Applies the current volumes, after a settings change. */
 		apply,
