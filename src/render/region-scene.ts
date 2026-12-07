@@ -362,10 +362,8 @@ export async function startRegionScene(
 		},
 		/** Shows the pack: its dogs, placed and animated by their state. */
 		showPack: pack.sync,
-		/** Plays a combat pose on one member (roster index): a strike, a blow taken, a fall; no pose clears it. */
 		cue: (index: number, pose?: "strike" | "stagger" | "down", ms?: number) =>
 			members[index]?.cue(pose, ms),
-		/** Where each ditchdog's head is on screen, in pack order. */
 		dogMarkers: () => pack.markers(project),
 		/** The living ditchdog under a screen point (its index in the pack), or -1. */
 		dogAt: (screen: MapPoint) => pack.at(project, screen, pawnPickRadius),
