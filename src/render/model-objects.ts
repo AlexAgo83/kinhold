@@ -16,7 +16,7 @@ export const isObjectModel = (id: string) =>
 	objectModels.some((model) => model.id === id);
 
 /** Draws one object under `root`, exactly as the region lays it on the ground. */
-function build(
+async function build(
 	scene: Scene,
 	root: TransformNode,
 	how: ObjectBuild,
@@ -32,10 +32,13 @@ function build(
 		regionChest(scene, { x: 0, y: 0 }, 0, player).root.parent = root;
 		return;
 	}
-	const draw = { crate: groundCrate, bag: groundBag, berryBush, herbPatch }[
-		how.builder
-	];
-	draw(scene, root);
+	if (how.builder === "berryBush" || how.builder === "herbPatch") {
+		// The plants load from their files: wait for them before taking the scene's new meshes.
+		await (how.builder === "berryBush" ? berryBush : herbPatch)(scene, root)
+			.ready;
+		return;
+	}
+	(how.builder === "crate" ? groundCrate : groundBag)(scene, root);
 }
 
 /**
@@ -56,7 +59,7 @@ export async function loadObject(
 		materials: new Set(scene.materials),
 	};
 	const root = new TransformNode(id, scene);
-	build(scene, root, entry.build, nodes);
+	await build(scene, root, entry.build, nodes);
 	const container = new AssetContainer(scene);
 	// The studio hangs a file's root nodes under its own root to frame them.
 	container.rootNodes.push(root);

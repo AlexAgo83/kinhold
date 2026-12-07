@@ -1,123 +1,181 @@
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import "@babylonjs/core/Meshes/thinInstanceMesh.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { finishScale } from "./bench-off";
+import {
+	berrySpots,
+	bushLook,
+	type Fruit,
+	flowering,
+	herbLook,
+	tints,
+} from "./bush-variation";
+import { swayWithWind } from "./flora-sway";
+import { loadParts } from "./ford-flora";
 import { fordMaterial } from "./ford-pawns";
 
-// Leaf clumps as [x, y, z, size], about a metre wide and 0.8 m tall before the bush's scale.
-const clumps = [
-	[0, 0.35, 0, 0.8],
-	[0.3, 0.3, 0.15, 0.55],
-	[-0.28, 0.28, -0.1, 0.6],
-	[0.05, 0.55, -0.2, 0.5],
-	[-0.1, 0.25, 0.3, 0.5],
-] as const;
+/** Each flora file is loaded once per scene; every bush clones its hidden parts, sharing the geometry. */
+const sources = new WeakMap<Scene, Map<string, Promise<Mesh[]>>>();
+async function parts(scene: Scene, id: string) {
+	const loaded = sources.get(scene) ?? new Map<string, Promise<Mesh[]>>();
+	sources.set(scene, loaded);
+	const cached = loaded.get(id);
+	// The studio disposes an object's container, sources included: load them again after that.
+	if (cached && !(await cached).some((part) => part.isDisposed())) return cached;
+	const fresh = loadParts(scene, id);
+	loaded.set(id, fresh);
+	return fresh;
+}
 
-/** A berry bush: leaf clumps with red berries that show only while it bears fruit. */
-export function berryBush(scene: Scene, root: TransformNode) {
-	// A third larger than the clumps, so the bush reads from the default camera height.
-	root.scaling.setAll(1.35);
-	const leaves = fordMaterial(scene, "bush-leaves", "#3f5f2e", false);
-	const red = fordMaterial(scene, "bush-berries", "#a3252f", false);
-	const parts = clumps.map(([x, y, z, size], index) => {
-		const clump = CreateSphere(
-			`bush-clump-${index}`,
-			{ diameter: size, segments: 6 },
-			scene,
-		);
-		clump.position.set(x, y, z);
-		clump.scaling.y = 0.8;
-		return clump;
-	});
-	const body = Mesh.MergeMeshes(parts, true);
-	if (body) {
-		body.parent = root;
-		body.material = leaves;
+/** A tinted copy of a plant's material, shared by every bush of that plant and tint; it bends with the wind. */
+const tinted = new WeakMap<Scene, Map<string, Material>>();
+function tintedMaterial(scene: Scene, material: Material, tint: number) {
+	const cache = tinted.get(scene) ?? new Map<string, Material>();
+	tinted.set(scene, cache);
+	const key = `${material.uniqueId}-${tint}`;
+	let copy = cache.get(key);
+	if (!copy) {
+		copy = material.clone(`${material.name}-tint-${tint}`) ?? material;
+		const colour = (copy as Material & { albedoColor?: Color3 }).albedoColor;
+		if (colour)
+			colour.multiplyInPlace(Color3.FromHexString(tints[tint] ?? "#ffffff"));
+		swayWithWind([copy], false);
+		cache.set(key, copy);
 	}
-	const fruit = Array.from({ length: 14 }, (_, index) => {
-		// Spread evenly over the outside of the bush with the golden angle.
-		const turn = index * 2.4;
-		const rise = 0.15 + (index / 14) * 0.5;
-		const berry = CreateSphere(
-			`bush-berry-${index}`,
-			{ diameter: 0.12, segments: 4 },
-			scene,
-		);
-		berry.position.set(Math.cos(turn) * 0.45, rise, Math.sin(turn) * 0.42);
-		return berry;
-	});
-	const berries = Mesh.MergeMeshes(fruit, true);
-	if (berries) {
-		berries.parent = root;
-		berries.material = red;
+	return copy;
+}
+
+/** Clones a plant under `holder`, scaled to `height` and set on the ground; returns its scaled bounds. */
+async function plant(
+	scene: Scene,
+	holder: TransformNode,
+	id: string,
+	height: number,
+	tint: number,
+) {
+	const sourceParts = await parts(scene, id);
+	let min = new Vector3(Infinity, Infinity, Infinity);
+	let max = new Vector3(-Infinity, -Infinity, -Infinity);
+	for (const part of sourceParts) {
+		const box = part.getBoundingInfo().boundingBox;
+		min = Vector3.Minimize(min, box.minimum);
+		max = Vector3.Maximize(max, box.maximum);
+	}
+	const scale = height / Math.max(0.01, max.y - min.y);
+	const body = new TransformNode(`${holder.name}-${id}`, scene);
+	body.parent = holder;
+	body.scaling.setAll(scale);
+	body.position.y = -min.y * scale;
+	for (const part of sourceParts) {
+		const copy = part.clone(`${holder.name}-${part.name}`, body);
+		copy.isVisible = true;
+		copy.isPickable = true;
+		if (part.material)
+			copy.material = tintedMaterial(scene, part.material, tint);
 	}
 	return {
-		// Inside the foliage, so a pick aimed at the marker hits the bush.
-		top: new Vector3(0, 0.7, 0),
-		ripe(ripe: boolean) {
-			berries?.setEnabled(ripe);
-		},
+		radius: Math.max(-min.x, max.x, -min.z, max.z) * scale,
+		height,
 	};
 }
 
-// Herb tufts as [x, z, size]: a low patch about a metre across.
-const tufts = [
-	[0, 0, 0.42],
-	[0.32, 0.12, 0.3],
-	[-0.3, 0.08, 0.32],
-	[0.1, -0.3, 0.28],
-	[-0.12, 0.32, 0.26],
-	[0.34, -0.22, 0.22],
-] as const;
+/** Berries per bush: fewer on a lower vegetation setting. */
+const berryCount = () =>
+	Math.round(20 * (0.35 + 0.65 * finishScale("vegetation")));
 
-/** An herb patch: low dark tufts with violet flowers that stand out from the grass; picked, it is cut down to stubble until it grows back. */
-export function herbPatch(scene: Scene, root: TransformNode) {
-	root.scaling.setAll(1.7);
-	const leaves = fordMaterial(scene, "herb-leaves", "#3d6b3a", false);
-	const violet = fordMaterial(scene, "herb-flowers", "#8e5fc0", false);
-	const parts = tufts.map(([x, z, size], index) => {
-		const tuft = CreateSphere(
-			`herb-tuft-${index}`,
-			{ diameter: size, segments: 5 },
-			scene,
-		);
-		tuft.position.set(x, size * 0.35, z);
-		tuft.scaling.y = 1.3;
-		return tuft;
-	});
-	const body = Mesh.MergeMeshes(parts, true);
-	if (body) {
-		body.parent = root;
-		body.material = leaves;
-	}
-	const blooms = tufts.flatMap(([x, z, size], index) =>
-		[0, 1].map((side) => {
-			const flower = CreateSphere(
-				`herb-flower-${index}-${side}`,
-				{ diameter: 0.1, segments: 3 },
-				scene,
-			);
-			const turn = index * 2.4 + side * Math.PI;
-			flower.position.set(
-				x + Math.cos(turn) * size * 0.3,
-				size * 0.7,
-				z + Math.sin(turn) * size * 0.3,
-			);
-			return flower;
-		}),
+/**
+ * A berry bush: one of the Poly Haven shrubs, grown from its id (shape, size, turn and tint), with berries
+ * hung over its outer leaves as thin instances: red when ripe, green while they grow back, none once picked.
+ * The shrub loads after the call; `ready` settles when it stands.
+ */
+export function berryBush(scene: Scene, root: TransformNode) {
+	const look = bushLook(root.name);
+	const holder = new TransformNode(`${root.name}-shrub`, scene);
+	holder.parent = root;
+	holder.rotation.y = look.turn;
+	holder.scaling.set(look.stretch, 1, look.stretch);
+	const berries = CreateSphere(
+		`${root.name}-berries`,
+		{ diameter: 0.075, segments: 4 },
+		scene,
 	);
-	const flowers = Mesh.MergeMeshes(blooms, true);
-	if (flowers) {
-		flowers.parent = root;
-		flowers.material = violet;
-	}
+	berries.parent = holder;
+	berries.isPickable = false;
+	const red = fordMaterial(scene, "bush-berries", "#a3252f", false);
+	const green = fordMaterial(scene, "bush-berries-green", "#7d9a3e", false);
+	let fruit: Fruit = "ripe";
+	const show = () => {
+		berries.setEnabled(fruit !== "bare" && berries.thinInstanceCount > 0);
+		berries.material = fruit === "unripe" ? green : red;
+	};
+	show();
+	const ready = plant(scene, holder, look.model, look.height, look.tint)
+		.then(({ radius, height }) => {
+			const matrices = new Float32Array(berryCount() * 16);
+			berrySpots(look.berries, berryCount()).forEach((spot, index) => {
+				// The shrub narrows toward its top: berries follow the crown, not a cylinder.
+				const reach =
+					radius * spot.out * Math.sin(Math.PI * (0.35 + spot.up * 0.6));
+				Matrix.Translation(
+					Math.cos(spot.around) * reach,
+					height * spot.up,
+					Math.sin(spot.around) * reach,
+				).copyToArray(matrices, index * 16);
+			});
+			berries.thinInstanceSetBuffer("matrix", matrices, 16);
+			show();
+		})
+		.catch((error: unknown) => console.warn(`Berry bush ${root.name}`, error));
 	return {
-		// Inside the tufts, so a pick aimed at the marker hits the patch.
-		top: new Vector3(0, 0.2, 0),
-		ripe(ripe: boolean) {
-			flowers?.setEnabled(ripe);
-			if (body) body.scaling.y = ripe ? 1 : 0.35;
+		// Inside the foliage, so a pick aimed at the marker hits the bush.
+		top: new Vector3(0, look.height * 0.6, 0),
+		ripe(next: Fruit) {
+			fruit = next;
+			show();
 		},
+		ready,
+	};
+}
+
+/**
+ * An herb patch: four to six plants (fern or nettle, flowering stems and weeds) grown from its id. Ripe, it
+ * flowers; growing back, it is shorter without flowers; picked, it is cut down to stubble.
+ */
+export function herbPatch(scene: Scene, root: TransformNode) {
+	const look = herbLook(root.name);
+	const holder = new TransformNode(`${root.name}-herbs`, scene);
+	holder.parent = root;
+	const flowers: TransformNode[] = [];
+	let fruit: Fruit = "ripe";
+	const show = () => {
+		holder.scaling.y = fruit === "ripe" ? 1 : fruit === "unripe" ? 0.7 : 0.3;
+		for (const stem of flowers) stem.setEnabled(fruit === "ripe");
+	};
+	const ready = Promise.all(
+		look.plants.map(async (spec, index) => {
+			const spot = new TransformNode(`${root.name}-herb-${index}`, scene);
+			spot.parent = holder;
+			spot.position.set(spec.x, 0, spec.z);
+			spot.rotation.y = spec.turn;
+			if (flowering(spec.model)) flowers.push(spot);
+			await plant(scene, spot, spec.model, spec.height, look.tint);
+		}),
+	)
+		.then(show)
+		.catch((error: unknown) => console.warn(`Herb patch ${root.name}`, error));
+	show();
+	return {
+		// Inside the plants, so a pick aimed at the marker hits the patch.
+		top: new Vector3(0, 0.2, 0),
+		ripe(next: Fruit) {
+			fruit = next;
+			show();
+		},
+		ready,
 	};
 }
