@@ -9,7 +9,7 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 
 /**
  * A save of two fresh members on the attack stance, running, with one wolf 3 m north of them already fleeing
- * north: 20 health of 75, and 15 points lost on its legs, so it hobbles at about 3 m/s against their 9.6.
+ * north: 45 health of 75, 15 of them lost on its legs, so it hobbles at about 3 m/s against their 9.6.
  * The pack has come and the raiders too for the day, so nothing else turns up.
  */
 const chaseSave = (at: Point) => ({
@@ -36,7 +36,7 @@ const chaseSave = (at: Point) => ({
 					x: at.x + 0.75,
 					y: at.y + 3,
 					heading: 0,
-					health: 20,
+					health: 45,
 					maxHealth: 75,
 					melee: 6,
 					parry: 3,
@@ -57,8 +57,8 @@ const chaseSave = (at: Point) => ({
 });
 
 /**
- * Loads the chase where the new game stands, closes the camera on it, and plays it a quarter of a game second
- * at a time: a shot as the flight starts, one when the wolf is caught (it bites again) and three of the fight.
+ * Loads the chase where the new game stands, closes the camera on it, and plays it a tenth of a game second
+ * at a time: a shot as the flight starts, one in the run, one when the wolf is caught (it bites again) and three of the fight.
  */
 export async function chaseShots(
 	page: Page,
@@ -97,11 +97,12 @@ export async function chaseShots(
 	console.log("chase start", await loaded.getAttribute("data-pack"));
 	await shot("chase-start");
 	let caught = false;
-	for (let step = 0; step < 40 && !caught; step++) {
-		await stepRegionClock(page, 250);
+	for (let step = 0; step < 150 && !caught; step++) {
+		await stepRegionClock(page, 100);
 		const [state] = await read<string[]>(loaded, "data-pack");
 		console.log("chase step", step, state);
 		caught = state === "bite";
+		if (step === 15) await shot("chase-run");
 	}
 	if (!caught) throw new Error("The wolf was never caught");
 	await shot("chase-caught");
