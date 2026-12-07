@@ -253,6 +253,11 @@
 .kf-region:has(.kf-hud-performance:not([hidden])) .kf-hud-journal {
 	top: calc(var(--space-4) + 36px);
 }
+/* The performance panel (P) is drawn over the journal. */
+.kf-hud-performance {
+	position: relative;
+	z-index: 3;
+}
 .kf-hud-journal__toggle {
 	display: none;
 }
