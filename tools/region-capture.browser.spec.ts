@@ -381,9 +381,9 @@ const scenarios: Record<
 		await closeOnFight(page, canvas);
 		await overlapShots(page, canvas, shot);
 	},
-	// The company running after the hostiles that break off, until one is caught.
+	// The company, fresh, running after the morning raiders that break off, until one is caught.
 	flee: async (page, canvas, shot) => {
-		await closeOnFight(page, canvas);
+		await closeOnFight(page, canvas, 0);
 		await fleeShots(page, canvas, shot);
 	},
 	inspect: async (page, canvas, shot) => {
