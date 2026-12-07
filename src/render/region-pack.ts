@@ -80,7 +80,6 @@ export function regionPack(
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
-			blood.frame(elapsed);
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
 			dogs.forEach((dog, index) => {
