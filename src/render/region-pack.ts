@@ -35,6 +35,13 @@ export function regionPack(
 	}
 	return {
 		/** Places the dogs and plays the clip of their state; `elapsed` is game milliseconds. */
+		/** Where each dog's head is on screen, in pack order. */
+		markers: (
+			project: (point: Vector3) => { x: number; y: number; visible: boolean },
+		) =>
+			current.map((dog) =>
+				project(new Vector3(dog.x, height(dog.x, dog.y) + 1.1, dog.y)),
+			),
 		/** The living dog nearest a screen point, within `radius` pixels, or -1. */
 		at(
 			project: (point: Vector3) => { x: number; y: number; visible: boolean },

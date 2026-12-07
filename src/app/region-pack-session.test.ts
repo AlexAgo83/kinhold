@@ -7,6 +7,8 @@ const make = () =>
 		view: () => ({
 			dogAt: () => -1,
 			placements: () => [],
+			markers: () => [],
+			dogMarkers: () => [],
 			cue: () => {},
 			showPack: () => {},
 		}),
@@ -17,6 +19,7 @@ const make = () =>
 		chosen: () => [],
 		menu: () => {},
 		translator: () => ({}) as never,
+		floats: { update: () => {}, pop: () => {} },
 	});
 
 test("a pack, its stances and its fallen come back as a save kept them", () => {
