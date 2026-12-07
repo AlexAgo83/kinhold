@@ -51,8 +51,7 @@ export type FloraSite = {
 export const floraChunkSize = 32;
 const chunk = floraChunkSize;
 
-/** Loads a flora file as hidden, merged source parts with matte, cut-out materials; plants that bend get the wind. */
-export async function loadParts(scene: Scene, id: string, flatLight = false) {
+async function loadParts(scene: Scene, id: string, flatLight = false) {
 	const url = new URL(`../../assets/ford/flora/${id}.glb`, import.meta.url);
 	const container = await loadAssetContainerAsync(url.href, scene, {
 		pluginExtension: ".glb",

@@ -5,7 +5,6 @@ import {
 	type LootContainer,
 	regionLoot,
 } from "../../content/region-loot";
-import type { Fruit } from "../render/bush-variation";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import { itemMenuActions } from "../ui/character-sheet-model";
@@ -28,14 +27,14 @@ function ground(start: Inventory, containers: LootContainer[] = []) {
 	);
 	const journal: string[] = [];
 	let here = { x: 0, y: 0 };
-	const ripe = new Map<string, Fruit>();
+	const ripe = new Map<string, boolean>();
 	const view = {
 		lootMarkers: () => [],
 		lootNear: () => true,
 		lootPosition: (id: string) => positions.get(id),
 		player: () => here,
 		removeLoot: (id: string) => positions.delete(id),
-		lootRipe: (id: string, shown: Fruit) => ripe.set(id, shown),
+		lootRipe: (id: string, shown: boolean) => ripe.set(id, shown),
 		interact: () => {},
 		placeLoot: (id: string) => {
 			positions.set(id, { ...here });
@@ -158,21 +157,18 @@ test("a bush is picked clean in one go, stays, and bears fruit again two and a h
 	};
 	const { loot, containers, journal, ripe } = ground(inventory, [bush]);
 	loot.frame(100);
-	expect(ripe.get("bush")).toBe("ripe");
+	expect(ripe.get("bush")).toBe(true);
 	loot.act("bush", "take");
 	expect(inventory.items.filter(({ kind }) => kind === "berries")).toHaveLength(
 		3,
 	);
 	expect(containers).toEqual([{ ...bush, regrowsAt: 160 }]);
-	loot.frame(110);
-	expect(ripe.get("bush")).toBe("bare");
-	// Green berries show over the second half of the regrowth.
 	loot.frame(159);
-	expect(ripe.get("bush")).toBe("unripe");
+	expect(ripe.get("bush")).toBe(false);
 	loot.act("bush", "take");
 	loot.act("bush", "examine");
 	loot.frame(160);
-	expect(ripe.get("bush")).toBe("ripe");
+	expect(ripe.get("bush")).toBe(true);
 	expect(bush.regrowsAt).toBeUndefined();
 	expect(bush.inventory.items.map(({ id }) => id)).toEqual([
 		"bush-berries-160-0",
@@ -202,10 +198,10 @@ test("an herb patch is picked clean into herbs, says it is bare, and grows back 
 		3,
 	);
 	loot.frame(20);
-	expect(ripe.get("patch")).toBe("bare");
+	expect(ripe.get("patch")).toBe(false);
 	loot.act("patch", "examine");
 	loot.frame(70);
-	expect(ripe.get("patch")).toBe("ripe");
+	expect(ripe.get("patch")).toBe(true);
 	expect(patch.inventory.items[0]?.id).toBe("patch-herbs-70-0");
 	expect(journal).toEqual([
 		"hudEventExamineHerbs",

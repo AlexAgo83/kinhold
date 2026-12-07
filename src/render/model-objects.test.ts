@@ -2,18 +2,9 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { beforeAll, expect, test, vi } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { objectModels } from "./model-manifest";
 import { loadObject } from "./model-objects";
-
-// The plant files load over HTTP in the game; here each plant is a hidden box, as loadParts leaves its sources.
-vi.mock("./ford-flora", () => ({
-	loadParts: async (scene: Scene, id: string) => {
-		const part = CreateBox(id, { size: 0.5 }, scene);
-		part.isVisible = false;
-		return [part];
-	},
-}));
 
 let scene: Scene;
 let figure: TransformNode[];
