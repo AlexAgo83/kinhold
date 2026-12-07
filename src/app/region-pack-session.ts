@@ -40,6 +40,16 @@ const distance = 20;
 const runAway = 15;
 const sight = 25;
 const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+/** A point just short of a dog on the way from a member, so the two never share the ground. */
+const standoff = 1.1;
+const outside = (dog: MapPoint, from: MapPoint): MapPoint => {
+	const length = gap(dog, from);
+	if (length <= standoff) return from;
+	return {
+		x: dog.x + ((from.x - dog.x) / length) * standoff,
+		y: dog.y + ((from.y - dog.y) / length) * standoff,
+	};
+};
 
 /** The weapon a member wields: a blade in a hand or the tool slot; everything else is a fist. */
 const weaponOf = (items: readonly { kind: string; at: unknown }[]): Weapon => {
@@ -65,6 +75,11 @@ export function regionPackSession(
 		view: () => {
 			dogAt(point: MapPoint): number;
 			placements(): { position: MapPoint }[];
+			cue(
+				index: number,
+				pose?: "strike" | "stagger" | "down",
+				ms?: number,
+			): void;
 			showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
 		};
 		clock: { elapsed(): number; hours(): number };
@@ -109,6 +124,7 @@ export function regionPackSession(
 			const owner = company[member];
 			if (!owner) return;
 			shake(owner.fieldCharacter.save().profile, -4);
+			if (!fallen.has(member)) session.view().cue(member, "stagger", 700);
 			session.journal(
 				(msg) =>
 					msg("hudEventBitten", {
@@ -120,6 +136,7 @@ export function regionPackSession(
 			);
 			if (down && !fallen.has(member) && !owner.orders.down) {
 				fallen.add(member);
+				session.view().cue(member, "down", Number.POSITIVE_INFINITY);
 				owner.orders.wait();
 				cheer(-10, member);
 				session.journal(
@@ -127,7 +144,9 @@ export function regionPackSession(
 					place(member),
 				);
 			}
-		} else if (event.type === "strike" && event.slain) {
+		} else if (event.type === "strike") {
+			session.view().cue(event.member, "strike", 900);
+			if (!event.slain) return;
 			cheer(6);
 			const owner = company[event.member];
 			if (owner)
@@ -155,7 +174,7 @@ export function regionPackSession(
 				undefined,
 			);
 			if (!near || gap(near, at) > sight) return;
-			if (stances[index] === "attack") session.walk(index, near);
+			if (stances[index] === "attack") session.walk(index, outside(near, at));
 			else if (stances[index] === "flee") {
 				const length = gap(near, at) || 1;
 				session.walk(index, {
@@ -172,7 +191,10 @@ export function regionPackSession(
 		if (!dog) return;
 		for (const member of session.chosen()) {
 			stances[member] = "attack";
-			session.walk(member, { x: dog.x, y: dog.y });
+			session.walk(
+				member,
+				outside(dog, session.view().placements()[member]?.position ?? dog),
+			);
 		}
 	}
 
@@ -213,7 +235,10 @@ export function regionPackSession(
 			});
 			fallen.clear();
 			for (const index of saved.fallen ?? [])
-				if (index in stances) fallen.add(index);
+				if (index in stances) {
+					fallen.add(index);
+					session.view().cue(index, "down", Number.POSITIVE_INFINITY);
+				}
 			saved.memberNext?.forEach((next, index) => {
 				if (index in memberNext && finite(next)) memberNext[index] = next;
 			});
@@ -294,6 +319,7 @@ export function regionPackSession(
 					const member = company[index];
 					if (member && canRise(member.fieldCharacter.save().profile)) {
 						fallen.delete(index);
+						session.view().cue(index);
 						session.journal(
 							(msg) => msg("hudEventRisen", { name: member.name(msg) }),
 							places[index]?.position ?? { x: 0, y: 0 },

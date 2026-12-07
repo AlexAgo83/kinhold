@@ -247,6 +247,7 @@
 	right: var(--space-4);
 	box-sizing: border-box;
 	width: min(310px, 40vw);
+	height: fit-content;
 	z-index: 2;
 }
 .kf-region:has(.kf-hud-performance:not([hidden])) .kf-hud-journal {
@@ -258,6 +259,9 @@
 .kf-hud-journal .kf-hud-entries {
 	max-height: 188px;
 	overflow-y: auto;
+	/* Rows keep their own height: an empty or short list never stretches the box. */
+	align-content: start;
+	grid-auto-rows: min-content;
 }
 /* The line that tells a fight has started stays lit. */
 .kf-hud-journal .kf-hud-row[data-alert="true"] {
