@@ -58,13 +58,21 @@ export function onScreen(
 			at.y + height / 2 + right.y * radius,
 			z + right.z * radius,
 		);
+		const a = project(x, at.y + low, z);
+		const b = project(x, at.y + height - low, z);
 		return {
-			a: project(x, at.y + low, z),
-			b: project(x, at.y + height - low, z),
+			a,
+			b,
 			radius: Math.hypot(side.x - centre.x, side.y - centre.y),
+			// A point behind the camera projects mirrored across the screen: such a capsule cannot be picked.
+			seen: a.visible && b.visible && centre.visible && side.visible,
 		};
 	});
-	return { parts, depth: middle.depth, visible: middle.visible };
+	return {
+		parts: parts.filter(({ seen }) => seen),
+		depth: middle.depth,
+		visible: middle.visible,
+	};
 }
 
 /** How far a screen point lies outside a body's outline, in pixels; 0 or less inside it. */

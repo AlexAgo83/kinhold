@@ -42,3 +42,15 @@ test("where bodies overlap the nearest to the camera is picked, and a missing on
 	expect(bodyAt({ x: 500, y: 400 }, [behind, undefined], 4)).toBe(0);
 	expect(bodyAt({ x: 900, y: 400 }, [behind, front], 4)).toBe(-1);
 });
+
+test("a capsule reaching behind the camera is left out, so it never fills the screen", () => {
+	const near = (x: number, y: number, z: number) => ({
+		...project(x, y, z),
+		visible: z > -0.5,
+	});
+	const close = onScreen(near, right, { x: 0, y: 0, z: 0 }, 0, "wolf");
+	expect(close.parts).toHaveLength(5);
+	const behind = onScreen(near, right, { x: 0, y: 0, z: 0 }, Math.PI, "wolf");
+	expect(behind.parts.length).toBeLessThan(5);
+	expect(behind.parts.length).toBeGreaterThan(0);
+});
