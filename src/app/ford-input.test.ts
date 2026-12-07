@@ -26,6 +26,100 @@ describe("classifyWheel", () => {
 	});
 });
 
+describe("region keyboard shortcuts", () => {
+	class FocusTarget {
+		constructor(
+			private readonly tag: string,
+			readonly isContentEditable = false,
+		) {}
+
+		closest(selectors: string) {
+			return selectors.split(", ").includes(this.tag) ? this : null;
+		}
+	}
+
+	let keydown: (event: Partial<KeyboardEvent>) => void;
+	const sent: FordAction[] = [];
+
+	beforeEach(() => {
+		sent.length = 0;
+		vi.stubGlobal("HTMLElement", FocusTarget);
+		vi.stubGlobal("window", {
+			addEventListener(type: string, handler: typeof keydown) {
+				if (type === "keydown") keydown = handler;
+			},
+		});
+		bindFordInput(
+			new EventTarget() as HTMLCanvasElement,
+			(action) => sent.push(action),
+			() => undefined,
+			{ left: "KeyA" } as FordKeys,
+		);
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	function press(
+		key: string,
+		code: string,
+		target: FocusTarget,
+		options?: Partial<KeyboardEvent>,
+	) {
+		const preventDefault = vi.fn();
+		keydown({
+			key,
+			code,
+			target: target as unknown as EventTarget,
+			preventDefault,
+			...options,
+		});
+		return preventDefault;
+	}
+
+	it("selects the whole company with the A character on different layouts", () => {
+		const canvas = new FocusTarget("canvas");
+		expect(press("a", "KeyA", canvas, { ctrlKey: true })).toHaveBeenCalled();
+		expect(press("a", "KeyQ", canvas, { ctrlKey: true })).toHaveBeenCalled();
+		expect(
+			press("q", "KeyA", canvas, { ctrlKey: true }),
+		).not.toHaveBeenCalled();
+		expect(sent).toEqual([{ type: "selectAll" }, { type: "selectAll" }]);
+	});
+
+	it("dispatches P and Space even from a focused speed button, once per press", () => {
+		const button = new FocusTarget("button");
+		for (const [key, code] of [
+			["p", "KeyP"],
+			[" ", "Space"],
+		] as const) {
+			expect(press(key, code, button)).toHaveBeenCalled();
+			expect(press(key, code, button, { repeat: true })).toHaveBeenCalled();
+			expect(press(key, code, button)).toHaveBeenCalled();
+		}
+		expect(sent).toEqual([
+			{ type: "performance" },
+			{ type: "performance" },
+			{ type: "pause" },
+			{ type: "pause" },
+		]);
+	});
+
+	it("lets text fields keep Ctrl+A, P and Space", () => {
+		for (const field of [
+			new FocusTarget("input"),
+			new FocusTarget("textarea"),
+			new FocusTarget("div", true),
+		]) {
+			expect(
+				press("a", "KeyA", field, { ctrlKey: true }),
+			).not.toHaveBeenCalled();
+			expect(press("p", "KeyP", field)).not.toHaveBeenCalled();
+			expect(press(" ", "Space", field)).not.toHaveBeenCalled();
+		}
+		expect(sent).toEqual([]);
+	});
+});
+
 describe("right press", () => {
 	type Handler = (event: Record<string, unknown>) => void;
 

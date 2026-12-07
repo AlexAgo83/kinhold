@@ -401,7 +401,7 @@ function lootPanel(
 				render();
 			});
 			button.addEventListener("keydown", (event) => {
-				if (event.key !== "Enter" && event.key !== " ") return;
+				if (event.key !== "Enter") return;
 				event.preventDefault();
 				spec?.place(item.id, side === "box" ? "pack" : "box");
 				render();
