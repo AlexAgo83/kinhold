@@ -7,7 +7,8 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
-import { caption, closeOnFight, type Drawn, sink } from "./capture-overlap";
+import { closeOnFight } from "./capture-fight";
+import { caption, type Drawn, sink } from "./capture-overlap";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -48,6 +49,7 @@ async function startGame(page: Page) {
 			scenario === "pack" ||
 			scenario === "inspect" ||
 			scenario === "melee" ||
+			scenario === "combat" ||
 			scenario === "overlap",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
@@ -56,9 +58,14 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee, the overlap shots and the
-	// bushes play on through them.
-	if (scenario === "melee" || scenario === "overlap" || scenario === "bushes")
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat and overlap
+	// shots and the bushes play on through them.
+	if (
+		scenario === "melee" ||
+		scenario === "combat" ||
+		scenario === "overlap" ||
+		scenario === "bushes"
+	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -351,6 +358,19 @@ const scenarios: Record<
 		for (let frame = 1; frame <= 3; frame++) {
 			await stepRegionClock(page, 1000);
 			await shot(`melee-${frame}`);
+		}
+	},
+	// The same fight in a burst of shots a third of a game second apart, each with the poses the pack plays: pick
+	// a swing, a block, a dodge and a blow taken from them.
+	combat: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		for (let frame = 1; frame <= 24; frame++) {
+			await stepRegionClock(page, 330);
+			console.log(
+				`combat-${frame}`,
+				await canvas.getAttribute("data-pack-poses"),
+			);
+			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
 	},
 	// The night fight close up, brightened, with the overlap of the drawn bodies measured and printed on each shot.

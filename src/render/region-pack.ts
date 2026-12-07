@@ -4,6 +4,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dog } from "../sim/pack";
+import { type CombatCue, hop, strikeCue } from "./combat-poses";
 import { selectionRing } from "./field-picking";
 import { fordMaterial, type fordPawnModels } from "./ford-pawns";
 import { crowdOf } from "./member-spread";
@@ -22,6 +23,8 @@ export function regionPack(
 		node: TransformNode;
 		pawn: ReturnType<typeof makePawn>;
 		seed?: number;
+		/** A blow met (a stagger, a block, a dodge) held over the dog's own state for a while. */
+		cue?: { pose: CombatCue; left: number };
 	}[] = [];
 	const blood = regionBlood(scene, height);
 	let last = 0;
@@ -94,12 +97,18 @@ export function regionPack(
 			elapsed: number,
 			reduced: boolean,
 			inspected?: number,
+			cues: readonly { dog: number; pose: CombatCue; ms: number }[] = [],
 		) {
 			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
+			for (const { dog, pose, ms } of cues) {
+				const body = bodies[dog];
+				if (body) body.cue = { pose, left: ms };
+			}
+			const poses: string[] = [];
 			dogs.forEach((dog, index) => {
 				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
 				if (!bodies[index] || bodies[index].seed !== dog.seed)
@@ -114,14 +123,28 @@ export function regionPack(
 					body.node.position.x - before.x,
 					body.node.position.z - before.z,
 				);
+				if (body.cue) body.cue.left -= step;
+				if (!body.cue || body.cue.left <= 0 || dog.state === "dead")
+					body.cue = undefined;
+				// A wolf that dodges hops back off its feet and lands where it stood.
+				if (body.cue?.pose === "dodge" && body.seed === undefined && !reduced) {
+					const { back, up } = hop(body.cue.left);
+					body.node.position.x -= Math.sin(dog.heading) * back;
+					body.node.position.z -= Math.cos(dog.heading) * back;
+					body.node.position.y += up;
+				}
 				const pose =
 					dog.state === "dead"
 						? "down"
-						: dog.state === "bite"
-							? "strike"
-							: dog.state === "chase" || dog.state === "flee"
-								? "run"
-								: "idle";
+						: body.cue
+							? body.cue.pose
+							: dog.state === "bite"
+								? strikeCue(
+										dog.seed === undefined ? "bite" : (dog.weapon ?? "knife"),
+									)
+								: dog.state === "chase" || dog.state === "flee"
+									? "run"
+									: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(
@@ -129,7 +152,10 @@ export function regionPack(
 						dog.state === "chase" || dog.state === "bite",
 					);
 				body.pawn.pose(pose, step / 1000, reduced, moved);
+				poses[index] = pose;
 			});
+			// The captures read which clip each hostile plays.
+			canvas.dataset.packPoses = JSON.stringify(poses);
 			// Where each hostile is drawn, for the captures that measure overlap on screen: a wolf by the bones
 			// of its head and tail as the clip moves them, so a lunge or a turn shows.
 			canvas.dataset.packBodies = JSON.stringify(
