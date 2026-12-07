@@ -95,6 +95,8 @@ const scenarios: Record<
 	// The pack on the company again: hover a hostile, then click it to read its sheet.
 	// The pack's night attack seen close: three shots a game second apart once two dogs bite.
 	melee: async (page, canvas, shot) => {
+		// The raiders seen on arrival pause the game: play on, or the clock holds at 10 h.
+		await page.keyboard.press("Space");
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
 			await stepRegionClock(page, 3000);
