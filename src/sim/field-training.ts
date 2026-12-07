@@ -69,7 +69,8 @@ export function fieldTraining(
 			practice("cook", 1, point);
 			return true;
 		},
-		use(id: string, point: MapPoint) {
+		/** Eats or treats with an item: on the member, or on another's profile when `onto` is given. */
+		use(id: string, point: MapPoint, onto?: FieldProfile) {
 			const index = inventory.items.findIndex((item) => item.id === id);
 			const item = inventory.items[index];
 			if (!item) return false;
@@ -80,7 +81,8 @@ export function fieldTraining(
 				heal,
 			} = itemDefinition(definitions, item.kind);
 			const amount = supply === "eat" ? food : heal;
-			if (!supply || !useSupply(profile, supply, hour(), amount)) return false;
+			if (!supply || !useSupply(onto ?? profile, supply, hour(), amount))
+				return false;
 			inventory.items.splice(index, 1);
 			weight -= grams;
 			if (supply === "treat") practice("treat", 1.5, point);

@@ -23,6 +23,8 @@ type MessageParameters = {
 	hudEventDogSlain: { name: string };
 	hudEventFallen: { name: string };
 	hudEventRisen: { name: string };
+	hudEventTreated: { healer: string; patient: string };
+	hudEventTreatBroken: { name: string };
 	gameOverBody: { day: number };
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };

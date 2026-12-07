@@ -114,6 +114,11 @@ export function fieldCharacterSession(
 	return {
 		...training,
 		save: (): FieldCharacterSave => ({ hour: settle(), profile, inventory }),
+		/** Uses a supply of the pack on another member's body, at a point. */
+		treat: (id: string, point: MapPoint, onto: FieldProfile) => {
+			settle();
+			return training.use(id, point, onto);
+		},
 		dead: () => {
 			settle();
 			return isDead(profile);
