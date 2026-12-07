@@ -29,17 +29,11 @@ The list reporter records each attempt and the pass count.
 
 ## Where the browser suite runs
 
-The WebGL scenes need a graphics card, so CI runs the whole browser suite in one
-job on a self-hosted GPU runner labelled `kinhold-gpu`, with `KINFALL_GPU=1`.
-That variable makes Playwright launch Chromium on the graphics card through
-ANGLE; without it, as on a workstation or a GitHub runner, Chromium draws with
-SwiftShader. GitHub's own runners keep the fast checks: types, unit tests, the
-build, the code map and the secret scan.
-
-Only pushes and pull requests from branches of this repository use the GPU
-runner. A pull request from a fork skips the browser job, so the validation
-check stays red until a maintainer brings the change into a branch here; outside
-contributors also need approval before any workflow runs.
+The browser suite is a local gate: run it with `npm run ci` before pushing. GitHub CI does not run it on pushes or pull
+requests, because it takes too long. The `browser` job, started by hand from the workflow page, runs it on a self-hosted
+GPU runner labelled `kinhold-gpu`, with `KINFALL_GPU=1`. That variable makes Playwright launch Chromium on the graphics
+card through ANGLE; without it, Chromium draws with SwiftShader. GitHub's own runners keep the fast checks: types, unit
+tests, the build, the code map and the secret scan.
 
 ## Checking a figure change by eye
 
