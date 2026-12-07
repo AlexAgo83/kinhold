@@ -7,11 +7,17 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { chaseShots } from "./capture-chase";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
-import { film, keepFilm, playthroughShots } from "./capture-playthrough";
+import {
+	film,
+	keepFilm,
+	playOn,
+	playthroughShots,
+} from "./capture-playthrough";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -43,7 +49,6 @@ const moving = ["wind", "wind-low", "wind-default", "gust"].includes(
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
 /** The fight scenarios: they bring the companions and play on through the fights. */
-const playOn = ["melee", "combat", "overlap", "pick", "flee", "playthrough"];
 
 async function startGame(page: Page) {
 	page.on("console", (message) => {
@@ -383,12 +388,13 @@ const scenarios: Record<
 		await pickShots(page, canvas, shot);
 	},
 	// The company, fresh, running after the morning raiders that break off, until one is caught.
-	playthrough: (page, canvas, shot) =>
-		playthroughShots(page, canvas, shot, folder),
 	flee: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas, 0);
 		await fleeShots(page, canvas, shot);
 	},
+	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
+	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
+	playthrough: playthroughShots,
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {

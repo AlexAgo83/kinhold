@@ -11,8 +11,8 @@ export async function playthroughShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
-	folder: string,
 ) {
+	const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
 	const lead = async () =>
 		(await read<{ marker: Point }>(canvas, "data-player")).marker;
 	const chip = page.locator(".kf-base-chip").first();
@@ -102,3 +102,14 @@ export async function keepFilm(video: Video | null, folder: string) {
 	await video.saveAs(join(folder, "playthrough-light.webm"));
 	await video.delete();
 }
+
+/** The scenarios that bring the companions and play on through the fights. */
+export const playOn = [
+	"melee",
+	"combat",
+	"overlap",
+	"pick",
+	"flee",
+	"chase",
+	"playthrough",
+];

@@ -66,13 +66,13 @@ Files: `src/ui/region-hud.ts`, `src/ui/field-hud.ts`, `src/ui/order-bar.ts`, `sr
 - **Time, top centre.**
   - "Jour 4, 14 h" with "Fin d'été, ciel clair" below.
   - A segmented control: pause, "×1", "×2", "×3"; the active segment is ink.
-  - Keys: Space or the backquote pauses, 1 to 9 and 0 select the tiles, F1, F2 and F3 set ×1, ×2 and ×3.
+  - Space pauses or resumes, including when a speed button has focus. Backquote pauses. Keys 1 to 9 and 0 select individual tiles, and F1, F2 and F3 set ×1, ×2 and ×3.
   - Defect to fix: `region-session.ts` drops every speed except 0, so F1 to F3 do nothing today. The game clock must really run at 2 and 3 times speed, simulation and animation alike.
 - **Attached camera, top left.** A "Caméra attachée" toggle with its key "F". F is the `centre` binding today: it becomes the attach toggle, and attaching also centres, so nothing is lost. The binding stays editable in Contrôles.
   - When it is on, the camera follows the selected character, keeps its zoom and pitch, and the player can still rotate it.
   - Panning with the mouse or the keyboard detaches it.
   - Below it, two buttons: "Recentrer" (home icon) frames the squad, and the compass resets north.
-- **Performance panel, top right.** It is shown when the Panneau de performance setting is on.
+- **Performance panel, top right.** Press P to show or hide it. This updates the performance panel setting.
   - Header "Performance", with "58 images/s, 17,2 ms" on the right.
   - A frame-time graph over the last 120 frames, with a dashed 16.7 ms line.
   - Bars for "Terrain", "Personnages", "Herbe" and "Ombres" in ms, measured, not invented.
@@ -185,7 +185,7 @@ A new game starts with three people: the player's character and two companions d
 
 A save of version 3 that holds one character upgrades to version 4 with two generated companions within 3 m of the leader; older versions upgrade through version 3 first. Browser tests start a new game with the one character unless the test clock sets `companions`, as three figures are slow on software WebGL; the switch exists only in the test harness. The `region-company` spec starts a new game with the companions on, edits one in the creator and checks the roster, and loads a saved single character to check the upgrade.
 
-Selection reaches the whole group: Ctrl+A selects every living member, Shift adds or a box takes everyone inside it, and a click, a roster tile or a number key narrows it back to one. A right-click move, Attendre, Se reposer and the gait buttons apply to every selected member (the move spreads the group on a 1.6 m ring around the clicked point); members not selected keep their task. The leader is still the HUD card and the camera follow, and a member who falls drops out of the selection. The `region-company` spec selects the group with the keyboard, orders it with the mouse and narrows it with a click and Shift.
+Selection reaches the whole group: Ctrl+A selects every living member when focus is outside a text field, Shift adds or a box takes everyone inside it, and a click, a roster tile or a number key narrows it back to one. A right-click move, Attendre, Se reposer and the gait buttons apply to every selected member (the move spreads the group on a 1.6 m ring around the clicked point); members not selected keep their task. The leader is still the HUD card and the camera follow, and a member who falls drops out of the selection. The `region-company` spec selects the group with the keyboard, orders it with the mouse and narrows it with a click and Shift.
 
 Trade: a right click on another member opens the two bags side by side (the loot panel with their bag in place of a chest); a long right press shows a menu with Échanger instead. It opens at once when the two stand within 2 m, otherwise the controlled member walks over first and stops 1.2 m short. Dragging an item, or clicking it, moves it across; both load lines ("Charge x / y kg") follow, there is no Tout prendre, and the window closes when they move more than 2 m apart or on Échap. There is no commerce with non-player characters. The `region-trade` spec drags the rations from one bag to the other with the mouse, checks both weights change, and sends them back with a click.
 
