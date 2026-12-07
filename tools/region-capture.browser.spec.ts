@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { closeOnFight } from "./capture-fight";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -44,7 +45,10 @@ async function startGame(page: Page) {
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
 		companions:
-			scenario === "pack" || scenario === "inspect" || scenario === "melee",
+			scenario === "pack" ||
+			scenario === "inspect" ||
+			scenario === "melee" ||
+			scenario === "combat",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -52,9 +56,9 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee and the bushes play on
-	// through them.
-	if (scenario === "melee" || scenario === "bushes")
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat shots and the
+	// bushes play on through them.
+	if (scenario === "melee" || scenario === "combat" || scenario === "bushes")
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -343,42 +347,23 @@ const scenarios: Record<
 	// The pack on the company again: hover a hostile, then click it to read its sheet.
 	// The pack's night attack seen close: three shots a game second apart once two dogs bite.
 	melee: async (page, canvas, shot) => {
-		await stepRegionClock(page, 570_000);
-		for (let step = 0; step < 60; step++) {
-			await stepRegionClock(page, 3000);
-			const dogs = await read<string[]>(canvas, "data-pack");
-			if (dogs.filter((state) => state === "bite").length >= 2) break;
-		}
-		await stepRegionClock(page, 3000);
-		// Bring the lead to the middle of the screen with the arrow keys, then zoom to about 5 m from the fight.
-		for (let step = 0; step < 60; step++) {
-			const lead = (await read<{ marker: Point }>(canvas, "data-player"))
-				.marker;
-			const [dx, dy] = [lead.x - 683, lead.y - 430];
-			if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
-			const key =
-				Math.abs(dx) > Math.abs(dy)
-					? dx > 0
-						? "ArrowRight"
-						: "ArrowLeft"
-					: dy > 0
-						? "ArrowDown"
-						: "ArrowUp";
-			await page.keyboard.down(key);
-			await page.waitForTimeout(120);
-			await page.keyboard.up(key);
-		}
-		await page.mouse.move(683, 430);
-		await page.mouse.wheel(0, -1000);
-		await page.waitForTimeout(1500);
-		await page.mouse.move(683, 120);
-		console.log(
-			"camera",
-			JSON.stringify(await read<unknown>(canvas, "data-camera")),
-		);
+		await closeOnFight(page, canvas);
 		for (let frame = 1; frame <= 3; frame++) {
 			await stepRegionClock(page, 1000);
 			await shot(`melee-${frame}`);
+		}
+	},
+	// The same fight in a burst of shots a third of a game second apart, each with the poses the pack plays: pick
+	// a swing, a block, a dodge and a blow taken from them.
+	combat: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		for (let frame = 1; frame <= 24; frame++) {
+			await stepRegionClock(page, 330);
+			console.log(
+				`combat-${frame}`,
+				await canvas.getAttribute("data-pack-poses"),
+			);
+			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
 	},
 	inspect: async (page, canvas, shot) => {

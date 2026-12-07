@@ -1,3 +1,4 @@
+import type { CombatCue } from "../render/combat-poses";
 import type { Weapon } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -78,7 +79,7 @@ export type PackHooks = {
 		placements(): { position: MapPoint }[];
 		markers(): (MapPoint & { visible: boolean })[];
 		dogMarkers(): (MapPoint & { visible: boolean })[];
-		cue(index: number, pose?: "strike" | "stagger" | "down", ms?: number): void;
+		cue(index: number, pose?: CombatCue, ms?: number): void;
 		/** Draws a member's blade into the right hand, or sheathes it. */
 		draw(index: number, on: boolean): void;
 		blood: {
@@ -91,6 +92,7 @@ export type PackHooks = {
 			elapsed: number,
 			reduced: boolean,
 			inspected?: number,
+			cues?: readonly { dog: number; pose: CombatCue; ms: number }[],
 		): void;
 	};
 	clock: { elapsed(): number; hours(): number };

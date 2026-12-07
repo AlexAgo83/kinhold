@@ -1,5 +1,11 @@
 import { wornProtection } from "../../content/field-inventory";
 import type { Threat } from "../audio/fight-music";
+import {
+	type CombatCue,
+	hopTime,
+	missCue,
+	strikeCue,
+} from "../render/combat-poses";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -84,10 +90,37 @@ export function regionPackSession(
 				shake(member.fieldCharacter.save().profile, points);
 		});
 
+	/** Blows the hostiles meet this frame, handed to the view with the pack. */
+	const dogCues: { dog: number; pose: CombatCue; ms: number }[] = [];
+	/** A hostile hit staggers; one missed blocks or dodges, by its own Parade against the attacker's Mêlée. */
+	const struck = (dog: number, hit: boolean, slain: boolean, melee: number) => {
+		const body = dogs[dog];
+		if (!body || slain) return;
+		const wolf = body.seed === undefined;
+		dogCues.push(
+			hit
+				? { dog, pose: "stagger", ms: 700 }
+				: { dog, pose: missCue(wolf, false, body.parry, melee), ms: hopTime },
+		);
+	};
+	const profile = (member: number) =>
+		company[member]?.fieldCharacter.save().profile;
+
 	function note(event: PackEvent) {
 		const place = (index: number) =>
 			session.view().placements()[index]?.position ?? { x: 0, y: 0 };
-		if (event.type === "bite" && event.hit && event.part) {
+		if (event.type === "bite" && !event.hit) {
+			const parry = profile(event.member)?.stats.parry.level ?? 0;
+			const melee = dogs[event.dog]?.melee ?? 0;
+			if (!fallen.has(event.member))
+				session
+					.view()
+					.cue(
+						event.member,
+						missCue(false, stances[event.member] === "hold", parry, melee),
+						700,
+					);
+		} else if (event.type === "bite" && event.part) {
 			const { member, part, lost, down } = event;
 			const owner = company[member];
 			if (!owner) return;
@@ -113,13 +146,22 @@ export function regionPackSession(
 				);
 			}
 		} else if (event.type === "strike") {
-			session.view().cue(event.member, "strike", 900);
+			const owner = company[event.member];
+			const weapon = owner
+				? weaponOf(owner.fieldCharacter.save().inventory.items)
+				: "fists";
+			session.view().cue(event.member, strikeCue(weapon), 900);
+			struck(
+				event.dog,
+				event.hit,
+				event.slain,
+				profile(event.member)?.stats.melee.level ?? 0,
+			);
 			if (!event.slain) return;
 			const body = dogs[event.dog];
 			if (body)
 				session.slain(event.dog, { x: body.x, y: body.y }, spoils(body));
 			cheer(6);
-			const owner = company[event.member];
 			if (owner)
 				session.journal(
 					(msg) =>
@@ -133,8 +175,9 @@ export function regionPackSession(
 				);
 		} else if (event.type === "flee") {
 			cheer(6);
-		} else if (event.type === "clash" && event.slain) {
-			const body = dogs[event.foe];
+		} else if (event.type === "clash") {
+			struck(event.foe, event.hit, event.slain, dogs[event.dog]?.melee ?? 0);
+			const body = event.slain ? dogs[event.foe] : undefined;
 			if (body)
 				session.slain(event.foe, { x: body.x, y: body.y }, spoils(body));
 		} else if (event.type === "broken") {
@@ -462,7 +505,7 @@ export function regionPackSession(
 				}
 			});
 			if (!watched(inspected)) inspected = undefined;
-			view.showPack(dogs, now, reduced, inspected);
+			view.showPack(dogs, now, reduced, inspected, dogCues.splice(0));
 			session.floats.update(bars(session, dogs, company, fallen));
 		},
 	};
