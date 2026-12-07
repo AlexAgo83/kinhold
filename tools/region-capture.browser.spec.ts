@@ -109,14 +109,24 @@ async function faceWest(page: Page, canvas: Locator, edge = false) {
 	console.log("camera", JSON.stringify(await camera()));
 }
 
-/** The start already faces east: only tilt the camera down to the horizon. */
-async function faceEast(page: Page) {
+/** A full turn (0.008 rad a pixel) back to the east the start faces, tilted down to the horizon. */
+async function faceEast(page: Page, canvas: Locator) {
+	const camera = async () =>
+		read<{ yaw: number; pitch: number }>(canvas, "data-camera");
+	const before = await camera();
 	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
-	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.move(width / 2 - 393, height / 2);
 	await page.mouse.down({ button: "middle" });
 	for (let step = 1; step <= 40; step++)
-		await page.mouse.move(width / 2, height / 2 - (900 * step) / 40);
+		await page.mouse.move(
+			width / 2 - 393 + (785 * step) / 40,
+			height / 2 - (900 * step) / 40,
+		);
 	await page.mouse.up({ button: "middle" });
+	await expect
+		.poll(async () => before.pitch - (await camera()).pitch)
+		.toBeGreaterThan(0.2);
+	console.log("camera", JSON.stringify(await camera()));
 }
 
 /** Steps the clock (a real minute of test clock a game hour) to each hour from `start`, with a shot at each. */
@@ -216,8 +226,8 @@ const scenarios: Record<
 	},
 	// The moon on its own: rising in the east at the start's own view (17:15 to 18:00), and setting behind
 	// the west crest (06:00 to 06:45), where it crosses the horizon half an hour after the sun rises.
-	"moon-rise": async (page, _canvas, shot) => {
-		await faceEast(page);
+	"moon-rise": async (page, canvas, shot) => {
+		await faceEast(page, canvas);
 		await hours(page, 17, [17.25, 17.5, 17.75, 18], shot);
 	},
 	"moon-set": async (page, canvas, shot) => {
