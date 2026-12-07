@@ -364,13 +364,12 @@ export async function startRegionScene(
 		},
 		showPack: pack.sync,
 		blood: pack.blood,
+		dogMarkers: () => pack.markers(project),
 		cue: (index: number, pose?: "strike" | "stagger" | "down", ms?: number) =>
 			members[index]?.cue(pose, ms),
-		dogMarkers: () => pack.markers(project),
 		dogAt,
 		player: position,
 		placement,
-		/** Each member's feet and pose, in roster order, for footsteps and splashes. */
 		soundSources: () =>
 			members.map(({ figure, pose }) => ({
 				at: [figure.position.x, figure.position.y, figure.position.z] as const,
