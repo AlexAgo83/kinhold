@@ -127,6 +127,7 @@ export async function startRegionSession(
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
 		slain: (dog, point) => loot.leave(dog, point),
+		sound: (kind, point, volume) => sounds.fight(kind, point, volume),
 		floats: {
 			update: (bars) => hud.floats.update(bars),
 			pop: (pop) => hud.floats.pop(pop),

@@ -20,6 +20,7 @@ const make = () =>
 		menu: () => {},
 		translator: () => ({}) as never,
 		slain: () => {},
+		sound: () => {},
 		floats: { update: () => {}, pop: () => {} },
 	});
 
