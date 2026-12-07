@@ -1,5 +1,6 @@
 import { fieldItems } from "../../content/field-inventory";
 import { pawnPickRadius } from "../render/field-picking";
+import { wholeness } from "../sim/combat";
 import {
 	carriedGrams,
 	encumbrance,
@@ -8,7 +9,6 @@ import {
 	moveItem,
 	transferItem,
 } from "../sim/inventory";
-import { wholeness } from "../sim/combat";
 import type { MapPoint } from "../sim/point";
 import type { Translator } from "../ui/catalogs/format-message";
 import type { lootHud } from "../ui/loot-hud";
