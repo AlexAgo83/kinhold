@@ -371,6 +371,8 @@ const scenarios: Record<
 				await canvas.getAttribute("data-pack-poses"),
 			);
 			await shot(`combat-${String(frame).padStart(2, "0")}`);
+		}
+	},
 	// The night fight close up, brightened, with the overlap of the drawn bodies measured and printed on each shot.
 	overlap: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
