@@ -6,7 +6,6 @@ import {
 	missCue,
 	strikeCue,
 } from "../render/combat-poses";
-import { slotTurn } from "../sim/bodies";
 import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -27,6 +26,7 @@ import type { FloatBar } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
+import { memberGoals } from "./region-pack-goals";
 import {
 	bladeOut,
 	gap,
@@ -57,9 +57,6 @@ const stanceNames: readonly string[] = ["attack", "hold", "flee"];
 const duskStart = 19;
 const duskEnd = 22;
 const distance = 20;
-/** How far a member runs from a dog, and how far away one counts as a threat. */
-const runAway = 15;
-const sight = 25;
 const dripInterval = 1000;
 /** A lurking hostile this close to a member sets the music on edge, before it charges. */
 const hostileView = 40;
@@ -193,42 +190,13 @@ export function regionPackSession(
 
 	/** Once a second: attackers close on the nearest living dog, runners get away from it. */
 	function move(places: MapPoint[]) {
-		const living = dogs.filter(
-			({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
-		);
-		// Members on one hostile take places round it, as hunters do round a member: the first comes straight
-		// on, the next fan out from the first's bearing, so two attackers never stop on one spot.
-		const attackers = new Map<Dog, number>();
-		const firstBearing = new Map<Dog, number>();
-		company.forEach((member, index) => {
-			const at = places[index];
-			if (!at || fallen.has(index) || member.orders.down) return;
-			const near = living.reduce<Dog | undefined>(
-				(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
-				undefined,
-			);
-			if (!near || gap(near, at) > sight) return;
-			if (stances[index] === "attack") {
-				const rank = attackers.get(near) ?? 0;
-				attackers.set(near, rank + 1);
-				const own = Math.atan2(at.x - near.x, at.y - near.y);
-				const bearing = (firstBearing.get(near) ?? own) + slotTurn(rank);
-				if (!rank) firstBearing.set(near, own);
-				const far = gap(near, at) + 2;
-				session.walk(
-					index,
-					outside(near, {
-						x: near.x + Math.sin(bearing) * far,
-						y: near.y + Math.cos(bearing) * far,
-					}),
-				);
-			} else if (stances[index] === "flee") {
-				const length = gap(near, at) || 1;
-				session.walk(index, {
-					x: at.x + ((at.x - near.x) / length) * runAway,
-					y: at.y + ((at.y - near.y) / length) * runAway,
-				});
-			}
+		memberGoals(
+			dogs,
+			places,
+			stances,
+			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
+		).forEach((goal, index) => {
+			if (goal) session.walk(index, goal);
 		});
 	}
 

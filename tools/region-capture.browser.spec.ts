@@ -8,7 +8,7 @@ import {
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
 import { closeOnFight } from "./capture-fight";
-import { caption, type Drawn, sink } from "./capture-overlap";
+import { overlapShots } from "./capture-overlap";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -376,39 +376,7 @@ const scenarios: Record<
 	// The night fight close up, brightened, with the overlap of the drawn bodies measured and printed on each shot.
 	overlap: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
-		await page.addStyleTag({ content: "canvas { filter: brightness(2.4) }" });
-		let worst = 0;
-		for (let frame = 1; frame <= 8; frame++) {
-			await stepRegionClock(page, 500);
-			const hostiles = (await read<Drawn[]>(canvas, "data-pack-bodies")).filter(
-				({ state }) => state === "bite" || state === "chase",
-			);
-			// The members as drawn; a build without that list has them where the simulation keeps them.
-			const crowd =
-				(await read<Point[] | null>(canvas, "data-crowd")) ??
-				(
-					await read<{ company: { position: Point }[] }>(canvas, "data-player")
-				).company.map(({ position }) => position);
-			const bodies: Drawn[] = [...hostiles, ...crowd];
-			let most = 0;
-			let pair = "";
-			let detail = "";
-			const kind = (body: Drawn, index: number) =>
-				index >= hostiles.length ? "member" : body.snout ? "wolf" : "raider";
-			for (const [index, body] of bodies.entries())
-				for (const [later, other] of bodies.slice(index + 1).entries()) {
-					const depth = sink(body, other);
-					if (depth <= most) continue;
-					most = depth;
-					pair = `${kind(body, index)}-${kind(other, index + 1 + later)}`;
-					detail = JSON.stringify([body, other]);
-				}
-			worst = Math.max(worst, most);
-			const line = `overlap ${most.toFixed(2)} m ${pair}, worst so far ${worst.toFixed(2)} m`;
-			console.log(`overlap-${frame}`, line, detail);
-			await caption(page, line);
-			await shot(`overlap-${frame}`);
-		}
+		await overlapShots(page, canvas, shot);
 	},
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
