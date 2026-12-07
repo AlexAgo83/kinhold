@@ -2,7 +2,7 @@ import type { musicPlayer } from "../audio/music";
 import type { ambientPlaylist } from "../audio/playlist";
 
 /** Ambient tracks by biome, named after it; fight music stays apart. */
-export const biomeTracks = {
+const biomeTracks = {
 	thistlewake: [
 		new URL("../../assets/audio/thistlewake-explore.opus", import.meta.url)
 			.href,
