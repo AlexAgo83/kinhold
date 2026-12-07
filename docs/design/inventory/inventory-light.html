@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--bg:#ece4d2;--panel:#e4dac2;--line:#c8b48a;--ink:#2a2420;--mute:#6b5f4c;--red:#9a4a30;--gold:#b8863a;--slot:#d9cdb0;--view:#cfc7ae}
+.dark{--bg:#1b1713;--panel:#241f19;--line:#5a4a33;--ink:#efe6d2;--mute:#a79a82;--red:#d9573b;--gold:#d2a24c;--slot:#2e2820;--view:#17130f}
+*{box-sizing:border-box}body{margin:0;width:1366px;height:768px;background:#0c0a08;font-family:Karla,system-ui,sans-serif;color:var(--ink);display:grid;place-items:center}
+.win{width:1180px;height:660px;background:var(--bg);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:4px;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:baseline;gap:18px;padding:14px 24px 10px;border-bottom:1px solid var(--line)}
+h1{font:600 34px "Cormorant Garamond",Georgia,serif;margin:0}header small{color:var(--mute);font-size:14px}
+.stats{margin-left:auto;display:flex;gap:8px}.stats span{border:1px solid var(--line);background:var(--panel);padding:4px 10px;font-size:13px}.stats b{font-family:"Cormorant Garamond",serif;font-size:18px;margin-left:8px}
+main{display:grid;grid-template-columns:420px 1fr;gap:0;min-height:0}
+.doll{border-right:1px solid var(--line);padding:16px;display:grid;grid-template-columns:62px 1fr 62px;gap:10px;align-items:start}
+.col{display:grid;gap:8px}.slot{text-align:center;font-size:10px;color:var(--mute)}
+.box{height:52px;border:1px dashed var(--line);display:grid;place-items:center;font-size:20px;color:var(--mute);background:var(--slot)}
+.has .box{border:1px solid var(--gold);color:var(--ink);font-size:14px}
+.view{height:380px;background:linear-gradient(#9fb2c8,#cfd6c0 55%,#cdc9a4);border:1px solid var(--line);position:relative;display:grid;place-items:end center;overflow:hidden}
+.dark .view{background:linear-gradient(#1a2233,#262a22 55%,#2a281f)}
+.fig{width:90px;height:290px;background:#7c5b43;border-radius:44px 44px 12px 12px/60px 60px 12px 12px;margin-bottom:14px;opacity:.9}
+.tag{position:absolute;left:8px;font-size:11px;background:var(--bg);border:1px solid var(--red);padding:2px 6px}
+.hint{position:absolute;bottom:6px;left:6px;font-size:10px;background:var(--bg);border:1px solid var(--line);padding:2px 6px;color:var(--mute)}
+.wounds{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.wounds span{font-size:11px;border:1px solid var(--red);color:var(--red);padding:2px 6px;background:var(--bg)}
+.pack{padding:16px 22px;display:grid;grid-template-rows:auto 1fr auto;gap:10px;min-width:0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}.tabs span{padding:6px 16px;font-size:13px;color:var(--mute)}.tabs .on{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-bottom:0}
+.grid{position:relative;display:grid;grid-template-columns:repeat(8,64px);grid-template-rows:repeat(5,64px);gap:3px;align-content:start}
+.grid i{background:var(--slot);border:1px solid var(--line)}.grid b{z-index:1;background:var(--panel);border:1px solid var(--gold);font:600 12px Karla;display:grid;place-items:center;text-align:center;padding:4px}
+.grid{}.ov2{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,64px);grid-template-rows:repeat(5,64px);gap:3px}
+.load{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}.bar{height:8px;flex:1;background:var(--slot);border:1px solid var(--line)}.bar u{display:block;height:100%;width:46%;background:var(--gold)}
+footer{display:flex;justify-content:space-between;padding:10px 24px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+</style><body class=""><div class="win"><header><h1>Tiphaine</h1><small>27 ans · Glaneur, éclaireur</small>
+<div class="stats"><span>Force<b>10</b></span><span>Endurance<b>10</b></span><span>Agilité<b>10</b></span><span>Perception<b>15</b></span></div></header>
+<main><section class="doll"><div class="col"><div class="slot"><div class="box">+</div><span>Tête</span></div><div class="slot"><div class="box">+</div><span>Dos</span></div><div class="slot"><div class="box">+</div><span>Dessous</span></div><div class="slot has"><div class="box">◧</div><span>Torse</span></div><div class="slot"><div class="box">+</div><span>Ceinture</span></div><div class="slot"><div class="box">+</div><span>Jambes</span></div></div>
+<div class="view"><span class="tag" style="top:70px">◆ Bras gauche 34 %</span><span class="tag" style="top:104px;border-color:var(--gold)">▲ Jambe gauche 70 %</span><div class="fig"></div><span class="hint">Glisser pour tourner</span></div>
+<div class="col"><div class="slot"><div class="box">+</div><span>Mains</span></div><div class="slot has"><div class="box">⚔</div><span>Main droite</span></div><div class="slot"><div class="box">+</div><span>Main gauche</span></div><div class="slot"><div class="box">+</div><span>Outil</span></div><div class="slot"><div class="box">+</div><span>Sac</span></div><div class="slot has"><div class="box">▭</div><span>Pieds</span></div></div></section>
+<section class="pack"><div class="tabs"><span class="on">Sac</span><span>Sol</span><span>Corps</span></div>
+<div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><div class="ov2"><b style="grid-column:1/span 2;grid-row:1/span 1">Épée</b><b style="grid-column:3/span 1;grid-row:1/span 1">Pain</b><b style="grid-column:4/span 1;grid-row:1/span 1">Bandage ×3</b><b style="grid-column:5/span 1;grid-row:1/span 2">Gourde</b><b style="grid-column:1/span 1;grid-row:2/span 1">Viande</b><b style="grid-column:2/span 2;grid-row:3/span 2">Sac de grain</b><b style="grid-column:6/span 1;grid-row:2/span 1">Corde</b><b style="grid-column:7/span 1;grid-row:1/span 1">Silex</b></div></div>
+<div class="load"><span>Charge 9,4 / 20 kg</span><div class="bar"><u></u></div></div></section></main>
+<footer><span>Glisser un objet sur un emplacement pour l'équiper · clic droit : actions</span><span>Échap pour fermer</span></footer></div></body>
