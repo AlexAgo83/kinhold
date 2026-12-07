@@ -14,6 +14,7 @@ import {
 } from "./figure-clips";
 import {
 	bakeHairFit,
+	drawWeapon,
 	figureBody,
 	outfitNodes,
 	tintFigure,
@@ -364,6 +365,10 @@ export function fordPawnModels(
 						: span * start + seconds * fps;
 				player.sample(group.from + offset, elapsed);
 				return true;
+			},
+			/** Draws the blade carried in a hand into it, or sheathes it again. */
+			draw(slot: "rightHand" | "leftHand", on: boolean) {
+				if (outfit) drawWeapon(outfit, slot, on);
 			},
 			/** Dress the figure in the garments its equipped items show. */
 			dress(worn: ReadonlySet<string>) {

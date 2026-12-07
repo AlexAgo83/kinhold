@@ -370,12 +370,13 @@ export async function startRegionScene(
 		dogAt,
 		player: position,
 		placement,
+		draw: (index: number, on: boolean) =>
+			members[index]?.pawn.draw("rightHand", on),
 		soundSources: () =>
 			members.map(({ figure, pose }) => ({
 				at: [figure.position.x, figure.position.y, figure.position.z] as const,
 				pose,
 			})),
-		/** Where the river is heard from: its flow line point nearest the camera. */
 		riverSound: () =>
 			riverPoint(region.river, camera.position.x, camera.position.z),
 		/** The camera as the ears: position and orientation, in world units. */
@@ -391,7 +392,6 @@ export async function startRegionScene(
 				up: [up.x, up.y, up.z] as const,
 			};
 		},
-		/** Every member's place, in roster order, for the save. */
 		placements: () => members.map((member) => member.placement()),
 		/** Screen positions of every member, in roster order, to pick one by clicking. */
 		markers: () => members.map((member) => member.marker(project)),
