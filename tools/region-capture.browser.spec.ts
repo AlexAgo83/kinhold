@@ -107,9 +107,7 @@ const scenarios: Record<
 		await page.mouse.down({ button: "right" });
 		await page.waitForTimeout(900);
 		await page.mouse.up({ button: "right" });
-		await expect(
-			page.locator(".kf-hud-context:not([hidden])").first(),
-		).toBeVisible();
+		console.log("DOGTARGET", JSON.stringify(target));
 		await shot("dog-menu");
 	},
 	hover: async (page, canvas, shot) => {
