@@ -122,6 +122,9 @@ export async function startRegionSession(
 		journal,
 		walk: (index, point) => view?.walkTo(point, "move", false, [index]),
 		pause: () => settings.pauseOnFight && setSpeed(0),
+		chosen: () => chosen(),
+		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
+		translator: () => translator,
 	});
 	const trade = regionTrade({
 		company,
@@ -394,6 +397,9 @@ export async function startRegionSession(
 					return action.hold
 						? trade.menu(mate, action.point)
 						: trade.start(mate);
+				const dog = action.queue ? -1 : pack.dogAt(action.point);
+				if (dog >= 0 && selected)
+					return action.hold ? pack.menu(dog, action.point) : pack.attack(dog);
 				const target = action.queue ? undefined : view.lootAt(action.point);
 				if (target && action.hold)
 					return hud.loot.showContext(target, action.point);

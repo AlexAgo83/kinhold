@@ -1,4 +1,5 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -17,6 +18,7 @@ export function regionPack(
 	const bodies: { node: TransformNode; pawn: ReturnType<typeof makePawn> }[] =
 		[];
 	let last = 0;
+	let current: readonly Dog[] = [];
 	function add(index: number) {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
 		const pawn = makePawn("wolf", node, 7000 + index);
@@ -33,7 +35,29 @@ export function regionPack(
 	}
 	return {
 		/** Places the dogs and plays the clip of their state; `elapsed` is game milliseconds. */
+		/** The living dog nearest a screen point, within `radius` pixels, or -1. */
+		at(
+			project: (point: Vector3) => { x: number; y: number; visible: boolean },
+			point: { x: number; y: number },
+			radius: number,
+		) {
+			let best = -1;
+			let nearest = radius;
+			current.forEach((dog, index) => {
+				if (dog.state === "dead" || dog.state === "gone") return;
+				const screen = project(
+					new Vector3(dog.x, height(dog.x, dog.y) + 0.5, dog.y),
+				);
+				const gap = Math.hypot(point.x - screen.x, point.y - screen.y);
+				if (screen.visible && gap < nearest) {
+					nearest = gap;
+					best = index;
+				}
+			});
+			return best;
+		},
 		sync(dogs: readonly Dog[], elapsed: number, reduced: boolean) {
+			current = dogs;
 			// The dogs' states let the browser tests follow a fight.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
 			const step = Math.max(0, elapsed - last);

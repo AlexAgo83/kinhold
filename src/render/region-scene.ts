@@ -11,7 +11,7 @@ import type {
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
-import { fieldPicking } from "./field-picking";
+import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { createFordCamera } from "./ford-camera";
 import { fordLight } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
@@ -359,6 +359,8 @@ export async function startRegionScene(
 		},
 		/** Shows the pack: its dogs, placed and animated by their state. */
 		showPack: pack.sync,
+		/** The living ditchdog under a screen point (its index in the pack), or -1. */
+		dogAt: (screen: MapPoint) => pack.at(project, screen, pawnPickRadius),
 		player: position,
 		placement,
 		/** Each member's feet and pose, in roster order, for footsteps and splashes. */
