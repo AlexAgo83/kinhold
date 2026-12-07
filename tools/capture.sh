@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real-build captures of a pushed branch, light and dark at 1366x768, taken on a remote worker.
 #   tools/capture.sh <branch> <scenario> [out-dir]
-# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect). Needs ssh access to the
+# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, sky). Needs ssh access to the
 # worker and its checkout of the repository; set KINFALL_CAPTURE_HOST and KINFALL_CAPTURE_REPO to
 # override the defaults. The PNG paths are printed; with hq-attach installed they are attached too.
 set -euo pipefail

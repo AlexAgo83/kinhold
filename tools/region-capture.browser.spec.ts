@@ -121,6 +121,27 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
+	// The west horizon at dusk and dawn, where the sun and the moon set: 17, 18 and 19 h, then 5, 6 and 7 h.
+	sky: async (page, _canvas, shot) => {
+		const { width, height } = page.viewportSize() ?? {
+			width: 1366,
+			height: 768,
+		};
+		const middle = { x: width / 2, y: height / 2 };
+		// Half a turn (0.008 rad a pixel) to face west, and a tilt up to the horizon.
+		await page.mouse.move(middle.x, middle.y);
+		await page.mouse.down({ button: "middle" });
+		await page.mouse.move(middle.x + 196, middle.y - 200, { steps: 8 });
+		await page.mouse.move(middle.x + 393, middle.y - 400, { steps: 8 });
+		await page.mouse.up({ button: "middle" });
+		// The day starts at 10 h; an hour is 20 s of game clock.
+		let hour = 10;
+		for (const next of [17, 18, 19, 29, 30, 31]) {
+			await stepRegionClock(page, (next - hour) * 20_000);
+			hour = next;
+			await shot(`sky-${String(next % 24).padStart(2, "0")}h`);
+		}
+	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
