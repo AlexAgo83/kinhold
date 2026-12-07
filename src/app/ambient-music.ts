@@ -1,7 +1,6 @@
 import type { musicPlayer } from "../audio/music";
 import type { ambientPlaylist } from "../audio/playlist";
 
-// shortcut: the four new Thistlewake takes (tools/music/specs 07 to 10) still have to be generated; until then they fail to load and are dropped.
 /** Ambient tracks by biome, named after it; fight music stays apart. */
 export const biomeTracks = {
 	thistlewake: [
