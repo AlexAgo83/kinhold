@@ -1,21 +1,14 @@
 import { ambience } from "../audio/ambience";
 import type { AudioEngine, ListenerPose } from "../audio/audio-engine";
 import { type FightSound, soundEffects } from "../audio/effects";
-import {
-	type FightCue,
-	fightCue,
-	quietNight,
-	type Threat,
-} from "../audio/fight-music";
+import { type FightCue, fightCue, type Threat } from "../audio/fight-music";
 import { musicPlayer } from "../audio/music";
+import { ambientPlaylist } from "../audio/playlist";
 import type { FieldEvent } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
+import { playAmbient } from "./ambient-music";
 
 type Vector = readonly [number, number, number];
-const exploreMusic = new URL(
-	"../../assets/audio/thistlewake-explore.opus",
-	import.meta.url,
-).href;
 const fightMusic: Record<FightCue, string> = {
 	tension: new URL("../../assets/audio/ford-tension.opus", import.meta.url)
 		.href,
@@ -23,10 +16,6 @@ const fightMusic: Record<FightCue, string> = {
 	aftermath: new URL("../../assets/audio/ford-aftermath.opus", import.meta.url)
 		.href,
 };
-const nightMusic = new URL(
-	"../../assets/audio/close-ambient.opus",
-	import.meta.url,
-).href;
 // Map units walked between two footfalls at each gait, and how loud each footfall is.
 const strides: Record<string, { length: number; volume: number }> = {
 	sneak: { length: 0.55, volume: 0.3 },
@@ -43,17 +32,17 @@ const eventSounds: Partial<
 };
 
 /** Everything the region sounds like: music in episodes, ambience, and effects placed where they happen. */
-export function regionSounds(audio: AudioEngine) {
+export function regionSounds(audio: AudioEngine, tracks: readonly string[]) {
 	const music = musicPlayer(audio);
+	const playlist = ambientPlaylist(tracks, Math.random);
 	const sounds = ambience(audio);
 	const effects = soundEffects(audio);
 	effects.clickButtons();
 	const walked: { at: Vector; travelled: number }[] = [];
 	let ground = 0;
 	let cue: FightCue | undefined;
-	let nightHeard = false;
 	return {
-		arrive: () => music.play(exploreMusic),
+		arrive: () => playAmbient(music, playlist, false),
 		/** Called every frame with the scene, the time of day and how close a fight is. */
 		frame(
 			view: {
@@ -76,15 +65,9 @@ export function regionSounds(audio: AudioEngine) {
 				else if (cue !== "aftermath") music.stop();
 				cue = next;
 			}
-			// Otherwise music comes in episodes: on arrival, at dusk, and once on a quiet night.
-			const night = quietNight(hourOfDay);
-			if (!night) nightHeard = false;
-			else if (!cue && !nightHeard && !music.busy) {
-				nightHeard = true;
-				music.play(nightMusic);
-			}
+			// Otherwise music comes in episodes: on arrival and at dusk.
 			if (!cue && Math.floor(hourOfDay) === 19 && !music.busy)
-				music.play(exploreMusic);
+				playAmbient(music, playlist, false);
 			view.soundSources().forEach(({ at, pose }, index) => {
 				const last = walked[index] ?? { at, travelled: 0 };
 				const step = Math.hypot(at[0] - last.at[0], at[2] - last.at[2]);
