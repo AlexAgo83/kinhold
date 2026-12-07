@@ -7,7 +7,7 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
 /** Brings the lead to the middle of the screen with the arrow keys; `hold` is how long each press lasts. */
-async function centreLead(page: Page, canvas: Locator, hold: number) {
+export async function centreLead(page: Page, canvas: Locator, hold: number) {
 	for (let step = 0; step < 60; step++) {
 		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
 		const [dx, dy] = [lead.x - 683, lead.y - 430];
