@@ -32,7 +32,11 @@ async function click(page: Page, locator: Locator) {
 async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions: scenario === "pack" || scenario === "inspect",
-		hour: scenario === "dusk" ? 17 : scenario === "dawn" ? 5 : undefined,
+		hour: scenario?.endsWith("dusk")
+			? 17
+			: scenario?.endsWith("dawn")
+				? 5
+				: undefined,
 	});
 	await page.goto("/");
 	await click(
@@ -63,7 +67,7 @@ async function startGame(page: Page) {
 type Point = { x: number; y: number };
 
 /** Half a turn (0.008 rad a pixel) from the start, which faces east, and a tilt down to the horizon. */
-async function faceWest(page: Page, canvas: Locator) {
+async function faceWest(page: Page, canvas: Locator, edge = false) {
 	const camera = async () =>
 		read<{ yaw: number; pitch: number; target: Point }>(canvas, "data-camera");
 	const before = await camera();
@@ -81,14 +85,26 @@ async function faceWest(page: Page, canvas: Locator) {
 		.poll(async () => (await camera()).yaw - before.yaw)
 		.toBeGreaterThan(3);
 	// The hill west of the start hides the horizon: climb its crest, where the far land and the sky show.
+	// With `edge`, go on to the west edge of the map, where the camera stops, still looking out.
 	const start = await camera();
+	if (edge) await page.mouse.wheel(0, 2000);
 	await page.keyboard.down("ArrowUp");
-	await expect
-		.poll(async () => start.target.x - (await camera()).target.x, {
-			timeout: 60_000,
-		})
-		.toBeGreaterThan(160);
+	if (edge) {
+		let last = start.target.x + 100;
+		for (let second = 0; second < 120; second++) {
+			const { x } = (await camera()).target;
+			if (last - x < 1) break;
+			last = x;
+			await page.waitForTimeout(1000);
+		}
+	} else
+		await expect
+			.poll(async () => start.target.x - (await camera()).target.x, {
+				timeout: 60_000,
+			})
+			.toBeGreaterThan(160);
 	await page.keyboard.up("ArrowUp");
+	if (edge) await page.mouse.wheel(0, -2000);
 	console.log("camera", JSON.stringify(await camera()));
 }
 
@@ -177,6 +193,14 @@ const scenarios: Record<
 	},
 	dawn: async (page, canvas, shot) => {
 		await faceWest(page, canvas);
+		await hours(page, 5, [5.75, 6, 6.25], shot);
+	},
+	"edge-dusk": async (page, canvas, shot) => {
+		await faceWest(page, canvas, true);
+		await hours(page, 17, [17.75, 18, 18.25], shot);
+	},
+	"edge-dawn": async (page, canvas, shot) => {
+		await faceWest(page, canvas, true);
 		await hours(page, 5, [5.75, 6, 6.25], shot);
 	},
 	hover: async (page, canvas, shot) => {
