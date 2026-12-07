@@ -22,6 +22,7 @@ Left for later: ranged weapons, armour wear, capture, taming a ditchdog, carryin
    - **Fuir** (U): does not fight and runs away from the nearest hostile toward the leader. A member whose mind breaks switches to it by itself.
    The default stance is Attaquer. With several members selected, the key sets the stance for all of them.
 3. **Target.** Hold right on a hostile: "Attaquer" sends the selected members at it, "Examiner" describes it ("Chien de fossé, blessé"). A dashed line joins each member to its target while the game is paused.
+   **Inspect.** A hostile glows under the pointer. A left click selects it for inspection only: a red ring circles it, the members stay selected and get no order, and the left panel swaps the member card for a read-only sheet: kind, health bar, weapon, state (Aux aguets, À la charge, À l’attaque, En fuite) and the member it hunts. Escape, a click elsewhere or its death clears it.
 4. **Exchange.** Each fighter in reach strikes on its own cadence:
    - interval: 1.6 s for a knife, 2.2 s for a sword, 1.4 s bare-handed, 1.2 s for a ditchdog bite, lengthened by fatigue and hunger as walking already is;
    - hit chance: 50 % plus 4 points per level of the attacker's Mêlée minus 4 per level of the defender's Parade, between 10 % and 90 %; Tenir adds 15 points of parry;
