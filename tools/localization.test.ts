@@ -44,14 +44,15 @@ function isLiteralCopy(
 	);
 }
 
-// Parsing every source file grows with the code: the interface folder is read in thirds and the renderer in
-// halves, so each test stays in its budget.
+// Parsing every source file grows with the code: the interface folder and the renderer are read in thirds, so
+// each test stays in its budget.
 test.each([
 	["ui", 0, 3],
 	["ui", 1, 3],
 	["ui", 2, 3],
-	["render", 0, 2],
-	["render", 1, 2],
+	["render", 0, 3],
+	["render", 1, 3],
+	["render", 2, 3],
 ] as const)(
 	"renders %s text only through catalog messages (part %i of %i)",
 	(folder, part, parts) => {
