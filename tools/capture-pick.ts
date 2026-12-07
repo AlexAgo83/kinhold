@@ -41,6 +41,11 @@ export async function pickShots(
 		const found: [string, number, number][] = [];
 		for (let y = 150; y <= 740; y += 10)
 			for (let x = 383; x <= 983; x += 10) {
+				// Where the interface lies over the canvas, the real pointer never reaches it.
+				if (
+					document.elementFromPoint(bounds.left + x, bounds.top + y) !== element
+				)
+					continue;
 				element.dispatchEvent(
 					new PointerEvent("pointermove", {
 						clientX: bounds.left + x,
