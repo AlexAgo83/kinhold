@@ -73,6 +73,8 @@ export const spoils = (dog: Dog): readonly string[] =>
 export type PackHooks = {
 	view: () => {
 		dogAt(point: MapPoint): number;
+		/** Ground a hostile may be shoved onto; all of it while the view does not say. */
+		walkable?: (x: number, y: number) => boolean;
 		placements(): { position: MapPoint }[];
 		markers(): (MapPoint & { visible: boolean })[];
 		dogMarkers(): (MapPoint & { visible: boolean })[];
@@ -84,7 +86,12 @@ export type PackHooks = {
 			stain(point: MapPoint, diameter: number, life: number): void;
 			frame(elapsed: number, reduced: boolean): void;
 		};
-		showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
+		showPack(
+			dogs: readonly Dog[],
+			elapsed: number,
+			reduced: boolean,
+			inspected?: number,
+		): void;
 	};
 	clock: { elapsed(): number; hours(): number };
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;

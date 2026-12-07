@@ -194,6 +194,15 @@ export function regionPackSession(
 				: (`${who}Whole` as "dogWhole");
 	};
 
+	/** The hostile the player looks at: inspection only, it gives no order. */
+	let inspected: number | undefined;
+	const watched = (index: number | undefined) => {
+		const dog = index === undefined ? undefined : dogs[index];
+		return dog && dog.state !== "dead" && dog.state !== "gone"
+			? dog
+			: undefined;
+	};
+
 	return {
 		/** The pack as it stands, for a save. */
 		snapshot(): PackSave {
@@ -212,6 +221,7 @@ export function regionPackSession(
 		restore(saved: Partial<PackSave>) {
 			const finite = (value: unknown): value is number =>
 				typeof value === "number" && Number.isFinite(value);
+			inspected = undefined;
 			dogs = (saved.dogs ?? []).filter(
 				(dog) => finite(dog?.x) && finite(dog?.y) && finite(dog?.health),
 			);
@@ -256,6 +266,17 @@ export function regionPackSession(
 			);
 		},
 		attack,
+		/** Looks at a living hostile, or at none. */
+		inspect(index?: number) {
+			inspected = watched(index) ? index : undefined;
+		},
+		/** The hostile looked at, while it still stands on the field. */
+		inspected: () => {
+			const dog = watched(inspected);
+			return inspected === undefined || !dog
+				? undefined
+				: { index: inspected, dog };
+		},
 		/** A body that lay a day is gone. */
 		bury(index: number) {
 			const dog = dogs[index];
@@ -390,6 +411,7 @@ export function regionPackSession(
 						random,
 						total,
 						memberNext,
+						view.walkable,
 					);
 					for (const event of fresh) popFor(session, dogs, event, health);
 					events.push(...fresh);
@@ -427,7 +449,8 @@ export function regionPackSession(
 					else drawn.delete(index);
 				}
 			});
-			view.showPack(dogs, now, reduced);
+			if (!watched(inspected)) inspected = undefined;
+			view.showPack(dogs, now, reduced, inspected);
 			session.floats.update(bars(session, dogs, company, fallen));
 		},
 	};

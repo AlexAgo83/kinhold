@@ -42,6 +42,8 @@ export type StudioEntry<Id> = {
 	author: string;
 	license: string;
 	category?: Category;
+	/** Has no model of its own and is shown by another's. */
+	fallback?: boolean;
 };
 export type Summary = { bytes: number; triangles: number; animations: number };
 
@@ -113,9 +115,14 @@ export function studioLibrary<Id extends string>(
 		button.style.setProperty("--row-delay", `${index * 60}ms`);
 		const swatch = element("span", "kf-models__swatch");
 		swatch.dataset.category = entry.category ?? "objects";
+		if (entry.fallback) swatch.dataset.fallback = "";
 		const body = element("span");
 		const metrics = element("small", "", msg("modelsMeasuring"));
 		body.append(element("strong", "", title(entry.id)), metrics);
+		if (entry.fallback)
+			body.append(
+				element("small", "kf-models__fallback", msg("modelsNoOwnModel")),
+			);
 		button.append(swatch, body);
 		modelRows.set(entry.id, button);
 		void measure(entry.id).then(
