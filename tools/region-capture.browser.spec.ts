@@ -51,7 +51,8 @@ async function startGame(page: Page) {
 			scenario === "inspect" ||
 			scenario === "melee" ||
 			scenario === "combat" ||
-			scenario === "overlap",
+			scenario === "overlap" ||
+			scenario === "pick",
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -59,12 +60,13 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee, the combat and overlap
-	// shots and the bushes play on through them.
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap and
+	// pick shots and the bushes play on through them.
 	if (
 		scenario === "melee" ||
 		scenario === "combat" ||
 		scenario === "overlap" ||
+		scenario === "pick" ||
 		scenario === "bushes"
 	)
 		await page.addInitScript(() => {
