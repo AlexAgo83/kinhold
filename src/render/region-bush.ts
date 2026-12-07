@@ -160,8 +160,9 @@ export function berryBush(scene: Scene, root: TransformNode) {
 		.then(() => undefined)
 		.catch((error: unknown) => console.warn(`Berry bush ${root.name}`, error));
 	return {
-		// Inside the foliage, so a pick aimed at the marker hits the bush.
-		top: new Vector3(0, look.height * 0.6, 0),
+		// Low in the foliage, where the sprays cross over the stem, so a pick aimed at the marker hits the bush:
+		// the dome is open at its top.
+		top: new Vector3(0, look.height * 0.25, 0),
 		ripe(next: Fruit) {
 			fruit = next;
 			show();
