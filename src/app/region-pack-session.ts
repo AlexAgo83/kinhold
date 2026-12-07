@@ -1,4 +1,11 @@
-import { bleed, canRise, type Stance, shake, type Weapon } from "../sim/combat";
+import {
+	bleed,
+	canRise,
+	type Stance,
+	shake,
+	type Weapon,
+	wholeness,
+} from "../sim/combat";
 import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
@@ -15,6 +22,7 @@ import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
 import type { Translator } from "../ui/catalogs/format-message";
 import { partLabels } from "../ui/character-sheet-profile";
+import type { FloatBar, FloatPop } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import type { regionCompany } from "./region-company";
@@ -75,6 +83,8 @@ export function regionPackSession(
 		view: () => {
 			dogAt(point: MapPoint): number;
 			placements(): { position: MapPoint }[];
+			markers(): (MapPoint & { visible: boolean })[];
+			dogMarkers(): (MapPoint & { visible: boolean })[];
 			cue(
 				index: number,
 				pose?: "strike" | "stagger" | "down",
@@ -97,6 +107,11 @@ export function regionPackSession(
 			point: MapPoint,
 		) => void;
 		translator: () => Translator;
+		/** Bars over the entities and numbers rising from them. */
+		floats: {
+			update(bars: readonly FloatBar[]): void;
+			pop(pop: FloatPop): void;
+		};
 	},
 ) {
 	let dogs: Dog[] = [];
@@ -159,6 +174,71 @@ export function regionPackSession(
 		} else if (event.type === "broken") {
 			session.journal("hudEventPackBroken", place(0));
 		}
+	}
+
+	/** Lets the number of a blow rise from whoever took it. */
+	function popFor(event: PackEvent, health: readonly number[]) {
+		const { formatMessage: msg } = session.translator();
+		const view = session.view();
+		if (event.type === "bite") {
+			const at = view.markers()[event.member];
+			if (!at) return;
+			session.floats.pop(
+				event.hit
+					? { ...at, text: `-${event.lost ?? 0}`, kind: "hurt" }
+					: { ...at, text: msg("hudFloatMiss"), kind: "miss" },
+			);
+		} else if (event.type === "strike") {
+			const at = view.dogMarkers()[event.dog];
+			if (!at) return;
+			const lost = Math.round(
+				(health[event.dog] ?? 0) - (dogs[event.dog]?.health ?? 0),
+			);
+			session.floats.pop(
+				event.hit
+					? { ...at, text: `-${lost}`, kind: "hit" }
+					: { ...at, text: msg("hudFloatMiss"), kind: "miss" },
+			);
+		}
+	}
+
+	/** Bars over the living dogs, and over the members hurt or down while the pack is about. */
+	function bars() {
+		const { formatMessage: msg } = session.translator();
+		const view = session.view();
+		const list: FloatBar[] = [];
+		if (!packActive(dogs)) return list;
+		const heads = view.dogMarkers();
+		dogs.forEach((dog, index) => {
+			const at = heads[index];
+			if (!at || dog.state === "dead" || dog.state === "gone") return;
+			list.push({
+				key: `dog-${index}`,
+				...at,
+				ratio: dog.health / dog.maxHealth,
+				hostile: true,
+			});
+		});
+		const marks = view.markers();
+		company.forEach((member, index) => {
+			const at = marks[index];
+			const profile = member.fieldCharacter.save().profile;
+			const down = fallen.has(index) || member.orders.down;
+			const ratio = wholeness(profile);
+			if (!at || (!down && ratio >= 1)) return;
+			list.push({
+				key: `member-${index}`,
+				...at,
+				y: at.y - 24,
+				ratio,
+				label: down
+					? msg("hudFloatDown")
+					: profile.wounds.some(({ bleeding }) => bleeding)
+						? msg("hudFloatBleeding")
+						: undefined,
+			});
+		});
+		return list;
 	}
 
 	/** Once a second: attackers close on the nearest living dog, runners get away from it. */
@@ -344,17 +424,18 @@ export function regionPackSession(
 				for (let part = 0; part < parts; part++) {
 					clock += dt / parts;
 					const random = seededRandom(Math.floor(clock * 10) + day * 1_000_003);
-					events.push(
-						...stepPack(
-							dogs,
-							preys,
-							clock,
-							dt / parts,
-							random,
-							total,
-							memberNext,
-						),
+					const health = dogs.map((dog) => dog.health);
+					const fresh = stepPack(
+						dogs,
+						preys,
+						clock,
+						dt / parts,
+						random,
+						total,
+						memberNext,
 					);
+					for (const event of fresh) popFor(event, health);
+					events.push(...fresh);
 				}
 				if (!seen && dogs.some(({ state }) => state === "chase")) {
 					seen = true;
@@ -368,6 +449,7 @@ export function regionPackSession(
 				}
 			}
 			session.view().showPack(dogs, now, isMotionReduced());
+			session.floats.update(bars());
 		},
 	};
 }
