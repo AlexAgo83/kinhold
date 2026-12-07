@@ -15,6 +15,7 @@ import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
+import { projectOrderPaths } from "./order-paths";
 import { buildRegionHorizon } from "./region-horizon";
 import { hoverTarget, regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";
@@ -424,12 +425,8 @@ export async function startRegionScene(
 			gait: lead().orders.gait,
 		}),
 		gait: (value: Gait) => lead().orders.setGait(value),
-		waypoints: () =>
-			lead().orders.goals.length
-				? [position(), ...lead().orders.goals.map(({ point }) => point)].map(
-						({ x, y }) => project(new Vector3(x, height(x, y) + 0.15, y)),
-					)
-				: [],
+		waypoints: (chosen: readonly number[]) =>
+			projectOrderPaths(members, lead(), chosen, height, project),
 		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),

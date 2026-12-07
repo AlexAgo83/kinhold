@@ -76,8 +76,11 @@ async function step(dialog: Locator, label: string, next = true) {
 		.click();
 }
 
-async function start(page: Page, showcaseHud = false) {
-	await installRegionClock(page);
+async function start(
+	page: Page,
+	{ showcaseHud = false, companions = false } = {},
+) {
+	await installRegionClock(page, { companions });
 	await page.goto("/");
 	const settings = await openSettings(page);
 	await setLowQuality(settings);
@@ -106,12 +109,12 @@ async function start(page: Page, showcaseHud = false) {
 	return canvas;
 }
 
-async function capture(page: Page, theme: string) {
+async function capture(page: Page, theme: string, subject = "hud") {
 	const viewport = page.viewportSize();
 	if (!viewport) throw new Error("Missing viewport");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 	await page.screenshot({
-		path: `.jarvis-artifacts/hud-${viewport.width}x${viewport.height}-${theme}.png`,
+		path: `.jarvis-artifacts/${subject}-${viewport.width}x${viewport.height}-${theme}.png`,
 		animations: "disabled",
 	});
 }
@@ -246,7 +249,7 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 test("opens the chest from the world and dismisses it", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	const canvas = await start(page, true);
+	const canvas = await start(page, { showcaseHud: true });
 	const journal = page.locator(".kf-hud-journal");
 	const camera = () =>
 		read<{ target: Point; distance: number; yaw: number }>(
@@ -310,8 +313,8 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
-	const canvas = await start(page, true);
-	const portrait = page.locator(".kf-base-chip");
+	const canvas = await start(page, { showcaseHud: true, companions: true });
+	const portrait = page.locator("button.kf-base-chip");
 	const journal = page.locator(".kf-hud-journal");
 	const orders = page.getByRole("toolbar");
 	const company = page.getByRole("group", { name: /^Compagnie/ });
@@ -344,7 +347,9 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await page.keyboard.up("Shift");
 		const dots = page.locator(".kf-hud-waypoint");
 		await expect(dots).toHaveText(["1", "2"]);
-		await expect(page.locator(".kf-hud-waypoints line")).toHaveCount(2);
+		const route = page.locator('.kf-hud-waypoints g[opacity="1"] path').last();
+		await expect(route).toHaveAttribute("d", /^M[^LM]+L[^LM]+L[^LM]+$/);
+		await expect(route).toHaveCSS("stroke-dasharray", "none");
 		await expect(performance).toContainText(/Médiane .* ms · p95 .* ms/);
 		await expect(performance).toContainText(/CPU .* ms · GPU/);
 		await expect(performance.getByRole("rowheader")).toHaveText([
@@ -363,16 +368,45 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await assertNoOverlap([portrait, orders, company, journal]);
 	});
 
-	const settings = await openSettings(page);
-	await step(settings, "Thème");
-	await closeGameSettings(page, settings);
-	await capture(page, "dusk");
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await capture(page, "dusk");
+	const waypoints = page.locator(".kf-hud-waypoints");
+	await test.step("a group move draws two faded routes below the lead route", async () => {
+		await page.keyboard.press("Control+a");
+		await expect(company.locator('[aria-pressed="true"]')).toHaveCount(3);
+		const { marker } = await player();
+		await page.mouse.click(marker.x + 123, marker.y + 55, { button: "right" });
+		const routes = waypoints.locator("svg g");
+		await expect(routes).toHaveCount(3);
+		await expect(waypoints.locator('g[opacity="0.5"]')).toHaveCount(2);
+		await expect(routes.last()).toHaveAttribute("opacity", "1");
+		await expect(waypoints.locator(".kf-hud-waypoint")).toHaveText(["1"]);
+	});
 	const performanceSettings = await openSettings(page);
 	await step(performanceSettings, "Panneau de performance");
 	await closeGameSettings(page, performanceSettings);
 	await expect(performance).toBeHidden();
+
+	const captureOrders = async (theme: string) => {
+		for (const viewport of [
+			{ width: 1366, height: 768 },
+			{ width: 375, height: 812 },
+		]) {
+			await page.setViewportSize(viewport);
+			// Wait for the camera projection to use the resized viewport.
+			await expect
+				.poll(async () => (await player()).marker.x)
+				.toBeCloseTo(viewport.width / 2, 0);
+			await capture(page, theme, "move-orders");
+		}
+		await page.setViewportSize({ width: 1366, height: 768 });
+	};
+	await captureOrders("parchment");
+	const settings = await openSettings(page);
+	await step(settings, "Thème");
+	await closeGameSettings(page, settings);
+	await captureOrders("dusk");
+	await capture(page, "dusk");
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await capture(page, "dusk");
 	expect(errors).toEqual([]);
 });
 
