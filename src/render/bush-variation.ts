@@ -37,8 +37,8 @@ function generator(seed: number) {
 
 /** The Poly Haven shrubs a berry bush grows from, and the plants an herb patch gathers. */
 // shrub_02 is a hedge row six metres long: too long for a spray.
-export const shrubModels = ["shrub_03", "shrub_04"] as const;
-export const herbModels = [
+const shrubModels = ["shrub_03", "shrub_04"] as const;
+const herbModels = [
 	"fern_02",
 	"nettle_plant",
 	"weed_plant_02",
