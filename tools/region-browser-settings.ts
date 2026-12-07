@@ -4,7 +4,7 @@ const expect = assertion.configure({ timeout: 0 });
 
 export async function installRegionClock(
 	page: Page,
-	options: { portraits?: boolean; companions?: boolean } = {},
+	options: { portraits?: boolean; companions?: boolean; hour?: number } = {},
 ) {
 	await page.addInitScript((options) => {
 		window.kinfallTestClock = { now: 0, ...options };

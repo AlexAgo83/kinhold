@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { closeOnFight } from "./capture-fight";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -17,7 +18,7 @@ import {
 const scenario = process.env.KINFALL_CAPTURE;
 const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
 test.skip(!scenario, "Set KINFALL_CAPTURE to a scenario name");
-test.describe.configure({ timeout: 240_000 });
+test.describe.configure({ timeout: 600_000 });
 const expect = assertion.configure({ timeout: 0 });
 
 async function click(page: Page, locator: Locator) {
@@ -48,9 +49,16 @@ async function startGame(page: Page) {
 			scenario === "inspect" ||
 			scenario === "melee" ||
 			scenario === "combat",
+		hour:
+			scenario?.endsWith("dusk") || scenario === "moon-rise"
+				? 17
+				: scenario?.endsWith("dawn") || scenario === "moon-set"
+					? 5
+					: undefined,
 	});
-	// Raiders and the pack would pause the game each time they show up: the melee plays on through them.
-	if (scenario === "melee" || scenario === "combat")
+	// Raiders and the pack would pause the game each time they show up: the melee, the combat shots and the
+	// bushes play on through them.
+	if (scenario === "melee" || scenario === "combat" || scenario === "bushes")
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -92,6 +100,108 @@ async function startGame(page: Page) {
 }
 
 type Point = { x: number; y: number };
+
+/** Half a turn (0.008 rad a pixel) from the start, which faces east, and a tilt down to the horizon. */
+async function faceWest(page: Page, canvas: Locator, edge = false) {
+	const camera = async () =>
+		read<{ yaw: number; pitch: number; target: Point }>(canvas, "data-camera");
+	const before = await camera();
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.down({ button: "middle" });
+	// Small steps: the drag starts a few pixels in, and the tilt stops at the horizon however far it goes.
+	for (let step = 1; step <= 40; step++)
+		await page.mouse.move(
+			width / 2 + (393 * step) / 40,
+			height / 2 - (900 * step) / 40,
+		);
+	await page.mouse.up({ button: "middle" });
+	await expect
+		.poll(async () => (await camera()).yaw - before.yaw)
+		.toBeGreaterThan(3);
+	// The hill west of the start hides the horizon: climb its crest, where the far land and the sky show.
+	// With `edge`, go on to the west edge of the map, where the camera stops, still looking out.
+	const start = await camera();
+	if (edge) await page.mouse.wheel(0, 2000);
+	await page.keyboard.down("ArrowUp");
+	if (edge) {
+		let last = start.target.x + 100;
+		for (let second = 0; second < 120; second++) {
+			const { x } = (await camera()).target;
+			if (last - x < 1) break;
+			last = x;
+			await page.waitForTimeout(1000);
+		}
+	} else
+		await expect
+			.poll(async () => start.target.x - (await camera()).target.x, {
+				timeout: 60_000,
+			})
+			.toBeGreaterThan(160);
+	await page.keyboard.up("ArrowUp");
+	if (edge) await page.mouse.wheel(0, -2000);
+	console.log("camera", JSON.stringify(await camera()));
+}
+
+/** A full turn (0.008 rad a pixel) back to the east the start faces, tilted down to the horizon. */
+async function faceEast(page: Page, canvas: Locator) {
+	const camera = async () =>
+		read<{ yaw: number; pitch: number }>(canvas, "data-camera");
+	const before = await camera();
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2 - 393, height / 2);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 40; step++)
+		await page.mouse.move(
+			width / 2 - 393 + (785 * step) / 40,
+			height / 2 - (900 * step) / 40,
+		);
+	await page.mouse.up({ button: "middle" });
+	await expect
+		.poll(async () => before.pitch - (await camera()).pitch)
+		.toBeGreaterThan(0.2);
+	console.log("camera", JSON.stringify(await camera()));
+}
+
+/** Steps the clock (a real minute of test clock a game hour) to each hour from `start`, with a shot at each. */
+async function hours(
+	page: Page,
+	start: number,
+	marks: readonly number[],
+	shot: (name: string) => Promise<void>,
+	views = false,
+) {
+	let hour = start;
+	for (const next of marks) {
+		await stepRegionClock(page, (next - hour) * 60_000);
+		hour = next;
+		const minutes = Math.round((next % 1) * 60);
+		const name = `sky-${String(Math.floor(next)).padStart(2, "0")}h${String(minutes).padStart(2, "0")}`;
+		await shot(name);
+		if (!views) continue;
+		// The same hour from higher up, and turned about 35 degrees to either side.
+		await page.mouse.wheel(0, 1500);
+		await page.waitForTimeout(500);
+		await shot(`${name}-high`);
+		await page.mouse.wheel(0, -1500);
+		await turn(page, -75);
+		await shot(`${name}-left`);
+		await turn(page, 150);
+		await shot(`${name}-right`);
+		await turn(page, -75);
+	}
+}
+
+/** Turns the camera by `pixels` of middle drag (0.008 rad a pixel) without tilting it. */
+async function turn(page: Page, pixels: number) {
+	const { width, height } = page.viewportSize() ?? { width: 1366, height: 768 };
+	await page.mouse.move(width / 2, height / 2);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 10; step++)
+		await page.mouse.move(width / 2 + (pixels * step) / 10, height / 2);
+	await page.mouse.up({ button: "middle" });
+	await page.waitForTimeout(300);
+}
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
@@ -138,11 +248,14 @@ async function wind(page: Page, shot: (name: string) => Promise<void>) {
 	await shot(`${scenario}-2`);
 }
 
-/** Brings the lead to the middle of the screen with the arrow keys; `hold` is how long each press lasts. */
-async function centreLead(page: Page, canvas: Locator, hold: number) {
+/** Steers the view with the arrows until the loot `id` sits near the middle, then zooms in close on it. */
+async function closeTo(page: Page, canvas: Locator, id: string, zoom = -900) {
 	for (let step = 0; step < 60; step++) {
-		const lead = (await read<{ marker: Point }>(canvas, "data-player")).marker;
-		const [dx, dy] = [lead.x - 683, lead.y - 430];
+		const marker = (
+			await read<(Point & { id: string })[]>(canvas, "data-loot")
+		).find((entry) => entry.id === id);
+		if (!marker) throw new Error(`Missing loot ${id}`);
+		const [dx, dy] = [marker.x - 683, marker.y - 430];
 		if (Math.abs(dx) < 60 && Math.abs(dy) < 60) break;
 		const key =
 			Math.abs(dx) > Math.abs(dy)
@@ -153,31 +266,54 @@ async function centreLead(page: Page, canvas: Locator, hold: number) {
 					? "ArrowDown"
 					: "ArrowUp";
 		await page.keyboard.down(key);
-		await page.waitForTimeout(hold);
+		await page.waitForTimeout(120);
 		await page.keyboard.up(key);
 	}
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, zoom);
 }
 
-/** Waits for the pack's night attack until two dogs bite, then centres the lead and zooms to about 5 m. */
-async function closeOnFight(page: Page, canvas: Locator) {
-	await stepRegionClock(page, 570_000);
-	for (let step = 0; step < 60; step++) {
-		await stepRegionClock(page, 3000);
-		const dogs = await read<string[]>(canvas, "data-pack");
-		if (dogs.filter((state) => state === "bite").length >= 2) break;
-	}
-	await stepRegionClock(page, 3000);
-	// Centre the lead, zoom to about 5 m from the fight, then centre again: the zoom moves the view.
-	await centreLead(page, canvas, 120);
-	await page.mouse.move(683, 430);
-	await page.mouse.wheel(0, -1000);
+/**
+ * A plant seen close, about 2.5 m away: the camera rests on it, the pointer moves off it (its hover outline
+ * would cover it), and three shots go round it a quarter turn apart.
+ */
+async function around(
+	page: Page,
+	canvas: Locator,
+	id: string,
+	name: string,
+	shot: (name: string) => Promise<void>,
+) {
+	await closeTo(page, canvas, id, -1450);
 	await page.waitForTimeout(1500);
-	await centreLead(page, canvas, 40);
+	// The zoom moves the plant on screen: centre it again once the camera has settled.
+	await closeTo(page, canvas, id, 0);
+	await page.waitForTimeout(800);
 	await page.mouse.move(683, 120);
-	console.log(
-		"camera",
-		JSON.stringify(await read<unknown>(canvas, "data-camera")),
-	);
+	for (const side of ["a", "b", "c"]) {
+		await shot(`${name}-${side}`);
+		const { width, height } = { width: 1366, height: 768 };
+		await page.mouse.move(width / 2, height - 180);
+		await page.mouse.down({ button: "middle" });
+		for (let step = 1; step <= 10; step++)
+			await page.mouse.move(width / 2 + (196 * step) / 10, height - 180);
+		await page.mouse.up({ button: "middle" });
+		await page.mouse.move(683, 120);
+		await page.waitForTimeout(800);
+	}
+	await page.mouse.wheel(0, 1450);
+	await page.waitForTimeout(1500);
+}
+
+async function bushes(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	await around(page, canvas, "herbs-path", "herbs-ripe", shot);
+	await around(page, canvas, "bush-path", "bush-ripe", shot);
+	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
+	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
 }
 
 // Each scenario takes the shots it wants; add one here for a new change.
@@ -259,10 +395,38 @@ const scenarios: Record<
 		await page.keyboard.press("Escape");
 		await expect(page.locator(".kf-hostile-card")).toBeHidden();
 	},
+	// The west horizon as the sun sets (17:30, 18:00, 18:15) and as the moon sets (05:45, 06:00, 06:15).
+	dusk: async (page, canvas, shot) => {
+		await faceWest(page, canvas);
+		await hours(page, 17, [17.5, 18, 18.25], shot);
+	},
+	dawn: async (page, canvas, shot) => {
+		await faceWest(page, canvas);
+		await hours(page, 5, [5.75, 6, 6.25], shot);
+	},
+	"edge-dusk": async (page, canvas, shot) => {
+		await faceWest(page, canvas, true);
+		await hours(page, 17, [17.75, 18, 18.25], shot);
+	},
+	"edge-dawn": async (page, canvas, shot) => {
+		await faceWest(page, canvas, true);
+		await hours(page, 5, [5.75, 6, 6.25], shot);
+	},
+	// The moon on its own, each hour also from higher up and turned to either side: rising in the east from the
+	// start (17:30 to 19:00), and setting behind the west crest (05:00 to 07:00).
+	"moon-rise": async (page, canvas, shot) => {
+		await faceEast(page, canvas);
+		await hours(page, 17, [17.5, 18, 18.5, 19], shot, true);
+	},
+	"moon-set": async (page, canvas, shot) => {
+		await faceWest(page, canvas);
+		await hours(page, 5, [5, 5.5, 6, 6.5, 7], shot, true);
+	},
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
+	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
@@ -274,6 +438,9 @@ const scenarios: Record<
 		await shot("hover-member");
 	},
 };
+
+// Driving to the edge of the map and stepping the clock through dusk take longer than a plain scene.
+test.setTimeout(600_000);
 
 for (const theme of ["light", "dark"] as const) {
 	test(`${scenario ?? "capture"} in the ${theme} theme`, async ({

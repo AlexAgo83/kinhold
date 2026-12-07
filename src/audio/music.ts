@@ -3,7 +3,9 @@ import type { AudioEngine } from "./audio-engine";
 /** Plays one music track at a time on the music bus, fading in and out. */
 export function musicPlayer(engine: AudioEngine) {
 	const buffers = new Map<string, Promise<AudioBuffer | undefined>>();
-	let wanted: { url: string; loop: boolean } | undefined;
+	let wanted:
+		| { url: string; loop: boolean; then?: (played: boolean) => void }
+		| undefined;
 	let playing: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
 	const load = (context: AudioContext, url: string) => {
 		let buffer = buffers.get(url);
@@ -36,6 +38,7 @@ export function musicPlayer(engine: AudioEngine) {
 		// A track that cannot play leaves the music free for the next one.
 		if (!buffer) {
 			wanted = undefined;
+			target.then?.(false);
 			return;
 		}
 		fadeOut(2);
@@ -50,16 +53,22 @@ export function musicPlayer(engine: AudioEngine) {
 		source.connect(gain);
 		source.addEventListener("ended", () => {
 			if (playing?.source === source) playing = undefined;
-			if (wanted === target) wanted = undefined;
+			// Only a track that ran out calls on: a stopped or replaced one does not.
+			if (wanted !== target) return;
+			wanted = undefined;
+			target.then?.(true);
 		});
 		source.start();
 		playing = { source, gain };
 	}
 	engine.onStart(() => void begin());
 	return {
-		/** Starts a track, once audio has started; the current one fades out. */
-		play(url: string, loop = false) {
-			wanted = { url, loop };
+		/**
+		 * Starts a track, once audio has started; the current one fades out. `then` hears whether it played
+		 * to its end (true) or could not load (false).
+		 */
+		play(url: string, loop = false, then?: (played: boolean) => void) {
+			wanted = { url, loop, then };
 			void begin();
 		},
 		/** Lowers the track under an important sound, then brings it back. */
