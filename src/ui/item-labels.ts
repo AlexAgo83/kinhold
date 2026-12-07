@@ -10,6 +10,7 @@ export const itemLabels: Record<
 	rations: ["sheetRations", "sheetRationsDesc"],
 	berries: ["sheetBerries", "sheetBerriesDesc"],
 	meat: ["sheetMeat", "sheetMeatDesc"],
+	cookedMeat: ["sheetCookedMeat", "sheetCookedMeatDesc"],
 	bandages: ["sheetBandages", "sheetBandagesDesc"],
 	herbs: ["sheetHerbs", "sheetHerbsDesc"],
 	pack: ["sheetBackpack", "sheetPackDesc"],

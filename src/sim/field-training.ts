@@ -57,6 +57,18 @@ export function fieldTraining(
 		search(point: MapPoint) {
 			practice("search", 1, point);
 		},
+		/** Cooks raw food in place: the item turns into its cooked kind and the member practises cooking. */
+		cook(id: string, point: MapPoint) {
+			const item = inventory.items.find((entry) => entry.id === id);
+			const cooked = item && itemDefinition(definitions, item.kind).cooksInto;
+			if (!item || !cooked) return false;
+			weight +=
+				itemDefinition(definitions, cooked).grams -
+				itemDefinition(definitions, item.kind).grams;
+			item.kind = cooked;
+			practice("cook", 1, point);
+			return true;
+		},
 		use(id: string, point: MapPoint) {
 			const index = inventory.items.findIndex((item) => item.id === id);
 			const item = inventory.items[index];

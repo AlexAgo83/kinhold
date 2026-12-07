@@ -374,6 +374,13 @@ export function sheetInventory(
 		};
 		return itemMenuActions(inventory, item).map((entry) => {
 			if (entry.action === "use") return ["sheetMenuUse", () => use(item.id)];
+			if (entry.action === "cook")
+				return [
+					"sheetMenuCook",
+					() => {
+						if (inventory.cook(item.id)) done();
+					},
+				];
 			if (entry.action === "equip")
 				return [
 					"sheetMenuEquip",

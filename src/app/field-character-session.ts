@@ -132,6 +132,8 @@ export function fieldCharacterSession(
 			name: string,
 			player: () => MapPoint,
 			drop: (id: string) => boolean,
+			/** Whether the member is at work, where raw food can be cooked. */
+			working: () => boolean = () => false,
 		): SheetMember {
 			return {
 				name,
@@ -162,6 +164,18 @@ export function fieldCharacterSession(
 					slotsFor: (id) => {
 						const item = inventory.items.find((entry) => entry.id === id);
 						return (item && itemDefinition(fieldItems, item.kind).slots) || [];
+					},
+					cookable: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						return Boolean(
+							working() &&
+								item &&
+								itemDefinition(fieldItems, item.kind).cooksInto,
+						);
+					},
+					cook: (id) => {
+						settle();
+						return training.cook(id, player());
 					},
 					usable: (id) => {
 						const item = inventory.items.find((entry) => entry.id === id);
