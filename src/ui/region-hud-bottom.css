@@ -335,6 +335,10 @@
 	opacity: 0.8;
 }
 /* A hostile's sheet stands where the member card was; it reads only, so it never looks pressed. */
+/* The chip's own display would otherwise show a hidden card. */
+.kf-region .kf-base-chip[hidden] {
+	display: none;
+}
 .kf-region .kf-hostile-card {
 	border-color: var(--state-breaking);
 	cursor: default;
