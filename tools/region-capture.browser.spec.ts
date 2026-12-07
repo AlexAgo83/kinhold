@@ -47,6 +47,7 @@ async function startGame(page: Page) {
 	await installRegionClock(page, {
 		companions:
 			scenario === "pack" ||
+			scenario === "playthrough" ||
 			scenario === "inspect" ||
 			scenario === "melee" ||
 			scenario === "combat" ||
@@ -471,6 +472,81 @@ const scenarios: Record<
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
+	// A real run with real input: pick, order a move, save and load, pick again at once, then fight and look at the body.
+	playthrough: async (page, canvas, shot) => {
+		const lead = async () =>
+			(await read<{ marker: Point }>(canvas, "data-player")).marker;
+		const chip = page.locator(".kf-base-chip").first();
+		let at = await lead();
+		await page.mouse.click(at.x, at.y);
+		await expect(chip).toHaveAttribute("aria-pressed", "true");
+		await shot("walk-1-selected");
+		await page.mouse.click(at.x + 80, at.y + 30, { button: "right" });
+		await stepRegionClock(page, 4000);
+		await shot("walk-2-moving");
+		await page.keyboard.press("Space");
+		await page.getByRole("button", { name: /^Menu/ }).click();
+		const pause = page.locator(".kf-pause[open]");
+		await pause
+			.getByRole("button", { name: "Sauvegarder", exact: true })
+			.click();
+		await shot("save-1-saved");
+		await page.keyboard.press("Escape");
+		await expect(pause).toBeHidden();
+		await page.keyboard.press("Escape");
+		await page.getByRole("button", { name: "Quitter vers l’accueil" }).click();
+		const discard = page.getByRole("button", {
+			name: "Quitter sans sauvegarder",
+		});
+		if (await discard.isVisible()) await discard.click();
+		await page.reload();
+		await page.getByRole("button", { name: /^Charger une partie/ }).click();
+		const saves = page.getByRole("dialog", { name: "Charger une partie" });
+		await saves.getByRole("link").first().click();
+		await saves.getByRole("link", { name: "Charger", exact: true }).click();
+		await page
+			.locator(".kf-base-canvas[data-ready=true]")
+			.waitFor({ timeout: 90_000 });
+		await page.waitForTimeout(4000);
+		// A loaded game must pick at once, without moving first.
+		at = await lead();
+		await page.mouse.click(at.x, at.y);
+		await expect(chip).toHaveAttribute("aria-pressed", "true");
+		await shot("load-1-picked-at-once");
+		await page.keyboard.press("Space");
+		for (let step = 0; step < 80; step++) {
+			await stepRegionClock(page, 3000);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (dogs.some((state) => state === "chase" || state === "bite")) break;
+		}
+		await shot("fight-1-first-sight");
+		await page.keyboard.press("Space");
+		for (let step = 0; step < 30; step++) {
+			await stepRegionClock(page, 2500);
+			const dogs = await read<string[]>(canvas, "data-pack");
+			if (step === 2) await shot("fight-2-blows");
+			if (dogs.some((state) => state === "dead")) break;
+		}
+		await shot("fight-3-after");
+		const loot = await read<(Point & { id: string; kind?: string })[]>(
+			canvas,
+			"data-loot",
+		);
+		const body = loot.find(
+			({ id }) =>
+				id.startsWith("carcass") || id.includes("dog") || id.includes("body"),
+		);
+		await page.screenshot({ path: join(folder, "loot-ids.png") });
+		if (body) {
+			await page.mouse.move(body.x, body.y);
+			await shot("loot-1-hover-body");
+			await page.mouse.click(body.x, body.y);
+			await shot("loot-2-opened");
+		}
+		console.error(
+			`PLAYTHROUGH loot ids: ${loot.map(({ id }) => id).join(", ")}`,
+		);
+	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
