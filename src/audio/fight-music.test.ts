@@ -1,9 +1,5 @@
 import { expect, test } from "vitest";
-import {
-	type FightCue,
-	fightCue,
-	type Threat,
-} from "./fight-music";
+import { type FightCue, fightCue, type Threat } from "./fight-music";
 
 /** Plays a run of threats through the cue; `ended` says when the aftermath track has run out. */
 function score(threats: readonly Threat[], ended = () => false) {

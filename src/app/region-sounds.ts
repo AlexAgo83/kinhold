@@ -52,10 +52,12 @@ export function regionSounds(audio: AudioEngine, tracks: readonly string[]) {
 			},
 			hourOfDay: number,
 			threat: Threat = "none",
+			/** The shared wind's strength, from 0 to 1: a gust seen is a gust heard. */
+			wind = 0.4,
 		) {
 			const listener = view.listener();
 			audio.listen(listener);
-			sounds.update(hourOfDay, view.riverSound(), listener.position);
+			sounds.update(hourOfDay, view.riverSound(), listener.position, wind);
 			// A fight scores itself: a change crossfades, the same track never restarts.
 			const next = fightCue(threat, cue, music.busy);
 			if (next !== cue) {
