@@ -215,6 +215,9 @@ const scenarios: Record<
 	},
 };
 
+// Driving to the edge of the map and stepping the clock through dusk take longer than a plain scene.
+test.setTimeout(600_000);
+
 for (const theme of ["light", "dark"] as const) {
 	test(`${scenario ?? "capture"} in the ${theme} theme`, async ({
 		browser,
