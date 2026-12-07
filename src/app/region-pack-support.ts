@@ -74,8 +74,9 @@ export type PackHooks = {
 		dogMarkers(): (MapPoint & { visible: boolean })[];
 		cue(index: number, pose?: "strike" | "stagger" | "down", ms?: number): void;
 		blood: {
-			spray(point: MapPoint, reduced: boolean): void;
-			stain(point: MapPoint, size: number, life: number): void;
+			spray(point: MapPoint, bodyHeight: number): void;
+			stain(point: MapPoint, diameter: number, life: number): void;
+			frame(elapsed: number, reduced: boolean): void;
 		};
 		showPack(dogs: readonly Dog[], elapsed: number, reduced: boolean): void;
 	};
