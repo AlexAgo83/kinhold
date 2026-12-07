@@ -24,6 +24,7 @@ import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import { listSaves, type RegionSave, regionId } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
+import { combatState } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
@@ -115,7 +116,13 @@ export async function startRegionSession(
 			record("ordered", point);
 		},
 	});
-	const pack = regionPackSession(company, { view: () => view, clock, journal });
+	const pack = regionPackSession(company, {
+		view: () => view,
+		clock,
+		journal,
+		walk: (index, point) => view?.walkTo(point, "move", false, [index]),
+		pause: () => setSpeed(0),
+	});
 	const trade = regionTrade({
 		company,
 		leader: () => leader,
@@ -151,6 +158,10 @@ export async function startRegionSession(
 		},
 		stance: (gait) => {
 			dispatch({ type: "gait", gait });
+			canvas.focus({ preventScroll: true });
+		},
+		combatStance: (stance) => {
+			dispatch({ type: "fight", stance });
 			canvas.focus({ preventScroll: true });
 		},
 		select: (add, double) => {
@@ -260,12 +271,13 @@ export async function startRegionSession(
 		const body = lead().card.condition();
 		const stats = view.stats();
 		const msg = translator.formatMessage;
+		hud.combat(combatState(pack, chosen(), speed === 0));
 		hud.update({
 			needs: body.needs,
 			wound: body.wound,
 			portrait: lead().card.portrait,
 			name: lead().name(msg),
-			roster: companyRoster(company, msg, new Set(chosen())),
+			roster: companyRoster(company, msg, new Set(chosen()), pack),
 			speed,
 			selection: { count: chosen().length, feminine: isWoman(lead()) },
 			aiming,
@@ -392,6 +404,9 @@ export async function startRegionSession(
 				hud.ground.show(action.point);
 				break;
 			}
+			case "fight":
+				for (const index of chosen()) pack.setStance(index, action.stance);
+				break;
 			case "gait":
 				for (const index of chosen())
 					company[index]?.orders.setGait(action.gait);

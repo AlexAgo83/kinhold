@@ -12,6 +12,7 @@ import {
 import "./region-hud.css";
 import "./region-hud-bottom.css";
 import "./hud-bar.css";
+import { type CombatStance, combatPanel } from "./combat-panel";
 import { companyRoster, type RosterMember } from "./company-roster";
 import { type GroundAction, groundMenu } from "./ground-menu";
 import { type Stance, stanceBar } from "./stance-bar";
@@ -49,6 +50,7 @@ export function mountRegionHud(
 		north(): void;
 		menu(): void;
 		stance(stance: Stance): void;
+		combatStance(stance: CombatStance): void;
 		ground(action: GroundAction): void;
 		select(add: boolean, double: boolean): void;
 		pick(index: number, add: boolean): void;
@@ -179,6 +181,10 @@ export function mountRegionHud(
 	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
 	const stances = stanceBar(translator, actions.stance);
 	const roster = companyRoster(translator, actions.pick);
+	const combat = combatPanel(translator, {
+		stance: actions.combatStance,
+		resume: actions.pause,
+	});
 	const instruction = element(
 		"p",
 		"kf-region-instruction kf-paper",
@@ -193,7 +199,7 @@ export function mountRegionHud(
 	const journal = fieldJournal(translator, actions.go);
 	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.
 	const middle = element("div", "kf-region-centre");
-	middle.append(instruction, hint, stances.root, roster.root);
+	middle.append(instruction, hint, stances.root, combat.root, roster.root);
 	bottom.append(card.root, middle, journal.root);
 	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
 	if (typeof ResizeObserver === "function")
@@ -231,6 +237,7 @@ export function mountRegionHud(
 			return true;
 		},
 		journal: journal.update,
+		combat: combat.update,
 		waypoints: waypoints.update,
 		performance: performance.update,
 
