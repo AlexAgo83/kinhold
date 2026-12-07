@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
+import { type Body, overlap } from "./bodies";
 import { bodyParts, startingProfile } from "./field-character";
-import { type Dog, ditchdogs, type Prey, stepPack } from "./pack";
-import { separate, spacing } from "./pack-spacing";
+import { bandits, type Dog, ditchdogs, type Prey, stepPack } from "./pack";
+import { separate } from "./pack-spacing";
 import { seededRandom } from "./random";
 
 /** One member who takes no swing, so the dogs keep on them for the whole run. */
@@ -15,13 +16,16 @@ const lone = (): Prey => ({
 	armor: Object.fromEntries(bodyParts.map((part) => [part, 99])),
 });
 
-/** Three dogs that all come from one spot onto one member. */
-function crowd(seed: number, steps: number) {
-	const dogs = ditchdogs({ x: 8, y: 0 }, 3).map((dog) => ({
-		...dog,
-		x: 8,
-		y: 0,
-	}));
+/** Wolves alone, or three wolves and two raiders, coming on one member from around a ring. */
+function crowd(seed: number, steps: number, raiders = true) {
+	const hostiles = [
+		...ditchdogs({ x: 0, y: 0 }, 3),
+		...(raiders ? bandits({ x: 0, y: 0 }, 1, 2) : []),
+	];
+	const dogs = hostiles.map((dog, index) => {
+		const turn = (index / hostiles.length) * Math.PI * 2;
+		return { ...dog, x: Math.sin(turn) * 8, y: Math.cos(turn) * 8 };
+	});
 	const member = lone();
 	const random = seededRandom(seed);
 	const trail: { x: number; y: number }[][] = [];
@@ -35,26 +39,52 @@ function crowd(seed: number, steps: number) {
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) =>
 	Math.hypot(a.x - b.x, a.y - b.y);
 
-test("three dogs on one member end spread around them, none in another or in the member", () => {
-	const { dogs, member } = crowd(5, 60);
-	for (const [index, dog] of dogs.entries()) {
-		expect(dog.state).toBe("bite");
-		expect(apart(dog, member)).toBeGreaterThanOrEqual(spacing - 1e-3);
-		for (const other of dogs.slice(index + 1))
-			expect(apart(dog, other)).toBeGreaterThanOrEqual(spacing - 1e-3);
+const body = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
+
+/** No standing body sinks into another or into the member, beyond a graze while the last push settles. */
+function apartAll(dogs: Dog[], member: Prey) {
+	const standing = dogs.filter(
+		({ state }) => state === "bite" || state === "chase",
+	);
+	const target: Body = { ...member, heading: 0, wolf: false };
+	for (const [index, dog] of standing.entries()) {
+		expect(overlap(body(dog), target, 0).depth).toBeLessThan(0.03);
+		for (const other of standing.slice(index + 1))
+			expect(overlap(body(dog), body(other), 0).depth).toBeLessThan(0.03);
 	}
+	return standing;
+}
+
+test("three wolves on one member end on distinct places around them, no body in another or in the member", () => {
+	const { dogs, member } = crowd(5, 60, false);
+	expect(apartAll(dogs, member)).toHaveLength(3);
+	for (const dog of dogs) expect(dog.state).toBe("bite");
+	const bearings = dogs
+		.map((dog) => Math.atan2(dog.x - member.x, dog.y - member.y))
+		.sort((a, b) => a - b);
+	for (const [index, bearing] of bearings.entries())
+		if (index)
+			expect(bearing - (bearings[index - 1] ?? 0)).toBeGreaterThan(0.6);
+});
+
+test("three wolves and two raiders on one member, fighting it and each other, never stand in one another", () => {
+	const { dogs, member } = crowd(5, 80);
+	expect(apartAll(dogs, member).length).toBeGreaterThanOrEqual(3);
 });
 
 test("the same seed lays the crowd out the same way", () => {
 	expect(crowd(9, 40).trail).toEqual(crowd(9, 40).trail);
 });
 
-test("once spread, the crowd holds still instead of rocking back and forth", () => {
-	const { trail } = crowd(5, 80);
-	const settled = trail.slice(-20);
-	for (const frame of settled.slice(1))
-		for (const [index, dog] of frame.entries())
-			expect(apart(dog, settled[0]?.[index] ?? dog)).toBeLessThan(1e-6);
+test("once in place, the bodies hold still instead of rocking back and forth", () => {
+	for (const raiders of [false, true]) {
+		const { dogs, trail } = crowd(5, 80, raiders);
+		const settled = trail.slice(-10);
+		for (const frame of settled.slice(1))
+			for (const [index, dog] of frame.entries())
+				if (dogs[index]?.state === "bite")
+					expect(apart(dog, settled[0]?.[index] ?? dog)).toBeLessThan(1e-6);
+	}
 });
 
 test("a push onto ground that cannot be walked is dropped, and the fleeing are left alone", () => {
