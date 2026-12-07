@@ -1,4 +1,8 @@
 import type { Weapon } from "../sim/combat";
+import {
+	HOURS_PER_DAY,
+	SIMULATION_MILLISECONDS_PER_HOUR,
+} from "../sim/game-clock";
 import { bandits, type Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -109,3 +113,6 @@ export type PackHooks = {
 		pop(pop: FloatPop): void;
 	};
 };
+
+/** A stain lasts one game day. */
+export const stainLife = HOURS_PER_DAY * SIMULATION_MILLISECONDS_PER_HOUR;
