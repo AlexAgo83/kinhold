@@ -186,7 +186,7 @@ export function regionPack(
 						};
 					// A raider's limbs as the clip leaves them: the captures check that the sum keeps changing while it fights.
 					const pulse =
-						dog.seed !== undefined && node
+						node
 							? Math.round(
 									node
 										.getChildTransformNodes(false)

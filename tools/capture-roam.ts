@@ -136,6 +136,19 @@ export async function roamShots(
 		await stepRegionClock(page, 200);
 		const states = await read<string[]>(loaded, "data-pack");
 		if (step % 10 === 0) console.log("roam step", step, states.join(" "));
+		if (step % 4 === 0)
+			console.log(
+				"roam anim",
+				step,
+				await loaded.getAttribute("data-pack-poses"),
+				await loaded.evaluate((node) =>
+					JSON.stringify(
+						JSON.parse(node.dataset.packBodies ?? "[]").map(
+							(body: { pulse?: number }) => body.pulse,
+						),
+					),
+				),
+			);
 		if (!charged && states.slice(0, 3).includes("chase")) {
 			charged = true;
 			await shot("roam-2-charge");
