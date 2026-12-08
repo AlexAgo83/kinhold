@@ -20,6 +20,7 @@ import {
 	stepPack,
 	strikeHeading,
 } from "../sim/pack";
+import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
 import { partLabels } from "../ui/character-sheet-profile";
@@ -48,6 +49,11 @@ export type PackSave = {
 	stances: Stance[];
 	fallen: number[];
 	memberNext: number[];
+	/** The world seed wandering bands are drawn from; a save without one keeps the scripted dusk pack and raiders. */
+	roamSeed?: number;
+	/** The day `roamed` belongs to, and the squares that have had their band that day. */
+	roamDay?: number;
+	roamed?: string[];
 };
 
 const stanceNames: readonly string[] = ["attack", "hold", "flee"];
@@ -71,6 +77,9 @@ export function regionPackSession(
 	let spawnedOn = -1;
 	let raidedOn = -1;
 	let seen = false;
+	let roamSeed = session.seed;
+	let roamDay = -1;
+	const roamed = new Set<string>();
 	let before = session.clock.elapsed();
 	let sampledWounds = false;
 	let clock = 0;
@@ -251,6 +260,9 @@ export function regionPackSession(
 				stances: [...stances],
 				fallen: [...fallen],
 				memberNext: [...memberNext],
+				...(roamSeed === undefined
+					? {}
+					: { roamSeed, roamDay, roamed: [...roamed] }),
 			};
 		},
 		/** Puts the pack back as a save kept it; what makes no sense is ignored. */
@@ -264,6 +276,11 @@ export function regionPackSession(
 			if (finite(saved.spawnedOn)) spawnedOn = saved.spawnedOn;
 			if (finite(saved.raidedOn)) raidedOn = saved.raidedOn;
 			seen = saved.seen === true;
+			roamSeed = finite(saved.roamSeed) ? saved.roamSeed : undefined;
+			roamDay = finite(saved.roamDay) ? saved.roamDay : -1;
+			roamed.clear();
+			for (const key of saved.roamed ?? [])
+				if (typeof key === "string") roamed.add(key);
 			if (finite(saved.clock)) clock = saved.clock;
 			saved.stances?.forEach((stance, index) => {
 				if (index in stances && stanceNames.includes(stance))
@@ -331,7 +348,7 @@ export function regionPackSession(
 			const places = session.view().placements();
 			const near = dogs.some(
 				(dog) =>
-					dog.state === "lurk" &&
+					(dog.state === "lurk" || dog.state === "roam") &&
 					places.some(({ position }) => gap(dog, position) < hostileView),
 			);
 			return near ? "near" : "none";
@@ -377,7 +394,16 @@ export function regionPackSession(
 				dogs = packActive(dogs) ? [...dogs, ...group] : group;
 				seen = false;
 			};
-			if (
+			if (roamSeed !== undefined) {
+				// Wandering bands come and go around the company, by square, drawn from the world seed and the day.
+				const around = places.map(({ position }) => position);
+				if (roamDay !== day) {
+					roamDay = day;
+					roamed.clear();
+				}
+				spawnRoamers(dogs, around, roamSeed, day, roamed, view.walkable);
+				retireRoamers(dogs, around);
+			} else if (
 				lead &&
 				!packActive(dogs.filter(({ kind }) => !kind)) &&
 				spawnedOn < day &&
@@ -394,7 +420,9 @@ export function regionPackSession(
 				);
 			}
 			const band =
-				lead && !packActive(dogs.filter(({ kind }) => kind))
+				roamSeed === undefined &&
+				lead &&
+				!packActive(dogs.filter(({ kind }) => kind))
 					? raiders(day, hourOfDay, lead, raidedOn, distance)
 					: undefined;
 			if (band) {
@@ -442,6 +470,7 @@ export function regionPackSession(
 						down: fallen.has(index) || member.orders.down,
 						armor: wornProtection(save.inventory),
 						pace: chasePace(member, stances[index]),
+						gait: member.orders.gait,
 					};
 				});
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.
@@ -467,6 +496,19 @@ export function regionPackSession(
 				const hunter = dogs.find(
 					({ state, foe }) => state === "chase" && foe === undefined,
 				);
+				// Among wanderers, a fight is announced again once no hostile is after the company any more.
+				if (
+					roamSeed !== undefined &&
+					!dogs.some(
+						(dog) =>
+							dog.prey !== undefined &&
+							dog.band !== undefined &&
+							(dog.state === "chase" ||
+								dog.state === "bite" ||
+								dog.state === "lurk"),
+					)
+				)
+					seen = false;
 				if (!seen && hunter) {
 					seen = true;
 					session.journal(

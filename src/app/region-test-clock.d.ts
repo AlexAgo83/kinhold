@@ -8,5 +8,7 @@ interface Window {
 		companions?: boolean;
 		/** The hour a new game starts at, so a test can reach dawn or dusk without crossing the day. */
 		hour?: number;
+		/** The world seed of a new game's wandering bands: without one, browser tests keep the scripted pack and raiders. */
+		roamSeed?: number;
 	};
 }

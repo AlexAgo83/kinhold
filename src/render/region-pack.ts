@@ -146,7 +146,9 @@ export function regionPack(
 									)
 								: dog.state === "chase" || dog.state === "flee"
 									? "run"
-									: "idle";
+									: dog.state === "roam" && moved > 1e-4
+										? "walk"
+										: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(

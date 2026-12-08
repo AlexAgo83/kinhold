@@ -132,6 +132,10 @@ export async function startRegionSession(
 	const pack = regionPackSession(company, {
 		view: () => view,
 		clock,
+		// A new game draws its wandering bands from a world seed of its own; a save puts back the one it kept.
+		seed: window.kinfallTestClock
+			? window.kinfallTestClock.roamSeed
+			: Math.floor(Math.random() * 2 ** 32),
 		journal,
 		walk: (index, point) => view?.walkToGround(point, [index]),
 		pause: () => settings.pauseOnFight && setSpeed(0),

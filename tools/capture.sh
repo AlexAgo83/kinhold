@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real-build captures of a pushed branch, light and dark at 1366x768, taken on a remote worker.
 #   tools/capture.sh <branch> <scenario> [out-dir]
-# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, combat, overlap, pick, flee, chase, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes). Needs ssh access to the
+# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, combat, overlap, pick, flee, chase, roam, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes). Needs ssh access to the
 # worker and its checkout of the repository; set KINFALL_CAPTURE_HOST and KINFALL_CAPTURE_REPO to
 # override the defaults. Chromium draws on the worker's graphics card (KINFALL_GPU=1, see docs/testing.md) and the run
 # stops if WebGL turns out to be software; an empty KINFALL_GPU= falls back to SwiftShader. The test server takes a free
@@ -23,7 +23,9 @@ set -e
 cd ~/$repo
 git fetch -q origin "$branch" && git checkout -qf FETCH_HEAD && npm ci >/dev/null 2>&1
 rm -rf captures
-KINFALL_GPU="${KINFALL_GPU-1}" KINFALL_PORT="${KINFALL_PORT:-}" KINFALL_CAPTURE="$scenario" npx playwright test --no-deps --project=region \
+# The worker's card lock, where it is installed, keeps two GPU runs from sharing the card.
+gpu=""; [ -x ~/.local/bin/jarvis-gpu ] && gpu="\$HOME/.local/bin/jarvis-gpu --"
+KINFALL_GPU="${KINFALL_GPU-1}" KINFALL_PORT="${KINFALL_PORT:-}" KINFALL_CAPTURE="$scenario" \$gpu npx playwright test --no-deps --project=region \
   tools/region-capture.browser.spec.ts --reporter=line >&2 || failed=1
 # Shots taken before a failure still come back: they show where it stopped.
 for file in captures/*.png captures/*.webm; do [ -f "\$file" ] && { echo "FILE \$(basename "\$file")"; base64 -w0 "\$file"; echo; }; done
