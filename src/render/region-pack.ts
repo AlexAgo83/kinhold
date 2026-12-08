@@ -214,7 +214,7 @@ export function regionPack(
 						y: node?.position.z ?? dog.y,
 						state: dog.state,
 						pulse,
-						spin: node?.getChildTransformNodes(false).find((c) => c.name === "Head")?.rotationQuaternion?.asArray().map((v) => Math.round(v * 1000)),
+						spin: [node?.getChildTransformNodes(false).reduce((t, c) => t + Math.round(Math.abs(c.rotationQuaternion?.x ?? 0) * 1000 + Math.abs(c.rotationQuaternion?.y ?? 0) * 1000 + Math.abs(c.rotationQuaternion?.z ?? 0) * 1000), 0)],
 						// The snout is 0.3 m past the head joint, the haunches 0.25 m behind the tail's root.
 						snout: ahead(head, 0.3),
 						rump: ahead(tail, -0.25),
