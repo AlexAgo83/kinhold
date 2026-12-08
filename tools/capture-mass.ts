@@ -57,6 +57,16 @@ const massSave = (at: Point) => ({
 	},
 });
 
+/** Centres the lead, now in the press, and zooms in to the melee. */
+async function closeIn(page: Page, canvas: Locator) {
+	await centreLead(page, canvas, 40);
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, -250);
+	await page.waitForTimeout(1500);
+	await centreLead(page, canvas, 40);
+	await page.mouse.move(683, 120);
+}
+
 /**
  * Loads the mass fight where the new game stands, frames it from above, and plays it a fifth of a game second at
  * a time: a shot as the raiders charge, one as the lines meet and three of the melee, each logged with who is on
@@ -104,10 +114,13 @@ export async function massShots(
 		met = states.filter((state) => state === "bite").length >= size / 2;
 	}
 	if (!met) throw new Error("The lines never met");
+	await closeIn(page, loaded);
 	await shot("mass-2-meet");
 	for (let frame = 3; frame <= 5; frame++) {
 		await stepRegionClock(page, 1000);
 		console.log("mass fight", await loaded.getAttribute("data-pack"));
+		await centreLead(page, loaded, 40);
+		await page.mouse.move(683, 120);
 		await shot(`mass-${frame}-melee`);
 	}
 }
