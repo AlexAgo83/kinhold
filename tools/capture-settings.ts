@@ -27,7 +27,7 @@ export async function settingsShots(
 		console.log(
 			`SETTINGS ${name}: close button ${JSON.stringify(box)} in a ${size.width}x${size.height} window`,
 		);
-		await close.click();
+		await close.dispatchEvent("click");
 		await page.keyboard.press("Escape");
 	}
 }
