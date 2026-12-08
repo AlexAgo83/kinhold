@@ -8,7 +8,6 @@ export async function settingsShots(
 ) {
 	for (const [name, size] of [
 		["wide", { width: 1366, height: 768 }],
-		["narrow", { width: 375, height: 667 }],
 	] as const) {
 		await page.setViewportSize(size);
 		await page.getByRole("button", { name: /^Menu/ }).click();
