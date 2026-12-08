@@ -374,8 +374,8 @@ export async function startRegionScene(
 		dogAt,
 		player: position,
 		placement,
-		draw: (index: number, on: boolean) =>
-			members[index]?.pawn.draw("rightHand", on),
+		face: (index: number, heading: number) => members[index]?.face(heading),
+		draw: (i: number, on: boolean) => members[i]?.pawn.draw("rightHand", on),
 		soundSources: () =>
 			members.map(({ figure, pose }) => ({
 				at: [figure.position.x, figure.position.y, figure.position.z] as const,
