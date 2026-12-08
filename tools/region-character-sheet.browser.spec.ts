@@ -69,6 +69,11 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 		await expect(canvas).toBeFocused();
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
+		// The same key closes it again.
+		await page.keyboard.press("i");
+		await expect(sheet).toBeHidden();
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
 	});
 
 	await test.step("a drag turns the figure, and the tabs switch with the mouse and the keyboard", async () => {

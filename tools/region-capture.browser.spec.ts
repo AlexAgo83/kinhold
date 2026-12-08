@@ -372,10 +372,19 @@ const scenarios: Record<
 	combat: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
 		for (let frame = 1; frame <= 24; frame++) {
-			await stepRegionClock(page, 330);
+			// Uneven steps, so a clip that loops is never sampled at the same phase twice.
+			await stepRegionClock(page, [330, 170, 260, 410][frame % 4] ?? 330);
 			console.log(
 				`combat-${frame}`,
 				await canvas.getAttribute("data-pack-poses"),
+				"pulses",
+				await canvas.evaluate((node) =>
+					JSON.stringify(
+						JSON.parse(node.dataset.packBodies ?? "[]").map(
+							(body: { pulse?: number }) => body.pulse,
+						),
+					),
+				),
 			);
 			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
