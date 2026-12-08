@@ -12,6 +12,7 @@ import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
+import { settingsShots } from "./capture-settings";
 import {
 	installRegionClock,
 	setLowQuality,

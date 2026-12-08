@@ -160,7 +160,7 @@ export function mountRegionHud(
 	});
 	centre.setAttribute("aria-keyshortcuts", "Home");
 	const north = button("hudNorth", actions.north);
-	const needle = icon(26, path("m10 2 3 8H7Z"), path("m10 18 3-8H7Z"));
+	const needle = icon(20, path("m10 2 3 8H7Z"), path("m10 18 3-8H7Z"));
 	needle.classList.add("kf-hud-needle");
 	north.replaceChildren(needle);
 	north.setAttribute("aria-label", formatMessage("hudNorth"));
