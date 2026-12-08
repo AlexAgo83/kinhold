@@ -165,3 +165,26 @@ export function buildRegionRiver(scene: Scene, path: Region["river"]) {
 		current.vOffset = -flow;
 	};
 }
+
+/** The terrain in metres from the region's start: what a new game's wild loot is laid on. */
+export function startGround(
+	region: Region,
+	height: (x: number, z: number) => number,
+) {
+	const { x: startX, y: startZ } = region.start;
+	const { regionMin, regionMax } = region;
+	return {
+		height: (x: number, y: number) => height(startX + x, startZ + y),
+		/** Metres to the river's edge. */
+		river: (x: number, y: number) =>
+			riverDistance(region.river, startX + x, startZ + y),
+		/** At least 20 m inside the region's edge. */
+		inside: (x: number, y: number) =>
+			Math.min(
+				startX + x - regionMin,
+				startZ + y - regionMin,
+				regionMax - startX - x,
+				regionMax - startZ - y,
+			) > 20,
+	};
+}

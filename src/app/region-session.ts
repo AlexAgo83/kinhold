@@ -50,6 +50,7 @@ import { openCompanySheet } from "./region-sheet";
 import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
 import { regionTrade } from "./region-trade";
+import { groundFits, wildLoot } from "./region-wild-loot";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -302,6 +303,15 @@ export async function startRegionSession(
 				selected: () => leader,
 				event: record,
 				loot: containers,
+				// A new game's wild loot, drawn from a world seed of its own; a save keeps its loot.
+				layWildLoot: loaded?.loot
+					? undefined
+					: (ground) => {
+							const seed = Math.floor(Math.random() * 2 ** 32);
+							containers.push(
+								...wildLoot(seed, (offset) => groundFits(offset, ground)),
+							);
+						},
 			},
 		);
 	} catch (error) {
