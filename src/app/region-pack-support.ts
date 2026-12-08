@@ -101,6 +101,7 @@ export type PackHooks = {
 		/** Draws a member's blade into the right hand, or sheathes it. */
 		draw(index: number, on: boolean): void;
 		blood: {
+			bleeding(index: number, point: MapPoint | undefined): void;
 			spray(point: MapPoint, bodyHeight: number): void;
 			stain(point: MapPoint, diameter: number, life: number): void;
 			frame(elapsed: number, reduced: boolean): void;
