@@ -7,12 +7,12 @@ const held = 0.25;
 const patience = 1;
 /** Places tried before a hunter stops and waits, so it never runs on the spot for long. */
 const detours = 3;
-/** Seconds a hunter that gave up stands and watches its prey before it tries again. */
-const wait = 4;
+/** Seconds a hunter that gave up stands and watches its prey before it tries again: under three, so no fighter idles longer. */
+const wait = 2.5;
 
 /**
  * Follows the hunters that ran this step (`from` holds where each stood before it): one that barely moved for
- * `patience` seconds makes for its next place round its prey (`detour`), and after `detours` tries it stands
+ * `patience` seconds makes for its next place round its prey (`place`, counted in `detour`), and after `detours` tries it stands
  * and waits (`rest`, on the fight clock) instead of running in place. One that moves freely is reset.
  */
 export function noteStalls(
@@ -38,6 +38,8 @@ export function noteStalls(
 		if (dog.stall < patience) return;
 		dog.stall = undefined;
 		dog.detour = (dog.detour ?? 0) + 1;
+		// It makes for the next place round its prey (`claimPlace` takes the next free one if that is held).
+		if (dog.place !== undefined) dog.place += 1;
 		if (dog.detour < detours) return;
 		dog.detour = undefined;
 		dog.rest = clock + wait;

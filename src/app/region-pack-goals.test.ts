@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { startingProfile } from "../sim/field-character";
 import { type Dog, ditchdogs } from "../sim/pack";
 import { fleePace } from "../sim/pack-flight";
-import { chasePace, memberGoals } from "./region-pack-goals";
+import { chasePace, memberAim, memberGoals } from "./region-pack-goals";
 
 /** A wolf 5 m north of the member, running north, its legs hurt by `legs` points. */
 const fleer = (legs: number): Dog => ({
@@ -90,7 +90,8 @@ const wolf = (y: number, state: Dog["state"] = "bite"): Dog => ({
 test("an attacker keeps its target until it falls, even with another one nearer", () => {
 	const first = wolf(3);
 	const second = wolf(5);
-	const targets = new Map<number, Dog>();
+	const aim = memberAim();
+	const { targets } = aim;
 	const goal = () =>
 		memberGoals(
 			[first, second],
@@ -98,7 +99,7 @@ test("an attacker keeps its target until it falls, even with another one nearer"
 			["attack"],
 			() => false,
 			() => 4,
-			targets,
+			aim,
 		)[0];
 	expect(goal()?.y).toBeLessThan(3);
 	second.y = 2.5;
@@ -114,7 +115,7 @@ test("an attacker keeps its target until it falls, even with another one nearer"
 			["hold"],
 			() => false,
 			() => 4,
-			targets,
+			aim,
 		)[0],
 	).toBeUndefined();
 	expect(targets.has(0)).toBe(false);

@@ -65,14 +65,3 @@ export function overlap(first: Body, second: Body, turn: number) {
 		? { depth, x: dx / length, y: dy / length }
 		: { depth, x: Math.cos(turn), y: Math.sin(turn) };
 }
-
-/**
- * The bearing offsets, in radians, of hostiles closing on one target, by their rank among its hunters: the
- * first comes straight on, the next ones fan out to either side, so they ring the target instead of piling on
- * one point.
- */
-export function slotTurn(rank: number) {
-	if (rank === 0) return 0;
-	const side = rank % 2 === 1 ? 1 : -1;
-	return side * Math.ceil(rank / 2) * 0.95;
-}

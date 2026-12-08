@@ -44,7 +44,7 @@ const body = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
 /** No standing body sinks into another or into the member, beyond a graze while the last push settles. */
 function apartAll(dogs: Dog[], member: Prey) {
 	const standing = dogs.filter(
-		({ state }) => state === "bite" || state === "chase",
+		({ state }) => state === "bite" || state === "chase" || state === "lurk",
 	);
 	const target: Body = { ...member, heading: 0, wolf: false };
 	for (const [index, dog] of standing.entries()) {
@@ -55,16 +55,16 @@ function apartAll(dogs: Dog[], member: Prey) {
 	return standing;
 }
 
-test("three wolves on one member end on distinct places around them, no body in another or in the member", () => {
+test("three wolves on one member: one bites, the others wait on the ring outside reach, no body in another", () => {
 	const { dogs, member } = crowd(5, 60, false);
 	expect(apartAll(dogs, member)).toHaveLength(3);
-	for (const dog of dogs) expect(dog.state).toBe("bite");
-	const bearings = dogs
-		.map((dog) => Math.atan2(dog.x - member.x, dog.y - member.y))
-		.sort((a, b) => a - b);
-	for (const [index, bearing] of bearings.entries())
-		if (index)
-			expect(bearing - (bearings[index - 1] ?? 0)).toBeGreaterThan(0.6);
+	expect(dogs.filter((dog) => dog.state === "bite")).toHaveLength(1);
+	const waiting = dogs.filter((dog) => dog.state === "lurk");
+	expect(waiting).toHaveLength(2);
+	for (const dog of waiting) {
+		expect(dog.waitSince).toBeDefined();
+		expect(apart(dog, member)).toBeGreaterThan(2.1 + 2.3);
+	}
 });
 
 test("three wolves and two raiders on one member, fighting it and each other, never stand in one another", () => {

@@ -1,12 +1,24 @@
 import { fieldItems } from "../../content/field-inventory";
-import { slotTurn } from "../sim/bodies";
 import type { Stance } from "../sim/combat";
 import { type FieldProfile, maximumCondition } from "../sim/field-character";
 import { gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
 import { carriedGrams, carryLimit, encumbrance } from "../sim/inventory";
 import { type Dog, reach, runPace } from "../sim/pack";
+import {
+	choose,
+	claimPlace,
+	placePoint,
+	places as placesFor,
+	ringPlaces,
+	servingOrder,
+	steer,
+	type Threat,
+	threatSwitch,
+	waitPoint,
+} from "../sim/pack-aim";
 import { fleePace } from "../sim/pack-flight";
+import { busy } from "../sim/pack-hunt";
 import type { MapPoint } from "../sim/point";
 import { gap, outside } from "./region-pack-support";
 
@@ -56,9 +68,14 @@ export function chasePace(
 
 /**
  * Where a hostile will be by the time a member at `pace` reaches it, at most a second ahead: a fleer or a
- * hunter keeps running along its heading, one biting stays put.
+ * hunter running elsewhere keeps running along its heading, one biting or coming at the member stays put.
  */
 function ahead(dog: Dog, from: MapPoint, pace: number): MapPoint {
+	// One coming at the member is met where it stands: leading it would back the member away as it closes.
+	const toward =
+		Math.sin(dog.heading) * (from.x - dog.x) +
+		Math.cos(dog.heading) * (from.y - dog.y);
+	if (toward > 0) return { x: dog.x, y: dog.y };
 	const time = Math.min(1, pace > 0 ? gap(dog, from) / pace : 1);
 	const run = runPace(dog) * time;
 	return {
@@ -67,14 +84,43 @@ function ahead(dog: Dog, from: MapPoint, pace: number): MapPoint {
 	};
 }
 
+/** What the members' choice of targets keeps from one step to the next (docs/design/combat/targeting.md). */
+export type MemberAim = {
+	/** The hostile each member is set on. */
+	targets: Map<number, Dog>;
+	/** Members the player sent at their target: it sticks whatever the threat, past the places cap. */
+	manual: Set<number>;
+	/** The place each member holds round its target (`claimPlace`). */
+	places: Map<number, number>;
+	/** The damage each hostile (by index) has dealt each member lately. */
+	threat: Map<number, Threat>;
+	/** When each member last turned to another hostile by threat. */
+	switched: Map<number, number>;
+	/** Since when each member has waited, every hostile in sight being full. */
+	waiting: Map<number, number>;
+	/** The fight clock, in seconds. */
+	clock: number;
+};
+
+export const memberAim = (): MemberAim => ({
+	targets: new Map(),
+	manual: new Set(),
+	places: new Map(),
+	threat: new Map(),
+	switched: new Map(),
+	waiting: new Map(),
+	clock: 0,
+});
+
 /**
- * Where each member makes for, every step of the fight. An attacker keeps one target, a hostile in sight
- * still fighting or a fleer it can outrun (faster at its `pace`), and goes on after it until it falls, runs
- * out of sight, gets away or the stance changes; only then does it take the nearest one. `targets` holds those
- * choices from one step to the next. It aims where the target will be (`ahead`). Members on one hostile take
- * places round it, as hunters do round a member: the first comes straight on, the next fan out from the first's
- * bearing, so two attackers never stop on one spot. A runner gets away from the nearest living hostile; nothing
- * for the others, or for those `out` of the fight.
+ * Where each member makes for, every step of the fight, by the rules of docs/design/combat/targeting.md. An
+ * attacker keeps its target, a hostile in sight still fighting or a fleer it can outrun (faster at its `pace`),
+ * until it falls, runs out of sight, gets away or the stance changes, and turns to another only by threat (never
+ * a target the player gave). One without a target takes the cheapest hostile with a free place (`choose`): a man
+ * takes one attacker, a wolf two, one while it strikes or reels; one with every hostile full waits on a ring
+ * outside reach. It aims where the target will be (`ahead`), at a place round it at a fixed bearing that it
+ * keeps, so it never circles; one already in reach holds where it stands. A runner gets away from the nearest
+ * living hostile; nothing for the others, or for those `out` of the fight.
  */
 export function memberGoals(
 	dogs: readonly Dog[],
@@ -82,64 +128,186 @@ export function memberGoals(
 	stances: readonly Stance[],
 	out: (member: number) => boolean,
 	pace: (member: number) => number = () => 0,
-	targets = new Map<number, Dog>(),
+	aim: MemberAim = memberAim(),
 ) {
+	const { targets, manual, clock } = aim;
 	const living = dogs.filter(
 		({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
 	);
-	const attackers = new Map<Dog, number>();
-	const firstBearing = new Map<Dog, number>();
+	const fair = (dog: Dog | undefined, index: number, at: MapPoint) =>
+		!!dog &&
+		dogs.includes(dog) &&
+		dog.state !== "dead" &&
+		dog.state !== "gone" &&
+		gap(dog, at) <= sight &&
+		(dog.state !== "flee" || pace(index) > fleePace(dog));
+	const wolf = (dog: Dog) => dog.kind !== "bandit";
+	const load = new Map<Dog, number>();
+	const add = (dog: Dog, change: number) =>
+		load.set(dog, (load.get(dog) ?? 0) + change);
+	const open = (dog: Dog) =>
+		(load.get(dog) ?? 0) < placesFor(wolf(dog), busy(dog, clock));
+	const attacking = (index: number) =>
+		!!places[index] && !out(index) && stances[index] === "attack";
+	// Those who keep their target first, then turns by threat, then the rest served by the queue.
+	const need: number[] = [];
+	places.forEach((at, index) => {
+		const kept = targets.get(index);
+		if (!at || !attacking(index) || !fair(kept, index, at)) {
+			targets.delete(index);
+			manual.delete(index);
+			aim.places.delete(index);
+			if (at && attacking(index)) need.push(index);
+			else aim.waiting.delete(index);
+			return;
+		}
+		add(kept as Dog, 1);
+	});
+	places.forEach((at, index) => {
+		const kept = targets.get(index);
+		if (!at || !kept || manual.has(index)) return;
+		const to = threatSwitch(
+			dogs.indexOf(kept),
+			aim.threat.get(index),
+			clock,
+			aim.switched.get(index),
+			(enemy) => fair(dogs[enemy], index, at) && open(dogs[enemy] as Dog),
+		);
+		const next = to === undefined ? undefined : dogs[to];
+		if (!next) return;
+		add(kept, -1);
+		add(next, 1);
+		targets.set(index, next);
+		aim.switched.set(index, clock);
+		aim.places.delete(index);
+	});
+	// One whose target is out of reach turns on a hostile biting it in reach, past the places cap: it need not move.
+	places.forEach((at, index) => {
+		const kept = targets.get(index);
+		if (!at || !kept || manual.has(index) || gap(kept, at) <= reach(wolf(kept)))
+			return;
+		const biter = dogs.find(
+			(dog) =>
+				dog.prey === index &&
+				dog.state === "bite" &&
+				gap(dog, at) <= reach(wolf(dog)) + 0.4,
+		);
+		if (!biter || biter === kept) return;
+		add(kept, -1);
+		add(biter, 1);
+		targets.set(index, biter);
+		aim.switched.set(index, clock);
+		aim.places.delete(index);
+	});
+	const nearest = (index: number) =>
+		Math.min(...living.map((dog) => gap(dog, places[index] as MapPoint)));
+	need.sort(servingOrder((index) => aim.waiting.get(index), nearest));
+	for (const index of need) {
+		const at = places[index] as MapPoint;
+		const chosen = choose(
+			at,
+			dogs.map((dog) =>
+				fair(dog, index, at)
+					? {
+							x: dog.x,
+							y: dog.y,
+							load: load.get(dog) ?? 0,
+							cap: placesFor(wolf(dog), busy(dog, clock)),
+							wound: 1 - dog.health / dog.maxHealth,
+							range: sight,
+						}
+					: undefined,
+			),
+		);
+		const dog = chosen === undefined ? undefined : dogs[chosen];
+		if (!dog) {
+			if (dogs.some((other) => fair(other, index, at)))
+				aim.waiting.set(index, aim.waiting.get(index) ?? clock);
+			else aim.waiting.delete(index);
+			continue;
+		}
+		targets.set(index, dog);
+		aim.waiting.delete(index);
+		add(dog, 1);
+	}
+	// Where members already stand or are going this step: a place within a body's width of one, or of another hostile, is not taken.
+	const claimed: MapPoint[] = [];
 	return places.map((at, index): MapPoint | undefined => {
-		if (!at || out(index) || stances[index] !== "attack") targets.delete(index);
 		if (!at || out(index)) return undefined;
 		if (stances[index] === "attack") {
-			const fair = (dog: Dog) =>
-				dogs.includes(dog) &&
-				dog.state !== "dead" &&
-				dog.state !== "gone" &&
-				gap(dog, at) <= sight &&
-				(dog.state !== "flee" || pace(index) > fleePace(dog));
-			const kept = targets.get(index);
-			const target =
-				kept && fair(kept)
-					? kept
-					: dogs.reduce<Dog | undefined>(
-							(best, dog) =>
-								fair(dog) && (!best || gap(dog, at) < gap(best, at))
-									? dog
-									: best,
-							undefined,
-						);
+			const target = targets.get(index);
 			if (!target) {
-				targets.delete(index);
-				return undefined;
+				// Every hostile in sight is full: wait outside reach of the nearest, on this side of it.
+				const near = living.reduce<Dog | undefined>(
+					(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
+					undefined,
+				);
+				if (!near || !aim.waiting.has(index)) return undefined;
+				const point = waitPoint(near, at, reach(wolf(near)));
+				return point === at ? undefined : point;
 			}
-			targets.set(index, target);
 			// Close enough to strike: hold the place instead of steering to a slot round the target, unless another member
 			// stands on it, who then makes for a place of their own.
 			if (
 				target.state !== "flee" &&
-				gap(target, at) <= reach(target.kind !== "bandit") &&
+				gap(target, at) <= reach(wolf(target)) &&
 				places.every(
 					(other, other_index) =>
 						other_index === index || !other || gap(other, at) >= 0.8,
 				)
-			)
+			) {
+				claimed.push(at);
 				return undefined;
+			}
 			const lead = ahead(target, at, pace(index));
 			if (target.state === "flee") return lead;
-			const rank = attackers.get(target) ?? 0;
-			attackers.set(target, rank + 1);
-			const own = Math.atan2(at.x - lead.x, at.y - lead.y);
-			const bearing = (firstBearing.get(target) ?? own) + slotTurn(rank);
-			if (!rank) firstBearing.set(target, own);
-			const far = gap(lead, at) + 2;
-			return outside(
-				{ ...target, ...lead },
-				{
-					x: lead.x + Math.sin(bearing) * far,
-					y: lead.y + Math.cos(bearing) * far,
-				},
+			const count = ringPlaces(wolf(target));
+			const radius = reach(wolf(target)) * 0.9;
+			const taken = new Set<number>();
+			for (const [other, place] of aim.places)
+				if (other !== index && targets.get(other) === target) taken.add(place);
+			for (let place = 0; place < count; place++) {
+				const point = placePoint(lead, place, count, radius);
+				if (
+					claimed.some((other) => gap(other, point) < 0.9) ||
+					living.some((dog) => dog !== target && gap(dog, point) < 0.9)
+				)
+					taken.add(place);
+			}
+			const place = claimPlace(
+				lead,
+				at,
+				taken,
+				count,
+				radius,
+				aim.places.get(index),
+			);
+			aim.places.set(index, place);
+			const point = placePoint(lead, place, count, radius);
+			// Never inside the body: past a wolf's snout or haunches, the place moves out to its edge.
+			const edge = outside({ ...target, ...lead }, point);
+			const goal = gap(edge, lead) > gap(point, lead) ? edge : point;
+			claimed.push(goal);
+			return steer(
+				at,
+				goal,
+				// The target too, by as much as its place leaves: a place behind it is reached round it.
+				dogs.flatMap((dog) =>
+					dog.state === "dead" || dog.state === "gone"
+						? []
+						: [
+								{
+									x: dog.x,
+									y: dog.y,
+									clear: Math.min(
+										dog.kind === "bandit" ? 1.2 : 1.5,
+										dog === target
+											? gap(dog, goal) - 0.1
+											: Number.POSITIVE_INFINITY,
+									),
+								},
+							],
+				),
 			);
 		}
 		const near = living.reduce<Dog | undefined>(

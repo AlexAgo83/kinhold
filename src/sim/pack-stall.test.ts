@@ -40,7 +40,7 @@ test("a hunter held on the spot tries other places, then stands and waits instea
 	for (let quarter = 0; quarter < 4; quarter++)
 		noteStalls([dog], still, 0.25, 3, pace);
 	expect(dog.state).toBe("lurk");
-	expect(dog.rest).toBe(7);
+	expect(dog.rest).toBe(5.5);
 	// One that runs freely starts over.
 	const free = { ...dog, state: "chase" as const, stall: 0.9, x: 0.4 };
 	noteStalls([free], still, 0.1, 3, pace);
