@@ -6,7 +6,7 @@ import {
 	missCue,
 	strikeCue,
 } from "../render/combat-poses";
-import { bleed, canRise, type Stance, shake, wholeness } from "../sim/combat";
+import { bleed, canRise, type Stance, shake } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
@@ -22,7 +22,6 @@ import {
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
 import { partLabels } from "../ui/character-sheet-profile";
-import type { FloatBar } from "../ui/combat-floats";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
@@ -34,7 +33,6 @@ import {
 	type PackHooks,
 	raiders,
 	spoils,
-	stainLife,
 	weaponOf,
 } from "./region-pack-support";
 
@@ -57,7 +55,7 @@ const stanceNames: readonly string[] = ["attack", "hold", "flee"];
 const duskStart = 19;
 const duskEnd = 22;
 const distance = 20;
-const dripInterval = 1000;
+const isBleeding = (wound: { bleeding: boolean }) => wound.bleeding;
 /** A lurking hostile this close to a member sets the music on edge, before it charges. */
 const hostileView = 40;
 /**
@@ -73,13 +71,13 @@ export function regionPackSession(
 	let raidedOn = -1;
 	let seen = false;
 	let before = session.clock.elapsed();
+	let sampledWounds = false;
 	let clock = 0;
 	const fallen = new Set<number>();
 	const drawn = new Set<number>();
 	const memberNext = company.map(() => 0);
 	const stances: Stance[] = company.map(() => "attack");
 	const targets = new Map<number, Dog>(); // Who each attacker is after, step to step.
-	let nextDrip = before + dripInterval;
 
 	/** Morale moves for the whole company, but not for those already down. */
 	const cheer = (points: number, except = -1) =>
@@ -276,7 +274,7 @@ export function regionPackSession(
 				if (index in memberNext && finite(next)) memberNext[index] = next;
 			});
 			before = session.clock.elapsed();
-			nextDrip = before + dripInterval;
+			sampledWounds = false;
 		},
 		/** The ditchdog under a screen point, or -1. */
 		dogAt: (point: MapPoint) => session.view().dogAt(point),
@@ -398,13 +396,22 @@ export function regionPackSession(
 				raidedOn = day;
 				arrive(band);
 			}
-			// Open cuts bleed with game time, whether or not the pack is still there.
-			if (dt > 0)
-				for (const member of company)
-					bleed(
-						member.fieldCharacter.save().profile,
-						(dt * 1000) / SIMULATION_MILLISECONDS_PER_HOUR,
+			// Restored wounds bleed and leave traces even when the pack is gone.
+			if (dt > 0 || !sampledWounds) {
+				sampledWounds = true;
+				let index = 0;
+				for (const member of company) {
+					const profile = member.fieldCharacter.save().profile;
+					bleed(profile, (dt * 1000) / SIMULATION_MILLISECONDS_PER_HOUR);
+					view.blood.bleeding(
+						index,
+						profile.wounds.some(isBleeding)
+							? places[index]?.position
+							: undefined,
 					);
+					index++;
+				}
+			}
 			// Once the pack is gone, the fallen get up when the bleeding has stopped.
 			if (!packActive(dogs))
 				for (const index of [...fallen]) {
@@ -418,16 +425,6 @@ export function regionPackSession(
 						);
 					}
 				}
-			// Wounds still leave traces after the fight ends, including wounds restored from a save.
-			if (now >= nextDrip) {
-				nextDrip = now + dripInterval;
-				company.forEach((member, index) => {
-					const at = places[index]?.position;
-					const { wounds } = member.fieldCharacter.save().profile;
-					if (at && wounds.some(({ bleeding }) => bleeding))
-						view.blood.stain(at, 0.22, stainLife);
-				});
-			}
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
 				const preys: Prey[] = company.map((member, index) => {
