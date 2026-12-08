@@ -17,19 +17,19 @@
 		"check:dependencies": "knip"
 	},
 	"dependencies": {
-		"@babylonjs/core": "^9.38.0",
-		"@babylonjs/loaders": "^9.38.0",
+		"@babylonjs/core": "^9.38.1",
+		"@babylonjs/loaders": "^9.38.1",
 		"@babylonjs/materials": "^9.38.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.9",
+		"@biomejs/biome": "^2.6.10",
 		"@playwright/test": "^1.65.2",
 		"@types/node": "^26.6.11",
 		"@vitest/coverage-v8": "^5.1.2",
-		"knip": "^6.50.0",
+		"knip": "^6.51.1",
 		"oxc-parser": "^0.161.0",
 		"typescript": "7.0.2",
-		"vite": "^8.4.0",
+		"vite": "^8.4.1",
 		"vitest": "^5.1.2"
 	}
 }
