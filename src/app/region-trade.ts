@@ -7,6 +7,7 @@ import {
 	encumbrance,
 	itemDefinition,
 	itemSize,
+	looseEquipment,
 	moveItem,
 	transferItem,
 } from "../sim/inventory";
@@ -66,6 +67,8 @@ export function regionTrade({
 		| { healer: number; patient: number; ends: number; whole: number }
 		| undefined;
 	let toTreat: number | undefined;
+	/** What a body on the ground was wearing when its bag opened, to dress it again if it gets up. */
+	const stripped = new Map<number, { id: string; slot: string }[]>();
 	const bandage = (index: number) =>
 		company[index]?.fieldCharacter.pack.items.find(
 			({ kind }) => kind === "bandages",
@@ -161,6 +164,9 @@ export function regionTrade({
 			};
 		const mineBag = mine.fieldCharacter.pack;
 		const theirBag = theirs.fieldCharacter.pack;
+		// A body on the ground gives up what it wears too: the worn items join the grid where they can be taken.
+		if ((down(index) || theirs.orders.down) && !stripped.has(index))
+			stripped.set(index, looseEquipment(theirBag, fieldItems));
 		hud().panel.show({
 			title: msg("tradeTitle"),
 			owner: theirs.name(msg),
@@ -231,6 +237,19 @@ export function regionTrade({
 		},
 		/** Called every frame: opens a trade whose walk is over, and closes one the members walked away from. */
 		frame() {
+			// A body that got up dresses again in what it wore and still has: what was taken stays taken.
+			for (const [index, items] of stripped) {
+				const member = company[index];
+				if (!member || down(index) || member.orders.down) continue;
+				stripped.delete(index);
+				for (const { id, slot } of items)
+					moveItem(
+						member.fieldCharacter.pack,
+						fieldItems,
+						id,
+						slot as Parameters<typeof moveItem>[3],
+					);
+			}
 			if (toTreat !== undefined && apart(toTreat) <= tradeReach) treat(toTreat);
 			if (treating) {
 				const { healer, patient, ends, whole: before } = treating;
