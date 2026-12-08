@@ -1,9 +1,8 @@
 // Frame time and draw calls of three region scenes on the low and medium presets, on the graphics card:
 //   node tools/bench-scenes.mjs <label> [--presets=medium,low] [--frames=180]
 // idle: the new game's start, camera still. fight: three members and three wolves biting, with the hover
-// outline off, then on a member, twice over. wind: low over the meadow's swaying flora. Needs a built
-// The frame limit is lifted, so frame times show the real headroom. Needs a built
-// preview at KINFALL_BENCH_URL (default http://localhost:4173); writes .jarvis-artifacts/scenes-<label>.json.
+// outline off, then on a member, twice over. wind: low over the meadow's swaying flora. The frame limit
+// is lifted, so frame times show the real headroom. Needs a built preview at KINFALL_BENCH_URL (default http://localhost:4173); writes .jarvis-artifacts/scenes-<label>.json.
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
