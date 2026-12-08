@@ -2,6 +2,7 @@
 //   node tools/bench-scenes.mjs <label> [--presets=medium,low] [--frames=180]
 // idle: the new game's start, camera still. fight: three members and three wolves biting, with the hover
 // outline off, then on a member, twice over. wind: low over the meadow's swaying flora. Needs a built
+// The frame limit is lifted, so frame times show the real headroom. Needs a built
 // preview at KINFALL_BENCH_URL (default http://localhost:4173); writes .jarvis-artifacts/scenes-<label>.json.
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -162,7 +163,7 @@ try {
 				({ graphics, save }) => {
 					localStorage.setItem(
 						"kinfall.settings",
-						JSON.stringify({ graphics, pauseOnFight: false }),
+						JSON.stringify({ graphics, pauseOnFight: false, frameLimit: 0 }),
 					);
 					if (save)
 						localStorage.setItem(
