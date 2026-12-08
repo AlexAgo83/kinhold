@@ -31,6 +31,8 @@ One place to find every document of the project. Each kind of knowledge has one 
 | [In-game HUD redesign](design/hud-redesign.png) | Stance bar, right-click actions, company roster, character card, non-overlapping bottom band ([source](design/hud-redesign.html)) | Current |
 | [Items, medicine and prosthetics](design/items-and-medicine.md) | Weapons, armour, quality, inventory, spill artifacts, healing, prosthetics | Current |
 | [Combat, version one](design/combat/combat.md) | Real-time combat in the field: stances, targets, wounds, bleeding, the first ditchdog pack, delivery slices | Current |
+| [Combat targeting](design/combat/targeting.md) | How members and hostiles share out opponents, threat by damage, attack places, the ring of waiting fighters | Current |
+| [Studio Combat tab](design/combat-sim/README.md) | Two camps fought out with the real combat code, overlays, readouts, batch of 50 fights; mockup and built captures | Current |
 | [Inside the Closes and long-term goals](design/closes-and-long-term.md) | Partial openings, ambitions, legacy, stealth | Current |
 | [Sound direction](design/sound.md) | Lowkin and Saalmun voices, main motif, adaptive music, ambience, Tender signals, interface sounds, reference tracks | Current |
 | [Art direction boards](design/boards/README.md) | Standalone visual boards: mood, shape language, faction costumes, biomes | Current |

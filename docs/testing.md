@@ -59,3 +59,12 @@ answers "Blocked request", start it with
 `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=your-dev-host` set. Software rendering
 draws a few frames a second, so the script waits for the preview to settle
 rather than judging motion.
+
+
+## Working notes for a session on this repository
+
+- Missions on Kinhold are supervised and addressed to the session that does them: claim, `git worktree add -B <branch> <scratch>/k<num> origin/main` (node_modules linked), a throttled local check, push the branch, `done --branch`, clean the worktree after the merge. Jarvis counts files outside the announced scope without blocking.
+- Local checks on the operator's workstation run under `systemd-run --user --collect --wait --pipe -p CPUQuota=400% -p Nice=19`. Under that cap the localisation tests exceed their time budget: known, unrelated; GitHub CI is the verdict. Biome is pinned: `npx -y @biomejs/biome@2.6.10 check --diagnostic-level=error src tools/*.ts content docs`. Regenerate the map with `node tools/generate-map.mjs` and run knip for exports left unused.
+- `console.log` does not reach the output of scenario tests under a throttled vitest: write to a file behind an environment variable, then remove it. Files close to 500 lines: `src/sim/pack.ts`, `src/app/region-pack-session.ts` (an exception); new pack logic goes in `pack-aim`, `pack-hunt`, `pack-bite` or `pack-rules`.
+- Captures on the GPU worker go through `tools/capture.sh` and the `jarvis-gpu` lock; never wrap its two ssh stages in the lock yourself.
+- Open points: the Studio Combat tab measured a minimum body distance of 0.04 m on a ten against ten with seed 4242 (the scenario test measures 0.53 m, threshold 0.5), and the packed case of the ten against ten passes the spacing check barely; tightening either breaks the other first. Combat reach and the separation push (8 m/s) were chosen by the session that wrote `design/combat/targeting.md`.
