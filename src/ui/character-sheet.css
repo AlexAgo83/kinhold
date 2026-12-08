@@ -102,7 +102,7 @@
 }
 
 .kf-sheet-page {
-	min-height: 640px;
+	min-height: 460px;
 	padding: var(--space-4) var(--space-6);
 	animation: kf-rise var(--dur-base) var(--ease-ink) both;
 }
@@ -111,8 +111,8 @@
 }
 .kf-sheet-page[data-page="equipment"] {
 	display: grid;
-	grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
-	gap: var(--space-6);
+	grid-template-columns: 420px minmax(0, 1fr);
+	gap: 0;
 	padding: 0;
 }
 .kf-sheet-page[data-page="equipment"][hidden] {
@@ -154,6 +154,20 @@
 
 .kf-sheet :where(button, canvas, .kf-sheet-grid):focus-visible {
 	z-index: 3;
+}
+
+/* Header chips and footer hint of the approved inventory mockup. */
+.kf-sheet-chips {
+	margin-inline-start: auto;
+}
+.kf-sheet-chips .kf-sheet-attributes {
+	margin: 0;
+}
+.kf-sheet-footer {
+	padding: var(--space-2) var(--space-6);
+	border-top: 1px solid var(--rule);
+	color: var(--ink-muted);
+	font: var(--type-label);
 }
 
 @media (max-width: 1050px) {

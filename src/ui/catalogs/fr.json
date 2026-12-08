@@ -577,6 +577,7 @@
 	"sheetTreatHerbs": "Soigner avec des herbes",
 	"sheetTabWounds": "Blessures",
 	"sheetTurnHint": "Glisser pour tourner",
+	"sheetFooterHint": "Glisser un objet sur un emplacement pour l'équiper · clic droit : actions",
 	"sheetStage": "Personnage, glisser pour tourner",
 	"sheetWoundTag": "{part} {value} %",
 	"sheetCardSize": "{width} × {height} cases · {weight} kg",
