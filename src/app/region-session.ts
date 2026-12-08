@@ -3,6 +3,7 @@ import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
 import { bodyAt } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
+import { orderPathOverlay } from "../render/order-paths";
 import { startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
@@ -203,6 +204,8 @@ export async function startRegionSession(
 		actions,
 		updates,
 	);
+	const orderPaths = orderPathOverlay();
+	hud.waypointLayer.prepend(orderPaths.root);
 	const saving = regionSaving({
 		company,
 		view: () => view,
@@ -254,6 +257,7 @@ export async function startRegionSession(
 				updates,
 				hud.root,
 			);
+			hud.waypointLayer.prepend(orderPaths.root);
 			hud.journal(events);
 			update();
 			dialog.close();
@@ -554,7 +558,7 @@ export async function startRegionSession(
 		preferences.setGameHour(current.hour);
 		hud.clock(current, elapsed, sampleTime);
 		update();
-		hud.waypoints(view.waypoints());
+		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));
 		trade.frame();
 		pack.frame();

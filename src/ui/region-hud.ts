@@ -248,6 +248,7 @@ export function mountRegionHud(
 			card.root.hidden = Boolean(target);
 		},
 		floats,
+		waypointLayer: waypoints.root,
 		waypoints: waypoints.update,
 		performance: performance.update,
 

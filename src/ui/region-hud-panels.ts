@@ -1,5 +1,5 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import { element, icon } from "./dom";
+import { element } from "./dom";
 
 export function hudPanel(className: string, edge: string) {
 	const root = element("section", `kf-hud-panel kf-paper ${className}`);
@@ -199,9 +199,6 @@ export function waypointOverlay({ locale, formatMessage }: Translator) {
 	const number = new Intl.NumberFormat(locale);
 	const root = element("div", "kf-hud-waypoints");
 	root.setAttribute("aria-label", formatMessage("hudWaypoints"));
-	const lines = icon(1);
-	lines.removeAttribute("viewBox");
-	root.append(lines);
 	const dots: HTMLSpanElement[] = [];
 	return {
 		root,
@@ -217,26 +214,13 @@ export function waypointOverlay({ locale, formatMessage }: Translator) {
 				root.append(dot);
 				dots.push(dot);
 			}
-			const segments: SVGLineElement[] = [];
 			for (const [index, dot] of dots.entries()) {
-				const from = points[index];
 				const to = points[index + 1];
-				if (!from || !to) continue;
+				if (!to) continue;
 				dot.hidden = !to.visible;
 				dot.style.left = `${to.x}px`;
 				dot.style.top = `${to.y}px`;
-				if (!from.visible || !to.visible) continue;
-				const line = document.createElementNS(
-					"http://www.w3.org/2000/svg",
-					"line",
-				);
-				line.setAttribute("x1", String(from.x));
-				line.setAttribute("y1", String(from.y));
-				line.setAttribute("x2", String(to.x));
-				line.setAttribute("y2", String(to.y));
-				segments.push(line);
 			}
-			lines.replaceChildren(...segments);
 		},
 	};
 }
