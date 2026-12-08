@@ -21,3 +21,10 @@ The spec skips itself unless `KINFALL_CAPTURE` is set, so CI never runs it.
 Spire works too: `KINFALL_CAPTURE_HOST=aagos@spire KINFALL_CAPTURE_SHELL="wsl.exe -d Ubuntu -- bash -s" tools/capture.sh <branch> <scenario>`
 (its `~/kh-repro` checkout is kept for this and is separate from the mission clone). To judge a few pixels of a capture,
 cut and enlarge a region with the `crop IN.png OUT.png X Y W H [SCALE]` helper kept beside the operator's local tools.
+
+## Notes on the captures
+
+- `roam` and the other scenes that play on with motion (`wind`, `wind-low`, `wind-default`, `gust`) run with motion on; every other scenario runs with reduced motion, which freezes clips on a still frame. A measurement of limbs or poses made under reduced motion reads a clip that never moves, so check the scenario first (the roam capture logged a frozen wolf for this reason). `data-pack-bodies` reports `pulse`, the summed joint rotations of each hostile, which keeps changing while a clip plays.
+- `playthrough` seeds `Math.random` in the page: the two companions and the wild loot are drawn by chance at the start of a new game, and unseeded the light and dark runs told two stories (the dark company lost its first fight and left no body to search). The simulation never reads `Math.random`.
+- A new scenario is added in three places: the list in `tools/capture.sh`, `tools/region-capture.browser.spec.ts` (and its list of scenarios that play on without a pause) and this file. `centreLead` frames the leader; recentre before each shot, or the melee lands in a corner.
+- `tools/combat-sim.browser.spec.ts` plays the Studio's Combat tab with real clicks in both themes (project `pages`, GPU worker with `KINFALL_GPU=1`).
