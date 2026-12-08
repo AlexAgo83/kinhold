@@ -148,7 +148,18 @@ export async function roamShots(
 						JSON.stringify(
 							JSON.parse(node.dataset.packBodies ?? "[]")
 								.slice(0, 3)
-								.map((body: { pulse?: number; x: number; y: number }) => [body.pulse, Math.round(body.x * 1000), Math.round(body.y * 1000)]),
+								.map(
+									(body: {
+										snout?: { x: number; y: number };
+										rump?: { x: number; y: number };
+										x: number;
+										y: number;
+									}) => [
+										Math.round(((body.snout?.x ?? 0) - body.x) * 1000),
+										Math.round(((body.snout?.y ?? 0) - body.y) * 1000),
+										Math.round(((body.rump?.x ?? 0) - body.x) * 1000),
+									],
+								),
 						),
 					),
 				);
