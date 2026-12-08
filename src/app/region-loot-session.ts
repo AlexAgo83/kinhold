@@ -151,6 +151,15 @@ export function regionLootSession(
 			takeAll() {
 				for (const item of [...box.inventory.items])
 					transferItem(box.inventory, pack, fieldItems, item.id);
+				// What does not fit stays on the body, and the journal says so.
+				const left = box.inventory.items[0];
+				const point = session.view().lootPosition(box.id);
+				if (left && point)
+					session.journal(
+						(msg) =>
+							msg("hudEventPackFull", { item: itemName(msg, left.kind) }),
+						point,
+					);
 				emptied(box);
 			},
 		});

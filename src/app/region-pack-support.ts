@@ -84,9 +84,21 @@ export function raiders(
 	);
 }
 
-/** What the body of a slain hostile holds: a ditchdog's meat, or a raider's blade and ration. */
-export const spoils = (dog: Dog): readonly string[] =>
-	dog.kind === "bandit" ? [dog.weapon ?? "knife", "rations"] : ["meat", "meat"];
+/**
+ * What the body of a slain hostile holds: a ditchdog's meat, or a raider's blade, ration and boots, and by its
+ * seed a helmet or a gambeson, so the body can be stripped of what it wore.
+ */
+export const spoils = (dog: Dog): readonly string[] => {
+	if (dog.kind !== "bandit") return ["meat", "meat"];
+	const seed = dog.seed ?? 0;
+	return [
+		dog.weapon ?? "knife",
+		"rations",
+		"boots",
+		...(seed % 3 === 0 ? ["helmet"] : []),
+		...(seed % 4 === 0 ? ["gambeson"] : []),
+	];
+};
 
 /** What the pack session needs from the rest of the game. */
 export type PackHooks = {
