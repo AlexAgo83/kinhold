@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
@@ -14,6 +15,16 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
 	headless: !options.includes("--headed"),
 	channel: process.env.KINFALL_BENCH_CHANNEL,
+	// On a WSL worker Mesa draws on the CPU unless pointed at the card's D3D12 driver.
+	env:
+		software || !existsSync("/usr/lib/wsl/lib")
+			? process.env
+			: {
+					...process.env,
+					GALLIUM_DRIVER: process.env.GALLIUM_DRIVER || "d3d12",
+					MESA_D3D12_DEFAULT_ADAPTER_NAME:
+						process.env.MESA_D3D12_DEFAULT_ADAPTER_NAME || "NVIDIA",
+				},
 	args: [
 		...(software
 			? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
@@ -86,8 +97,13 @@ async function open(mode, viewport, colorScheme, capture = false) {
 		{ timeout: 120_000 },
 	);
 	const gpu = await page.evaluate(() => window.kinfallRegionProfile.gpu);
-	if (!software && /SwiftShader|llvmpipe|software|unknown/i.test(gpu)) {
-		throw new Error(`Hardware run refused: ${gpu}`);
+	if (
+		!software &&
+		/SwiftShader|llvmpipe|softpipe|software|unknown/i.test(gpu)
+	) {
+		throw new Error(
+			`Hardware run refused: WebGL draws on the CPU (${gpu}). Check nvidia-smi, or use --software.`,
+		);
 	}
 	await page.waitForFunction(
 		({ frames, dress }) => {

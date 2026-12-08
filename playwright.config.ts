@@ -1,9 +1,19 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
+import { gpuEnvironment } from "./tools/gpu-guard";
 
 mkdirSync(".cache", { recursive: true });
-// Another run may hold the default port on a shared host: KINFALL_PORT picks a free one.
-const port = process.env.KINFALL_PORT ?? "4173";
+if (process.env.KINFALL_GPU) gpuEnvironment();
+// Each run serves on a port of its own, free when it starts, so runs on a shared host never meet; the
+// workers read the same one from the environment. KINFALL_PORT still forces one.
+process.env.KINFALL_PORT ||= execFileSync(process.execPath, [
+	"-e",
+	"const s = require('net').createServer().listen(0, 'localhost', () => { console.log(s.address().port); s.close(); });",
+])
+	.toString()
+	.trim();
+const port = process.env.KINFALL_PORT;
 const url = `http://localhost:${port}`;
 
 export default defineConfig({
@@ -15,6 +25,8 @@ export default defineConfig({
 	workers: 4,
 	// WebGL runs on SwiftShader: a CI runner needs well over the 30 s default for model sweeps and region loads.
 	timeout: 120_000,
+	// With KINFALL_GPU=1 the run stops at once if WebGL turns out to draw on the CPU.
+	globalSetup: process.env.KINFALL_GPU ? "./tools/gpu-guard.ts" : undefined,
 	projects: [
 		{
 			name: "pages",

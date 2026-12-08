@@ -1,6 +1,7 @@
 /** A real run with real input, for the operator: pick, order a move, save, load, pick again, fight, search the body. */
 import { join } from "node:path";
 import type { Locator, Page, Video } from "@playwright/test";
+import { softwareRenderer } from "./gpu-guard";
 import { stepRegionClock } from "./region-browser-settings";
 
 type Point = { x: number; y: number };
@@ -20,7 +21,7 @@ export async function playthroughShots(
 		return String(gl?.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? 0));
 	});
 	console.log(`PLAYTHROUGH renderer: ${renderer}`);
-	if (/llvmpipe|swiftshader/i.test(renderer))
+	if (softwareRenderer.test(renderer))
 		throw new Error(
 			`Rendering on the CPU (${renderer}), not the graphics card`,
 		);
