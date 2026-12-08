@@ -1,5 +1,6 @@
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { expect, test } from "vitest";
-import { daylightAt, skyBodies } from "./ford-light";
+import { daylightAt, leaving, skyBodies } from "./ford-light";
 
 // The light at every minute of one day, computed once for the tests below.
 const minutes = Array.from({ length: 24 * 60 + 1 }, (_, minute) =>
@@ -119,4 +120,20 @@ test("the sun and the moon cross the sky, one up while the other is down", () =>
 	expect(skyBodies(8).sun.toward.x).toBeGreaterThan(0);
 	expect(skyBodies(16).sun.toward.x).toBeLessThan(0);
 	expect(skyBodies(12).sun.toward.length()).toBeCloseTo(1, 5);
+});
+
+test("a pass leaves out the meshes named, from its layer on, reusing one list", () => {
+	const meshes = ["ground-cover-1", "region-flora-shrub-2", "tree_small-3"].map(
+		(name) => ({ name }) as AbstractMesh,
+	);
+	const list = leaving(/^region-flora-shrub/, 1);
+	expect(list(0, meshes, 3)).toBeNull();
+	const far = list(1, meshes, 3);
+	expect(far?.map(({ name }) => name)).toEqual([
+		"ground-cover-1",
+		"tree_small-3",
+	]);
+	expect(list(2, meshes, 2)).toBe(far);
+	expect(far?.map(({ name }) => name)).toEqual(["ground-cover-1"]);
+	expect(list(1, null, 0)).toBeNull();
 });
