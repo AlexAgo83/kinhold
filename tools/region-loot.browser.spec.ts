@@ -83,12 +83,15 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		// The marker over the bag lights it up, and so does the bag itself below the marker.
 		await page.mouse.move(bag.x, bag.y);
 		await expect(canvas).toHaveAttribute("data-hover", "abandoned-bag");
+		// A bag is searched: its cursor says so.
+		await expect(canvas).toHaveAttribute("data-cursor", "search");
 		await page.mouse.move(bag.x + 160, bag.y + 90);
 		await expect(canvas).not.toHaveCSS("cursor", "pointer");
 		const lead = JSON.parse((await canvas.getAttribute("data-player")) ?? "{}")
 			.marker as { x: number; y: number };
 		await page.mouse.move(lead.x, lead.y);
 		await expect(canvas).toHaveAttribute("data-hover", "member-0");
+		await expect(canvas).toHaveAttribute("data-cursor", "trade");
 		await page.mouse.move(lead.x + 200, lead.y + 120);
 	});
 
