@@ -148,7 +148,7 @@ export async function roamShots(
 						JSON.stringify(
 							JSON.parse(node.dataset.packBodies ?? "[]")
 								.slice(0, 3)
-								.map((body: { spin?: number[] }) => body.spin),
+								.map((body: { pulse?: number }) => body.pulse),
 						),
 					),
 				);

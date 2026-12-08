@@ -46,7 +46,7 @@ async function click(page: Page, locator: Locator) {
 }
 
 /** The wind scenarios show motion, so they keep it on; `wind` and `gust` run on the medium preset. */
-const moving = ["wind", "wind-low", "wind-default", "gust"].includes(
+const moving = ["wind", "wind-low", "wind-default", "gust", "roam"].includes(
 	scenario ?? "",
 );
 

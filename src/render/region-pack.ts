@@ -187,34 +187,25 @@ export function regionPack(
 							x: from.x + Math.sin(dog.heading) * metres,
 							y: from.z + Math.cos(dog.heading) * metres,
 						};
-					// A raider's limbs as the clip leaves them: the captures check that the sum keeps changing while it fights.
-					const pulse =
-						node
-							? Math.round(
-									node
-										.getChildTransformNodes(false)
-										.reduce(
-											(sum, child) =>
-												sum +
-												Math.abs(
-													child.getAbsolutePosition().y - node.position.y,
-												) +
-												Math.abs(
-													child.getAbsolutePosition().x - node.position.x,
-												) +
-												Math.abs(
-													child.getAbsolutePosition().z - node.position.z,
-												),
-											0,
-										) * 100,
-								)
-							: undefined;
+					// The joints as the clip leaves them: the captures check that the sum keeps changing while a hostile moves or fights.
+					const pulse = node
+						?.getChildTransformNodes(false)
+						.reduce(
+							(sum, child) =>
+								sum +
+								Math.round(
+									(Math.abs(child.rotationQuaternion?.x ?? 0) +
+										Math.abs(child.rotationQuaternion?.y ?? 0) +
+										Math.abs(child.rotationQuaternion?.z ?? 0)) *
+										1000,
+								),
+							0,
+						);
 					return {
 						x: node?.position.x ?? dog.x,
 						y: node?.position.z ?? dog.y,
 						state: dog.state,
 						pulse,
-						spin: [node?.getChildTransformNodes(false).reduce((t, c) => t + Math.round(Math.abs(c.rotationQuaternion?.x ?? 0) * 1000 + Math.abs(c.rotationQuaternion?.y ?? 0) * 1000 + Math.abs(c.rotationQuaternion?.z ?? 0) * 1000), 0)],
 						// The snout is 0.3 m past the head joint, the haunches 0.25 m behind the tail's root.
 						snout: ahead(head, 0.3),
 						rump: ahead(tail, -0.25),
