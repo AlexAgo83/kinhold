@@ -1,7 +1,7 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { ditchdogs } from "../sim/pack";
+import type { Dog } from "../sim/pack";
 import type { fordPawnModels } from "./ford-pawns";
 import { regionPack } from "./region-pack";
 
@@ -23,7 +23,7 @@ test("a hostile's clip is stepped in milliseconds, the unit the pose takes", () 
 		makePawn,
 		() => 0,
 	);
-	const dogs = ditchdogs({ x: 0, y: 0 }, 1);
+	const dogs = [{ x: 0, y: 0, heading: 0, state: "roam" }] as unknown as Dog[];
 	pack.sync(dogs, 1000, false);
 	pack.sync(dogs, 1100, false);
 	// A tenth of a second later the pose is told 100, not 0.1: a clip then plays at its own speed.
