@@ -4,7 +4,7 @@ import { fieldOrders, gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
 import { type Dog, ditchdogs, type Prey, stepPack } from "../sim/pack";
 import { seededRandom } from "../sim/random";
-import { memberGoals } from "./region-pack-goals";
+import { memberAim, memberGoals } from "./region-pack-goals";
 
 /**
  * Plays a fight a tenth of a second at a time, as the session does: the pack steps, then each member is
@@ -25,8 +25,9 @@ function fight(dogs: Dog[], seconds: number) {
 	};
 	const random = seededRandom(3);
 	const next = [0];
-	const targets = new Map<number, Dog>();
+	const aim = memberAim();
 	for (let clock = 0.1; clock < seconds; clock += 0.1) {
+		aim.clock = clock;
 		stepPack(dogs, [member], clock, 0.1, random, 20, next);
 		const [goal] = memberGoals(
 			dogs,
@@ -34,7 +35,7 @@ function fight(dogs: Dog[], seconds: number) {
 			["attack"],
 			() => false,
 			() => pace,
-			targets,
+			aim,
 		);
 		if (goal) orders.add(goal, "move", false);
 		Object.assign(

@@ -10,6 +10,7 @@ import { windAt } from "../src/render/world-wind";
 import { chaseShots } from "./capture-chase";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
 import {
@@ -68,8 +69,8 @@ async function startGame(page: Page) {
 					: undefined,
 	});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
-	// pick, flee and roam shots and the bushes play on through them.
-	if ([...playOn, "bushes", "roam"].includes(scenario ?? ""))
+	// pick, flee, roam and mass shots and the bushes play on through them.
+	if ([...playOn, "bushes", "roam", "mass"].includes(scenario ?? ""))
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -408,6 +409,8 @@ const scenarios: Record<
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
+	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
+	mass: (page, canvas, shot) => massShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,

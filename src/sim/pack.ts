@@ -1,21 +1,40 @@
-import { slotTurn } from "./bodies";
 import {
-	drawPart,
 	fightPace,
 	hitChance,
-	isDown,
 	type Stance,
 	strikeDamage,
 	strikeInterval,
 	type Weapon,
-	wound,
 } from "./combat";
-import { type BodyPart, type FieldProfile, isDead } from "./field-character";
+import type { BodyPart, FieldProfile } from "./field-character";
 import type { Gait } from "./field-orders";
+import {
+	addThreat,
+	claimPlace,
+	placePoint,
+	ringPlaces,
+	steer,
+	type Threat,
+} from "./pack-aim";
+import { bite } from "./pack-bite";
 import { fleePace, onLegs } from "./pack-flight";
+import { aimHostiles, reeling, wait } from "./pack-hunt";
 import { aggro, roam } from "./pack-roam";
+import {
+	banditSpeed,
+	chaseSpeed,
+	gap,
+	isWolf,
+	reach,
+	sight,
+	standing,
+	standingDog,
+} from "./pack-rules";
 import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
+
+export { reach } from "./pack-rules";
+
 import type { MapPoint } from "./point";
 
 /** A ditchdog of the feral pack. Health, Mêlée and Parade follow the combat note. */
@@ -51,6 +70,16 @@ export type Dog = MapPoint & {
 	band?: number;
 	/** Where the first roaming member of a band is walking to. */
 	bound?: MapPoint;
+	/** The place it holds round its prey (`claimPlace`): kept while it keeps the prey. */
+	place?: number;
+	/** The damage each member (by index) has dealt it lately, and when it last turned to another by threat. */
+	threat?: Threat;
+	switched?: number;
+	/** Fight clock since which it has waited for a free place, every member in sight being taken. */
+	waitSince?: number;
+	/** Fight clock of the last blow it took and of the last it dealt: it reels, or is busy striking, for a moment. */
+	hitAt?: number;
+	struckAt?: number;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -65,6 +94,10 @@ export type Prey = MapPoint & {
 	pace?: number;
 	/** How the member moves: a wanderer sees a sneaking one from nearer (see `aggro`). */
 	gait?: Gait;
+	/** The hostile (by index) the member is set on: they strike it while it is in reach. */
+	target?: number;
+	/** Fight clock of the last blow they took: reeling, they do not parry. */
+	hitAt?: number;
 };
 
 export type PackEvent =
@@ -131,17 +164,6 @@ export const bandits = (centre: MapPoint, day: number, count = 3): Dog[] =>
 		seed: 8000 + day * 10 + index,
 	}));
 
-/** Seconds a man covers at a run, against a dog's gallop. */
-const banditSpeed = 4.2;
-const sight = 22;
-/**
- * How close a hostile closes before it bites or swings, centre to centre: a man's arm length past two men's
- * bodies, or a wolf's head (`bodies`) just touching what it bites, and as far again against a wolf.
- */
-/** How far a blow reaches, in metres: a bite is a little longer than a swing. */
-export const reach = (wolf: boolean) => (wolf ? 2.1 : 1.8);
-const isWolf = (dog: Dog) => dog.kind !== "bandit";
-const chaseSpeed = 5.2;
 /** A dog that has run this far is gone for the night. */
 const vanish = 45;
 const fleeFraction = 0.3;
@@ -151,9 +173,6 @@ const packBreaks = 2;
 export const packActive = (dogs: readonly Dog[]) =>
 	dogs.some(({ state }) => state !== "gone" && state !== "dead");
 
-const standing = (prey: Prey) => !prey.down && !isDead(prey.profile);
-const standingDog = (dog: Dog) => dog.state === "chase" || dog.state === "bite";
-const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 /** A hunter that gave up stands where it is, facing its quarry, until its rest is over. */
 const resting = (dog: Dog, clock: number) => {
 	if (dog.rest !== undefined && clock >= dog.rest) dog.rest = undefined;
@@ -184,6 +203,7 @@ export function stepPack(
 	const crews = [...new Set(dogs.map(crewOf))];
 	const wasBroken = crews.map(broken);
 	const from = dogs.map(({ x, y }) => ({ x, y }));
+	aimHostiles(dogs, company, clock, dt);
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone") return;
 		if (
@@ -228,7 +248,7 @@ export function stepPack(
 			if (away && gap(dog, away) > vanish) dog.state = "gone";
 			return;
 		}
-		const prey = pickPrey(dog, company, dogs);
+		const prey = dog.prey;
 		const foe = pickFoe(dog, dogs);
 		// A wanderer that turns on someone stops roaming at once.
 		if (dog.state === "roam" && (prey !== undefined || foe !== undefined)) {
@@ -244,6 +264,10 @@ export function stepPack(
 			return;
 		}
 		dog.foe = undefined;
+		if (prey === undefined && dog.waitSince !== undefined) {
+			wait(dog, company, dt);
+			return;
+		}
 		if (prey === undefined && dog.band !== undefined) {
 			dog.prey = undefined;
 			roam(dog, dogs, clock, dt, random, walkable);
@@ -261,18 +285,46 @@ export function stepPack(
 			if (resting(dog, clock)) return;
 			dog.state = "chase";
 			const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
-			// Each hunter of one member runs for its own place on a ring around them, not the same point.
-			const rank =
-				dogs
-					.slice(0, index)
-					.filter((other) => other.prey === prey && standingDog(other)).length +
-				(dog.detour ?? 0);
-			const bearing =
-				Math.atan2(dog.x - target.x, dog.y - target.y) + slotTurn(rank);
-			const slot = {
-				x: target.x + Math.sin(bearing) * reach(isWolf(dog)) * 0.9,
-				y: target.y + Math.cos(bearing) * reach(isWolf(dog)) * 0.9,
-			};
+			// Each hunter of one member runs for its own place round them, at a fixed bearing it keeps: no circling.
+			const count = ringPlaces(false);
+			const radius = reach(isWolf(dog)) * 0.9;
+			const taken = new Set<number>();
+			for (const other of dogs)
+				if (other !== dog && other.prey === prey && other.place !== undefined)
+					taken.add(((other.place % count) + count) % count);
+			// A place within a body's width of another hostile standing still is taken too.
+			for (let place = 0; place < count; place++) {
+				const point = placePoint(target, place, count, radius);
+				if (
+					dogs.some(
+						(other) =>
+							other !== dog &&
+							(other.state === "bite" || other.state === "lurk") &&
+							gap(other, point) < 0.9,
+					)
+				)
+					taken.add(place);
+			}
+			dog.place = claimPlace(target, dog, taken, count, radius, dog.place);
+			const slot = steer(dog, placePoint(target, dog.place, count, radius), [
+				...dogs.flatMap((other) =>
+					other === dog || !standingDog(other)
+						? []
+						: [{ x: other.x, y: other.y, clear: 0.95 }],
+				),
+				...company.flatMap((member) =>
+					!standing(member)
+						? []
+						: [
+								{
+									x: member.x,
+									y: member.y,
+									// Its prey too, by as much as the place leaves: a place behind it is reached round it.
+									clear: member === target ? radius - 0.1 : 0.95,
+								},
+							],
+				),
+			]);
 			const left = gap(dog, slot);
 			const step = Math.min(left, speed * dt);
 			if (left > 1e-6) {
@@ -293,12 +345,15 @@ export function stepPack(
 			clock < (memberNext[index] ?? 0)
 		)
 			return;
-		const target = nearestDog(dogs, member);
+		const target = nearestDog(dogs, member, member.target);
 		if (target === undefined) return;
 		const dog = dogs[target] as Dog;
 		memberNext[index] =
 			clock + strikeInterval(member.weapon, fightPace(member.profile));
-		const chance = hitChance(member.profile.stats.melee.level, dog.parry);
+		const chance = hitChance(
+			member.profile.stats.melee.level,
+			reeling(dog, clock) ? 0 : dog.parry,
+		);
 		const roll = random();
 		const hit = roll < chance;
 		if (hit) {
@@ -307,6 +362,9 @@ export function stepPack(
 				member.profile.stats.strength.level,
 			);
 			dog.health -= lost;
+			dog.hitAt = clock;
+			dog.threat ??= {};
+			addThreat(dog.threat, index, lost);
 			if (onLegs(roll, chance, member.weapon))
 				dog.legs = (dog.legs ?? 0) + lost;
 		}
@@ -375,11 +433,13 @@ function clash(
 	if (clock < dog.next) return;
 	const weapon = dog.weapon ?? "bite";
 	dog.next = clock + strikeInterval(weapon);
-	const chance = hitChance(dog.melee, foe.parry);
+	dog.struckAt = clock;
+	const chance = hitChance(dog.melee, reeling(foe, clock) ? 0 : foe.parry);
 	const roll = random();
 	const hit = roll < chance;
 	const lost = hit ? strikeDamage(weapon, 10) : 0;
 	foe.health -= lost;
+	if (hit) foe.hitAt = clock;
 	if (hit && onLegs(roll, chance, weapon)) foe.legs = (foe.legs ?? 0) + lost;
 	const slain = foe.health <= 0;
 	if (slain) foe.state = "dead";
@@ -393,44 +453,25 @@ export function runPace(dog: Dog) {
 	return dog.kind === "bandit" ? banditSpeed : chaseSpeed;
 }
 
-/**
- * The standing member nearest a dog and in sight: its current prey while that one stands, the nearest otherwise.
- * A wanderer notices one only within its `aggro` distance for their gait, unless one of its band already hunts.
- */
-function pickPrey(dog: Dog, company: Prey[], dogs: readonly Dog[]) {
-	const current = dog.prey === undefined ? undefined : company[dog.prey];
-	if (current && standing(current) && gap(dog, current) <= sight * 1.5)
-		return dog.prey;
-	const alerted =
-		dog.band === undefined ||
-		dogs.some(
-			(other) =>
-				other.band === dog.band &&
-				other.prey !== undefined &&
-				standingDog(other),
-		);
-	let best: number | undefined;
-	company.forEach((member, index) => {
-		const range = alerted ? sight : aggro(dog, member.gait);
-		if (!standing(member) || gap(dog, member) > range) return;
-		if (
-			best === undefined ||
-			gap(dog, member) < gap(dog, company[best] as Prey)
-		)
-			best = index;
-	});
-	return best;
-}
-
-/** Which way a member at `at` faces in a fight: toward the hostile they strike (the nearest in reach), if any. */
-export function strikeHeading(dogs: readonly Dog[], at: MapPoint) {
-	const target = nearestDog(dogs, at);
+/** Which way a member at `at` faces in a fight: toward the hostile they strike (their own target in reach, else the nearest), if any. */
+export function strikeHeading(
+	dogs: readonly Dog[],
+	at: MapPoint,
+	own?: number,
+) {
+	const target = nearestDog(dogs, at, own);
 	const dog = target === undefined ? undefined : dogs[target];
 	return dog && Math.atan2(dog.x - at.x, dog.y - at.y);
 }
 
-/** A living dog within reach of a member, the nearest first. */
-function nearestDog(dogs: readonly Dog[], member: MapPoint) {
+/** A living dog within reach of a member: their `own` target while it is, otherwise the nearest. */
+function nearestDog(dogs: readonly Dog[], member: MapPoint, own?: number) {
+	const inReach = (dog: Dog | undefined) =>
+		!!dog &&
+		dog.state !== "dead" &&
+		dog.state !== "gone" &&
+		gap(dog, member) <= reach(isWolf(dog)) + 0.4;
+	if (own !== undefined && inReach(dogs[own])) return own;
 	let best: number | undefined;
 	dogs.forEach((dog, index) => {
 		if (
@@ -443,56 +484,4 @@ function nearestDog(dogs: readonly Dog[], member: MapPoint) {
 			best = index;
 	});
 	return best;
-}
-
-/** A hostile in reach of a member bites or swings at them, on its own cadence. */
-function bite(
-	dog: Dog,
-	index: number,
-	prey: number,
-	target: Prey,
-	clock: number,
-	random: () => number,
-	hour: number,
-	events: PackEvent[],
-) {
-	if (clock < dog.next) return;
-	const weapon = dog.weapon ?? "bite";
-	dog.next = clock + strikeInterval(weapon);
-	const holding = target.stance === "hold";
-	const parry = target.profile.stats.parry.level;
-	if (random() >= hitChance(dog.melee, parry, holding)) {
-		events.push({ type: "bite", dog: index, member: prey, hit: false });
-		return;
-	}
-	const part = drawPart(random(), weapon, random());
-	const damage = Math.max(
-		0,
-		strikeDamage(weapon, 10) - (target.armor?.[part] ?? 0),
-	);
-	if (damage === 0) {
-		events.push({
-			type: "bite",
-			dog: index,
-			member: prey,
-			hit: true,
-			part,
-			lost: 0,
-			absorbed: true,
-		});
-		return;
-	}
-	const hit = wound(target.profile, part, damage, true, hour);
-	target.down = target.down || isDown(target.profile, hit.lost);
-	events.push({
-		type: "bite",
-		dog: index,
-		member: prey,
-		hit: true,
-		part: hit.part,
-		lost: hit.lost,
-		bleeding: hit.bleeding,
-		down: target.down,
-		dead: hit.dead,
-	});
 }

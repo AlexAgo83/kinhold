@@ -2,8 +2,11 @@ import { type Body, overlap } from "./bodies";
 import type { Dog } from "./pack";
 import type { MapPoint } from "./point";
 
-/** Fastest a body is shoved aside, in metres a second, so a crowd parts instead of jumping. */
-const shove = 4;
+/**
+ * Fastest a body is shoved aside, in metres a second, so a crowd parts instead of jumping: faster than any
+ * hostile runs, so one running into another, or a member walking into one, never sinks in.
+ */
+const shove = 8;
 /** Spreads bodies that share one spot around a stable turn, as sunflower seeds are laid out. */
 const goldenTurn = Math.PI * (3 - Math.sqrt(5));
 
@@ -15,7 +18,8 @@ const bodyOf = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
 
 /**
  * Keeps hostiles from standing in one another or in a member, by their real size (see `bodies`): every pair
- * whose bodies sink into each other is pushed apart, half each between hostiles and all of it on the hostile
+ * whose bodies sink into each other is pushed apart, half each between hostiles (all of it on one not striking
+ * against one that strikes) and all of it on the hostile
  * against a member, who never moves here (the movement simulation owns the members). Pushes are summed before
  * any is applied, so the order of the list changes nothing, and a push onto ground that cannot be walked is
  * slid along it or dropped. Fleeing, dead and gone hostiles are left alone.
@@ -41,12 +45,15 @@ export function separate(
 				turn(dog, index) + turn(dogs[other] as Dog, other),
 			);
 			if (!way.depth) continue;
-			const half = way.depth / 2;
+			// One not striking yields to one that is; two alike share the push.
+			const striking = dog.state === "bite";
+			const against = dogs[other]?.state === "bite";
+			const own = striking === against ? 0.5 : striking ? 0 : 1;
 			const pushed = pushes[other] as MapPoint;
-			push.x -= way.x * half;
-			push.y -= way.y * half;
-			pushed.x += way.x * half;
-			pushed.y += way.y * half;
+			push.x -= way.x * way.depth * own;
+			push.y -= way.y * way.depth * own;
+			pushed.x += way.x * way.depth * (1 - own);
+			pushed.y += way.y * way.depth * (1 - own);
 		}
 		for (const member of company) {
 			const way = overlap(

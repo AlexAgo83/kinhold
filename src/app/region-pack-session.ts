@@ -20,6 +20,7 @@ import {
 	stepPack,
 	strikeHeading,
 } from "../sim/pack";
+import { addThreat, fadeThreat } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -27,7 +28,7 @@ import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
-import { chasePace, memberGoals } from "./region-pack-goals";
+import { chasePace, memberAim, memberGoals } from "./region-pack-goals";
 import {
 	bladeOut,
 	gap,
@@ -87,7 +88,8 @@ export function regionPackSession(
 	const drawn = new Set<number>();
 	const memberNext = company.map(() => 0);
 	const stances: Stance[] = company.map(() => "attack");
-	const targets = new Map<number, Dog>(); // Who each attacker is after, step to step.
+	const aim = memberAim(); // Who each attacker is after, step to step (docs/design/combat/targeting.md).
+	const memberHit: (number | undefined)[] = company.map(() => undefined);
 
 	/** Morale moves for the whole company, but not for those already down. */
 	const cheer = (points: number, except = -1) =>
@@ -204,24 +206,35 @@ export function regionPackSession(
 			stances,
 			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
 			(index) => chasePace(company[index], stances[index]),
-			targets,
+			aim,
 		).forEach((goal, index) => {
 			const at = places[index];
 			// One already there stays put: a fresh goal each step would say "reached" each step.
 			if (goal && gap(goal, at ?? goal) > 0.2) session.walk(index, goal);
 			// A member who strikes faces the hostile they strike, walking or standing.
-			const aim = at && !fallen.has(index) && strikeHeading(dogs, at);
-			if (typeof aim === "number" && stances[index] !== "flee")
-				session.view().face(index, aim);
+			const facing =
+				at && !fallen.has(index) && strikeHeading(dogs, at, ownTarget(index));
+			if (typeof facing === "number" && stances[index] !== "flee")
+				session.view().face(index, facing);
 		});
 	}
 
-	/** Sends the chosen members at a dog, in the attacking stance. */
+	/** The hostile (by index) a member is set on, if any. */
+	const ownTarget = (member: number) => {
+		const dog = aim.targets.get(member);
+		const index = dog ? dogs.indexOf(dog) : -1;
+		return index < 0 ? undefined : index;
+	};
+
+	/** Sends the chosen members at a dog, in the attacking stance: the target sticks until it falls. */
 	function attack(index: number) {
 		const dog = dogs[index];
 		if (!dog) return;
 		for (const member of session.chosen()) {
 			stances[member] = "attack";
+			aim.targets.set(member, dog);
+			aim.manual.add(member);
+			aim.places.delete(member);
 			session.walk(
 				member,
 				outside(dog, session.view().placements()[member]?.position ?? dog),
@@ -282,6 +295,7 @@ export function regionPackSession(
 			for (const key of saved.roamed ?? [])
 				if (typeof key === "string") roamed.add(key);
 			if (finite(saved.clock)) clock = saved.clock;
+			aim.clock = clock;
 			saved.stances?.forEach((stance, index) => {
 				if (index in stances && stanceNames.includes(stance))
 					stances[index] = stance;
@@ -471,8 +485,11 @@ export function regionPackSession(
 						armor: wornProtection(save.inventory),
 						pace: chasePace(member, stances[index]),
 						gait: member.orders.gait,
+						target: ownTarget(index),
+						hitAt: memberHit[index],
 					};
 				});
+				for (const threat of aim.threat.values()) fadeThreat(threat, dt);
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.
 				const parts = Math.max(1, Math.ceil(dt / 0.1));
 				const events: PackEvent[] = [];
@@ -490,9 +507,21 @@ export function regionPackSession(
 						memberNext,
 						view.walkable,
 					);
-					for (const event of fresh) popFor(session, dogs, event, health);
+					for (const event of fresh) {
+						popFor(session, dogs, event, health);
+						// A member bitten turns, by threat, toward whoever hurts them most.
+						if (event.type === "bite" && event.lost) {
+							const threat = aim.threat.get(event.member) ?? {};
+							addThreat(threat, event.dog, event.lost);
+							aim.threat.set(event.member, threat);
+						}
+					}
 					events.push(...fresh);
+					aim.clock = clock;
 				}
+				preys.forEach((prey, index) => {
+					memberHit[index] = prey.hitAt;
+				});
 				const hunter = dogs.find(
 					({ state, foe }) => state === "chase" && foe === undefined,
 				);
