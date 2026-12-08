@@ -9,6 +9,7 @@ import {
 	type ItemDefinitions,
 	itemDefinition,
 	itemSize,
+	looseEquipment,
 	moveItem,
 	rotateItem,
 	transferItem,
@@ -114,4 +115,29 @@ test("transfers between inventories at a cell or the first free one, and refuses
 		transferItem(chest, pack, fieldItems, "chest-bundle", { x: 0, y: 4 }),
 	).toBe(true);
 	expect(chest.items.map((item) => item.id)).toEqual(["sword", "helmet"]);
+});
+
+test("loose equipment moves every worn item into the grid and remembers its slot", () => {
+	const inventory: Inventory = {
+		width: 2,
+		height: 2,
+		items: [
+			{ id: "helmet", kind: "helmet", at: "head" },
+			{ id: "sword", kind: "sword", at: "rightHand" },
+			{ id: "bundle", kind: "bundle", at: { x: 0, y: 0 } },
+		],
+	};
+	const moved = looseEquipment(inventory, fieldItems);
+	expect(moved).toEqual([
+		{ id: "helmet", slot: "head" },
+		{ id: "sword", slot: "rightHand" },
+	]);
+	expect(inventory.items.every(({ at }) => typeof at !== "string")).toBe(true);
+	// The grid grew by the rows the three items needed, and nothing overlaps.
+	expect(inventory.height).toBeGreaterThan(2);
+	for (const item of inventory.items)
+		expect(canMove(inventory, fieldItems, item.id, item.at as never)).toBe(
+			true,
+		);
+	expect(looseEquipment(inventory, fieldItems)).toEqual([]);
 });

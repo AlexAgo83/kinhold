@@ -13,9 +13,15 @@ const make = (hooks: Partial<PackHooks> = {}, company = [{}, {}]) =>
 			placements: () => [],
 			markers: () => [],
 			dogMarkers: () => [],
-			blood: { spray: () => {}, stain: () => {}, frame: () => {} },
+			blood: {
+				bleeding: () => {},
+				spray: () => {},
+				stain: () => {},
+				frame: () => {},
+			},
 			cue: () => {},
 			draw: () => {},
+			face: () => {},
 			showPack: () => {},
 		}),
 		clock: { elapsed: () => 0, hours: () => 0 },
@@ -63,6 +69,7 @@ function fightFixture() {
 	const profile = startingProfile(0, "thistlewake", "scout");
 	const point = { x: 10, y: 20 };
 	const stain = vi.fn();
+	const bleeding = vi.fn();
 	const spray = vi.fn();
 	const slain = vi.fn();
 	let elapsed = 0;
@@ -74,9 +81,10 @@ function fightFixture() {
 				placements: () => [{ position: point }],
 				markers: () => [],
 				dogMarkers: () => [],
-				blood: { spray, stain, frame: () => {} },
+				blood: { bleeding, spray, stain, frame: () => {} },
 				cue: () => {},
 				draw: () => {},
+				face: () => {},
 				showPack: () => {},
 			}),
 			slain,
@@ -97,6 +105,7 @@ function fightFixture() {
 		profile,
 		spray,
 		stain,
+		bleeding,
 		slain,
 		advance: (dt: number) => {
 			elapsed += dt;
@@ -105,20 +114,20 @@ function fightFixture() {
 	};
 }
 
-test("an open wound leaves ground stains with no active pack and stops after bandaging", () => {
-	const { profile, point, spray, stain, advance } = fightFixture();
+test("an open wound supplies simulation positions without an active pack and stops after bandaging", () => {
+	const { profile, point, spray, bleeding, advance } = fightFixture();
 	const wound = profile.wounds[0];
 	if (!wound) throw new Error("Missing starting wound");
+	advance(0);
 	wound.bleeding = true;
-
-	advance(0);
-	expect(stain).not.toHaveBeenCalled();
 	advance(1000);
-	advance(0);
-	expect(stain).toHaveBeenCalledExactlyOnceWith(point, 0.22, 480_000);
 	wound.bleeding = false;
 	advance(1000);
-	expect(stain).toHaveBeenCalledTimes(1);
+	expect(bleeding.mock.calls).toEqual([
+		[0, undefined],
+		[0, point],
+		[0, undefined],
+	]);
 	expect(spray).not.toHaveBeenCalled();
 });
 
@@ -164,9 +173,15 @@ test("the music hears a lurking pack in view as near, a chasing one as a fight, 
 			placements: () => [{ position: { x: 0, y: 0 } }],
 			markers: () => [],
 			dogMarkers: () => [],
-			blood: { spray: () => {}, stain: () => {}, frame: () => {} },
+			blood: {
+				bleeding: () => {},
+				spray: () => {},
+				stain: () => {},
+				frame: () => {},
+			},
 			cue: () => {},
 			draw: () => {},
+			face: () => {},
 			showPack: () => {},
 		}),
 	});
@@ -226,9 +241,15 @@ test("two members attacking one wolf from one spot are sent to two places round 
 				placements: () => [{ position: spot }, { position: spot }],
 				markers: () => [],
 				dogMarkers: () => [],
-				blood: { spray: () => {}, stain: () => {}, frame: () => {} },
+				blood: {
+					bleeding: () => {},
+					spray: () => {},
+					stain: () => {},
+					frame: () => {},
+				},
 				cue: () => {},
 				draw: () => {},
+				face: () => {},
 				showPack: () => {},
 			}),
 		},
