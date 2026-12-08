@@ -18,6 +18,7 @@ import {
 	type Prey,
 	packActive,
 	stepPack,
+	strikeHeading,
 } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -196,9 +197,13 @@ export function regionPackSession(
 			(index) => chasePace(company[index], stances[index]),
 			targets,
 		).forEach((goal, index) => {
+			const at = places[index];
 			// One already there stays put: a fresh goal each step would say "reached" each step.
-			if (goal && gap(goal, places[index] ?? goal) > 0.2)
-				session.walk(index, goal);
+			if (goal && gap(goal, at ?? goal) > 0.2) session.walk(index, goal);
+			// A member who strikes faces the hostile they strike, walking or standing.
+			const aim = at && !fallen.has(index) && strikeHeading(dogs, at);
+			if (typeof aim === "number" && stances[index] !== "flee")
+				session.view().face(index, aim);
 		});
 	}
 

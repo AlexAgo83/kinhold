@@ -18,7 +18,7 @@ const bodyOf = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
  * whose bodies sink into each other is pushed apart, half each between hostiles and all of it on the hostile
  * against a member, who never moves here (the movement simulation owns the members). Pushes are summed before
  * any is applied, so the order of the list changes nothing, and a push onto ground that cannot be walked is
- * dropped. Fleeing, dead and gone hostiles are left alone.
+ * slid along it or dropped. Fleeing, dead and gone hostiles are left alone.
  */
 export function separate(
 	dogs: Dog[],
@@ -66,8 +66,11 @@ export function separate(
 		const scale = Math.min(1, most / length);
 		const x = dog.x + push.x * scale;
 		const y = dog.y + push.y * scale;
-		if (!walkable(x, y)) return;
-		dog.x = x;
-		dog.y = y;
+		// Against ground it cannot take, a pushed body slides along it rather than staying pinned in what it touches.
+		if (walkable(x, y)) {
+			dog.x = x;
+			dog.y = y;
+		} else if (walkable(x, dog.y)) dog.x = x;
+		else if (walkable(dog.x, y)) dog.y = y;
 	});
 }
