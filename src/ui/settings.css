@@ -15,6 +15,9 @@
 	width: min(900px, calc(100% - 32px));
 	max-width: none;
 	max-height: calc((100% - 32px) / var(--ford-scale, 1));
+	/* Zoom scales the offsets but not the containing block, so centring would push the footer below the window: pin the top instead. */
+	inset-block: calc(16px / var(--ford-scale, 1)) auto;
+	margin-block: 0;
 	padding: 0;
 	color: var(--ink);
 	font: var(--type-body);
