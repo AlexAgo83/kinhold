@@ -86,6 +86,16 @@ The field's hostiles live in one list, as before, with a `kind` (dogs have none,
 - **Indices.** A new group is appended while another is on the field, so dog indices (carcass ids, hover keys, bodies) stay valid. The list is replaced only when no hostile is left.
 - **Save.** The same list is saved, with `foe` per hostile; nothing else changes.
 
+## Wandering bands
+
+A new game no longer sends a scripted pack at dusk and raiders in the morning: wolves and raiders appear at random across the world, wander, and attack what crosses their way. Saves made before this keep the scripted pack and raiders.
+
+- **Where they come from.** The world is cut into squares 60 m wide. On each day, a square may hold one band (18 % of them): two or three wolves (55 %) or raiders, somewhere inside it. The band is drawn from the game's world seed, the day and the square only, so the same game always has the same bands (`cellBand` in `src/sim/pack-roamers.ts`). A band appears when its place is 45 to 90 m from the nearest member, on walkable ground (so only on streamed tiles), and at most nine wanderers live at once. Each square has its turn once a day. A wanderer in its roaming or lurking state more than 120 m from every member leaves. A new hostile takes the place of a gone one in the list, so the places of the dead, and their bodies, hold.
+- **Roaming.** A wanderer that hunts nothing is in the `roam` state: the first roaming member of its band walks 12 to 30 m off (1.3 m/s for a man, 1.8 m/s for a wolf), stands 2 to 7 s and picks another point; the others keep their place round that point. It turns back once its way is unwalkable. The figure walks while it moves and stands still otherwise (`src/sim/pack-roam.ts`).
+- **Noticing.** A wanderer notices a member within 18 m for a wolf and 14 m for a raider, at half that for a sneaking member and 1.4 times that for a running one (`aggro`). Once one of its band hunts, the rest of the band hunts too, at the usual sight. It notices a hostile of the other kind at its walking distance, and the two fight as above. When its prey falls or gets away, it roams again.
+- **Bands.** A band breaks on its own losses, not on those of every band of its kind (`band` on each hostile). The first-sight pause and journal line come again once no wanderer is after the company any more.
+- **Save.** The save keeps the world seed (`roamSeed`), the squares that have had their band today and the wanderers themselves. Browser tests keep the scripted pack unless the test clock names a `roamSeed`.
+
 ## Bodies and bandages
 
 A member who is down, or dead, can be searched: the same two-bag panel as a trade opens (the menu entry reads "Search the body" instead of "Trade"), so the other members take what the body carries. The items stay in the member's own bag, so someone who gets up keeps what was left. What the body wears comes off into the bag when the panel opens, so it can be taken too: a member who gets up dresses again in what they still have. "Take all" says in the journal when something does not fit. A slain raider leaves its blade, ration and boots, and by its seed a helmet or a gambeson. A dead member's body stays where it fell; there is no burial yet.

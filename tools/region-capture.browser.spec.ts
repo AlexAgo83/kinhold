@@ -18,6 +18,7 @@ import {
 	playOn,
 	playthroughShots,
 } from "./capture-playthrough";
+import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import {
@@ -67,8 +68,8 @@ async function startGame(page: Page) {
 					: undefined,
 	});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
-	// pick and flee shots and the bushes play on through them.
-	if ([...playOn, "bushes"].includes(scenario ?? ""))
+	// pick, flee and roam shots and the bushes play on through them.
+	if ([...playOn, "bushes", "roam"].includes(scenario ?? ""))
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -396,6 +397,8 @@ const scenarios: Record<
 	},
 	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
+	// Wandering wolves walk into the company and charge it, while raiders roam by.
+	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,

@@ -11,7 +11,9 @@ import {
 	wound,
 } from "./combat";
 import { type BodyPart, type FieldProfile, isDead } from "./field-character";
+import type { Gait } from "./field-orders";
 import { fleePace, onLegs } from "./pack-flight";
+import { aggro, roam } from "./pack-roam";
 import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
 import type { MapPoint } from "./point";
@@ -23,7 +25,7 @@ export type Dog = MapPoint & {
 	maxHealth: number;
 	melee: number;
 	parry: number;
-	state: "lurk" | "chase" | "bite" | "flee" | "gone" | "dead";
+	state: "lurk" | "roam" | "chase" | "bite" | "flee" | "gone" | "dead";
 	/** Seconds on the fight clock when the next bite is due. */
 	next: number;
 	/** Index of the member being hunted. */
@@ -45,6 +47,10 @@ export type Dog = MapPoint & {
 	detour?: number;
 	/** Fight clock until which a hunter that gave up stands and watches instead of running. */
 	rest?: number;
+	/** A wanderer's band (see `pack-roamers`): it roams instead of lurking, and breaks with its own band only. */
+	band?: number;
+	/** Where the first roaming member of a band is walking to. */
+	bound?: MapPoint;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -57,6 +63,8 @@ export type Prey = MapPoint & {
 	armor?: Partial<Record<BodyPart, number>>;
 	/** How fast the member runs after a fleeing hostile, in metres a second; without it they never catch one. */
 	pace?: number;
+	/** How the member moves: a wanderer sees a sneaking one from nearer (see `aggro`). */
+	gait?: Gait;
 };
 
 export type PackEvent =
@@ -169,18 +177,18 @@ export function stepPack(
 	walkable?: (x: number, y: number) => boolean,
 ): PackEvent[] {
 	const events: PackEvent[] = [];
-	const groups = ["dog", "bandit"] as const;
-	const broken = (kind: Group) =>
-		dogs.filter((dog) => group(dog) === kind && dog.state === "dead").length >=
+	const broken = (crew: Crew) =>
+		dogs.filter((dog) => crewOf(dog) === crew && dog.state === "dead").length >=
 		packBreaks;
-	const wasBroken = groups.map(broken);
+	const crews = [...new Set(dogs.map(crewOf))];
+	const wasBroken = crews.map(broken);
 	const from = dogs.map(({ x, y }) => ({ x, y }));
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone") return;
 		if (
 			dog.state !== "flee" &&
 			!dog.caught &&
-			(broken(group(dog)) || dog.health < dog.maxHealth * fleeFraction)
+			(broken(crewOf(dog)) || dog.health < dog.maxHealth * fleeFraction)
 		) {
 			dog.state = "flee";
 			events.push({ type: "flee", dog: index });
@@ -219,8 +227,13 @@ export function stepPack(
 			if (away && gap(dog, away) > vanish) dog.state = "gone";
 			return;
 		}
-		const prey = pickPrey(dog, company);
+		const prey = pickPrey(dog, company, dogs);
 		const foe = pickFoe(dog, dogs);
+		// A wanderer that turns on someone stops roaming at once.
+		if (dog.state === "roam" && (prey !== undefined || foe !== undefined)) {
+			dog.rest = undefined;
+			dog.bound = undefined;
+		}
 		const near = (point: MapPoint | undefined) =>
 			point ? gap(dog, point) : Number.POSITIVE_INFINITY;
 		if (foe !== undefined && near(dogs[foe]) < near(company[prey ?? -1])) {
@@ -230,6 +243,11 @@ export function stepPack(
 			return;
 		}
 		dog.foe = undefined;
+		if (prey === undefined && dog.band !== undefined) {
+			dog.prey = undefined;
+			roam(dog, dogs, clock, dt, random, walkable);
+			return;
+		}
 		if (prey === undefined) {
 			dog.state = "lurk";
 			return;
@@ -295,15 +313,21 @@ export function stepPack(
 		if (slain) dog.state = "dead";
 		events.push({ type: "strike", member: index, dog: target, hit, slain });
 	});
-	groups.forEach((kind, index) => {
-		if (!wasBroken[index] && broken(kind))
-			events.push({ type: "broken", group: kind });
+	crews.forEach((crew, index) => {
+		const first = dogs.find((dog) => crewOf(dog) === crew);
+		if (first && !wasBroken[index] && broken(crew))
+			events.push({ type: "broken", group: group(first) });
 	});
 	return events;
 }
 
 type Group = "dog" | "bandit";
 const group = (dog: Dog): Group => (dog.kind === "bandit" ? "bandit" : "dog");
+/** Who breaks together: a wandering band on its own, the scripted pack and raiders by kind. */
+type Crew = Group | number;
+const crewOf = (dog: Dog): Crew => dog.band ?? group(dog);
+/** How far a hostile sees another of the other kind: a wanderer at its own noticing distance. */
+const foeSight = (dog: Dog) => (dog.band === undefined ? sight : aggro(dog));
 
 /** The nearest living hostile of the other group in sight, if any. */
 function pickFoe(dog: Dog, dogs: Dog[]) {
@@ -314,7 +338,7 @@ function pickFoe(dog: Dog, dogs: Dog[]) {
 			other.state === "dead" ||
 			other.state === "gone" ||
 			other.state === "flee" ||
-			gap(dog, other) > sight
+			gap(dog, other) > foeSight(dog)
 		)
 			return;
 		if (best === undefined || gap(dog, other) < gap(dog, dogs[best] as Dog))
@@ -368,14 +392,26 @@ export function runPace(dog: Dog) {
 	return dog.kind === "bandit" ? banditSpeed : chaseSpeed;
 }
 
-/** The standing member nearest a dog and in sight: its current prey while that one stands, the weakest otherwise. */
-function pickPrey(dog: Dog, company: Prey[]) {
+/**
+ * The standing member nearest a dog and in sight: its current prey while that one stands, the nearest otherwise.
+ * A wanderer notices one only within its `aggro` distance for their gait, unless one of its band already hunts.
+ */
+function pickPrey(dog: Dog, company: Prey[], dogs: readonly Dog[]) {
 	const current = dog.prey === undefined ? undefined : company[dog.prey];
 	if (current && standing(current) && gap(dog, current) <= sight * 1.5)
 		return dog.prey;
+	const alerted =
+		dog.band === undefined ||
+		dogs.some(
+			(other) =>
+				other.band === dog.band &&
+				other.prey !== undefined &&
+				standingDog(other),
+		);
 	let best: number | undefined;
 	company.forEach((member, index) => {
-		if (!standing(member) || gap(dog, member) > sight) return;
+		const range = alerted ? sight : aggro(dog, member.gait);
+		if (!standing(member) || gap(dog, member) > range) return;
 		if (
 			best === undefined ||
 			gap(dog, member) < gap(dog, company[best] as Prey)

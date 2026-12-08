@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { startingProfile } from "../sim/field-character";
 import * as simulation from "../sim/pack";
+import { spawnRoamers } from "../sim/pack-roamers";
 import { regionPackSession } from "./region-pack-session";
 import type { PackHooks } from "./region-pack-support";
 
@@ -268,4 +269,57 @@ test("two members attacking one wolf from one spot are sent to two places round 
 	expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(
 		0.8,
 	);
+});
+
+test("a new game brings wandering bands and a save keeps them; an old save keeps the scripted dusk pack", () => {
+	const profile = startingProfile(0, "thistlewake", "scout");
+	let hours = 0;
+	const member = {
+		fieldCharacter: {
+			save: () => ({ profile, inventory: { items: [] } }),
+			paceFactor: () => 1,
+		},
+		orders: { down: false, gait: "walk" },
+	};
+	const view = () => ({
+		dogAt: () => -1,
+		placements: () => [{ position: { x: 0, y: 0 } }],
+		markers: () => [],
+		dogMarkers: () => [],
+		blood: { bleeding() {}, spray() {}, stain() {}, frame() {} },
+		cue() {},
+		draw() {},
+		face() {},
+		showPack() {},
+	});
+	const clock = { elapsed: () => 0, hours: () => hours };
+	// A world whose first day brings a band near the start.
+	const seed = Array.from({ length: 50 }, (_, s) => s).find((s) => {
+		const dogs: simulation.Dog[] = [];
+		spawnRoamers(dogs, [{ x: 0, y: 0 }], s, 0, new Set());
+		return dogs.length > 0;
+	});
+	const fresh = make({ seed, view, clock }, [member]);
+	fresh.frame();
+	const saved = fresh.snapshot();
+	expect(saved.roamSeed).toBe(seed);
+	expect(saved.roamed?.length).toBeGreaterThan(0);
+	expect(saved.dogs.length).toBeGreaterThan(0);
+	expect(
+		saved.dogs.every((dog) => dog.state === "roam" && dog.band !== undefined),
+	).toBe(true);
+	const loaded = make({ seed: 99, view, clock }, [member]);
+	loaded.restore(saved);
+	expect(loaded.snapshot()).toEqual(saved);
+	// A save from before the wanderers: at dusk the scripted pack comes.
+	const old = make({ seed: 99, view, clock }, [member]);
+	old.restore({ dogs: [], spawnedOn: -1 });
+	hours = 20;
+	old.frame();
+	expect(old.snapshot().roamSeed).toBeUndefined();
+	expect(old.snapshot().dogs.map(({ band }) => band)).toEqual([
+		undefined,
+		undefined,
+		undefined,
+	]);
 });

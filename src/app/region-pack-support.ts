@@ -129,6 +129,8 @@ export type PackHooks = {
 		): void;
 	};
 	clock: { elapsed(): number; hours(): number };
+	/** A new game's world seed: wandering bands are drawn from it. Without one, the scripted pack comes. */
+	seed?: number;
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;
 	/** Walks one member to a point. */
 	walk: (index: number, point: MapPoint) => void;

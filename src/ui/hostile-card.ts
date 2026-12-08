@@ -7,7 +7,7 @@ export type InspectedHostile = {
 	health: number;
 	maxHealth: number;
 	weapon: "fists" | "knife" | "sword" | "bite";
-	state: "lurk" | "chase" | "bite" | "flee";
+	state: "lurk" | "roam" | "chase" | "bite" | "flee";
 	/** The name of the member it hunts, if it hunts one. */
 	prey?: string;
 };
@@ -24,6 +24,7 @@ const weapons = {
 } as const satisfies Record<InspectedHostile["weapon"], PlainMessage>;
 const states = {
 	lurk: "hostileLurking",
+	roam: "hostileRoaming",
 	chase: "hostileCharging",
 	bite: "hostileStriking",
 	flee: "hostileFleeing",
