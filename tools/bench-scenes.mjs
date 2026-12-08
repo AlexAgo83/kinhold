@@ -192,10 +192,9 @@ try {
 			if (/SwiftShader|llvmpipe|software|unknown/i.test(gpu))
 				throw new Error(`Hardware run refused: ${gpu}`);
 			if (scene.view)
-				await page.evaluate(
-					(view) => Object.assign(window.kinfallRegionProfile, { view }),
-					scene.view,
-				);
+				await page.evaluate((view) => {
+					window.kinfallRegionProfile.view = view;
+				}, scene.view);
 			const canvas = page.locator("canvas.kf-base-canvas");
 			const runs = {};
 			if (name === "fight") {
