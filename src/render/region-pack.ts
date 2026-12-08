@@ -182,10 +182,33 @@ export function regionPack(
 							x: from.x + Math.sin(dog.heading) * metres,
 							y: from.z + Math.cos(dog.heading) * metres,
 						};
+					// A raider's limbs as the clip leaves them: the captures check that the sum keeps changing while it fights.
+					const pulse =
+						dog.seed !== undefined && node
+							? Math.round(
+									node
+										.getChildTransformNodes(false)
+										.reduce(
+											(sum, child) =>
+												sum +
+												Math.abs(
+													child.getAbsolutePosition().y - node.position.y,
+												) +
+												Math.abs(
+													child.getAbsolutePosition().x - node.position.x,
+												) +
+												Math.abs(
+													child.getAbsolutePosition().z - node.position.z,
+												),
+											0,
+										) * 100,
+								)
+							: undefined;
 					return {
 						x: node?.position.x ?? dog.x,
 						y: node?.position.z ?? dog.y,
 						state: dog.state,
+						pulse,
 						// The snout is 0.3 m past the head joint, the haunches 0.25 m behind the tail's root.
 						snout: ahead(head, 0.3),
 						rump: ahead(tail, -0.25),

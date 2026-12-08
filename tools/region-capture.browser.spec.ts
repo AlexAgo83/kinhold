@@ -375,6 +375,14 @@ const scenarios: Record<
 			console.log(
 				`combat-${frame}`,
 				await canvas.getAttribute("data-pack-poses"),
+				"pulses",
+				await canvas.evaluate((node) =>
+					JSON.stringify(
+						JSON.parse(node.dataset.packBodies ?? "[]").map(
+							(body: { pulse?: number }) => body.pulse,
+						),
+					),
+				),
 			);
 			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
