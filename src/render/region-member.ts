@@ -73,6 +73,8 @@ export function regionMember(
 		get pose() {
 			return pose;
 		},
+		/** Whether the member lies on the ground. */
+		down: () => pose === "down",
 		/**
 		 * Plays a combat pose for `ms` milliseconds (forever when infinite); no pose clears it, and a member
 		 * cleared from the ground gets up first. A swing plays to its end: only a fall cuts it short.

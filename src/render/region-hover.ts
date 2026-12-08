@@ -7,7 +7,9 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
 import { bodyAt, type OnScreen } from "./body-shapes";
+import { allyCursor, type CursorKind, cursorCss, lootCursor } from "./cursors";
 import { type Project, pawnPickRadius } from "./field-picking";
+import type { LootKind } from "./region-loot";
 
 /** Who a hovered thing is to the player: the outline takes its colour from it. */
 type Relation = "company" | "hostile" | "object";
@@ -17,6 +19,8 @@ export type Hovered = {
 	key: string;
 	meshes: () => readonly unknown[];
 	relation: Relation;
+	/** The cursor that tells what a click does here. */
+	cursor: CursorKind;
 };
 
 /**
@@ -45,11 +49,14 @@ export function regionHover(
 	const layer = new SelectionOutlineLayer("hover-outline", scene);
 	layer.outlineThickness = thickness;
 	let shown: string | undefined;
+	const dark = () => document.documentElement.dataset.theme === "dusk";
+	canvas.style.cursor = cursorCss("move", dark());
 	const clear = () => {
 		if (!shown) return;
 		layer.clearSelection();
 		shown = undefined;
-		canvas.style.cursor = "";
+		canvas.style.cursor = cursorCss("move", dark());
+		canvas.dataset.cursor = "move";
 		delete canvas.dataset.hover;
 		delete canvas.dataset.hoverMeshes;
 	};
@@ -75,7 +82,8 @@ export function regionHover(
 		layer.outlineColor = colours[found.relation];
 		layer.addSelection(meshes);
 		shown = found.key;
-		canvas.style.cursor = "pointer";
+		canvas.style.cursor = cursorCss(found.cursor, dark());
+		canvas.dataset.cursor = found.cursor;
 		canvas.dataset.hover = found.key;
 		canvas.dataset.hoverMeshes = meshes
 			.map((mesh) => mesh.getClassName())
@@ -88,6 +96,8 @@ type Sources = {
 	scene: Scene;
 	members: {
 		figure: TransformNode;
+		/** Whether the member lies on the ground. */
+		down(): boolean;
 		marker(project: Project): { body: OnScreen };
 	}[];
 	project: Project;
@@ -100,6 +110,7 @@ type Sources = {
 	loot: {
 		picks(mesh: AbstractMesh): boolean;
 		pick(mesh: AbstractMesh): string | undefined;
+		kind(id: string): LootKind | undefined;
 	};
 	/** True for the ground and the horizon, which block the view of what lies behind them. */
 	ground: (mesh: AbstractMesh) => boolean;
@@ -114,7 +125,12 @@ export function hoverTarget(
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
 	if (markerId)
-		return { key: markerId, meshes: lootMeshes(markerId), relation: "object" };
+		return {
+			key: markerId,
+			meshes: lootMeshes(markerId),
+			relation: "object",
+			cursor: lootCursor(loot.kind(markerId)),
+		};
 	const hostiles = dogs.markers().map(({ body }) => body);
 	const index = bodyAt(
 		screen,
@@ -126,6 +142,7 @@ export function hoverTarget(
 			key: `dog-${index}`,
 			meshes: () => dogs.meshes(index),
 			relation: "hostile",
+			cursor: "attack",
 		};
 	const member = members[index - hostiles.length];
 	if (member)
@@ -136,6 +153,7 @@ export function hoverTarget(
 					.getChildMeshes()
 					.filter((mesh) => mesh.name !== "selection"),
 			relation: "company",
+			cursor: allyCursor(member.down()),
 		};
 	const hit = scene.pickWithRay(
 		ray(screen),
@@ -144,5 +162,10 @@ export function hoverTarget(
 	const id = hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
 	return id === undefined
 		? undefined
-		: { key: id, meshes: lootMeshes(id), relation: "object" };
+		: {
+				key: id,
+				meshes: lootMeshes(id),
+				relation: "object",
+				cursor: lootCursor(loot.kind(id)),
+			};
 }
