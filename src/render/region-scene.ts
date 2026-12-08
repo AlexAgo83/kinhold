@@ -27,6 +27,7 @@ import {
 	riverDistance,
 	riverPoint,
 	riverSurface,
+	startGround,
 } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
@@ -64,6 +65,7 @@ export async function startRegionScene(
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
+		layWildLoot?: (ground: ReturnType<typeof startGround>) => void; // A new game only.
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -150,6 +152,7 @@ export async function startRegionScene(
 	const marker = () => lead().marker(project);
 	const position = () => lead().position();
 	const placement = () => lead().placement();
+	game.layWildLoot?.(startGround(region, height));
 	const loot = regionLootModels(
 		scene,
 		game.loot.map(({ id, kind, offset, inventory }) => ({
