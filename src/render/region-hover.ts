@@ -1,6 +1,7 @@
 import "@babylonjs/core/Layers/effectLayerSceneComponent.js";
 import type { Ray } from "@babylonjs/core/Culling/ray.js";
 import { SelectionOutlineLayer } from "@babylonjs/core/Layers/selectionOutlineLayer.js";
+import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -45,6 +46,20 @@ export function regionHover(
 	const layer = new SelectionOutlineLayer("hover-outline", scene);
 	layer.outlineThickness = thickness;
 	let shown: string | undefined;
+	// The outline hides behind what stands in front of it through a depth pass over the whole view, made
+	// on the first hover and never stopped: about 185 draws a frame. Only depth of field needs it otherwise,
+	// so it runs while something is hovered or while depth of field is on.
+	scene.onBeforeRenderObservable.add(() => {
+		const needed =
+			shown !== undefined ||
+			scene.postProcessRenderPipelineManager.supportedPipelines.some(
+				(pipeline) =>
+					pipeline instanceof DefaultRenderingPipeline &&
+					pipeline.depthOfFieldEnabled,
+			);
+		for (const depth of Object.values(scene._depthRenderer ?? {}))
+			depth.enabled = needed;
+	});
 	const clear = () => {
 		if (!shown) return;
 		layer.clearSelection();
