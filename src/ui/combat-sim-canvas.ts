@@ -36,6 +36,14 @@ export function drawSim(
 ) {
 	const context = canvas.getContext("2d");
 	if (!context) return;
+	const fit = (size: number, shown: number) =>
+		Math.max(1, Math.round(shown || size));
+	const wide = fit(canvas.width, canvas.clientWidth);
+	const tall = fit(canvas.height, canvas.clientHeight);
+	if (canvas.width !== wide || canvas.height !== tall) {
+		canvas.width = wide;
+		canvas.height = tall;
+	}
 	const colors = palette[theme];
 	const { width, height } = canvas;
 	const bodies = [

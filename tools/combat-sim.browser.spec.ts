@@ -32,7 +32,10 @@ for (const theme of ["parchment", "dusk"] as const) {
 		expect(await canvas.getAttribute("data-sim-seconds")).not.toBe(seconds);
 
 		// Pause holds it; a step moves it a tenth of a second.
-		await page.getByRole("button", { name: "Pause" }).click();
+		await page
+			.locator(".kf-sim")
+			.getByRole("button", { name: "Pause", exact: true })
+			.click();
 		await expect(page.getByText("En pause")).toBeVisible();
 		const held = await canvas.getAttribute("data-sim-seconds");
 		await page.waitForTimeout(600);
