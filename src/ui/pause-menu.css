@@ -53,14 +53,14 @@
 /* Wide screens: the settings open beside the menu, over the paused game, instead of replacing it. */
 @media (min-width: 1180px) {
 	.kf-pause[open]:has(~ .kf-settings[open]) {
-		inset: 16.7vh auto auto calc(50% - 570px);
+		inset: calc(16px / var(--ford-scale, 1)) auto auto calc(50% - 570px);
 		margin: 0;
 		width: 380px;
 	}
 
 	.kf-pause[open] ~ .kf-settings[open] {
 		position: fixed;
-		inset: 16.7vh auto auto calc(50% - 150px);
+		inset: calc(16px / var(--ford-scale, 1)) auto auto calc(50% - 150px);
 		margin: 0;
 		width: 720px;
 	}

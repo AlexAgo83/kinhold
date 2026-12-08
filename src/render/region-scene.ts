@@ -15,6 +15,7 @@ import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
+import { projectOrderPaths } from "./order-paths";
 import { buildRegionHorizon } from "./region-horizon";
 import { hoverTarget, regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";
@@ -26,6 +27,7 @@ import {
 	riverDistance,
 	riverPoint,
 	riverSurface,
+	startGround,
 } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
 import { createRegionTiles } from "./region-tiles";
@@ -63,6 +65,7 @@ export async function startRegionScene(
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
+		layWildLoot?: (ground: ReturnType<typeof startGround>) => void; // A new game only.
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -149,6 +152,7 @@ export async function startRegionScene(
 	const marker = () => lead().marker(project);
 	const position = () => lead().position();
 	const placement = () => lead().placement();
+	game.layWildLoot?.(startGround(region, height));
 	const loot = regionLootModels(
 		scene,
 		game.loot.map(({ id, kind, offset, inventory }) => ({
@@ -365,13 +369,15 @@ export async function startRegionScene(
 		showPack: pack.sync,
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
-		cue: (index: number, pose?: "strike" | "stagger" | "down", ms?: number) =>
-			members[index]?.cue(pose, ms),
+		cue: (
+			index: number,
+			...rest: Parameters<(typeof members)[number]["cue"]>
+		) => members[index]?.cue(...rest),
 		dogAt,
 		player: position,
 		placement,
-		draw: (index: number, on: boolean) =>
-			members[index]?.pawn.draw("rightHand", on),
+		face: (index: number, heading: number) => members[index]?.face(heading),
+		draw: (i: number, on: boolean) => members[i]?.pawn.draw("rightHand", on),
 		soundSources: () =>
 			members.map(({ figure, pose }) => ({
 				at: [figure.position.x, figure.position.y, figure.position.z] as const,
@@ -424,12 +430,8 @@ export async function startRegionScene(
 			gait: lead().orders.gait,
 		}),
 		gait: (value: Gait) => lead().orders.setGait(value),
-		waypoints: () =>
-			lead().orders.goals.length
-				? [position(), ...lead().orders.goals.map(({ point }) => point)].map(
-						({ x, y }) => project(new Vector3(x, height(x, y) + 0.15, y)),
-					)
-				: [],
+		waypoints: (chosen: readonly number[]) =>
+			projectOrderPaths(members, lead(), chosen, height, project),
 		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),

@@ -113,6 +113,8 @@ const humanoidClips = {
 	stagger: "HitRecieve",
 	down: "Death",
 	rise: "Idle",
+	kneel: "KneelWork",
+	open: "OpenChest",
 };
 const wolfClips = {
 	idle: "Idle",
@@ -133,6 +135,8 @@ const wolfClips = {
 	stagger: "Idle_HitReact1",
 	down: "Death",
 	rise: "Idle",
+	kneel: "Idle",
+	open: "Idle",
 };
 // Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
 const figureClips = (
@@ -164,6 +168,8 @@ const figureClips = (
 		stagger: or("Stagger", "Idle"),
 		down: or("Death", "Idle"),
 		rise: or("GetUp", "Idle"),
+		kneel: or("KneelWork", "Idle"),
+		open: or("OpenChest", "Idle"),
 	};
 };
 export type Pose = keyof typeof humanoidClips;
@@ -328,6 +334,7 @@ export function fordPawnModels(
 					const blend = Boolean(
 						(!reduced &&
 							(combatPoses.has(pose) ||
+								pose === "down" ||
 								(current && combatPoses.has(current)))) ||
 							(figure &&
 								!reduced &&
@@ -378,6 +385,8 @@ export function fordPawnModels(
 						dodge: 0.5,
 						stagger: 0.38,
 						rise: 1,
+						kneel: 0.5,
+						open: 0.5,
 					} as const;
 					player.sample(
 						group.from + span * (pose in at ? at[pose as keyof typeof at] : 0),

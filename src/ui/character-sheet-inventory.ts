@@ -46,7 +46,7 @@ export function sheetInventory(
 		loadValue,
 		loadTier,
 	);
-	head.append(element("h2", "", msg("sheetBackpack")), load);
+	head.append(element("h2", "", msg("sheetBackpack")));
 	const grid = element("div", "kf-sheet-grid");
 	grid.tabIndex = 0;
 	grid.setAttribute("role", "group");
@@ -68,7 +68,7 @@ export function sheetInventory(
 	const card = element("div", "kf-sheet-item-card");
 	const status = element("div", "kf-sheet-status");
 	status.setAttribute("role", "status");
-	root.append(head, grid, card, status);
+	root.append(head, grid, load, card, status);
 	const overlays = sheetOverlays(dialog, msg);
 	const slotButtons = new Map<SheetSlot, HTMLButtonElement>();
 	const itemButtons = new Map<string, HTMLButtonElement>();
@@ -379,6 +379,13 @@ export function sheetInventory(
 					"sheetMenuCook",
 					() => {
 						if (inventory.cook(item.id)) done();
+					},
+				];
+			if (entry.action === "make")
+				return [
+					"sheetMenuMake",
+					() => {
+						if (inventory.make(item.id)) done();
 					},
 				];
 			if (entry.action === "equip")

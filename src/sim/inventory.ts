@@ -28,6 +28,8 @@ export type ItemDefinition = {
 	heal?: number;
 	/** The kind the item becomes once cooked, for raw food. */
 	cooksInto?: string;
+	/** What `count` of these make together at work: one item of `kind`. */
+	makes?: { kind: string; count: number };
 };
 export type ItemDefinitions = Record<string, ItemDefinition>;
 export type GridPosition = { x: number; y: number; rotated?: boolean };
@@ -174,4 +176,28 @@ export function encumbrance(weight: number, limit: number) {
 		: weight >= limit * 0.8
 			? "burdened"
 			: "normal";
+}
+
+/**
+ * Takes every equipped item off into the grid, each into the first free cell, growing the grid by a row when
+ * none is free; returns what it moved, with the slot each came from, so it can be put back.
+ */
+export function looseEquipment(
+	inventory: Inventory,
+	definitions: ItemDefinitions,
+) {
+	const moved: { id: string; slot: EquipmentSlot }[] = [];
+	for (const item of inventory.items) {
+		if (typeof item.at !== "string") continue;
+		const slot = item.at;
+		item.at = { x: 0, y: inventory.height };
+		let at = firstFit(inventory, definitions, item.kind);
+		while (!at) {
+			inventory.height++;
+			at = firstFit(inventory, definitions, item.kind);
+		}
+		item.at = at;
+		moved.push({ id: item.id, slot });
+	}
+	return moved;
 }

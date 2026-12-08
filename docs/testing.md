@@ -32,7 +32,12 @@ The list reporter records each attempt and the pass count.
 The browser suite is a local gate: run it with `npm run ci` before pushing. GitHub CI does not run it on pushes or pull
 requests, because it takes too long. The `browser` job, started by hand from the workflow page, runs it on a self-hosted
 GPU runner labelled `kinhold-gpu`, with `KINFALL_GPU=1`. That variable makes Playwright launch Chromium on the graphics
-card through ANGLE; without it, Chromium draws with SwiftShader. GitHub's own runners keep the fast checks: types, unit
+card through ANGLE; without it, Chromium draws with SwiftShader. On a WSL worker Mesa would still pick llvmpipe, on the CPU; with
+`KINFALL_GPU=1` the Playwright config (which `tools/capture.sh` runs) and `tools/bench-region.mjs` set `GALLIUM_DRIVER=d3d12` and
+`MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` themselves, so the variable is enough. A global setup (`tools/gpu-guard.ts`) then
+reads the WebGL renderer before any test and stops the run with a clear message on llvmpipe or SwiftShader; the bench
+refuses software renderers the same way unless `--software` is given. Each run builds and serves on a port free when it
+starts, closed with the run, so runs on a shared worker never meet; `KINFALL_PORT` still forces one. GitHub's own runners keep the fast checks: types, unit
 tests, the build, the code map and the secret scan.
 
 ## Checking a figure change by eye

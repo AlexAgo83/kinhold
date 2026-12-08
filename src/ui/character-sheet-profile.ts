@@ -107,17 +107,22 @@ export function sheetEquipment(
 	left.append(...slots.slice(0, 6).map(slot));
 	right.append(...slots.slice(6).map(slot));
 	figure.append(left, stage, right);
+	root.append(figure);
+	return root;
+}
+
+/** The four attributes as chips for the sheet's header. */
+export function sheetAttributes(t: Translator, profile: SheetProfile) {
 	const values = element("dl", "kf-sheet-attributes");
 	for (const { statistic, level } of profile.attributes) {
 		const pair = element("div");
 		pair.append(
-			element("dt", "", msg(statisticLabels[statistic])),
+			element("dt", "", t.formatMessage(statisticLabels[statistic])),
 			element("dd", "", String(level)),
 		);
 		values.append(pair);
 	}
-	root.append(figure, values);
-	return root;
+	return values;
 }
 
 /** Blessures: the live figure with its wound tags, the body's condition, each wounded part and the needs. */

@@ -359,11 +359,6 @@
 	height: 100%;
 	pointer-events: none;
 }
-.kf-hud-waypoints line {
-	stroke: var(--ink);
-	stroke-width: 2px;
-	stroke-dasharray: 6 5;
-}
 .kf-hud-waypoint {
 	position: absolute;
 	display: grid;

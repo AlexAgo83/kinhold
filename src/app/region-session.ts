@@ -3,6 +3,7 @@ import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
 import { bodyAt } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
+import { orderPathOverlay } from "../render/order-paths";
 import { startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
@@ -49,6 +50,7 @@ import { openCompanySheet } from "./region-sheet";
 import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
 import { regionTrade } from "./region-trade";
+import { groundFits, wildLoot } from "./region-wild-loot";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -120,6 +122,7 @@ export async function startRegionSession(
 		translator: () => translator,
 		journal,
 		searched: (point) => lead().fieldCharacter.search(point),
+		acted: (pose) => view.cue(leader, pose, pose === "open" ? 1400 : 2400),
 		walk: (point) => {
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
@@ -203,6 +206,8 @@ export async function startRegionSession(
 		actions,
 		updates,
 	);
+	const orderPaths = orderPathOverlay();
+	hud.waypointLayer.prepend(orderPaths.root);
 	const saving = regionSaving({
 		company,
 		view: () => view,
@@ -254,6 +259,7 @@ export async function startRegionSession(
 				updates,
 				hud.root,
 			);
+			hud.waypointLayer.prepend(orderPaths.root);
 			hud.journal(events);
 			update();
 			dialog.close();
@@ -298,6 +304,15 @@ export async function startRegionSession(
 				selected: () => leader,
 				event: record,
 				loot: containers,
+				// A new game's wild loot, drawn from a world seed of its own; a save keeps its loot.
+				layWildLoot: loaded?.loot
+					? undefined
+					: (ground) => {
+							const seed = Math.floor(Math.random() * 2 ** 32);
+							containers.push(
+								...wildLoot(seed, (offset) => groundFits(offset, ground)),
+							);
+						},
 			},
 		);
 	} catch (error) {
@@ -554,7 +569,7 @@ export async function startRegionSession(
 		preferences.setGameHour(current.hour);
 		hud.clock(current, elapsed, sampleTime);
 		update();
-		hud.waypoints(view.waypoints());
+		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));
 		trade.frame();
 		pack.frame();
