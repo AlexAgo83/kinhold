@@ -68,6 +68,16 @@ async function startGame(page: Page) {
 					? 5
 					: undefined,
 	});
+	// The playthrough is one story told twice, once a theme: the same companions and the same wild loot in both,
+	// so the fight ends the same way. Chance is seeded; the game's own simulation never reads it.
+	if (scenario === "playthrough")
+		await page.addInitScript(() => {
+			let state = 20261208;
+			Math.random = () => {
+				state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+				return state / 2 ** 32;
+			};
+		});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
 	if ([...playOn, "bushes", "roam", "mass"].includes(scenario ?? ""))
