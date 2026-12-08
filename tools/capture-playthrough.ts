@@ -95,7 +95,10 @@ export async function playthroughShots(
 	await marker.click();
 	await stepRegionClock(page, 4000);
 	await shot("loot-2-opened");
-	await page.getByText("Fouiller", { exact: true }).first().click();
+	await page
+		.locator(".kf-hud-row", { hasText: "Fouiller" })
+		.first()
+		.click({ timeout: 15_000 });
 	await stepRegionClock(page, 6000);
 	await shot("loot-3-searched");
 	const panel = page.locator(".kf-loot");
