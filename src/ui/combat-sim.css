@@ -1,0 +1,104 @@
+.kf-models {
+	display: flex;
+	flex-direction: column;
+}
+.kf-models > .kf-models__frame {
+	flex: 1;
+	min-height: 0;
+}
+.kf-models__nav {
+	display: flex;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--surface-400, currentcolor);
+}
+.kf-models__nav .kf-btn[aria-pressed="true"] {
+	background: var(--surface-300);
+}
+.kf-sim {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template: minmax(0, 1fr) auto / minmax(260px, 22%) minmax(0, 1fr) minmax(
+			280px,
+			24%
+		);
+	gap: 12px;
+	padding: 12px;
+}
+.kf-sim[hidden] {
+	display: none;
+}
+.kf-sim__camps {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow: auto;
+}
+.kf-sim h3 {
+	margin: 4px 0;
+	font: var(--type-title, inherit);
+}
+.kf-sim__camp,
+.kf-sim__settings,
+.kf-sim__reading {
+	padding: 10px 12px;
+}
+.kf-sim__row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 0;
+	border-bottom: 1px dotted var(--surface-400, currentcolor);
+}
+.kf-sim__row input {
+	width: 5em;
+	text-align: right;
+}
+.kf-sim__row output {
+	font-weight: 700;
+}
+.kf-sim__presets,
+.kf-sim__overlays,
+.kf-sim__transport {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.kf-sim__stage {
+	position: relative;
+	min-height: 0;
+	display: flex;
+}
+.kf-sim__canvas {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	background: var(--surface-100);
+}
+.kf-sim__overlays {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	right: 8px;
+}
+.kf-sim__overlays > span {
+	margin-right: auto;
+}
+.kf-sim__overlays .kf-btn[aria-pressed="true"],
+.kf-sim .kf-models__segments .kf-btn[aria-pressed="true"] {
+	background: var(--surface-300);
+}
+.kf-sim__state {
+	margin: 0 0 6px;
+	font-size: 1.6em;
+	font-weight: 700;
+}
+.kf-sim__transport {
+	grid-column: 1 / -1;
+}
+.kf-sim__batch {
+	margin-left: auto;
+}

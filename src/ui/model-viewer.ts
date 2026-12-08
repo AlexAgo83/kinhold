@@ -1,4 +1,5 @@
 import { createTranslator, type Translator } from "./catalogs/format-message";
+import { combatSimView } from "./combat-sim-view";
 import { element } from "./dom";
 import { fordPreferences } from "./ford-preferences";
 import { initializeMotion, isMotionReduced, onMotionChange } from "./motion";
@@ -197,7 +198,31 @@ export function mountModelViewer<Id extends string>(
 		(entry) => void show(entry),
 	);
 	frame.append(library.rail, library.root, pane, inspector);
-	main.append(frame);
+	const sim = combatSimView(translator, () =>
+		document.documentElement.dataset.theme === "dusk" ? "dusk" : "parchment",
+	);
+	sim.root.hidden = true;
+	const nav = element("nav", "kf-models__nav");
+	nav.setAttribute("aria-label", msg("modelsTitle"));
+	const pages = [
+		[msg("simModelsTab"), frame],
+		[msg("simTab"), sim.root],
+	] as const;
+	const navButtons = pages.map(([label, page]) => {
+		const button = settingButton(label, () => {
+			for (const [other, [, node]] of pages.entries()) {
+				node.hidden = node !== page;
+				navButtons[other]?.setAttribute("aria-pressed", String(node === page));
+			}
+			if (page === sim.root) sim.redraw();
+		});
+		return button;
+	});
+	navButtons[0]?.setAttribute("aria-pressed", "true");
+	navButtons[1]?.setAttribute("aria-pressed", "false");
+	nav.append(...navButtons);
+	if (query.get("tab") === "combat") navButtons[1]?.click();
+	main.append(nav, frame, sim.root);
 	document.body.append(main);
 	let preview: Preview<Id>;
 	try {
