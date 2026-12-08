@@ -12,6 +12,7 @@ import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imagePro
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
+import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -24,6 +25,29 @@ import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipe
 import { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
 import { skyDome } from "./sky-dome";
+
+/** Flora too small to show a shadow beyond the nearest cascade. */
+const smallFlora = /^region-flora-(shrub|stone|rock)/;
+
+/**
+ * A render list that leaves out the meshes whose names match `out`, from layer (cascade) `from` on; the default
+ * list below it. One array is kept and refilled, so no list is allocated a frame.
+ */
+export function leaving(
+	out: RegExp,
+	from = 0,
+): NonNullable<RenderTargetTexture["getCustomRenderList"]> {
+	const kept: AbstractMesh[] = [];
+	return (layer, list, length) => {
+		if (layer < from || !list) return null;
+		kept.length = 0;
+		for (let index = 0; index < length; index++) {
+			const mesh = list[index] as AbstractMesh;
+			if (!out.test(mesh.name)) kept.push(mesh);
+		}
+		return kept;
+	};
+}
 
 /** Photographic sky, warm sun with soft shadows, haze and a filmic grade, after the illustrations. */
 export function fordLight(scene: Scene, regionViewDistance?: () => number) {
@@ -112,6 +136,22 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	shadows.darkness = 0.58;
 	shadows.bias = 0.004;
 	shadows.normalBias = 0.02;
+	// Shrubs, stones and rocks cast only in the nearest cascade: farther out their shadows are a few pixels, and
+	// casting them there cost 75 draws a frame (docs/design/performance.md).
+	const map =
+		shadows instanceof CascadedShadowGenerator && shadows.getShadowMap();
+	if (map) map.getCustomRenderList = leaving(smallFlora, 1);
+	// Ground cover stays out of the depth pass (depth of field, the hover outline): grass lies on the ground and
+	// shares its depth to a few centimetres, and drawing it there cost 66 draws a frame. The pass is made by
+	// whichever needs it first, so it is caught when it appears.
+	const shallow = leaving(/^ground-cover/);
+	scene.onBeforeRenderObservable.add(() => {
+		for (const depth of Object.values(scene._depthRenderer ?? {})) {
+			const depthMap = depth.getDepthMap();
+			if (depthMap.getCustomRenderList !== shallow)
+				depthMap.getCustomRenderList = shallow;
+		}
+	});
 	const casts = (mesh: AbstractMesh) =>
 		mesh.name !== resources.ground &&
 		!mesh.name.startsWith("sky") &&

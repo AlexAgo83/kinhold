@@ -1,4 +1,4 @@
-import { element } from "./dom";
+import { cssSize, element } from "./dom";
 import "./combat-floats.css";
 
 /** A bar above an entity: where it stands on screen, how much of it is left, and an optional state word. */
@@ -24,6 +24,7 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 		string,
 		{ root: HTMLElement; fill: HTMLElement; word: HTMLElement }
 	>();
+	const size = cssSize(canvas);
 	return {
 		layer,
 		/** Places the bars of this frame; those not listed are removed. */
@@ -51,8 +52,8 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 					!item.visible ||
 					item.x < 0 ||
 					item.y < 0 ||
-					item.x >= canvas.clientWidth ||
-					item.y >= canvas.clientHeight;
+					item.x >= size.width ||
+					item.y >= size.height;
 				bar.root.dataset.hostile = String(item.hostile === true);
 				bar.root.style.left = `${item.x}px`;
 				bar.root.style.top = `${item.y}px`;

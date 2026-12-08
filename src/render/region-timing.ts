@@ -35,6 +35,8 @@ export type RegionFrame = {
 	frame: number;
 	cpu: number;
 	gpu: number | null;
+	/** Draw calls over the whole frame, shadow maps and post-processing included. */
+	draws: number;
 	systems: ReturnType<typeof systemCosts>;
 };
 
@@ -48,6 +50,7 @@ export function regionTiming(scene: Scene, player: TransformNode) {
 	let main = false;
 	let shadow = false;
 	let head = 0;
+	let drawsAtStart = 0;
 	let frames: RegionFrame[] = [];
 	let watched = new Map<Mesh, () => void>();
 	const counted = new Set<Mesh>();
@@ -211,8 +214,10 @@ export function regionTiming(scene: Scene, player: TransformNode) {
 				frame: 0,
 				cpu: 0,
 				gpu: null,
+				draws: 0,
 				systems: systemCosts(),
 			};
+			drawsAtStart = draws();
 			pollGpu();
 			if (previous && now > previous.start) {
 				previous.frame = now - previous.start;
@@ -264,7 +269,11 @@ export function regionTiming(scene: Scene, player: TransformNode) {
 			}
 		},
 		end() {
-			if (current) current.cpu += performance.now() - current.start;
+			if (!current) return;
+			current.cpu += performance.now() - current.start;
+			// The engine may restart its counter inside the render: then it already holds the whole frame.
+			const total = draws();
+			current.draws = total >= drawsAtStart ? total - drawsAtStart : total;
 		},
 		async drainGpu() {
 			for (let i = 0; i < 120 && queries.length && !gl?.isContextLost(); i++) {

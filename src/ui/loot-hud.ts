@@ -1,6 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { SheetCell } from "./character-sheet-model";
-import { element } from "./dom";
+import { cssSize, element } from "./dom";
 import { itemLabels } from "./item-labels";
 import { itemTile } from "./item-tile";
 import "./loot-hud.css";
@@ -174,14 +174,17 @@ export function lootHud(
 				markers.set(marker.id, created);
 				button = created;
 			}
-			button.setAttribute("aria-label", name(marker));
-			button.title = name(marker);
+			const text = name(marker);
+			if (button.title !== text) {
+				button.setAttribute("aria-label", text);
+				button.title = text;
+			}
 			button.hidden =
 				!marker.visible ||
 				marker.x < 0 ||
 				marker.y < 0 ||
-				marker.x >= canvas.clientWidth ||
-				marker.y >= canvas.clientHeight;
+				marker.x >= cssSize(canvas).width ||
+				marker.y >= cssSize(canvas).height;
 			button.dataset.near = String(marker.near);
 			button.style.left = `${marker.x}px`;
 			button.style.top = `${marker.y}px`;

@@ -1,6 +1,6 @@
 {
 	"entry": [
-		"tools/{bench-region,figure-captures}.mjs",
+		"tools/{bench-region,bench-scenes,figure-captures}.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs",
 		"tools/gpu-guard.ts"
 	],
