@@ -11,9 +11,8 @@ function start(herbs: string[], working: boolean) {
 		() => 10,
 		() => {},
 	);
-	herbs.forEach((id, x) =>
-		session.pack.items.push({ id, kind: "herbs", at: { x, y: 5 } }),
-	);
+	for (const [x, id] of herbs.entries())
+		session.pack.items.push({ id, kind: "herbs", at: { x, y: 5 } });
 	const { inventory } = session.sheet(
 		"Scout",
 		() => ({ x: 0, y: 0 }),
