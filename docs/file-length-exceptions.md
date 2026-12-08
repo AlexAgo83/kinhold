@@ -11,3 +11,4 @@
 - `src/app/region-session.ts`: the session closes over one selection, one clock and one view, so its dispatch, selection and frame loop share state; splitting them would mean threading that state through every helper.
 - `src/ui/settings.ts`: one dialog builds every settings control from one table of choices; a control is a few lines, and splitting the table would scatter the settings across files.
 - `src/app/region-pack-session.ts`: the pack session closes over one set of hostiles, members and fallen state, so combat cues, spacing and body aid share it; splitting would thread that state through every helper.
+- `tools/region-capture.browser.spec.ts`: the capture scenarios share one set of helpers and one scenario table; each scenario is a few lines beside the shared drawing code.
