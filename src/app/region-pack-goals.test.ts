@@ -138,3 +138,26 @@ test("an attacker aims where a running target will be, and follows a fleer past 
 	);
 	expect(far?.y).toBeCloseTo(5 + fleePace(fleer(22.5)));
 });
+
+test("a member whose target is within reach holds its place, and only one standing on another moves", () => {
+	const wolf = (y: number): Dog => ({
+		...(ditchdogs({ x: 0, y }, 1)[0] as Dog),
+		state: "chase",
+	});
+	const goals = (dog: Dog, places: { x: number; y: number }[]) =>
+		memberGoals(
+			[dog],
+			places,
+			places.map(() => "attack" as const),
+			() => false,
+		);
+	// A bite reaches 2.1 m: a wolf 2 m off is already close enough, one 3 m off is not.
+	expect(goals(wolf(2), [{ x: 0, y: 0 }])[0]).toBeUndefined();
+	expect(goals(wolf(3), [{ x: 0, y: 0 }])[0]).toBeDefined();
+	// Two members on one spot do not both stay.
+	const stacked = goals(wolf(2), [
+		{ x: 0, y: 0 },
+		{ x: 0, y: 0 },
+	]);
+	expect(stacked.every(Boolean)).toBe(true);
+});

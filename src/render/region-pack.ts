@@ -26,6 +26,8 @@ export function regionPack(
 		seed?: number;
 		/** A blow met (a stagger, a block, a dodge) held over the dog's own state for a while. */
 		cue?: { pose: CombatCue; left: number };
+		/** Milliseconds since the dog last moved: the simulation steps in bursts, so a walker keeps walking between them. */
+		still?: number;
 	}[] = [];
 	const blood = regionBlood(scene, height);
 	let last = 0;
@@ -125,6 +127,7 @@ export function regionPack(
 					body.node.position.x - before.x,
 					body.node.position.z - before.z,
 				);
+				body.still = moved > 1e-4 ? 0 : (body.still ?? 0) + step;
 				if (body.cue) body.cue.left -= step;
 				if (!body.cue || body.cue.left <= 0 || dog.state === "dead")
 					body.cue = undefined;
@@ -146,7 +149,7 @@ export function regionPack(
 									)
 								: dog.state === "chase" || dog.state === "flee"
 									? "run"
-									: dog.state === "roam" && moved > 1e-4
+									: dog.state === "roam" && (body.still ?? 0) < 500
 										? "walk"
 										: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.

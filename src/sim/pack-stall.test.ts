@@ -49,7 +49,7 @@ test("a hunter held on the spot tries other places, then stands and waits instea
 
 test("a raider whose place by its prey is taken by another member goes round and strikes, never running on the spot", () => {
 	// Our member at the origin; another stands on the spot the raider makes for, between them.
-	const company = [member(0, 0), member(0, 1.26, "flee")];
+	const company = [member(0, 0), member(0, 1.62, "flee")];
 	const [raider] = bandits({ x: 0, y: 6 }, 1, 1) as [Dog];
 	raider.prey = 0;
 	raider.heading = Math.PI;

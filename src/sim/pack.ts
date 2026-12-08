@@ -138,7 +138,8 @@ const sight = 22;
  * How close a hostile closes before it bites or swings, centre to centre: a man's arm length past two men's
  * bodies, or a wolf's head (`bodies`) just touching what it bites, and as far again against a wolf.
  */
-const reach = (wolf: boolean) => (wolf ? 1.7 : 1.4);
+/** How far a blow reaches, in metres: a bite is a little longer than a swing. */
+export const reach = (wolf: boolean) => (wolf ? 2.1 : 1.8);
 const isWolf = (dog: Dog) => dog.kind !== "bandit";
 const chaseSpeed = 5.2;
 /** A dog that has run this far is gone for the night. */

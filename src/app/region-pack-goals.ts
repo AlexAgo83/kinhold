@@ -5,7 +5,7 @@ import { type FieldProfile, maximumCondition } from "../sim/field-character";
 import { gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
 import { carriedGrams, carryLimit, encumbrance } from "../sim/inventory";
-import { type Dog, runPace } from "../sim/pack";
+import { type Dog, reach, runPace } from "../sim/pack";
 import { fleePace } from "../sim/pack-flight";
 import type { MapPoint } from "../sim/point";
 import { gap, outside } from "./region-pack-support";
@@ -115,6 +115,17 @@ export function memberGoals(
 				return undefined;
 			}
 			targets.set(index, target);
+			// Close enough to strike: hold the place instead of steering to a slot round the target, unless another member
+			// stands on it, who then makes for a place of their own.
+			if (
+				target.state !== "flee" &&
+				gap(target, at) <= reach(target.kind !== "bandit") &&
+				places.every(
+					(other, other_index) =>
+						other_index === index || !other || gap(other, at) >= 0.8,
+				)
+			)
+				return undefined;
 			const lead = ahead(target, at, pace(index));
 			if (target.state === "flee") return lead;
 			const rank = attackers.get(target) ?? 0;
