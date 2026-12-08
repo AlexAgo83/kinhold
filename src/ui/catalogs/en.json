@@ -577,6 +577,7 @@
 	"sheetTreatHerbs": "Treat with herbs",
 	"sheetTabWounds": "Wounds",
 	"sheetTurnHint": "Drag to turn",
+	"sheetFooterHint": "Drag an item onto a slot to equip it · right click for actions",
 	"sheetStage": "Character, drag to turn",
 	"sheetWoundTag": "{part} {value}%",
 	"sheetCardSize": "{width} × {height} cells · {weight} kg",

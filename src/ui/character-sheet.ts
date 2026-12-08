@@ -3,6 +3,7 @@ import { origins, trades } from "./character-identity";
 import { sheetInventory } from "./character-sheet-inventory";
 import type { SheetMember } from "./character-sheet-model";
 import {
+	sheetAttributes,
 	sheetEquipment,
 	sheetSkills,
 	sheetWounds,
@@ -36,6 +37,7 @@ export function openCharacterSheet(
 	const name = element("h1");
 	const details = element("p");
 	identity.append(name, details);
+	const chips = element("div", "kf-sheet-chips");
 	// Members only get tabs of their own when there is more than one.
 	const members = element("div", "kf-sheet-members");
 	members.setAttribute("role", "group");
@@ -50,9 +52,10 @@ export function openCharacterSheet(
 	close.setAttribute("aria-label", msg("sheetClose"));
 	close.title = msg("sheetClose");
 	close.addEventListener("click", () => dialog.close());
-	header.append(identity, members, tabs, close);
+	header.append(identity, chips, members, tabs, close);
 	const columns = element("div", "kf-sheet-columns");
-	dialog.append(header, columns);
+	const footer = element("footer", "kf-sheet-footer", msg("sheetFooterHint"));
+	dialog.append(header, columns, footer);
 
 	let page: Page = "equipment";
 	const tabButtons = pages.map(([key, label]) => {
@@ -172,6 +175,7 @@ export function openCharacterSheet(
 			tab.setAttribute("aria-pressed", String(position === index));
 			pane.hidden = position !== index;
 		}
+		chips.replaceChildren(sheetAttributes(t, profile));
 		pane.refreshProfile();
 		pane.backpack.render();
 		void pane.stage.start();

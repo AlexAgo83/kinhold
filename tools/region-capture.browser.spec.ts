@@ -19,6 +19,7 @@ import {
 	playthroughShots,
 } from "./capture-playthrough";
 import { settingsShots } from "./capture-settings";
+import { sheetShots } from "./capture-sheet";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -395,6 +396,7 @@ const scenarios: Record<
 	},
 	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
+	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
 	inspect: async (page, canvas, shot) => {
