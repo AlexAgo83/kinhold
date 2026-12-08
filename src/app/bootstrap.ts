@@ -25,13 +25,18 @@ export function bootstrap(): void {
 			import("../render/model-preview"),
 			import("../render/model-manifest"),
 			import("../render/model-assets"),
+			import("./combat-sim-view"),
 		]).then(
 			([
 				{ mountModelViewer },
 				{ modelPreview },
 				{ studioModels },
 				{ modelSummary },
-			]) => mountModelViewer(studioModels, modelPreview, modelSummary),
+				{ combatSimView },
+			]) =>
+				mountModelViewer(studioModels, modelPreview, modelSummary, {
+					build: combatSimView,
+				}),
 		);
 		return;
 	}

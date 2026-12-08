@@ -1,4 +1,9 @@
 import "./combat-sim.css";
+import type { Stance, Weapon } from "../sim/combat";
+import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
+import { element } from "../ui/dom";
+import { settingButton } from "../ui/settings-stepper";
+import { studioSegments } from "../ui/studio-controls";
 import {
 	batch,
 	combatSim,
@@ -8,13 +13,8 @@ import {
 	type SimConfig,
 	type SimReadout,
 	simStep,
-} from "../app/combat-sim";
-import type { Stance, Weapon } from "../sim/combat";
-import type { PlainMessage, Translator } from "./catalogs/format-message";
+} from "./combat-sim";
 import { drawSim, type SimOverlays } from "./combat-sim-canvas";
-import { element } from "./dom";
-import { settingButton } from "./settings-stepper";
-import { studioSegments } from "./studio-controls";
 
 type Message = PlainMessage;
 

@@ -1,5 +1,4 @@
 import { createTranslator, type Translator } from "./catalogs/format-message";
-import { combatSimView } from "./combat-sim-view";
 import { element } from "./dom";
 import { fordPreferences } from "./ford-preferences";
 import { initializeMotion, isMotionReduced, onMotionChange } from "./motion";
@@ -64,6 +63,13 @@ export function mountModelViewer<Id extends string>(
 		reportFrame: (frame: StudioFrame | undefined) => void,
 	) => Preview<Id>,
 	measure: (id: Id) => Promise<Summary>,
+	/** A page that sits beside the model library, built by the app: the Combat tab. */
+	extra?: {
+		build(
+			translator: Translator,
+			theme: () => "parchment" | "dusk",
+		): { root: HTMLElement; redraw(): void };
+	},
 ) {
 	const query = new URLSearchParams(location.search);
 	const language = query.get("lang");
@@ -198,31 +204,31 @@ export function mountModelViewer<Id extends string>(
 		(entry) => void show(entry),
 	);
 	frame.append(library.rail, library.root, pane, inspector);
-	const sim = combatSimView(translator, () =>
+	const sim = extra?.build(translator, () =>
 		document.documentElement.dataset.theme === "dusk" ? "dusk" : "parchment",
 	);
-	sim.root.hidden = true;
+	if (sim) sim.root.hidden = true;
 	const nav = element("nav", "kf-models__nav");
 	nav.setAttribute("aria-label", msg("modelsTitle"));
-	const pages = [
+	const pages: (readonly [string, HTMLElement])[] = [
 		[msg("simModelsTab"), frame],
-		[msg("simTab"), sim.root],
-	] as const;
+	];
+	if (sim) pages.push([msg("simTab"), sim.root]);
 	const navButtons = pages.map(([label, page]) => {
 		const button = settingButton(label, () => {
 			for (const [other, [, node]] of pages.entries()) {
 				node.hidden = node !== page;
 				navButtons[other]?.setAttribute("aria-pressed", String(node === page));
 			}
-			if (page === sim.root) sim.redraw();
+			if (sim && page === sim.root) sim.redraw();
 		});
 		return button;
 	});
 	navButtons[0]?.setAttribute("aria-pressed", "true");
-	navButtons[1]?.setAttribute("aria-pressed", "false");
 	nav.append(...navButtons);
-	if (query.get("tab") === "combat") navButtons[1]?.click();
-	main.append(nav, frame, sim.root);
+	if (sim && query.get("tab") === "combat") navButtons[1]?.click();
+	if (sim) main.append(nav, frame, sim.root);
+	else main.append(frame);
 	document.body.append(main);
 	let preview: Preview<Id>;
 	try {

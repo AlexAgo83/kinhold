@@ -1,5 +1,5 @@
-import type { combatSim } from "../app/combat-sim";
 import { reach } from "../sim/pack";
+import type { combatSim } from "./combat-sim";
 
 export type SimOverlays = {
 	cursors: boolean;
