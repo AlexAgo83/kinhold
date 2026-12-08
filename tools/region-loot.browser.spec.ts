@@ -83,6 +83,10 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		// The marker over the bag lights it up, and so does the bag itself below the marker.
 		await page.mouse.move(bag.x, bag.y);
 		await expect(canvas).toHaveAttribute("data-hover", "abandoned-bag");
+		// A marker on something close keeps its full strength; only far loot fades.
+		await expect(
+			page.locator('.kf-loot-marker[data-loot="abandoned-bag"]'),
+		).toHaveAttribute("data-far", "false");
 		// A bag is searched: its cursor says so.
 		await expect(canvas).toHaveAttribute("data-cursor", "search");
 		await page.mouse.move(bag.x + 160, bag.y + 90);
