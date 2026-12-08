@@ -369,8 +369,10 @@ export async function startRegionScene(
 		showPack: pack.sync,
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
-		cue: (index: number, pose?: "strike" | "stagger" | "down", ms?: number) =>
-			members[index]?.cue(pose, ms),
+		cue: (
+			index: number,
+			...rest: Parameters<(typeof members)[number]["cue"]>
+		) => members[index]?.cue(...rest),
 		dogAt,
 		player: position,
 		placement,

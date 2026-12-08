@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { hop, hopTime, missCue, replays, strikeCue } from "./combat-poses";
+import {
+	combatPoses,
+	hop,
+	hopTime,
+	missCue,
+	replays,
+	strikeCue,
+} from "./combat-poses";
 
 describe("combat poses", () => {
 	it("swings each weapon its own way", () => {
@@ -31,5 +38,12 @@ describe("combat poses", () => {
 		}
 		expect(replays("strike", false, true)).toBe(true);
 		expect(replays("parry", true, false)).toBe(false);
+	});
+
+	it("plays the kneel and the chest lid once, crossfaded like a swing", () => {
+		expect(combatPoses.has("kneel")).toBe(true);
+		expect(combatPoses.has("open")).toBe(true);
+		expect(replays("kneel", true, false)).toBe(false);
+		expect(replays("open", true, false)).toBe(false);
 	});
 });

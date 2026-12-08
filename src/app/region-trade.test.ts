@@ -6,6 +6,7 @@ type Entries = readonly (readonly [string, () => void])[];
 /** Two members side by side: the leader carries a bandage, the other is wounded and may be down. */
 function setup(options: { dead?: boolean; down?: boolean } = {}) {
 	const treated: string[] = [];
+	const cues: [number, string | undefined][] = [];
 	const revived: number[] = [];
 	const lines: string[] = [];
 	const menus: Entries[] = [];
@@ -44,6 +45,7 @@ function setup(options: { dead?: boolean; down?: boolean } = {}) {
 			({
 				markers: () => [],
 				placements: () => places,
+				cue: (index: number, pose?: string) => cues.push([index, pose]),
 			}) as never,
 		hud: () =>
 			({
@@ -66,6 +68,7 @@ function setup(options: { dead?: boolean; down?: boolean } = {}) {
 	return {
 		trade,
 		treated,
+		cues,
 		revived,
 		lines,
 		menus,
@@ -90,8 +93,10 @@ test("a wounded ally can be treated: the bandage is used after a few seconds and
 	entries[1]?.[1]();
 	run.tick(1000);
 	expect(run.treated).toEqual([]);
+	expect(run.cues).toEqual([[0, "kneel"]]);
 	run.tick(4000);
 	expect(run.treated).toEqual(["b1"]);
+	expect(run.cues.at(-1)).toEqual([0, undefined]);
 	expect(run.revived).toEqual([1]);
 });
 

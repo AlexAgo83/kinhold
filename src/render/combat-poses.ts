@@ -1,6 +1,6 @@
 import type { Weapon } from "../sim/combat";
 
-/** The moves a fighter plays on a cue from the fight: its swing, how it meets a blow, its fall and its rise. */
+/** The moves a fighter plays on a cue from the fight: its swing, how it meets a blow, its fall and its rise, plus the kneel of searching or binding a wound and the lid-lifting of a chest. */
 export type CombatCue =
 	| "strike"
 	| "stab"
@@ -9,7 +9,9 @@ export type CombatCue =
 	| "dodge"
 	| "stagger"
 	| "down"
-	| "rise";
+	| "rise"
+	| "kneel"
+	| "open";
 
 /** Cues that play once and end, not loops: a change to or from one crossfades. */
 export const combatPoses: ReadonlySet<string> = new Set<CombatCue>([
@@ -20,6 +22,8 @@ export const combatPoses: ReadonlySet<string> = new Set<CombatCue>([
 	"dodge",
 	"stagger",
 	"rise",
+	"kneel",
+	"open",
 ]);
 
 /** The swing a weapon makes: a sword slashes, a knife stabs, fists punch, a bite is the wolf's strike. */
