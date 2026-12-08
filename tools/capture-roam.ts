@@ -136,6 +136,24 @@ export async function roamShots(
 		await stepRegionClock(page, 200);
 		const states = await read<string[]>(loaded, "data-pack");
 		if (step % 10 === 0) console.log("roam step", step, states.join(" "));
+		if (step === 3 || step === 25) {
+			// Fine samples of the limbs, a 70 ms apart, to see a clip move.
+			for (let fine = 0; fine < 10; fine++) {
+				await stepRegionClock(page, 70);
+				console.log(
+					"roam fine",
+					step,
+					await loaded.getAttribute("data-pack-poses"),
+					await loaded.evaluate((node) =>
+						JSON.stringify(
+							JSON.parse(node.dataset.packBodies ?? "[]")
+								.slice(0, 3)
+								.map((body: { pulse?: number }) => body.pulse),
+						),
+					),
+				);
+			}
+		}
 		if (step % 4 === 0)
 			console.log(
 				"roam anim",
