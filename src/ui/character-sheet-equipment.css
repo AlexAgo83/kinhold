@@ -1,7 +1,7 @@
 /* Équipement's left half, and the Compétences and Blessures pages. */
 .kf-sheet-figure {
 	display: grid;
-	grid-template-columns: 52px minmax(0, 1fr) 52px;
+	grid-template-columns: 62px minmax(0, 1fr) 62px;
 	gap: var(--space-2);
 	align-items: start;
 }
@@ -23,7 +23,9 @@
 	font: var(--type-label);
 	font-weight: 400;
 	text-align: center;
-	overflow-wrap: anywhere;
+	font-size: 11px;
+	overflow-wrap: break-word;
+	hyphens: auto;
 }
 .kf-sheet-slot-frame {
 	display: grid;
@@ -165,7 +167,7 @@
 
 @media (max-width: 720px) {
 	.kf-sheet-figure {
-		grid-template-columns: 52px minmax(0, 1fr) 52px;
+		grid-template-columns: 62px minmax(0, 1fr) 62px;
 		gap: var(--space-1);
 	}
 }

@@ -45,8 +45,8 @@
 .kf-sheet-item-card {
 	display: grid;
 	grid-template-columns: 64px minmax(0, 1fr);
-	gap: var(--space-4);
-	padding: var(--space-4);
+	gap: var(--space-3);
+	padding: var(--space-2) var(--space-3);
 	border: 1px solid var(--rule);
 	background: var(--surface-200);
 }
@@ -56,13 +56,13 @@
 .kf-sheet-card-icon {
 	display: grid;
 	place-items: center;
-	height: 120px;
+	height: 76px;
 	border: 1px solid var(--action);
 	background: var(--surface-100);
 }
 .kf-sheet-card-icon .kf-item-icon {
-	width: 56px;
-	height: 100px;
+	width: 40px;
+	height: 68px;
 	object-fit: contain;
 }
 .kf-sheet-card-text {
