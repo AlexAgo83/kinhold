@@ -86,6 +86,6 @@ The field's hostiles live in one list, as before, with a `kind` (dogs have none,
 
 ## Bodies and bandages
 
-A member who is down, or dead, can be searched: the same two-bag panel as a trade opens (the menu entry reads "Search the body" instead of "Trade"), so the other members take what the body carries. The items stay in the member's own bag, so someone who gets up keeps what was left. A dead member's body stays where it fell; there is no burial yet.
+A member who is down, or dead, can be searched: the same two-bag panel as a trade opens (the menu entry reads "Search the body" instead of "Trade"), so the other members take what the body carries. The items stay in the member's own bag, so someone who gets up keeps what was left. What the body wears comes off into the bag when the panel opens, so it can be taken too: a member who gets up dresses again in what they still have. "Take all" says in the journal when something does not fit. A slain raider leaves its blade, ration and boots, and by its seed a helmet or a gambeson. A dead member's body stays where it fell; there is no burial yet.
 
 "Treat" binds a wound of an ally with a bandage from the carrier's bag: the carrier walks over, stands still for four seconds of game clock, and the bandage is used (it stops a bleeding first, otherwise it shortens the slowest wound, as when used on oneself). A blow to the one treating, or walking away, breaks it and the bandage is kept. A knocked-down member who has stopped bleeding and can bear their wounds gets up at once, even while the pack is still about.
