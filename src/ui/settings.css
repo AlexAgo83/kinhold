@@ -14,7 +14,7 @@
 .kf-settings {
 	width: min(900px, calc(100% - 32px));
 	max-width: none;
-	max-height: calc(100% - 32px);
+	max-height: calc((100% - 32px) / var(--ford-scale, 1));
 	padding: 0;
 	color: var(--ink);
 	font: var(--type-body);
