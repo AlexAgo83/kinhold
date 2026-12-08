@@ -11,9 +11,11 @@ import { fordMaterial } from "./ford-pawns";
 import { berryBush, herbPatch } from "./region-bush";
 import { regionChest } from "./region-chest";
 
+export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
+
 type LootPlace = {
 	id: string;
-	kind: "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
+	kind: LootKind;
 	point: MapPoint;
 	/** The item on top of a loose pile, which picks its model. */
 	item?: string;
@@ -175,6 +177,7 @@ export function regionLootModels(
 		};
 	}
 	const models = new Map(places.map((place) => [place.id, model(place)]));
+	const kinds = new Map(places.map((place) => [place.id, place.kind]));
 	// The terrain streams in after the loot is made: seat every piece on the ground as it stands now.
 	let frames = 0;
 	scene.onBeforeRenderObservable.add(() => {
@@ -191,11 +194,14 @@ export function regionLootModels(
 		position: (id: string) => models.get(id)?.position(),
 		act: (id: string, action: ChestAction) => models.get(id)?.act(action),
 		ripe: (id: string, fruit: Fruit) => models.get(id)?.ripe(fruit),
+		kind: (id: string) => kinds.get(id),
 		add(place: LootPlace) {
+			kinds.set(place.id, place.kind);
 			models.get(place.id)?.dispose();
 			models.set(place.id, model(place));
 		},
 		remove(id: string) {
+			kinds.delete(id);
 			models.get(id)?.dispose();
 			models.delete(id);
 		},
