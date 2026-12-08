@@ -36,7 +36,7 @@ const smallFlora = /^region-flora-(shrub|stone|rock)/;
 export function leaving(
 	out: RegExp,
 	from = 0,
-): RenderTargetTexture["getCustomRenderList"] {
+): NonNullable<RenderTargetTexture["getCustomRenderList"]> {
 	const kept: AbstractMesh[] = [];
 	return (layer, list, length) => {
 		if (layer < from || !list) return null;
