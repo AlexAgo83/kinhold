@@ -191,6 +191,22 @@ export function openCharacterSheet(
 	});
 	turn(page);
 	show(active);
+	// The key that opens the sheet closes it again, unless the player is typing.
+	dialog.addEventListener("keydown", (event) => {
+		const target = event.target;
+		if (
+			event.key.toLowerCase() !== "i" ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.altKey ||
+			event.repeat ||
+			(target instanceof HTMLElement &&
+				(target.isContentEditable || target.closest("input, select, textarea")))
+		)
+			return;
+		event.preventDefault();
+		dialog.close();
+	});
 	const previous = document.activeElement;
 	dialog.addEventListener(
 		"close",
