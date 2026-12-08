@@ -73,6 +73,9 @@ export type SheetInventory = {
 	/** Whether the item is raw food and the member is at work, where it can be cooked. */
 	cookable(id: string): boolean;
 	cook(id: string): boolean;
+	/** Whether the item can be bound with others of its kind into something new, at work. */
+	makeable(id: string): boolean;
+	make(id: string): boolean;
 	/** Whether the item has a use (eat, treat). */
 	usable(id: string): boolean;
 	/** Moves an equipped item back into the first free cell. */
@@ -93,7 +96,7 @@ export type SheetMember = {
 };
 
 export type ItemMenuAction =
-	| { action: "use" | "cook" | "unequip" | "drop" }
+	| { action: "use" | "cook" | "make" | "unequip" | "drop" }
 	| { action: "equip"; slot: SheetSlot };
 
 /** What the item's context menu offers: use when it has a use, equip (swapping) or take off, and drop. */
@@ -104,6 +107,7 @@ export function itemMenuActions(
 	const actions: ItemMenuAction[] = [];
 	if (inventory.usable(item.id)) actions.push({ action: "use" });
 	if (inventory.cookable(item.id)) actions.push({ action: "cook" });
+	if (inventory.makeable(item.id)) actions.push({ action: "make" });
 	// A free slot first; otherwise the first one, whose item goes back to the backpack.
 	const fitting = inventory.slotsFor(item.id);
 	const slot =

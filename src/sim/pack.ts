@@ -13,6 +13,7 @@ import {
 import { type BodyPart, type FieldProfile, isDead } from "./field-character";
 import { fleePace, onLegs } from "./pack-flight";
 import { separate } from "./pack-spacing";
+import { noteStalls } from "./pack-stall";
 import type { MapPoint } from "./point";
 
 /** A ditchdog of the feral pack. Health, Mêlée and Parade follow the combat note. */
@@ -38,6 +39,12 @@ export type Dog = MapPoint & {
 	legs?: number;
 	/** A fleeing hostile a member has caught up with: it turns and fights while they stay in reach. */
 	caught?: boolean;
+	/** Seconds a hunter has been held up on the spot (see `noteStalls`). */
+	stall?: number;
+	/** How many places round its prey a held-up hunter has moved on from. */
+	detour?: number;
+	/** Fight clock until which a hunter that gave up stands and watches instead of running. */
+	rest?: number;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -138,6 +145,13 @@ export const packActive = (dogs: readonly Dog[]) =>
 const standing = (prey: Prey) => !prey.down && !isDead(prey.profile);
 const standingDog = (dog: Dog) => dog.state === "chase" || dog.state === "bite";
 const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+/** A hunter that gave up stands where it is, facing its quarry, until its rest is over. */
+const resting = (dog: Dog, clock: number) => {
+	if (dog.rest !== undefined && clock >= dog.rest) dog.rest = undefined;
+	if (dog.rest === undefined) return false;
+	dog.state = "lurk";
+	return true;
+};
 
 /**
  * Advances a pack and the company's answer by `dt` seconds of fight clock. The pack lurks until a standing
@@ -160,6 +174,7 @@ export function stepPack(
 		dogs.filter((dog) => group(dog) === kind && dog.state === "dead").length >=
 		packBreaks;
 	const wasBroken = groups.map(broken);
+	const from = dogs.map(({ x, y }) => ({ x, y }));
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone") return;
 		if (
@@ -224,12 +239,15 @@ export function stepPack(
 		const distance = gap(dog, target);
 		dog.heading = Math.atan2(target.x - dog.x, target.y - dog.y);
 		if (distance > reach(isWolf(dog))) {
+			if (resting(dog, clock)) return;
 			dog.state = "chase";
 			const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
 			// Each hunter of one member runs for its own place on a ring around them, not the same point.
-			const rank = dogs
-				.slice(0, index)
-				.filter((other) => other.prey === prey && standingDog(other)).length;
+			const rank =
+				dogs
+					.slice(0, index)
+					.filter((other) => other.prey === prey && standingDog(other)).length +
+				(dog.detour ?? 0);
 			const bearing =
 				Math.atan2(dog.x - target.x, dog.y - target.y) + slotTurn(rank);
 			const slot = {
@@ -248,6 +266,7 @@ export function stepPack(
 		bite(dog, index, prey, target, clock, random, hour, events);
 	});
 	separate(dogs, company, dt, walkable);
+	noteStalls(dogs, from, dt, clock, runPace);
 	company.forEach((member, index) => {
 		if (
 			!standing(member) ||
@@ -319,6 +338,7 @@ function clash(
 	dog.heading = Math.atan2(foe.x - dog.x, foe.y - dog.y);
 	const near = reach(isWolf(dog) || isWolf(foe));
 	if (distance > near) {
+		if (resting(dog, clock)) return;
 		dog.state = "chase";
 		const speed = dog.kind === "bandit" ? banditSpeed : chaseSpeed;
 		const step = Math.min(distance - near * 0.9, speed * dt);
@@ -365,8 +385,15 @@ function pickPrey(dog: Dog, company: Prey[]) {
 	return best;
 }
 
+/** Which way a member at `at` faces in a fight: toward the hostile they strike (the nearest in reach), if any. */
+export function strikeHeading(dogs: readonly Dog[], at: MapPoint) {
+	const target = nearestDog(dogs, at);
+	const dog = target === undefined ? undefined : dogs[target];
+	return dog && Math.atan2(dog.x - at.x, dog.y - at.y);
+}
+
 /** A living dog within reach of a member, the nearest first. */
-function nearestDog(dogs: Dog[], member: MapPoint) {
+function nearestDog(dogs: readonly Dog[], member: MapPoint) {
 	let best: number | undefined;
 	dogs.forEach((dog, index) => {
 		if (

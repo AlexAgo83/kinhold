@@ -12,6 +12,13 @@ import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
+import {
+	film,
+	keepFilm,
+	playOn,
+	playthroughShots,
+} from "./capture-playthrough";
+import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import {
 	installRegionClock,
@@ -44,7 +51,6 @@ const moving = ["wind", "wind-low", "wind-default", "gust"].includes(
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
 /** The fight scenarios: they bring the companions and play on through the fights. */
-const playOn = ["melee", "combat", "overlap", "pick", "flee", "chase"];
 
 async function startGame(page: Page) {
 	page.on("console", (message) => {
@@ -391,6 +397,8 @@ const scenarios: Record<
 	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
 	sheet: sheetShots,
+	playthrough: playthroughShots,
+	settings: settingsShots,
 	inspect: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
@@ -481,6 +489,7 @@ for (const theme of ["light", "dark"] as const) {
 			locale: "fr-CA",
 			viewport: { width: 1366, height: 768 },
 			reducedMotion: moving ? "no-preference" : "reduce",
+			...film(scenario, theme, folder),
 		});
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
@@ -493,5 +502,6 @@ for (const theme of ["light", "dark"] as const) {
 			});
 		});
 		await context.close();
+		if (scenario === "playthrough") await keepFilm(page.video(), folder);
 	});
 }

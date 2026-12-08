@@ -66,6 +66,8 @@ export function regionLootSession(
 		translator: () => Translator;
 		journal(message: JournalEntry["message"], point: MapPoint): void;
 		searched(point: MapPoint): void;
+		/** The carrier kneels to search a body or bag, or lifts a chest's lid. */
+		acted?(pose: "kneel" | "open"): void;
 		walk(point: MapPoint): void;
 		/** A carcass left the field: the dog it came from is gone with it. */
 		expired?(dog: number): void;
@@ -210,6 +212,7 @@ export function regionLootSession(
 		if (action === "take") return take(box, point);
 		if (action === "search") session.searched(point);
 		if (box.kind === "chest") view.interact(id, "open");
+		session.acted?.(box.kind === "chest" ? "open" : "kneel");
 		session.journal(
 			(msg) =>
 				msg(

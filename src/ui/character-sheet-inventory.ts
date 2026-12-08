@@ -381,6 +381,13 @@ export function sheetInventory(
 						if (inventory.cook(item.id)) done();
 					},
 				];
+			if (entry.action === "make")
+				return [
+					"sheetMenuMake",
+					() => {
+						if (inventory.make(item.id)) done();
+					},
+				];
 			if (entry.action === "equip")
 				return [
 					"sheetMenuEquip",

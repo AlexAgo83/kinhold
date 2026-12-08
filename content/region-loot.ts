@@ -50,8 +50,8 @@ export const carcass = (
 	};
 };
 
-/** Game hours a picked bush or herb patch takes to grow again: two and a half days. */
-export const bushRegrowth = 60;
+/** Game hours a picked bush or herb patch takes to grow again: one day. */
+export const bushRegrowth = 24;
 
 /** Whether a container is a plant that is picked clean and grows again. */
 export const grows = ({ kind }: { kind: LootKind }) =>
@@ -101,7 +101,11 @@ function stock(
 	};
 }
 
-/** Loot placed around the ford at the start of a new game. */
+/**
+ * The loot laid by hand round the ford at the start of a new game: the mill chest, a bag, a sword, and one
+ * bush and one herb patch by the path. The rest grows from the world seed (`wildLoot`). The bushes and
+ * patches once fixed by the mill and the hollow keep loading from older saves, which store their loot.
+ */
 export function regionLoot(): LootContainer[] {
 	return [
 		{
@@ -140,11 +144,7 @@ export function regionLoot(): LootContainer[] {
 			offset: { x: 3, y: 6 },
 			inventory: stock(1, 3, { sword: { x: 0, y: 0 } }, "dropped-sword"),
 		},
-		bush("bush-mill", -9, -3),
 		bush("bush-path", 11, 3),
-		bush("bush-hollow", -3, -11),
 		herbs("herbs-path", 8, 7),
-		herbs("herbs-mill", -12, 2),
-		herbs("herbs-hollow", 2, -13),
 	];
 }

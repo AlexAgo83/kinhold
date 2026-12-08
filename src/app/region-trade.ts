@@ -1,5 +1,6 @@
 import { fieldItems } from "../../content/field-inventory";
 import { bodyAt, type OnScreen } from "../render/body-shapes";
+import type { CombatCue } from "../render/combat-poses";
 import { pawnPickRadius } from "../render/field-picking";
 import { wholeness } from "../sim/combat";
 import {
@@ -34,6 +35,8 @@ type Deps = {
 	view: () => {
 		markers(): (MapPoint & { visible: boolean; body: OnScreen })[];
 		placements(): { position: MapPoint }[];
+		/** Plays a pose on a member for a while; none clears it. */
+		cue?(index: number, pose?: CombatCue, ms?: number): void;
 	};
 	hud: () => ReturnType<typeof lootHud>;
 	translator: () => Translator;
@@ -82,6 +85,7 @@ export function regionTrade({
 	function stopTreating(broken: boolean) {
 		const was = treating;
 		treating = undefined;
+		if (was) view().cue?.(was.healer);
 		toTreat = undefined;
 		if (broken && was)
 			journal(
@@ -104,6 +108,7 @@ export function regionTrade({
 		}
 		toTreat = undefined;
 		company[healer]?.orders.wait();
+		view().cue?.(healer, "kneel", treatTime);
 		treating = {
 			healer,
 			patient: index,

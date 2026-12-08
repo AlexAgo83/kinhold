@@ -182,6 +182,21 @@ export function fieldCharacterSession(
 						settle();
 						return training.cook(id, player());
 					},
+					makeable: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						const recipe = item && itemDefinition(fieldItems, item.kind).makes;
+						return Boolean(
+							working() &&
+								item &&
+								recipe &&
+								inventory.items.filter((entry) => entry.kind === item.kind)
+									.length >= recipe.count,
+						);
+					},
+					make: (id) => {
+						settle();
+						return training.make(id, player());
+					},
 					usable: (id) => {
 						const item = inventory.items.find((entry) => entry.id === id);
 						return Boolean(item && itemDefinition(fieldItems, item.kind).use);

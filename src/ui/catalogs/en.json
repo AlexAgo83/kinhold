@@ -590,6 +590,7 @@
 	"sheetInventoryHint": "Right-click for options, R to rotate",
 	"sheetKeyboardHint": "Select an item, then use the arrows to choose a cell and Enter to place it. Press R to rotate, U to use, Menu or Shift+F10 for actions.",
 	"sheetMenuUse": "Use",
+	"sheetMenuMake": "Make a bandage",
 	"sheetMenuCook": "Cook",
 	"sheetMenuEquip": "Equip",
 	"sheetMenuUnequip": "Take off",
