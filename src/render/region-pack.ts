@@ -161,7 +161,7 @@ export function regionPack(
 				// A swing held by the state alone, with no blow met, replays for as long as the hostile keeps fighting.
 				body.pawn.pose(
 					pose,
-					step / 1000,
+					step,
 					reduced,
 					moved,
 					!body.cue && dog.state === "bite",
@@ -189,7 +189,7 @@ export function regionPack(
 						};
 					// A raider's limbs as the clip leaves them: the captures check that the sum keeps changing while it fights.
 					const pulse =
-						dog.seed !== undefined && node
+						node
 							? Math.round(
 									node
 										.getChildTransformNodes(false)
