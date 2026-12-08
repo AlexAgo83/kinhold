@@ -37,3 +37,25 @@ export function path(d: string): SVGPathElement {
 export function initial(name: string) {
 	return [...name.trim()][0]?.toLocaleUpperCase() ?? "";
 }
+
+/**
+ * An element's CSS size, kept up to date by a ResizeObserver. Reading `clientWidth` after a frame's DOM writes
+ * forces a layout each time, which cost milliseconds a frame for the bars, markers and picking.
+ */
+export function cssSize(target: HTMLElement): {
+	width: number;
+	height: number;
+} {
+	const kept = sizes.get(target);
+	if (kept) return kept;
+	const size = { width: target.clientWidth, height: target.clientHeight };
+	// Without the observer (unit tests), read it fresh every time.
+	if (typeof ResizeObserver === "undefined") return size;
+	sizes.set(target, size);
+	new ResizeObserver(() => {
+		size.width = target.clientWidth;
+		size.height = target.clientHeight;
+	}).observe(target);
+	return size;
+}
+const sizes = new WeakMap<HTMLElement, { width: number; height: number }>();

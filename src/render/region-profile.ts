@@ -33,6 +33,8 @@ function createProfile(
 
 	const profile = {
 		held: false,
+		/** For diagnostics from the bench page. */
+		scene,
 		gpu,
 		gpuTimer: timing.gpuTimer,
 		collect: false,

@@ -8,6 +8,24 @@ import type { MapPoint } from "../sim/point";
 import { type OnScreen, onScreen, type Seen, type shapes } from "./body-shapes";
 
 const world = Matrix.Identity();
+/**
+ * An element's CSS size, kept up to date by a ResizeObserver. Reading `clientWidth` after a frame's DOM writes
+ * forces a layout each time, which cost milliseconds a frame for the bars, markers and picking.
+ */
+function cssSize(target: HTMLElement): { width: number; height: number } {
+	const kept = sizes.get(target);
+	if (kept) return kept;
+	const size = { width: target.clientWidth, height: target.clientHeight };
+	// Without the observer (unit tests), read it fresh every time.
+	if (typeof ResizeObserver === "undefined") return size;
+	sizes.set(target, size);
+	new ResizeObserver(() => {
+		size.width = target.clientWidth;
+		size.height = target.clientHeight;
+	}).observe(target);
+	return size;
+}
+const sizes = new WeakMap<HTMLElement, { width: number; height: number }>();
 
 /** Pixels of slack round a body's outline when picking it, so a small far figure is still easy to point at. */
 export const pawnPickRadius = 4;
@@ -21,6 +39,7 @@ export function fieldPicking(
 	camera: Camera,
 ) {
 	const engine = scene.getEngine();
+	const size = cssSize(canvas);
 	return {
 		project(position: Vector3): ReturnType<Project> {
 			const viewport = camera.viewport.toGlobal(
@@ -34,8 +53,8 @@ export function fieldPicking(
 				viewport,
 			);
 			return {
-				x: (point.x * canvas.clientWidth) / viewport.width,
-				y: (point.y * canvas.clientHeight) / viewport.height,
+				x: (point.x * size.width) / viewport.width,
+				y: (point.y * size.height) / viewport.height,
 				depth: point.z,
 				visible: point.z >= 0 && point.z <= 1,
 			};
@@ -44,8 +63,8 @@ export function fieldPicking(
 			// Babylon divides by hardware scaling, so convert CSS pixels back to that input space.
 			const level = engine.getHardwareScalingLevel();
 			return scene.createPickingRay(
-				(point.x * engine.getRenderWidth() * level) / canvas.clientWidth,
-				(point.y * engine.getRenderHeight() * level) / canvas.clientHeight,
+				(point.x * engine.getRenderWidth() * level) / size.width,
+				(point.y * engine.getRenderHeight() * level) / size.height,
 				world,
 				camera,
 			);
