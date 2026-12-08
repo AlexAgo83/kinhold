@@ -47,6 +47,8 @@ export function regionMember(
 	let pose = "idle";
 	/** A combat pose held for a while (a swing, a block, a blow taken) or until cleared (down). */
 	let cue: { pose: CombatCue; left: number } | undefined;
+	/** The heading a fight holds the member to, until their next step. */
+	let aim: number | undefined;
 	const position = () => ({ x: player.position.x, y: player.position.z });
 	return {
 		orders,
@@ -75,6 +77,10 @@ export function regionMember(
 		 * Plays a combat pose for `ms` milliseconds (forever when infinite); no pose clears it, and a member
 		 * cleared from the ground gets up first. A swing plays to its end: only a fall cuts it short.
 		 */
+		/** Holds the member facing `heading` (toward the hostile they strike) on their next step, walking or not. */
+		face(heading: number) {
+			aim = heading;
+		},
 		cue(next?: CombatCue, ms = 800) {
 			if (!next)
 				cue = cue?.pose === "down" ? { pose: "rise", left: 1500 } : undefined;
@@ -106,6 +112,8 @@ export function regionMember(
 				const { x, y } = next.point;
 				player.position.set(x, ground.height(x, y), y);
 			}
+			if (aim !== undefined) player.rotation.y = aim;
+			aim = undefined;
 			// The terrain streams in after the member is made, and a loaded game places them early: keep the body on the ground it stands on so picking and the marker follow.
 			player.position.y = ground.height(player.position.x, player.position.z);
 			const task = orders.task;

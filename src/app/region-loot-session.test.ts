@@ -148,7 +148,7 @@ test("a dropped pile is picked up item by item and disappears once empty", () =>
 	expect(positions.size).toBe(0);
 });
 
-test("a bush is picked clean in one go, stays, and bears fruit again two and a half days later", () => {
+test("a bush is picked clean in one go, stays, and bears fruit again a day later", () => {
 	const inventory = pack();
 	const bush: LootContainer = {
 		id: "bush",
@@ -163,21 +163,21 @@ test("a bush is picked clean in one go, stays, and bears fruit again two and a h
 	expect(inventory.items.filter(({ kind }) => kind === "berries")).toHaveLength(
 		3,
 	);
-	expect(containers).toEqual([{ ...bush, regrowsAt: 160 }]);
+	expect(containers).toEqual([{ ...bush, regrowsAt: 124 }]);
 	loot.frame(110);
 	expect(ripe.get("bush")).toBe("bare");
 	// Green berries show over the second half of the regrowth.
-	loot.frame(159);
+	loot.frame(123);
 	expect(ripe.get("bush")).toBe("unripe");
 	loot.act("bush", "take");
 	loot.act("bush", "examine");
-	loot.frame(160);
+	loot.frame(124);
 	expect(ripe.get("bush")).toBe("ripe");
 	expect(bush.regrowsAt).toBeUndefined();
 	expect(bush.inventory.items.map(({ id }) => id)).toEqual([
-		"bush-berries-160-0",
-		"bush-berries-160-1",
-		"bush-berries-160-2",
+		"bush-berries-124-0",
+		"bush-berries-124-1",
+		"bush-berries-124-2",
 	]);
 	expect(journal).toEqual([
 		"hudEventTook sheetBerries",

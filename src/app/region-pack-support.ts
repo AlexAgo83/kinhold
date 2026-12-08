@@ -112,7 +112,10 @@ export type PackHooks = {
 		cue(index: number, pose?: CombatCue, ms?: number): void;
 		/** Draws a member's blade into the right hand, or sheathes it. */
 		draw(index: number, on: boolean): void;
+		/** Turns a standing member toward the hostile they strike (radians, as the pack keeps headings). */
+		face(index: number, heading: number): void;
 		blood: {
+			bleeding(index: number, point: MapPoint | undefined): void;
 			spray(point: MapPoint, bodyHeight: number): void;
 			stain(point: MapPoint, diameter: number, life: number): void;
 			frame(elapsed: number, reduced: boolean): void;
