@@ -122,6 +122,7 @@ export async function startRegionSession(
 		translator: () => translator,
 		journal,
 		searched: (point) => lead().fieldCharacter.search(point),
+		acted: (pose) => view.cue(leader, pose, pose === "open" ? 1400 : 2400),
 		walk: (point) => {
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
