@@ -1,7 +1,7 @@
 // Frame time and draw calls of three region scenes on the low and medium presets, on the graphics card:
 //   node tools/bench-scenes.mjs <label> [--presets=medium,low] [--frames=180]
 // idle: the new game's start, camera still. fight: three members and three wolves biting, with the hover
-// outline off, then on a member, twice over. wind: low over the meadow's swaying flora. The frame limit
+// outline never shown, then on a member, then after the pointer left. wind: low over the meadow's swaying flora. The frame limit
 // is lifted, so frame times show the real headroom. Needs a built preview at KINFALL_BENCH_URL (default
 // http://localhost:4173); writes .jarvis-artifacts/scenes-<label>.json.
 import { mkdir, writeFile } from "node:fs/promises";
@@ -199,23 +199,20 @@ try {
 			const canvas = page.locator("canvas.kf-base-canvas");
 			const runs = {};
 			if (name === "fight") {
-				const off = [];
-				const on = [];
-				for (let round = 0; round < 2; round++) {
-					await page.mouse.move(5, 5);
-					off.push(...(await measure(page)));
-					const lead = JSON.parse(
-						(await canvas.getAttribute("data-player")) ?? "{}",
-					).company?.[0]?.marker;
-					const bounds = await canvas.boundingBox();
-					await page.mouse.move(bounds.x + lead.x, bounds.y + lead.y, {
-						steps: 4,
-					});
-					runs.hovered = await canvas.getAttribute("data-hover");
-					on.push(...(await measure(page)));
-				}
-				runs.outlineOff = summary(off);
-				runs.outlineOn = summary(on);
+				// Never hovered yet, then the outline on a member, then the pointer moved away again.
+				await page.mouse.move(5, 5);
+				runs.neverHovered = summary(await measure(page));
+				const lead = JSON.parse(
+					(await canvas.getAttribute("data-player")) ?? "{}",
+				).company?.[0]?.marker;
+				const bounds = await canvas.boundingBox();
+				await page.mouse.move(bounds.x + lead.x, bounds.y + lead.y, {
+					steps: 4,
+				});
+				runs.hovered = await canvas.getAttribute("data-hover");
+				runs.outlineOn = summary(await measure(page));
+				await page.mouse.move(5, 5, { steps: 4 });
+				runs.afterHover = summary(await measure(page));
 			} else runs.still = summary(await measure(page));
 			await page.screenshot({
 				path: `${out}/scenes-${label}-${preset}-${name}.png`,
