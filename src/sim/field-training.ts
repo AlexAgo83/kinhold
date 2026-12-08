@@ -10,6 +10,7 @@ import {
 	carriedGrams,
 	carryLimit,
 	encumbrance,
+	firstFit,
 	type Inventory,
 	type ItemDefinitions,
 	itemDefinition,
@@ -67,6 +68,36 @@ export function fieldTraining(
 				itemDefinition(definitions, item.kind).grams;
 			item.kind = cooked;
 			practice("cook", 1, point);
+			return true;
+		},
+		/** Binds the item with others of its kind into what they make together, at work; the member practises crafting. */
+		make(id: string, point: MapPoint) {
+			const item = inventory.items.find((entry) => entry.id === id);
+			const recipe = item && itemDefinition(definitions, item.kind).makes;
+			if (!item || !recipe) return false;
+			const same = inventory.items.filter((entry) => entry.kind === item.kind);
+			if (same.length < recipe.count) return false;
+			const used = [item, ...same.filter((entry) => entry !== item)].slice(
+				0,
+				recipe.count,
+			);
+			let made = 0;
+			for (const entry of used) {
+				inventory.items.splice(inventory.items.indexOf(entry), 1);
+				made += itemDefinition(definitions, entry.kind).grams;
+			}
+			const at = firstFit(inventory, definitions, recipe.kind);
+			if (!at) {
+				inventory.items.push(...used);
+				return false;
+			}
+			inventory.items.push({
+				id: `${recipe.kind}-made-${inventory.items.length}-${used[0]?.id}`,
+				kind: recipe.kind,
+				at,
+			});
+			weight += itemDefinition(definitions, recipe.kind).grams - made;
+			practice("craft", 1, point);
 			return true;
 		},
 		/** Eats or treats with an item: on the member, or on another's profile when `onto` is given. */

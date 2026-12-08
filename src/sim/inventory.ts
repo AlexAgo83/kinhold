@@ -28,6 +28,8 @@ export type ItemDefinition = {
 	heal?: number;
 	/** The kind the item becomes once cooked, for raw food. */
 	cooksInto?: string;
+	/** What `count` of these make together at work: one item of `kind`. */
+	makes?: { kind: string; count: number };
 };
 export type ItemDefinitions = Record<string, ItemDefinition>;
 export type GridPosition = { x: number; y: number; rotated?: boolean };

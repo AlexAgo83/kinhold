@@ -589,6 +589,7 @@
 	"sheetInventoryHint": "Clic droit pour les options, R pour tourner",
 	"sheetKeyboardHint": "Sélectionner un objet, choisir une case avec les flèches et valider avec Entrée. R pour tourner, U pour utiliser, Menu ou Maj+F10 pour les actions.",
 	"sheetMenuUse": "Utiliser",
+	"sheetMenuMake": "Faire un bandage",
 	"sheetMenuCook": "Cuire",
 	"sheetMenuEquip": "Équiper",
 	"sheetMenuUnequip": "Retirer",
