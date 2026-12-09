@@ -2,6 +2,7 @@ import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js"
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
+import { addGeneratedHelmets } from "./figure-helmets";
 import { type ModelId, studioModels } from "./model-manifest";
 import { isObjectModel, loadObject, objectSummary } from "./model-objects";
 
@@ -37,11 +38,14 @@ export function loadModel(scene: Scene, id: ModelId) {
 		: loadFile(scene, id);
 }
 
-function loadFile(scene: Scene, id: ModelId) {
-	return loadAssetContainerAsync(modelUrl(id), scene, {
+async function loadFile(scene: Scene, id: ModelId) {
+	const container = await loadAssetContainerAsync(modelUrl(id), scene, {
 		pluginExtension: ".glb",
 		pluginOptions: { gltf: { animationStartMode: 0 } },
 	});
+	if (id.endsWith("-average-outfit"))
+		await addGeneratedHelmets(scene, container);
+	return container;
 }
 
 type Gltf = {

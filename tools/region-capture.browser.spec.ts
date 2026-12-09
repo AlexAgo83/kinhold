@@ -11,6 +11,7 @@ import { chaseShots } from "./capture-chase";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
@@ -61,7 +62,9 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		companions: ["pack", "inspect", ...playOn].includes(scenario ?? ""),
+		companions: ["pack", "inspect", "helmet", ...playOn].includes(
+			scenario ?? "",
+		),
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -418,6 +421,7 @@ const scenarios: Record<
 	},
 	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
+	helmet: (page, canvas, shot) => helmetGameShots(page, canvas, shot),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
@@ -506,7 +510,7 @@ for (const theme of ["light", "dark"] as const) {
 		browser,
 	}) => {
 		const run = scenarios[scenario ?? ""];
-		if (!run && scenario !== "face" && scenario !== "colours")
+		if (!run && !["face", "colours", "helmet-studio"].includes(scenario ?? ""))
 			throw new Error(
 				`Unknown scenario ${scenario}; known: ${Object.keys(scenarios).join(", ")}`,
 			);
@@ -534,6 +538,8 @@ for (const theme of ["light", "dark"] as const) {
 			shot(name, (await element?.boundingBox()) ?? undefined);
 		if (scenario === "face") await faceShots(page, creatorShot);
 		else if (scenario === "colours") await colourShots(page, creatorShot);
+		else if (scenario === "helmet-studio")
+			await helmetStudioShots(page, creatorShot);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);
