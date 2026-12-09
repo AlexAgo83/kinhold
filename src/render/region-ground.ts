@@ -83,7 +83,7 @@ export function buildRegionGround(
 			}))
 			.sort((a, b) => a.gap - b.gap)
 			.flatMap(({ patch, gap }) => {
-				const detail = gap < (patch.detail ? 195 : 165);
+				const detail = false;
 				const bank =
 					gap < (patch.bank ? 700 : 650) &&
 					river(patch.x + size / 2, patch.z + size / 2) < size;
