@@ -9,7 +9,7 @@
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
 > Owner: Codex
-> Indicators reviewed: 2026-12-02 12:20:50
+> Indicators reviewed: 2026-12-09 09:53:06
 
 # AI Context
 - Summary: The Ford skirmish now leads to field aid, captivity, a camp raid or escape, campfire care, and possible death from untreated critical wounds.
@@ -51,5 +51,5 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02T11:20:49.680848+00:00 | jarvis | 582c6742a2 | Kinhold M1 : échelle de l'échec version 1 | closed |  | Outcome: failed. Jarvis committed the work the agent left uncommitted (`a7688ba6b76ba6551b42b44cc4b15b985a7a569e`).  L’échelle de l’échec du Gué est intégrée à la branche fournie. Les coups à la tête et la perte de sang peuvent mettre un membre hors combat. Après une capture, l’escouade peut lancer un raid de sauvet |
+| 2026-12-09T08:53:06.366785+00:00 | jarvis | 582c6742a2 | Kinhold M1 : échelle de l'échec version 1 | closed |  | Outcome: failed. Nettoyage des copies : Worker : Commits absents de main et des branches publiées ; copie conservée.  Jarvis committed the work the agent left uncommitted (`a7688ba6b76ba6551b42b44cc4b15b985a7a569e`).  L’échelle de l’échec du Gué est intégrée à la branche fournie. Les coups à la tête et la perte de s |
 | 2026-12-02T11:20:49.231973+00:00 | jarvis | 4f6ef72fd5 | Kinhold M1 : échelle de l'échec version 1 | merged | https://github.com/AlexAgo83/kinhold/pull/17 | Merge SHA: 01ad375dc0ceb9d261683e4bb0a1729077c1525d |
