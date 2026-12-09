@@ -12,7 +12,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
  */
 const generated = {
 	hammered: new URL(
-		"../../assets/ford/helmet-hammered.glb?no-inline",
+		"../../assets/ford/gear/helmet-hammered.glb?no-inline",
 		import.meta.url,
 	).href,
 } as const;

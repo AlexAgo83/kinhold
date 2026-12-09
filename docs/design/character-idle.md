@@ -107,10 +107,10 @@ blender -b --python-exit-code 1 -P tools/animation/render_item_icons.py -- asset
 
 ## Generated helmet variant
 
-The kettle helmet in `assets/ford/helmet-hammered.glb` is the first model generated outside the figure build (InstantMesh, from the helmet illustration): it proves a generated piece can join the equipment. `tools/animation/prepare_generated_helmet.py` makes it from the generator's output and renders its icon:
+The kettle helmet in `assets/ford/gear/helmet-hammered.glb` is the first model generated outside the figure build (InstantMesh, from the helmet illustration): it proves a generated piece can join the equipment. `tools/animation/prepare_generated_helmet.py` makes it from the generator's output and renders its icon:
 
 ```sh
-blender -b --python-exit-code 1 -P tools/animation/prepare_generated_helmet.py -- SOURCE.glb assets/ford/helmet-hammered.glb assets/ui/items/kettle-helmet.webp
+blender -b --python-exit-code 1 -P tools/animation/prepare_generated_helmet.py -- SOURCE.glb assets/ford/gear/helmet-hammered.glb assets/ui/items/kettle-helmet.webp
 ```
 
 - The brim is the widest band of the dome. A plane through the top of that band cuts the ragged rim teeth and the hanging strap away, so the brim ends on a clean ring.
