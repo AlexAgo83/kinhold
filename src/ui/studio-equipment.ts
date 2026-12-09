@@ -2,9 +2,11 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
 import { settingButton } from "./settings-stepper";
 import { studioRange, studioStepper } from "./studio-controls";
+import { equipmentSlots, type Slot } from "./studio-slots";
 
+/** A model starts with nothing worn: every piece is the visitor's choice. */
 const defaults = {
-	visible: true,
+	visible: false,
 	up: 0,
 	forward: 0,
 	side: 0,
@@ -43,7 +45,7 @@ export function studioEquipment(
 	const fits = new Map<string, Fitting>();
 	const root = element("div", "kf-models__equipment");
 	const props = element("div", "kf-models__toggles");
-	const garments = element("div", "kf-models__toggles");
+	const garments = element("div", "kf-models__slots");
 	const status = element("p", "kf-models__save-status");
 	status.setAttribute("role", "status");
 
@@ -84,10 +86,8 @@ export function studioEquipment(
 		face.root,
 		hair.root,
 		beard.root,
-		garments,
-		props,
 	);
-	root.append(fields, appearance);
+	root.append(garments, props, appearance, fields);
 	const actions = element("div", "kf-models__actions");
 	const reset = settingButton(msg("modelsReset"), () => {
 		const current = fits.get(fitted.current);
@@ -136,12 +136,43 @@ export function studioEquipment(
 		label.prepend(input);
 		return label;
 	}
+	/** One slot: nothing, or one of its pieces; several pieces of a kind are its variants. */
+	function slotGroup(slot: Slot) {
+		const group = element("fieldset", "kf-models__slot");
+		group.append(
+			element("legend", "", msg(`garment_${slot.kind}` as PlainMessage)),
+		);
+		const choice = (value: string, text: string, checked: boolean) => {
+			const label = element("label", "", text);
+			const input = element("input");
+			input.type = "radio";
+			input.name = `slot-${slot.id}`;
+			input.value = value;
+			input.checked = checked;
+			input.onchange = dress;
+			label.prepend(input);
+			return label;
+		};
+		group.append(choice("", msg("modelsNone"), true));
+		group.append(
+			...slot.choices.map(({ name }, index) =>
+				choice(
+					name,
+					slot.choices.length === 1
+						? msg(`garment_${slot.kind}` as PlainMessage)
+						: msg("creatorStyle", { number: index + 1 }),
+					false,
+				),
+			),
+		);
+		return group;
+	}
 	function dress() {
 		wear(
 			Array.from(
 				garments.querySelectorAll<HTMLInputElement>("input:checked"),
 				({ value }) => value,
-			),
+			).filter(Boolean),
 			face.current || undefined,
 			hair.current || undefined,
 			beard.current || undefined,
@@ -208,16 +239,9 @@ export function studioEquipment(
 			appearanceOptions(face, outfit.heads, "modelsBodyHead", outfit.heads[0]);
 			appearanceOptions(hair, outfit.hairs, "modelsNone", outfit.hairs[0]);
 			appearanceOptions(beard, outfit.beards, "modelsNone");
+			// A weapon is listed as `<kind>:<slot>`, sheathed for that slot.
 			garments.replaceChildren(
-				...outfit.garments.map((name) =>
-					checkbox(
-						name,
-						// A weapon is listed as `<kind>:<slot>`, sheathed for that slot.
-						msg(`garment_${name.split(":")[0]}` as PlainMessage),
-						true,
-						dress,
-					),
-				),
+				...equipmentSlots(outfit.garments).map(slotGroup),
 			);
 			dress();
 		},

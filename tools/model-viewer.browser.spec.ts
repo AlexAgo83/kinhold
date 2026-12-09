@@ -101,7 +101,12 @@ test("raises, resets and saves the hat fitting", async ({ page }) => {
 	await page.goto("/?viewer=1&lang=fr");
 	const canvas = page.getByLabel("Aperçu orbital du modèle");
 	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
-	await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Équipement", exact: true }),
+	);
+	// Nothing is worn at first: put the hat on to fit it.
+	await mouseClick(page, page.getByLabel("Chapeau", { exact: true }));
 	const height = page.getByRole("slider", { name: "Hauteur", exact: true });
 	await expect(height).toHaveValue("0");
 	const initial = Number(await canvas.getAttribute("data-prop-height"));
@@ -130,7 +135,10 @@ test("raises, resets and saves the hat fitting", async ({ page }) => {
 	await expect(page.getByText("Ajustement enregistré.")).toBeVisible();
 	await page.reload();
 	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
-	await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Équipement", exact: true }),
+	);
 	await expect(height).toHaveValue("20");
 	await expect.poll(hatHeight).toBeGreaterThan(initial);
 });
@@ -224,7 +232,10 @@ for (const viewport of [{ width: 1440, height: 900 }]) {
 					"data-model",
 					"man-average-outfit",
 				);
-				await mouseClick(page, page.getByRole("tab", { name: "Équipement" }));
+				await mouseClick(
+					page,
+					page.getByRole("button", { name: "Équipement", exact: true }),
+				);
 				await expect(
 					page.getByRole("slider", { name: "Hauteur", exact: true }),
 				).toBeVisible();
@@ -273,4 +284,27 @@ test("keeps the model viewer out of the production build", async ({ page }) => {
 		page.getByRole("link", { name: "New game", exact: true }),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Studio" })).toHaveCount(0);
+});
+
+test("the Equipment tab starts with nothing worn and dresses one slot at a time", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/?viewer=1&lang=fr");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await mouseClick(
+		page,
+		page.getByRole("button", { name: "Équipement", exact: true }),
+	);
+	const slots = page.locator(".kf-models__slot");
+	await expect(slots.first()).toBeVisible();
+	for (const slot of await slots.all()) {
+		await expect(slot.getByRole("radio", { name: "Aucune" })).toBeChecked();
+	}
+	const helmet = page.locator("fieldset", { hasText: "Casque" });
+	await mouseClick(page, helmet.getByRole("radio", { name: "Casque" }));
+	await expect(helmet.getByRole("radio", { name: "Casque" })).toBeChecked();
+	await mouseClick(page, helmet.getByRole("radio", { name: "Aucune" }));
+	await expect(helmet.getByRole("radio", { name: "Aucune" })).toBeChecked();
 });
