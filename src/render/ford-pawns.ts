@@ -270,7 +270,7 @@ export function fordPawnModels(
 			);
 			if (look) {
 				outfit = outfitNodes(model);
-				wear(outfit, look.worn, look.head, look.hair, look.beard);
+				wear(outfit, look.worn, look.head, look.hair, look.beard, look.face);
 				bakeHairFit(outfit);
 				tintFigure(model, look.skin, look.hairTone);
 				const shape = figureProportions(model, spawned.animationGroups);
@@ -426,7 +426,7 @@ export function fordPawnModels(
 					if (grounding) grounding.release();
 				}
 				if (outfit && look)
-					wear(outfit, worn, look.head, look.hair, look.beard);
+					wear(outfit, worn, look.head, look.hair, look.beard, look.face);
 			},
 			ground(
 				height: (x: number, z: number) => number,

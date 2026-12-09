@@ -7,6 +7,7 @@ import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
+import { faceSettings } from "../ui/character-face";
 import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
@@ -37,7 +38,7 @@ export type SessionSave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 5;
+	version: 6;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -52,6 +53,9 @@ export type RegionSave = {
 	/** The game around the company: its speed, the selection and groups, and the pack. */
 	session?: SessionSave;
 };
+
+/** Version 5 characters had no face settings, where version 6 keeps them, empty for the modelled face. */
+type RegionSaveV5 = Omit<RegionSave, "version"> & { version: 5 };
 
 /** Version 4 stored one scripted wound per character, where version 5 keeps a list. */
 type RegionSaveV4 = Omit<RegionSave, "version" | "company"> & {
@@ -83,6 +87,7 @@ const companionOffsets = [
 export function upgradeSave(stored: unknown): RegionSave | null {
 	let save = stored as
 		| RegionSave
+		| RegionSaveV5
 		| RegionSaveV4
 		| RegionSaveV3
 		| RegionSaveV2
@@ -137,9 +142,26 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 					},
 				} as CompanySave;
 			}),
-		} satisfies RegionSave;
+		} satisfies RegionSaveV5;
 	}
-	return validSave(save as RegionSave | null) ? (save as RegionSave) : null;
+	if (save?.version === 5) save = { ...save, version: 6 };
+	if (!validSave(save as RegionSave | null)) return null;
+	const valid = save as RegionSave;
+	// Face settings come from the player's storage: keep the known ones, clamped, whatever the version.
+	return {
+		...valid,
+		company: valid.company.map((member) =>
+			member.character
+				? {
+						...member,
+						character: {
+							...member.character,
+							face: faceSettings(member.character.face),
+						},
+					}
+				: member,
+		),
+	};
 }
 
 const validMember = (member: CompanySave) =>
@@ -167,7 +189,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 5 &&
+		save?.version === 6 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&
@@ -354,7 +376,7 @@ export function snapshot(
 	game?: SessionSave,
 ): RegionSave {
 	return {
-		version: 5,
+		version: 6,
 		scene: "region",
 		region: regionId,
 		...time,

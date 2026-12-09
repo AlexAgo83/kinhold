@@ -1,5 +1,6 @@
 import type { Translator } from "./catalogs/format-message";
 import type { Character } from "./character-creator";
+import type { Preview } from "./character-creator-families";
 import type { SheetProfile } from "./character-sheet-model";
 import { partLabels } from "./character-sheet-profile";
 import { element } from "./dom";
@@ -31,7 +32,7 @@ type StagePreview = {
 		id: `${Character["body"]}-average-outfit`,
 	): Promise<{ drawn: Promise<boolean>; animations: string[] } | undefined>;
 	proportions(values: Character["proportions"]): void;
-	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
+	wear(...style: Parameters<Preview["wear"]>): void;
 	colour(skin: number, hair: number): void;
 	play(name: string, holdPose?: boolean): void;
 	anchors(names: readonly string[]): ({ x: number; y: number } | undefined)[];
@@ -106,7 +107,7 @@ export function sheetStage(
 		const parts = await view.show(`${look.body}-average-outfit`);
 		if (closed || !parts) return;
 		view.proportions(look.proportions);
-		view.wear(worn, look.head, look.hair, look.beard);
+		view.wear(worn, look.head, look.hair, look.beard, look.face);
 		view.colour(look.skin ?? 1, look.hairTone ?? 2);
 		const idle = look.idle ?? "Idle";
 		view.play(parts.animations.includes(idle) ? idle : "Idle", renderer.still);
@@ -121,7 +122,8 @@ export function sheetStage(
 		dress(garments: string[]) {
 			worn = garments;
 			canvas.dataset.worn = garments.join(" ");
-			if (look) preview?.wear(garments, look.head, look.hair, look.beard);
+			if (look)
+				preview?.wear(garments, look.head, look.hair, look.beard, look.face);
 		},
 		/** One tag per wounded part, with its glyph, colour and text. */
 		wounds(profile: SheetProfile) {

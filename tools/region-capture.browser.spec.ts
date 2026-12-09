@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
 import { chaseShots } from "./capture-chase";
+import { faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { massShots } from "./capture-mass";
@@ -505,7 +506,7 @@ for (const theme of ["light", "dark"] as const) {
 		browser,
 	}) => {
 		const run = scenarios[scenario ?? ""];
-		if (!run)
+		if (!run && scenario !== "face")
 			throw new Error(
 				`Unknown scenario ${scenario}; known: ${Object.keys(scenarios).join(", ")}`,
 			);
@@ -518,14 +519,22 @@ for (const theme of ["light", "dark"] as const) {
 		});
 		const page = await context.newPage();
 		mkdirSync(folder, { recursive: true });
-		const canvas = await startGame(page);
-		await run(page, canvas, async (name, clip) => {
+		const shot = async (
+			name: string,
+			clip?: { x: number; y: number; width: number; height: number },
+		) => {
 			await page.waitForTimeout(800);
 			await page.screenshot({
 				path: join(folder, `${name}-${theme}.png`),
 				clip,
 			});
-		});
+		};
+		// The face settings live in the creator, before any game starts.
+		if (scenario === "face")
+			await faceShots(page, async (name, element) =>
+				shot(name, (await element?.boundingBox()) ?? undefined),
+			);
+		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);
 	});

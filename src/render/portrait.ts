@@ -1,3 +1,4 @@
+import type { FaceShape } from "./face-shape";
 import type { ModelId } from "./model-manifest";
 import { modelPreview } from "./model-preview";
 
@@ -9,6 +10,7 @@ export type PortraitLook = {
 	head?: string;
 	hair?: string;
 	beard?: string;
+	face?: FaceShape;
 	skin?: number;
 	hairTone?: number;
 };
@@ -35,7 +37,7 @@ async function draw(look: PortraitLook, size: number) {
 		const parts = await view.show(`${look.body}-average-outfit` as ModelId);
 		if (!parts) return undefined;
 		view.proportions(look.proportions);
-		view.wear(look.worn, look.head, look.hair, look.beard);
+		view.wear(look.worn, look.head, look.hair, look.beard, look.face);
 		view.colour(look.skin ?? 1, look.hairTone ?? 2);
 		view.play("Idle", true);
 		if (!(await Promise.race([parts.drawn, giveUp]))) return undefined;

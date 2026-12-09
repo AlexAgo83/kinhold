@@ -50,6 +50,7 @@ export function regionCard(
 				head: character.head,
 				hair: character.hair,
 				beard: character.beard,
+				face: character.face,
 				skin: character.skin,
 				hairTone: character.hairTone,
 			};

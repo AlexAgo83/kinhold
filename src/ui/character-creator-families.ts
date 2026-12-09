@@ -1,5 +1,6 @@
-import type { Translator } from "./catalogs/format-message";
+import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { Character } from "./character-creator";
+import { type FaceSettings, faceSliders } from "./character-face";
 import { element, icon, path } from "./dom";
 import { itemIcon } from "./item-icons";
 import { settingButton, stepper } from "./settings-stepper";
@@ -13,7 +14,13 @@ export type Preview = {
 	): Promise<(FaceStyles & { animations: string[] }) | undefined>;
 	play(name: string | undefined, still: boolean): void;
 	proportions(values: Character["proportions"]): void;
-	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
+	wear(
+		worn: string[],
+		head?: string,
+		hair?: string,
+		beard?: string,
+		face?: FaceSettings,
+	): void;
 	colour(skin: number, hair: number): void;
 };
 // Swatch colours shown for the renderer's six skin and six hair tones.
@@ -149,7 +156,19 @@ export function creatorFamilies(
 	const percent = new Intl.NumberFormat(translator.locale, {
 		style: "percent",
 	});
-	const ranges = sliders.map(([key, label, min, max]) => {
+	const signed = new Intl.NumberFormat(translator.locale, {
+		style: "percent",
+		signDisplay: "exceptZero",
+	});
+	/** One labelled slider: its reading, its two ends and the fill up to its value. */
+	function range(
+		section: HTMLElement | undefined,
+		key: string,
+		label: PlainMessage,
+		[min, max, low, high]: readonly [number, number, string, string],
+		format: (value: number) => string,
+		value: { get(): number; set(value: number): void; changed(): void },
+	) {
 		const row = element("div", "kf-creator__range");
 		const input = element("input");
 		input.type = "range";
@@ -161,6 +180,29 @@ export function creatorFamilies(
 		title.htmlFor = input.id;
 		const reading = element("span", "kf-creator__reading");
 		const bounds = element("div", "kf-creator__bounds");
+		bounds.append(element("span", "", low), element("span", "", high));
+		row.append(title, reading, input, bounds);
+		section?.append(row);
+		function update() {
+			input.value = String(value.get());
+			const current = Number(input.value);
+			value.set(current);
+			const display = format(current);
+			reading.textContent = display;
+			input.setAttribute("aria-valuetext", display);
+			input.style.setProperty(
+				"--range-fill",
+				percentCSS((current - min) / (max - min)),
+			);
+		}
+		input.addEventListener("input", () => {
+			value.set(Number(input.value));
+			update();
+			value.changed();
+		});
+		return update;
+	}
+	const ranges = sliders.map(([key, label, min, max]) => {
 		const build = key === "build";
 		function format(value: number) {
 			if (key === "height") return meters.format(value * 1.72);
@@ -174,38 +216,28 @@ export function creatorFamilies(
 				);
 			return percent.format(value);
 		}
-		bounds.append(
-			element("span", "", format(min)),
-			element("span", "", format(max)),
+		return range(
+			body,
+			key,
+			label,
+			[min, max, format(min), format(max)],
+			format,
+			{
+				get: () => character.proportions[key] ?? (build ? 0 : 1),
+				set: (value) => {
+					character.proportions[key] = value;
+				},
+				changed: () => preview.proportions(character.proportions),
+			},
 		);
-		row.append(title, reading, input, bounds);
-		body?.append(row);
-		function update() {
-			input.value = String(character.proportions[key] ?? (build ? 0 : 1));
-			const value = Number(input.value);
-			character.proportions[key] = value;
-			const display = format(value);
-			reading.textContent = display;
-			input.setAttribute("aria-valuetext", display);
-			input.style.setProperty(
-				"--range-fill",
-				percentCSS((value - min) / (max - min)),
-			);
-		}
-		input.addEventListener("input", () => {
-			character.proportions[key] = Number(input.value);
-			update();
-			preview.proportions(character.proportions);
-		});
-		return update;
 	});
-
 	function dress() {
 		preview.wear(
 			character.worn,
 			character.head,
 			character.hair,
 			character.beard,
+			character.face,
 		);
 	}
 	const pickers = (
@@ -288,6 +320,23 @@ export function creatorFamilies(
 		},
 	);
 
+	const faceRanges = faceSliders.map(([key, label, low, high]) =>
+		range(
+			sections.get("creatorFace"),
+			key,
+			label,
+			[-1, 1, msg(low), msg(high)],
+			(value) => signed.format(value),
+			{
+				get: () => character.face?.[key] ?? 0,
+				set: (value) => {
+					character.face = { ...character.face, [key]: value };
+				},
+				changed: dress,
+			},
+		),
+	);
+
 	const clothes = garmentLabels.map(([garment, label, item]) => {
 		const box = element("input");
 		box.type = "checkbox";
@@ -310,7 +359,8 @@ export function creatorFamilies(
 
 	function apply() {
 		updateSilhouette();
-		for (const update of [...ranges, ...tones, ...clothes]) update();
+		for (const update of [...ranges, ...faceRanges, ...tones, ...clothes])
+			update();
 		for (const picker of pickers) picker.update();
 		preview.proportions(character.proportions);
 		dress();
@@ -318,7 +368,8 @@ export function creatorFamilies(
 	}
 	// Keep saved face choices until the corresponding model offers its styles.
 	updateSilhouette();
-	for (const update of [...ranges, ...tones, ...clothes]) update();
+	for (const update of [...ranges, ...faceRanges, ...tones, ...clothes])
+		update();
 	let styles: FaceStyles;
 	return {
 		rail,
@@ -354,6 +405,13 @@ export function randomizeAppearance(character: Character, styles: FaceStyles) {
 		character.proportions[key] = (Math.round(min * 100) + next) / 100;
 	}
 
+	// Faces vary within half of each setting: the far ends are there to be chosen.
+	character.face = Object.fromEntries(
+		faceSliders.map(([key]) => [
+			key,
+			Math.round(Math.random() * 100 - 50) / 100,
+		]),
+	);
 	character.head = otherStyle(styles.heads, character.head);
 	character.hair = otherStyle(styles.hairs, character.hair);
 	character.beard = otherStyle([undefined, ...styles.beards], character.beard);

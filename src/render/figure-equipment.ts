@@ -6,6 +6,7 @@ import {
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { type FaceShape, shapeFace } from "./face-shape";
 
 /**
  * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the
@@ -127,6 +128,9 @@ export function outfitNodes(root: TransformNode | undefined) {
 	const hairs = new Map<string, TransformNode>();
 	const beards = new Map<string, TransformNode>();
 	const skins: { node: TransformNode; under: string[] }[] = [];
+	/** The eyes and the scalp around the face patch, which face settings move and keep still. */
+	let eyes: TransformNode | undefined;
+	let scalp: TransformNode | undefined;
 	for (const node of root?.getDescendants(false) ?? []) {
 		const t = node as TransformNode;
 		const parentName = t.parent?.name ?? "";
@@ -144,8 +148,21 @@ export function outfitNodes(root: TransformNode | undefined) {
 			gear.set(t.name.slice(5), t);
 		else if (t.name.startsWith("item-") && !parentName.startsWith("item-"))
 			items.push(t);
+		else if (t.name === "eyes") eyes = t;
+		else if (t.name === "skin") scalp = t;
 	}
-	return { garments, heads, hairs, beards, skins, gear, items, carried };
+	return {
+		garments,
+		heads,
+		hairs,
+		beards,
+		skins,
+		gear,
+		items,
+		carried,
+		eyes,
+		scalp,
+	};
 }
 
 /** Shows each carried weapon sheathed at its place, or its blade in the hand that drew it. */
@@ -192,14 +209,18 @@ export function drawWeapon(
 
 /**
  * Shows the worn outfit and hides the skin panels enclosed by its shells.
- * A swappable head replaces the body’s own head.
+ * A swappable head replaces the body’s own head, shaped by the face settings.
  */
-export function wear(
-	outfit: ReturnType<typeof outfitNodes>,
-	worn: ReadonlySet<string>,
+export type WearStyle = [
 	head?: string,
 	hair?: string,
 	beard?: string,
+	face?: FaceShape,
+];
+export function wear(
+	outfit: ReturnType<typeof outfitNodes>,
+	worn: ReadonlySet<string>,
+	...[head, hair, beard, face]: WearStyle
 ) {
 	for (const [name, node] of outfit.garments) {
 		// `shirt@tunic` is the part of the shirt the tunic covers; `pack+cloak` the pack worn over the cloak.
@@ -215,6 +236,7 @@ export function wear(
 	for (const [name, node] of outfit.hairs)
 		node.setEnabled(name === hair && !worn.has("hood") && !worn.has("helmet"));
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
+	shapeFace(outfit, head, face);
 	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.
 	for (const node of [...outfit.hairs.values(), ...outfit.beards.values()])
 		for (const mesh of [node, ...node.getChildMeshes(false)]) {

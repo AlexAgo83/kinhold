@@ -156,6 +156,22 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 				creator.getByRole("region", { name: family, exact: true }),
 			).toBeVisible();
 		}
+		{
+			// A face setting follows the mouse to the end of its slider.
+			await mouseClick(
+				page,
+				rail.getByRole("button", { name: "Visage", exact: true }),
+			);
+			const nose = creator
+				.getByRole("region", { name: "Visage", exact: true })
+				.getByRole("slider", { name: "Nez" });
+			const track = await bounds(nose);
+			await page.mouse.click(
+				track.x + track.width - 2,
+				track.y + track.height / 2,
+			);
+			await expect(nose).toHaveValue("1");
+		}
 		await mouseClick(page, selected);
 
 		const sliders = body.getByRole("slider");

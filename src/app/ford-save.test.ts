@@ -12,7 +12,7 @@ import {
 } from "./ford-save";
 
 const save: RegionSave = {
-	version: 5,
+	version: 6,
 	scene: "region",
 	region: "thistlewake",
 	day: 1,
@@ -37,7 +37,7 @@ const version3 = { ...save, version: 3 };
 
 test("a version 2 save upgrades to the leader and two generated companions beside them", () => {
 	const upgraded = upgradeSave(version2);
-	expect(upgraded?.version).toBe(5);
+	expect(upgraded?.version).toBe(6);
 	expect(upgraded?.selected).toBe(0);
 	expect(upgraded?.company).toHaveLength(3);
 	expect(upgraded?.company[0]).toEqual(save.company[0]);
@@ -54,9 +54,12 @@ test("a version 3 save of one character gains two companions within three metres
 	const old = { ...version3, company: [leader] };
 	const upgraded = upgradeSave(old);
 	if (!upgraded) throw new Error("Expected an upgraded save");
-	expect(upgraded.version).toBe(5);
+	expect(upgraded.version).toBe(6);
 	expect(upgraded.company).toHaveLength(3);
-	expect(upgraded.company[0]).toEqual(leader);
+	expect(upgraded.company[0]).toEqual({
+		...leader,
+		character: { ...leader.character, face: {} },
+	});
 	for (const member of upgraded.company.slice(1)) {
 		expect(member.character?.name).toBeTruthy();
 		expect(member.character?.name).not.toBe("Varn");
@@ -93,11 +96,40 @@ test("a version 4 save wraps each character's scripted wound in a list", () => {
 		],
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(5);
+	expect(upgraded?.version).toBe(6);
 	expect(upgraded?.company[0]?.sheet?.profile.wounds).toEqual([
 		{ ...wound, bleeding: false },
 	]);
 	expect(upgraded?.company[0]?.sheet?.profile).not.toHaveProperty("wound");
+});
+
+test("a version 5 save gives each character the modelled face, and face settings load clamped", () => {
+	const character = { name: "Varn", body: "man", worn: [], proportions: {} };
+	const old = {
+		...save,
+		version: 5,
+		company: [{ ...save.company[0], character }, save.company[0]],
+	};
+	const upgraded = upgradeSave(old);
+	expect(upgraded?.version).toBe(6);
+	expect(upgraded?.company[0]?.character?.face).toEqual({});
+	expect(upgraded?.company[1]?.character).toBeNull();
+	const stored = {
+		...save,
+		company: [
+			{
+				...save.company[0],
+				character: {
+					...character,
+					face: { nose: 3, chin: -0.456, jaw: Number.NaN, mouth: "1", ears: 1 },
+				},
+			},
+		],
+	};
+	expect(upgradeSave(stored)?.company[0]?.character?.face).toEqual({
+		nose: 1,
+		chin: -0.46,
+	});
 });
 
 afterEach(() => vi.unstubAllGlobals());

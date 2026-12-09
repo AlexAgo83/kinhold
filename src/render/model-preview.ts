@@ -16,6 +16,7 @@ import {
 	previewWeapons,
 	propNodes,
 	tintFigure,
+	type WearStyle,
 	wear,
 } from "./figure-equipment";
 import { figureFeetLevel } from "./figure-grounding";
@@ -370,8 +371,7 @@ export function modelPreview(
 			clip = name;
 			still = holdPose;
 			if (framing) camera.inertia = still ? 0 : 0.9;
-			// Tests and tools read which clip is playing.
-			canvas.dataset.clip = name ?? "";
+			canvas.dataset.clip = name ?? ""; // tests and tools read which clip plays
 			group = asset?.animationGroups.find(
 				(candidate) => candidate.name === name,
 			);
@@ -406,8 +406,8 @@ export function modelPreview(
 			}
 			dirty = true;
 		},
-		wear(worn: string[], head?: string, hair?: string, beard?: string) {
-			wear(outfit, new Set(worn), head, hair, beard);
+		wear(worn: string[], ...style: WearStyle) {
+			wear(outfit, new Set(worn), ...style);
 			updatePlacement = true;
 			if (framing) {
 				refit = true;
