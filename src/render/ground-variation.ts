@@ -114,7 +114,7 @@ export function reliefTint({ slope, hollow, wet }: Relief): Colour {
 }
 
 /** The relief tint is read on a 3 by 3 grid around the point, this far apart (m). */
-const reliefBlur = 3;
+const reliefBlur = 8;
 
 /**
  * The relief tint averaged over a small grid: its slope, hollow and water thresholds are narrow, so read at one
