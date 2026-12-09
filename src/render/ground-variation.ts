@@ -129,7 +129,7 @@ export function groundSurface(
 	return times(
 		times(
 			times(zone, reliefTint(groundRelief(x, z, height, water))),
-			groundPatches(x, z),
+			[1, 1, 1],
 		),
 		[fine, fine, fine],
 	);
