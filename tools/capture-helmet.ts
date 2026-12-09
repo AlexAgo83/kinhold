@@ -1,6 +1,6 @@
 /**
  * The generated kettle helmet beside the figure's own helmet, on both bodies: in the Studio's Equipment tab
- * from the front, the side and the back, then in game on the company, each put on by real mouse clicks or,
+ * from three angles, then in game on the company, each put on by real mouse clicks or,
  * in game, by a saved company that wears it.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -66,11 +66,11 @@ export async function helmetStudioShots(
 		for (const [stage, label] of helmets) {
 			await click(page, slot.getByLabel(label, { exact: true }));
 			await expect(slot.getByLabel(label, { exact: true })).toBeChecked();
-			// The orbit starts three-quarter; a turn of 0.95 rad faces the figure.
+			// shortcut: the drag only roughly turns the orbit (about 1 rad per 1000 px), so the views are numbered, not named; calibrate it to name them.
 			for (const [view, turn] of [
-				["front", 0.95],
-				["side", Math.PI / 2],
-				["back", Math.PI / 2],
+				["view-1", 0.95],
+				["view-2", Math.PI / 2],
+				["view-3", Math.PI / 2],
 			] as const) {
 				await orbit(page, canvas, turn);
 				await shot(`helmet-studio-${body}-${stage}-${view}`, canvas);
