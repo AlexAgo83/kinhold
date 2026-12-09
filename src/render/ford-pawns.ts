@@ -272,7 +272,7 @@ export function fordPawnModels(
 				outfit = outfitNodes(model);
 				wear(outfit, look.worn, look.head, look.hair, look.beard, look.face);
 				bakeHairFit(outfit);
-				tintFigure(model, look.skin, look.hairTone);
+				tintFigure(model, look.skin, look.hairColour, look.eyeColour);
 				const shape = figureProportions(model, spawned.animationGroups);
 				if (shape) {
 					const ankleHeight = shape.ankleHeight();

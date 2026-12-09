@@ -82,6 +82,12 @@ The creator's Face family adds six sliders from -1 to 1, 0 being the face as mod
 
 The shaping runs on load rather than as glTF morph targets: the ten faces of a body share one geometry (only their textures differ), the eyes, beards and hair have to follow the same field, and a figure bakes its face once, as it does its hair fit, instead of carrying live targets. A neutral face leaves the shared geometry alone. The settings travel with the character (`Character.face`), and save version 6 gives older characters the modelled face and clamps stored values.
 
+### Hair and eye colours
+
+Hair takes one of 23 colours from blacks through browns, reds and blondes to greys and whites (`src/render/figure-colours.ts`, the creator's `src/ui/character-colours.ts` holds the same list). A character stores the colour as `#rrggbb`, its look at mid tone. The build bakes one mid brown into the grey strand textures, so the renderer multiplies the albedo by `(colour × warmth / #5a3d2a) ^ 2.2` per channel, the power taking the sRGB colours to the linear light the multiplier works in, kept within 0.04 to 40. The warmth, 1, 0.92 and 0.87 on red, green and blue, offsets the cool sky light: without it the GPU captures showed white hair blue-grey and platinum khaki. The six tones of the old index each map to a palette colour with exactly their multiplier, and save version 7 makes that change.
+
+The eyes are their own mesh, the packs' painted eyeball (`T_Eye_Brown`), which shows in the socket of every face. An eye colour repaints its iris at runtime: the pupil is found as the darkest pixels in the middle of the texture, the iris around it (9.4% of the texture's width) is told from the white by its saturation, and each iris pixel takes the new colour at its own brightness, so the painted shading, the pupil and the highlight stay. The repainted texture is made once per colour and scene. Without a colour the eyes keep the painted brown.
+
 ### Garments are items
 
 A figure wears what its equipped items show: the gambeson in the torso slot shows `garment-tunic`, the braies in the legs slot `garment-trousers` and the boots in the feet slot `garment-boots` (`itemGarments` in `content/field-inventory.ts`). The creator's outfit choices decide which of them a new character starts wearing; the others start in the backpack. Closing the character sheet dresses the figure again. The feet keep the sole height measured with the garments worn at spawn, so taking boots off leaves them about 5 mm high until the next load.

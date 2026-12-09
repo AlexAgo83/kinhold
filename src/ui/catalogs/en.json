@@ -424,6 +424,7 @@
 	"loadingCreator": "Preparing your character…",
 	"creatorSkin": "Skin",
 	"creatorHairColour": "Hair colour",
+	"creatorEyeColour": "Eye colour",
 	"creatorTone": "Tone {number}",
 	"creatorMovement": "Preview movement",
 	"creatorMovementWalk": "Walking",

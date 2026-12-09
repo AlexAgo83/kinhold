@@ -1,4 +1,5 @@
 import type { FaceShape } from "./face-shape";
+import { hairPalette } from "./figure-colours";
 import type { Proportions } from "./figure-proportions";
 
 type Role = "company" | "villager" | "raider";
@@ -23,9 +24,10 @@ export type FigureLook = {
 	rest: string;
 	/** The standing pose this person falls into when doing nothing. */
 	idle: string;
-	/** Indices into the skin and hair tone tables of figure-equipment. */
+	/** An index into the skin tone table of figure-equipment, and `#rrggbb` hair and iris colours. */
 	skin: number;
-	hairTone: number;
+	hairColour?: string;
+	eyeColour?: string;
 };
 
 /** Small deterministic generator, so a resident keeps the same look at every visit. */
@@ -86,6 +88,6 @@ export function figureLook(
 				? "Idle"
 				: (pick(have(["FoldArms", "Talk", "HoldLantern", "Drink"])) ?? "Idle"),
 		skin: Math.floor(next() * 6),
-		hairTone: Math.floor(next() * 6),
+		hairColour: hairPalette[Math.floor(next() * hairPalette.length)],
 	};
 }

@@ -12,7 +12,8 @@ export type PortraitLook = {
 	beard?: string;
 	face?: FaceShape;
 	skin?: number;
-	hairTone?: number;
+	hairColour?: string;
+	eyeColour?: string;
 };
 
 const cache = new Map<string, Promise<string | undefined>>();
@@ -38,7 +39,7 @@ async function draw(look: PortraitLook, size: number) {
 		if (!parts) return undefined;
 		view.proportions(look.proportions);
 		view.wear(look.worn, look.head, look.hair, look.beard, look.face);
-		view.colour(look.skin ?? 1, look.hairTone ?? 2);
+		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
 		view.play("Idle", true);
 		if (!(await Promise.race([parts.drawn, giveUp]))) return undefined;
 		await new Promise((resolve) => requestAnimationFrame(resolve));

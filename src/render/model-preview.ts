@@ -428,13 +428,13 @@ export function modelPreview(
 			root.position.y = ground.position.y + groundOffset * root.scaling.y;
 			dirty = true;
 		},
-		colour(skin: number, hair: number) {
-			if (root) tintFigure(root, skin, hair);
+		colour(skin: number, hair?: string, eyes?: string) {
+			if (root) tintFigure(root, skin, hair, eyes);
 			if (framing)
 				creatorFrame = {
 					...creatorFrame,
 					skin: String(skin),
-					hairTone: String(hair),
+					hairTone: hair ?? "",
 				};
 			dirty = true;
 		},

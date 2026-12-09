@@ -33,7 +33,7 @@ type StagePreview = {
 	): Promise<{ drawn: Promise<boolean>; animations: string[] } | undefined>;
 	proportions(values: Character["proportions"]): void;
 	wear(...style: Parameters<Preview["wear"]>): void;
-	colour(skin: number, hair: number): void;
+	colour(...tones: Parameters<Preview["colour"]>): void;
 	play(name: string, holdPose?: boolean): void;
 	anchors(names: readonly string[]): ({ x: number; y: number } | undefined)[];
 	turn(): number;
@@ -108,7 +108,7 @@ export function sheetStage(
 		if (closed || !parts) return;
 		view.proportions(look.proportions);
 		view.wear(worn, look.head, look.hair, look.beard, look.face);
-		view.colour(look.skin ?? 1, look.hairTone ?? 2);
+		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
 		const idle = look.idle ?? "Idle";
 		view.play(parts.animations.includes(idle) ? idle : "Idle", renderer.still);
 		await parts.drawn;
