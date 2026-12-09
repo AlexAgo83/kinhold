@@ -5,6 +5,7 @@ import {
 	groundSurface,
 	placeDetails,
 	reliefTint,
+	softReliefTint,
 } from "./ground-variation";
 
 const sample = () =>
@@ -59,4 +60,20 @@ test("surface details are seeded and follow the slope", () => {
 	expect(groundSurface(12.5, -7, bowl, () => 9)).toEqual(
 		groundSurface(12.5, -7, bowl, () => 9),
 	);
+});
+
+test("the relief tint has no hard line: across a sharp change of slope it moves gently", () => {
+	// A flat field that turns into a steep bank at x = 0: the tint would jump from lush to rock within a metre.
+	const bank = (x: number) => (x < 0 ? 0 : 0.9 * x);
+	let hardest = 0;
+	let softest = 0;
+	for (let x = -12; x < 12; x += 0.5) {
+		const at = (px: number) => reliefTint(groundRelief(px, 0, bank));
+		const hard = at(x)[1] - at(x + 0.5)[1];
+		const soft =
+			softReliefTint(x, 0, bank)[1] - softReliefTint(x + 0.5, 0, bank)[1];
+		hardest = Math.max(hardest, Math.abs(hard));
+		softest = Math.max(softest, Math.abs(soft));
+	}
+	expect(softest).toBeLessThan(hardest / 2);
 });
