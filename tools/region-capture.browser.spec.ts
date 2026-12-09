@@ -351,6 +351,28 @@ const scenarios: Record<
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
+	probe: async (page, _canvas, shot) => {
+		await page.waitForTimeout(4000);
+		const rows = await page.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+			const scene = (window as any).kinfallScene;
+			const groups = new Map<string, any>();
+			for (const mesh of scene.meshes) {
+				const mat = mesh.material;
+				const colour = mat?.albedoColor ?? mat?.diffuseColor;
+				const tex = mat?.albedoTexture ?? mat?.diffuseTexture;
+				const key = [mesh.name.replace(/\d+/g, "#"), mat?.getClassName?.(), mat?.name].join("|");
+				const row = groups.get(key) ?? { key, n: 0, inst: 0, on: 0, colour: colour ? [colour.r, colour.g, colour.b].map((v: number) => +v.toFixed(2)) : null, tex: tex ? `${tex.name?.slice(-40)} ready=${tex.isReady()}` : null, unlit: mat?.unlit, emissive: mat?.emissiveColor ? [mat.emissiveColor.r, mat.emissiveColor.g, mat.emissiveColor.b].map((v: number) => +v.toFixed(2)) : null, alphaMode: mat?.transparencyMode, vcol: mesh.isVerticesDataPresent?.("color") };
+				row.n++;
+				row.inst += mesh.thinInstanceCount || mesh.instances?.length || 0;
+				if (mesh.isEnabled() && mesh.isVisible) row.on++;
+				groups.set(key, row);
+			}
+			return [...groups.values()].sort((a, b) => b.inst + b.n - (a.inst + a.n)).slice(0, 80);
+		});
+		for (const row of rows) console.log(`PROBE ${JSON.stringify(row)}`);
+		await shot("probe");
+	},
 	// The ground patches, on a wide and a phone screen.
 	ground: async (page, _canvas, shot) => {
 		await shot("ground-1366");

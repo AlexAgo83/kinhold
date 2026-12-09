@@ -51,6 +51,7 @@ export function leaving(
 
 /** Photographic sky, warm sun with soft shadows, haze and a filmic grade, after the illustrations. */
 export function fordLight(scene: Scene, regionViewDistance?: () => number) {
+	(window as unknown as Record<string, unknown>).kinfallScene = scene;
 	const url = new URL("../../assets/ford/ground/sky.hdr", import.meta.url);
 	const sky = new HDRCubeTexture(
 		url.href,
