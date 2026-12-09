@@ -424,7 +424,7 @@ def build(sex, packs, output):
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
     sheaths = hang_weapons(rig, clothes + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-shins", "garment-boots")
-                                                  if n in objects])
+                                                  if n in objects], LOOPS)
     # The cloak and the hood's capelet are shaped over the idle pose, so they wait for the clips; the
     # cloak drapes over the sheathed weapons as well.
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
@@ -439,9 +439,11 @@ def build(sex, packs, output):
         bpy.data.objects.remove(pad, do_unlink=True)
     join([hood, capelet], "garment-hood")
     cloak = objects["garment-cloak"]
-    gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak)
+    gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak, sheaths)
     print("cloak vertices following the sheaths:", follow_sheaths(cloak, rig, sheaths))
-    follow_sheaths(cloak, rig, [gear["pack+cloak"]], reach=0.12)
+    # The cloth pressed under the pack follows the chest, except right over the belt knife below it.
+    follow_sheaths(cloak, rig, [gear["pack+cloak"]], reach=0.2)
+    follow_sheaths(cloak, rig, [o for o in sheaths if o.name.endswith("@belt")], reach=0.06)
     clear_gait(rig, cloak, legs)
     crossings = clearance(rig, CLIPS, [
         *((o, [*legs, cloak, objects["garment-tunic"]]) for o in sheaths),
