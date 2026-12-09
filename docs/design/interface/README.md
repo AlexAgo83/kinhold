@@ -199,7 +199,7 @@ File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the c
 
 - **Left rail.** Categories with icons: "Personnages", "Bâtiments", "Flore", "Objets", and "Accueil" at the bottom. The categories come from the model manifest; a model with no category goes to "Objets".
 - **Model list.**
-  - Title "Studio" and a line per category, for example "Corps, animations et ajustement de l'équipement."
+  - Title "Studio" and a line per category, for example "Corps, visages, animations et équipement."
   - A search field, "Chercher un modèle", that filters the list as the player types.
   - One row per model: a swatch, its catalog name, and "N triangles", plus "N animations" when it has any. Long names wrap; they are never cut.
 - **Preview, centre.**
