@@ -7,6 +7,7 @@ export const itemLabels: Record<
 > = {
 	sword: ["sheetSword", "sheetSwordDesc", "sheetSwordShort"],
 	helmet: ["sheetHelmet", "sheetHelmetDesc"],
+	kettleHelmet: ["sheetKettleHelmet", "sheetKettleHelmetDesc"],
 	rations: ["sheetRations", "sheetRationsDesc"],
 	berries: ["sheetBerries", "sheetBerriesDesc"],
 	meat: ["sheetMeat", "sheetMeatDesc"],

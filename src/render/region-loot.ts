@@ -69,6 +69,7 @@ const groundModels: Readonly<
 	sword: { node: "item-sword", turn: [0, 0, Math.PI / 2] },
 	knife: { node: "item-knife", turn: [0, 0, Math.PI / 2] },
 	helmet: { node: "garment-helmet" },
+	kettleHelmet: { node: "garment-helmet-hammered" },
 	pack: { node: "item-pack", turn: [Math.PI / 2, 0, 0] },
 	rations: { node: "item-rations" },
 	bandages: { node: "item-bandages" },

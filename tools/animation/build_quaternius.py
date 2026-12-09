@@ -36,10 +36,10 @@ CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHea
 LOOPS = {name for name, key in CLIPS.items() if key.endswith("_Loop")} | {"Drink"}
 LOOKS = {
     "man": {"outfit": "Male_Peasant", "body": "Superhero_Male_FullBody", "skin": "T_Superhero_Male_Ligh.png",
-            "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns", **DERIVED},
+            "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
             "beard": {"full": "Hair_Beard"}, "sleeves": ()},
     "woman": {"outfit": "Female_Peasant", "body": "Superhero_Female_FullBody", "skin": "T_Superhero_Female_Light_BaseColor.png",
-              "hair": {"buzz": "Hair_BuzzedFemale", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns", **DERIVED},
+              "hair": {"buzz": "Hair_BuzzedFemale", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
               # Her tunic has long sleeves: the bare arms hide under it, the hands stay.
               "beard": {}, "sleeves": ("upperarm_", "lowerarm_")},
 }
@@ -369,7 +369,8 @@ def build(sex, packs, output):
             o.name = o.data.name = o.name.lower()
     add_faces(sex)
     for kind in ("hair", "beard"):
-        for style, source in look[kind].items():
+        derived = {style: look[kind][base] for style, base in DERIVED.items()} if kind == "hair" else {}
+        for style, source in {**look[kind], **derived}.items():
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)
             if HAIR_BODY[source] != sex:
                 refit(meshes, heads[HAIR_BODY[source]], heads[sex])
@@ -457,7 +458,7 @@ def build(sex, packs, output):
         (cloak, legs),
         # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
         *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
-          for style in ("tail", "braid")),
+          for style in DERIVED),
     ])
     refused = report_crossings(crossings, sheaths)
     if refused and not ALLOW_CROSSINGS:
