@@ -63,20 +63,6 @@ export async function helmetStudioShots(
 			page.getByRole("button", { name: "Équipement", exact: true }),
 		);
 		const slot = page.getByRole("group", { name: "Casque", exact: true });
-		// Close on the head: the orbit frames the whole figure.
-		const box = await canvas.boundingBox();
-		if (box)
-			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
-		await page.mouse.wheel(0, -900);
-		// The orbit keeps its target at the waist: a right-button drag down pans the head into the frame.
-		if (box) {
-			await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3);
-			await page.mouse.down({ button: "right" });
-			await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75, {
-				steps: 12,
-			});
-			await page.mouse.up({ button: "right" });
-		}
 		for (const [stage, label] of helmets) {
 			await click(page, slot.getByLabel(label, { exact: true }));
 			await expect(slot.getByLabel(label, { exact: true })).toBeChecked();
