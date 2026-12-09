@@ -380,6 +380,21 @@ const scenarios: Record<
 		});
 		await shot("r2-unlit");
 	},
+	probe5: async (page, _canvas, shot) => {
+		await page.waitForTimeout(4000);
+		const lines = await page.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+			const scene = (window as any).kinfallScene;
+			const mat = scene.materials.find((m: any) => m.name === "fern_02" || m.name.startsWith("fern_02"));
+			const src: string = mat?.getEffect?.()?.fragmentSourceCode ?? "";
+			const all = src.split("\n");
+			const out: string[] = [`mat=${mat?.name} lines=${all.length}`];
+			all.forEach((l, i) => { if (/surfaceAlbedo|float alpha|alpha =|alpha \*|discard|vFloraGust|ALPHATEST|premult/i.test(l)) out.push(`${i}: ${l.trim().slice(0, 140)}`); });
+			return out.slice(0, 90);
+		});
+		for (const l of lines) console.log(`SRC ${l}`);
+		await shot("probe5");
+	},
 	probe2: async (page, _canvas, shot) => {
 		await page.waitForTimeout(4000);
 		await shot("p0-base");
