@@ -364,6 +364,22 @@ const scenarios: Record<
 			await shot(`q${++at}-no-${family.replace("_", "")}`);
 		}
 	},
+	probe4: async (page, _canvas, shot) => {
+		await page.waitForTimeout(4000);
+		await shot("r0-base");
+		await page.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+			const scene = (window as any).kinfallScene;
+			for (const mat of scene.materials) if ("albedoTexture" in mat && mat.bumpTexture) mat.bumpTexture = null;
+		});
+		await shot("r1-no-normalmap");
+		await page.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+			const scene = (window as any).kinfallScene;
+			for (const mat of scene.materials) if ("albedoTexture" in mat && mat.getClassName() === "PBRMaterial") mat.unlit = true;
+		});
+		await shot("r2-unlit");
+	},
 	probe2: async (page, _canvas, shot) => {
 		await page.waitForTimeout(4000);
 		await shot("p0-base");
