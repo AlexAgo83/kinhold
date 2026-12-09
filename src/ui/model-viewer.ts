@@ -210,25 +210,34 @@ export function mountModelViewer<Id extends string>(
 	if (sim) sim.root.hidden = true;
 	const nav = element("nav", "kf-models__nav");
 	nav.setAttribute("aria-label", msg("modelsTitle"));
-	const pages: (readonly [string, HTMLElement])[] = [
-		[msg("simModelsTab"), frame],
+	type Page = "models" | "equipment" | "combat";
+	const pages: (readonly [Page, string])[] = [
+		["models", msg("simModelsTab")],
+		["equipment", msg("modelsEquipment")],
 	];
-	if (sim) pages.push([msg("simTab"), sim.root]);
-	const navButtons = pages.map(([label, page]) => {
-		const button = settingButton(label, () => {
-			for (const [other, [, node]] of pages.entries()) {
-				node.hidden = node !== page;
-				navButtons[other]?.setAttribute("aria-pressed", String(node === page));
-			}
-			if (sim && page === sim.root) sim.redraw();
-		});
-		return button;
-	});
+	if (sim) pages.push(["combat", msg("simTab")]);
+	const navButtons = pages.map(([page, label]) =>
+		settingButton(label, () => open(page)),
+	);
+	function open(page: Page) {
+		// Models and Equipment share the stage, the library and the inspector; only the inspector's tabs differ.
+		if (page !== "combat") mode = page;
+		frame.hidden = page === "combat";
+		frame.dataset.mode = mode;
+		if (sim) sim.root.hidden = page !== "combat";
+		for (const [index, [name]] of pages.entries())
+			navButtons[index]?.setAttribute("aria-pressed", String(name === page));
+		if (page === "combat") sim?.redraw();
+		// Dressing a model needs a character: step to the characters when something else is on show.
+		else if (page === "equipment" && shown && shown.category !== "characters")
+			library.start();
+		else showTabs(lastCharacter, lastProportions);
+	}
 	navButtons[0]?.setAttribute("aria-pressed", "true");
 	nav.append(...navButtons);
-	if (sim && query.get("tab") === "combat") navButtons[1]?.click();
-	if (sim) main.append(nav, frame, sim.root);
-	else main.append(frame);
+	if (sim && query.get("tab") === "combat") open("combat");
+	main.append(nav, frame);
+	if (sim) main.append(sim.root);
 	document.body.append(main);
 	let preview: Preview<Id>;
 	try {
@@ -239,24 +248,34 @@ export function mountModelViewer<Id extends string>(
 		return;
 	}
 
+	let mode: "models" | "equipment" = "models";
+	let shown: StudioEntry<Id> | undefined;
+	let lastCharacter = false;
+	let lastProportions = false;
 	let activeTab: HTMLButtonElement | undefined;
 	function showTabs(character: boolean, hasProportions: boolean) {
-		const options = character
-			? ([
-					[msg("modelsAnimation"), animationPanel],
-					[
-						msg("modelsProportions"),
-						hasProportions
-							? body
-							: element("p", "", msg("modelsNoProportions")),
-					],
-					[msg("modelsEquipment"), equipment.root, equipment.actions],
-				] as const)
-			: ([
-					[msg("modelsAnimation"), animationPanel],
-					[msg("modelsScale"), scale.root],
-					[msg("modelsOrigin"), origin],
-				] as const);
+		lastCharacter = character;
+		lastProportions = hasProportions;
+		const options =
+			mode === "equipment" && character
+				? ([
+						[msg("modelsEquipment"), equipment.root, equipment.actions],
+					] as const)
+				: character
+					? ([
+							[msg("modelsAnimation"), animationPanel],
+							[
+								msg("modelsProportions"),
+								hasProportions
+									? body
+									: element("p", "", msg("modelsNoProportions")),
+							],
+						] as const)
+					: ([
+							[msg("modelsAnimation"), animationPanel],
+							[msg("modelsScale"), scale.root],
+							[msg("modelsOrigin"), origin],
+						] as const);
 		const buttons = options.map(([label], index) => {
 			const tab = settingButton(label, () => activate(index));
 			tab.id = `studio-tab-${index}`;
@@ -284,6 +303,7 @@ export function mountModelViewer<Id extends string>(
 	let selection = 0;
 	async function show(entry: StudioEntry<Id> | undefined) {
 		const current = ++selection;
+		shown = entry;
 		delete canvas.dataset.model;
 		canvas.tabIndex = -1;
 		stage.classList.add("kf-models__stage--loading");

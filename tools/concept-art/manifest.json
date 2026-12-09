@@ -450,6 +450,36 @@
 		"usd_estimate": 0.0448
 	},
 	{
+		"file": "13c-title-art-kinhold-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1536x1024",
+		"quality": "high",
+		"date": "2026-12-02",
+		"prompt": "prompts/13c-title-art-kinhold.txt",
+		"output_tokens": 1372,
+		"usd_estimate": 0.0449
+	},
+	{
+		"file": "13c-title-art-kinhold-v2.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1536x1024",
+		"quality": "high",
+		"date": "2026-12-02",
+		"prompt": "prompts/13c-title-art-kinhold.txt",
+		"output_tokens": 1372,
+		"usd_estimate": 0.0449
+	},
+	{
+		"file": "13c-title-art-kinhold-v3.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1536x1024",
+		"quality": "high",
+		"date": "2026-12-02",
+		"prompt": "prompts/13c-title-art-kinhold.txt",
+		"output_tokens": 1372,
+		"usd_estimate": 0.0449
+	},
+	{
 		"file": "14-icon-v1.png",
 		"model": "gpt-image-2.6-sunburst",
 		"size": "1024x1024",
@@ -510,6 +540,46 @@
 		"usd_estimate": 0.0556
 	},
 	{
+		"file": "15-icon-helmet-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-09",
+		"prompt": "prompts/15-icon-helmet.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0561
+	},
+	{
+		"file": "15-icon-helmet-v2.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-09",
+		"prompt": "prompts/15-icon-helmet.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0561
+	},
+	{
+		"file": "15-icon-helmet-v3.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-09",
+		"prompt": "prompts/15-icon-helmet.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0561
+	},
+	{
+		"file": "close-thistlewake-01.png",
+		"model": "gpt-image-2",
+		"size": "1536x1024",
+		"quality": "high",
+		"date": "2026-12-02",
+		"prompt": "prompts/00-first-test.txt",
+		"output_tokens": 5488,
+		"usd_estimate": 0.1677
+	},
+	{
 		"file": "cmp-gpt-image-2.6-flare.png",
 		"model": "gpt-image-2.6-flare",
 		"size": "1536x1024",
@@ -538,45 +608,5 @@
 		"prompt": "prompts/01-close-thistlewake.txt",
 		"output_tokens": 5488,
 		"usd_estimate": 0.1692
-	},
-	{
-		"file": "close-thistlewake-01.png",
-		"model": "gpt-image-2",
-		"size": "1536x1024",
-		"quality": "high",
-		"date": "2026-12-02",
-		"prompt": "prompts/00-first-test.txt",
-		"output_tokens": 5488,
-		"usd_estimate": 0.1677
-	},
-	{
-		"file": "13c-title-art-kinhold-v1.png",
-		"model": "gpt-image-2.6-sunburst",
-		"size": "1536x1024",
-		"quality": "high",
-		"date": "2026-12-02",
-		"prompt": "prompts/13c-title-art-kinhold.txt",
-		"output_tokens": 1372,
-		"usd_estimate": 0.0449
-	},
-	{
-		"file": "13c-title-art-kinhold-v2.png",
-		"model": "gpt-image-2.6-sunburst",
-		"size": "1536x1024",
-		"quality": "high",
-		"date": "2026-12-02",
-		"prompt": "prompts/13c-title-art-kinhold.txt",
-		"output_tokens": 1372,
-		"usd_estimate": 0.0449
-	},
-	{
-		"file": "13c-title-art-kinhold-v3.png",
-		"model": "gpt-image-2.6-sunburst",
-		"size": "1536x1024",
-		"quality": "high",
-		"date": "2026-12-02",
-		"prompt": "prompts/13c-title-art-kinhold.txt",
-		"output_tokens": 1372,
-		"usd_estimate": 0.0449
 	}
 ]
