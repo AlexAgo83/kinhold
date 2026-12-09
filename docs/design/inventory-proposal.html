@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kinhold inventory proposal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#1c1915;--panel:#25211b;--panel2:#2d2822;--line:#4b4235;--ink:#efe6d4;--mut:#a99d86;--acc:#d9a45b;--acc-ink:#1c1915;--ok:#86a85f;--warn:#e0774d;--cell:#171410;--cellb:#3b3328;--shadow:rgba(0,0,0,.55)}
+[data-theme=parchment]{--bg:#e7d9b8;--panel:#f1e6cb;--panel2:#e8dab8;--line:#a38a5c;--ink:#2a2118;--mut:#6e5d41;--acc:#b9772c;--acc-ink:#fff7e6;--ok:#5d7f3b;--warn:#b8472a;--cell:#e1d0a8;--cellb:#b79f70;--shadow:rgba(70,50,20,.35)}
+*{box-sizing:border-box}body{margin:0;width:1366px;height:768px;overflow:hidden;font:13px/1.35 Inter,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#7d9bb0 0,#a9b98a 38%,#8c9a4f 100%);position:relative}
+.world{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 80%,rgba(80,100,30,.55),transparent 60%),repeating-linear-gradient(100deg,rgba(255,255,255,.03) 0 12px,transparent 12px 30px)}
+.dim{position:absolute;inset:0;background:rgba(10,8,5,.18)}
+button{font:inherit;color:inherit}
+.win{position:absolute;left:24px;top:20px;width:900px;height:640px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 50px var(--shadow);display:flex;flex-direction:column;border-radius:3px}
+.win:before{content:"";position:absolute;inset:3px;border:1px solid var(--line);opacity:.35;pointer-events:none}
+.head{display:flex;align-items:center;gap:16px;padding:12px 18px 10px;border-bottom:1px solid var(--line)}
+.name{font:700 28px 'Cormorant Garamond',serif;line-height:1}.sub{color:var(--mut);font-size:12px;margin-top:3px}
+.seg{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 14px;cursor:pointer;color:var(--mut)}.seg .on{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.x{width:32px;height:32px;border:1px solid var(--line);background:transparent;border-radius:3px;cursor:pointer;font-size:16px}
+.body{display:flex;flex:1;min-height:0}
+.left{width:330px;border-right:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.doll{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:start}
+.col{display:flex;flex-direction:column;gap:22px}
+.slot{width:56px;height:56px;border:1px solid var(--cellb);background:var(--cell);display:flex;align-items:center;justify-content:center;position:relative;border-radius:2px}
+.slot.on{border-color:var(--acc)}.slot i{position:absolute;bottom:-1px;left:0;right:0;text-align:center;font:500 9px Inter;color:var(--mut);font-style:normal;transform:translateY(100%);white-space:nowrap}
+.slot svg{width:34px;height:34px}.slot.empty svg{opacity:.28}
+.fig{height:352px;border:1px solid var(--cellb);background:linear-gradient(#8fb0c9,#d7cba6 70%);position:relative;border-radius:2px;overflow:hidden}
+.fig .silh{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:104px;height:268px}
+.tag{position:absolute;left:8px;font:600 11px Inter;background:rgba(28,25,21,.86);color:#f4e7cd;padding:2px 7px;border:1px solid var(--warn);border-radius:2px}
+.hintdrag{position:absolute;right:6px;bottom:6px;font-size:10px;background:rgba(28,25,21,.7);color:#e9ddc4;padding:2px 6px;border-radius:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:auto}
+.stat{border:1px solid var(--line);padding:5px 6px;text-align:center;border-radius:2px;background:var(--panel2)}.stat b{display:block;font:700 17px 'Cormorant Garamond',serif}.stat span{font-size:10px;color:var(--mut)}
+.right{flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tools{display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line)}.tabs button{background:transparent;border:0;padding:6px 12px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs .on{color:var(--ink);border-color:var(--acc);font-weight:600}
+.search{flex:1;height:30px;border:1px solid var(--line);background:var(--cell);padding:0 10px;color:var(--mut);display:flex;align-items:center;border-radius:3px}
+.chips{display:flex;gap:6px}.chip{border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--mut);background:transparent;font-size:12px}.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.ico{width:30px;height:30px;border:1px solid var(--line);background:transparent;border-radius:3px;display:flex;align-items:center;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(10,46px);grid-template-rows:repeat(6,46px);gap:2px;background:transparent;width:max-content}
+.c{background:var(--cell);border:1px solid var(--cellb);border-radius:2px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.it{border-color:var(--cellb);background:linear-gradient(160deg,var(--panel2),var(--cell))}.it.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.it small{position:absolute;right:3px;bottom:1px;font:600 10px Inter;color:var(--mut)}
+.it svg{max-width:80%;max-height:80%}
+.load{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut)}.bar{flex:1;height:8px;background:var(--cell);border:1px solid var(--cellb);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:53%;background:var(--ok)}
+.detail{margin-top:auto;min-height:74px;border:1px solid var(--line);background:var(--panel2);padding:8px 12px;display:flex;gap:12px;align-items:center;border-radius:3px}
+.detail b{font:700 18px 'Cormorant Garamond',serif}.detail p{margin:0;color:var(--mut);font-size:12px}.kbd{margin-left:auto;text-align:right;color:var(--mut);font-size:11px}
+kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;font:600 10px Inter;color:var(--ink)}
+.foot{border-top:1px solid var(--line);padding:7px 18px;color:var(--mut);font-size:11px;display:flex;gap:16px}
+.roster{position:absolute;right:20px;bottom:18px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.rhint{background:var(--panel);border:1px solid var(--line);padding:5px 12px;font-weight:600;border-radius:3px}
+.cards{display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);padding:8px;border-radius:3px}
+.card{width:78px;height:92px;border:1px solid var(--cellb);background:linear-gradient(#8fb0c9,#cfc4a0);position:relative;border-radius:2px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.card.on{border:2px solid var(--acc)}.card em{position:absolute;top:3px;left:4px;font:700 11px Inter;font-style:normal;background:var(--panel);padding:0 5px;border-radius:2px}.card .hp{position:absolute;left:5px;right:5px;bottom:4px;height:5px;background:var(--cell);border-radius:3px;overflow:hidden}.card .hp i{display:block;height:100%}
+.card .face{width:40px;height:50px;border-radius:50% 50% 38% 38%;background:#7a5a3f;margin-bottom:12px}
+.sel-card{position:absolute;left:20px;bottom:18px;width:420px;height:98px;background:var(--panel);border:1px solid var(--line);border-radius:3px;display:flex;gap:12px;padding:10px}
+.pt{width:72px;height:72px;background:linear-gradient(#8fb0c9,#cfc4a0);border:1px solid var(--cellb)}
+.nb{display:grid;gap:5px;flex:1}.nb div{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut)}.nb .bar{height:6px}
+</style></head><body data-theme="dusk">
+<div class="world"></div><div class="dim"></div>
+
+<div class="win">
+ <div class="head">
+  <div><div class="name">Rob</div><div class="sub">Age 27 · Lowkin of Thistlewake · scout</div></div>
+  <div class="seg"><button class="on">Equipment</button><button>Skills</button><button>Wounds</button></div>
+  <button class="x" aria-label="Close">×</button>
+ </div>
+ <div class="body">
+  <div class="left">
+   <div class="doll">
+    <div class="col">
+     <div class="slot empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 14a7 7 0 0114 0v2H5z"/></svg><i>Head</i></div>
+     <div class="slot on"><svg viewBox="0 0 24 24" fill="#d8cdb0" stroke="#6d5f44"><path d="M4 8l4-3 4 2 4-2 4 3-2 4v8H6v-8z"/></svg><i>Torso</i></div>
+     <div class="slot empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4h14M7 4l-2 16M17 4l2 16M12 4v6"/></svg><i>Legs</i></div>
+     <div class="slot empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4v10l-3 3v3h8v-4h-2V4z"/></svg><i>Feet</i></div>
+    </div>
+    <div class="fig">
+     <span class="tag" style="top:12px">◆ Left arm 34%</span><span class="tag" style="top:38px;border-color:#d9a45b">▲ Left leg 70%</span>
+     <svg class="silh" viewBox="0 0 104 268"><g fill="#6a5a46" opacity=".9"><circle cx="52" cy="26" r="20"/><rect x="40" y="44" width="24" height="12"/><path d="M18 62l34-10 34 10 6 70-14 4-6-48-4 48-4 92h-22l-4-70-4 70h-22l-4-92-4-48-6 48-14-4z"/></g></svg>
+     <span class="hintdrag">Drag to turn</span>
+    </div>
+    <div class="col">
+     <div class="slot empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 20V9l2-4 2 4v4l2-1 2 1V9l2-4 2 4v11z"/></svg><i>Hands</i></div>
+     <div class="slot on"><svg viewBox="0 0 24 24"><rect x="11" y="2" width="2" height="15" fill="#a9a08c"/><rect x="8" y="16" width="8" height="2" fill="#7b5a3a"/><rect x="11" y="18" width="2" height="4" fill="#7b5a3a"/></svg><i>Right hand</i></div>
+     <div class="slot on"><svg viewBox="0 0 24 24"><rect x="11" y="3" width="2" height="12" fill="#a9a08c"/><rect x="10" y="15" width="4" height="6" fill="#7b5a3a"/></svg><i>Left hand</i></div>
+     <div class="slot on"><svg viewBox="0 0 24 24" fill="#c9b48a" stroke="#6d5f44"><rect x="5" y="5" width="14" height="15" rx="2"/><rect x="8" y="9" width="8" height="4" fill="#9c7f55"/></svg><i>Backpack</i></div>
+    </div>
+   </div>
+   <div class="stats"><div class="stat"><b>10</b><span>Strength</span></div><div class="stat"><b>15</b><span>Toughness</span></div><div class="stat"><b>10</b><span>Agility</span></div><div class="stat"><b>10</b><span>Perception</span></div></div>
+  </div>
+  <div class="right">
+   <div class="tabs"><button class="on">Backpack</button><button>Belt</button><button>Nearby · 3</button></div>
+   <div class="tools"><div class="search">⌕ &nbsp;Search items</div><div class="chips"><span class="chip on">All</span><span class="chip">Weapons</span><span class="chip">Wear</span><span class="chip">Food</span><span class="chip">Tools</span></div><button class="ico" title="Sort">⇅</button></div>
+   <div class="grid">
+    <div class="c it sel" style="grid-column:1;grid-row:1/4"><svg viewBox="0 0 24 70"><rect x="11" y="2" width="2" height="48" fill="#a9a08c"/><rect x="6" y="50" width="12" height="3" fill="#7b5a3a"/><rect x="11" y="53" width="2" height="12" fill="#7b5a3a"/></svg></div>
+    <div class="c it" style="grid-column:2/4;grid-row:1/3"><svg viewBox="0 0 60 40"><ellipse cx="30" cy="26" rx="26" ry="8" fill="#8a8a85"/><path d="M14 26a16 14 0 0132 0z" fill="#a4a49c"/><rect x="14" y="22" width="32" height="3" fill="#b07a4a"/></svg></div>
+    <div class="c it" style="grid-column:4;grid-row:1"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="10" rx="3" fill="#efe9dc"/></svg><small>4</small></div>
+    <div class="c it" style="grid-column:4/6;grid-row:2"><svg viewBox="0 0 70 30"><rect x="4" y="6" width="62" height="18" fill="#e9e1cf" stroke="#9c8f72"/><rect x="30" y="6" width="6" height="18" fill="#b9a978"/></svg></div>
+    <div class="c it" style="grid-column:2/4;grid-row:3/5"><svg viewBox="0 0 50 50"><path d="M6 14l10-6 9 5 9-5 10 6-5 10v22H11V24z" fill="#e8dfc7" stroke="#8c7f60"/></svg></div>
+    <div class="c it" style="grid-column:4/6;grid-row:3/5"><svg viewBox="0 0 50 50"><path d="M10 6h30l2 40H28l-3-24-3 24H8z" fill="#43372c" stroke="#271f17"/></svg></div>
+    <div class="c it" style="grid-column:6/8;grid-row:3/4"><svg viewBox="0 0 50 24"><rect x="4" y="6" width="16" height="14" rx="3" fill="#8a7a3c"/><rect x="26" y="6" width="16" height="14" rx="3" fill="#8a7a3c"/></svg></div>
+    <div class="c it" style="grid-column:6/8;grid-row:1/3"><svg viewBox="0 0 50 50"><path d="M10 44V22a15 15 0 0130 0v22z" fill="#7d7160"/><ellipse cx="25" cy="30" rx="7" ry="9" fill="#5b5245"/></svg></div>
+    <div class="c it" style="grid-column:8;grid-row:3"><svg viewBox="0 0 24 24"><path d="M5 17c4-7 9-10 14-10v5c-5 0-8 3-10 5z" fill="#c59a6e"/></svg></div>
+    <div class="c it" style="grid-column:8;grid-row:1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#9b6a3d"/></svg><small>6</small></div>
+   </div>
+   <div class="load"><span>Load</span><div class="bar"><i></i></div><span><b style="color:var(--ink)">15.9</b> / 30 kg · normal pace</span></div>
+   <div class="detail"><svg width="30" height="56" viewBox="0 0 24 70"><rect x="11" y="2" width="2" height="48" fill="#a9a08c"/><rect x="6" y="50" width="12" height="3" fill="#7b5a3a"/><rect x="11" y="53" width="2" height="12" fill="#7b5a3a"/></svg><div><b>Short sword</b><p>Chipped steel. Cuts well, parries poorly. · 1 × 3 cells · 1.9 kg</p></div><div class="kbd"><kbd>Double-click</kbd> equip<br><kbd>Right-click</kbd> actions<br><kbd>R</kbd> rotate</div></div>
+  </div>
+ </div>
+ <div class="foot"><span><kbd>Tab</kbd> next character</span><span><kbd>Shift</kbd>+click move to ground</span><span><kbd>Ctrl</kbd>+click split stack</span><span><kbd>I</kbd> close</span></div>
+</div>
+
+<div class="sel-card"><div class="pt"></div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between"><b style="font:700 22px 'Cormorant Garamond',serif">Rob</b><span style="color:var(--ok)">● calm</span></div><div class="nb"><div>Hunger <span class="bar"><i style="width:70%;background:var(--ink)"></i></span></div><div>Fatigue <span class="bar"><i style="width:50%;background:var(--ink)"></i></span></div></div></div></div>
+<div class="roster"><div class="rhint">Right-click: go · hold: actions</div>
+ <div class="cards">
+  <div class="card on"><em>1</em><div class="face"></div><div class="hp"><i style="width:34%;background:var(--warn)"></i></div></div>
+  <div class="card"><em>2</em><div class="face" style="background:#4b3a30"></div><div class="hp"><i style="width:80%;background:var(--ok)"></i></div></div>
+  <div class="card"><em>3</em><div class="face" style="background:#8b5f43"></div><div class="hp"><i style="width:100%;background:var(--ok)"></i></div></div>
+ </div></div>
+<script>const t=new URLSearchParams(location.search).get("theme");if(t)document.body.dataset.theme=t;</script>
+</body></html>
