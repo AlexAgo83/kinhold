@@ -104,3 +104,17 @@ Each garment and carried item shows an icon rendered from its piece, in the shee
 ```sh
 blender -b --python-exit-code 1 -P tools/animation/render_item_icons.py -- assets/ford/man-average-outfit.glb assets/ui/items
 ```
+
+## Generated helmet variant
+
+The kettle helmet in `assets/ford/helmet-hammered.glb` is the first model generated outside the figure build (InstantMesh, from the helmet illustration): it proves a generated piece can join the equipment. `tools/animation/prepare_generated_helmet.py` makes it from the generator's output and renders its icon:
+
+```sh
+blender -b --python-exit-code 1 -P tools/animation/prepare_generated_helmet.py -- SOURCE.glb assets/ford/helmet-hammered.glb assets/ui/items/kettle-helmet.webp
+```
+
+- The brim is the widest band of the dome. A plane through the top of that band cuts the ragged rim teeth and the hanging strap away, so the brim ends on a clean ring.
+- The mesh is decimated to about 3,000 triangles (the figure's helmet has about 150) and its colour rebaked on fresh UVs at 512 pixels with a wide margin, so the dark gaps between the generator's texture charts no longer bleed into the edge.
+- The file is one mesh, brim plane at height 0, centred and 1 m across it. `src/render/figure-helmets.ts` seats it when a figure loads, on the head bone where the figure's own helmet sits: same place and tilt, the brim as wide as that helmet's, its plane on that helmet's lowest band. It becomes `garment-helmet-hammered`, which the Studio lists beside `garment-helmet` in the helmet slot.
+- Every helmet variant hides the hair. In game the `kettleHelmet` item shows it; chests can hold one.
+- Its licence carries the non-commercial terms of Zero123++ and nvdiffrast, which InstantMesh runs: see the asset credits.

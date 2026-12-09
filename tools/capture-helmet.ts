@@ -68,19 +68,28 @@ export async function helmetStudioShots(
 		if (box)
 			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
 		await page.mouse.wheel(0, -900);
+		// The orbit keeps its target at the waist: a right-button drag down pans the head into the frame.
+		if (box) {
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3);
+			await page.mouse.down({ button: "right" });
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75, {
+				steps: 12,
+			});
+			await page.mouse.up({ button: "right" });
+		}
 		for (const [stage, label] of helmets) {
 			await click(page, slot.getByLabel(label, { exact: true }));
 			await expect(slot.getByLabel(label, { exact: true })).toBeChecked();
 			// The orbit starts three-quarter; a turn of 0.95 rad faces the figure.
 			for (const [view, turn] of [
-				["front", -0.95],
+				["front", 0.95],
 				["side", Math.PI / 2],
 				["back", Math.PI / 2],
 			] as const) {
 				await orbit(page, canvas, turn);
 				await shot(`helmet-studio-${body}-${stage}-${view}`, canvas);
 			}
-			await orbit(page, canvas, 0.95 - Math.PI);
+			await orbit(page, canvas, -0.95 - Math.PI);
 		}
 		await click(page, slot.getByLabel("Aucune", { exact: true }));
 	}
@@ -89,13 +98,20 @@ export async function helmetStudioShots(
 type Item = { id: string; kind: string; at: unknown };
 type Slot = {
 	id: string;
-	save: { company: { sheet?: { inventory: { items: Item[] } } }[] };
+	save: {
+		company: {
+			character: { body: string } | null;
+			sheet?: { inventory: { items: Item[] } };
+		}[];
+	};
 };
 
-/** Every member of the saved company puts `kind` on the head, in place of the helmet they carry. */
-function wearing(slots: Slot[], kind: string) {
+/** Every member of the saved company puts `kind` on the head, in place of the helmet they carry; the lead takes `body`. */
+function wearing(slots: Slot[], kind: string, body: string) {
 	for (const { save } of slots)
 		for (const member of save.company) {
+			if (member === save.company[0] && member.character)
+				member.character.body = body;
 			const inventory = member.sheet?.inventory;
 			if (!inventory) continue;
 			inventory.items = inventory.items.filter(
@@ -126,13 +142,15 @@ export async function helmetGameShots(
 	const slots = JSON.parse(saved ?? "[]") as Slot[];
 	const id = slots[0]?.id;
 	if (!id) throw new Error("The game was not saved");
-	for (const [stage, kind] of [
-		["before", "helmet"],
-		["after", "kettleHelmet"],
+	for (const [stage, kind, body] of [
+		["man-before", "helmet", "man"],
+		["man-after", "kettleHelmet", "man"],
+		["woman-before", "helmet", "woman"],
+		["woman-after", "kettleHelmet", "woman"],
 	] as const) {
 		await page.evaluate(
 			(stored) => localStorage.setItem("kinfall.saves", stored),
-			JSON.stringify(wearing(structuredClone(slots), kind)),
+			JSON.stringify(wearing(structuredClone(slots), kind, body)),
 		);
 		await page.goto(`/?region=1&load=1&slot=${id}`);
 		await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
