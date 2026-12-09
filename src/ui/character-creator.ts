@@ -2,6 +2,7 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
+import type { FaceSettings } from "./character-face";
 import type { SheetIdentity } from "./character-sheet-model";
 import {
 	distinctNames,
@@ -34,6 +35,8 @@ export type Character = Partial<SheetIdentity> & {
 	head?: string;
 	hair?: string;
 	beard?: string;
+	/** The face sliders, -1 to 1; a missing one is the face as modelled. */
+	face?: FaceSettings;
 	worn: string[];
 	/** Indices into the renderer's skin and hair tone tables. */
 	skin?: number;

@@ -1,3 +1,4 @@
+import type { FaceShape } from "./face-shape";
 import type { Proportions } from "./figure-proportions";
 
 type Role = "company" | "villager" | "raider";
@@ -16,6 +17,8 @@ export type FigureLook = {
 	head?: string;
 	hair?: string;
 	beard?: string;
+	/** The creator's face settings; generated people keep the modelled faces. */
+	face?: FaceShape;
 	work: string;
 	rest: string;
 	/** The standing pose this person falls into when doing nothing. */
