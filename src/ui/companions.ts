@@ -1,3 +1,4 @@
+import { hairColours, withColours } from "./character-colours";
 import type { Character } from "./character-creator";
 
 /** First names for the two companions; they are proper names, the same in every language. */
@@ -79,7 +80,7 @@ export function generateCompanions(seed: number, taken: string[] = []) {
 				body === "man" && next() < 0.4 ? pick(figureStyles.beards) : undefined,
 			worn: ["tunic", "trousers", "boots"],
 			skin: Math.floor(next() * 6),
-			hairTone: Math.floor(next() * 6),
+			hairColour: hairColours[Math.floor(next() * hairColours.length)],
 			origin: pick(origins),
 			trade: pick(trades),
 		};
@@ -130,9 +131,10 @@ export function storedCompany(): StoredCompany | undefined {
 		stored.members.length === 3 &&
 		stored.members.every(isCharacter)
 	)
-		return stored;
-	const leader = read(characterKey);
-	if (!isCharacter(leader)) return undefined;
+		return { ...stored, members: stored.members.map(withColours) };
+	const stale = read(characterKey);
+	if (!isCharacter(stale)) return undefined;
+	const leader = withColours(stale);
 	const seed = seedFrom(leader.name);
 	return {
 		seed,

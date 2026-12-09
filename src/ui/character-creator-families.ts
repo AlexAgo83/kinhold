@@ -1,5 +1,7 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
+import { eyeColours, hairColours } from "./character-colours";
 import type { Character } from "./character-creator";
+import { swatchGrid } from "./character-creator-swatches";
 import { type FaceSettings, faceSliders } from "./character-face";
 import { element, icon, path } from "./dom";
 import { itemIcon } from "./item-icons";
@@ -21,9 +23,9 @@ export type Preview = {
 		beard?: string,
 		face?: FaceSettings,
 	): void;
-	colour(skin: number, hair: number): void;
+	colour(skin: number, hair?: string, eyes?: string): void;
 };
-// Swatch colours shown for the renderer's six skin and six hair tones.
+// Swatch colours shown for the renderer's six skin tones.
 const appearanceTones = [
 	[
 		"skin",
@@ -32,13 +34,10 @@ const appearanceTones = [
 		["#f1d4bd", "#e2b89a", "#c99a78", "#a97a58", "#7f573e", "#563a2a"],
 		1,
 	],
-	[
-		"hairTone",
-		"creatorHairColour",
-		"creatorLooks",
-		["#1d1a18", "#3b2a20", "#5a3d2a", "#8a4a26", "#c9a46a", "#a8a39c"],
-		2,
-	],
+] as const;
+const colourGrids = [
+	["hairColour", "creatorHairColour", "creatorLooks", hairColours],
+	["eyeColour", "creatorEyeColour", "creatorFace", eyeColours],
 ] as const;
 
 type FaceStyles = {
@@ -289,7 +288,11 @@ export function creatorFamilies(
 	});
 
 	function tint() {
-		preview.colour(character.skin ?? 1, character.hairTone ?? 2);
+		preview.colour(
+			character.skin ?? 1,
+			character.hairColour,
+			character.eyeColour,
+		);
 	}
 	const tones = appearanceTones.map(
 		([part, label, family, swatches, fallback]) => {
@@ -319,6 +322,18 @@ export function creatorFamilies(
 			return update;
 		},
 	);
+
+	const grids = colourGrids.map(([part, label, family, colours]) => {
+		const grid = swatchGrid(translator, label, colours, {
+			get: () => character[part],
+			set: (colour) => {
+				character[part] = colour;
+				tint();
+			},
+		});
+		sections.get(family)?.append(grid.root);
+		return grid.update;
+	});
 
 	const faceRanges = faceSliders.map(([key, label, low, high]) =>
 		range(
@@ -359,7 +374,13 @@ export function creatorFamilies(
 
 	function apply() {
 		updateSilhouette();
-		for (const update of [...ranges, ...faceRanges, ...tones, ...clothes])
+		for (const update of [
+			...ranges,
+			...faceRanges,
+			...tones,
+			...grids,
+			...clothes,
+		])
 			update();
 		for (const picker of pickers) picker.update();
 		preview.proportions(character.proportions);
@@ -368,7 +389,13 @@ export function creatorFamilies(
 	}
 	// Keep saved face choices until the corresponding model offers its styles.
 	updateSilhouette();
-	for (const update of [...ranges, ...faceRanges, ...tones, ...clothes])
+	for (const update of [
+		...ranges,
+		...faceRanges,
+		...tones,
+		...grids,
+		...clothes,
+	])
 		update();
 	let styles: FaceStyles;
 	return {
@@ -412,6 +439,8 @@ export function randomizeAppearance(character: Character, styles: FaceStyles) {
 			Math.round(Math.random() * 100 - 50) / 100,
 		]),
 	);
+	character.hairColour = otherStyle(hairColours, character.hairColour);
+	character.eyeColour = otherStyle(eyeColours, character.eyeColour);
 	character.head = otherStyle(styles.heads, character.head);
 	character.hair = otherStyle(styles.hairs, character.hair);
 	character.beard = otherStyle([undefined, ...styles.beards], character.beard);

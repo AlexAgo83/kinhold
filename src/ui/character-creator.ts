@@ -1,4 +1,5 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
+import { withColours } from "./character-colours";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
@@ -38,9 +39,10 @@ export type Character = Partial<SheetIdentity> & {
 	/** The face sliders, -1 to 1; a missing one is the face as modelled. */
 	face?: FaceSettings;
 	worn: string[];
-	/** Indices into the renderer's skin and hair tone tables. */
+	/** An index into the renderer's skin tone table, and `#rrggbb` hair and iris colours. */
 	skin?: number;
-	hairTone?: number;
+	hairColour?: string;
+	eyeColour?: string;
 	/** The standing pose the character holds when doing nothing. */
 	idle?: string;
 };
@@ -64,7 +66,9 @@ const characterKey = "kinfall.character";
 export function savedCharacter(): Character | undefined {
 	try {
 		const value = JSON.parse(localStorage.getItem(characterKey) ?? "null");
-		return value && typeof value.name === "string" ? value : undefined;
+		return value && typeof value.name === "string"
+			? withColours(value)
+			: undefined;
 	} catch {
 		return undefined;
 	}
@@ -266,7 +270,8 @@ export function mountCharacterCreator(
 			hair: undefined,
 			beard: undefined,
 			skin: undefined,
-			hairTone: undefined,
+			hairColour: undefined,
+			eyeColour: undefined,
 			idle: undefined,
 			...structuredClone(preset),
 		});

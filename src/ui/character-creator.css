@@ -268,6 +268,33 @@
 	border-radius: var(--radius-round);
 }
 
+.kf-creator__swatches {
+	display: grid;
+	gap: var(--space-2);
+	padding-block: var(--space-2);
+	border-bottom: 1px solid var(--rule);
+}
+
+.kf-creator__swatch-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 34px);
+	gap: var(--space-2);
+}
+
+.kf-creator__swatch-choice {
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--ink-muted);
+	border-radius: var(--radius-round);
+	cursor: pointer;
+}
+
+.kf-creator__swatch-choice[aria-pressed="true"] {
+	outline: 3px solid var(--ink);
+	outline-offset: 2px;
+}
+
 .kf-creator__garment {
 	display: flex;
 	align-items: center;

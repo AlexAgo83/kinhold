@@ -172,6 +172,19 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 			);
 			await expect(nose).toHaveValue("1");
 		}
+		{
+			// A hair colour swatch takes a click and the preview draws it.
+			await mouseClick(
+				page,
+				rail.getByRole("button", { name: "Pilosité", exact: true }),
+			);
+			const white = creator
+				.getByRole("group", { name: "Couleur des cheveux" })
+				.getByRole("button", { name: "Teinte 23", exact: true });
+			await mouseClick(page, white);
+			await expect(white).toHaveAttribute("aria-pressed", "true");
+			await modelExpect(canvas).toHaveAttribute("data-hair-tone", "#e4e1dc");
+		}
 		await mouseClick(page, selected);
 
 		const sliders = body.getByRole("slider");

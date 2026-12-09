@@ -52,7 +52,8 @@ export function regionCard(
 				beard: character.beard,
 				face: character.face,
 				skin: character.skin,
-				hairTone: character.hairTone,
+				hairColour: character.hairColour,
+				eyeColour: character.eyeColour,
 			};
 			const size = lowPreset() ? 64 : 128;
 			const key = `${size}:${JSON.stringify(look)}`;
