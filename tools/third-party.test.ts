@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { generatedModels } from "../src/render/model-manifest";
+import { figureStyles } from "../src/ui/companions";
 import { repositoryFiles } from "./repository-files.mjs";
 
 test("requires a source and license for every asset", () => {
@@ -137,7 +138,10 @@ test.each(generatedModels.filter(({ id }) => id.endsWith("-outfit")))(
 				"skin-shins",
 			])
 				expect(names, `${id} ${piece}`).toContain(piece);
-			expect(names.filter((name) => name.startsWith("hair-"))).toHaveLength(4);
+			// The figure files carry exactly the hairstyles the creator offers.
+			expect(
+				names.filter((name) => name.startsWith("hair-")).toSorted(),
+			).toEqual(figureStyles.hairs.map((style) => `hair-${style}`).toSorted());
 		}
 	},
 );

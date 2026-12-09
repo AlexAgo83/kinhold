@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
+from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
@@ -35,10 +36,10 @@ CLIPS = {name: key for pack in PACKS for name, key in pack.items()} | {"ShakeHea
 LOOPS = {name for name, key in CLIPS.items() if key.endswith("_Loop")} | {"Drink"}
 LOOKS = {
     "man": {"outfit": "Male_Peasant", "body": "Superhero_Male_FullBody", "skin": "T_Superhero_Male_Ligh.png",
-            "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
+            "hair": {"buzz": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns", **DERIVED},
             "beard": {"full": "Hair_Beard"}, "sleeves": ()},
     "woman": {"outfit": "Female_Peasant", "body": "Superhero_Female_FullBody", "skin": "T_Superhero_Female_Light_BaseColor.png",
-              "hair": {"buzz": "Hair_BuzzedFemale", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns"},
+              "hair": {"buzz": "Hair_BuzzedFemale", "parted": "Hair_SimpleParted", "long": "Hair_Long", "buns": "Hair_Buns", **DERIVED},
               # Her tunic has long sleeves: the bare arms hide under it, the hands stay.
               "beard": {}, "sleeves": ("upperarm_", "lowerarm_")},
 }
@@ -372,7 +373,11 @@ def build(sex, packs, output):
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)
             if HAIR_BODY[source] != sex:
                 refit(meshes, heads[HAIR_BODY[source]], heads[sex])
-            bind_to_head(join(meshes, f"{kind}-{style}"), rig)
+            hair = join(meshes, f"{kind}-{style}")
+            bind_to_head(hair, rig)
+            if style in DERIVED:
+                grow(hair, style, (rig.matrix_world @ rig.data.bones["Head"].head_local).z + 0.015)
+                hair.vertex_groups["Head"].add(range(len(hair.data.vertices)), 1.0, "REPLACE")
     for material in bpy.data.materials:
         # Two normal maps the packs reference are missing; an exported texture without an image breaks loaders.
         for node in list(material.node_tree.nodes if material.node_tree else ()):
@@ -450,6 +455,9 @@ def build(sex, packs, output):
         (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
         (gear["helmet"], [objects["skin"], objects["skin-head"]]),
         (cloak, legs),
+        # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
+        *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
+          for style in ("tail", "braid")),
     ])
     refused = report_crossings(crossings, sheaths)
     if refused and not ALLOW_CROSSINGS:

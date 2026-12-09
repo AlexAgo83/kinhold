@@ -19,7 +19,7 @@ export const figureStyles = {
 	heads: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map(
 		(letter) => `face-${letter}`,
 	),
-	hairs: ["buzz", "parted", "long", "buns"],
+	hairs: ["buzz", "parted", "long", "buns", "tail", "braid", "topknot"],
 	beards: ["full"],
 };
 
