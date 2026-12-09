@@ -4,14 +4,13 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 
 /**
  * The creator's face settings, each from -1 to 1 with 0 the face as modelled: shape (round to oval),
- * nose size, chin length, jaw width, eye spacing, mouth height and forehead height.
+ * nose size, chin length, jaw width, mouth height and forehead height.
  */
 export const faceShapeKeys = [
 	"shape",
 	"nose",
 	"chin",
 	"jaw",
-	"eyes",
 	"mouth",
 	"forehead",
 ] as const;
@@ -73,7 +72,7 @@ export function faceLandmarks(positions: ArrayLike<number>): FaceLandmarks {
 
 /**
  * How far one point of the face moves. The feature heights are fractions of the patch, measured on
- * both bodies (mouth 0.235, eyes 0.63 of the height); amplitudes stay at a centimetre or less because the
+ * both bodies (mouth 0.235 of the height); amplitudes stay at a centimetre or less because the
  * features are painted in the texture, which the unchanged UVs carry along.
  */
 export function faceOffset(
@@ -100,12 +99,6 @@ export function faceOffset(
 	dz += nose * (z - nz + 0.03);
 	dy -= 0.014 * s.chin * bump(x * x + (y - at(0.08)) ** 2, 0.03);
 	dx += 0.25 * s.jaw * x * bump((y - at(0.12)) ** 2, 0.12 * h);
-	const eye = Math.abs(x) - 0.37 * face.width;
-	dx +=
-		Math.sign(x) *
-		0.01 *
-		s.eyes *
-		bump(eye * eye + (y - at(0.63)) ** 2, 0.025);
 	dy += 0.012 * s.mouth * bump(x * x * 0.5 + (y - at(0.235)) ** 2, 0.022);
 	// A higher forehead lowers the brows toward the eyes.
 	dy -= 0.012 * s.forehead * bump((y - at(0.74)) ** 2, 0.08 * h);

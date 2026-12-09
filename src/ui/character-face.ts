@@ -9,7 +9,6 @@ export const faceSliders = [
 	["nose", "creatorNose", "creatorSmaller", "creatorLarger"],
 	["chin", "creatorChin", "creatorShorter", "creatorLonger"],
 	["jaw", "creatorJaw", "creatorNarrower", "creatorWider"],
-	["eyes", "creatorEyeSpacing", "creatorCloser", "creatorFurther"],
 	["mouth", "creatorMouth", "creatorLower", "creatorHigher"],
 	["forehead", "creatorForehead", "creatorLower", "creatorHigher"],
 ] as const satisfies readonly (readonly [
