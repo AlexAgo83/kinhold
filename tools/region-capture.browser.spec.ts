@@ -351,6 +351,22 @@ const scenarios: Record<
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
+	probe2: async (page, _canvas, shot) => {
+		await page.waitForTimeout(4000);
+		await shot("p0-base");
+		for (const [name, prefix] of [
+			["p1-no-loot", "loot-"],
+			["p2-no-shrub", "region-flora-shrub"],
+			["p3-no-cover", "ground-cover-"],
+		] as const) {
+			await page.evaluate((pre) => {
+				// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+				const scene = (window as any).kinfallScene;
+				for (const m of scene.meshes) if (m.name.startsWith(pre)) m.setEnabled(false);
+			}, prefix);
+			await shot(name);
+		}
+	},
 	probe: async (page, _canvas, shot) => {
 		await page.waitForTimeout(4000);
 		const rows = await page.evaluate(() => {
