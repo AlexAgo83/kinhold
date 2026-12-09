@@ -385,12 +385,12 @@ const scenarios: Record<
 		const lines = await page.evaluate(() => {
 			// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
 			const scene = (window as any).kinfallScene;
-			const mat = scene.materials.find((m: any) => m.name === "fern_02" || m.name.startsWith("fern_02"));
-			const src: string = mat?.getEffect?.()?.fragmentSourceCode ?? "";
-			const all = src.split("\n");
-			const out: string[] = [`mat=${mat?.name} lines=${all.length}`];
-			all.forEach((l, i) => { if (/surfaceAlbedo|float alpha|alpha =|alpha \*|discard|vFloraGust|ALPHATEST|premult/i.test(l)) out.push(`${i}: ${l.trim().slice(0, 140)}`); });
-			return out.slice(0, 90);
+			const mat = scene.materials.find((m: any) => m.name === "fern_02");
+			const all: string[] = (mat?.getEffect?.()?.fragmentSourceCode ?? "").split("\n");
+			const out: string[] = [];
+			const show = (from: number, to: number) => { for (let i = from; i < to; i++) out.push(`${i}: ${(all[i] ?? "").trim().slice(0, 150)}`); };
+			show(700, 722); show(1018, 1043);
+			return out;
 		});
 		for (const l of lines) console.log(`SRC ${l}`);
 		await shot("probe5");
