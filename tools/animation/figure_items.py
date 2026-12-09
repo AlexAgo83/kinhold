@@ -347,7 +347,9 @@ def clearance(rig, clips, pairs):
                     for o in (item, other):
                         if o.name not in trees:
                             trees[o.name] = world_tree(o)
-                    hits = trees[item.name][0].overlap(trees[other.name][0])
+                    # A hairstyle grown from a pack cut answers only for the strands added to it.
+                    hits = [h for h in trees[item.name][0].overlap(trees[other.name][0])
+                            if h[0] >= item.get("grown_from", 0)]
                     if hits:
                         _, verts, polygons = trees[item.name]
                         where = sum((verts[i] for i in polygons[hits[0][0]]), Vector()) / len(polygons[hits[0][0]])

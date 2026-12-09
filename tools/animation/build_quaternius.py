@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
+from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
@@ -368,11 +369,16 @@ def build(sex, packs, output):
             o.name = o.data.name = o.name.lower()
     add_faces(sex)
     for kind in ("hair", "beard"):
-        for style, source in look[kind].items():
+        derived = {style: look[kind][base] for style, base in DERIVED.items()} if kind == "hair" else {}
+        for style, source in {**look[kind], **derived}.items():
             _, meshes = bring(find(packs, f"{source}.gltf"), rig)
             if HAIR_BODY[source] != sex:
                 refit(meshes, heads[HAIR_BODY[source]], heads[sex])
-            bind_to_head(join(meshes, f"{kind}-{style}"), rig)
+            hair = join(meshes, f"{kind}-{style}")
+            bind_to_head(hair, rig)
+            if style in DERIVED:
+                grow(hair, style, (rig.matrix_world @ rig.data.bones["Head"].head_local).z + 0.015)
+                hair.vertex_groups["Head"].add(range(len(hair.data.vertices)), 1.0, "REPLACE")
     for material in bpy.data.materials:
         # Two normal maps the packs reference are missing; an exported texture without an image breaks loaders.
         for node in list(material.node_tree.nodes if material.node_tree else ()):
@@ -450,6 +456,9 @@ def build(sex, packs, output):
         (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
         (gear["helmet"], [objects["skin"], objects["skin-head"]]),
         (cloak, legs),
+        # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
+        *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
+          for style in DERIVED),
     ])
     refused = report_crossings(crossings, sheaths)
     if refused and not ALLOW_CROSSINGS:
