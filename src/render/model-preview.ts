@@ -9,12 +9,9 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
-	type Fitting,
 	figureBody,
-	fitProp,
 	outfitNodes,
 	previewWeapons,
-	propNodes,
 	tintFigure,
 	type WearStyle,
 	wear,
@@ -31,7 +28,6 @@ import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
 import { disposeEngine, loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
-import { addStudioHat } from "./studio-hat";
 
 export function modelPreview(
 	canvas: HTMLCanvasElement,
@@ -75,7 +71,6 @@ export function modelPreview(
 	let modelDrawn = false;
 	let clip: string | undefined;
 	let still = false;
-	let props = propNodes(undefined);
 	let outfit = outfitNodes(undefined);
 	let speed = 1;
 	const player = figureClips();
@@ -88,7 +83,6 @@ export function modelPreview(
 	let updatePlacement = false;
 	let refit = false;
 	let previewRevision = 0;
-	let studioProp: ReturnType<typeof props.get>;
 	let dirty = true;
 	// The figure's nodes by name, for anchors(); rebuilt when another figure loads.
 	let anchorRoot: typeof root;
@@ -244,12 +238,6 @@ export function modelPreview(
 						: undefined,
 				);
 				canvas.dataset.hour = String(studioHour);
-				if (studioProp) {
-					studioProp.node.computeWorldMatrix(true);
-					canvas.dataset.propHeight = String(
-						studioProp.node.getAbsolutePosition().y,
-					);
-				}
 			}
 			if (modelDrawn) finishDraw?.(true);
 			dirty = effectsPending || !engine.areAllEffectsReady();
@@ -271,8 +259,6 @@ export function modelPreview(
 			asset?.dispose();
 			root?.dispose();
 			clip = undefined;
-			studioProp = undefined;
-			delete canvas.dataset.propHeight;
 			asset = next;
 			asset.addAllToScene();
 			root = new TransformNode(id, scene);
@@ -307,8 +293,6 @@ export function modelPreview(
 				creatorFrame = { ...creatorFrame, model: id, framing };
 				refit = true;
 			}
-			if (reportFrame) addStudioHat(root, size.y);
-			props = propNodes(root, 1.8 / size.y);
 			outfit = outfitNodes(root);
 			group = asset.animationGroups.find(({ name }) => name === "Idle");
 			player.select(group, false);
@@ -347,7 +331,6 @@ export function modelPreview(
 					),
 				).size,
 				animations: asset.animationGroups.map((group) => group.name),
-				props: [...props.keys()],
 				// A `shirt@tunic` or `pack+cloak` part follows its garment: list each garment once.
 				garments: [
 					...new Set(
@@ -408,17 +391,16 @@ export function modelPreview(
 		},
 		wear(worn: string[], ...style: WearStyle) {
 			wear(outfit, new Set(worn), ...style);
+			// The Studio's tests read which hairstyle shows.
+			if (reportFrame)
+				canvas.dataset.hair =
+					[...outfit.hairs].find(([, node]) => node.isEnabled(false))?.[0] ??
+					"";
 			updatePlacement = true;
 			if (framing) {
 				refit = true;
 				creatorFrame ??= {};
 			}
-			dirty = true;
-		},
-		fit(name: string, fitting: Fitting) {
-			const prop = props.get(name);
-			if (prop) fitProp(prop, fitting);
-			studioProp = prop;
 			dirty = true;
 		},
 		scale(ratio: number) {

@@ -160,9 +160,6 @@
 	padding: var(--space-2);
 }
 .kf-models__transport .kf-settings__description,
-.kf-models__fitted .kf-settings__description {
-	display: none;
-}
 .kf-models__segments,
 .kf-models__playback {
 	display: flex;
@@ -306,33 +303,6 @@
 .kf-models__range output {
 	font: var(--type-label);
 	font-variant-numeric: tabular-nums;
-}
-.kf-models__appearance summary,
-.kf-models__toggles label {
-	min-height: 44px;
-	align-content: center;
-	cursor: pointer;
-}
-.kf-models__toggles {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-}
-.kf-models__footer:empty {
-	display: none;
-}
-.kf-models__actions {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: var(--space-2);
-	padding: var(--space-3) var(--space-4);
-	border-top: 1px solid var(--rule);
-}
-.kf-models__save-status {
-	grid-column: 1 / -1;
-}
-.kf-models__save-status:empty {
-	display: none;
 }
 
 @container (max-width: 1360px) {
