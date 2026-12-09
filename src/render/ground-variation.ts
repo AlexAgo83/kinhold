@@ -128,7 +128,7 @@ export function groundSurface(
 	const fine = 1 + grain * (groundNoise(x, z, grainScale, 32) * 2 - 1);
 	return times(
 		times(
-			times(zone, reliefTint(groundRelief(x, z, height, water))),
+			times([1, 1, 1] as Colour, reliefTint(groundRelief(x, z, height, water))),
 			groundPatches(x, z),
 		),
 		[fine, fine, fine],
