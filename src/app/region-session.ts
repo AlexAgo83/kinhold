@@ -31,6 +31,7 @@ import { regionTracks } from "./ambient-music";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import { listSaves, type RegionSave, regionId } from "./ford-save";
+import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
 import { combatState, inspectedHostile } from "./region-combat";
@@ -202,6 +203,7 @@ export async function startRegionSession(
 		},
 		go: (point) => view?.rig.centre(point, true),
 		interact: (id, action) => loot.act(id, action),
+		picture: lootPicture,
 	};
 	let hud = mountRegionHud(
 		canvas,
@@ -365,6 +367,8 @@ export async function startRegionSession(
 		select(true, true);
 	}
 	function select(value: boolean, add = false) {
+		// Selecting a member lets go of a selected object.
+		if (value) hud.loot.select();
 		selected = value || (add && selected);
 		if (!selected || !add) others.clear();
 		aiming = false;
@@ -446,6 +450,8 @@ export async function startRegionSession(
 					pawnPickRadius,
 				);
 				const hit = nearest < members.length ? nearest : -1;
+				// Nothing alive under the pointer: the object there is selected, and a click on nothing lets go of it.
+				hud.loot.select(nearest < 0 ? view.lootAt(action.point) : undefined);
 				// A hostile is only looked at: the members stay selected and get no order.
 				const dog = nearest >= members.length ? nearest - members.length : -1;
 				pack.inspect(dog < 0 ? undefined : dog);
@@ -525,6 +531,10 @@ export async function startRegionSession(
 			}
 			case "cancel":
 				if (hud.closePanel()) return;
+				if (hud.loot.selected) {
+					hud.loot.select();
+					break;
+				}
 				if (pack.inspected()) {
 					pack.inspect();
 					break;

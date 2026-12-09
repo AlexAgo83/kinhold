@@ -54,6 +54,7 @@ type MessageParameters = {
 	combatBreakForecast: { count: string; limb: string };
 	modelsTriangles: { count: string };
 	modelsOneAnimation: { count: string };
+	objectItems: { count: string };
 	modelsAnimationCount: { count: string };
 	modelsRowMetrics: { geometry: string; animations: string };
 	modelsOverBudget: { count: string };

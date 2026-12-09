@@ -18,7 +18,13 @@ export type PortraitLook = {
 
 const cache = new Map<string, Promise<string | undefined>>();
 
-async function draw(look: PortraitLook, size: number) {
+/** One still frame of a model, drawn on an off-screen canvas that is then thrown away. */
+async function still(
+	size: number,
+	setup: (
+		view: ReturnType<typeof modelPreview>,
+	) => Promise<{ drawn: Promise<boolean> } | undefined>,
+) {
 	const canvas = document.createElement("canvas");
 	canvas.width = size;
 	canvas.height = size;
@@ -33,14 +39,9 @@ async function draw(look: PortraitLook, size: number) {
 		setTimeout(resolve, 60000, false),
 	);
 	try {
-		view.frame("face");
 		view.hour(14);
-		const parts = await view.show(`${look.body}-average-outfit` as ModelId);
+		const parts = await setup(view);
 		if (!parts) return undefined;
-		view.proportions(look.proportions);
-		view.wear(look.worn, look.head, look.hair, look.beard, look.face);
-		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
-		view.play("Idle", true);
 		if (!(await Promise.race([parts.drawn, giveUp]))) return undefined;
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 		// A canvas that could not draw gives "data:,", which an image shows as broken.
@@ -50,6 +51,30 @@ async function draw(look: PortraitLook, size: number) {
 		view.dispose();
 		canvas.remove();
 	}
+}
+
+function draw(look: PortraitLook, size: number) {
+	return still(size, async (view) => {
+		view.frame("face");
+		const parts = await view.show(`${look.body}-average-outfit` as ModelId);
+		if (!parts) return undefined;
+		view.proportions(look.proportions);
+		view.wear(look.worn, look.head, look.hair, look.beard, look.face);
+		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
+		view.play("Idle", true);
+		return parts;
+	});
+}
+
+/** A still picture of an object model (a chest, a bush, a sword), drawn once and kept, for the object card. */
+export function renderObject(id: ModelId, size = 128) {
+	const key = `object:${size}:${id}`;
+	let found = cache.get(key);
+	if (!found) {
+		found = still(size, (view) => view.show(id)).catch(() => undefined);
+		cache.set(key, found);
+	}
+	return found;
 }
 
 /**

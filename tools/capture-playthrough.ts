@@ -90,10 +90,13 @@ export async function playthroughShots(
 	await page.screenshot({ path: join(folder, "loot-ids.png") });
 	// The body's marker floats over it: a real click on that marker is what a player does.
 	const marker = page.locator(".kf-loot-marker[data-loot^=carcass]").first();
+	// Markers show only while Alt is held, or over the selected object.
+	await page.keyboard.down("Alt");
 	await marker.waitFor({ timeout: 10_000 });
 	await marker.hover();
 	await shot("loot-1-hover-body");
 	await marker.click();
+	await page.keyboard.up("Alt");
 	await stepRegionClock(page, 4000);
 	await shot("loot-2-opened");
 	await page

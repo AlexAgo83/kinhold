@@ -83,10 +83,10 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		// The marker over the bag lights it up, and so does the bag itself below the marker.
 		await page.mouse.move(bag.x, bag.y);
 		await expect(canvas).toHaveAttribute("data-hover", "abandoned-bag");
-		// A marker on something close keeps its full strength; only far loot fades.
+		// Hovering outlines the bag; its marker stays hidden until it is selected.
 		await expect(
 			page.locator('.kf-loot-marker[data-loot="abandoned-bag"]'),
-		).toHaveAttribute("data-far", "false");
+		).toBeHidden();
 		// A bag is searched: its cursor says so.
 		await expect(canvas).toHaveAttribute("data-cursor", "search");
 		await page.mouse.move(bag.x + 160, bag.y + 90);
@@ -97,6 +97,49 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		await expect(canvas).toHaveAttribute("data-hover", "member-0");
 		await expect(canvas).toHaveAttribute("data-cursor", "trade");
 		await page.mouse.move(lead.x + 200, lead.y + 120);
+	});
+
+	await test.step("a left click selects the chest and shows its card, Escape lets go, Alt shows every marker", async () => {
+		// Markers follow the next rendered frame.
+		const soon = { timeout: 5000 };
+		const shown = page.locator(".kf-loot-marker:not([hidden])");
+		const card = page.getByRole("region", { name: "Objet sélectionné" });
+		await expect(shown).toHaveCount(0, soon);
+		await expect(card).toBeHidden(soon);
+		const chest = await spot("mill-chest");
+		await page.mouse.click(chest.x, chest.y);
+		await expect(card).toBeVisible(soon);
+		await expect(card).toContainText("Coffre du moulin", soon);
+		await expect(card).toContainText("Contient 3 objets", soon);
+		await expect(card.getByRole("button", { name: "Ouvrir" })).toBeVisible(
+			soon,
+		);
+		await expect(shown).toHaveCount(1, soon);
+		await expect(shown).toHaveAttribute("data-loot", "mill-chest", soon);
+		// The member card gives its place to the object's.
+		await expect(
+			page.locator(".kf-region-bottom > .kf-base-chip").first(),
+		).toBeHidden(soon);
+		await page.keyboard.press("Escape");
+		await expect(card).toBeHidden(soon);
+		await expect(shown).toHaveCount(0, soon);
+
+		const patch = await spot("herbs-path");
+		await page.mouse.click(patch.x, patch.y);
+		await expect(card).toContainText("Herbes médicinales", soon);
+		await expect(card).toContainText("Prêt à cueillir", soon);
+		// A click on bare ground lets go of it.
+		await page.mouse.click(patch.x + 120, patch.y - 140);
+		await expect(card).toBeHidden(soon);
+
+		await page.keyboard.down("Alt");
+		await expect.poll(() => shown.count(), soon).toBeGreaterThan(1);
+		await page.keyboard.up("Alt");
+		await expect.poll(() => shown.count(), soon).toBe(0);
+		// Alt reached neither the browser's menu nor a text selection.
+		expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+			"",
+		);
 	});
 
 	await test.step("Fouiller walks to the bag; a tap and Tout prendre empty it and it disappears", async () => {
