@@ -155,11 +155,12 @@ export function studioEquipment(
 		};
 		group.append(choice("", msg("modelsNone"), true));
 		group.append(
-			...slot.choices.map(({ name }, index) =>
+			...slot.choices.map(({ name, kind }, index) =>
 				choice(
 					name,
-					slot.choices.length === 1
-						? msg(`garment_${slot.kind}` as PlainMessage)
+					// A named variant (`helmet-hammered`) has its own catalog key; other kinds number their styles.
+					slot.choices.length === 1 || slot.choices.some((c) => c.variant)
+						? msg(`garment_${kind}` as PlainMessage)
 						: msg("creatorStyle", { number: index + 1 }),
 					false,
 				),

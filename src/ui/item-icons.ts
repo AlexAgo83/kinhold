@@ -13,6 +13,11 @@ const icons: Readonly<Record<string, string>> = {
 	sword: new URL("../../assets/ui/items/sword.webp", import.meta.url).href,
 	knife: new URL("../../assets/ui/items/knife.webp", import.meta.url).href,
 	helmet: new URL("../../assets/ui/items/helmet.webp", import.meta.url).href,
+	// Rendered from the generated helmet by tools/animation/prepare_generated_helmet.py.
+	kettleHelmet: new URL(
+		"../../assets/ui/items/kettle-helmet.webp",
+		import.meta.url,
+	).href,
 	pack: new URL("../../assets/ui/items/pack.webp", import.meta.url).href,
 	rations: new URL("../../assets/ui/items/rations.webp", import.meta.url).href,
 	bandages: new URL("../../assets/ui/items/bandages.webp", import.meta.url)
