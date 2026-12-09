@@ -113,6 +113,34 @@ export function reliefTint({ slope, hollow, wet }: Relief): Colour {
 	return mix(tint, rock, steep);
 }
 
+/** The relief tint is read on a 3 by 3 grid around the point, this far apart (m). */
+const reliefBlur = 3;
+
+/**
+ * The relief tint averaged over a small grid: its slope, hollow and water thresholds are narrow, so read at one
+ * point they drew a hard colour line along a contour of the ground. Averaged, the same change spreads over a few metres.
+ */
+export function softReliefTint(
+	x: number,
+	z: number,
+	height: (x: number, z: number) => number,
+	water?: (x: number, z: number) => number,
+): Colour {
+	const sum = [0, 0, 0];
+	for (const dx of [-reliefBlur, 0, reliefBlur])
+		for (const dz of [-reliefBlur, 0, reliefBlur]) {
+			const tint = reliefTint(groundRelief(x + dx, z + dz, height, water));
+			sum[0] = (sum[0] as number) + tint[0];
+			sum[1] = (sum[1] as number) + tint[1];
+			sum[2] = (sum[2] as number) + tint[2];
+		}
+	return [
+		(sum[0] as number) / 9,
+		(sum[1] as number) / 9,
+		(sum[2] as number) / 9,
+	];
+}
+
 /** The full colour over the ground photographs: large zones, relief, medium patches, then fine grain, all from fixed seeds. */
 export function groundSurface(
 	x: number,
@@ -128,7 +156,7 @@ export function groundSurface(
 	const fine = 1 + grain * (groundNoise(x, z, grainScale, 32) * 2 - 1);
 	return times(
 		times(
-			times(zone, reliefTint(groundRelief(x, z, height, water))),
+			times(zone, softReliefTint(x, z, height, water)),
 			groundPatches(x, z),
 		),
 		[fine, fine, fine],
