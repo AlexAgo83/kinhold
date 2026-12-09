@@ -351,6 +351,19 @@ const scenarios: Record<
 	) => Promise<void>
 > = {
 	start: async (_page, _canvas, shot) => shot("start"),
+	probe3: async (page, _canvas, shot) => {
+		await page.waitForTimeout(4000);
+		await shot("q0-base");
+		let at = 0;
+		for (const family of ["fern_", "weed_plant", "celandine", "nettle", "dandelion", "shrub_"]) {
+			await page.evaluate((fam) => {
+				// biome-ignore lint/suspicious/noExplicitAny: throwaway probe
+				const scene = (window as any).kinfallScene;
+				for (const m of scene.meshes) if (m.name.includes(fam)) m.setEnabled(false);
+			}, family);
+			await shot(`q${++at}-no-${family.replace("_", "")}`);
+		}
+	},
 	probe2: async (page, _canvas, shot) => {
 		await page.waitForTimeout(4000);
 		await shot("p0-base");
