@@ -73,7 +73,7 @@ export function faceLandmarks(positions: ArrayLike<number>): FaceLandmarks {
 
 /**
  * How far one point of the face moves. The feature heights are fractions of the patch, measured on
- * both bodies (mouth 0.235, eyes 0.63 of the height); amplitudes stay a few millimetres because the
+ * both bodies (mouth 0.235, eyes 0.63 of the height); amplitudes stay at a centimetre or less because the
  * features are painted in the texture, which the unchanged UVs carry along.
  */
 export function faceOffset(
@@ -90,25 +90,25 @@ export function faceOffset(
 	let dy = 0;
 	let dz = 0;
 	// Oval narrows the cheeks and jaw and drops the chin a little; round widens them.
-	dx -= 0.1 * s.shape * x * bump((y - at(0.3)) ** 2, 0.3 * h);
-	dy -= 0.006 * s.shape * bump((y - at(0.08)) ** 2, 0.15 * h);
+	dx -= 0.16 * s.shape * x * bump((y - at(0.3)) ** 2, 0.3 * h);
+	dy -= 0.01 * s.shape * bump((y - at(0.08)) ** 2, 0.15 * h);
 	// The nose grows from a point behind its tip, so it lengthens and widens together.
 	const nose =
 		0.3 * s.nose * bump((x - nx) ** 2 + (y - ny) ** 2 + (z - nz) ** 2, 0.022);
 	dx += nose * (x - nx);
 	dy += nose * (y - ny - 0.005);
 	dz += nose * (z - nz + 0.03);
-	dy -= 0.008 * s.chin * bump(x * x + (y - at(0.08)) ** 2, 0.03);
-	dx += 0.12 * s.jaw * x * bump((y - at(0.12)) ** 2, 0.12 * h);
+	dy -= 0.014 * s.chin * bump(x * x + (y - at(0.08)) ** 2, 0.03);
+	dx += 0.25 * s.jaw * x * bump((y - at(0.12)) ** 2, 0.12 * h);
 	const eye = Math.abs(x) - 0.37 * face.width;
 	dx +=
 		Math.sign(x) *
-		0.005 *
+		0.01 *
 		s.eyes *
 		bump(eye * eye + (y - at(0.63)) ** 2, 0.025);
-	dy += 0.006 * s.mouth * bump(x * x * 0.5 + (y - at(0.235)) ** 2, 0.022);
+	dy += 0.012 * s.mouth * bump(x * x * 0.5 + (y - at(0.235)) ** 2, 0.022);
 	// A higher forehead lowers the brows toward the eyes.
-	dy -= 0.006 * s.forehead * bump((y - at(0.74)) ** 2, 0.08 * h);
+	dy -= 0.012 * s.forehead * bump((y - at(0.74)) ** 2, 0.08 * h);
 	return [dx, dy, dz];
 }
 
