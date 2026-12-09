@@ -1,16 +1,18 @@
-"""Hairstyles the packs lack, grown from the close parted cut: a ponytail, a braid down the nape and a topknot.
+"""Hairstyles the packs lack, grown from the close pack cuts: from the side part a ponytail, a braid down the back
+of the head, a topknot and a fringe; from the buzz cut a crest, a long top over shaved sides and two flat braids.
 
-Each adds low-poly tubes of hair to the parted cut, placed from that cut's own outline so they sit on either
-head, with the texture of the hair they touch so the game's hair tones tint them alike.
+Each adds low-poly tubes of hair to its cut, placed from that cut's own outline so they sit on either head, with
+the texture of the hair they touch so the game's hair tones tint them alike.
 """
 
 import bmesh
-from math import cos, pi, sin
+from math import atan2, cos, degrees, pi, sin
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
-# Hairstyle name: the pack hairstyle it grows from.
-DERIVED = {"tail": "Hair_SimpleParted", "braid": "Hair_SimpleParted", "topknot": "Hair_SimpleParted"}
+# Hairstyle name: the pack hairstyle (by its style name) it grows from.
+DERIVED = {"tail": "parted", "braid": "parted", "topknot": "parted", "fringe": "parted",
+           "crest": "buzz", "undercut": "buzz", "plaits": "buzz"}
 
 
 def tube(bm, path, radii, sides, uv_of):
@@ -62,7 +64,50 @@ def grow(obj, style, floor):
         z = max(z, min(p.z for p in strip) + 0.01)
         return max((p for p in strip if abs(p.z - z) < 0.015), key=lambda p: p.y).copy()
 
-    if style == "tail":
+    centre = Vector(((min(p.x for p in points) + max(p.x for p in points)) / 2,
+                     (min(p.y for p in points) + max(p.y for p in points)) / 2, low + (high - low) * 0.35))
+
+    def surface(across, angle, lift=0.0):
+        """The cut's outer surface at `across` metres from the midline, `angle` degrees around the head from the
+        front (0) over the top (90) to the back (180), pushed out by lift; never below floor."""
+        band = [p for p in points if abs(p.x - mid - across) < 0.012] or points
+        near = min(band, key=lambda p: abs(degrees(atan2(p.z - centre.z, centre.y - p.y)) - angle)
+                   - (p - centre).length * 50)
+        point = near + (near - centre).normalized() * lift
+        point.z = max(point.z, floor)
+        return point
+
+    def ridge(across, angles, lift, radii, sides=6):
+        tube(bm, [surface(across, a, lift) for a in angles], radii, sides, uv_of)
+
+    if style == "crest":
+        # A fin of hair from the brow to the crown's back, tallest over the top.
+        for a in range(20, 161, 7):
+            height = 0.018 + 0.03 * sin(pi * (a - 20) / 140)
+            base = surface(0, a)
+            out = (base - centre).normalized()
+            tube(bm, [base - out * 0.005, base + out * height * 0.7, base + out * height],
+                 [(0.009, 0.026), (0.007, 0.022), (0.003, 0.012)], 6, uv_of)
+    elif style == "undercut":
+        # A thick top combed back over the buzzed sides.
+        for across in (-0.035, -0.012, 0.012, 0.035):
+            ridge(across, range(15, 150, 15), 0.012, [0.016] * 9, 6)
+        tube(bm, [surface(0, 12, 0.016), surface(0, 22, 0.03)], [(0.05, 0.02), (0.045, 0.012)], 6, uv_of)
+    elif style == "plaits":
+        # Two braids laid flat on the skull from the hairline to the back of the head.
+        for across in (-0.03, 0.03):
+            for i, a in enumerate(range(16, 173, 8)):
+                lobe = surface(across + 0.004 * (-1) ** i, a, 0.003)
+                along = (surface(across, a + 6) - surface(across, a - 6)).normalized()
+                tube(bm, [lobe - along * 0.014, lobe, lobe + along * 0.014],
+                     [(0.008, 0.005), (0.013, 0.008), (0.008, 0.005)], 6, uv_of)
+    elif style == "fringe":
+        # Short locks falling over the brow from the front of the side part.
+        for across in (-0.05, -0.025, 0, 0.025, 0.05):
+            top = surface(across, 35, 0.004)
+            brow = surface(across, 12, 0.012)
+            tube(bm, [top, brow, brow + Vector((0, -0.006, -0.028))], [0.014, 0.013, 0.004], 6, uv_of)
+    elif style == "tail":
         tie = back_at(high - (high - low) * 0.4) + Vector((0, -0.01, 0))
         drop = tie.z - floor
         tube(bm, [tie + Vector((0, y, -drop * t)) for y, t in ((0, 0), (0.03, 0.05), (0.05, 0.3), (0.055, 0.6),
