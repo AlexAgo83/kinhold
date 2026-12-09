@@ -233,8 +233,10 @@ export function wear(
 		);
 	}
 	for (const [name, node] of outfit.heads) node.setEnabled(name === head);
+	// Every helmet variant (`helmet`, `helmet-hammered`) hides the hair, which would pierce its dome.
+	const helmeted = [...worn].some((name) => /^helmet(-|$)/.test(name));
 	for (const [name, node] of outfit.hairs)
-		node.setEnabled(name === hair && !worn.has("hood") && !worn.has("helmet"));
+		node.setEnabled(name === hair && !worn.has("hood") && !helmeted);
 	for (const [name, node] of outfit.beards) node.setEnabled(name === beard);
 	shapeFace(outfit, head, face);
 	// Hair and beards are built on face-a; each carries a shape key per other face that fits it to that skull.

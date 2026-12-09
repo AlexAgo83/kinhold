@@ -28,6 +28,7 @@ export const wild = {
 /** What a chest in the wild may hold, drawn from the seed: garments, weapons, tools, a bag, some care. */
 export const chestTable = [
 	"helmet",
+	"kettleHelmet",
 	"gambeson",
 	"hood",
 	"cloak",

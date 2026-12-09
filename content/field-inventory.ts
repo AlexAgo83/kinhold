@@ -4,6 +4,7 @@ import type { Inventory, ItemDefinitions } from "../src/sim/inventory";
 export const fieldItems: ItemDefinitions = {
 	sword: { width: 1, height: 3, grams: 1900, slots: ["rightHand", "leftHand"] },
 	helmet: { width: 2, height: 2, grams: 2300, slots: ["head"] },
+	kettleHelmet: { width: 2, height: 2, grams: 2100, slots: ["head"] },
 	rations: { width: 3, height: 1, grams: 1800, use: "eat" },
 	berries: { width: 1, height: 1, grams: 150, use: "eat", food: 8 },
 	meat: {
@@ -50,6 +51,7 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	hood: "hood",
 	gloves: "gloves",
 	helmet: "helmet",
+	kettleHelmet: "helmet-hammered",
 	pack: "pack",
 };
 /** Points of damage each worn item takes off a blow landing on the parts it covers. */
@@ -57,6 +59,7 @@ export const itemProtection: Readonly<
 	Record<string, Partial<Record<BodyPart, number>>>
 > = {
 	helmet: { head: 6 },
+	kettleHelmet: { head: 6 },
 	hood: { head: 1 },
 	gambeson: { torso: 6, belly: 6, leftArm: 3, rightArm: 3 },
 	shirt: { torso: 1, belly: 1 },
