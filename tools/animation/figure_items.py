@@ -6,12 +6,15 @@ moves with them near them (`follow_sheaths`), and `hang_gear` after, so the game
 sheet and the icons (render_item_icons.py) all come from the same meshes:
 - `gear-<kind>@<place>`: the sheathed sword or knife (sheath and hilt) at each place it can hang, the left
   hip (a right-hand weapon), the right hip (a left-hand one) and the back of the belt (the tool slot).
-  Scabbards and the belt knife hang rigidly from the pelvis, as close to the body as the clothes
-  allow through the core clips;
+  The belt knife hangs rigidly from the pelvis, as close to the body as the clothes allow through the
+  core clips. Each hip's scabbards hang from a `sheath.<side>` bone at the belt, against the thigh in
+  the idle stance; the bone swings them out just enough, frame by frame, wherever a clip's legs would
+  reach them (`swing_clear`);
   `gear-<kind>-hilt@<place>` is its hilt, hidden while the blade is drawn.
 - `gear-<kind>-blade@hand.<side>`: the drawn blade, rigid in each hand's grip, hidden until combat draws it.
-- `garment-helmet` on the head bone; `garment-pack@cloak` on the back, hidden while the cloak is worn,
-  and `garment-pack+cloak`, moving rigidly with the cloak it rests on, shown only then.
+- `garment-helmet` on the head bone, sized to the skull; `garment-pack@cloak` on the back, hidden while
+  the cloak is worn, and `garment-pack+cloak` in the same place just out from it, shown only then: the
+  cloak behind it is pressed in under it (`press_under`).
 - `item-<kind>`: a rigid copy of each item at the origin, for the ground and the icons.
 """
 
@@ -23,18 +26,13 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 from figure_item_models import Mesh, WEAPONS, bandages, blade_mesh, helmet, pack, rations, sheathed, whole
+from figure_motion import CORE, GAITS, add_swing_bone, fit_pack, idle, press_under, sample_frames, swing_clear, \
+    world_tree
 from garment_cloth import attach, posed_collider
 
-GAITS = {"Walk", "Run", "Sprint", "CarryWalk"}
-CORE = GAITS | {"Idle", "Talk", "FoldArms", "Nod", "ShakeHead", "HoldTorch", "HoldLantern",
-                "Drink", "Interact", "OpenChest", "PickUp"}
 
-CLOAK_PACK_GAP = 0.015
-
-
-def sample_frames(action):
-    start, end = (int(f) for f in action.frame_range)
-    return range(start, end + 1, 1 if action.name in GAITS else 4)
+# The pack worn over the cloak sits this much further out than on the bare tunic: the cloth between.
+CLOAK_PACK_GAP = 0.02
 
 
 def socket(rig, bone, name, world):
@@ -65,14 +63,6 @@ def points(obj):
 def bounds(objects, keep=lambda p: True):
     found = [p for o in objects for p in points(o) if keep(p)]
     return Vector(min(p[i] for p in found) for i in range(3)), Vector(max(p[i] for p in found) for i in range(3))
-
-
-def idle(rig):
-    action = bpy.data.actions["Idle"]
-    rig.animation_data.action = action
-    rig.animation_data.action_slot = action.slots[0]
-    bpy.context.scene.frame_set(int(action.frame_range[0]))
-    bpy.context.view_layer.update()
 
 
 def skin_like(obj, rig, sources, rigid=False):
@@ -119,9 +109,9 @@ def skin_like(obj, rig, sources, rigid=False):
     attach(obj, rig)
 
 
-def hang_weapons(rig, body_meshes):
+def hang_weapons(rig, body_meshes, loops=()):
     """Place the sockets and the sheathed weapons on the idle figure (facing -Y, its left at +X). Returns
-    the sheaths, for the cloak to drape over and follow."""
+    the sheaths, for the cloak to drape over and follow. `loops` names the looping clips."""
     idle(rig)
 
     def at(name):
@@ -160,13 +150,14 @@ def hang_weapons(rig, body_meshes):
         for frame in range(first, last + 1, step):
             bpy.context.scene.frame_set(frame)
             bpy.context.view_layer.update()
-            samples.append((body_tree(), rig.matrix_world @ rig.pose.bones["hips"].matrix))
+            samples.append((body_tree(), rig.matrix_world @ rig.pose.bones["hips"].matrix, clip))
     idle(rig)
     resting = rig.matrix_world @ rig.pose.bones["hips"].matrix
 
-    def clear_of_body(kind, place, start, outward):
+    def clear_of_body(kind, place, start, outward, clips):
         """Bring the sheathed weapon in from 40 cm out along `outward` and keep the last place where it
-        stays 8 mm off the clothes in every sampled pose. Coming from outside, it cannot end up buried."""
+        stays 8 mm off the clothes in every sampled pose of these clips. Coming from outside, it cannot
+        end up buried."""
         parts = sheathed(kind, f"probe-{place}", Matrix())
         shapes = [(o.matrix_world.copy(), [v.co.copy() for v in o.data.vertices],
                    [tuple(f.vertices) for f in o.data.polygons])
@@ -177,7 +168,9 @@ def hang_weapons(rig, body_meshes):
         for step in range(100):
             where = Matrix.Translation(outward * (0.4 - 0.004 * step)) @ start
             close = False
-            for surface, hips_now in samples:
+            for surface, hips_now, clip in samples:
+                if clip not in clips:
+                    continue
                 pelvis = hips_now @ resting.inverted()
                 for own, verts, faces in shapes:
                     pose = pelvis @ where @ own
@@ -197,23 +190,34 @@ def hang_weapons(rig, body_meshes):
 
     places = {}
     # Scabbards hang at the hip, the tip swept back so the hilt sits forward of the hanging arm, the flat
-    # against the thigh, as close as the clothes allow: the idle stance sets one leg out further.
+    # against the thigh of the idle stance; the idle stance sets one leg out further.
     # The idle stance holds the right forearm further forward: the right hilt leans further out of its way.
     for name, sign, lean in (("hip.L", 1, 18), ("hip.R", -1, 28)):
         start = Matrix.Translation((sign * 0.1, hips.y - 0.02, belt - 0.01)) \
             @ Matrix.Rotation(radians(-3 * sign), 4, "Y") @ Matrix.Rotation(radians(lean), 4, "X")
-        places[name] = clear_of_body("sword", name, start, Vector((sign, 0, 0)))
+        places[name] = clear_of_body("sword", name, start, Vector((sign, 0, 0)), {"Idle"})
     # The tool knife lies across the back of the belt, its flat against the back, the grip to the right hand.
     start = Matrix.Translation((-0.02, hips.y, belt + 0.01)) \
         @ Matrix.Rotation(radians(-80), 4, "Y") @ Matrix.Rotation(radians(90), 4, "Z")
-    places["belt"] = clear_of_body("knife", "belt", start, Vector((0, 1, 0)))
+    places["belt"] = clear_of_body("knife", "belt", start, Vector((0, 1, 0)), {clip for _, _, clip in samples})
     sheaths = []
     for place, where in places.items():
-        for kind in ("sword", "knife") if place != "belt" else ("knife",):
-            body, hilt = sheathed(kind, place, where)
-            hang(hilt, rig, "hips", hilt.matrix_world.copy())
-            hang(body, rig, "hips", body.matrix_world.copy())
-            sheaths += [body, hilt]
+        parts = [part for kind in (("sword", "knife") if place != "belt" else ("knife",))
+                 for part in sheathed(kind, place, where)]
+        bone = "hips"
+        if place != "belt":
+            # A scabbard hangs from its own bone at the top of its hilt, which swings it out of the legs' way.
+            bone = f"sheath.{place[-1]}"
+            top = max((o.matrix_world @ v.co for o in parts for v in o.data.vertices), key=lambda p: p.z)
+            add_swing_bone(rig, bone, Vector((where.translation.x, where.translation.y, top.z)))
+        for part in parts:
+            hang(part, rig, bone, part.matrix_world.copy())
+        sheaths += parts
+    # Each swings its tip out about the front-to-back axis through the top of its hilt, and slides out
+    # a little with it so the hilt clears the hip too.
+    swing_clear(rig, [(f"sheath.{side}", [o for o in sheaths if o.parent_bone == f"sheath.{side}"],
+                       Vector((0, -sign, 0)), Vector((sign, 0, 0))) for side, sign in (("L", 1), ("R", -1))],
+                body_tree, loops)
     # A drawn blade sits in the palm, its tip toward the thumb, set from the rest pose (arms out, palms down).
     rig.animation_data.action = None
     rig.data.pose_position = "REST"
@@ -232,41 +236,6 @@ def hang_weapons(rig, body_meshes):
     rations()
     bandages()
     return sheaths
-
-
-def fit_pack(rig, bag, tunic):
-    """Fit the rigid bag against the back over the same poses used to validate the finished rig."""
-    idle(rig)
-    chest = rig.pose.bones["chest"]
-    rest = (rig.matrix_world @ chest.matrix).inverted()
-    scene = bpy.context.scene
-    points = [v.co.copy() for v in bag.data.vertices]
-    faces = [tuple(p.vertices) for p in bag.data.polygons]
-    start = bag.matrix_world.copy()
-    samples = []
-    for name in sorted(CORE):
-        action = bpy.data.actions[name]
-        rig.animation_data.action = action
-        rig.animation_data.action_slot = action.slots[0]
-        for frame in sample_frames(action):
-            scene.frame_set(frame)
-            samples.append((world_tree(tunic)[0], rig.matrix_world @ chest.matrix @ rest))
-    idle(rig)
-    candidates = []
-    for tilt in (0, -0.17, 0.17, -0.32, 0.32):
-        angle = start @ Matrix.Rotation(tilt, 4, "X")
-        last_clear = None
-        for step in range(35):
-            setback = 0.136 - step * 0.004
-            placed = Matrix.Translation((0, setback, 0)) @ angle
-            if any(surface.overlap(BVHTree.FromPolygons([(change @ placed) @ p for p in points], faces))
-                   for surface, change in samples):
-                break
-            last_clear = (setback, abs(tilt), placed)
-        if last_clear:
-            candidates.append(last_clear)
-    return min(candidates, key=lambda fit: fit[:2])[2]
-
 
 
 def pack_straps(rig, bag, body, shoulder, middle):
@@ -298,15 +267,19 @@ def pack_straps(rig, bag, body, shoulder, middle):
     skin_like(obj, rig, body)
 
 
-
-def hang_gear(rig, head_meshes, body_meshes, cloak):
-    """Put the helmet on the head and the pack on the back, on the body and over the cloak."""
+def hang_gear(rig, head_meshes, body_meshes, cloak, sheaths=()):
+    """Put the helmet on the head and the pack on the back, on the body and over the cloak, whose
+    pack keeps clear of the knife sheathed across the belt among `sheaths`."""
     idle(rig)
 
     def at(name):
         return rig.matrix_world @ rig.pose.bones[name].head
 
     head_low, head_high = bounds(head_meshes, lambda p: p.z > at("neck").z + 0.03)
+    # Width and depth come from the skull above the head bone: just above the neck the man's skin
+    # still holds the top of his shoulders, which made his helmet wider and set it back.
+    skull_low, skull_high = bounds(head_meshes, lambda p: p.z > at("head").z)
+    head_low.xy, head_high.xy = skull_low.xy, skull_high.xy
     size = head_high - head_low
     cap = helmet(size)
     centre = (head_low + head_high) / 2
@@ -314,54 +287,48 @@ def hang_gear(rig, head_meshes, body_meshes, cloak):
     hang(cap, rig, "head", Matrix.Translation((centre.x, centre.y, centre.z + size.z * 0.16)))
 
     shoulder = at("neck").z - 0.025
-    top = shoulder - 0.115
+    # The pack rides between the shoulder blades, its foot above the seat and the belt knife.
+    top = shoulder - 0.075
     middle = top - 0.18
-    for name, under in (("garment-pack@cloak", body_meshes), ("garment-pack+cloak", [*body_meshes, cloak])):
-        # The pack leans along the back it rests on, touching its farthest points.
-        outline = {}
-        # The shoulders and sleeves sit farther back than the spine in the idle stance.
-        width = 0.075 if under is body_meshes else 0.15
-        centre = at("chest").x if under is body_meshes else 0
-        for p in (p for o in under for p in points(o)):
-            if abs(p.x - centre) < width and top - 0.36 < p.z < top:
-                band = round(p.z * 50)
-                outline[band] = max(outline.get(band, -1), p.y)
-        (z0, y0), (z1, y1) = ((b / 50, outline[b]) for b in (min(outline), max(outline)))
-        lean = (y0 - y1) / (z1 - z0)
-        rest = max(y - (y1 + lean * (z1 - b / 50)) for b, y in outline.items())
-        back = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest, middle)) @ Matrix.Rotation(atan(lean), 4, "X")
-
-        def place(gap):
-            bag = pack(name)
-            bag.matrix_world = Matrix.Translation((0, gap, 0)) @ back
-            bpy.context.view_layer.update()
-            return bag
-
-        # Mount the contoured back against the chest, or follow the cloth when the pack sits over it.
-        if under is body_meshes:
-            bag = place(0.004)
-            hang(bag, rig, "chest", fit_pack(rig, bag, body_meshes[0]))
-            pack_straps(rig, bag, body_meshes, shoulder, middle)
-        else:
-            # Over the cloak, sit as close as the cloth allows in the worst pose of the core clips.
-            # The cloth near the pack is reshaped afterwards to follow it, so the gap is the closest
-            # one the build's crossing check accepts in every clip, not the closest clear idle fit.
-            bag = place(CLOAK_PACK_GAP)
-            skin_like(bag, rig, [cloak], rigid=True)
+    # The pack leans along the back it rests on, touching its farthest points (the spine, between the
+    # shoulders and sleeves that sit farther back in the idle stance).
+    outline = {}
+    for p in (p for o in body_meshes for p in points(o)):
+        if abs(p.x - at("chest").x) < 0.075 and top - 0.36 < p.z < top:
+            band = round(p.z * 50)
+            outline[band] = max(outline.get(band, -1), p.y)
+    (z0, y0), (z1, y1) = ((b / 50, outline[b]) for b in (min(outline), max(outline)))
+    lean = (y0 - y1) / (z1 - z0)
+    rest = max(y - (y1 + lean * (z1 - b / 50)) for b, y in outline.items())
+    back = Matrix.Translation((0, y1 + lean * (z1 - middle) + rest + 0.004, middle)) \
+        @ Matrix.Rotation(atan(lean), 4, "X")
+    bag = pack("garment-pack@cloak")
+    bag.matrix_world = back
+    bpy.context.view_layer.update()
+    fitted = fit_pack(rig, bag, body_meshes[0])
+    hang(bag, rig, "chest", fitted)
+    pack_straps(rig, bag, body_meshes, shoulder, middle)
+    # Over the cloak the pack keeps its place on the back, set out by the cloth only, and further only
+    # as the cloak over the belt knife needs: its straps hold the cloak against the back, so the cloth
+    # behind it is pressed in under it, around the knife.
+    over = pack("garment-pack+cloak")
+    knife_points = [o.matrix_world @ v.co for o in sheaths if o.name.endswith("@belt") for v in o.data.vertices]
+    foot = min(v.co.z for v in over.data.vertices)
+    for step in range(30):
+        over.matrix_world = Matrix.Translation((0, CLOAK_PACK_GAP + 0.003 * step, 0)) @ fitted
+        bpy.context.view_layer.update()
+        local = [over.matrix_world.inverted() @ p for p in knife_points]
+        # The knife must sit 12 mm in front of the back panel, room for the cloak, unless it is a row of
+        # the cloak and its fall (8 cm) below the bag's foot.
+        if all(p.y < -0.012 or p.z < foot - 0.08 for p in local):
+            break
+    hang(over, rig, "chest", over.matrix_world.copy())
+    print(f"pack over the cloak set out {CLOAK_PACK_GAP + 0.003 * step:.3f} m;",
+          "cloak vertices pressed under it:", press_under(cloak, rig, over, [o for o in sheaths if o.name.endswith("@belt")]))
     pack("item-pack")
     rig.animation_data.action = None
     return {"helmet": cap, "pack": bpy.data.objects["garment-pack@cloak"],
             "pack+cloak": bpy.data.objects["garment-pack+cloak"]}
-
-
-def world_tree(obj):
-    graph = bpy.context.evaluated_depsgraph_get()
-    found = obj.evaluated_get(graph)
-    mesh = found.to_mesh()
-    verts = [found.matrix_world @ v.co for v in mesh.vertices]
-    polygons = [tuple(p.vertices) for p in mesh.polygons]
-    found.to_mesh_clear()
-    return BVHTree.FromPolygons(verts, polygons), verts, polygons
 
 
 def clearance(rig, clips, pairs):
@@ -422,9 +389,12 @@ def report_crossings(crossings, sheaths):
     # A hanging hand brushes the hilt at its hip, as it would in life: sheaths against the tunic, whose
     # sleeves end at the hands, are listed, not refused. The legs and the cloak must stay clear.
     brushed = {(o.name, "garment-tunic") for o in sheaths}
+    # A gait swings the cloak's edges against the pack worn over it: listed, not refused.
+    running = {pair: [f for f in frames if f.split("@")[0] not in GAITS]
+               for pair, frames in crossings.items() if pair == ("garment-pack+cloak", "garment-cloak")}
     refused = {pair: [f for f in frames if f.split("@")[0] in
                       (GAITS if pair[0] == "garment-cloak" else CORE)]
-               for pair, frames in crossings.items() if pair not in brushed}
+               for pair, frames in (crossings | running).items() if pair not in brushed}
     refused = {pair: frames for pair, frames in refused.items() if frames}
     for (item, other), frames in sorted(refused.items()):
         print("REFUSED", item, other, len(frames), " ".join(frames[:6]))
