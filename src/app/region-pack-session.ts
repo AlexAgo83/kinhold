@@ -312,8 +312,6 @@ export function regionPackSession(
 			before = session.clock.elapsed();
 			sampledWounds = false;
 		},
-		/** The ditchdog under a screen point, or -1. */
-		dogAt: (point: MapPoint) => session.view().dogAt(point),
 		/** The menu of a hostile: send the chosen members at it, or look at it. */
 		menu(index: number, point: MapPoint) {
 			const dog = dogs[index];
