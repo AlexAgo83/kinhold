@@ -80,7 +80,6 @@ type CardStats = {
 	name?: string;
 	mind: MindState;
 	label: string;
-	health: number;
 	task: string;
 	needs: { hunger: number; fatigue: number; morale: number };
 	wound?: string;
@@ -100,14 +99,9 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 	image.alt = "";
 	image.hidden = true;
 	face.append(image);
-	const health = element("meter", "kf-region-health");
-	health.max = 100;
-	health.low = 40;
-	health.high = 80;
-	health.optimum = 100;
-	health.setAttribute("aria-label", formatMessage("hudHealth"));
+	// No bar under the portrait: the wound tag below already names the worst part and its value.
 	const portrait = element("span", "kf-base-portrait");
-	portrait.append(face, health);
+	portrait.append(face);
 
 	const head = element("span", "kf-base-chip-head");
 	const state = element("span", "kf-base-chip-state");
@@ -148,8 +142,6 @@ function fieldPortrait(name: string, { formatMessage }: Translator) {
 			glyph.dataset.glyph = stateGlyphs[stats.mind];
 			root.dataset.mind = stats.mind;
 			mind.textContent = stats.label;
-			health.value = stats.health;
-			health.classList.toggle("is-low", stats.health < health.low);
 			task.textContent = stats.task;
 			for (const { need, meter } of rows) {
 				meter.value = stats.needs[need];

@@ -95,6 +95,8 @@
 	"hudShaken": "shaken",
 	"hudBreaking": "breaking",
 	"hudHealth": "Health",
+	"healthWhole": "Whole body: {value}%",
+	"healthWorst": "Worst wound: {part}, {value}%",
 	"hudIdle": "Idle",
 	"hudMoving": "Walking to the marked spot",
 	"hudRunning": "Running to the marked spot",

@@ -192,10 +192,7 @@
 .kf-company__condition span {
 	display: block;
 	height: 100%;
-	background: #6fa04a;
-}
-.kf-company__condition span[data-low="true"] {
-	background: #c0573a;
+	background: var(--health-fill);
 }
 .kf-company__number {
 	position: absolute;

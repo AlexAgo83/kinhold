@@ -1,0 +1,20 @@
+/* Health fills by step of the shared scale (`data-health`, from health-level.ts): the fill length leads,
+   the colour only confirms it. Hostile bars take their own hue on the same three steps. */
+[data-health="healthy"] {
+	--health-fill: var(--health-healthy);
+}
+[data-health="hurt"] {
+	--health-fill: var(--health-hurt);
+}
+[data-health="critical"] {
+	--health-fill: var(--health-critical);
+}
+[data-hostile="true"] [data-health="healthy"] {
+	--health-fill: var(--health-hostile-healthy);
+}
+[data-hostile="true"] [data-health="hurt"] {
+	--health-fill: var(--health-hostile-hurt);
+}
+[data-hostile="true"] [data-health="critical"] {
+	--health-fill: var(--health-hostile-critical);
+}

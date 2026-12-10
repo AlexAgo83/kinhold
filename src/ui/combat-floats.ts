@@ -1,4 +1,5 @@
 import { cssSize, element } from "./dom";
+import { healthLevel } from "./health-level";
 import "./combat-floats.css";
 
 /** A bar above an entity: where it stands on screen, how much of it is left, and an optional state word. */
@@ -10,6 +11,8 @@ export type FloatBar = {
 	ratio: number;
 	label?: string;
 	hostile?: boolean;
+	/** What the bar reads as to assistive technology: the floats never take the pointer, so no tooltip. */
+	name?: string;
 };
 
 /** What floats up from a hit: a number, or a word for a miss. */
@@ -18,7 +21,6 @@ export type FloatPop = { x: number; y: number; text: string; kind: string };
 /** Health bars that follow entities and numbers that rise from them, over the scene. */
 export function combatFloats(canvas: HTMLCanvasElement) {
 	const layer = element("div", "kf-floats");
-	layer.setAttribute("aria-hidden", "true");
 	canvas.after(layer);
 	const bars = new Map<
 		string,
@@ -39,6 +41,7 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 				let bar = bars.get(item.key);
 				if (!bar) {
 					const root = element("div", "kf-float-bar");
+					root.setAttribute("role", "img");
 					const fill = element("span", "kf-float-bar__fill");
 					const word = element("span", "kf-float-bar__word");
 					const track = element("span", "kf-float-bar__track");
@@ -57,7 +60,11 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 				bar.root.dataset.hostile = String(item.hostile === true);
 				bar.root.style.left = `${item.x}px`;
 				bar.root.style.top = `${item.y}px`;
-				bar.fill.style.width = `${Math.round(Math.min(1, Math.max(0, item.ratio)) * 100)}%`;
+				const percent = Math.round(Math.min(1, Math.max(0, item.ratio)) * 100);
+				bar.fill.style.width = `${percent}%`;
+				bar.fill.dataset.health = healthLevel(percent);
+				if (item.name) bar.root.setAttribute("aria-label", item.name);
+				else bar.root.removeAttribute("aria-label");
 				bar.word.textContent = item.label ?? "";
 				bar.word.hidden = !item.label;
 			}
@@ -65,6 +72,7 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 		/** Lets a number rise from a point; it removes itself. */
 		pop({ x, y, text, kind }: FloatPop) {
 			const pop = element("span", "kf-float-pop", text);
+			pop.setAttribute("aria-hidden", "true");
 			pop.dataset.kind = kind;
 			pop.style.left = `${x}px`;
 			pop.style.top = `${y}px`;
