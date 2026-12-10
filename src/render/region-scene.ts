@@ -2,6 +2,7 @@ import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import { arrivalClearing, chooseArrival } from "../sim/arrival";
 import type {
 	FieldEvent,
 	fieldOrders,
@@ -35,6 +36,8 @@ import { regionTiming } from "./region-timing";
 import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
+/** Turns where new games arrive in this region (`chooseArrival`). */
+const regionSeed = 1;
 /** How far from the ordered point each member of a group stands, in metres. */
 const formationRadius = 1.6;
 
@@ -67,7 +70,13 @@ export async function startRegionScene(
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
-		layWildLoot?: (ground: ReturnType<typeof startGround>) => void; // A new game only.
+		/** A new game only: lays its wild loot round the arrival, and moves the start's loot there by `shift`. */
+		layWildLoot?: (
+			ground: ReturnType<typeof startGround>,
+			shift: MapPoint,
+		) => void;
+		/** Turns where a new game arrives, for captures that compare two; by default the region's own. */
+		arrivalSeed?: number;
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -82,12 +91,27 @@ export async function startRegionScene(
 	const { regionMax, regionMin } = region;
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const saved = company[0]?.spawn?.position ?? region.start;
+	const horizon = await buildRegionHorizon(scene, region);
+	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
+	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
+	const arrive = (seed: number) =>
+		chooseArrival(region.start, seed, {
+			height: horizon.edgeHeight,
+			river: (x, y) => riverDistance(region.river, x, y),
+			water: (x, y) => riverPoint(region.river, x, y)[1],
+			inside: (x, y) =>
+				Math.min(x - regionMin, y - regionMin, regionMax - x, regionMax - y) >
+				30,
+		});
+	const arrival = company[0]?.spawn
+		? undefined
+		: arrive(game.arrivalSeed ?? regionSeed);
+	const clearing = arrival ?? arrive(regionSeed);
+	const saved = company[0]?.spawn?.position ?? arrival ?? region.start;
 	const start = {
 		x: clamp(saved.x, regionMin, regionMax),
 		y: clamp(saved.y, regionMin, regionMax),
 	};
-	const horizon = await buildRegionHorizon(scene, region);
 	// Draw the underlay after opaque detail so its hidden pixels can fail the depth test early.
 	scene.setRenderingOrder(
 		0,
@@ -104,6 +128,7 @@ export async function startRegionScene(
 		start,
 		(x, z) => riverDistance(region.river, x, z),
 		(update) => measureStreaming(update),
+		(x, z) => Math.hypot(x - clearing.x, z - clearing.y) < arrivalClearing,
 	);
 	const { height } = tiles;
 	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
@@ -154,7 +179,12 @@ export async function startRegionScene(
 	const marker = () => lead().marker(project);
 	const position = () => lead().position();
 	const placement = () => lead().placement();
-	game.layWildLoot?.(startGround(region, height));
+	game.layWildLoot?.(
+		startGround(region, height, arrival),
+		arrival
+			? { x: arrival.x - region.start.x, y: arrival.y - region.start.y }
+			: { x: 0, y: 0 },
+	);
 	const loot = regionLootModels(
 		scene,
 		game.loot.map(({ id, kind, offset, inventory }) => ({

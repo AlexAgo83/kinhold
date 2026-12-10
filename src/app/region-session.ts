@@ -315,12 +315,24 @@ export async function startRegionSession(
 				event: record,
 				loot: containers,
 				// A new game's wild loot, drawn from a world seed of its own; a save keeps its loot.
+				arrivalSeed: window.kinfallTestClock?.arrivalSeed,
 				layWildLoot: loaded?.loot
 					? undefined
-					: (ground) => {
+					: (ground, shift) => {
 							const seed = Math.floor(Math.random() * 2 ** 32);
+							const moved = (box: (typeof containers)[number]) => ({
+								...box,
+								offset: {
+									x: box.offset.x + shift.x,
+									y: box.offset.y + shift.y,
+								},
+							});
+							// The loot laid by hand round the start goes with the company to where it arrives.
+							containers.splice(0, containers.length, ...containers.map(moved));
 							containers.push(
-								...wildLoot(seed, (offset) => groundFits(offset, ground)),
+								...wildLoot(seed, (offset) => groundFits(offset, ground)).map(
+									moved,
+								),
 							);
 						},
 			},

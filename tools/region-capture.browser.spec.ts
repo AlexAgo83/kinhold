@@ -65,9 +65,17 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		companions: ["pack", "inspect", "helmet", "boots", ...playOn].includes(
-			scenario ?? "",
-		),
+		companions: [
+			"pack",
+			"inspect",
+			"helmet",
+			"boots",
+			"arrival",
+			"arrival-2",
+			...playOn,
+		].includes(scenario ?? ""),
+		// The second arrival capture turns the arrival with another seed than the region's own.
+		arrivalSeed: scenario === "arrival-2" ? 2 : undefined,
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -521,6 +529,25 @@ const scenarios: Record<
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
+	// Where a new game's company arrives: the view as it loads, with where the lead stands.
+	arrival: async (page, canvas, shot) => {
+		console.log(
+			"arrival",
+			JSON.stringify(
+				(await read<{ position: Point }>(canvas, "data-player")).position,
+			),
+		);
+		await shot("arrival");
+	},
+	"arrival-2": async (page, canvas, shot) => {
+		console.log(
+			"arrival",
+			JSON.stringify(
+				(await read<{ position: Point }>(canvas, "data-player")).position,
+			),
+		);
+		await shot("arrival-2");
+	},
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
