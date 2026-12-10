@@ -23,21 +23,25 @@ export type SurfacePiece = {
 export type HeadFrame = { bottom: number; top: number; front: number };
 
 /** Each texel's point on the body, three numbers per texel in texture row order, NaN where nothing lands. */
-export function surfaceMap(pieces: readonly SurfacePiece[], size: number) {
-	const map = new Float32Array(size * size * 3).fill(Number.NaN);
+export function surfaceMap(
+	pieces: readonly SurfacePiece[],
+	width: number,
+	height: number,
+) {
+	const map = new Float32Array(width * height * 3).fill(Number.NaN);
 	for (const { positions, uvs, indices } of pieces)
 		for (let t = 0; t + 2 < indices.length; t += 3) {
 			const v = [indices[t] ?? 0, indices[t + 1] ?? 0, indices[t + 2] ?? 0];
-			const u = v.map((i) => (uvs[2 * i] ?? 0) * size - 0.5);
-			const w = v.map((i) => (uvs[2 * i + 1] ?? 0) * size - 0.5);
+			const u = v.map((i) => (uvs[2 * i] ?? 0) * width - 0.5);
+			const w = v.map((i) => (uvs[2 * i + 1] ?? 0) * height - 0.5);
 			const [u0 = 0, u1 = 0, u2 = 0] = u;
 			const [w0 = 0, w1 = 0, w2 = 0] = w;
 			const area = (u1 - u0) * (w2 - w0) - (u2 - u0) * (w1 - w0);
 			if (!area) continue;
 			const x0 = Math.max(0, Math.floor(Math.min(u0, u1, u2)));
-			const x1 = Math.min(size - 1, Math.ceil(Math.max(u0, u1, u2)));
+			const x1 = Math.min(width - 1, Math.ceil(Math.max(u0, u1, u2)));
 			const y0 = Math.max(0, Math.floor(Math.min(w0, w1, w2)));
-			const y1 = Math.min(size - 1, Math.ceil(Math.max(w0, w1, w2)));
+			const y1 = Math.min(height - 1, Math.ceil(Math.max(w0, w1, w2)));
 			for (let y = y0; y <= y1; y++)
 				for (let x = x0; x <= x1; x++) {
 					const b1 = ((x - u0) * (w2 - w0) - (u2 - u0) * (y - w0)) / area;
@@ -45,7 +49,7 @@ export function surfaceMap(pieces: readonly SurfacePiece[], size: number) {
 					const b0 = 1 - b1 - b2;
 					// A little past the edges, so the seams are covered too.
 					if (b0 < -0.02 || b1 < -0.02 || b2 < -0.02) continue;
-					const at = 3 * (y * size + x);
+					const at = 3 * (y * width + x);
 					for (let c = 0; c < 3; c++)
 						map[at + c] =
 							b0 * (positions[3 * (v[0] ?? 0) + c] ?? 0) +
@@ -223,13 +227,13 @@ function bodyHair(
 }
 
 /**
- * Paints the layers into a skin texture (RGBA rows, `map` its surface map of the same size) and keeps
+ * Paints the layers into a skin texture (RGBA rows, `texels` of them, `map` its surface map) and keeps
  * the rest as drawn. `hair` is the body hair's `#rrggbb` colour as it should show; `gain` the skin tone's
  * multiplier of the texture, undone on the hair so that it keeps its colour on any skin.
  */
 export function paintSkin(
 	source: ArrayLike<number>,
-	size: number,
+	texels: number,
 	map: Float32Array,
 	head: HeadFrame,
 	layers: SkinLayers,
@@ -238,7 +242,7 @@ export function paintSkin(
 ) {
 	const out = Uint8Array.from(source);
 	const { freckles, scar: cut, bodyHair: hairs } = layers;
-	for (let p = 0; p < size * size; p++) {
+	for (let p = 0; p < texels; p++) {
 		const x = map[3 * p] ?? Number.NaN;
 		if (Number.isNaN(x)) continue;
 		const y = map[3 * p + 1] ?? 0;

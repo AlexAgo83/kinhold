@@ -56,18 +56,19 @@ async function paint(
 	);
 	const { width, height } = texture.getSize();
 	const pixels = await texture.readPixels();
-	if (!pixels || width !== height) return texture;
+	if (!pixels) return texture;
 	let map = maps.get(texture);
 	if (!map) {
 		map = surfaceMap(
 			meshes.flatMap((mesh) => piece(mesh) ?? []),
 			width,
+			height,
 		);
 		maps.set(texture, map);
 	}
 	const data = paintSkin(
 		new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
-		width,
+		width * height,
 		map,
 		head,
 		layers,
@@ -117,7 +118,7 @@ export function layerSkin(
 			material.albedoTexture = original;
 			continue;
 		}
-		if (!mesh.isEnabled(false)) continue;
+		if (!mesh.isEnabled()) continue;
 		wanted.set(material, look);
 		const scene = mesh.getScene();
 		const cache = painted.get(scene) ?? new Map<string, Promise<BaseTexture>>();

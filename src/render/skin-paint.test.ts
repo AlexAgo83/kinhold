@@ -9,7 +9,7 @@ const chest = {
 	uvs: [0, 0, 1, 0, 1, 1, 0, 1],
 	indices: [0, 1, 2, 0, 2, 3],
 };
-const map = surfaceMap([chest], size);
+const map = surfaceMap([chest], size, size);
 const skin = new Uint8Array(size * size * 4).fill(160);
 
 test("every texel of the square lands on the chest", () => {
@@ -23,12 +23,12 @@ test("every texel of the square lands on the chest", () => {
 });
 
 test("no layer leaves the texture as drawn, and a layer touches it the same way every time", () => {
-	expect(paintSkin(skin, size, map, head, {}, [0, 0, 0], [1, 1, 1])).toEqual(
-		skin,
-	);
+	expect(
+		paintSkin(skin, size * size, map, head, {}, [0, 0, 0], [1, 1, 1]),
+	).toEqual(skin);
 	const scarred = paintSkin(
 		skin,
-		size,
+		size * size,
 		map,
 		head,
 		{ scar: "torso" },
@@ -37,7 +37,15 @@ test("no layer leaves the texture as drawn, and a layer touches it the same way 
 	);
 	expect(scarred).not.toEqual(skin);
 	expect(scarred).toEqual(
-		paintSkin(skin, size, map, head, { scar: "torso" }, [0, 0, 0], [1, 1, 1]),
+		paintSkin(
+			skin,
+			size * size,
+			map,
+			head,
+			{ scar: "torso" },
+			[0, 0, 0],
+			[1, 1, 1],
+		),
 	);
 	// A healed cut is a thin line, not a patch.
 	let changed = 0;
@@ -51,7 +59,7 @@ test("body hair takes the hair colour whatever the skin tone, and denser hair co
 	const cover = (bodyHair: number) => {
 		const painted = paintSkin(
 			skin,
-			size,
+			size * size,
 			map,
 			head,
 			{ bodyHair },

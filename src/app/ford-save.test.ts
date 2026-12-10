@@ -188,7 +188,7 @@ test("a version 7 save turns each old skin tone index into the closest palette t
 	expect(upgraded?.version).toBe(8);
 	expect(
 		upgraded?.company.map(({ character }) => character?.skinColour),
-	).toEqual(["#e6c597", "#c08d7a", "#a1704f", undefined]);
+	).toEqual(["#e9c09e", "#c08d7a", "#a87553", undefined]);
 	for (const { character } of upgraded?.company ?? []) {
 		expect(character).not.toHaveProperty("skin");
 		expect(character?.skinLayers).toEqual({ freckles: 2 });
@@ -200,14 +200,14 @@ test("a version 7 save turns each old skin tone index into the closest palette t
 				...save.company[0],
 				character: {
 					...character,
-					skinColour: "#4A2E1F",
+					skinColour: "#73492C",
 					skinLayers: { freckles: 3, scar: "torso", bodyHair: 1 },
 				},
 			},
 		],
 	};
 	expect(upgradeSave(kept)?.company[0]?.character).toMatchObject({
-		skinColour: "#4a2e1f",
+		skinColour: "#73492c",
 		skinLayers: { freckles: 3, scar: "torso", bodyHair: 1 },
 	});
 });

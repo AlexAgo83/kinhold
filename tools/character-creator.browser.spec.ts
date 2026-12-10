@@ -196,7 +196,7 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 				.getByRole("button", { name: "Teinte 20", exact: true });
 			await mouseClick(page, deep);
 			await expect(deep).toHaveAttribute("aria-pressed", "true");
-			await modelExpect(canvas).toHaveAttribute("data-skin", "#4a2e1f");
+			await modelExpect(canvas).toHaveAttribute("data-skin", "#73492c");
 			const freckles = creator.getByRole("group", {
 				name: "Taches de rousseur",
 				exact: true,

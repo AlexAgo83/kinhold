@@ -41,35 +41,35 @@ export const eyeColours = [
 ] as const;
 /** Skin tones as they show in daylight, very pale to very deep, each step cool, neutral and warm. */
 export const skinColours = [
-	"#f3dcd4",
-	"#f2dccb",
-	"#f1dcc0",
-	"#e9c5b5",
-	"#e8c4a6",
-	"#e6c597",
+	"#f4d5c9",
+	"#f3d4bd",
+	"#f2d5b0",
+	"#eac0ad",
+	"#e9c09e",
+	"#e7c290",
 	"#d9a996",
 	"#d6aa88",
 	"#d4ac7c",
 	"#c08d7a",
 	"#bf8f6c",
 	"#bf9160",
-	"#a06a5c",
-	"#a1704f",
-	"#a27547",
-	"#7d4d43",
-	"#7e5139",
-	"#805730",
-	"#4a2d28",
-	"#4a2e1f",
+	"#a8705f",
+	"#a87553",
+	"#a87a4a",
+	"#8c5a4c",
+	"#8b5d43",
+	"#8d6339",
+	"#714437",
+	"#73492c",
 ] as const;
 /** The palette tone closest to each of the six skin tones characters stored as an index before it. */
 export const legacySkinColours = [
-	"#e6c597",
-	"#e6c597",
+	"#e9c09e",
+	"#e9c09e",
 	"#d6aa88",
 	"#c08d7a",
 	"#bf9160",
-	"#a1704f",
+	"#a87553",
 ] as const;
 
 /** Skin layers, each optional: freckles and body hair by density (1 to 3), one scar by where it lies. */

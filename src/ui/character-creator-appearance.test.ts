@@ -23,7 +23,7 @@ test.each([0, 0.999999])(
 			worn: ["tunic"],
 			head: "face-a",
 			hair: "short",
-			skinColour: "#e6c597",
+			skinColour: "#e9c09e",
 			hairColour: "#5a4230",
 		};
 		const styles = {

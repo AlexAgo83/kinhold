@@ -76,6 +76,13 @@ export async function skinShots(
 		const tunic = creator.getByRole("checkbox", { name: "Gambison" });
 		if (await tunic.isChecked()) await click(page, tunic);
 		await family("Teint");
+		// The tones are judged on bare skin: a random character may arrive with layers.
+		for (const label of [
+			"Taches de rousseur",
+			"Cicatrice",
+			"Pilosité du corps",
+		])
+			await layer(label, "Aucune");
 		if (body === "Homme") await shot("skin-creator");
 		await frame("Visage");
 		for (let index = 1; index <= 20; index++) {
@@ -96,21 +103,31 @@ export async function skinShots(
 			await tone(index);
 			await shot(`${prefix}-body-${index}`, canvas);
 		}
-		// Each layer alone at its strongest on a middle tone, then all of them together.
+		// Each layer alone at its strongest on a middle tone, then all of them together, up close: the face
+		// turned toward the camera, the body zoomed onto the chest and arms.
 		await tone(8);
-		for (const label of [
-			"Taches de rousseur",
-			"Cicatrice",
-			"Pilosité du corps",
-		])
-			await layer(label, "Aucune");
+		const turn = (name: string) =>
+			click(page, preview.getByRole("button", { name }));
+		const zoom = async (delta: number) => {
+			const box = await canvas.boundingBox();
+			if (!box) return;
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			await page.mouse.wheel(0, delta);
+		};
 		await frame("Visage");
+		await turn("Tourner à droite");
+		await turn("Tourner à droite");
+		await zoom(-500);
 		await layer("Taches de rousseur", "Marquée");
 		await shot(`${prefix}-freckles`, canvas);
 		await layer("Taches de rousseur", "Aucune");
 		await layer("Cicatrice", "Joue");
 		await shot(`${prefix}-scar-face`, canvas);
+		await zoom(500);
+		await turn("Tourner à gauche");
+		await turn("Tourner à gauche");
 		await frame("Corps entier");
+		await zoom(-250);
 		await layer("Cicatrice", "Avant-bras");
 		await shot(`${prefix}-scar-arm`, canvas);
 		await layer("Cicatrice", "Torse");
@@ -121,5 +138,6 @@ export async function skinShots(
 		await layer("Taches de rousseur", "Marquée");
 		await layer("Cicatrice", "Torse");
 		await shot(`${prefix}-all-layers`, canvas);
+		await zoom(250);
 	}
 }
