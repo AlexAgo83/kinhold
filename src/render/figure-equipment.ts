@@ -170,10 +170,9 @@ export function wear(
 		[...worn].filter((entry) => entry.includes(":")),
 	);
 	showGear(outfit);
-	// A generated boot (`boots-laced`) covers the bare foot; the tall riding boot covers the calf as the original does.
-	// Their shafts clear the leg skin they leave (tools/animation/figure_boots.py).
+	// A generated boot (`boots-laced`, `boots-riding`) covers the bare foot, and its shaft the calf as the original
+	// does; above it the shaft clears the leg skin (tools/animation/figure_boots.py).
 	const booted = [...worn].some((name) => name.startsWith("boots-"));
-	const tall = worn.has("boots-riding");
 	for (const { node, under } of outfit.skins) {
 		// Either cuff alone can leave skin showing; together they overlap at the shins.
 		const cuffsOverlap =
@@ -181,7 +180,7 @@ export function wear(
 		node.setEnabled(
 			!cuffsOverlap &&
 				!(booted && node.name === "skin-boots") &&
-				!(tall && node.name === "skin-boots+calf") &&
+				!(booted && node.name === "skin-boots+calf") &&
 				!under.some((name) =>
 					name === "head"
 						? Boolean(head && outfit.heads.has(head))

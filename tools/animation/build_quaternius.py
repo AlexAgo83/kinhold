@@ -17,7 +17,7 @@ from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
-from figure_boots import add_generated_boots
+from figure_boots import TALL, add_generated_boots
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
 from garment_cloth import add_cloak_bone, clear_gait, cloak_and_capelet, wool
@@ -461,7 +461,7 @@ def build(sex, packs, output):
         (cloak, legs),
         # A generated boot's shaft must stay outside the leg it is worn on and the trousers over it.
         # A tall one hides the calf panel, so only what is left above it must stay outside.
-        *((boot, [o for o in bare_legs if not (boot.name == "garment-boots-riding" and o.name == "skin-boots+calf")])
+        *((boot, [o for o in bare_legs if not (boot.name.replace("garment-boots-", "boot-") in TALL and o.name == "skin-boots+calf")])
           for boot in boots),
         # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
         *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
