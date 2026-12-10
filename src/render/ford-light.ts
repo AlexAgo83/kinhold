@@ -24,6 +24,7 @@ import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPi
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { resources } from "./bench-resources";
+import { rainLook } from "./region-rain";
 import { skyDome } from "./sky-dome";
 
 /** Flora too small to show a shadow beyond the nearest cascade. */
@@ -253,16 +254,23 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		});
 	}
 
-	return (hour: number) => {
+	return (hour: number, rain = 0) => {
 		const light = daylightAt(hour);
+		const wet = rainLook(rain);
 		sun.direction.copyFrom(light.direction);
-		sun.intensity = light.sun;
+		sun.intensity = light.sun * wet.light;
 		sun.diffuse = light.sunColour;
-		ambient.intensity = light.ambient;
+		ambient.intensity = light.ambient * (1 - 0.5 * (1 - wet.light));
 		ambient.diffuse = light.ambientColour;
 		scene.environmentIntensity = light.environment;
-		backdrop.level = light.sky;
-		scene.fogColor = light.fog;
+		backdrop.level = light.sky * wet.sky;
+		// Rain pulls the fog to a flat grey as dark as the hour's own.
+		const grey = (light.fog.r + light.fog.g + light.fog.b) / 3;
+		scene.fogColor = Color3.Lerp(
+			light.fog,
+			rainGrey.set(grey, grey, grey),
+			wet.grey,
+		);
 		const sky = skyBodies(hour);
 		// The discs hang just inside the far plane: any ground or horizon drawn in front of them hides them.
 		const far = (scene.activeCamera?.maxZ ?? skyDistance / 0.97) * 0.97;
@@ -280,6 +288,9 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		}
 	};
 }
+
+/** Scratch for the fog colour rain pulls toward. */
+const rainGrey = new Color3();
 
 /** The distance the discs' sizes are given for; they are scaled to hang just inside the far plane. */
 const skyDistance = 600;

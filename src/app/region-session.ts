@@ -58,6 +58,7 @@ import { openCompanySheet } from "./region-sheet";
 import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
 import { regionTrade } from "./region-trade";
+import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
 
@@ -440,6 +441,7 @@ export async function startRegionSession(
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),
+					rain: () => rainShare(gameHours(clock.elapsed())),
 					quality: () => settings.graphics.preset,
 					reducedMotion: isMotionReduced,
 				},
@@ -780,6 +782,7 @@ export async function startRegionSession(
 			gameHours(elapsed) % HOURS_PER_DAY,
 			pack.threat(),
 			windAt(gameHours(elapsed)).strength,
+			rainShare(gameHours(elapsed)),
 		);
 		if (!settings.performancePanel || now - performancePaint >= 250) {
 			hud.performance(

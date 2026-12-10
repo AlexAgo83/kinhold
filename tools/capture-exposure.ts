@@ -93,7 +93,7 @@ async function play(page: Page, milliseconds: number) {
 }
 
 /** Saves from the menu, rewrites the save to the pair at `hour` of `day`, loads it and plays on. */
-async function loadAt(page: Page, day: number, hour: number) {
+export async function loadAt(page: Page, day: number, hour: number) {
 	await page.getByRole("button", { name: /^Menu/ }).click();
 	const pause = page.locator(".kf-pause[open]");
 	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
