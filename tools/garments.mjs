@@ -20,8 +20,8 @@ const kebab = (item) => item.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const sheet = (e) => `sheet${capital(e.item)}`;
 const bodyPart = { torso: "tunic", trousers: "trousers" };
 /** The icon file, `assets/ui/items/<kebab>.webp`. */
-export const iconPath = (e) => `assets/ui/items/${kebab(e.item)}.webp`;
-export const piecePath = (e) =>
+const iconPath = (e) => `assets/ui/items/${kebab(e.item)}.webp`;
+const piecePath = (e) =>
 	`tools/animation/pieces/${e.kind}-${e.variant}.glb`;
 
 export function readGarments(root = ".") {
