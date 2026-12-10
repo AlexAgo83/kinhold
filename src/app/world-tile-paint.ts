@@ -1,5 +1,6 @@
 // Draws the computed window of the World tab's Checksum and Seams layers on the map canvas.
 import { type Layer, tileSize, toPixels, type View } from "./world-map";
+import { tileImage, windowRange } from "./world-relief";
 import {
 	checksumColour,
 	hex,
@@ -32,7 +33,22 @@ export function paintTiles(
 	window: readonly Tile[],
 ) {
 	context.save();
-	if (layer === "checksum") {
+	if (layer === "relief") {
+		const range = windowRange(computed.infos, computed.seed, computed.tiles);
+		context.imageSmoothingEnabled = true;
+		for (const tile of computed.tiles) {
+			const info = computed.infos.get(tileKey(computed.seed, tile.tx, tile.ty));
+			if (!info || !range) continue;
+			const [x, y, width, height] = tileRect(view, tile.tx, tile.ty);
+			context.drawImage(
+				tileImage(info, computed.seed, tile, range, dusk),
+				x,
+				y,
+				width,
+				height,
+			);
+		}
+	} else if (layer === "checksum") {
 		context.textAlign = "center";
 		context.font = "bold 14px monospace";
 		for (const { tx, ty } of computed.tiles) {

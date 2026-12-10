@@ -40,6 +40,7 @@ const edge = (value: number) => ({
 const info = (east: number, west: number): TileInfo => ({
 	heights: 0,
 	ground: 0,
+	relief: new Uint16Array(0),
 	east: edge(east),
 	west: edge(west),
 	north: edge(0),

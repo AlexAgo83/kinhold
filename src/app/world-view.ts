@@ -26,6 +26,7 @@ import {
 	clamp,
 	clampView,
 	isBaked,
+	isTileLayer,
 	type Layer,
 	regionName,
 	tileIndex,
@@ -35,6 +36,7 @@ import {
 	wholeBroad,
 	zoomAt,
 } from "./world-map";
+import { tileReading } from "./world-reading";
 import { paintTiles } from "./world-tile-paint";
 import { tileStore, workerCompute } from "./world-tile-store";
 import {
@@ -95,6 +97,7 @@ export function worldView(
 		heightSum: row(msg("worldChecksumHeights")),
 		groundSum: row(msg("worldChecksumGround")),
 		seams: row(msg("worldSeamsDiffer")),
+		reliefRange: row(msg("worldReliefRange")),
 	};
 	const status = element("p", "kf-world__note");
 
@@ -106,6 +109,7 @@ export function worldView(
 			["biomes", msg("worldLayerBiomes")],
 			["checksum", msg("worldLayerChecksum")],
 			["seams", msg("worldLayerSeams")],
+			["relief", msg("worldLayerRelief")],
 		],
 		layer,
 		(value) => {
@@ -214,8 +218,7 @@ export function worldView(
 		return selected ?? { tx: tileIndex(view.x), ty: tileIndex(view.y) };
 	}
 	function askTiles() {
-		if (layer === "checksum" || layer === "seams")
-			tiles.request(seed, windowCentre());
+		if (isTileLayer(layer)) tiles.request(seed, windowCentre());
 	}
 
 	function surfaceFor(field: Field) {
@@ -270,7 +273,7 @@ export function worldView(
 		} else paint(context, seed);
 		const rect = (x0: number, y0: number, x1: number, y1: number) =>
 			rectOf(view, x0, y0, x1, y1);
-		if (layer === "checksum" || layer === "seams") {
+		if (isTileLayer(layer)) {
 			const computed = tiles.progress();
 			paintTiles(
 				context,
@@ -342,7 +345,7 @@ export function worldView(
 					? msg("worldLoading")
 					: state === "failed"
 						? msg("worldFailed")
-						: layer === "checksum" || layer === "seams"
+						: isTileLayer(layer)
 							? tileNote()
 							: msg("worldSeedNote");
 		readTile();
@@ -371,17 +374,8 @@ export function worldView(
 	function readTile() {
 		if (!selected) {
 			rows.tile.output.textContent = msg("worldNoTile");
-			for (const key of [
-				"region",
-				"range",
-				"baked",
-				"biome",
-				"height",
-				"heightSum",
-				"groundSum",
-				"seams",
-			] as const)
-				rows[key].output.textContent = "";
+			for (const [key, { output }] of Object.entries(rows))
+				if (key !== "cursor" && key !== "tile") output.textContent = "";
 			return;
 		}
 		const x0 = selected.tx * tileSize;
@@ -400,14 +394,18 @@ export function worldView(
 		const height = heightAt(seed, x0 + tileSize / 2, y0 + tileSize / 2);
 		rows.height.output.textContent =
 			height === undefined ? "" : `${number.format(height)} m`;
-		const info = tiles.infos.get(tileKey(seed, selected.tx, selected.ty));
-		rows.heightSum.output.textContent = info ? hex(info.heights) : "";
-		rows.groundSum.output.textContent = info ? hex(info.ground) : "";
-		const seams = seamsOf(tiles.infos, seed, tiles.progress().tiles);
-		const compared = seams.filter(({ state }) => state !== "baked");
-		rows.seams.output.textContent = compared.length
-			? `${compared.filter(({ state }) => state === "differs").length} / ${compared.length}`
-			: "";
+		const reading = tileReading(
+			tiles.infos,
+			seed,
+			selected,
+			tiles.progress().tiles,
+			layer,
+			number.format,
+		);
+		rows.heightSum.output.textContent = reading.heights;
+		rows.groundSum.output.textContent = reading.ground;
+		rows.reliefRange.output.textContent = reading.range;
+		rows.seams.output.textContent = reading.seams;
 	}
 
 	const scaled = (event: PointerEvent | WheelEvent) => {

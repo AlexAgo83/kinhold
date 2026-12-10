@@ -14,7 +14,10 @@ export const bakedTiles = { min: -2, max: 3 } as const;
 /** The canvas backing size; the page scales it with CSS. */
 export const canvasSize = 1024;
 
-export type Layer = "height" | "biomes" | "checksum" | "seams";
+export type Layer = "height" | "biomes" | "checksum" | "seams" | "relief";
+/** The layers that read generated tiles of a bounded window, not the coarse field. */
+export const isTileLayer = (layer: Layer) =>
+	layer === "checksum" || layer === "seams" || layer === "relief";
 export type View = { x: number; y: number; scale: number };
 
 export const clamp = (n: number, min: number, max: number) =>
