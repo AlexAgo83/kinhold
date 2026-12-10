@@ -1,4 +1,7 @@
-/** A member at the end of their nerve, set on a raider with the B key: they waver, break and flee. */
+/**
+ * A member at the end of their nerve, on the attack, meets a raider: they waver, break and flee. Saved and loaded
+ * mid-rout they still flee; the K key holds them under fire; with morale back they rally to the attack.
+ */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
 import { startingProfile } from "../src/sim/field-character";
 import { centreLead } from "./capture-fight";
@@ -10,7 +13,7 @@ type Player = { company: { position: Point }[] };
 const read = async (canvas: Locator) =>
 	JSON.parse((await canvas.getAttribute("data-player")) ?? "null") as Player;
 
-/** One member with a sword and morale 12, holding; a raider lurking 4 m north. */
+/** One member with a sword and morale 12, on the attack; a raider lurking 4 m north. */
 const moraleSave = (at: Point) => {
 	const profile = startingProfile(11, "thistlewake", "scout");
 	profile.needs.morale = 12;
@@ -73,7 +76,7 @@ const moraleSave = (at: Point) => {
 				raidedOn: 1,
 				seen: true,
 				clock: 0,
-				stances: ["hold"],
+				stances: ["attack"],
 				fallen: [],
 				memberNext: [0],
 			},
@@ -118,8 +121,7 @@ export async function moraleShots(
 	await expect(card).toContainText("à bout");
 	await shot("morale-1-at-the-end");
 
-	// B sets the attack stance: they go at the raider, waver, then break and run.
-	await page.keyboard.press("KeyB");
+	// On the attack they go at the raider, waver, then break and run.
 	const attack = page.getByRole("button", { name: /^Attaquer/ });
 	await expect(attack).toHaveAttribute("aria-pressed", "true");
 	const journal = page.getByText(/craque et s’enfuit/);
@@ -134,4 +136,58 @@ export async function moraleShots(
 	);
 	await stepRegionClock(page, 1500);
 	await shot("morale-2-broken");
+
+	// Saved mid-rout from the menu and loaded again: still fleeing, and the stance to rally to came back with it.
+	await page.getByRole("button", { name: /^Menu/ }).click();
+	const pause = page.locator(".kf-pause[open]");
+	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
+	await expect(
+		pause.getByText("Partie sauvegardée", { exact: true }),
+	).toBeVisible();
+	const slots = JSON.parse(
+		(await page.evaluate(() => localStorage.getItem("kinfall.saves"))) ?? "[]",
+	) as {
+		id: string;
+		save: {
+			company: { sheet: { profile: { needs: { morale: number } } } }[];
+			session: { pack: { nerves?: { broke?: string }[] } };
+		};
+	}[];
+	const slot = slots.find(({ id }) => id !== "morale");
+	if (!slot) throw new Error("The game was not saved");
+	expect(slot.save.session.pack.nerves?.[0]?.broke).toBe("attack");
+	await page.goto(`/?region=1&load=1&slot=${slot.id}`);
+	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
+	await expect(loaded).toBeFocused({ timeout: 60_000 });
+	await page.keyboard.press("KeyF");
+	await expect(page.getByRole("button", { name: /^Fuir/ })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await stepRegionClock(page, 500);
+	await shot("morale-3-reloaded-fleeing");
+
+	// K, an order given under the breaking line, holds: no new break while the raider is on them.
+	await page.keyboard.press("KeyK");
+	const hold = page.getByRole("button", { name: /^Tenir/ });
+	await expect(hold).toHaveAttribute("aria-pressed", "true");
+	await stepRegionClock(page, 4000);
+	await expect(hold).toHaveAttribute("aria-pressed", "true");
+	await shot("morale-4-order-holds");
+
+	// The same save with morale back to 45, as after a rest: loaded, they rally to the attack they broke from.
+	for (const { save } of slots)
+		for (const member of save.company) member.sheet.profile.needs.morale = 45;
+	await page.evaluate(
+		(stored) => localStorage.setItem("kinfall.saves", stored),
+		JSON.stringify(slots),
+	);
+	await page.goto(`/?region=1&load=1&slot=${slot.id}`);
+	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
+	await expect(loaded).toBeFocused({ timeout: 60_000 });
+	await page.keyboard.press("KeyF");
+	await stepRegionClock(page, 500);
+	await expect(page.getByText(/se reprend et revient/)).toBeVisible();
+	await expect(attack).toHaveAttribute("aria-pressed", "true");
+	await shot("morale-5-reloaded-rallied");
 }

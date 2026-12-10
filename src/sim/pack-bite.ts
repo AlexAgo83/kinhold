@@ -6,6 +6,7 @@ import {
 	strikeInterval,
 	wound,
 } from "./combat";
+import { parryBonus } from "./morale";
 import { strength } from "./npc";
 import type { Dog, PackEvent, Prey } from "./pack";
 import { reelTime } from "./pack-aim";
@@ -29,7 +30,10 @@ export function bite(
 	// A member reeling from a blow does not parry: the next blow lands at the attacker's full chance.
 	const reeling = clock - (target.hitAt ?? Number.NEGATIVE_INFINITY) < reelTime;
 	const holding = target.stance === "hold" && !reeling;
-	const parry = reeling ? 0 : target.profile.stats.parry.level;
+	const parry = reeling
+		? 0
+		: target.profile.stats.parry.level +
+			parryBonus(target.profile.needs.morale);
 	if (random() >= hitChance(dog.melee, parry, holding)) {
 		events.push({ type: "bite", dog: index, member: prey, hit: false });
 		return;

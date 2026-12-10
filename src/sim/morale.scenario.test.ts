@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import { startingProfile } from "./field-character";
-import { mindState, type Nerve, stepNerve, woundShake } from "./morale";
+import {
+	mindState,
+	type Nerve,
+	parryBonus,
+	stepNerve,
+	woundShake,
+} from "./morale";
 import { type Dog, ditchdogs, type Prey, stepPack } from "./pack";
 import { seededRandom } from "./random";
 
@@ -84,4 +90,57 @@ test("a steady member strikes more often than a calm one, and a shaken one hesit
 	expect(steady).toBeGreaterThan(calm);
 	expect(calm).toBeGreaterThan(shaken);
 	expect(blows(25)).toBe(shaken);
+});
+
+test("an order given under the breaking line holds until morale climbs back over it", () => {
+	const nerve: Nerve = { held: true };
+	for (let clock = 0; clock <= 10; clock += 0.5)
+		expect(stepNerve(nerve, 10, "hold", clock)).toEqual({ stance: "hold" });
+	// Back over the line the order has done its work: a later fall wavers and breaks again.
+	stepNerve(nerve, 20, "hold", 11);
+	expect(nerve.held).toBeUndefined();
+	stepNerve(nerve, 10, "hold", 12);
+	expect(stepNerve(nerve, 10, "hold", 14)).toEqual({
+		stance: "flee",
+		event: "broke",
+	});
+});
+
+/** Bites that land in twenty seconds on a member at `morale` who cannot fall, from a dog that never stops biting. */
+function bitten(morale: number) {
+	const profile = startingProfile(10, "thistlewake", "scout");
+	profile.needs.morale = morale;
+	const member: Prey = {
+		x: 0,
+		y: 0,
+		profile,
+		weapon: "fists",
+		stance: "flee",
+		down: false,
+	};
+	const dog: Dog = {
+		...(ditchdogs({ x: 0, y: 1 }, 1)[0] as Dog),
+		state: "bite",
+		prey: 0,
+	};
+	const random = seededRandom(11);
+	const next = [Number.POSITIVE_INFINITY];
+	let landed = 0;
+	for (let clock = 0.1; clock <= 20; clock += 0.1) {
+		for (const event of stepPack([dog], [member], clock, 0.1, random, 12, next))
+			if (event.type === "bite" && event.hit) landed++;
+		// Healed after every bite, so the same fight goes on at either morale.
+		Object.assign(
+			profile.health,
+			startingProfile(10, "thistlewake", "scout").health,
+		);
+		profile.wounds = [];
+		member.down = false;
+	}
+	return landed;
+}
+
+test("a steady member parries better: the same bites land less often", () => {
+	expect([parryBonus(70), parryBonus(69)]).toEqual([2, 0]);
+	expect(bitten(80)).toBeLessThan(bitten(50));
 });

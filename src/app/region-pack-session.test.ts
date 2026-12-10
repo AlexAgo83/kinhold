@@ -39,7 +39,7 @@ const make = (hooks: Partial<PackHooks> = {}, company = [{}, {}]) =>
 		...hooks,
 	});
 
-test("a pack, its stances and its fallen come back as a save kept them", () => {
+test("a pack, its stances, its members' nerve and its fallen come back as a save kept them", () => {
 	const pack = make();
 	const saved = {
 		dogs: simulation.ditchdogs({ x: 10, y: 20 }),
@@ -48,6 +48,8 @@ test("a pack, its stances and its fallen come back as a save kept them", () => {
 		seen: true,
 		clock: 12.5,
 		stances: ["flee", "hold"] as ("flee" | "hold")[],
+		// The first broke in the middle of a rout and rallies to the attack; the second holds on the player's order.
+		nerves: [{ broke: "attack" as const }, { held: true }],
 		fallen: [1],
 		memberNext: [3, 4],
 	};
@@ -60,8 +62,10 @@ test("a save with nonsense in it leaves the pack empty and the stances as they w
 	pack.restore({
 		dogs: [{ x: Number.NaN }] as never,
 		stances: ["dance"] as never,
+		nerves: [{ broke: "dance", wavering: "soon", held: 1 }] as never,
 		fallen: [9],
 	});
+	expect(pack.snapshot().nerves).toEqual([{}, {}]);
 	expect(pack.snapshot().dogs).toEqual([]);
 	expect(pack.snapshot().stances).toEqual(["attack", "attack"]);
 	expect(pack.snapshot().fallen).toEqual([]);
