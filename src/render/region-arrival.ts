@@ -15,13 +15,13 @@ export type ArrivalTerrain = {
 /** Metres from the river's flow line the arrival keeps: its water is drawn up to 18 m out, so 25 m past it. */
 export const arrivalRiverGap = 43;
 /** Metres further from the flow line than the start the arrival keeps: away from the water, not along it. */
-export const arrivalRetreat = 15;
+const arrivalRetreat = 15;
 /** Metres the arrival stands above the river's water. */
-export const arrivalRise = 1.5;
+const arrivalRise = 1.5;
 /** The steepest slope a company arrives on: about 8 degrees. */
-export const arrivalSlope = 0.14;
+const arrivalSlope = 0.14;
 /** Radius of the ground the company stands on in formation, with room around it. */
-export const arrivalRoom = 5;
+const arrivalRoom = 5;
 /** Radius kept clear of trees and rocks round the arrival: the company's room and a step past it. */
 export const arrivalClearing = arrivalRoom + 3;
 
