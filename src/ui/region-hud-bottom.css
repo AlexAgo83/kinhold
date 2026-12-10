@@ -358,3 +358,28 @@
 .kf-hostile-card__facts dd {
 	margin: 0;
 }
+/* The selected object's card: the member card's frame, a still of the model and its actions. */
+.kf-region .kf-object-card {
+	cursor: default;
+}
+.kf-region .kf-object-card:active {
+	transform: none;
+}
+.kf-object-card .kf-base-face__initial {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+}
+.kf-object-card .kf-base-face__initial svg {
+	width: 60%;
+	height: 60%;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+}
+.kf-object-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+}

@@ -3,7 +3,7 @@ import { combatFloats } from "./combat-floats";
 import type { MindState } from "./component-state";
 import { element, icon, path } from "./dom";
 import { fieldHud } from "./field-hud";
-import { type LootAction, lootHud } from "./loot-hud";
+import { type LootAction, type LootMarker, lootHud } from "./loot-hud";
 import {
 	fieldJournal,
 	type JournalEntry,
@@ -58,6 +58,8 @@ export function mountRegionHud(
 		pick(index: number, add: boolean): void;
 		go(point: Point): void;
 		interact(id: string, action: LootAction): void;
+		/** The selected object's model as a still picture. */
+		picture(marker: LootMarker): Promise<string | undefined> | undefined;
 	},
 	updates?: UpdateControls,
 	previous?: HTMLElement,
@@ -203,7 +205,18 @@ export function mountRegionHud(
 	// Gait and stance sit together at the right of the band; the journal moved to the top right.
 	const orders = element("div", "kf-region-orders");
 	orders.append(stances.root, combat.root);
-	bottom.append(card.root, hostile.root, middle, orders);
+	let inspected = false;
+	const loot = lootHud(
+		hud.root,
+		canvas,
+		translator,
+		actions.interact,
+		actions.picture,
+		(shown) => {
+			card.root.hidden = shown || inspected;
+		},
+	);
+	bottom.append(card.root, hostile.root, loot.card, middle, orders);
 	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
 	if (typeof ResizeObserver === "function")
 		new ResizeObserver(() => {
@@ -212,7 +225,6 @@ export function mountRegionHud(
 	const waypoints = waypointOverlay(translator);
 	hud.root.append(waypoints.root, journal.root, bottom);
 
-	const loot = lootHud(hud.root, canvas, translator, actions.interact);
 	const floats = combatFloats(canvas);
 	const ground = groundMenu(hud.root, translator, actions.ground);
 
@@ -245,7 +257,8 @@ export function mountRegionHud(
 		/** Puts a hostile's sheet in place of the member card, or gives the card back. */
 		inspect(target: InspectedHostile | undefined) {
 			hostile.update(target);
-			card.root.hidden = Boolean(target);
+			inspected = Boolean(target);
+			card.root.hidden = inspected || loot.selected !== undefined;
 		},
 		floats,
 		waypointLayer: waypoints.root,

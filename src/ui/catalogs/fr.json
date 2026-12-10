@@ -287,7 +287,7 @@
 	"model_wreckage": "Débris du débarcadère",
 	"basePaused": "En pause",
 	"baseControls": "Commandes",
-	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : aller · clic droit maintenu : actions (Maj pour ajouter un point de passage) · flèches : déplacer la vue · clic molette ou Alt + glisser : tourner · molette ou pincement : zoomer · Espace ou ` : pause · F1 à F3 : vitesse · F : basculer la caméra attachée · Origine : recentrer sur l’escouade · C : vue stratégique · M : carte de la région · R : courir · G : ramasser · T : travailler · H : attendre · N : se reposer",
+	"baseControlsHelp": "Clic gauche : sélectionner · glisser : encadrer · clic droit : aller · clic droit maintenu : actions (Maj pour ajouter un point de passage) · flèches : déplacer la vue · clic molette ou Alt + glisser : tourner · molette ou pincement : zoomer · Espace ou ` : pause · F1 à F3 : vitesse · F : basculer la caméra attachée · Origine : recentrer sur l’escouade · C : vue stratégique · M : carte de la région · R : courir · G : ramasser · T : travailler · H : attendre · N : se reposer · Alt maintenu : montrer tous les objets",
 	"baseClose": "Fermer",
 	"menuGameName": "Kinhold",
 	"menuNewGame": "Nouvelle partie",
@@ -871,5 +871,12 @@
 	"simBatchWins": "Victoires de la compagnie",
 	"simBatchMean": "durée moyenne",
 	"simTopView": "Vue du dessus",
-	"simCanvas": "Simulation de combat"
+	"simCanvas": "Simulation de combat",
+	"objectSheet": "Objet sélectionné",
+	"objectEmpty": "Vide",
+	"objectOneItem": "Contient 1 objet",
+	"objectItems": "Contient {count} objets",
+	"objectOnGround": "Posé au sol",
+	"objectRipe": "Prêt à cueillir",
+	"objectRegrowing": "Cueilli, repousse"
 }

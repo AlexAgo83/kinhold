@@ -297,7 +297,7 @@ export function modelPreview(
 			camera.lowerRadiusLimit = radius * 0.28;
 			camera.upperRadiusLimit = radius * 4;
 			camera.alpha = 0.95;
-			camera.beta = reportFrame ? 1.37 : 1.24;
+			camera.beta = reportFrame ? 1.37 : capture && !framing ? 0.95 : 1.24;
 			if (reportFrame) camera.target.y = size.y * 0.53;
 			figureHeight = size.y;
 			if (framing) {

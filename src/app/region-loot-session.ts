@@ -314,6 +314,8 @@ export function regionLootSession(
 									...marker,
 									kind: box.kind,
 									item: box.inventory.items[0]?.kind,
+									count: box.inventory.items.length,
+									regrowing: box.regrowsAt !== undefined,
 								},
 							]
 						: [];
