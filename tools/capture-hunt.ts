@@ -184,7 +184,7 @@ export async function huntShots(
 
 	// A right click skins it: the hunter walks over, kneels six seconds, and the cuts lie ready.
 	await page.mouse.click(body.x, body.y, { button: "right" });
-	const remains = page.locator(".kf-sheet-loot");
+	const remains = page.locator(".kf-loot");
 	let kneeling = false;
 	// The walk over can take half a minute: the doe ran far before it fell.
 	for (let step = 0; step < 240; step++) {
