@@ -123,15 +123,39 @@ for (const theme of ["parchment", "dusk"] as const) {
 		await page.screenshot({ path: `${folder}/world-6-compare-${theme}.png` });
 		expectThemesDiffer("world-6-compare", theme);
 
-		// A layer the tile generator has not built says so instead of pretending.
+		// The Checksum layer: a real click picks a generated tile, the window of 5 x 5 tiles is computed in a worker.
+		await page.getByRole("button", { name: "Tout le Broad" }).click();
 		await page
 			.getByRole("button", { name: "Somme de contrôle", exact: true })
 			.click();
+		await expect(canvas).toHaveAttribute("data-world-layer", "checksum");
+		const east = at(14500, -9000);
+		await page.mouse.click(east.x, east.y);
+		await expect(canvas).toHaveAttribute("data-world-tiles", "25/25", {
+			timeout: 120_000,
+		});
+		await expect(note).toContainText("25 / 25");
+		// The seed is 5 here, so the pinned checksums of seed 7 are checked by the unit tests; the reading must show a value.
 		await expect(
-			page.getByText(/générateur de tuiles n'est pas encore construit/),
-		).toBeVisible();
+			page
+				.locator(".kf-world__row", { hasText: "Somme des hauteurs" })
+				.locator("output"),
+		).toHaveText(/^[0-9a-f]{8}$/);
+		await page.screenshot({ path: `${folder}/world-7-checksum-${theme}.png` });
+		expectThemesDiffer("world-7-checksum", theme);
+
+		// The Seams layer reads the same window: every seam of the generator is green, none is red.
+		await page.getByRole("button", { name: "Raccords", exact: true }).click();
+		await expect(canvas).toHaveAttribute("data-world-layer", "seams");
+		await expect(canvas).toHaveAttribute("data-world-seams", "0");
+		await expect(
+			page
+				.locator(".kf-world__row", { hasText: "Coutures différentes" })
+				.locator("output"),
+		).toHaveText(/^0 \/ \d+$/);
+		await page.screenshot({ path: `${folder}/world-8-seams-${theme}.png` });
+		expectThemesDiffer("world-8-seams", theme);
 		await page.getByRole("button", { name: "Hauteur", exact: true }).click();
-		await page.screenshot({ path: `${folder}/world-7-waiting-${theme}.png` });
 		expect(errors).toEqual([]);
 	});
 }
