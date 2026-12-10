@@ -4,10 +4,25 @@ import {
 	loadRegion,
 	type Region,
 } from "../render/region-terrain";
+import {
+	type BiomeId,
+	biomeIds,
+	planMinX,
+	planMinY,
+} from "../sim/world/world-plan";
 import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
+import {
+	bakedMapOf,
+	biomeColours,
+	dominantBiome,
+	type Field,
+	fieldStore,
+	pinnedMetresAt,
+	planExtent,
+} from "./world-field";
 import {
 	bakedTiles,
 	broad,
@@ -18,7 +33,6 @@ import {
 	type Layer,
 	regionName,
 	regionSize,
-	relief,
 	tileIndex,
 	tileSize,
 	toMetres,
@@ -28,6 +42,13 @@ import {
 } from "./world-map";
 
 type Message = PlainMessage;
+
+const biomeLabels: Record<BiomeId, Message> = {
+	lanternfell: "worldBiomeLanternfell",
+	saltmeadow: "worldBiomeSaltmeadow",
+	"ochre-steps": "worldBiomeOchreSteps",
+	thistlewake: "worldBiomeThistlewake",
+};
 
 /** The Studio's World tab: the whole Broad from above, to explore it and debug the generated world. */
 export function worldView(
@@ -41,14 +62,16 @@ export function worldView(
 	const root = element("section", "kf-world");
 	let view = wholeBroad();
 	let layer: Layer = "height";
-	let seed = 7;
+	// The game's own world seed (broadSeed in the region session), so the tab shows what the horizon shows.
+	let seed = 1;
+	let seedB = 2;
+	let compare = false;
+	let pinned = true;
 	let grid = true;
 	let bakedArea = true;
 	let selected: { tx: number; ty: number } | undefined;
 	let region: Region | undefined;
-	let heights: Uint16Array | undefined;
-	let image: HTMLCanvasElement | undefined;
-	let imageTheme: "parchment" | "dusk" | undefined;
+	let bakedHeights: Uint16Array | undefined;
 	let state: "idle" | "loading" | "ready" | "failed" = "idle";
 
 	const canvas = element("canvas", "kf-world__canvas kf-paper");
@@ -70,6 +93,7 @@ export function worldView(
 		region: row(msg("worldRegion")),
 		range: row(msg("worldRange")),
 		baked: row(msg("worldBakedState")),
+		biome: row(msg("worldBiomeAt")),
 		height: row(msg("worldHeightAt")),
 	};
 	const status = element("p", "kf-world__note");
@@ -89,16 +113,31 @@ export function worldView(
 			draw();
 		},
 	);
-	const seedInput = element("input");
-	seedInput.type = "number";
-	seedInput.min = "0";
-	seedInput.max = "4294967295";
-	seedInput.value = String(seed);
-	seedInput.setAttribute("aria-label", msg("worldSeed"));
-	seedInput.addEventListener("change", () => {
-		seed = clamp(Math.round(Number(seedInput.value)) || 0, 0, 4294967295);
-		seedInput.value = String(seed);
-		draw();
+	const seedField = (
+		label: Message,
+		value: number,
+		change: (seed: number) => void,
+	) => {
+		const input = element("input");
+		input.type = "number";
+		input.min = "0";
+		input.max = "4294967295";
+		input.value = String(value);
+		input.setAttribute("aria-label", msg(label));
+		input.addEventListener("change", () => {
+			const next = clamp(Math.round(Number(input.value)) || 0, 0, 4294967295);
+			input.value = String(next);
+			change(next);
+			ensure();
+			draw();
+		});
+		return input;
+	};
+	const seedInput = seedField("worldSeed", seed, (next) => {
+		seed = next;
+	});
+	const seedInputB = seedField("worldSeedB", seedB, (next) => {
+		seedB = next;
 	});
 	const toggle = (
 		label: Message,
@@ -125,8 +164,18 @@ export function worldView(
 		element("h3", "", msg("worldTab")),
 		row(msg("worldLayers")).line,
 		layers.root,
+		legend(),
 		row(msg("worldSeed")).line,
 		seedInput,
+		toggle("worldCompare", compare, (on) => {
+			compare = on;
+			ensure();
+		}),
+		row(msg("worldSeedB")).line,
+		seedInputB,
+		toggle("worldPin", pinned, (on) => {
+			pinned = on;
+		}),
 		toggle("worldGrid", grid, (on) => {
 			grid = on;
 		}),
@@ -148,39 +197,66 @@ export function worldView(
 	);
 	root.append(controls, canvas, reading);
 
-	function heightAt(x: number, y: number) {
-		if (!region || !heights) return undefined;
-		const { world } = region;
-		const count = world.cells + 1;
-		const column = Math.round((x - world.origin) / world.cell);
-		const line = Math.round((y - world.origin) / world.cell);
-		if (column < 0 || line < 0 || column >= count || line >= count)
-			return undefined;
-		return region.decodeHeight(heights[line * count + column] ?? 0);
+	const bakedMap = () =>
+		region && bakedHeights ? bakedMapOf(region, bakedHeights) : undefined;
+
+	const store = fieldStore(
+		() => (compare ? [seed, seedB] : [seed]),
+		() => draw(),
+	);
+	const { fields, running } = store;
+	const ensure = store.ensure;
+
+	function surfaceFor(field: Field) {
+		return store.surfaceFor(
+			field,
+			layer === "biomes" ? "biomes" : "height",
+			theme() === "dusk",
+			pinned ? bakedMap() : undefined,
+		);
 	}
 
-	function bakedImage() {
-		if (!region || !heights) return undefined;
-		const dusk = theme() === "dusk";
-		if (image && imageTheme === theme()) return image;
-		const { world } = region;
-		const count = world.cells + 1;
-		const surface = document.createElement("canvas");
-		surface.width = count;
-		surface.height = count;
-		const context = surface.getContext("2d");
-		if (!context) return undefined;
-		const pixels = relief(
-			heights,
-			count,
-			region.max - region.min,
-			world.cell,
-			dusk,
+	function paint(
+		context: CanvasRenderingContext2D,
+		key: number,
+		clip?: readonly [number, number],
+	) {
+		const field = fields.get(key);
+		const surface = field && surfaceFor(field);
+		if (!field || !surface) return;
+		const half = field.cell / 2;
+		const top = toPixels(view, planMinX - half, planMinY + planExtent + half);
+		const side = (planExtent + field.cell) * view.scale;
+		context.save();
+		if (clip) {
+			context.beginPath();
+			context.rect(clip[0], 0, clip[1] - clip[0], canvasSize);
+			context.clip();
+		}
+		context.imageSmoothingEnabled = true;
+		context.drawImage(surface, top.px, top.py, side, side);
+		context.restore();
+	}
+
+	/** The pinned height in metres at a point, from the field of `key`. */
+	function heightAt(key: number, x: number, y: number) {
+		const field = fields.get(key);
+		return (
+			field && pinnedMetresAt(field, x, y, pinned ? bakedMap() : undefined)
 		);
-		context.putImageData(new ImageData(pixels, count, count), 0, 0);
-		image = surface;
-		imageTheme = theme();
-		return surface;
+	}
+
+	function legend() {
+		const list = element("ul", "kf-world__legend");
+		for (const id of biomeIds) {
+			const [red, green, blue] = biomeColours[id].day;
+			const item = element("li", "", msg(biomeLabels[id]));
+			const swatch = element("span", "kf-world__swatch");
+			swatch.style.background = `rgb(${red}, ${green}, ${blue})`;
+			item.prepend(swatch);
+			list.append(item);
+		}
+		return list;
 	}
 
 	function draw() {
@@ -190,18 +266,10 @@ export function worldView(
 		const ink = dusk ? "#e6dcc4" : "#3a2f20";
 		context.fillStyle = dusk ? "#151a26" : "#e9dfc6";
 		context.fillRect(0, 0, canvasSize, canvasSize);
-		const surface = bakedImage();
-		if (surface && region) {
-			const { world } = region;
-			const top = toPixels(
-				view,
-				world.origin,
-				world.origin + world.cells * world.cell,
-			);
-			const side = world.cells * world.cell * view.scale;
-			context.imageSmoothingEnabled = true;
-			context.drawImage(surface, top.px, top.py, side, side);
-		}
+		if (compare) {
+			paint(context, seed, [0, canvasSize / 2]);
+			paint(context, seedB, [canvasSize / 2, canvasSize]);
+		} else paint(context, seed);
 		const rect = (x0: number, y0: number, x1: number, y1: number) => {
 			const a = toPixels(view, x0, y1);
 			const b = toPixels(view, x1, y0);
@@ -246,6 +314,18 @@ export function worldView(
 					);
 				}
 			}
+		if (compare) {
+			context.strokeStyle = ink;
+			context.lineWidth = 2;
+			context.beginPath();
+			context.moveTo(canvasSize / 2, 0);
+			context.lineTo(canvasSize / 2, canvasSize);
+			context.stroke();
+			context.fillStyle = ink;
+			context.font = "bold 22px sans-serif";
+			context.fillText(`A ${seed}`, 12, canvasSize - 14);
+			context.fillText(`B ${seedB}`, canvasSize / 2 + 12, canvasSize - 14);
+		}
 		if (bakedArea) {
 			context.strokeStyle = dusk ? "#f0c060" : "#9a3a1a";
 			context.lineWidth = 2.5;
@@ -266,14 +346,25 @@ export function worldView(
 		canvas.dataset.worldState = state;
 		canvas.dataset.worldTile = selected ? `${selected.tx},${selected.ty}` : "";
 		canvas.dataset.worldLayer = layer;
+		const own = fields.get(seed);
+		canvas.dataset.worldField = own
+			? own.stride === 1
+				? "full"
+				: "preview"
+			: "none";
+		canvas.dataset.worldCompare = String(compare);
+		const progress = Math.min(...[...running.values(), 1]);
 		status.textContent =
-			state === "loading"
-				? msg("worldLoading")
-				: state === "failed"
-					? msg("worldFailed")
-					: layer === "height"
-						? msg("worldSeedNote")
-						: msg("worldNoGenerator");
+			running.size > 0
+				? `${msg("worldComputing")} ${Math.round(progress * 100)} %`
+				: state === "loading"
+					? msg("worldLoading")
+					: state === "failed"
+						? msg("worldFailed")
+						: layer === "checksum" || layer === "seams"
+							? msg("worldNoGenerator")
+							: msg("worldSeedNote");
+		readTile();
 	}
 
 	function pick(px: number, py: number) {
@@ -292,7 +383,13 @@ export function worldView(
 	function readTile() {
 		if (!selected) {
 			rows.tile.output.textContent = msg("worldNoTile");
-			for (const key of ["region", "range", "baked", "height"] as const)
+			for (const key of [
+				"region",
+				"range",
+				"baked",
+				"biome",
+				"height",
+			] as const)
 				rows[key].output.textContent = "";
 			return;
 		}
@@ -305,7 +402,11 @@ export function worldView(
 		rows.baked.output.textContent = msg(
 			isBaked(selected.tx, selected.ty) ? "worldBakedYes" : "worldBakedNo",
 		);
-		const height = heightAt(x0 + tileSize / 2, y0 + tileSize / 2);
+		const field = fields.get(seed);
+		const biome =
+			field && dominantBiome(field, x0 + tileSize / 2, y0 + tileSize / 2);
+		rows.biome.output.textContent = biome ? msg(biomeLabels[biome]) : "";
+		const height = heightAt(seed, x0 + tileSize / 2, y0 + tileSize / 2);
 		rows.height.output.textContent =
 			height === undefined ? "" : `${number.format(height)} m`;
 	}
@@ -366,9 +467,10 @@ export function worldView(
 		draw();
 		try {
 			region = await loadRegion();
-			heights = new Uint16Array(
+			bakedHeights = new Uint16Array(
 				await (await fetchRegionAsset(region.world.height)).arrayBuffer(),
 			);
+			store.clearSurfaces();
 			state = "ready";
 		} catch {
 			state = "failed";
@@ -382,6 +484,7 @@ export function worldView(
 		root,
 		redraw() {
 			void load();
+			ensure();
 			draw();
 		},
 	};

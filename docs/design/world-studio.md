@@ -17,26 +17,42 @@ Decided by the operator on 2026-12-10.
 - **A seed field**, kept for comparing two worlds once the generator exists.
 - **Layers**: Height, Biomes, Checksum, Seams.
 
-## What waits for the generator
+## The generated field
 
-Biomes, the per-tile checksum and the seam differences between neighbouring tiles all read `src/sim/world`, which is
-being built step by step (the kit is on main; the plan and the coarse field are the next step). Until then these
-three layers still draw the baked height and the tab says so in one line. The seed has no effect, and the tab says
-that too. Nothing here pretends to be generated.
+The seed field is live. The tab computes the coarse field of the seed with the same functions as the horizon
+(`biomeWeightsAt` and `coarseHeightAt` of `src/sim/world/coarse-field.ts`), in slices of about 24 ms between pauses,
+so the page stays responsive: a 128 m preview first, then the full 1,025 x 1,025 field at 32 m (4.6 s in Node for the
+full field, the browser figure is measured in step 3 of the generation note). The status line shows the progress. The
+default seed is the game's own (`broadSeed`, 1), so the tab shows what the horizon shows.
+
+- **Height** draws the generated field with the baked coarse map pinned inside its area, fading out over 1,024 m, as
+  the horizon does (the baked map covers x and y from -15360 to 17408, so the generated ground shows in the east and
+  south strips). The **Baked map pinned** toggle turns the pin off to see the generated world everywhere.
+- **Biomes** blends the four biome weights into flat colours, with a legend of the four names.
+- **Seed** edits the seed A; **Compare two seeds** shows seed A on the left half of the map and seed B (its own
+  field) on the right, with a divider and labels.
+- The tile readout adds the dominant biome of the tile's centre, and the height is the pinned one.
+
+## What waits for the tile generator
+
+The per-tile **Checksum** and **Seams** layers read the tile generator of step 3 of the generation note. Until then they
+draw the height and the tab says so in one line. Nothing here pretends to be generated.
 
 ## Layers and where they come from
 
 | Layer | Source | Today |
 |---|---|---|
-| Height | `world.bin` | drawn |
-| Biomes | the plan's polygons and the generated outline | waits for the generator |
-| Checksum | per-tile checksum of generated heights | waits for the generator |
-| Seams | height difference along the shared edge of neighbouring tiles | waits for the generator |
+| Height | the generated coarse field, the baked `world.bin` pinned in | drawn |
+| Biomes | the generated biome weights | drawn |
+| Checksum | per-tile checksum of generated heights | waits for the tile generator |
+| Seams | height difference along the shared edge of neighbouring tiles | waits for the tile generator |
 
 ## Where it lives
 
-`src/app/world-map.ts` holds the pure side (the frame, the view maths, the relief shading) and `src/app/world-view.ts` is the tab, handed to the Studio by `bootstrap` beside the Combat tab. It reads only the baked
-region assets and, later, what `src/sim/world` exposes. The Studio (`src/ui/model-viewer.ts`) gained one optional
+`src/app/world-map.ts` holds the pure side (the frame, the view maths, the relief shading), `src/app/world-field.ts` the
+generated side (the sliced field computation, the pin, the height and biome images) and `src/app/world-view.ts` is the
+tab, handed to the Studio by `bootstrap` beside the Combat tab. It reads the baked region assets and what
+`src/sim/world` exposes; it does not change either. The Studio (`src/ui/model-viewer.ts`) gained one optional
 `world` page next to its `extra` Combat page.
 
 ## Limits of this first version
@@ -45,5 +61,8 @@ region assets and, later, what `src/sim/world` exposes. The Studio (`src/ui/mode
   company at a fixed place and has no start parameter, and generated tiles do not exist yet outside the baked area, so a
   jump would land on nothing. It needs a start parameter in the region session and the tile generator, and is the next
   step of this tab.
-- The height image is the baked coarse map only, at 32 m; it says nothing about 2 m detail.
+- The height image is the coarse field at 32 m; it says nothing about 2 m detail.
+- Baked heights above 600 m or below -200 m would clip in the image (the stored range is -200 to 600 m).
+- The full field is recomputed for every seed on the main thread in slices; a worker would be steadier. Up to four
+  seeds stay cached.
 - Heights are drawn as a shaded relief with a height tint, not as the painted ground colour.
