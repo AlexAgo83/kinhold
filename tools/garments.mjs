@@ -21,8 +21,7 @@ const sheet = (e) => `sheet${capital(e.item)}`;
 const bodyPart = { torso: "tunic", trousers: "trousers" };
 /** The icon file, `assets/ui/items/<kebab>.webp`. */
 const iconPath = (e) => `assets/ui/items/${kebab(e.item)}.webp`;
-const piecePath = (e) =>
-	`tools/animation/pieces/${e.kind}-${e.variant}.glb`;
+const piecePath = (e) => `tools/animation/pieces/${e.kind}-${e.variant}.glb`;
 
 export function readGarments(root = ".") {
 	return JSON.parse(
