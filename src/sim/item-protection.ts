@@ -15,6 +15,7 @@ const itemProtection: Readonly<
 	hempBreeches: { leftLeg: 1, rightLeg: 1 },
 	hempShirt: { torso: 2, belly: 2 },
 	longTrousers: { leftLeg: 1, rightLeg: 1 },
+	leatherMail: { torso: 4, belly: 4 },
 	boots: { leftLeg: 3, rightLeg: 3 },
 	lacedBoots: { leftLeg: 3, rightLeg: 3 },
 	ridingBoots: { leftLeg: 4, rightLeg: 4 },
