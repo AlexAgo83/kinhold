@@ -12,6 +12,7 @@ import {
 	looseEquipment,
 	moveItem,
 	rotateItem,
+	sortItems,
 	transferItem,
 } from "./inventory";
 
@@ -140,4 +141,30 @@ test("loose equipment moves every worn item into the grid and remembers its slot
 			true,
 		);
 	expect(looseEquipment(inventory, fieldItems)).toEqual([]);
+});
+
+test("sorting repacks the grid largest first, keeps worn items and moves nothing when it cannot fit", () => {
+	const inventory = startingInventory();
+	inventory.items.push({ id: "bundle-2", kind: "bundle", at: { x: 7, y: 5 } });
+	expect(sortItems(inventory, fieldItems)).toBe(true);
+	expect(
+		Object.fromEntries(inventory.items.map(({ id, at }) => [id, at])),
+	).toEqual({
+		helmet: { x: 0, y: 0 },
+		sword: { x: 2, y: 0 },
+		bundle: { x: 3, y: 0 },
+		"bundle-2": { x: 5, y: 0 },
+		staff: "rightHand",
+	});
+	const full: Inventory = {
+		width: 2,
+		height: 3,
+		items: [
+			{ id: "a", kind: "bundle", at: { x: 0, y: 2 } },
+			{ id: "b", kind: "sword", at: { x: 0, y: 0 } },
+			{ id: "c", kind: "sword", at: { x: 1, y: 0 } },
+		],
+	};
+	expect(sortItems(full, fieldItems)).toBe(false);
+	expect(full.items[0]?.at).toEqual({ x: 0, y: 2 });
 });

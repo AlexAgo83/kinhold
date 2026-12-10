@@ -514,6 +514,8 @@ export async function startRegionSession(
 					sounds,
 					player: view.player,
 					drop: (id, pack) => loot.drop(id, pack),
+					nearby: loot.nearby,
+					pickUp: (id, pack) => loot.pickUp(id, pack),
 					lowQuality: isMotionReduced() || settings.graphics.preset === "low",
 					closed: () => {
 						sheetOpen = false;
