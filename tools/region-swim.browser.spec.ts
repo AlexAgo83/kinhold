@@ -30,7 +30,7 @@ test("swims across deep water and treads water when stopped there", async ({
 	const read = async (): Promise<Player> =>
 		JSON.parse((await canvas.getAttribute("data-player")) ?? "null");
 
-	// From the start the river lies ahead: zoom out until its flow line is on screen.
+	// The river lies below the arrival: zoom out until its flow line is on screen.
 	const viewport = page.viewportSize() ?? { width: 960, height: 650 };
 	// Clear of the top bar and the bottom band, so the right-click lands on the water.
 	const onScreen = ({ x, y }: Point) =>
@@ -50,7 +50,8 @@ test("swims across deep water and treads water when stopped there", async ({
 	await expect.poll(async () => (await read()).destination).toBeDefined();
 
 	const poses: string[] = [];
-	for (let step = 0; step < 40; step++) {
+	// The company arrives back from the water (`chooseArrival`): the run to the ford takes a while.
+	for (let step = 0; step < 120; step++) {
 		await stepRegionClock(page, 1000);
 		const { pose } = await read();
 		if (poses.at(-1) !== pose) poses.push(pose);
