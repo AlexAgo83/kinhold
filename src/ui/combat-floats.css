@@ -17,6 +17,7 @@
 	display: none;
 }
 .kf-float-bar__track {
+	position: relative;
 	display: block;
 	width: 44px;
 	height: 6px;
@@ -27,6 +28,20 @@
 	display: block;
 	height: 100%;
 	background: var(--health-fill);
+}
+/* The wait for the next strike: a hairline under the health bar that fills, faint in both themes. */
+.kf-float-bar__attack {
+	position: absolute;
+	top: calc(100% + 2px);
+	left: -1px;
+	width: calc(100% + 2px);
+	height: 2px;
+	background: var(--ink);
+	opacity: 0.55;
+	transform-origin: left center;
+}
+.kf-float-bar__attack[hidden] {
+	display: none;
 }
 .kf-float-bar__word {
 	padding: 0 4px;

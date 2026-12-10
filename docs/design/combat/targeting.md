@@ -37,7 +37,7 @@ Operator request, 2026-12-08: think of ten against ten, not one duel. Before thi
 
 ## Reeling
 
-A fighter hit in the last 0.7 s (the stagger the view plays) does not parry: a blow on it lands at the attacker's full chance. The next attackers on a reeling target benefit, as a group should.
+A fighter hit in the last 0.45 s (the stagger the view plays; under the quickest strike interval, 0.8 s) does not parry: a blow on it lands at the attacker's full chance. The next attackers on a reeling target benefit, as a group should.
 
 ## Proof
 

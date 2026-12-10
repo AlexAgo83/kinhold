@@ -383,6 +383,24 @@ const scenarios: Record<
 			await shot(`melee-${frame}`);
 		}
 	},
+	// The same fight at three moments a few tenths of a game second apart: the hairline under each fighter's
+	// bar fills between its strikes. Each shot logs every bar's fill, read from the page.
+	strikes: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		for (let frame = 1; frame <= 3; frame++) {
+			await stepRegionClock(page, 300);
+			const fills = await page
+				.locator(
+					".kf-float-bar:not([hidden]) .kf-float-bar__attack:not([hidden])",
+				)
+				.evaluateAll((bars) =>
+					bars.map((bar) => (bar as HTMLElement).style.transform),
+				);
+			console.log(`strikes-${frame}`, JSON.stringify(fills));
+			assertion(fills.length).toBeGreaterThan(0);
+			await shot(`strikes-${frame}`);
+		}
+	},
 	// The same fight in a burst of shots a third of a game second apart, each with the poses the pack plays: pick
 	// a swing, a block, a dodge and a blow taken from them.
 	combat: async (page, canvas, shot) => {
