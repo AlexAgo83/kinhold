@@ -55,8 +55,14 @@ const steps = [
 
 // GitHub Actions runs the browser projects in their own jobs, one runner each: `npm run ci -- --no-browser` skips them here.
 const browser = !process.argv.includes("--no-browser");
+// The pre-push hook names the steps a machine cannot run (a missing Gitleaks binary); GitHub Actions never sets this.
+const skipped = (process.env.KH_CI_SKIP ?? "").split(",").filter(Boolean);
 for (const [label, command, ...args] of steps) {
 	if (label === "Browser smoke" && !browser) continue;
+	if (skipped.includes(label)) {
+		console.log(`${label}: skipped here, GitHub Actions runs it`);
+		continue;
+	}
 	const result = spawnSync(command, args, {
 		encoding: "utf8",
 		maxBuffer: 8 * 1024 * 1024,

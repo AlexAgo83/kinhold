@@ -107,6 +107,8 @@ bash tools/install-gitleaks.sh
 npm run ci
 ```
 
+A versioned `pre-push` hook (`.githooks/pre-push`, installed by `npm ci` through the `prepare` script) runs `npm run ci -- --no-browser` before every push and refuses the push when it fails twice in a row (it loosens the per-test time budgets tenfold, CI keeps them strict); `SKIP_PREPUSH=1 git push` overrides it with a warning.
+
 `npm run ci` checks versions, formatting and lint, strict types, simulation coverage, repository rules, dependencies, Logics docs, and secrets. It builds the app, runs the Chromium smoke test and refreshes [the code map](docs/map.md). Keep the refreshed map with your changes and run validation before pushing. GitHub Actions runs the same checks with `npm run ci -- --no-browser` and gives each browser test group its own runner; the required `validation` check passes only when all of them pass.
 
 Use `npm test -- path/to/file.test.ts` to run a single suite, `npm run build` for the production bundle, and `npm run test:browser` to rebuild and rerun the browser smoke test. See [browser testing](docs/testing.md) for the region clock and repeat runs.

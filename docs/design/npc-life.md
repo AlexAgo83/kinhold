@@ -36,9 +36,67 @@ Farmers, smiths and the rest of a city come the same way, each from a need the c
 
 A camp that outgrows what its surroundings can feed, or that a grudge divides, splits: a group leaves to found a new camp further away, where life is possible. The two camps keep a tie (help, trade or rivalry, by the reason for leaving). A village, then a city, grows where several camps gather around a rich place (water, a road, a ford), not from one camp swelling without end.
 
+## From the camp to the city
+
+No trade is added by hand. A trade appears when three conditions meet:
+
+1. **A demand that comes back**: the need returns every day; it is not an accident.
+2. **Specialising pays**: a specialist does better or faster than each one for themselves, through skill, tools or place.
+3. **A surplus to feed them**: the settlement produces enough that one person no longer hunts or gathers.
+
+The third is the engine: each surplus frees a person, and that person becomes a trade.
+
+### Growth makes its own needs
+
+Each success brings a problem, and the problem is a new line in the camp's list of lacks:
+
+- surplus food spoils: keep it (smoke, salt, a storehouse);
+- a rich camp draws raiders: guards, then a palisade;
+- the cold season comes: shelters that last, so cut wood and a builder;
+- hides pile up: leather;
+- two camps hold different things: they trade, then hold a market;
+- people pass through (newcomers, traders): they must eat and sleep, so an innkeeper.
+
+### Tiers
+
+A tier is a name for what exists on the ground; it unlocks nothing by itself (operator decision, 2026-12-10).
+
+| Tier | People | Real condition | What appears |
+|---|---|---|---|
+| Camp | 2 to 10 | surviving together | fire, store, guard, hunter, cook |
+| Hamlet | 10 to 25 | a whole season in one place, with lasting shelters | storehouse, preserving, leather, builder |
+| Village | 25 to 80 | several camps share a rich place and a market | trade between camps, market day, palisade, first smith (metal salvaged from the ruins), a chief |
+| Town | 80 to 300 | a road and people passing | inn, traders, guards on wages, armourer |
+| City | 300 and more | a town becomes a crossroads that draws the others | walls and gates, quarters by trade, a faction in power, taxes |
+
+The numbers are a guide to scale, not thresholds.
+
+### Two trades traced end to end
+
+- **Innkeeper.** It needs travellers (a road, newcomers), a cook who makes more than the settlement eats, a shelter to sleep in, and something travellers give in return. While one of these is missing, an inn makes no sense and none appears.
+- **Armourer.** It needs threats that come back, leather or metal (salvaged from Saalmun ruins), a workplace (a forge, so a settled hamlet) and a surplus to feed it. It first equips its own settlement; once it makes more than the settlement wears out, the extra goes to sale, and a seller appears.
+
+### Money, buildings and work
+
+- **Money.** One currency exists from the start (operator decision, 2026-12-10). Where it comes from is open (see Open questions).
+- **Pay.** In a camp a specialist takes its share of the store like anyone. From the hamlet on, it sells what it makes for money and buys its food: sharing gives way to a market as the settlement grows. Guards of a town or a city are paid wages by it or by its faction.
+- **Buildings.** People build them, from the store's materials (wood, stone, salvaged Saalmun pieces) and the modular kit (walls, shelters, stalls). Builder is a trade like the others. A shelter rises day after day; a building destroyed or left stays a ruin.
+
+### Factions
+
+Each person holds an opinion on the Seals: keep them shut, open them, take what leaks, stay out of it. A settlement takes the opinion most of its people hold, and the four factions (the Latch, Prisers, Gleaners, the Furrow) are the gathering of the places that think alike. They come out of the simulated history, with their alliances and their wars; none is placed.
+
+### Bandits
+
+Bandits are people like the others, pushed there by their lot: a starving or driven-out camp turns to raiding, an exile with a grudge joins a band. A band can turn honest again if its lot improves. Banditry comes from the hardship and conflicts the simulation makes, never placed as monsters.
+
+### The player's settlement
+
+The player's company can settle by the same rules: lay a fire, build, draw newcomers and grow to a village or beyond. The people who join follow their routines as anywhere else. This is the 0.4 milestone, from a squad to a company, seen through the simulation.
+
 ## Where people come from, and where they go
 
-- **Founders.** World generation places a mix of loners and small groups of two to five where life is possible (water, game, forage). The simulation then runs a few days before the player arrives, so the player finds camps already settled.
+- **Founders.** World generation places a mix of loners and small groups of two to five where life is possible (water, game, forage). Before the player arrives, world creation runs years of game time from them in coarse steps, by the same rules, so the player finds a world with a history: cities that grew, camps still young beside them (operator decision, 2026-12-10).
 - **Newcomers.** People enter at the region's edges, by roads and rivers, at a rate set by what the region offers (surplus, safety). Each comes with a reason (fleeing, looking for work, trading) and joins a camp with room, or settles alone. A starving or beaten camp loses people.
 - **No children.** Nobody is born: newcomers renew the population (operator decision, 2026-12-10).
 - **Death.** Hunger, wounds and fights end a life. Nobody ages: a life has no time limit, and passing days and seasons never wear a person out (operator decision, 2026-12-10). The person stays dead. The body lies where it fell and can be searched, as a raider's can; what it carried returns to its camp if the camp finds it. The camp remembers the death and its cause: a killing turns its grudge on the killer, the player included. Without newcomers the world would empty, so they are part of the design, not a later extra.
@@ -53,6 +111,8 @@ The player has no action of its own: it can do whatever another person could. Tr
 
 ## Open questions
 
+- Where the single currency comes from: rare Saalmun coins found in ruins and on bodies, a faction's mint, or another source.
+- How long the history run before play lasts, and how fast it must be.
 - How warmth falls with the season and the weather, and how much a shelter gives.
 - How a skill's growth slows, in numbers.
 
