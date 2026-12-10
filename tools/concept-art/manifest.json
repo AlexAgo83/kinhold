@@ -570,6 +570,26 @@
 		"usd_estimate": 0.0561
 	},
 	{
+		"file": "16-icon-boot-a-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-09",
+		"prompt": "prompts/16-icon-boot-a.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0561
+	},
+	{
+		"file": "16-icon-boot-b-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-09",
+		"prompt": "prompts/16-icon-boot-b.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0561
+	},
+	{
 		"file": "close-thistlewake-01.png",
 		"model": "gpt-image-2",
 		"size": "1536x1024",

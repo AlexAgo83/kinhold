@@ -71,7 +71,9 @@ def split_body(body, boots, trousers, sleeves=()):
             covers.append("boots")
         if min(p.z for p in points) > trouser_hem[side] + 0.018:
             covers.append("trousers")
-        return "skin-" + "+".join(covers or ["shins"])
+        # The calf under the boots alone is its own panel: a generated boot hides the bare foot
+        # (`skin-boots`) but not the calf, which a low boot leaves showing.
+        return "skin-" + "+".join(covers + ["calf"] if covers == ["boots"] else covers or ["shins"])
 
     mesh = bmesh.new()
     mesh.from_mesh(body.data)

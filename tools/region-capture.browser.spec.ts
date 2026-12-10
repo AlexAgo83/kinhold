@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { chaseShots } from "./capture-chase";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
@@ -62,7 +63,7 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		companions: ["pack", "inspect", "helmet", ...playOn].includes(
+		companions: ["pack", "inspect", "helmet", "boots", ...playOn].includes(
 			scenario ?? "",
 		),
 		hour:
@@ -422,6 +423,7 @@ const scenarios: Record<
 	// A wolf fleeing on hurt legs, loaded beside a fresh company that runs it down.
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
 	helmet: (page, canvas, shot) => helmetGameShots(page, canvas, shot),
+	boots: (page, _canvas, shot) => bootsGameShots(page, shot),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
@@ -510,7 +512,12 @@ for (const theme of ["light", "dark"] as const) {
 		browser,
 	}) => {
 		const run = scenarios[scenario ?? ""];
-		if (!run && !["face", "colours", "helmet-studio"].includes(scenario ?? ""))
+		if (
+			!run &&
+			!["face", "colours", "helmet-studio", "boots-studio"].includes(
+				scenario ?? "",
+			)
+		)
 			throw new Error(
 				`Unknown scenario ${scenario}; known: ${Object.keys(scenarios).join(", ")}`,
 			);
@@ -540,6 +547,8 @@ for (const theme of ["light", "dark"] as const) {
 		else if (scenario === "colours") await colourShots(page, creatorShot);
 		else if (scenario === "helmet-studio")
 			await helmetStudioShots(page, creatorShot);
+		else if (scenario === "boots-studio")
+			await bootsStudioShots(page, creatorShot);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);

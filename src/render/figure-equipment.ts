@@ -254,12 +254,18 @@ export function wear(
 		[...worn].filter((entry) => entry.includes(":")),
 	);
 	showGear(outfit);
+	// A generated boot (`boots-laced`) covers the bare foot; the tall riding boot covers the calf as the original does.
+	// Their shafts clear the leg skin they leave (tools/animation/figure_boots.py).
+	const booted = [...worn].some((name) => name.startsWith("boots-"));
+	const tall = worn.has("boots-riding");
 	for (const { node, under } of outfit.skins) {
 		// Either cuff alone can leave skin showing; together they overlap at the shins.
 		const cuffsOverlap =
 			node.name === "skin-shins" && worn.has("boots") && worn.has("trousers");
 		node.setEnabled(
 			!cuffsOverlap &&
+				!(booted && node.name === "skin-boots") &&
+				!(tall && node.name === "skin-boots+calf") &&
 				!under.some((name) =>
 					name === "head"
 						? Boolean(head && outfit.heads.has(head))
@@ -289,6 +295,11 @@ export function bakeHairFit(outfit: ReturnType<typeof outfitNodes>) {
 			}
 			mesh.morphTargetManager = null;
 		}
+}
+
+/** Whether the worn garments include boots, the figure's own or a generated variant, which all stand on the same sole. */
+export function wearsBoots(worn: ReadonlySet<string>) {
+	return [...worn].some((name) => /^boots(-|$)/.test(name));
 }
 
 /** Skin tones, as multipliers of the generated textures (index 1 keeps them as made). */

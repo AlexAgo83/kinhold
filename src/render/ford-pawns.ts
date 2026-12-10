@@ -20,6 +20,7 @@ import {
 	outfitNodes,
 	tintFigure,
 	wear,
+	wearsBoots,
 } from "./figure-equipment";
 import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
@@ -240,7 +241,7 @@ export function fordPawnModels(
 		);
 		let figureScale = 1;
 		let bootRise = 0;
-		let boots = look?.worn.has("boots") ?? true;
+		let boots = look ? wearsBoots(look.worn) : true;
 		let outfit: ReturnType<typeof outfitNodes> | undefined;
 		if (figure) {
 			// Generated figures are exported facing +Z like the other sources, at an arbitrary scale: fit them to `figureHeight`.
@@ -421,8 +422,8 @@ export function fordPawnModels(
 			},
 			/** Dress the figure in the garments its equipped items show. */
 			dress(worn: ReadonlySet<string>) {
-				if (boots !== worn.has("boots")) {
-					boots = worn.has("boots");
+				if (boots !== wearsBoots(worn)) {
+					boots = wearsBoots(worn);
 					if (grounding) grounding.release();
 				}
 				if (outfit && look)
