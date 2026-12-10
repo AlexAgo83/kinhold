@@ -391,6 +391,9 @@ def report_crossings(crossings, sheaths):
     # A hanging hand brushes the hilt at its hip, as it would in life: sheaths against the tunic, whose
     # sleeves end at the hands, are listed, not refused. The legs and the cloak must stay clear.
     brushed = {(o.name, "garment-tunic") for o in sheaths}
+    # A generated boot's collar is fitted ring by ring, a few millimetres inside the calf or the trousers at
+    # most, and the cloak's hem brushes it in a carrying gait: listed, not refused (docs/design/character-idle.md).
+    brushed |= {pair for pair in crossings if any(name.startswith("garment-boots-") for name in pair)}
     # A gait swings the cloak's edges against the pack worn over it: listed, not refused.
     running = {pair: [f for f in frames if f.split("@")[0] not in GAITS]
                for pair, frames in crossings.items() if pair == ("garment-pack+cloak", "garment-cloak")}

@@ -6,7 +6,13 @@ import { MorphTarget } from "@babylonjs/core/Morph/morphTarget.js";
 import { MorphTargetManager } from "@babylonjs/core/Morph/morphTargetManager.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { bakeHairFit, drawWeapon, outfitNodes, wear } from "./figure-equipment";
+import {
+	bakeHairFit,
+	drawWeapon,
+	outfitNodes,
+	wear,
+	wearsBoots,
+} from "./figure-equipment";
 
 test("fits the worn hairstyle and beard to the chosen face", () => {
 	const scene = new Scene(new NullEngine());
@@ -191,6 +197,7 @@ test("covers the limbs only where each equipped shell reaches", () => {
 		return part;
 	};
 	const skinNodes = skin.map(drawn);
+	const calf = drawn("skin-boots+calf");
 	const shortSleeves = drawn("garment-shirt");
 	const torsoShirt = drawn("garment-shirt@tunic");
 	const openCuffs = drawn("garment-tunic@gloves");
@@ -211,9 +218,24 @@ test("covers the limbs only where each equipped shell reaches", () => {
 				["boots", "trousers"],
 				[false, false, false, false],
 			],
+			// A generated boot covers the bare foot; its shaft clears the leg skin, which stays.
+			[["boots-laced"], [true, true, true, false]],
+			[
+				["boots-riding", "trousers"],
+				[true, false, false, false],
+			],
 		] as const) {
 			wear(outfit, new Set<string>(worn));
 			expect(visible(skinNodes.slice(0, 4)), worn.join(",")).toEqual(expected);
+		}
+		// The calf under a tall boot: hidden by the original and the riding boot, left to the low laced one.
+		for (const [boots, shown] of [
+			["boots", false],
+			["boots-riding", false],
+			["boots-laced", true],
+		] as const) {
+			wear(outfit, new Set([boots]));
+			expect(calf.isEnabled(), boots).toBe(shown);
 		}
 
 		for (const tunic of [false, true]) {
@@ -291,7 +313,7 @@ test.each(["man", "woman"])(
 			};
 			const cuff = bounds("garment-boots").max;
 			expect(bounds("skin-trousers").min).toBeLessThan(cuff + 0.06);
-			expect(bounds("skin-boots").max).toBeGreaterThan(cuff - 0.09);
+			expect(bounds("skin-boots+calf").max).toBeGreaterThan(cuff - 0.09);
 			expect(bounds("skin-boots+trousers").max).toBeLessThanOrEqual(cuff);
 			expect(bounds("skin-boots+trousers").min).toBeGreaterThanOrEqual(
 				bounds("garment-trousers").min,
@@ -301,3 +323,9 @@ test.each(["man", "woman"])(
 		}
 	},
 );
+
+test("stands any boots, the figure's own or a generated variant, on the boot sole", () => {
+	expect(wearsBoots(new Set(["tunic", "boots"]))).toBe(true);
+	expect(wearsBoots(new Set(["boots-riding"]))).toBe(true);
+	expect(wearsBoots(new Set(["tunic", "trousers"]))).toBe(false);
+});

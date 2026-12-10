@@ -26,10 +26,7 @@
 .kf-float-bar__fill {
 	display: block;
 	height: 100%;
-	background: #4f7a3a;
-}
-.kf-float-bar[data-hostile="true"] .kf-float-bar__fill {
-	background: #8e3b20;
+	background: var(--health-fill);
 }
 .kf-float-bar__word {
 	padding: 0 4px;

@@ -18,6 +18,13 @@ const icons: Readonly<Record<string, string>> = {
 		"../../assets/ui/items/kettle-helmet.webp",
 		import.meta.url,
 	).href,
+	// Rendered from the generated boots by tools/animation/prepare_generated_boot.py.
+	lacedBoots: new URL("../../assets/ui/items/laced-boots.webp", import.meta.url)
+		.href,
+	ridingBoots: new URL(
+		"../../assets/ui/items/riding-boots.webp",
+		import.meta.url,
+	).href,
 	pack: new URL("../../assets/ui/items/pack.webp", import.meta.url).href,
 	rations: new URL("../../assets/ui/items/rations.webp", import.meta.url).href,
 	bandages: new URL("../../assets/ui/items/bandages.webp", import.meta.url)

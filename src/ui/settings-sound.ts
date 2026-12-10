@@ -11,9 +11,9 @@ export type SoundLevels = {
 	background: boolean;
 };
 export const defaultSound: SoundLevels = {
-	master: 0.8,
+	master: 0.4,
 	music: 0.6,
-	ambience: 0.8,
+	ambience: 0.4,
 	effects: 0.8,
 	background: false,
 };

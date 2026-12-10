@@ -17,6 +17,7 @@ from build_figures import PACKS, STANDING
 from figure_glb import seal_loops
 from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
+from figure_boots import add_generated_boots
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
 from garment_cloth import add_cloak_bone, clear_gait, cloak_and_capelet, wool
@@ -427,10 +428,11 @@ def build(sex, packs, output):
                             keys[-1].co.y = keys[0].co.y
     add_cloak_bone(rig)
     objects = bpy.data.objects
+    boots = add_generated_boots(rig, Path(__file__).resolve().parent / "boots")
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
-    sheaths = hang_weapons(rig, clothes + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-shins", "garment-boots")
-                                                  if n in objects], LOOPS)
+    sheaths = hang_weapons(rig, clothes + boots + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-boots+calf", "skin-shins", "garment-boots")
+                                                          if n in objects], LOOPS)
     # The cloak and the hood's capelet are shaped over the idle pose, so they wait for the clips; the
     # cloak drapes over the sheathed weapons as well.
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
@@ -438,8 +440,9 @@ def build(sex, packs, output):
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
     idle(rig)
     pads = padded(sheaths, margin=0.04)
+    bare_legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "skin-boots+trousers", "skin-boots+calf", "skin-shins") if n in objects]
     legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers",
-                                        "skin-boots", "skin-shins") if n in objects]
+                                        "skin-boots", "skin-boots+calf", "skin-shins") if n in objects] + boots
     _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
     for pad in pads:
         bpy.data.objects.remove(pad, do_unlink=True)
@@ -456,6 +459,10 @@ def build(sex, packs, output):
         (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
         (gear["helmet"], [objects["skin"], objects["skin-head"]]),
         (cloak, legs),
+        # A generated boot's shaft must stay outside the leg it is worn on and the trousers over it.
+        # A tall one hides the calf panel, so only what is left above it must stay outside.
+        *((boot, [o for o in bare_legs if not (boot.name == "garment-boots-riding" and o.name == "skin-boots+calf")])
+          for boot in boots),
         # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
         *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
           for style in DERIVED),

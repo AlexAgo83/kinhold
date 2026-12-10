@@ -6,7 +6,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { centreLead } from "./capture-fight";
 
-async function click(page: Page, target: Locator) {
+export async function click(page: Page, target: Locator) {
 	await target.scrollIntoViewIfNeeded();
 	const box = await target.boundingBox();
 	if (!box) throw new Error("Missing control bounds");
@@ -14,7 +14,7 @@ async function click(page: Page, target: Locator) {
 }
 
 /** Drags across the canvas: the orbit turns about 1 radian per 1000 pixels. */
-async function orbit(page: Page, canvas: Locator, radians: number) {
+export async function orbit(page: Page, canvas: Locator, radians: number) {
 	const box = await canvas.boundingBox();
 	if (!box) throw new Error("Missing canvas bounds");
 	const y = box.y + box.height * 0.8;
@@ -81,8 +81,8 @@ export async function helmetStudioShots(
 	}
 }
 
-type Item = { id: string; kind: string; at: unknown };
-type Slot = {
+export type Item = { id: string; kind: string; at: unknown };
+export type Slot = {
 	id: string;
 	save: {
 		company: {

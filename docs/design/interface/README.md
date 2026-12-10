@@ -195,11 +195,11 @@ Saved presets reuse the last character submitted from the creator and characters
 
 ![Studio](studio.png)
 
-File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the capture and this text differ (the hint line, the "Enregistrer" label), the text wins. It keeps the creator's frame and every control the viewer has today (models, light, animation, speed, step, proportions, face, hair, beard, equipment fitting, theme), regrouped as follows.
+File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the capture and this text differ (the hint line, the "Enregistrer" label), the text wins. It keeps the creator's frame and every control the viewer has today (models, light, animation, speed, step, proportions, face, hair, beard, equipment, theme), regrouped as follows.
 
 - **Left rail.** Categories with icons: "Personnages", "Bâtiments", "Flore", "Objets", and "Accueil" at the bottom. The categories come from the model manifest; a model with no category goes to "Objets".
 - **Model list.**
-  - Title "Studio" and a line per category, for example "Corps, animations et ajustement de l'équipement."
+  - Title "Studio" and a line per category, for example "Corps, visages, animations et équipement."
   - A search field, "Chercher un modèle", that filters the list as the player types.
   - One row per model: a swatch, its catalog name, and "N triangles", plus "N animations" when it has any. Long names wrap; they are never cut.
 - **Preview, centre.**
@@ -213,13 +213,12 @@ File: `src/ui/model-viewer.ts`, the "Studio" entry of the home menu. Where the c
 - **Right panel.**
   - The model name, then a facts table: "Triangles", "Matériaux", "Textures", "Os" (characters only), "Taille du fichier" and "Licence". The values are measured from the loaded asset and the manifest; nothing is typed by hand.
   - A budget line: a round green glyph and "Dans le budget de sa catégorie.", or an amber triangle and the budget it exceeds. Budgets per category live in one constant, starting at 30 000 triangles for a crowd character.
-  - Tabs. Characters get "Animation", "Proportions" and "Équipement"; other models get "Animation", "Échelle" and "Origine".
-  - Équipement has an item stepper ("Chapeau, sur la tête") and the fitting sliders: "Hauteur", "Avant / arrière", "Côté" (in cm), "Bascule avant", "Bascule côté", "Rotation" (in degrees), and "Taille" (in %).
-  - At the bottom: "Réinitialiser" and "Enregistrer" (the action button). "Enregistrer" writes the fitting where the viewer saves it today.
+  - Tabs. On the "Modèles" page characters get "Animation", "Proportions" and "Visage" (the "Visage", "Coiffure" and "Barbe" steppers); other models get "Animation", "Échelle" and "Origine".
+  - The "Équipement" page has a single "Équipement" tab holding the equipment slots, each starting at "Aucune".
 
 **Checks**
 - With the real mouse, click "Flore": the list shows only plants and rocks. Type "fou" in the search field: only "Fougère" remains.
-- Click a character, open "Équipement", and drag "Hauteur" to its maximum: the hat rises in the preview. "Réinitialiser" puts it back.
+- Click a character, open "Visage" and step "Coiffure": the preview changes hairstyle, keeps it across the "Équipement" page, and hides it under a helmet.
 - Press pause: the playhead stops. Press one frame forward: it moves by one frame.
 - The facts table of the man model shows the triangle count that `model-preview.ts` reports.
 - Keep `tools/idle-poses.browser.spec.ts` ("lists and plays every standing pose in the studio") green, retargeted to the new controls if needed.
@@ -228,6 +227,6 @@ The Studio manifest includes the two generated character rigs, a selection of li
 
 Objects are drawn by the region's own code, not by copies (`src/render/model-objects.ts`): the sword, knife, helmet, pack, rations and bandages are the item nodes of `man-average-outfit.glb` laid down by `groundItem`; the chest, abandoned bag, crate of loose garments, berry bush and herb patch come from `regionChest`, `groundBag`, `groundCrate`, `berryBush` and `herbPatch` (the last two clone Poly Haven flora files, so the Studio waits for them to load). Raw and cooked meat have no model of their own: they lie as the crate, and their rows say so in italics beside a dashed, hollow swatch. Their row counts come from building them on a scene that never draws; they have no file size. The Studio reads row counts and file sizes from the GLB metadata and measures the selected model's geometry, materials, textures and rig in the preview. The triangle budgets are 70,000 for characters (a figure file carries every garment, hairstyle, beard and its ten faces), 15,000 for buildings and 5,000 each for flora and objects.
 
-The equipment tab reads the same per-model fitting data as the previous viewer. Characters without an exported hat get a procedural fitting sample in the Studio. Reset restores the selected item's starting placement and keeps its visibility. Save writes the current fitting, including visibility, to the existing store. The animation setting and system preference disable the interface motion and start the preview paused. The transport remains available for deliberate clip playback and stepping.
+The animation setting and system preference disable the interface motion and start the preview paused. The transport remains available for deliberate clip playback and stepping.
 
-The [Studio browser spec](../../../tools/model-viewer.browser.spec.ts) checks manifest filtering, preview facts, hat fitting and persistence, and rendered playback with mouse and keyboard input. It saves Parchment and Dusk captures at 1440 by 900 and 375 by 812. The [standing poses spec](../../../tools/idle-poses.browser.spec.ts) exercises each standing clip in the Studio, and the [daylight spec](../../../tools/daylight.browser.spec.ts) checks the four lights through their segments.
+The [Studio browser spec](../../../tools/model-viewer.browser.spec.ts) checks manifest filtering, preview facts, the Face tab and the equipment slots, and rendered playback with mouse and keyboard input. It saves Parchment and Dusk captures at 1440 by 900 and 375 by 812. The [standing poses spec](../../../tools/idle-poses.browser.spec.ts) exercises each standing clip in the Studio, and the [daylight spec](../../../tools/daylight.browser.spec.ts) checks the four lights through their segments.

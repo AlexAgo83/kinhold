@@ -1,5 +1,6 @@
 import type { Translator } from "./catalogs/format-message";
 import { element, initial } from "./dom";
+import { healthLevel } from "./health-level";
 import { hudPanel } from "./region-hud-panels";
 import type { Stance } from "./stance-bar";
 
@@ -10,6 +11,8 @@ export type RosterMember = {
 	portrait?: string;
 	/** 0 to 100: the weakest of the body, shown as the tile's condition bar. */
 	condition: number;
+	/** The name of that weakest part, which labels the bar. */
+	worstPart: string;
 	gait: Stance;
 	wounded: boolean;
 	/** In a fight, or down and unable to fight. */
@@ -106,8 +109,18 @@ export function companyRoster(
 				const bar = element("span", "kf-company__condition");
 				const fill = element("span");
 				fill.style.width = `${member.condition}%`;
-				fill.dataset.low = String(member.condition < 40);
+				fill.dataset.health = healthLevel(member.condition);
 				bar.append(fill);
+				// The tile button names the member; the bar describes it, and its tooltip says what it measures.
+				const worst = formatMessage("healthWorst", {
+					part: member.worstPart,
+					value: Math.round(member.condition),
+				});
+				bar.id = `kf-company-health-${member.id}`;
+				bar.title = worst;
+				bar.setAttribute("role", "img");
+				bar.setAttribute("aria-label", worst);
+				control.setAttribute("aria-describedby", bar.id);
 				const strip = element("span", "kf-company__strip");
 				strip.append(
 					bar,
