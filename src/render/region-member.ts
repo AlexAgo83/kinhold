@@ -30,6 +30,8 @@ export function regionMember(
 	heading: number,
 	orders: ReturnType<typeof fieldOrders>,
 	ground: Ground,
+	/** Draws the figure (face, hair, build) where no look was chosen: a recruit keeps the raider it was. */
+	seed = index + 1,
 ) {
 	const player = new TransformNode(`member-${index}`, scene);
 	player.position.set(start.x, ground.height(start.x, start.y), start.y);
@@ -39,7 +41,7 @@ export function regionMember(
 	const figure = new TransformNode(`member-${index}-figure`, scene);
 	figure.position.copyFrom(player.position);
 	figure.rotation.y = player.rotation.y;
-	const pawn = makePawn("company", figure, index + 1, look);
+	const pawn = makePawn("company", figure, seed, look);
 	const crowd = joinCrowd(scene, figure);
 	const ring = selectionRing(scene, figure);
 	ring.material = fordMaterial(scene, "selected", "#f7e5b3", false);

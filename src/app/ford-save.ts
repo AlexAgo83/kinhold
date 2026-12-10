@@ -172,6 +172,9 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 						character: withColours({
 							...member.character,
 							face: faceSettings(member.character.face),
+							seed: Number.isInteger(member.character.seed)
+								? member.character.seed
+								: undefined,
 						}),
 					}
 				: member,

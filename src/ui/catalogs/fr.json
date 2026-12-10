@@ -143,6 +143,8 @@
 	"hudEventSpared": "Le pillard est épargné et dépose les armes.",
 	"hudEventRecruitRefused": "Le pillard refuse et s’enfuit.",
 	"hudEventCompanyFull": "La compagnie est au complet : personne d’autre ne peut la rejoindre.",
+	"hudEventRecruitJoined": "{name} rejoint la compagnie.",
+	"hudEventRefusesOrder": "{name} refuse l'ordre.",
 	"cardRecruit": "recrue, loyauté {loyalty}",
 	"hudLightFire": "Allumer un feu",
 	"hudLightFireHint": "2 bois",

@@ -13,9 +13,43 @@ const rosterLimit = 6;
 /** A recruit's loyalty when it joins, and how many points an hour it drifts toward its morale. */
 const firstLoyalty = 20;
 const loyaltyPerHour = 1;
+/** A recruit under this loyalty and this morale refuses orders. */
+const heedLoyalty = 15;
+const heedMorale = 30;
+/** How near a spared raider keeps to the company, and how fast it walks after it, in metres and metres a second. */
+const trailGap = 2.5;
+const trailPace = 1.3;
 const names = ["Bran", "Odo", "Garr", "Hask", "Leof", "Tam", "Wulf", "Ceol"];
 
 const standing = (member: Prey) => !member.down;
+
+/** Whether a member heeds an order: one who started with the company always; a recruit unless low in both. */
+export const heeds = (loyalty: number | undefined, morale: number) =>
+	loyalty === undefined || loyalty >= heedLoyalty || morale >= heedMorale;
+
+/**
+ * A spared raider waits on its answer near the company: it walks after the nearest standing member and stands once
+ * close. shortcut: it walks straight, through water too; route it like a member if it ever trails far.
+ */
+export function trail(dog: Dog, company: readonly Prey[], dt: number) {
+	dog.state = "roam";
+	const near = company
+		.filter(standing)
+		.reduce<Prey | undefined>(
+			(best, member) =>
+				!best || gap(dog, member) < gap(dog, best) ? member : best,
+			undefined,
+		);
+	const far = near ? gap(dog, near) - trailGap : 0;
+	if (!near || far <= 0) return;
+	const dx = near.x - dog.x;
+	const dy = near.y - dog.y;
+	const length = Math.hypot(dx, dy) || 1;
+	const step = Math.min(far, trailPace * dt);
+	dog.x += (dx / length) * step;
+	dog.y += (dy / length) * step;
+	dog.heading = Math.atan2(dx, dy);
+}
 
 /** Whether a raider is beaten: broken and fleeing, a standing member within reach of it, and not spared yet. */
 export const beaten = (dog: Dog, company: readonly Prey[]) =>

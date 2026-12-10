@@ -27,7 +27,7 @@ import { addThreat, fadeThreat, reelTime } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
-import { beaten, offer, spare } from "../sim/recruit";
+import { beaten, offer, spare, trail } from "../sim/recruit";
 import { type Help, helpTime, stepHelp } from "../sim/wounds";
 import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
@@ -343,7 +343,15 @@ export function regionPackSession(
 		const dog = dogs[index];
 		if (!dog?.spared) return;
 		const answer = offer(dog, preysAt(session.view().placements()));
-		if (answer === "accept") return session.recruit(index);
+		if (answer === "accept") {
+			if (!session.recruit(dog)) return;
+			// It leaves the pack where it stands: the member it became walks on from there.
+			Object.assign(dog, { state: "gone", spared: false });
+			memberNext.push(0);
+			stances.push("attack");
+			memberHit.push(undefined);
+			return;
+		}
 		session.journal(
 			answer === "full" ? "hudEventCompanyFull" : "hudEventRecruitRefused",
 			{ x: dog.x, y: dog.y },
@@ -660,6 +668,9 @@ export function regionPackSession(
 				);
 			});
 			if (!dogs.length) return;
+			// A spared raider walks after the company while it waits to be asked, fight or no fight.
+			if (dt > 0)
+				for (const dog of dogs) if (dog.spared) trail(dog, preysAt(places), dt);
 			if (dt > 0 && packActive(dogs)) {
 				const preys = preysAt(places);
 				for (const threat of aim.threat.values()) fadeThreat(threat, dt);

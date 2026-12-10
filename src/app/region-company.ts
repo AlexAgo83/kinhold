@@ -24,8 +24,11 @@ export function regionCompany(
 		/** Whether the member (by roster index) sits by the company's lit fire. */
 		warm?: (index: number) => boolean;
 	},
+	/** The roster index of the first of `stored`: a recruit joins after those already in the company. */
+	first = 0,
 ) {
-	return stored.map(({ character, sheet, position, heading }, index) => {
+	return stored.map(({ character, sheet, position, heading }, place) => {
+		const index = first + place;
 		const name = (msg: Translator["formatMessage"]) =>
 			character?.name ?? msg("varn");
 		let orders: ReturnType<typeof fieldOrders> | undefined;
