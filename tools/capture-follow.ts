@@ -2,9 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 import { closeOnFight } from "./capture-fight";
 
 /**
- * A hurt member walks out of the fight; every real frame the game clock moves a sixtieth of a second, and once the
+ * The camera pans over a hurt member in the fight; every real frame the game clock moves a sixtieth of a second, and once the
  * frame is out the bars are read against the members' own screen points (bar = point 24 px higher). The largest
- * gap a frame shows is logged; a bar placed from the previous frame trails its figure by the distance walked.
+ * gap a frame shows is logged; a bar placed from the previous frame trails its figure by the distance panned.
  */
 export async function followShots(
 	page: Page,
@@ -12,11 +12,9 @@ export async function followShots(
 	shot: (name: string) => Promise<void>,
 ) {
 	await closeOnFight(page, canvas);
-	const box = await canvas.boundingBox();
-	if (!box) throw new Error("No canvas");
-	await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.55, {
-		button: "right",
-	});
+	// The camera pans while the frames are read: every point on screen moves each frame, the case where a bar
+	// placed a frame late shows most.
+	await page.keyboard.down("ArrowRight");
 	for (let frame = 1; frame <= 8; frame++) {
 		const gaps = await page.evaluate(async () => {
 			const clock = window.kinfallTestClock;
@@ -57,4 +55,5 @@ export async function followShots(
 		console.log(`follow-${frame} bar gap px`, gaps.join(" "));
 		await shot(`follow-${frame}`);
 	}
+	await page.keyboard.up("ArrowRight");
 }
