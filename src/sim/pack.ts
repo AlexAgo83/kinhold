@@ -77,6 +77,8 @@ export type Dog = MapPoint & {
 	switched?: number;
 	/** Fight clock since which it has waited for a free place, every member in sight being taken. */
 	waitSince?: number;
+	/** Circling the wait ring this step: it walks round, facing its prey, instead of running. */
+	circling?: boolean;
 	/** Fight clock of the last blow it took and of the last it dealt: it reels, or is busy striking, for a moment. */
 	hitAt?: number;
 	struckAt?: number;
@@ -248,6 +250,7 @@ export function stepPack(
 			if (away && gap(dog, away) > vanish) dog.state = "gone";
 			return;
 		}
+		dog.circling = undefined;
 		const prey = dog.prey;
 		const foe = pickFoe(dog, dogs);
 		// A wanderer that turns on someone stops roaming at once.
@@ -265,7 +268,8 @@ export function stepPack(
 		}
 		dog.foe = undefined;
 		if (prey === undefined && dog.waitSince !== undefined) {
-			wait(dog, company, dt);
+			// Neighbours circle opposite ways, so two waiters do not walk into each other.
+			wait(dog, company, dt, index % 2 ? -1 : 1);
 			return;
 		}
 		if (prey === undefined && dog.band !== undefined) {

@@ -348,6 +348,65 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 	expect(errors).toEqual([]);
 });
 
+test("filters, sorts and uses the shortcuts and Nearby with real input", async ({
+	page,
+}) => {
+	const { errors, sheet, grid, helmet, rations, head } = await startSheet(page);
+	await page.keyboard.press("i");
+	await expect(sheet).toBeVisible();
+
+	await test.step("the search and the chips dim what does not match, and sorting repacks the backpack", async () => {
+		await click(
+			page,
+			sheet.getByRole("searchbox", { name: "Chercher un objet" }),
+		);
+		await page.keyboard.insertText("cas");
+		await expect(helmet).not.toHaveAttribute("data-dim");
+		await expect(rations).toHaveAttribute("data-dim", "");
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.press("Backspace");
+		await click(
+			page,
+			sheet.getByRole("button", { name: "Vivres", exact: true }),
+		);
+		await expect(rations).not.toHaveAttribute("data-dim");
+		await expect(helmet).toHaveAttribute("data-dim", "");
+		await click(page, sheet.getByRole("button", { name: "Tout", exact: true }));
+		await expect(helmet).not.toHaveAttribute("data-dim");
+		// Largest first: the cloak, then the helmet beside it.
+		await click(page, sheet.getByRole("button", { name: "Ranger le sac" }));
+		await expect(helmet).toHaveCSS("grid-area", "1 / 3 / span 2 / span 2");
+	});
+
+	await test.step("double-click equips and takes off, Shift+click drops, Nearby picks it up and Belt shows the knife", async () => {
+		const centre = await point(helmet);
+		await page.mouse.dblclick(centre.x, centre.y);
+		await expect(head).toHaveAttribute("data-item", "helmet");
+		const slot = await point(head);
+		await page.mouse.dblclick(slot.x, slot.y);
+		await expect(head).not.toHaveAttribute("data-item");
+		await expect(helmet).toBeVisible();
+		await page.keyboard.down("Shift");
+		await click(page, rations);
+		await page.keyboard.up("Shift");
+		await expect(rations).toHaveCount(0);
+		await click(page, sheet.getByRole("tab", { name: "À proximité · 1" }));
+		await expect(grid).toBeHidden();
+		await click(page, sheet.getByRole("button", { name: "Ramasser Rations" }));
+		await expect(
+			sheet.getByRole("tab", { name: "À proximité · 0" }),
+		).toBeVisible();
+		await expect(sheet.getByText("Rien à portée de main.")).toBeVisible();
+		await click(page, sheet.getByRole("tab", { name: "Ceinture" }));
+		await expect(
+			sheet.getByRole("button", { name: "Couteau", exact: true }),
+		).toBeVisible();
+		await click(page, sheet.getByRole("tab", { name: "Sac à dos" }));
+		await expect(rations).toBeVisible();
+	});
+	expect(errors).toEqual([]);
+});
+
 test("adapts the sheet to both themes and viewport sizes", async ({ page }) => {
 	const { errors, sheet, grid } = await startSheet(page, "dusk");
 	await test.step("the sheet fits 1440 pixels in dusk and parchment", async () => {

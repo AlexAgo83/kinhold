@@ -213,17 +213,18 @@ export function regionTrade({
 	}
 
 	return {
-		/** The roster index of the other member standing under a screen point, or -1. */
-		at(point: MapPoint) {
-			return bodyAt(
-				point,
-				view()
-					.markers()
-					.map(({ body }, index) => (index === leader() ? undefined : body)),
-				pawnPickRadius,
-			);
-		},
 		start,
+		/** A right click's action on another member: tend a wounded one lying down, else trade or search the body. */
+		act(index: number) {
+			const member = company[index];
+			if (
+				down(index) &&
+				!member?.orders.down &&
+				member?.fieldCharacter.save().profile.wounds.length
+			)
+				return treat(index);
+			start(index);
+		},
 		menu(index: number, point: MapPoint) {
 			const { formatMessage: msg } = translator();
 			const lying = down(index) || Boolean(company[index]?.orders.down);

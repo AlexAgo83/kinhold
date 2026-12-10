@@ -50,20 +50,38 @@ export function regionHover(
 	layer.outlineThickness = thickness;
 	let shown: string | undefined;
 	const dark = () => document.documentElement.dataset.theme === "dusk";
-	canvas.style.cursor = cursorCss("move", dark());
+	// Babylon otherwise puts its own default cursor back on the canvas at every pointer move.
+	scene.doNotHandleCursors = true;
+	const css = new Map<string, string>();
+	const cursor = (kind: CursorKind) => {
+		const key = `${kind}-${dark()}`;
+		const value = css.get(key) ?? cursorCss(kind, dark());
+		css.set(key, value);
+		return value;
+	};
+	/** Sets the cursor on the canvas, and the plain arrow over the HUD (region-hud.css reads `--kf-cursor`). */
+	const show = (kind: CursorKind) => {
+		canvas.style.cursor = cursor(kind);
+		canvas.dataset.cursor = kind;
+		document.documentElement.style.setProperty(
+			"--kf-cursor",
+			cursor("default"),
+		);
+	};
+	show("move");
 	const clear = () => {
+		show("move");
 		if (!shown) return;
 		layer.clearSelection();
 		shown = undefined;
-		canvas.style.cursor = cursorCss("move", dark());
-		canvas.dataset.cursor = "move";
 		delete canvas.dataset.hover;
 		delete canvas.dataset.hoverMeshes;
 	};
 	document.addEventListener("pointermove", (event) => {
 		if (event.buttons) return clear();
 		const over = event.target instanceof Element ? event.target : undefined;
-		const marker = over?.closest<HTMLElement>(".kf-loot-marker")?.dataset.loot;
+		const markerElement = over?.closest<HTMLElement>(".kf-loot-marker");
+		const marker = markerElement?.dataset.loot;
 		if (over !== canvas && !marker) return clear();
 		const bounds = canvas.getBoundingClientRect();
 		const found = find(
@@ -82,8 +100,9 @@ export function regionHover(
 		layer.outlineColor = colours[found.relation];
 		layer.addSelection(meshes);
 		shown = found.key;
-		canvas.style.cursor = cursorCss(found.cursor, dark());
-		canvas.dataset.cursor = found.cursor;
+		show(found.cursor);
+		// A loot marker is an element over the canvas: it shows the same picture, not the system hand.
+		if (markerElement) markerElement.style.cursor = cursor(found.cursor);
 		canvas.dataset.hover = found.key;
 		canvas.dataset.hoverMeshes = meshes
 			.map((mesh) => mesh.getClassName())
@@ -100,6 +119,8 @@ type Sources = {
 		down(): boolean;
 		marker(project: Project): { body: OnScreen };
 	}[];
+	/** The roster index of the member the player controls: right-clicking it is a plain move. */
+	leader(): number;
 	project: Project;
 	ray: (screen: MapPoint) => Ray;
 	/** The ditchdogs and raiders: each one's body on screen (none once down for good), and its meshes. */
@@ -120,7 +141,7 @@ type Sources = {
 export function hoverTarget(
 	screen: MapPoint,
 	markerId: string | undefined,
-	{ scene, members, project, ray, loot, ground, dogs }: Sources,
+	{ scene, members, leader, project, ray, loot, ground, dogs }: Sources,
 ): Hovered | undefined {
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
@@ -153,7 +174,10 @@ export function hoverTarget(
 					.getChildMeshes()
 					.filter((mesh) => mesh.name !== "selection"),
 			relation: "company",
-			cursor: allyCursor(member.down()),
+			cursor:
+				index - hostiles.length === leader()
+					? "move"
+					: allyCursor(member.down()),
 		};
 	const hit = scene.pickWithRay(
 		ray(screen),

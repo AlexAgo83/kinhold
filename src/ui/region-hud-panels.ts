@@ -202,24 +202,25 @@ export function waypointOverlay({ locale, formatMessage }: Translator) {
 	const dots: HTMLSpanElement[] = [];
 	return {
 		root,
-		update(points: readonly Point[]) {
-			const count = Math.max(0, points.length - 1);
-			while (dots.length > count) dots.pop()?.remove();
-			for (let index = dots.length; index < count; index++) {
-				const dot = element(
-					"span",
-					"kf-hud-waypoint",
-					number.format(index + 1),
-				);
+		/** One numbered bubble per stop of every route given; each route starts where its member stands. */
+		update(routes: readonly (readonly Point[])[]) {
+			const stops = routes.flatMap((points) =>
+				points.slice(1).map((to, index) => ({ to, label: index + 1 })),
+			);
+			while (dots.length > stops.length) dots.pop()?.remove();
+			for (let index = dots.length; index < stops.length; index++) {
+				const dot = element("span", "kf-hud-waypoint");
 				root.append(dot);
 				dots.push(dot);
 			}
 			for (const [index, dot] of dots.entries()) {
-				const to = points[index + 1];
-				if (!to) continue;
-				dot.hidden = !to.visible;
-				dot.style.left = `${to.x}px`;
-				dot.style.top = `${to.y}px`;
+				const stop = stops[index];
+				if (!stop) continue;
+				const label = number.format(stop.label);
+				if (dot.textContent !== label) dot.textContent = label;
+				dot.hidden = !stop.to.visible;
+				dot.style.left = `${stop.to.x}px`;
+				dot.style.top = `${stop.to.y}px`;
 			}
 		},
 	};

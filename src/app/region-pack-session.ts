@@ -211,13 +211,30 @@ export function regionPackSession(
 			const at = places[index];
 			// One already there stays put: a fresh goal each step would say "reached" each step.
 			if (goal && gap(goal, at ?? goal) > 0.2) session.walk(index, goal);
-			// A member who strikes faces the hostile they strike, walking or standing.
+			// A member who strikes faces the hostile they strike, walking or standing; one waiting for a place faces the nearest.
 			const facing =
-				at && !fallen.has(index) && strikeHeading(dogs, at, ownTarget(index));
+				at &&
+				!fallen.has(index) &&
+				(strikeHeading(dogs, at, ownTarget(index)) ??
+					(aim.waiting.has(index) ? watchHeading(dogs, at) : undefined));
 			if (typeof facing === "number" && stances[index] !== "flee")
 				session.view().face(index, facing);
 		});
 	}
+
+	/** The heading from `at` to the nearest hostile still fighting, for a member waiting on the ring. */
+	const watchHeading = (list: readonly Dog[], at: MapPoint) => {
+		let near: Dog | undefined;
+		for (const dog of list)
+			if (
+				dog.state !== "dead" &&
+				dog.state !== "gone" &&
+				dog.state !== "flee" &&
+				(!near || gap(dog, at) < gap(near, at))
+			)
+				near = dog;
+		return near && Math.atan2(near.x - at.x, near.y - at.y);
+	};
 
 	/** The hostile (by index) a member is set on, if any. */
 	const ownTarget = (member: number) => {
@@ -312,8 +329,6 @@ export function regionPackSession(
 			before = session.clock.elapsed();
 			sampledWounds = false;
 		},
-		/** The ditchdog under a screen point, or -1. */
-		dogAt: (point: MapPoint) => session.view().dogAt(point),
 		/** The menu of a hostile: send the chosen members at it, or look at it. */
 		menu(index: number, point: MapPoint) {
 			const dog = dogs[index];
@@ -514,6 +529,7 @@ export function regionPackSession(
 							const threat = aim.threat.get(event.member) ?? {};
 							addThreat(threat, event.dog, event.lost);
 							aim.threat.set(event.member, threat);
+							aim.hits.set(event.member, clock);
 						}
 					}
 					events.push(...fresh);

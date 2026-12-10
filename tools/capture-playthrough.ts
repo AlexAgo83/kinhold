@@ -142,6 +142,7 @@ export async function keepFilm(video: Video | null, folder: string) {
 export const playOn = [
 	"melee",
 	"follow",
+	"cursors",
 	"combat",
 	"overlap",
 	"pick",

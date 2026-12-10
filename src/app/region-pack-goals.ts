@@ -7,9 +7,11 @@ import { carriedGrams, carryLimit, encumbrance } from "../sim/inventory";
 import { type Dog, reach, runPace } from "../sim/pack";
 import {
 	choose,
+	circlePoint,
 	claimPlace,
 	placePoint,
 	places as placesFor,
+	reelTime,
 	ringPlaces,
 	servingOrder,
 	steer,
@@ -98,6 +100,8 @@ export type MemberAim = {
 	switched: Map<number, number>;
 	/** Since when each member has waited, every hostile in sight being full. */
 	waiting: Map<number, number>;
+	/** The fight clock of the last blow each member took: reeling, they leave their place to a waiter. */
+	hits: Map<number, number>;
 	/** The fight clock, in seconds. */
 	clock: number;
 };
@@ -109,6 +113,7 @@ export const memberAim = (): MemberAim => ({
 	threat: new Map(),
 	switched: new Map(),
 	waiting: new Map(),
+	hits: new Map(),
 	clock: 0,
 });
 
@@ -145,12 +150,18 @@ export function memberGoals(
 	const load = new Map<Dog, number>();
 	const add = (dog: Dog, change: number) =>
 		load.set(dog, (load.get(dog) ?? 0) + change);
-	const open = (dog: Dog) =>
-		(load.get(dog) ?? 0) < placesFor(wolf(dog), busy(dog, clock));
 	const attacking = (index: number) =>
 		!!places[index] && !out(index) && stances[index] === "attack";
+	// More members on the attack than hostiles still fighting: a man takes two of them, so none stands idle.
+	const outnumbering =
+		places.filter((_, index) => attacking(index)).length > living.length;
+	const cap = (dog: Dog) =>
+		placesFor(wolf(dog), busy(dog, clock), outnumbering);
+	const open = (dog: Dog) => (load.get(dog) ?? 0) < cap(dog);
 	// Those who keep their target first, then turns by threat, then the rest served by the queue.
 	const need: number[] = [];
+	/** Members whose target counts them in its load: all but those reeling. */
+	const counted = new Set<number>();
 	places.forEach((at, index) => {
 		const kept = targets.get(index);
 		if (!at || !attacking(index) || !fair(kept, index, at)) {
@@ -161,7 +172,12 @@ export function memberGoals(
 			else aim.waiting.delete(index);
 			return;
 		}
+		// One reeling from a blow leaves its place free for a waiter to step into.
+		const reeling =
+			clock - (aim.hits.get(index) ?? Number.NEGATIVE_INFINITY) < reelTime;
+		if (reeling) return;
 		add(kept as Dog, 1);
+		counted.add(index);
 	});
 	places.forEach((at, index) => {
 		const kept = targets.get(index);
@@ -175,8 +191,9 @@ export function memberGoals(
 		);
 		const next = to === undefined ? undefined : dogs[to];
 		if (!next) return;
-		add(kept, -1);
+		if (counted.has(index)) add(kept, -1);
 		add(next, 1);
+		counted.add(index);
 		targets.set(index, next);
 		aim.switched.set(index, clock);
 		aim.places.delete(index);
@@ -193,8 +210,9 @@ export function memberGoals(
 				gap(dog, at) <= reach(wolf(dog)) + 0.4,
 		);
 		if (!biter || biter === kept) return;
-		add(kept, -1);
+		if (counted.has(index)) add(kept, -1);
 		add(biter, 1);
+		counted.add(index);
 		targets.set(index, biter);
 		aim.switched.set(index, clock);
 		aim.places.delete(index);
@@ -212,7 +230,7 @@ export function memberGoals(
 							x: dog.x,
 							y: dog.y,
 							load: load.get(dog) ?? 0,
-							cap: placesFor(wolf(dog), busy(dog, clock)),
+							cap: cap(dog),
 							wound: 1 - dog.health / dog.maxHealth,
 							range: sight,
 						}
@@ -237,14 +255,16 @@ export function memberGoals(
 		if (stances[index] === "attack") {
 			const target = targets.get(index);
 			if (!target) {
-				// Every hostile in sight is full: wait outside reach of the nearest, on this side of it.
+				// Every hostile in sight is full: go to the ring outside reach of the nearest and circle it, ready to step in.
 				const near = living.reduce<Dog | undefined>(
 					(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
 					undefined,
 				);
 				if (!near || !aim.waiting.has(index)) return undefined;
 				const point = waitPoint(near, at, reach(wolf(near)));
-				return point === at ? undefined : point;
+				if (point !== at) return point;
+				// A stride round the ring each step; neighbours turn opposite ways.
+				return circlePoint(near, at, reach(wolf(near)), 1, index % 2 ? -1 : 1);
 			}
 			// Close enough to strike: hold the place instead of steering to a slot round the target, unless another member
 			// stands on it, who then makes for a place of their own.

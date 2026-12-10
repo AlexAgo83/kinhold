@@ -148,11 +148,13 @@ export function regionPack(
 								? strikeCue(
 										dog.seed === undefined ? "bite" : (dog.weapon ?? "knife"),
 									)
-								: dog.state === "chase" || dog.state === "flee"
-									? "run"
-									: dog.state === "roam" && (body.still ?? 0) < 500
-										? "walk"
-										: "idle";
+								: dog.circling
+									? "walk"
+									: dog.state === "chase" || dog.state === "flee"
+										? "run"
+										: dog.state === "roam" && (body.still ?? 0) < 500
+											? "walk"
+											: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(

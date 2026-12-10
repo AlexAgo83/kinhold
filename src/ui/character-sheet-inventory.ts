@@ -1,14 +1,15 @@
 import type { Translator } from "./catalogs/format-message";
+import { itemActions } from "./character-sheet-actions";
 import { itemCard } from "./character-sheet-card";
-import {
-	itemMenuActions,
-	type SheetCell,
-	type SheetInventory,
-	type SheetItem,
-	type SheetSlot,
-	type SheetTarget,
+import type {
+	SheetCell,
+	SheetInventory,
+	SheetItem,
+	SheetSlot,
+	SheetTarget,
 } from "./character-sheet-model";
 import { type ItemAction, sheetOverlays } from "./character-sheet-overlays";
+import { packBar } from "./character-sheet-pack-bar";
 import { slotLabels } from "./character-sheet-profile";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
@@ -31,7 +32,6 @@ export function sheetInventory(
 	const msg = t.formatMessage;
 	const number = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
 	const root = element("section", "kf-sheet-inventory");
-	const head = element("div", "kf-sheet-backpack-head");
 	const load = element("div", "kf-sheet-load");
 	const loadTrack = element("div", "kf-sheet-track");
 	loadTrack.setAttribute("role", "meter");
@@ -46,7 +46,6 @@ export function sheetInventory(
 		loadValue,
 		loadTier,
 	);
-	head.append(element("h2", "", msg("sheetBackpack")));
 	const grid = element("div", "kf-sheet-grid");
 	grid.tabIndex = 0;
 	grid.setAttribute("role", "group");
@@ -68,7 +67,10 @@ export function sheetInventory(
 	const card = element("div", "kf-sheet-item-card");
 	const status = element("div", "kf-sheet-status");
 	status.setAttribute("role", "status");
-	root.append(head, grid, load, card, status);
+	// Belt and Nearby list their items in place of the grid.
+	const list = element("div", "kf-sheet-pack-list");
+	const bar = packBar(t, inventory, () => render());
+	root.append(bar.tabs, bar.tools, grid, list, load, card, status);
 	const overlays = sheetOverlays(dialog, msg);
 	const slotButtons = new Map<SheetSlot, HTMLButtonElement>();
 	const itemButtons = new Map<string, HTMLButtonElement>();
@@ -165,10 +167,8 @@ export function sheetInventory(
 			const item = inventory.items.find(({ at }) => at === key);
 			const frame = element("span", "kf-sheet-slot-frame");
 			frame.append(...(item ? itemIcon(item.kind) : [msg("sheetSlotPlus")]));
-			button.replaceChildren(
-				frame,
-				element("span", "", item ? itemLabel(item) : msg(slotLabels[key])),
-			);
+			// Each slot keeps its own label; what it holds is in its picture and accessible name.
+			button.replaceChildren(frame, element("span", "", msg(slotLabels[key])));
 			button.setAttribute(
 				"aria-label",
 				msg("sheetSlotItem", {
@@ -198,9 +198,14 @@ export function sheetInventory(
 			button.setAttribute("aria-pressed", String(item.id === selected));
 			button.style.gridArea = `${y + 1} / ${x + 1} / span ${height} / span ${width}`;
 			button.addEventListener("click", () => select(item.id));
+			if (!bar.matches(item)) button.dataset.dim = "";
 			itemButtons.set(item.id, button);
 			grid.append(button);
 		}
+		bar.update();
+		grid.hidden = bar.view !== "backpack";
+		list.hidden = !grid.hidden;
+		list.replaceChildren(...listed());
 		const { weight, limit, tier } = inventory.load();
 		loadTrack.setAttribute("aria-valuenow", String(weight));
 		loadTrack.setAttribute("aria-valuemax", String(limit));
@@ -222,6 +227,42 @@ export function sheetInventory(
 				) ??
 				grid
 			).focus();
+	}
+
+	/** The Belt tab's worn tools, or the Nearby tab's loose items, each a button. */
+	function listed() {
+		if (bar.view === "backpack") return [];
+		const belt = bar.view === "belt";
+		const items = belt
+			? inventory.items.filter(({ at }) => at === "belt" || at === "tool")
+			: inventory.ground();
+		if (!items.length)
+			return [
+				element(
+					"p",
+					"kf-sheet-card-hint",
+					msg(belt ? "sheetBeltEmpty" : "sheetNearbyEmpty"),
+				),
+			];
+		return items.filter(bar.matches).map((item) => {
+			const button = itemTile(
+				element("button", "kf-btn kf-sheet-list-item"),
+				item.kind,
+				belt ? itemLabel(item) : msg("sheetPickUp", { item: itemLabel(item) }),
+			);
+			button.type = "button";
+			button.addEventListener("click", () => {
+				if (belt) return select(item.id);
+				if (!inventory.pickUp(item.id)) {
+					status.textContent = msg("sheetBlocked");
+					return;
+				}
+				selected = item.id;
+				onUse();
+				render();
+			});
+			return button;
+		});
 	}
 
 	function clearPreview() {
@@ -291,6 +332,11 @@ export function sheetInventory(
 		const id = itemAt(event);
 		const item = inventory.items.find((item) => item.id === id);
 		if (event.button !== 0 || drag || !item) return;
+		if (event.shiftKey) {
+			event.preventDefault();
+			run(item, "sheetMenuDrop");
+			return;
+		}
 		select(item.id);
 		drag = {
 			id: item.id,
@@ -367,60 +413,31 @@ export function sheetInventory(
 		selected = inventory.items.some((item) => item.id === id) ? id : undefined;
 		render();
 	}
-	function actions(item: SheetItem): ItemAction[] {
-		const done = () => {
+	const actions = itemActions(inventory, {
+		use,
+		done() {
 			onUse();
 			render();
-		};
-		return itemMenuActions(inventory, item).map((entry) => {
-			if (entry.action === "use") return ["sheetMenuUse", () => use(item.id)];
-			if (entry.action === "cook")
-				return [
-					"sheetMenuCook",
-					() => {
-						if (inventory.cook(item.id)) done();
-					},
-				];
-			if (entry.action === "make")
-				return [
-					"sheetMenuMake",
-					() => {
-						if (inventory.make(item.id)) done();
-					},
-				];
-			if (entry.action === "equip")
-				return [
-					"sheetMenuEquip",
-					() => {
-						const worn = inventory.items.find(({ at }) => at === entry.slot);
-						if (
-							(!worn || inventory.stow(worn.id)) &&
-							inventory.move(item.id, entry.slot)
-						)
-							return done();
-						if (worn && worn.at !== entry.slot)
-							inventory.move(worn.id, entry.slot);
-						status.textContent = msg("sheetBlocked");
-					},
-				];
-			if (entry.action === "unequip")
-				return [
-					"sheetMenuUnequip",
-					() => {
-						if (inventory.stow(item.id)) done();
-						else status.textContent = msg("sheetBlocked");
-					},
-				];
-			return [
-				"sheetMenuDrop",
-				() => {
-					if (!inventory.drop(item.id)) return;
-					selected = undefined;
-					done();
-				},
-			];
-		});
+		},
+		dropped() {
+			selected = undefined;
+		},
+		blocked() {
+			status.textContent = msg("sheetBlocked");
+		},
+	});
+	/** Runs one of the item's menu actions, when it offers that one. */
+	function run(item: SheetItem, label: ItemAction[0]) {
+		actions(item).find(([entry]) => entry === label)?.[1]();
 	}
+	dialog.addEventListener("dblclick", (event) => {
+		const item = inventory.items.find(({ id }) => id === itemAt(event));
+		if (!item) return;
+		run(
+			item,
+			typeof item.at === "string" ? "sheetMenuUnequip" : "sheetMenuEquip",
+		);
+	});
 	function menu(id: string, x: number, y: number) {
 		const item = inventory.items.find((entry) => entry.id === id);
 		if (!item || drag?.active) return;

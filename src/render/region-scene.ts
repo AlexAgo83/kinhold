@@ -168,17 +168,19 @@ export async function startRegionScene(
 		first.player,
 		[...man.transformNodes, ...man.meshes],
 	);
-	regionHover(canvas, scene, (screen, markerId) =>
+	// What lies under a screen point: the hover cursor shows it, and a right click acts on it.
+	const target = (screen: MapPoint, markerId?: string) =>
 		hoverTarget(screen, markerId, {
 			scene,
 			members,
+			leader: game.selected,
 			project,
 			ray,
 			loot,
 			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
 			dogs: { markers: () => pack.markers(project), meshes: pack.meshes },
-		}),
-	);
+		});
+	regionHover(canvas, scene, target);
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;
 	const near = (id: string) => {
@@ -435,6 +437,7 @@ export async function startRegionScene(
 		gait: (value: Gait) => lead().orders.setGait(value),
 		waypoints: (chosen: readonly number[]) =>
 			projectOrderPaths(members, lead(), chosen, height, project),
+		target,
 		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),

@@ -12,7 +12,7 @@ import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imagePro
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
-import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
+import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -229,6 +229,18 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		let occluding = Boolean(occlusion);
 		watchFinishes(() => {
 			sun.shadowEnabled = !benchOff("shadows");
+			// The cheaper level: one hard-edged map refreshed every other frame, a shorter reach and a lighter tone.
+			const lite = benchOff("shadowsLite");
+			shadows.usePercentageCloserFiltering = !lite;
+			shadows.filteringQuality = lite
+				? ShadowGenerator.QUALITY_LOW
+				: ShadowGenerator.QUALITY_MEDIUM;
+			shadows.darkness = lite ? 0.7 : 0.58;
+			const map = shadows.getShadowMap();
+			if (map)
+				map.refreshRate = lite
+					? RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYTWOFRAMES
+					: RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
 			pipeline.depthOfFieldEnabled = !benchOff("dof");
 			pipeline.bloomEnabled = !benchOff("bloom");
 			const wanted = Boolean(occlusion) && !benchOff("ssao");

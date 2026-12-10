@@ -159,6 +159,7 @@ export function combatSim(config: SimConfig) {
 				const threat = aim.threat.get(event.member) ?? {};
 				threat[event.dog] = (threat[event.dog] ?? 0) + event.lost;
 				aim.threat.set(event.member, threat);
+				aim.hits.set(event.member, clock);
 			}
 		dogs.forEach((dog, index) => {
 			const lost = (hostileHealth[index] ?? dog.health) - dog.health;
