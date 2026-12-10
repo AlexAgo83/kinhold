@@ -164,6 +164,7 @@ export function worldView(
 		element("h3", "", msg("worldTab")),
 		row(msg("worldLayers")).line,
 		layers.root,
+		legend(),
 		row(msg("worldSeed")).line,
 		seedInput,
 		toggle("worldCompare", compare, (on) => {
@@ -188,7 +189,6 @@ export function worldView(
 			draw();
 		}),
 		status,
-		legend(),
 	);
 	const reading = element("aside", "kf-world__reading kf-paper");
 	reading.append(
@@ -364,6 +364,7 @@ export function worldView(
 						: layer === "checksum" || layer === "seams"
 							? msg("worldNoGenerator")
 							: msg("worldSeedNote");
+		readTile();
 	}
 
 	function pick(px: number, py: number) {

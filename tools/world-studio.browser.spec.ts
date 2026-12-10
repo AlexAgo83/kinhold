@@ -112,7 +112,8 @@ for (const theme of ["parchment", "dusk"] as const) {
 		await expect(note).not.toContainText("Calcul");
 		expect(await canvas.screenshot()).not.toEqual(generated);
 
-		// Two seeds side by side, with a divider and their labels.
+		// Two seeds side by side, with a divider and their labels, on the Height layer where they differ most.
+		await page.getByRole("button", { name: "Hauteur", exact: true }).click();
 		await page
 			.getByRole("button", { name: "Comparer deux graines", exact: true })
 			.click();
