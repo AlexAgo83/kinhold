@@ -42,7 +42,11 @@ import {
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
-import type { SheetMember, SheetProfile } from "../ui/character-sheet-model";
+import type {
+	SheetCategory,
+	SheetMember,
+	SheetProfile,
+} from "../ui/character-sheet-model";
 
 export type FieldCharacterSave = {
 	hour: number;
@@ -82,6 +86,14 @@ function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
 		})),
 		maxLevel: maximumLevel,
 	};
+}
+
+/** The category chip an item falls under in the inventory window. */
+export function itemCategory(kind: string | undefined): SheetCategory {
+	const definition = kind ? itemDefinition(fieldItems, kind) : undefined;
+	if (definition?.slots?.includes("rightHand")) return "weapons";
+	if (definition?.slots) return "wear";
+	return definition?.use === "eat" ? "food" : "tools";
 }
 
 export function fieldCharacterSession(
@@ -214,13 +226,10 @@ export function fieldCharacterSession(
 					},
 					drop,
 					sort: () => sortItems(inventory, fieldItems),
-					category: (id) => {
-						const item = inventory.items.find((entry) => entry.id === id);
-						const definition = item && itemDefinition(fieldItems, item.kind);
-						if (definition?.slots?.includes("rightHand")) return "weapons";
-						if (definition?.slots) return "wear";
-						return definition?.use === "eat" ? "food" : "tools";
-					},
+					category: (id) =>
+						itemCategory(
+							inventory.items.find((entry) => entry.id === id)?.kind,
+						),
 					ground: () =>
 						ground
 							.items()

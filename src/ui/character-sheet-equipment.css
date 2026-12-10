@@ -190,3 +190,23 @@
 .kf-sheet-needs .kf-sheet-fill {
 	background: var(--state-calm);
 }
+
+/* A body being searched, in the equipment column: what it wears, then what it carries. */
+.kf-sheet-loot {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	min-width: 0;
+}
+.kf-sheet-loot h2 {
+	margin: 0;
+	font: var(--type-label);
+	color: var(--ink-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+.kf-sheet-loot-slots {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: var(--space-2);
+}

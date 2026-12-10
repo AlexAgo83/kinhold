@@ -439,12 +439,13 @@ def build(sex, packs, output):
     # cloak drapes over the sheathed weapons as well.
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
         o.name.startswith("skin") and o.name != "skin-gloves"
-        or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic"))]
+        or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic")
+        or o.name.startswith("garment-tunic-"))]
     idle(rig)
     pads = padded(sheaths, margin=0.04)
     bare_legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "skin-boots+trousers", "skin-boots+calf", "skin-shins") if n in objects]
     legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "garment-boots", "skin-boots+trousers",
-                                        "skin-boots", "skin-boots+calf", "skin-shins") if n in objects] + boots + pieces
+                                        "skin-boots", "skin-boots+calf", "skin-shins") if n in objects] + boots + [p for p in pieces if "-tunic-" not in p.name and not p.name.startswith("garment-tunic-")]
     _, capelet = cloak_and_capelet(rig, covered_body + pads, [hood])
     for pad in pads:
         bpy.data.objects.remove(pad, do_unlink=True)
@@ -466,7 +467,7 @@ def build(sex, packs, output):
         *((boot, [o for o in bare_legs if not (boot.name.replace("garment-boots-", "boot-") in TALL and o.name == "skin-boots+calf")])
           for boot in boots),
         # A generated pair of trousers must stay outside the bare legs it is worn over (not the trousers it replaces).
-        *((piece, [o for o in bare_legs if o.name != "garment-trousers"]) for piece in pieces),
+        *((piece, [o for o in bare_legs if o.name != "garment-trousers"]) for piece in pieces if piece.name.startswith("garment-trousers-")),
         # The hairstyles that hang behind the head must clear the collar, the cloak and the packs.
         *((objects[f"hair-{style}"], [objects["garment-tunic"], cloak, gear["pack"], gear["pack+cloak"]])
           for style in DERIVED),

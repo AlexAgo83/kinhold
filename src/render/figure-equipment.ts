@@ -124,6 +124,13 @@ export function drawWeapon(
 	showGear(outfit);
 }
 
+/** A garment is covered by its own name or by a generated variant of it (`tunic` by `tunic-shirt`). */
+function covers(worn: ReadonlySet<string>, cover: string) {
+	return (
+		worn.has(cover) || [...worn].some((name) => name.startsWith(`${cover}-`))
+	);
+}
+
 /**
  * Shows the worn outfit and hides the skin panels enclosed by its shells.
  * A swappable head replaces the body’s own head, shaped by the face settings.
@@ -145,7 +152,7 @@ export function wear(
 		const [garment = shell, over] = shell.split("+");
 		node.setEnabled(
 			worn.has(garment) &&
-				!(cover && worn.has(cover)) &&
+				!(cover && covers(worn, cover)) &&
 				!(over && !worn.has(over)),
 		);
 	}

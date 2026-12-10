@@ -1,6 +1,7 @@
 import type { MapPoint } from "../sim/point";
 import type { Translator } from "../ui/catalogs/format-message";
 import { openCharacterSheet } from "../ui/character-sheet";
+import type { SheetLoot } from "../ui/character-sheet-model";
 import { sheetRenderer } from "./region-card";
 import type { regionCompany } from "./region-company";
 import type { regionSounds } from "./region-sounds";
@@ -24,6 +25,8 @@ type Deps = {
 	/** Roster index of the member whose sheet opens first. */
 	start: number;
 	closed: () => void;
+	/** A body being searched, shown beside the backpack. */
+	loot?: SheetLoot;
 };
 
 /** Opens the sheet of every member of the company; `closed` runs when it is dismissed. */
@@ -49,5 +52,6 @@ export function openCompanySheet(deps: Deps) {
 		deps.closed,
 		sheetRenderer(deps.lowQuality),
 		deps.start,
+		deps.loot,
 	);
 }

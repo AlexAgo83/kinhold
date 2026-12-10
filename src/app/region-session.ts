@@ -13,6 +13,7 @@ import {
 	createTranslator,
 	type Translator,
 } from "../ui/catalogs/format-message";
+import type { SheetLoot } from "../ui/character-sheet-model";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
 import { mapPin } from "../ui/map-pin";
@@ -34,6 +35,7 @@ import { listSaves, type RegionSave, regionId } from "./ford-save";
 import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
+import { bodyLoot } from "./region-body-loot";
 import { combatState, inspectedHostile } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionJournal } from "./region-journal";
@@ -132,6 +134,22 @@ export async function startRegionSession(
 			record("ordered", point);
 		},
 		expired: (dog) => pack.bury(dog),
+		stripped: (dog, { items }) =>
+			pack.strip(
+				dog,
+				items.flatMap(({ kind, at }) =>
+					typeof at === "string" ? [{ kind, slot: at }] : [],
+				),
+			),
+		body: (box, changed) =>
+			openSheet(
+				bodyLoot(
+					translator.formatMessage("lootCarcass"),
+					box,
+					(index) => (company[index] ?? lead()).fieldCharacter,
+					changed,
+				),
+			),
 	});
 	const pack = regionPackSession(company, {
 		view: () => view,
@@ -176,6 +194,52 @@ export async function startRegionSession(
 		revive: (index) => pack.revive(index),
 		journal,
 	});
+	/** Opens the company's sheets on the leader's, with a raider's body beside the backpack when one is searched. */
+	function openSheet(body?: SheetLoot) {
+		hud.closePanel();
+		sheetOpen = true;
+		const previousSpeed = speed;
+		setSpeed(0);
+		openCompanySheet({
+			loot: body,
+			translator,
+			company,
+			start: leader,
+			sounds,
+			player: view.player,
+			drop: (id, pack) => loot.drop(id, pack),
+			nearby: loot.nearby,
+			pickUp: (id, pack) => loot.pickUp(id, pack),
+			lowQuality: isMotionReduced() || settings.graphics.preset === "low",
+			closed: () => {
+				sheetOpen = false;
+				view.dress(
+					company.map(({ fieldCharacter }) => new Set(fieldCharacter.worn())),
+				);
+				for (const { card } of company) card.refreshPortrait();
+				setSpeed(previousSpeed);
+				update();
+			},
+		});
+	}
+
+	/**
+	 * The body lying under a screen point: a fallen hostile is no longer picked like the standing, so its loot
+	 * marker, which floats just over it, stands for it.
+	 */
+	function lyingAt(point: MapPoint) {
+		let nearest: string | undefined;
+		let reach = 56;
+		for (const { id, x, y } of view.lootMarkers()) {
+			const away = Math.hypot(x - point.x, y + 24 - point.y);
+			if (id.startsWith("carcass-") && away < reach) {
+				nearest = id;
+				reach = away;
+			}
+		}
+		return nearest;
+	}
+
 	// Control group number to roster index.
 	const groups = new Map<number, number>();
 	let groundPoint: MapPoint | undefined;
@@ -479,7 +543,11 @@ export async function startRegionSession(
 				);
 				const hit = nearest < members.length ? nearest : -1;
 				// Nothing alive under the pointer: the object there is selected, and a click on nothing lets go of it.
-				hud.loot.select(nearest < 0 ? view.lootAt(action.point) : undefined);
+				hud.loot.select(
+					nearest < 0
+						? (view.lootAt(action.point) ?? lyingAt(action.point))
+						: undefined,
+				);
 				// A hostile is only looked at: the members stay selected and get no order.
 				const dog = nearest >= members.length ? nearest - members.length : -1;
 				pack.inspect(dog < 0 ? undefined : dog);
@@ -491,11 +559,14 @@ export async function startRegionSession(
 			}
 			case "command": {
 				// The thing under the pointer, as its hover cursor shows it; the nearer of two overlapping bodies.
-				const choice = rightClick(view.target(action.point)?.key, {
-					leader,
-					selected,
-					queue: action.queue,
-				});
+				const choice = rightClick(
+					view.target(action.point)?.key ?? lyingAt(action.point),
+					{
+						leader,
+						selected,
+						queue: action.queue,
+					},
+				);
 				if (choice.type === "member")
 					return action.hold
 						? trade.menu(choice.index, action.point)
@@ -528,35 +599,9 @@ export async function startRegionSession(
 				if (order === "wait") view.wait(chosen());
 				if (order === "rest") view.rest(chosen());
 				break;
-			case "sheet": {
-				hud.closePanel();
-				sheetOpen = true;
-				const previousSpeed = speed;
-				setSpeed(0);
-				openCompanySheet({
-					translator,
-					company,
-					start: leader,
-					sounds,
-					player: view.player,
-					drop: (id, pack) => loot.drop(id, pack),
-					nearby: loot.nearby,
-					pickUp: (id, pack) => loot.pickUp(id, pack),
-					lowQuality: isMotionReduced() || settings.graphics.preset === "low",
-					closed: () => {
-						sheetOpen = false;
-						view.dress(
-							company.map(
-								({ fieldCharacter }) => new Set(fieldCharacter.worn()),
-							),
-						);
-						for (const { card } of company) card.refreshPortrait();
-						setSpeed(previousSpeed);
-						update();
-					},
-				});
+			case "sheet":
+				openSheet();
 				break;
-			}
 			case "cancel":
 				if (hud.closePanel()) return;
 				if (hud.loot.selected) {

@@ -1,5 +1,5 @@
 import { fieldItems } from "../../content/field-inventory";
-import type { LootContainer } from "../../content/region-loot";
+import { type LootContainer, lyingBody } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
 import type { Wound } from "../sim/field-character";
 import type { GameSpeed, OrdersSave } from "../sim/field-orders";
@@ -271,6 +271,7 @@ function withKnownItems(save: RegionSave): RegionSave {
 						box.kind === "chest" ||
 						box.kind === "bush" ||
 						box.kind === "herbs" ||
+						lyingBody(box) ||
 						box.inventory.items.length,
 				),
 		}),

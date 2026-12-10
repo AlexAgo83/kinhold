@@ -148,6 +148,8 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
 - With the real mouse: drag the helmet to an empty spot and it moves; drag it onto the sword and it is refused. Press R while dragging the rations and they become 1×3. Drag the helmet to the "Tête" slot of the paper doll and it is equipped.
 - I opens the sheet and Escape closes it.
 
+**Searching a body.** A click on a slain raider's body selects it; its card and a right click offer "Piller". The controlled member walks over and the inventory window opens on their backpack, with the body ("Dépouille") in place of the paper doll: what it wears in its slots, then its pack. Items are dragged either way with the mouse, onto a cell or a slot; the backpack takes nothing past the member's load limit (`src/app/region-body-loot.ts`). Each worn piece taken off, or laid back, redresses the body on the field. An emptied body keeps a dashed marker named "Dépouille fouillée". The [loot browser spec](../../../tools/region-loot.browser.spec.ts) and the `body` capture drive the whole path with the mouse.
+
 The [character sheet browser spec](../../../tools/region-character-sheet.browser.spec.ts) drives opening, closing, moves, rejected overlaps, rotation, equipment and supplies with mouse and keyboard input. It captures Parchment and Dusk at 1440 by 900 and 375 by 812. The sheet temporarily pauses the field and restores its previous speed on close. It shows the current squad, which starts with one member in the playable region. Inventory, wound and training state travel with the region save. The [inventory](../../../src/sim/inventory.test.ts) and [characteristics](../../../src/sim/characteristics.test.ts) tests exercise the simulation rules headlessly.
 
 ## 4. Character creator

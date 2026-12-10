@@ -13,6 +13,7 @@ const itemProtection: Readonly<
 	cloak: { torso: 1 },
 	braies: { leftLeg: 1, rightLeg: 1 },
 	hempBreeches: { leftLeg: 1, rightLeg: 1 },
+	hempShirt: { torso: 2, belly: 2 },
 	boots: { leftLeg: 3, rightLeg: 3 },
 	lacedBoots: { leftLeg: 3, rightLeg: 3 },
 	ridingBoots: { leftLeg: 4, rightLeg: 4 },
