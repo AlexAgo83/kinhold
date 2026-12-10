@@ -31,6 +31,7 @@ import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
+import { shirtGameShots, shirtStudioShots } from "./capture-shirt";
 import { skinShots } from "./capture-skin";
 import {
 	installRegionClock,
@@ -75,6 +76,7 @@ async function startGame(page: Page) {
 			"inspect",
 			"helmet",
 			"boots",
+			"shirt",
 			"arrival",
 			"arrival-2",
 			...playOn,
@@ -471,6 +473,7 @@ const scenarios: Record<
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
 	helmet: (page, canvas, shot) => helmetGameShots(page, canvas, shot),
 	boots: (page, _canvas, shot) => bootsGameShots(page, shot),
+	shirt: (page, _canvas, shot) => shirtGameShots(page, shot),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	hunt: (page, canvas, shot) => huntShots(page, canvas, shot),
@@ -590,9 +593,14 @@ for (const theme of ["light", "dark"] as const) {
 		const run = scenarios[scenario ?? ""];
 		if (
 			!run &&
-			!["face", "colours", "skin", "helmet-studio", "boots-studio"].includes(
-				scenario ?? "",
-			)
+			![
+				"face",
+				"colours",
+				"skin",
+				"helmet-studio",
+				"boots-studio",
+				"shirt-studio",
+			].includes(scenario ?? "")
 		)
 			throw new Error(
 				`Unknown scenario ${scenario}; known: ${Object.keys(scenarios).join(", ")}`,
@@ -626,6 +634,8 @@ for (const theme of ["light", "dark"] as const) {
 			await helmetStudioShots(page, creatorShot);
 		else if (scenario === "boots-studio")
 			await bootsStudioShots(page, creatorShot);
+		else if (scenario === "shirt-studio")
+			await shirtStudioShots(page, creatorShot);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);
