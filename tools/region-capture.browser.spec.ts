@@ -66,9 +66,17 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		companions: ["pack", "inspect", "helmet", "boots", ...playOn].includes(
-			scenario ?? "",
-		),
+		companions: [
+			"pack",
+			"inspect",
+			"helmet",
+			"boots",
+			"arrival",
+			"arrival-2",
+			...playOn,
+		].includes(scenario ?? ""),
+		// The second arrival capture turns the arrival with another seed than the region's own.
+		arrivalSeed: scenario === "arrival-2" ? 2 : undefined,
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -526,6 +534,10 @@ const scenarios: Record<
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
+	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
+	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
+	"arrival-2": (page, canvas, shot) =>
+		arrivalShots(page, canvas, shot, "arrival-2"),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
@@ -537,6 +549,21 @@ const scenarios: Record<
 		await shot("hover-member");
 	},
 };
+
+async function arrivalShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	name: string,
+) {
+	const { position } = await read<{ position: Point }>(canvas, "data-player");
+	console.log("arrival", JSON.stringify(position));
+	await shot(name);
+	await page.mouse.move(683, 384);
+	await page.mouse.wheel(0, 2400);
+	await page.waitForTimeout(1500);
+	await shot(`${name}-wide`);
+}
 
 // Driving to the edge of the map and stepping the clock through dusk take longer than a plain scene.
 test.setTimeout(600_000);
