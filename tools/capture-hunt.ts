@@ -160,6 +160,9 @@ export async function huntShots(
 		await stepRegionClock(page, 500);
 	}
 	expect((await states())[3]).toBe("dead");
+	// It fell out of sight: its line in the journal takes the view there.
+	await page.getByText("Une biche blessée s’est vidée de son sang.").click();
+	await page.waitForTimeout(1500);
 	const marker = page.locator('.kf-loot-marker[data-loot^="carcass-3"]');
 	await page.keyboard.down("Alt");
 	await expect(marker).toBeVisible();
