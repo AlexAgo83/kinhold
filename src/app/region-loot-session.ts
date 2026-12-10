@@ -32,7 +32,12 @@ type LootView = {
 	/** Shows or hides a plant's crop. */
 	lootRipe(id: string, fruit: Fruit): void;
 	/** Lays a loose item at the character's feet; returns its offset from the region start. */
-	placeLoot(id: string, item: string, spot?: MapPoint): MapPoint;
+	placeLoot(
+		id: string,
+		item: string,
+		spot?: MapPoint,
+		kind?: "item" | "carcass",
+	): MapPoint;
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
 };
 
@@ -240,12 +245,20 @@ export function regionLootSession(
 		open(box);
 	}
 
-	/** Drops an item from a pack, the carrier's by default, onto the ground: onto the pile at the character's feet, or a new one. */
-	function drop(id: string, pack = carrier().pack) {
+	/**
+	 * Drops an item from a pack, the carrier's by default, onto the ground: onto the pile at the character's feet,
+	 * or a new one. Given a point and its owner's name, a blade knocked from a hand falls there instead.
+	 */
+	function drop(
+		id: string,
+		pack = carrier().pack,
+		at?: MapPoint,
+		owner?: (msg: Translator["formatMessage"]) => string,
+	) {
 		const item = pack.items.find((entry) => entry.id === id);
 		if (!item) return false;
 		const view = session.view();
-		const here = view.player();
+		const here = at ?? view.player();
 		const pile = containers.find((box) => {
 			const point = box.id.startsWith("ground-") && view.lootPosition(box.id);
 			return (
@@ -269,12 +282,18 @@ export function regionLootSession(
 			containers.push({
 				id: box,
 				kind: "item",
-				offset: view.placeLoot(box, item.kind),
+				offset: view.placeLoot(box, item.kind, at, "item"),
 				inventory,
 			});
 		}
 		session.journal(
-			(msg) => msg("hudEventDropped", { item: itemName(msg, item.kind) }),
+			(msg) =>
+				owner
+					? msg("hudEventDisarmed", {
+							name: owner(msg),
+							item: itemName(msg, item.kind),
+						})
+					: msg("hudEventDropped", { item: itemName(msg, item.kind) }),
 			here,
 		);
 		return true;

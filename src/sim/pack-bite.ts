@@ -9,6 +9,7 @@ import {
 import { strength } from "./npc";
 import type { Dog, PackEvent, Prey } from "./pack";
 import { reelTime } from "./pack-aim";
+import { armForce, dropsWeapon, legBroken } from "./wounds";
 
 /** A hostile in reach of a member bites or swings at them, on its own cadence. */
 export function bite(
@@ -36,7 +37,10 @@ export function bite(
 	const part = drawPart(random(), weapon, random());
 	const damage = Math.max(
 		0,
-		strikeDamage(weapon, strength(dog)) - (target.armor?.[part] ?? 0),
+		Math.round(
+			strikeDamage(weapon, strength(dog)) *
+				(dog.profile ? armForce(dog.profile) : 1),
+		) - (target.armor?.[part] ?? 0),
 	);
 	if (damage === 0) {
 		events.push({
@@ -52,8 +56,14 @@ export function bite(
 	}
 	target.hitAt = clock;
 	const hit = wound(target.profile, part, damage, true, hour);
-	// A dead member is down too, or they would stand on with a vital part gone.
-	target.down = target.down || hit.dead || isDown(target.profile, hit.lost);
+	// A dead member is down too, or they would stand on with a vital part gone; so is one on a broken leg.
+	target.down =
+		target.down ||
+		hit.dead ||
+		isDown(target.profile, hit.lost) ||
+		legBroken(target.profile);
+	const dropped = dropsWeapon(target.profile, target.weapon, part, hit.lost);
+	if (dropped) target.weapon = "fists";
 	events.push({
 		type: "bite",
 		dog: index,
@@ -64,5 +74,6 @@ export function bite(
 		bleeding: hit.bleeding,
 		down: target.down,
 		dead: hit.dead,
+		dropped,
 	});
 }

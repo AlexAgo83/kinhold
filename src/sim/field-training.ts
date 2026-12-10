@@ -16,6 +16,7 @@ import {
 	itemDefinition,
 } from "./inventory";
 import type { MapPoint } from "./point";
+import { legPace } from "./wounds";
 
 export function fieldTraining(
 	profile: FieldProfile,
@@ -37,7 +38,12 @@ export function fieldTraining(
 			const tier = encumbrance(weight, limit());
 			const loadFactor =
 				tier === "normal" ? 1 : tier === "burdened" ? 0.8 : 0.55;
-			return (1 + (agility - 10) / 200) * loadFactor * needsPace(profile);
+			return (
+				(1 + (agility - 10) / 200) *
+				loadFactor *
+				needsPace(profile) *
+				legPace(profile)
+			);
 		},
 		complete(
 			order: TravelOrder,

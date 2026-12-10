@@ -23,6 +23,8 @@ type MessageParameters = {
 	hudEventDogSlain: { name: string };
 	hudEventFallen: { name: string };
 	hudEventRisen: { name: string };
+	hudEventHelpedUp: { helper: string; name: string };
+	hudEventDisarmed: { name: string; item: string };
 	hudEventTreated: { healer: string; patient: string };
 	hudEventTreatBroken: { name: string };
 	gameOverBody: { day: number };

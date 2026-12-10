@@ -26,7 +26,15 @@ const files = {
 	click: new URL("../../assets/audio/effects/click.opus", import.meta.url).href,
 };
 export type Effect = keyof typeof files;
-export type FightSound = "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh";
+export type FightSound =
+	| "bite"
+	| "blow"
+	| "cut"
+	| "clang"
+	| "cry"
+	| "yelp"
+	| "fall"
+	| "whoosh";
 
 /**
  * Short sounds on the effects bus. A sound given a world point plays from there through an HRTF panner,
@@ -103,8 +111,8 @@ export function soundEffects(engine: AudioEngine) {
 			source.start();
 		},
 		/**
-		 * The sounds of a fight, made from oscillators and noise like the splash: a bite, a blow landed,
-		 * a cry of pain, a dog's yelp, a body falling, a swing that misses.
+		 * The sounds of a fight, made from oscillators and noise like the splash: a bite, a blow landed, a blade
+		 * cutting flesh, steel ringing on steel or armour, a cry of pain, a dog's yelp, a body falling, a swing that misses.
 		 */
 		fight(kind: FightSound, at: Vector, volume = 0.7) {
 			const output = engine.output("effects");
@@ -160,6 +168,14 @@ export function soundEffects(engine: AudioEngine) {
 			} else if (kind === "blow") {
 				tone("sine", 140, 45, 0.22, 0.9);
 				noise(0.1, "lowpass", 900, 0.6);
+			} else if (kind === "cut") {
+				noise(0.12, "highpass", 2600, 0.55);
+				tone("sawtooth", 320, 90, 0.16, 0.3);
+				noise(0.08, "lowpass", 700, 0.4);
+			} else if (kind === "clang") {
+				tone("triangle", 1850, 1780, 0.45, 0.45);
+				tone("sine", 2730, 2650, 0.3, 0.25);
+				noise(0.05, "highpass", 5200, 0.35);
 			} else if (kind === "cry") {
 				tone("triangle", 460, 240, 0.4, 0.6);
 				tone("sawtooth", 230, 120, 0.4, 0.15);

@@ -29,7 +29,7 @@ const cuts = (weapon: Weapon) => weapons[weapon].cuts;
 /** The parry a stance of holding adds, as a probability taken off the attacker's chance. */
 const holdParry = 0.15;
 /** Falls: under a quarter of the whole body left, or this much lost in a single exchange. */
-const downFraction = 0.25;
+export const downFraction = 0.25;
 const downLoss = 30;
 
 const clamp = (value: number, low: number, high: number) =>

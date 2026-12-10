@@ -1,3 +1,5 @@
+import { missCue } from "../render/combat-poses";
+import type { Weapon } from "../sim/combat";
 import {
 	fightPace,
 	strikeInterval,
@@ -9,22 +11,48 @@ import type { FloatBar } from "../ui/combat-floats";
 import type { regionCompany } from "./region-company";
 import { type PackHooks, stainLife, weaponOf } from "./region-pack-support";
 
-/** Lets the number of a blow rise from whoever took it. */
+/** A member as a blow's sound needs them: what they hold, their Mêlée and Parade, and whether they hold their ground. */
+export type Fighter = {
+	weapon: Weapon;
+	melee: number;
+	parry: number;
+	holding: boolean;
+};
+const bladed = (weapon?: Weapon) => weapon === "knife" || weapon === "sword";
+
+/**
+ * Lets the number of a blow rise from whoever took it, with its sound: a blade cuts and fists or a club thud
+ * into flesh, steel rings on armour that stops a blow and on a parry, a dodged swing whooshes.
+ */
 export function popFor(
 	session: PackHooks,
 	dogs: readonly Dog[],
 	event: PackEvent,
 	health: readonly number[],
+	fighter: (member: number) => Fighter,
 ) {
 	const { formatMessage: msg } = session.translator();
 	const view = session.view();
 	if (event.type === "bite") {
 		const spot = view.placements()[event.member]?.position;
 		if (spot) {
+			const attacker = dogs[event.dog];
+			const me = fighter(event.member);
 			session.sound(
-				dogs[event.dog]?.kind === "bandit" ? "blow" : "bite",
+				!event.hit
+					? missCue(false, me.holding, me.parry, attacker?.melee ?? 0) ===
+						"parry"
+						? "clang"
+						: "whoosh"
+					: event.absorbed
+						? "clang"
+						: attacker?.kind !== "bandit"
+							? "bite"
+							: bladed(attacker.weapon)
+								? "cut"
+								: "blow",
 				spot,
-				event.hit ? 0.8 : 0.35,
+				event.hit ? 0.8 : 0.5,
 			);
 			const wounded = event.hit && !event.absorbed;
 			if (wounded) session.sound("cry", spot, 0.6);
@@ -66,7 +94,22 @@ export function popFor(
 		const dog = dogs[event.dog];
 		if (dog) {
 			const spot = { x: dog.x, y: dog.y };
-			session.sound(event.hit ? "blow" : "whoosh", spot, 0.8);
+			const me = fighter(event.member);
+			const lost = (health[event.dog] ?? 0) - dog.health;
+			session.sound(
+				!event.hit
+					? missCue(dog.seed === undefined, false, dog.parry, me.melee) ===
+						"parry"
+						? "clang"
+						: "whoosh"
+					: lost <= 0
+						? "clang"
+						: bladed(me.weapon)
+							? "cut"
+							: "blow",
+				spot,
+				0.8,
+			);
 			if (event.hit)
 				session.sound(dog.kind === "bandit" ? "cry" : "yelp", spot, 0.6);
 			if (event.slain) session.sound("fall", spot, 0.7);
