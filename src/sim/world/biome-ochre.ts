@@ -1,0 +1,106 @@
+import { type BiomeProfile, smoothstep } from "./biome-profile";
+import { fractalNoise } from "./noise";
+import {
+	insidePolygon,
+	type Point,
+	polygonEdgeDistanceSquared,
+} from "./world-plan";
+
+/**
+ * The Ochre Steps: terraced canyons under dry heat (docs/design/biomes.md).
+ *
+ * Two things shape the ground on top of the coarse field. Mesas: the height is pulled onto flat
+ * treads joined by short cliffs, so the land rises in steps. Ravines: inside the two ravine fields
+ * of broad-plan.md, narrow slots are cut along the ridges of a noise, deep enough to read as
+ * canyons from the mesa tops. The outlines of the fields move with the seed by up to about 600 m,
+ * within the kilometre the plan allows.
+ */
+
+/** The two ravine fields of broad-plan.md, corners in order. */
+const ravineFields: readonly (readonly Point[])[] = [
+	[
+		[6144, -10220],
+		[10240, -9206],
+		[11254, -13302],
+		[7158, -14356],
+	],
+	[
+		[-6144, -9206],
+		[-2048, -8699],
+		[-1034, -13302],
+		[-5130, -14356],
+	],
+];
+
+/** Hash layers of this profile (the coarse field uses 1 to 4, the tile detail 5). */
+const layerShiftX = 6;
+const layerShiftY = 7;
+const layerRavine = 8;
+
+/** How far the seed moves a ravine outline, in metres. */
+const outlineShift = 600;
+/** The width over which a ravine fades in from the edge of its field, in metres. */
+const fadeWidth = 256;
+const fadeSquared = fadeWidth * fadeWidth;
+
+/** The ground level of the lowest mesa tread and the height of one step, in metres. */
+const treadFloor = 20;
+const stepHeight = 13;
+/** Where in a step the cliff begins and ends, as fractions of the step. */
+const cliffFrom = 0.38;
+const cliffTo = 0.62;
+
+/** Wavelength of the ravine noise in metres, and the ridge band that is cut. */
+const ravineScale = 220;
+const slotFrom = 0.78;
+const slotTo = 0.93;
+/** How deep the slots go at the heart of a field, and the broad floor sink around them. */
+const slotDepth = 64;
+const floorSink = 10;
+
+export const ochreSteps: BiomeProfile = {
+	id: "ochre-steps",
+
+	mask(seed, x, y) {
+		const wx =
+			x +
+			(fractalNoise(seed, layerShiftX, x / 4096, y / 4096, 3) - 0.5) *
+				2 *
+				outlineShift;
+		const wy =
+			y +
+			(fractalNoise(seed, layerShiftY, x / 4096, y / 4096, 3) - 0.5) *
+				2 *
+				outlineShift;
+		let best = 0;
+		for (const field of ravineFields) {
+			if (!insidePolygon(wx, wy, field)) continue;
+			const near = Math.min(
+				polygonEdgeDistanceSquared(wx, wy, field) / fadeSquared,
+				1,
+			);
+			if (near > best) best = near;
+		}
+		return best;
+	},
+
+	offset(seed, x, y, base, mask) {
+		const steps = (base - treadFloor) / stepHeight;
+		const tread = Math.floor(steps);
+		const cliff = smoothstep(cliffFrom, cliffTo, steps - tread);
+		let offset = treadFloor + stepHeight * (tread + cliff) - base;
+		if (mask > 0) {
+			const noise = fractalNoise(
+				seed,
+				layerRavine,
+				x / ravineScale,
+				y / ravineScale,
+				3,
+			);
+			const ridge = 1 - Math.abs(2 * noise - 1);
+			offset -=
+				mask * (floorSink + slotDepth * smoothstep(slotFrom, slotTo, ridge));
+		}
+		return offset;
+	},
+};

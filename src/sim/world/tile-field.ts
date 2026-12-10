@@ -5,7 +5,10 @@ import {
 	encodeHeight,
 	type HeightRange,
 } from "./coarse-field";
+import { ochreSteps } from "./biome-ochre";
+import type { BiomeProfile } from "./biome-profile";
 import { fractalNoise } from "./noise";
+import { biomeIds } from "./world-plan";
 
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
@@ -38,6 +41,15 @@ const detailAmplitude: readonly number[] = [12, 0.4, 6, 3];
 /** How much a biome leans towards bare earth where the ground is level, from 0 to 1. */
 const earthLean: readonly number[] = [0.15, 0.3, 0.45, 0.05];
 
+/**
+ * The biome profiles that shape the fine ground. Each one adds metres where its biome has weight
+ * (see biome-profile.ts); a biome without a profile keeps the plain detail noise.
+ */
+const profiles: readonly BiomeProfile[] = [ochreSteps];
+const profileBiome: readonly number[] = profiles.map((profile) =>
+	biomeIds.indexOf(profile.id),
+);
+
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
 const latticeSide = tileSize / coarseCell + 3;
 const latticeOffset = 1;
@@ -51,6 +63,9 @@ type Lattice = {
 	height: Float64Array;
 	amplitude: Float64Array;
 	lean: Float64Array;
+	/** Per profile: the weight of its biome and the value of its own mask at the lattice points. */
+	profileWeight: Float64Array[];
+	profileMask: Float64Array[];
 };
 
 /**
@@ -121,6 +136,8 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 	const height = new Float64Array(count);
 	const amplitude = new Float64Array(count);
 	const lean = new Float64Array(count);
+	const profileWeight = profiles.map(() => new Float64Array(count));
+	const profileMask = profiles.map(() => new Float64Array(count));
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	for (let row = 0; row < latticeSide; row++) {
@@ -138,9 +155,18 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 			}
 			amplitude[index] = swing;
 			lean[index] = tilt;
+			for (let p = 0; p < profiles.length; p++) {
+				const weight = weights[profileBiome[p] as number] as number;
+				(profileWeight[p] as Float64Array)[index] = weight;
+				// A mask matters only where its biome has weight: skip its cost elsewhere.
+				if (weight > 0)
+					(profileMask[p] as Float64Array)[index] = (
+						profiles[p] as BiomeProfile
+					).mask(seed, x, y);
+			}
 		}
 	}
-	return { height, amplitude, lean };
+	return { height, amplitude, lean, profileWeight, profileMask };
 }
 
 /** Bilinear read of one lattice array at a world point; the position is split on world cells. */
@@ -184,7 +210,26 @@ function heightAt(
 		y / detailScale,
 		detailOctaves,
 	);
-	return base + swing * (detail - 0.5) * 2;
+	let height = base + swing * (detail - 0.5) * 2;
+	for (let p = 0; p < profiles.length; p++) {
+		const weight = sampleLattice(
+			lattice.profileWeight[p] as Float64Array,
+			x,
+			y,
+			tx,
+			ty,
+		);
+		if (weight <= 0) continue;
+		const mask = sampleLattice(
+			lattice.profileMask[p] as Float64Array,
+			x,
+			y,
+			tx,
+			ty,
+		);
+		height += weight * (profiles[p] as BiomeProfile).offset(seed, x, y, base, mask);
+	}
+	return height;
 }
 
 function lerp(from: number, to: number, t: number): number {
