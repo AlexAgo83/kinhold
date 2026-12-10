@@ -33,6 +33,7 @@ import {
 	startGround,
 } from "./region-river";
 import { clamp, loadRegion } from "./region-terrain";
+import { detailExtent, type GeneratedTiles } from "./region-tile-source";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
 import { worldLife } from "./world-life";
@@ -60,6 +61,8 @@ export async function startRegionScene(
 	game: {
 		/** The generated coarse field of the whole Broad, drawn beyond the baked horizon. */
 		world: CoarseField;
+		/** Tiles generated beyond the baked area, in place of a fetch. */
+		generated?: GeneratedTiles;
 		elapsed(now: number): number;
 		hour(elapsed: number): number;
 		measure(): boolean;
@@ -101,7 +104,12 @@ export async function startRegionScene(
 	const { regionMax, regionMin } = region;
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const horizon = await buildRegionHorizon(scene, region, game.world);
+	const horizon = await buildRegionHorizon(
+		scene,
+		region,
+		game.world,
+		detailExtent(region, game.generated),
+	);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	const arrive = (seed: number) =>
@@ -140,6 +148,7 @@ export async function startRegionScene(
 		(x, z) => riverDistance(region.river, x, z),
 		(update) => measureStreaming(update),
 		(x, z) => Math.hypot(x - clearing.x, z - clearing.y) < arrivalClearing,
+		game.generated,
 	);
 	const { height } = tiles;
 	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
