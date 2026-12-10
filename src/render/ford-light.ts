@@ -240,7 +240,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 			if (map)
 				map.refreshRate = lite
 					? RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYTWOFRAMES
-					: RenderTargetTexture.REFRESHRATE_RENDER_ONCE_PER_FRAME;
+					: RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
 			pipeline.depthOfFieldEnabled = !benchOff("dof");
 			pipeline.bloomEnabled = !benchOff("bloom");
 			const wanted = Boolean(occlusion) && !benchOff("ssao");
