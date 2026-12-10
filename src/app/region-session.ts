@@ -11,6 +11,7 @@ import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
 import { raining } from "../sim/weather";
+import { generateCoarseField } from "../sim/world/coarse-field";
 import {
 	createTranslator,
 	type Translator,
@@ -61,6 +62,9 @@ import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
+
+/** Until saves carry a world seed (step 7 of docs/design/world-generation.md) the generated Broad has one. */
+const broadSeed = 1;
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -438,6 +442,7 @@ export async function startRegionSession(
 			isMotionReduced,
 			() => settings.frameLimit,
 			{
+				world: generateCoarseField(broadSeed, 4),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),

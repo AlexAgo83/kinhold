@@ -118,8 +118,18 @@ export function encodeHeight(height: number, range: HeightRange): number {
 	return value < 0 ? 0 : Math.min(value, 65535);
 }
 
+/** The metres a stored height covers: a little wider than the baked region's range. */
+export const generatedHeightRange: HeightRange = { min: -160, max: 400 };
+
 export type CoarseField = {
 	seed: number;
+	/** The metres the stored heights cover, so a reader needs no other source to decode them. */
+	range: HeightRange;
+	/** Where the first sample sits, the spacing of the samples and the side covered, in metres. */
+	minX: number;
+	minY: number;
+	cell: number;
+	extent: number;
 	/** 1 for the full 32 m field, 4 for the 128 m grid the distant mesh draws. */
 	stride: number;
 	side: number;
@@ -130,8 +140,8 @@ export type CoarseField = {
 
 export function generateCoarseField(
 	seed: number,
-	range: HeightRange,
 	stride = 1,
+	range: HeightRange = generatedHeightRange,
 ): CoarseField {
 	const side = (coarseSide - 1) / stride + 1;
 	const heights = new Uint16Array(side * side);
@@ -147,7 +157,18 @@ export function generateCoarseField(
 				weights[index * 4 + k] = Math.floor((blend[k] as number) * 255 + 0.5);
 		}
 	}
-	return { seed, stride, side, heights, weights };
+	return {
+		seed,
+		range,
+		minX: planMinX,
+		minY: planMinY,
+		cell: coarseCell * stride,
+		extent: planMaxX - planMinX,
+		stride,
+		side,
+		heights,
+		weights,
+	};
 }
 
 /**

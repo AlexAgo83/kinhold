@@ -21,8 +21,8 @@ describe("the coarse field", () => {
 	});
 
 	it("gives the same bytes for the same seed and others for another", () => {
-		const a = generateCoarseField(7, range, 32);
-		const b = generateCoarseField(7, range, 32);
+		const a = generateCoarseField(7, 32);
+		const b = generateCoarseField(7, 32);
 		expect(checksum(a.heights)).toBe(checksum(b.heights));
 		expect(checksum(a.weights)).toBe(checksum(b.weights));
 		const differs = [0, 4000, 9000].some(
@@ -32,7 +32,7 @@ describe("the coarse field", () => {
 	});
 
 	it("is pinned: any change of the algorithm changes these checksums", () => {
-		const field = generateCoarseField(7, range, 32);
+		const field = generateCoarseField(7, 32);
 		expect(field.side).toBe(33);
 		expect(checksum(field.heights)).toBe(PINNED_HEIGHTS);
 		expect(checksum(field.weights)).toBe(PINNED_WEIGHTS);
@@ -81,5 +81,5 @@ describe("the coarse field", () => {
 	});
 });
 
-const PINNED_HEIGHTS = 291161988;
+const PINNED_HEIGHTS = 2039844305;
 const PINNED_WEIGHTS = 410616138;
