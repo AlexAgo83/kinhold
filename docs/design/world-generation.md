@@ -164,3 +164,7 @@ The index keeps every segment in 512 m cells; a point reads only the segments wi
 - **Axis order of a tile.** A generated tile is row-major with row 0 at its south edge and column 0 at its west edge. The baked tiles' row order is not read here; plugging the generator into the decode worker must check it against the baked data first.
 - **Seed choice.** Does the player see or pick the seed, or only get a random one per new game? The layout never changes, so this is a presentation question.
 - **Rivers and roads at region borders.** Crossing between a baked and a generated tile at the river is the most likely visible seam; the seam test covers heights, but not the water surface.
+
+## Open question: cost of a profiled tile
+
+Measured in Node on a worker at load about 3.6, two runs, one 513 x 513 tile: Thistlewake 97 ms in both, Lanternfell 242 to 268 ms (about 2.5 times; the Ochre Steps profile costs about 1.9 times). The Lanternfell profile already skips its ridge noise where the highland mask is zero and uses one warp octave and two ridge octaves. Options to go lower: sample the ridge field on the 32 m lattice and read it back bilinearly (cheapest, softer crests), drop the warp (straighter crests), or generate heights for a profiled tile at 4 m and upsample (halves every per-sample cost for all profiles). Not decided.
