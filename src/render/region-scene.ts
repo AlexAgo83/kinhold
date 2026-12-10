@@ -394,14 +394,19 @@ export async function startRegionScene(
 		lootPosition: loot.position,
 		removeLoot: loot.remove,
 		lootRipe: loot.ripe,
-		placeLoot(id: string, item: string, spot?: MapPoint) {
+		placeLoot(
+			id: string,
+			item: string,
+			spot?: MapPoint,
+			kind: "item" | "carcass" = spot ? "carcass" : "item",
+		) {
 			// Half a metre in front of the character, where it stays in reach and in sight.
 			const { position: at, heading } = placement();
 			const point = spot ?? {
 				x: at.x + Math.sin(heading) * 0.5,
 				y: at.y + Math.cos(heading) * 0.5,
 			};
-			loot.add({ id, kind: spot ? "carcass" : "item", point, item });
+			loot.add({ id, kind, point, item });
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
 		showPack: pack.sync,

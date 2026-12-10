@@ -794,6 +794,8 @@
 	"settingsPauseOnFight": "Pause on a fight",
 	"settingsPauseOnFightHint": "Stop the clock when hostiles attack",
 	"hudEventRisen": "{name} gets up.",
+	"hudEventHelpedUp": "{helper} helps {name} back to their feet.",
+	"hudEventDisarmed": "{name} is struck on the arm and drops the {item}.",
 	"hudFloatMiss": "Miss",
 	"hudFloatDown": "Down",
 	"hudFloatBleeding": "Bleeding",

@@ -36,6 +36,7 @@ import {
 } from "./pack-rules";
 import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
+import { armForce } from "./wounds";
 
 export { reach } from "./pack-rules";
 
@@ -124,6 +125,8 @@ export type PackEvent =
 			dead?: boolean;
 			/** The worn gear stopped the whole blow: no wound. */
 			absorbed?: boolean;
+			/** The blow on the weapon arm made the member drop their blade (`dropsWeapon`). */
+			dropped?: boolean;
 	  }
 	| {
 			type: "strike";
@@ -355,7 +358,10 @@ export function stepPack(
 		if (hit) {
 			const { lost, out } = hurtHostile(
 				dog,
-				strikeDamage(member.weapon, member.profile.stats.strength.level),
+				Math.round(
+					strikeDamage(member.weapon, member.profile.stats.strength.level) *
+						armForce(member.profile),
+				),
 				member.weapon,
 				random,
 				hour,

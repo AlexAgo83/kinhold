@@ -24,6 +24,7 @@ import { addThreat, fadeThreat, reelTime } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
+import { type Help, helpTime, stepHelp } from "../sim/wounds";
 import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
@@ -100,6 +101,9 @@ export function regionPackSession(
 		});
 
 	/** Blows the hostiles meet this frame, handed to the view with the pack. */
+	/** Fallen members an ally is helping up, and the allies kneeling to do it. */
+	const helps = new Map<number, Help>();
+	const kneeling = new Set<number>();
 	const dogCues: { dog: number; pose: CombatCue; ms: number }[] = [];
 	/** A hostile hit staggers; one missed blocks or dodges, by its own Parade against the attacker's Mêlée. */
 	const struck = (dog: number, hit: boolean, slain: boolean, melee: number) => {
@@ -135,6 +139,7 @@ export function regionPackSession(
 			if (!owner) return;
 			shake(owner.fieldCharacter.save().profile, -4);
 			if (!fallen.has(member)) session.view().cue(member, "stagger", 700);
+			if (event.dropped) session.disarmed(member, place(member));
 			session.journal(
 				(msg) =>
 					msg(event.absorbed ? "hudEventAbsorbed" : "hudEventBitten", {
@@ -524,7 +529,12 @@ export function regionPackSession(
 						view.walkable,
 					);
 					for (const event of fresh) {
-						popFor(session, dogs, event, health);
+						popFor(session, dogs, event, health, (member) => ({
+							weapon: preys[member]?.weapon ?? "fists",
+							melee: profile(member)?.stats.melee.level ?? 0,
+							parry: profile(member)?.stats.parry.level ?? 0,
+							holding: stances[member] === "hold",
+						}));
 						// A member bitten turns, by threat, toward whoever hurts them most.
 						if (event.type === "bite" && event.lost) {
 							const threat = aim.threat.get(event.member) ?? {};
@@ -566,6 +576,43 @@ export function regionPackSession(
 					session.pause();
 				}
 				for (const event of events) note(event);
+				// An ally standing by a fallen member kneels and helps them up, unless a blow stops them.
+				const lifted = stepHelp(
+					helps,
+					preys.map((prey, index) => ({
+						...prey,
+						hitAt: memberHit[index],
+						down: fallen.has(index),
+					})),
+					clock,
+				);
+				for (const [, { helper }] of helps)
+					if (!kneeling.has(helper)) {
+						kneeling.add(helper);
+						view.cue(helper, "kneel", helpTime * 1000);
+					}
+				for (const helper of [...kneeling])
+					if (![...helps.values()].some((help) => help.helper === helper)) {
+						kneeling.delete(helper);
+						if (!lifted.some((lift) => lift.helper === helper))
+							view.cue(helper);
+					}
+				for (const { member, helper } of lifted) {
+					const fallenOne = company[member];
+					const ally = company[helper];
+					if (!fallenOne || !ally) continue;
+					fallen.delete(member);
+					fallenOne.orders.wait();
+					view.cue(member, "rise", 1500);
+					session.journal(
+						(msg) =>
+							msg("hudEventHelpedUp", {
+								helper: ally.name(msg),
+								name: fallenOne.name(msg),
+							}),
+						places[member]?.position ?? { x: 0, y: 0 },
+					);
+				}
 				move(places.map(({ position }) => position));
 			}
 			// Members who carry a blade draw it while a hostile is near, and sheathe it when the field is clear.

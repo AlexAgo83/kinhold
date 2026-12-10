@@ -115,3 +115,13 @@ Every person on the field is built as the company's members are, so a raider cou
 - A member whose vital part reaches 0 is now down as well as dead, so a fight can no longer stall with the dead standing.
 
 The [raider tests](../../../src/sim/npc.test.ts) check that a seed always draws the same raider, that the threat level hardens it, and that a blow wounds one part less its armour.
+
+## Wounds that matter, and blows you can read
+
+A limb under 40 of its health is badly hurt (`src/sim/wounds.ts`). The weapon is held in the right hand: a badly hurt right arm strikes at 60 % of its force, for members and raiders alike. A blow on that arm costing 8 points or more that leaves it badly hurt makes a member drop a knife or sword: it falls at their feet as a ground pile the company can pick up, the journal reads "{name}, touché au bras, lâche son arme : {item}", and they fight on with their fists. A leg under 40 walks and runs at 60 % (`legPace`, inside the walking pace every order uses); a leg at 0 is broken and puts its owner down. None of this draws extra randomness: it reads the blow the fight already drew, so seeded fights replay the same.
+
+A fallen member who is alive, has a quarter of the body left and two unbroken legs can be helped up during a fight: the nearest standing ally within 1.6 m kneels by them, and after 3 seconds the fallen member rises ("{helper} aide {name} à se relever"). A blow on the helper, the helper falling or stepping away stops the lift; it starts again from nothing (`stepHelp`). Once the hostiles are gone, the fallen still get up on their own when the bleeding stops, as before.
+
+Each blow sounds by what it meets: a blade cutting flesh ("cut"), fists or a club thudding ("blow"), a wolf's bite, and steel ringing ("clang") on armour that stops the whole blow and on a parry; a dodged swing whooshes. Parry or dodge is the one the fight already plays (`missCue`): a member holding their ground, or whose Parade matches the attacker's Mêlée, blocks; anyone else, and every wolf, sidesteps. A blow that lands staggers the figure for the reel time and lifts its number over it, as before.
+
+Not yet: a flash on the struck body part and a spark on a parry.

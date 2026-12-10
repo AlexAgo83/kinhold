@@ -1,4 +1,5 @@
 import { wornGarments } from "../../content/field-inventory";
+import type { FightSound } from "../audio/effects";
 import type { CombatCue } from "../render/combat-poses";
 import { circles, manRadius } from "../sim/bodies";
 import type { Weapon } from "../sim/combat";
@@ -148,14 +149,12 @@ export type PackHooks = {
 		point: MapPoint,
 	) => void;
 	translator: () => Translator;
+	/** A blow made a member drop the blade in their hand: it falls at their feet. */
+	disarmed: (member: number, point: MapPoint) => void;
 	/** A dog died at a point: its body stays. */
 	slain: (dog: number, point: MapPoint, items: readonly string[]) => void;
 	/** A sound of the fight at a map point. */
-	sound: (
-		kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
-		point: MapPoint,
-		volume?: number,
-	) => void;
+	sound: (kind: FightSound, point: MapPoint, volume?: number) => void;
 	/** Bars over the entities and numbers rising from them. */
 	floats: {
 		update(bars: readonly FloatBar[]): void;

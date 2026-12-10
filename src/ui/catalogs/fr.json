@@ -794,6 +794,8 @@
 	"settingsPauseOnFight": "Pause au combat",
 	"settingsPauseOnFightHint": "Arrête l’horloge quand des hostiles attaquent",
 	"hudEventRisen": "{name} se relève.",
+	"hudEventHelpedUp": "{helper} aide {name} à se relever.",
+	"hudEventDisarmed": "{name}, touché au bras, lâche son arme : {item}.",
 	"hudFloatMiss": "Raté",
 	"hudFloatDown": "À terre",
 	"hudFloatBleeding": "Saigne",

@@ -146,6 +146,17 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
+		disarmed: (index, point) => {
+			const member = company[index];
+			const pack = member?.fieldCharacter.pack;
+			const blade = pack?.items.find(
+				({ kind, at }) =>
+					(kind === "sword" || kind === "knife") &&
+					(at === "rightHand" || at === "leftHand" || at === "tool"),
+			);
+			if (member && pack && blade)
+				loot.drop(blade.id, pack, point, (msg) => member.name(msg));
+		},
 		slain: (dog, point, items) => loot.leave(dog, point, items),
 		sound: (kind, point, volume) => sounds.fight(kind, point, volume),
 		floats: {
