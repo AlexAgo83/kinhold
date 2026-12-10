@@ -158,3 +158,13 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- 
 `tools/animation/figure_checks.py` prints a `CHECK` line per generated piece during the build: height against the garment it replaces (within 15 percent), the share of vertices within 3 mm of a covered skin panel (at most 10 percent; the known pieces measure 3 to 5 percent), whether the widening cap was reached (a WARN) and the lowest edge in centimetres, which shows a "long" piece that stops at the calf. A FAIL stops the build unless `KH_ALLOW_CHECKS=1`.
 
 With `--sheet`, `render_piece_sheet.py` (Blender 4.2) writes one contact sheet per piece into `.jarvis-artifacts/figure-sheets`: the original garment on top, the piece below, at rest, walking and crouching, from the front, the side and the back.
+
+## Adding a generated garment
+
+1. Generate the piece (InstantMesh on a build host), prepare it with `tools/animation/prepare_generated_piece.py KIND SOURCE.glb OUT.glb ICON.webp [TURN]` and put the GLB in `tools/animation/pieces/<kind>-<variant>.glb` (`torso` or `trousers`) and the icon in `assets/ui/items/<kebab item>.webp`.
+2. Declare it once in `tools/animation/garments.json`: kind, variant, item id, garment key (`tunic-<variant>`, `trousers-<variant>`), slot, size, grams, protection per body part, English and French names and description, wild loot flag.
+3. `node tools/garments.mjs write` inserts the missing rows (inventory item and garment maps, protection, item label, item icon, wild loot, both catalogs, the THIRD_PARTY icon row) next to a neighbouring generated item and never rewrites an existing one; `node tools/garments.mjs check` lists every place still lacking one. The check also runs in the test suite on the real repository, so a piece without its rows fails CI.
+4. `KINFALL_BUILD_HOST=user@host tools/build-figures.sh --sheet` rebuilds both figures, prints the piece checks, rewrites the figure hashes and renders the contact sheets to read.
+5. `tools/capture.sh <branch> garment-studio:<item>` and `garment:<item>` (the Studio, then the game with real clicks) capture it on both bodies; `shirt-studio` and `shirt` stay the hemp shirt.
+
+Add a test row in `src/render/figure-equipment.test.ts` only when the garment brings a new covering rule.

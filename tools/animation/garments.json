@@ -1,0 +1,110 @@
+[
+	{
+		"kind": "torso",
+		"variant": "shirt",
+		"item": "hempShirt",
+		"garment": "tunic-shirt",
+		"slot": "torso",
+		"width": 2,
+		"height": 2,
+		"grams": 600,
+		"protection": {
+			"torso": 2,
+			"belly": 2
+		},
+		"name": {
+			"en": "Hemp shirt",
+			"fr": "Chemise de chanvre"
+		},
+		"garmentName": {
+			"en": "Hemp shirt",
+			"fr": "Chemise de chanvre"
+		},
+		"description": {
+			"en": "A short-sleeved shirt of coarse hemp with a turned collar, open at the chest.",
+			"fr": "Chemise à manches courtes de chanvre grossier, au col rabattu, ouverte sur la poitrine."
+		},
+		"wildLoot": true
+	},
+	{
+		"kind": "torso",
+		"variant": "mail",
+		"item": "leatherMail",
+		"garment": "tunic-mail",
+		"slot": "torso",
+		"width": 2,
+		"height": 2,
+		"grams": 4500,
+		"protection": {
+			"torso": 4,
+			"belly": 4
+		},
+		"name": {
+			"en": "Leather and mail armour",
+			"fr": "Armure de cuir et de mailles"
+		},
+		"garmentName": {
+			"en": "Leather and mail armour",
+			"fr": "Armure de cuir et de mailles"
+		},
+		"description": {
+			"en": "A short-sleeved mail shirt under a worn leather jerkin, strapped and belted, with pouches at the hip.",
+			"fr": "Une cotte de mailles à manches courtes sous un gilet de cuir usé, sanglé et ceinturé, avec des bourses à la hanche."
+		},
+		"wildLoot": true
+	},
+	{
+		"kind": "trousers",
+		"variant": "breeches",
+		"item": "hempBreeches",
+		"garment": "trousers-breeches",
+		"slot": "legs",
+		"width": 2,
+		"height": 2,
+		"grams": 700,
+		"protection": {
+			"leftLeg": 1,
+			"rightLeg": 1
+		},
+		"name": {
+			"en": "Hemp breeches",
+			"fr": "Braies de chanvre"
+		},
+		"garmentName": {
+			"en": "Hemp breeches",
+			"fr": "Braies de chanvre"
+		},
+		"description": {
+			"en": "Baggy knee-length breeches of coarse hemp, tied below the knee.",
+			"fr": "Larges braies de chanvre grossier, nouées sous le genou."
+		},
+		"wildLoot": true
+	},
+	{
+		"kind": "trousers",
+		"variant": "long",
+		"item": "longTrousers",
+		"garment": "trousers-long",
+		"slot": "legs",
+		"width": 2,
+		"height": 2,
+		"grams": 1000,
+		"protection": {
+			"leftLeg": 1,
+			"rightLeg": 1
+		},
+		"name": {
+			"en": "Cloth trousers",
+			"fr": "Pantalon de toile"
+		},
+		"garmentName": {
+			"en": "Cloth trousers",
+			"fr": "Pantalon de toile"
+		},
+		"description": {
+			"en": "Wide trousers of coarse brown cloth, cut to the calf and belted at the waist.",
+			"fr": "Large pantalon de grosse toile brune, coupé aux mollets et serré à la ceinture."
+		},
+		"wildLoot": true
+	}
+]

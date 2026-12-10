@@ -15,6 +15,7 @@ import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { followShots } from "./capture-follow";
+import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
@@ -32,7 +33,6 @@ import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
-import { shirtGameShots, shirtStudioShots } from "./capture-shirt";
 import { skinShots } from "./capture-skin";
 import {
 	installRegionClock,
@@ -41,7 +41,8 @@ import {
 } from "./region-browser-settings";
 
 // Real-build captures for a pull request: run through `tools/capture.sh`, never part of CI.
-const scenario = process.env.KINFALL_CAPTURE;
+// A scenario may carry one argument after a colon, as in `garment:leatherMail`.
+const [scenario, scenarioArg] = (process.env.KINFALL_CAPTURE ?? "").split(":");
 const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
 test.skip(!scenario, "Set KINFALL_CAPTURE to a scenario name");
 test.describe.configure({ timeout: 600_000 });
@@ -78,6 +79,7 @@ async function startGame(page: Page) {
 			"helmet",
 			"boots",
 			"shirt",
+			"garment",
 			"arrival",
 			"arrival-2",
 			...playOn,
@@ -475,7 +477,8 @@ const scenarios: Record<
 	chase: (page, canvas, shot) => chaseShots(page, canvas, shot),
 	helmet: (page, canvas, shot) => helmetGameShots(page, canvas, shot),
 	boots: (page, _canvas, shot) => bootsGameShots(page, shot),
-	shirt: (page, _canvas, shot) => shirtGameShots(page, shot),
+	shirt: (page, _canvas, shot) => garmentGameShots(page, shot),
+	garment: (page, _canvas, shot) => garmentGameShots(page, shot, scenarioArg),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	hunt: (page, canvas, shot) => huntShots(page, canvas, shot),
@@ -605,6 +608,7 @@ for (const theme of ["light", "dark"] as const) {
 				"helmet-studio",
 				"boots-studio",
 				"shirt-studio",
+				"garment-studio",
 			].includes(scenario ?? "")
 		)
 			throw new Error(
@@ -640,7 +644,9 @@ for (const theme of ["light", "dark"] as const) {
 		else if (scenario === "boots-studio")
 			await bootsStudioShots(page, creatorShot);
 		else if (scenario === "shirt-studio")
-			await shirtStudioShots(page, creatorShot);
+			await garmentStudioShots(page, creatorShot);
+		else if (scenario === "garment-studio")
+			await garmentStudioShots(page, creatorShot, scenarioArg);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);
