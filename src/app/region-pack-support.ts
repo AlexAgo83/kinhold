@@ -1,3 +1,4 @@
+import { wornGarments } from "../../content/field-inventory";
 import type { CombatCue } from "../render/combat-poses";
 import { circles, manRadius } from "../sim/bodies";
 import type { Weapon } from "../sim/combat";
@@ -5,6 +6,7 @@ import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
+import { npcRaider } from "../sim/npc";
 import { bandits, type Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -126,6 +128,7 @@ export type PackHooks = {
 			reduced: boolean,
 			inspected?: number,
 			cues?: readonly { dog: number; pose: CombatCue; ms: number }[],
+			worn?: readonly (readonly string[] | undefined)[],
 		): void;
 	};
 	clock: { elapsed(): number; hours(): number };
@@ -181,3 +184,21 @@ export const bladeOut = (
 			state !== "flee" &&
 			gap({ x, y }, at) <= sight,
 	);
+
+/**
+ * What a raider shows: the garments and carried blade of its gear, named as the members' worn items are. A raider
+ * from an older save has no gear yet: it shows the gear its seed draws, with the blade it carries.
+ */
+export function raiderGarments(dog: Dog) {
+	if (dog.seed === undefined) return undefined;
+	const gear = (dog.gear ?? npcRaider(dog.seed, 1).gear).map((item) =>
+		!dog.gear && item.slot === "rightHand"
+			? { ...item, kind: dog.weapon ?? item.kind }
+			: item,
+	);
+	return wornGarments({
+		width: 0,
+		height: 0,
+		items: gear.map(({ kind, slot }) => ({ id: kind, kind, at: slot })),
+	});
+}
