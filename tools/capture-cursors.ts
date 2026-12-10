@@ -106,6 +106,11 @@ export async function cursorShots(
 	// Before the fight the company stands together in the open and the chest's marker shows: ally and loot.
 	await stepRegionClock(page, 2000);
 	const early = await spots();
+	console.log(
+		"cursor-spots",
+		await canvas.evaluate((node) => node.dataset.player?.slice(0, 600)),
+		await page.locator(".kf-loot-marker").count(),
+	);
 	await take("ally", early.ally);
 	await take("loot", early.loot);
 	await closeOnFight(page, canvas);
