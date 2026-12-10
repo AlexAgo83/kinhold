@@ -7,6 +7,7 @@ import {
 	wholeness,
 } from "../sim/combat";
 import { type Dog, type PackEvent, packActive } from "../sim/pack";
+import { weakLimbs } from "../sim/wounds";
 import type { FloatBar } from "../ui/combat-floats";
 import type { regionCompany } from "./region-company";
 import { type PackHooks, stainLife, weaponOf } from "./region-pack-support";
@@ -151,8 +152,12 @@ export function bars(
 	dogs.forEach((dog, index) => {
 		const at = heads[index];
 		if (!at || dog.state === "dead" || dog.state === "gone") return;
-		// Game shows its bar only once wounded; hostiles, while the pack fights.
-		if (dog.kind === "deer" ? dog.health >= dog.maxHealth : !fight) return;
+		// A bar only for one in the fight or hurt: game once wounded, a hostile while it hunts or once hit.
+		const hunting =
+			fight &&
+			dog.kind !== "deer" &&
+			(dog.state === "chase" || dog.state === "bite");
+		if (!hunting && dog.health >= dog.maxHealth) return;
 		list.push({
 			key: `dog-${index}`,
 			...at,
@@ -193,8 +198,20 @@ export function bars(
 			: profile.wounds.some(({ bleeding }) => bleeding)
 				? msg("hudFloatBleeding")
 				: undefined;
+		const limbs = weakLimbs(profile);
+		const weak = limbs.some((part) => part.endsWith("Arm"))
+			? "arm"
+			: limbs.length
+				? "leg"
+				: undefined;
 		// This bar is the whole body's state, not the worst wound the cards show: it says so.
-		const whole = msg("healthWhole", { value: Math.round(ratio * 100) });
+		const whole = [
+			label,
+			msg("healthWhole", { value: Math.round(ratio * 100) }),
+			weak && msg(weak === "arm" ? "hudFloatWeakArm" : "hudFloatWeakLeg"),
+		]
+			.filter(Boolean)
+			.join(". ");
 		list.push({
 			key: `member-${index}`,
 			...at,
@@ -202,7 +219,8 @@ export function bars(
 			ratio,
 			label,
 			attack,
-			name: label ? `${label}. ${whole}` : whole,
+			weak,
+			name: whole,
 		});
 	});
 	return list;

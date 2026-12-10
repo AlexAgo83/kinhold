@@ -13,6 +13,12 @@ const weakPace = 0.6;
 /** Points a single blow on the weapon arm must cost to make the hand let go. */
 const dropBlow = 8;
 
+/** The arms and legs under `weakLimb`, which strike weaker or walk slower: the float bars mark them. */
+export const weakLimbs = ({ health }: FieldProfile) =>
+	(["leftArm", "rightArm", "leftLeg", "rightLeg"] as const).filter(
+		(part) => health[part] < weakLimb,
+	);
+
 /** The share of a fighter's strike force the weapon arm still gives. */
 export const armForce = (profile: FieldProfile) =>
 	profile.health[weaponArm] < weakLimb ? weakForce : 1;
