@@ -24,7 +24,8 @@ BAND = 0.02
 # Past this a ring would read as a flared bucket; what still crosses is left for the crossing report.
 WIDEST = 1.35
 # Prepared pieces: kind, the figure's own garment, and where the cloth must reach.
-KINDS = {"trousers": "garment-trousers"}
+# The torso replaces the figure's tunic: `torso-<variant>.glb` becomes `garment-tunic-<variant>`.
+KINDS = {"trousers": ("garment-trousers", "trousers"), "torso": ("garment-tunic", "tunic")}
 
 
 def world_points(obj):
@@ -36,14 +37,28 @@ def box(points):
             Vector([max(p[i] for p in points) for i in range(3)]))
 
 
-def place(generated, original):
-    """A copy of the prepared piece (1 m tall, centred, front to -Y) scaled onto the original garment's bounds."""
+def waist_size(points, base, height):
+    """Width and depth of the points between 8 % and 30 % of the height above `base`: the body, with no arms."""
+    band = [p for p in points if base + 0.08 * height <= p.z <= base + 0.30 * height]
+    lo, hi = box(band)
+    return hi - lo
+
+
+def place(generated, original, body_only=False):
+    """A copy of the prepared piece (1 m tall, centred, front to -Y) scaled onto the original garment's bounds.
+
+    With body_only the width and depth follow the garment's waist instead of its whole span, which in the rest
+    pose includes the outstretched arms; the sleeves then follow the arms through the skin weights."""
     lo, hi = box(world_points(original))
     piece = generated.copy()
     piece.data = generated.data.copy()
     bpy.context.scene.collection.objects.link(piece)
     glo, ghi = box([v.co for v in generated.data.vertices])
     size, gsize = hi - lo, ghi - glo
+    if body_only:
+        mine = waist_size(world_points(original), lo.z, size.z)
+        theirs = waist_size([v.co for v in generated.data.vertices], glo.z, gsize.z)
+        size = Vector((mine.x * gsize.x / theirs.x, mine.y * gsize.y / theirs.y, size.z))
     fit = (Matrix.Translation(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
            @ Matrix.Diagonal((size.x / gsize.x, size.y / gsize.y, size.z / gsize.z, 1)))
     piece.parent = None
@@ -124,24 +139,24 @@ def add_generated_pieces(rig, folder):
     """Add `garment-<kind>-<variant>` for every prepared piece in the folder; returns the new objects."""
     objects = bpy.data.objects
     made = []
-    for kind, own in KINDS.items():
+    for kind, (own, prefix) in KINDS.items():
         original = objects[own]
         legs = [objects[n] for n in LEGS if n in objects]
         sources = [original, *legs]
         skin_points = [p for o in legs for p in world_points(o)]
-        crotch = crotch_height(skin_points)
+        crotch = crotch_height(skin_points) if kind == "trousers" else 0.0
         for path in sorted(folder.glob(f"{kind}-*.glb")):
             before = set(objects)
             bpy.ops.import_scene.gltf(filepath=str(path))
             new = [o for o in objects if o not in before]
             generated = next(o for o in new if o.type == "MESH")
             generated.data.transform(generated.matrix_world)
-            piece = place(generated, original)
-            widest = clear_legs(piece, skin_points, crotch)
+            piece = place(generated, original, body_only=kind == "torso")
+            widest = clear_legs(piece, skin_points, crotch) if kind == "trousers" else 1.0
             skin(piece, rig, sources)
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)
-            piece.name = piece.data.name = f"garment-{path.stem}"
+            piece.name = piece.data.name = f"garment-{prefix}-{path.stem.split('-', 1)[1]}"
             attach(piece, rig)
             print("PIECE", piece.name, "triangles", sum(len(p.vertices) - 2 for p in piece.data.polygons),
                   "widest", widest, "crotch", round(crotch, 3))

@@ -19,6 +19,7 @@ export const itemLabels: Record<
 	knife: ["sheetKnife", "sheetKnifeDesc"],
 	braies: ["sheetBraies", "sheetBraiesDesc"],
 	hempBreeches: ["sheetHempBreeches", "sheetHempBreechesDesc"],
+	hempShirt: ["sheetHempShirt", "sheetHempShirtDesc"],
 	boots: ["sheetBoots", "sheetBootsDesc"],
 	lacedBoots: ["sheetLacedBoots", "sheetLacedBootsDesc"],
 	ridingBoots: ["sheetRidingBoots", "sheetRidingBootsDesc"],

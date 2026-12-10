@@ -101,6 +101,31 @@ test("hides covered skin and restores it when the garment is removed", () => {
 	scene.getEngine().dispose();
 });
 
+test("a generated tunic variant shows the arm skin and covers the shirt like the tunic", () => {
+	const scene = new Scene(new NullEngine());
+	const root = new TransformNode("root", scene);
+	const part = (name: string) => {
+		const mesh = new Mesh(name, scene);
+		mesh.parent = root;
+		return mesh;
+	};
+	const tunic = part("garment-tunic");
+	const variant = part("garment-tunic-shirt");
+	const arms = part("skin-tunic");
+	const under = part("garment-shirt@tunic");
+	const outfit = outfitNodes(root);
+	const state = () =>
+		[tunic, variant, arms, under].map((mesh) => mesh.isEnabled());
+	wear(outfit, new Set(["tunic", "shirt"]));
+	expect(state()).toEqual([true, false, false, false]);
+	// The variant's short sleeves leave the arms bare, and it hides the shirt body as the tunic does.
+	wear(outfit, new Set(["tunic-shirt", "shirt"]));
+	expect(state()).toEqual([false, true, true, false]);
+	wear(outfit, new Set(["shirt"]));
+	expect(state()).toEqual([false, false, true, true]);
+	scene.getEngine().dispose();
+});
+
 test("hangs carried weapons at their sheaths and draws a blade into the hand", () => {
 	const scene = new Scene(new NullEngine());
 	const root = new TransformNode("root", scene);
