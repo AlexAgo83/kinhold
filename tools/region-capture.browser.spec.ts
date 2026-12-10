@@ -9,9 +9,11 @@ import {
 import { windAt } from "../src/render/world-wind";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { chaseShots } from "./capture-chase";
+import { cursorShots } from "./capture-cursors";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
@@ -22,6 +24,7 @@ import {
 	playOn,
 	playthroughShots,
 } from "./capture-playthrough";
+import { raiderShots } from "./capture-raiders";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
@@ -63,9 +66,17 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		companions: ["pack", "inspect", "helmet", "boots", ...playOn].includes(
-			scenario ?? "",
-		),
+		companions: [
+			"pack",
+			"inspect",
+			"helmet",
+			"boots",
+			"arrival",
+			"arrival-2",
+			...playOn,
+		].includes(scenario ?? ""),
+		// The second arrival capture turns the arrival with another seed than the region's own.
+		arrivalSeed: scenario === "arrival-2" ? 2 : undefined,
 		hour:
 			scenario?.endsWith("dusk") || scenario === "moon-rise"
 				? 17
@@ -85,7 +96,11 @@ async function startGame(page: Page) {
 		});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
-	if ([...playOn, "bushes", "roam", "mass"].includes(scenario ?? ""))
+	if (
+		[...playOn, "bushes", "roam", "mass", "outnumber", "raiders"].includes(
+			scenario ?? "",
+		)
+	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -364,6 +379,10 @@ const scenarios: Record<
 		await shot("ground-375");
 	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	// The camera pans over a hurt member in the fight: its bar read against its figure frame by frame.
+	follow: followShots,
+	// The game's cursor in each state, read under the real pointer and drawn into the shot.
+	cursors: cursorShots,
 	pack: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
@@ -381,6 +400,24 @@ const scenarios: Record<
 		for (let frame = 1; frame <= 3; frame++) {
 			await stepRegionClock(page, 1000);
 			await shot(`melee-${frame}`);
+		}
+	},
+	// The same fight at three moments 0.8 game second apart: the hairline under each fighter's
+	// bar fills between its strikes. Each shot logs every bar's fill, read from the page.
+	strikes: async (page, canvas, shot) => {
+		await closeOnFight(page, canvas);
+		for (let frame = 1; frame <= 3; frame++) {
+			await stepRegionClock(page, 800);
+			const fills = await page
+				.locator(
+					".kf-float-bar:not([hidden]) .kf-float-bar__attack:not([hidden])",
+				)
+				.evaluateAll((bars) =>
+					bars.map((bar) => (bar as HTMLElement).style.transform),
+				);
+			console.log(`strikes-${frame}`, JSON.stringify(fills));
+			assertion(fills.length).toBeGreaterThan(0);
+			await shot(`strikes-${frame}`);
 		}
 	},
 	// The same fight in a burst of shots a third of a game second apart, each with the poses the pack plays: pick
@@ -428,6 +465,11 @@ const scenarios: Record<
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
 	mass: (page, canvas, shot) => massShots(page, canvas, shot),
+	// Three members against two raiders: outnumbering, nobody stands idle.
+	outnumber: (page, canvas, shot) =>
+		massShots(page, canvas, shot, 3, 2, "outnumber"),
+	// Three raiders in light, middling and heavy gear: each looks like what it wears.
+	raiders: (page, canvas, shot) => raiderShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
@@ -492,6 +534,10 @@ const scenarios: Record<
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
+	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
+	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
+	"arrival-2": (page, canvas, shot) =>
+		arrivalShots(page, canvas, shot, "arrival-2"),
 	hover: async (page, canvas, shot) => {
 		const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 		const bag = loot.find(({ id }) => id === "abandoned-bag");
@@ -503,6 +549,21 @@ const scenarios: Record<
 		await shot("hover-member");
 	},
 };
+
+async function arrivalShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	name: string,
+) {
+	const { position } = await read<{ position: Point }>(canvas, "data-player");
+	console.log("arrival", JSON.stringify(position));
+	await shot(name);
+	await page.mouse.move(683, 384);
+	await page.mouse.wheel(0, 2400);
+	await page.waitForTimeout(1500);
+	await shot(`${name}-wide`);
+}
 
 // Driving to the edge of the map and stepping the clock through dusk take longer than a plain scene.
 test.setTimeout(600_000);

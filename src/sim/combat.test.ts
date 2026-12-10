@@ -9,6 +9,7 @@ import {
 	shake,
 	strikeDamage,
 	strikeInterval,
+	strikeProgress,
 	wound,
 } from "./combat";
 import { startingProfile } from "./field-character";
@@ -39,15 +40,24 @@ test("a strike lands on 50 % plus 4 points a level, held between 10 % and 90 %, 
 });
 
 test("each weapon strikes on its own cadence and for its own damage, scaled by strength", () => {
-	expect(strikeInterval("knife")).toBe(1.6);
-	expect(strikeInterval("sword")).toBe(2.2);
-	expect(strikeInterval("fists")).toBe(1.4);
-	expect(strikeInterval("bite")).toBe(1.2);
-	expect(strikeInterval("knife", 0.5)).toBe(3.2);
-	expect(strikeDamage("knife", 10)).toBe(14);
-	expect(strikeDamage("sword", 10)).toBe(22);
-	expect(strikeDamage("fists", 10)).toBe(6);
-	expect(strikeDamage("sword", 15)).toBe(33);
+	expect(strikeInterval("knife")).toBe(1.0);
+	expect(strikeInterval("sword")).toBe(1.4);
+	expect(strikeInterval("fists")).toBe(0.8);
+	expect(strikeInterval("bite")).toBe(0.8);
+	expect(strikeInterval("knife", 0.5)).toBe(2);
+	expect(strikeDamage("knife", 10)).toBe(9);
+	expect(strikeDamage("sword", 10)).toBe(14);
+	expect(strikeDamage("fists", 10)).toBe(3);
+	expect(strikeDamage("sword", 15)).toBe(21);
+	// Quicker blows, about the same damage a second as the slower ones they replaced.
+	for (const [weapon, before] of [
+		["knife", 14 / 1.6],
+		["sword", 22 / 2.2],
+		["bite", 10 / 1.2],
+	] as const)
+		expect(
+			strikeDamage(weapon, 10) / strikeInterval(weapon) / before,
+		).toBeCloseTo(1, 0);
 });
 
 test("the part struck follows the odds: limbs first, a bite favouring the legs", () => {
@@ -135,4 +145,17 @@ test("a fallen member can get up once the bleeding has stopped and the body is a
 	) as (keyof typeof profile.health)[])
 		profile.health[part] = 10;
 	expect(canRise(profile)).toBe(false);
+});
+
+test("the wait for the next strike fills from 0 after a blow to 1 when the next is due, only while fighting", () => {
+	expect(strikeProgress(10, 11, 1)).toBe(0);
+	expect(strikeProgress(10.5, 11, 1)).toBeCloseTo(0.5);
+	expect(strikeProgress(11, 11, 1)).toBe(1);
+	// Due and nothing struck a moment later: nothing in reach, no longer fighting.
+	expect(strikeProgress(11.2, 11, 1)).toBe(1);
+	expect(strikeProgress(11.5, 11, 1)).toBeUndefined();
+	// No strike yet.
+	expect(strikeProgress(3, 0, 1)).toBeUndefined();
+	// The same clock and due time read the same: the bar follows the simulation, not the frame rate.
+	expect(strikeProgress(7.25, 8, 1.4)).toBe(strikeProgress(7.25, 8, 1.4));
 });

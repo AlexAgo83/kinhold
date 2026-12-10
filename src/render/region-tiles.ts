@@ -80,6 +80,8 @@ export async function createRegionTiles(
 	start: MapPoint,
 	river: (x: number, z: number) => number,
 	measure: <T>(update: () => T) => T,
+	/** Where no tree or rock grows: round the place new games arrive at. */
+	clearing: (x: number, z: number) => boolean = () => false,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
 	const decode = tileDecoder();
@@ -118,7 +120,7 @@ export async function createRegionTiles(
 			height,
 			mix: (x, z) => byKey.get(tileAt(x, z))?.data?.mix(x, z) ?? [1, 0, 0],
 			river,
-			occupied: () => false,
+			occupied: clearing,
 			origin: regionMin,
 			waterClearance: 6.5,
 		},

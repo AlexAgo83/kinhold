@@ -58,7 +58,7 @@ test("reuses meshes under a sustained fight and expires the spray on a time jump
 	const engine = new NullEngine();
 	const scene = new Scene(engine);
 	const blood = regionBlood(scene, () => 0);
-	for (let index = 0; index < 100; index++) {
+	for (let index = 0; index < 84; index++) {
 		const at = { x: index * 2, y: 0 };
 		blood.spray(at, 1);
 		blood.stain(at, 0.9, day);

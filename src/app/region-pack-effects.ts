@@ -1,8 +1,13 @@
-import { wholeness } from "../sim/combat";
+import {
+	fightPace,
+	strikeInterval,
+	strikeProgress,
+	wholeness,
+} from "../sim/combat";
 import { type Dog, type PackEvent, packActive } from "../sim/pack";
 import type { FloatBar } from "../ui/combat-floats";
 import type { regionCompany } from "./region-company";
-import { type PackHooks, stainLife } from "./region-pack-support";
+import { type PackHooks, stainLife, weaponOf } from "./region-pack-support";
 
 /** Lets the number of a blow rise from whoever took it. */
 export function popFor(
@@ -83,12 +88,17 @@ export function popFor(
 	}
 }
 
-/** Bars over the living dogs, and over the members hurt or down while the pack is about. */
+/**
+ * Bars over the living dogs, and over the members hurt, down or fighting while the pack is about; under
+ * each fighter's bar, the wait for its next strike, from the fight clock and when that strike is due.
+ */
 export function bars(
 	session: PackHooks,
 	dogs: readonly Dog[],
 	company: ReturnType<typeof regionCompany>,
 	fallen: ReadonlySet<number>,
+	clock: number,
+	memberNext: readonly number[],
 ) {
 	const { formatMessage: msg } = session.translator();
 	const view = session.view();
@@ -103,6 +113,14 @@ export function bars(
 			...at,
 			ratio: dog.health / dog.maxHealth,
 			hostile: true,
+			attack:
+				dog.state === "bite"
+					? strikeProgress(
+							clock,
+							dog.next,
+							strikeInterval(dog.weapon ?? "bite"),
+						)
+					: undefined,
 			name: msg("healthWhole", {
 				value: Math.round((dog.health / dog.maxHealth) * 100),
 			}),
@@ -114,7 +132,17 @@ export function bars(
 		const profile = member.fieldCharacter.save().profile;
 		const down = fallen.has(index) || member.orders.down;
 		const ratio = wholeness(profile);
-		if (!at || (!down && ratio >= 1)) return;
+		const attack = down
+			? undefined
+			: strikeProgress(
+					clock,
+					memberNext[index] ?? 0,
+					strikeInterval(
+						weaponOf(member.fieldCharacter.save().inventory.items),
+						fightPace(profile),
+					),
+				);
+		if (!at || (!down && ratio >= 1 && attack === undefined)) return;
 		const label = down
 			? msg("hudFloatDown")
 			: profile.wounds.some(({ bleeding }) => bleeding)
@@ -128,6 +156,7 @@ export function bars(
 			y: at.y - 24,
 			ratio,
 			label,
+			attack,
 			name: label ? `${label}. ${whole}` : whole,
 		});
 	});

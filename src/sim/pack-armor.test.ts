@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { strikeDamage } from "./combat";
 import { bodyParts, startingProfile } from "./field-character";
 import { ditchdogs, type PackEvent, type Prey, stepPack } from "./pack";
 import { seededRandom } from "./random";
@@ -30,7 +31,8 @@ function bitten(armor?: Prey["armor"]) {
 test("worn protection takes its points off every bite on the part it covers", () => {
 	const { bites } = bitten(everywhere(4));
 	expect(bites.length).toBeGreaterThan(2);
-	for (const bite of bites) expect(bite.lost).toBe(6);
+	for (const bite of bites)
+		expect(bite.lost).toBe(strikeDamage("bite", 10) - 4);
 });
 
 test("a blow the gear stops whole leaves no wound and says so", () => {

@@ -82,7 +82,17 @@ export type SheetInventory = {
 	stow(id: string): boolean;
 	/** Drops the item on the ground at the character's feet. */
 	drop(id: string): boolean;
+	/** Repacks the backpack, the largest items first; false when they would not all fit. */
+	sort(): boolean;
+	/** The category chip the item falls under. */
+	category(id: string): SheetCategory;
+	/** The loose items lying within reach. */
+	ground(): readonly SheetItem[];
+	/** Picks a loose item within reach up into the backpack. */
+	pickUp(id: string): boolean;
 };
+
+export type SheetCategory = "weapons" | "wear" | "food" | "tools";
 
 export type SheetMember = {
 	name: string;

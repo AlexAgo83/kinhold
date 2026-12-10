@@ -17,7 +17,8 @@ type Player = { marker: Point; ford: Point; pose: string; destination?: Point };
 test("swims across deep water and treads water when stopped there", async ({
 	page,
 }) => {
-	await installRegionClock(page);
+	// The swim starts from the region's start by the river, not the arrival back from it.
+	await installRegionClock(page, { atStart: true });
 	await page.setViewportSize({ width: 960, height: 650 });
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();

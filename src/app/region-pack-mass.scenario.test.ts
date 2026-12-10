@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { partFigure } from "../render/member-spread";
+import { strikeInterval } from "../sim/combat";
 import { startingProfile } from "../sim/field-character";
 import { fieldOrders, gaitPace } from "../sim/field-orders";
 import { REAL_PER_SIMULATION } from "../sim/game-clock";
@@ -45,8 +46,6 @@ function massFight(layout: keyof typeof layouts, seconds: number) {
 	const dogs: Dog[] = bandits({ x: 0, y: 0 }, 1, count).map((dog, index) => ({
 		...dog,
 		...layouts[layout](index),
-		health: 400,
-		maxHealth: 400,
 	}));
 	const aim = memberAim();
 	const random = seededRandom(5);
@@ -122,8 +121,13 @@ function massFight(layout: keyof typeof layouts, seconds: number) {
 				longestAway = Math.max(longestAway, last.time);
 			}
 		}
-		if (everyone && engagedAt === undefined) {
-			engagedAt = clock;
+		if (everyone && engagedAt === undefined) engagedAt = clock;
+		// A hunter doubled on one member while closing moves on at the next blow it takes from another: the pairs
+		// are read one sword interval after everyone is engaged, so a first blow missed by a roll does not count.
+		if (
+			engagedAt !== undefined &&
+			clock <= engagedAt + strikeInterval("sword")
+		) {
 			pairings = {
 				hostiles: new Set(dogs.map((dog) => dog.prey)).size,
 				members: new Set(aim.targets.values()).size,

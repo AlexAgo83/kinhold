@@ -16,6 +16,7 @@ import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { projectOrderPaths } from "./order-paths";
+import { arrivalClearing, chooseArrival } from "./region-arrival";
 import { buildRegionHorizon } from "./region-horizon";
 import { hoverTarget, regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";
@@ -35,6 +36,8 @@ import { regionTiming } from "./region-timing";
 import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
+/** Turns where new games arrive in this region (`chooseArrival`). */
+const regionSeed = 1;
 /** How far from the ordered point each member of a group stands, in metres. */
 const formationRadius = 1.6;
 
@@ -55,6 +58,8 @@ export async function startRegionScene(
 		/** The camera as a save kept it, when loading one. */
 		camera?: Partial<CameraView>;
 		sheetOpen(): boolean;
+		/** Runs once a frame, after the scene is drawn: what is placed over the world reads this frame's figures and camera. */
+		frame(): void;
 		/** The roster index of the member the player controls. */
 		selected(): number;
 		event(event: FieldEvent, point: MapPoint): void;
@@ -65,7 +70,15 @@ export async function startRegionScene(
 			offset: MapPoint;
 			inventory: { items: readonly { kind: string }[] };
 		}[];
-		layWildLoot?: (ground: ReturnType<typeof startGround>) => void; // A new game only.
+		/** A new game only: lays its wild loot round the arrival, and moves the start's loot there by `shift`. */
+		layWildLoot?: (
+			ground: ReturnType<typeof startGround>,
+			shift: MapPoint,
+		) => void;
+		/** Turns where a new game arrives, for captures that compare two; by default the region's own. */
+		arrivalSeed?: number;
+		/** A new game starts at the region's start instead, by the river. */
+		atStart?: boolean;
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -80,12 +93,28 @@ export async function startRegionScene(
 	const { regionMax, regionMin } = region;
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const saved = company[0]?.spawn?.position ?? region.start;
+	const horizon = await buildRegionHorizon(scene, region);
+	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
+	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
+	const arrive = (seed: number) =>
+		chooseArrival(region.start, seed, {
+			height: horizon.edgeHeight,
+			river: (x, y) => riverDistance(region.river, x, y),
+			water: (x, y) => riverPoint(region.river, x, y)[1],
+			inside: (x, y) =>
+				Math.min(x - regionMin, y - regionMin, regionMax - x, regionMax - y) >
+				30,
+		});
+	const arrival =
+		company[0]?.spawn || game.atStart
+			? undefined
+			: arrive(game.arrivalSeed ?? regionSeed);
+	const clearing = arrival ?? arrive(regionSeed);
+	const saved = company[0]?.spawn?.position ?? arrival ?? region.start;
 	const start = {
 		x: clamp(saved.x, regionMin, regionMax),
 		y: clamp(saved.y, regionMin, regionMax),
 	};
-	const horizon = await buildRegionHorizon(scene, region);
 	// Draw the underlay after opaque detail so its hidden pixels can fail the depth test early.
 	scene.setRenderingOrder(
 		0,
@@ -102,6 +131,7 @@ export async function startRegionScene(
 		start,
 		(x, z) => riverDistance(region.river, x, z),
 		(update) => measureStreaming(update),
+		(x, z) => Math.hypot(x - clearing.x, z - clearing.y) < arrivalClearing,
 	);
 	const { height } = tiles;
 	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
@@ -152,7 +182,12 @@ export async function startRegionScene(
 	const marker = () => lead().marker(project);
 	const position = () => lead().position();
 	const placement = () => lead().placement();
-	game.layWildLoot?.(startGround(region, height));
+	game.layWildLoot?.(
+		startGround(region, height, arrival),
+		arrival
+			? { x: arrival.x - region.start.x, y: arrival.y - region.start.y }
+			: { x: 0, y: 0 },
+	);
 	const loot = regionLootModels(
 		scene,
 		game.loot.map(({ id, kind, offset, inventory }) => ({
@@ -166,17 +201,19 @@ export async function startRegionScene(
 		first.player,
 		[...man.transformNodes, ...man.meshes],
 	);
-	regionHover(canvas, scene, (screen, markerId) =>
+	// What lies under a screen point: the hover cursor shows it, and a right click acts on it.
+	const target = (screen: MapPoint, markerId?: string) =>
 		hoverTarget(screen, markerId, {
 			scene,
 			members,
+			leader: game.selected,
 			project,
 			ray,
 			loot,
 			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
 			dogs: { markers: () => pack.markers(project), meshes: pack.meshes },
-		}),
-	);
+		});
+	regionHover(canvas, scene, target);
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;
 	const near = (id: string) => {
@@ -224,13 +261,13 @@ export async function startRegionScene(
 	measureStreaming = timing.betweenFrames;
 	const route = profile?.(timing);
 	engine.runRenderLoop(() => {
-		if (route?.held) return;
+		if (route?.held) return game.frame();
 		const now = performance.now();
 		// The modal sheet leaves a still view of the region behind it.
 		if (game.sheetOpen() && !redraw) {
 			before = now;
 			timing.resetInterval();
-			return;
+			return game.frame();
 		}
 		redraw = false;
 		const fps = frameLimit();
@@ -341,6 +378,7 @@ export async function startRegionScene(
 			})),
 		);
 		timing.end();
+		game.frame();
 	});
 	await groundDrawn;
 	return {
@@ -432,6 +470,7 @@ export async function startRegionScene(
 		gait: (value: Gait) => lead().orders.setGait(value),
 		waypoints: (chosen: readonly number[]) =>
 			projectOrderPaths(members, lead(), chosen, height, project),
+		target,
 		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),

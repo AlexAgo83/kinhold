@@ -38,6 +38,7 @@ import {
 	moveItem,
 	rotateItem,
 	slots,
+	sortItems,
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { Character } from "../ui/character-creator";
@@ -139,6 +140,11 @@ export function fieldCharacterSession(
 			drop: (id: string) => boolean,
 			/** Whether the member is at work, where raw food can be cooked. */
 			working: () => boolean = () => false,
+			/** The loose items within reach, and how to pick one up into this pack. */
+			ground: {
+				items(): readonly { id: string; kind: string }[];
+				take(id: string): boolean;
+			} = { items: () => [], take: () => false },
 		): SheetMember {
 			return {
 				name,
@@ -207,6 +213,19 @@ export function fieldCharacterSession(
 						return Boolean(at && moveItem(inventory, fieldItems, id, at));
 					},
 					drop,
+					sort: () => sortItems(inventory, fieldItems),
+					category: (id) => {
+						const item = inventory.items.find((entry) => entry.id === id);
+						const definition = item && itemDefinition(fieldItems, item.kind);
+						if (definition?.slots?.includes("rightHand")) return "weapons";
+						if (definition?.slots) return "wear";
+						return definition?.use === "eat" ? "food" : "tools";
+					},
+					ground: () =>
+						ground
+							.items()
+							.map(({ id, kind }) => ({ id, kind, at: { x: 0, y: 0 } })),
+					pickUp: (id) => ground.take(id),
 				},
 			};
 		},

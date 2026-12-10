@@ -35,8 +35,6 @@ test("dresses each role and only picks clips the figure has", () => {
 		expect(company.proportions.build).toBeLessThanOrEqual(1);
 		expect(Math.abs(company.proportions.height - 1)).toBeLessThanOrEqual(0.05);
 	}
-	// Raiders often go bare-chested; the company never does.
-	expect(
-		looks.filter(({ raider }) => !raider.worn.has("tunic")).length,
-	).toBeGreaterThan(50);
+	// A raider has no garments of its own drawing any more: the scene dresses it in its gear.
+	expect(looks.every(({ raider }) => raider.worn.has("tunic"))).toBe(true);
 });

@@ -1,4 +1,3 @@
-import { wornProtection } from "../../content/field-inventory";
 import type { Threat } from "../audio/fight-music";
 import {
 	type CombatCue,
@@ -11,6 +10,7 @@ import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
+import { wornProtection } from "../sim/item-protection";
 import {
 	type Dog,
 	ditchdogs,
@@ -20,7 +20,7 @@ import {
 	stepPack,
 	strikeHeading,
 } from "../sim/pack";
-import { addThreat, fadeThreat } from "../sim/pack-aim";
+import { addThreat, fadeThreat, reelTime } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -34,6 +34,7 @@ import {
 	gap,
 	outside,
 	type PackHooks,
+	raiderGarments,
 	raiders,
 	spoils,
 	weaponOf,
@@ -107,7 +108,7 @@ export function regionPackSession(
 		const wolf = body.seed === undefined;
 		dogCues.push(
 			hit
-				? { dog, pose: "stagger", ms: 700 }
+				? { dog, pose: "stagger", ms: reelTime * 1000 }
 				: { dog, pose: missCue(wolf, false, body.parry, melee), ms: hopTime },
 		);
 	};
@@ -211,13 +212,30 @@ export function regionPackSession(
 			const at = places[index];
 			// One already there stays put: a fresh goal each step would say "reached" each step.
 			if (goal && gap(goal, at ?? goal) > 0.2) session.walk(index, goal);
-			// A member who strikes faces the hostile they strike, walking or standing.
+			// A member who strikes faces the hostile they strike, walking or standing; one waiting for a place faces the nearest.
 			const facing =
-				at && !fallen.has(index) && strikeHeading(dogs, at, ownTarget(index));
+				at &&
+				!fallen.has(index) &&
+				(strikeHeading(dogs, at, ownTarget(index)) ??
+					(aim.waiting.has(index) ? watchHeading(dogs, at) : undefined));
 			if (typeof facing === "number" && stances[index] !== "flee")
 				session.view().face(index, facing);
 		});
 	}
+
+	/** The heading from `at` to the nearest hostile still fighting, for a member waiting on the ring. */
+	const watchHeading = (list: readonly Dog[], at: MapPoint) => {
+		let near: Dog | undefined;
+		for (const dog of list)
+			if (
+				dog.state !== "dead" &&
+				dog.state !== "gone" &&
+				dog.state !== "flee" &&
+				(!near || gap(dog, at) < gap(near, at))
+			)
+				near = dog;
+		return near && Math.atan2(near.x - at.x, near.y - at.y);
+	};
 
 	/** The hostile (by index) a member is set on, if any. */
 	const ownTarget = (member: number) => {
@@ -312,8 +330,6 @@ export function regionPackSession(
 			before = session.clock.elapsed();
 			sampledWounds = false;
 		},
-		/** The ditchdog under a screen point, or -1. */
-		dogAt: (point: MapPoint) => session.view().dogAt(point),
 		/** The menu of a hostile: send the chosen members at it, or look at it. */
 		menu(index: number, point: MapPoint) {
 			const dog = dogs[index];
@@ -514,6 +530,7 @@ export function regionPackSession(
 							const threat = aim.threat.get(event.member) ?? {};
 							addThreat(threat, event.dog, event.lost);
 							aim.threat.set(event.member, threat);
+							aim.hits.set(event.member, clock);
 						}
 					}
 					events.push(...fresh);
@@ -566,8 +583,17 @@ export function regionPackSession(
 				}
 			});
 			if (!watched(inspected)) inspected = undefined;
-			view.showPack(dogs, now, reduced, inspected, dogCues.splice(0));
-			session.floats.update(bars(session, dogs, company, fallen));
+			view.showPack(
+				dogs,
+				now,
+				reduced,
+				inspected,
+				dogCues.splice(0),
+				dogs.map(raiderGarments),
+			);
+			session.floats.update(
+				bars(session, dogs, company, fallen, clock, memberNext),
+			);
 		},
 	};
 }

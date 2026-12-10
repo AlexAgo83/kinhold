@@ -166,12 +166,13 @@ export function buildRegionRiver(scene: Scene, path: Region["river"]) {
 	};
 }
 
-/** The terrain in metres from the region's start: what a new game's wild loot is laid on. */
+/** The terrain in metres from where a new game's company arrives: what its wild loot is laid on. */
 export function startGround(
 	region: Region,
 	height: (x: number, z: number) => number,
+	origin = region.start,
 ) {
-	const { x: startX, y: startZ } = region.start;
+	const { x: startX, y: startZ } = origin;
 	const { regionMin, regionMax } = region;
 	return {
 		height: (x: number, y: number) => height(startX + x, startZ + y),

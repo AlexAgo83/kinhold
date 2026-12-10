@@ -43,7 +43,8 @@ function random(seed: number) {
 }
 
 /**
- * Draws a look for one person: build and proportions, face, hair, beard, garments by role,
+ * Draws a look for one person: build and proportions, face, hair, beard, garments by role (a raider is then
+ * dressed in its own gear),
  * and which work and rest clips they favour. The same seed always gives the same person.
  */
 export function figureLook(
@@ -62,7 +63,7 @@ export function figureLook(
 		Math.min(1, (next() + next() + next()) / 1.5 - 1),
 	);
 	const worn = new Set<string>(["trousers"]);
-	if (role !== "raider" || next() < 0.3) worn.add("tunic");
+	worn.add("tunic");
 	if (role !== "villager" || next() < 0.7) worn.add("boots");
 	const have = (names: readonly string[]) =>
 		names.filter((name) => parts.clips.includes(name));

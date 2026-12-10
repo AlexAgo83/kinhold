@@ -1,4 +1,3 @@
-import type { BodyPart } from "../src/sim/field-character";
 import type { Inventory, ItemDefinitions } from "../src/sim/inventory";
 
 export const fieldItems: ItemDefinitions = {
@@ -58,32 +57,6 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	kettleHelmet: "helmet-hammered",
 	pack: "pack",
 };
-/** Points of damage each worn item takes off a blow landing on the parts it covers. */
-export const itemProtection: Readonly<
-	Record<string, Partial<Record<BodyPart, number>>>
-> = {
-	helmet: { head: 6 },
-	kettleHelmet: { head: 6 },
-	hood: { head: 1 },
-	gambeson: { torso: 6, belly: 6, leftArm: 3, rightArm: 3 },
-	shirt: { torso: 1, belly: 1 },
-	cloak: { torso: 1 },
-	braies: { leftLeg: 1, rightLeg: 1 },
-	boots: { leftLeg: 3, rightLeg: 3 },
-	lacedBoots: { leftLeg: 3, rightLeg: 3 },
-	ridingBoots: { leftLeg: 4, rightLeg: 4 },
-	gloves: { leftArm: 1, rightArm: 1 },
-};
-
-/** The protection of every equipped item, summed per body part. */
-export function wornProtection(inventory: Inventory) {
-	const total: Partial<Record<BodyPart, number>> = {};
-	for (const { kind, at } of inventory.items)
-		if (typeof at === "string")
-			for (const [part, points] of Object.entries(itemProtection[kind] ?? {}))
-				total[part as BodyPart] = (total[part as BodyPart] ?? 0) + points;
-	return total;
-}
 
 /** Weapons shown sheathed on the figure while they sit in a hand or the tool slot. */
 const sheathed = new Set(["sword", "knife"]);
