@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
 import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
 import { planMinX, planMinY } from "../sim/world/world-plan";
-import { computeField, type Slicing } from "./world-field";
+import {
+	computeField,
+	type Field,
+	heightPixels,
+	pinnedHeights,
+	pinnedMetresAt,
+	type Slicing,
+} from "./world-field";
 
 const instant = (stop = () => false, budget = 1e9): Slicing => {
 	let clock = 0;
@@ -35,4 +42,17 @@ test("the World tab's generated field computes the same values as the simulation
 	);
 	const other = await computeField(4, stride, instant());
 	expect(other?.metres).not.toEqual(whole?.metres);
+});
+
+test("the generated field reads the pinned height at a point and encodes a whole field", async () => {
+	const field = (await computeField(2, stride, instant())) as Field;
+	const x = planMinX + 3 * 1024;
+	const y = planMinY + 5 * 1024;
+	expect(pinnedMetresAt(field, x, y, undefined)).toBe(field.metres[5 * 33 + 3]);
+	expect(pinnedMetresAt(field, planMinX - 5000, y, undefined)).toBeUndefined();
+	expect(pinnedHeights(field, undefined)).toHaveLength(33 * 33);
+	const day = heightPixels(field, undefined, false);
+	const dusk = heightPixels(field, undefined, true);
+	expect(day).toHaveLength(33 * 33 * 4);
+	expect(dusk).not.toEqual(day);
 });

@@ -12,3 +12,13 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 	);
 	expect(differs).toBe(true);
 });
+
+const PINNED_HEIGHTS = 2039844305;
+const PINNED_WEIGHTS = 410616138;
+
+test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
+	const field = generateCoarseField(7, 32);
+	expect(field.side).toBe(33);
+	expect(checksum(field.heights)).toBe(PINNED_HEIGHTS);
+	expect(checksum(field.weights)).toBe(PINNED_WEIGHTS);
+});

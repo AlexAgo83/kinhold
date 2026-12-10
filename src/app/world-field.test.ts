@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import {
 	type Baked,
@@ -8,11 +7,8 @@ import {
 	computeField,
 	dominantBiome,
 	type Field,
-	heightPixels,
 	pinMargin,
-	pinnedHeights,
 	pinnedMetres,
-	pinnedMetresAt,
 	type Slicing,
 } from "./world-field";
 
@@ -52,23 +48,6 @@ describe("the World tab's generated field", () => {
 		expect(pinnedMetres(10, 5000, 5000, baked)).toBe(100);
 		expect(pinnedMetres(10, pinMargin / 2, 5000, baked)).toBeCloseTo(55);
 		expect(pinnedMetres(10, 5000, 5000, undefined)).toBe(10);
-	});
-
-	it("reads the pinned height at a point and encodes a whole field", async () => {
-		const field = (await computeField(2, stride, instant())) as Field;
-		const x = planMinX + 3 * 1024;
-		const y = planMinY + 5 * 1024;
-		expect(pinnedMetresAt(field, x, y, undefined)).toBe(
-			field.metres[5 * 33 + 3],
-		);
-		expect(
-			pinnedMetresAt(field, planMinX - 5000, y, undefined),
-		).toBeUndefined();
-		expect(pinnedHeights(field, undefined)).toHaveLength(33 * 33);
-		const day = heightPixels(field, undefined, false);
-		const dusk = heightPixels(field, undefined, true);
-		expect(day).toHaveLength(33 * 33 * 4);
-		expect(dusk).not.toEqual(day);
 	});
 
 	it("paints biome colours north up and names the dominant biome", () => {
