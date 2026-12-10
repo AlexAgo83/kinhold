@@ -3,11 +3,11 @@ import { element } from "./dom";
 
 /** What the left panel shows of a hostile the player looks at. */
 export type InspectedHostile = {
-	kind: "dog" | "bandit";
+	kind: "dog" | "bandit" | "deer";
 	health: number;
 	maxHealth: number;
-	weapon: "fists" | "knife" | "sword" | "bite";
-	state: "lurk" | "roam" | "chase" | "bite" | "flee";
+	weapon: "fists" | "knife" | "sword" | "bite" | "none";
+	state: "lurk" | "roam" | "chase" | "bite" | "flee" | "graze" | "alert";
 	/** The name of the member it hunts, if it hunts one. */
 	prey?: string;
 };
@@ -15,12 +15,14 @@ export type InspectedHostile = {
 const names = {
 	dog: "dogName",
 	bandit: "banditName",
+	deer: "deerName",
 } as const satisfies Record<InspectedHostile["kind"], PlainMessage>;
 const weapons = {
 	fists: "hostileFists",
 	knife: "sheetKnife",
 	sword: "sheetSword",
 	bite: "hostileTeeth",
+	none: "hostileNoWeapon",
 } as const satisfies Record<InspectedHostile["weapon"], PlainMessage>;
 const states = {
 	lurk: "hostileLurking",
@@ -28,6 +30,8 @@ const states = {
 	chase: "hostileCharging",
 	bite: "hostileStriking",
 	flee: "hostileFleeing",
+	graze: "hostileGrazing",
+	alert: "hostileAlert",
 } as const satisfies Record<InspectedHostile["state"], PlainMessage>;
 
 /** A read-only sheet of a hostile, in place of the member card: it gives no order. */

@@ -128,7 +128,8 @@ export async function startRegionSession(
 		translator: () => translator,
 		journal,
 		searched: (point) => lead().fieldCharacter.search(point),
-		acted: (pose) => view.cue(leader, pose, pose === "open" ? 1400 : 2400),
+		acted: (pose, ms) =>
+			view.cue(leader, pose, ms ?? (pose === "open" ? 1400 : 2400)),
 		walk: (point) => {
 			lead().orders.add(point, "move", false);
 			record("ordered", point);
@@ -175,7 +176,7 @@ export async function startRegionSession(
 			if (member && pack && blade)
 				loot.drop(blade.id, pack, point, (msg) => member.name(msg));
 		},
-		slain: (dog, point, items) => loot.leave(dog, point, items),
+		slain: (dog, point, items, game) => loot.leave(dog, point, items, game),
 		sound: (kind, point, volume) => sounds.fight(kind, point, volume),
 		floats: {
 			update: (bars) => hud.floats.update(bars),

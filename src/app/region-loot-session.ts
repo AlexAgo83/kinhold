@@ -3,12 +3,16 @@ import {
 	bushRegrowth,
 	carcass,
 	crop,
+	gameCarcass,
 	grows,
 	type LootContainer,
 	type LootPiece,
 	lyingBody,
+	skinCarcass,
+	skinHours,
 } from "../../content/region-loot";
 import { type Fruit, fruitOf } from "../render/bush-variation";
+import { REAL_MILLISECONDS_PER_HOUR as realMsPerHour } from "../sim/game-clock";
 import {
 	carriedGrams,
 	type Inventory,
@@ -74,7 +78,7 @@ export function regionLootSession(
 		journal(message: JournalEntry["message"], point: MapPoint): void;
 		searched(point: MapPoint): void;
 		/** The carrier kneels to search a body or bag, or lifts a chest's lid. */
-		acted?(pose: "kneel" | "open"): void;
+		acted?(pose: "kneel" | "open", ms?: number): void;
 		walk(point: MapPoint): void;
 		/** A carcass left the field: the dog it came from is gone with it. */
 		expired?(dog: number): void;
@@ -85,6 +89,7 @@ export function regionLootSession(
 	},
 ) {
 	let pending: { id: string; action: LootAction } | undefined;
+	let skinning: { id: string; ends: number } | undefined;
 	let opened: string | undefined;
 	let hour = 0;
 	const itemName = (msg: Translator["formatMessage"], kind: string) =>
@@ -226,6 +231,7 @@ export function regionLootSession(
 			return;
 		}
 		if (action === "take") return take(box, point);
+		if (action === "skin") return box.skin ? skin(box, point) : open(box);
 		if (action === "search") session.searched(point);
 		if (box.kind === "chest") view.interact(id, "open");
 		session.acted?.(box.kind === "chest" ? "open" : "kneel");
@@ -327,12 +333,45 @@ export function regionLootSession(
 		return true;
 	}
 
-	/** Leaves the body of a slain dog where it fell, with its meat. */
-	function leave(dog: number, point: MapPoint, items?: readonly LootPiece[]) {
+	/** Leaves the body of a slain dog where it fell, with its meat; a deer's, whole, to be skinned. */
+	function leave(
+		dog: number,
+		point: MapPoint,
+		items?: readonly LootPiece[],
+		game = false,
+	) {
 		const id = `carcass-${dog}-${Math.floor(hour)}`;
 		if (containers.some((box) => box.id === id)) return;
 		const offset = session.view().placeLoot(id, "meat", point);
-		containers.push(carcass(id, dog, offset, hour, items));
+		containers.push(
+			game
+				? gameCarcass(id, dog, offset, hour)
+				: carcass(id, dog, offset, hour, items),
+		);
+	}
+
+	/** Kneels over a deer's body for `skinHours`; walking off breaks it, and the cuts then lie ready. */
+	function skin(box: LootContainer, point: MapPoint) {
+		skinning = { id: box.id, ends: hour + skinHours };
+		session.acted?.("kneel", skinHours * realMsPerHour);
+		session.journal((msg) => msg("hudEventSkinning"), point);
+	}
+	function skinFrame() {
+		if (!skinning) return;
+		const view = session.view();
+		const box = containers.find((entry) => entry.id === skinning?.id);
+		const point = view.lootPosition(skinning.id);
+		if (!box || !point || !view.lootNear(box.id)) {
+			skinning = undefined;
+			if (point) session.journal((msg) => msg("hudEventSkinBroken"), point);
+			return;
+		}
+		if (hour < skinning.ends) return;
+		skinning = undefined;
+		const cut = skinCarcass(box);
+		containers.splice(containers.indexOf(box), 1, cut);
+		session.journal((msg) => msg("hudEventSkinned"), point);
+		open(cut);
 	}
 
 	return {
@@ -379,6 +418,7 @@ export function regionLootSession(
 									item: box.inventory.items[0]?.kind,
 									count: box.inventory.items.length,
 									regrowing: box.regrowsAt !== undefined,
+									skin: box.skin,
 								},
 							]
 						: [];
@@ -389,6 +429,7 @@ export function regionLootSession(
 				pending = undefined;
 				act(id, action);
 			}
+			skinFrame();
 			// Walking away closes the panel.
 			if (opened && session.hud().panel.open && !view.lootNear(opened))
 				session.hud().panel.close();

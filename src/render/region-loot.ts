@@ -73,6 +73,9 @@ const groundModels: Readonly<
 	pack: { node: "item-pack", turn: [Math.PI / 2, 0, 0] },
 	rations: { node: "item-rations" },
 	bandages: { node: "item-bandages" },
+	venison: { node: "item-venison" },
+	hide: { node: "item-hide" },
+	bone: { node: "item-bone" },
 };
 
 /** A copy of the item's own model from the figure file, resting on the ground; undefined without one. */

@@ -136,14 +136,21 @@ export function memberGoals(
 	aim: MemberAim = memberAim(),
 ) {
 	const { targets, manual, clock } = aim;
+	// Deer are game: a member goes for one only when set on it.
 	const living = dogs.filter(
-		({ state }) => state !== "dead" && state !== "gone" && state !== "flee",
+		({ state, kind }) =>
+			kind !== "deer" &&
+			state !== "dead" &&
+			state !== "gone" &&
+			state !== "flee",
 	);
 	const fair = (dog: Dog | undefined, index: number, at: MapPoint) =>
 		!!dog &&
 		dogs.includes(dog) &&
 		dog.state !== "dead" &&
 		dog.state !== "gone" &&
+		(dog.kind !== "deer" ||
+			(manual.has(index) && targets.get(index) === dog)) &&
 		gap(dog, at) <= sight &&
 		(dog.state !== "flee" || pace(index) > fleePace(dog));
 	const wolf = (dog: Dog) => dog.kind !== "bandit";

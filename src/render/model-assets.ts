@@ -17,16 +17,27 @@ function modelUrl(id: ModelId) {
 		: new URL(`../../assets/ford/${id}.glb?no-inline`, import.meta.url).href;
 }
 
+/** The hunting spoils' models (tools/animation/game_items.py), which are never worn. */
+export const loadGameItems = (scene: Scene) =>
+	loadAssetContainerAsync(
+		new URL("../../assets/ford/items/game-items.glb?no-inline", import.meta.url)
+			.href,
+		scene,
+		{ pluginExtension: ".glb" },
+	);
+
 // shortcut: the figure file stays loaded for the scene's life once an item was shown; free it if the studio grows.
 const figures = new WeakMap<Scene, Promise<TransformNode[]>>();
-/** The figure file's nodes, whose item models the objects reuse, loaded once per scene. */
+/** The figure file's nodes and the spoils', whose item models the objects reuse, loaded once per scene. */
 function figureNodes(scene: Scene) {
 	let nodes = figures.get(scene);
 	if (!nodes) {
-		nodes = loadFile(scene, "man-average-outfit").then((figure) => [
-			...figure.transformNodes,
-			...figure.meshes,
-		]);
+		nodes = Promise.all([
+			loadFile(scene, "man-average-outfit"),
+			loadGameItems(scene),
+		]).then((files) =>
+			files.flatMap((file) => [...file.transformNodes, ...file.meshes]),
+		);
 		figures.set(scene, nodes);
 	}
 	return nodes;
