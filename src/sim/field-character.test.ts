@@ -4,7 +4,6 @@ import {
 	healthBand,
 	isDead,
 	isNight,
-	mindState,
 	needState,
 	needsPace,
 	partHealth,
@@ -96,15 +95,13 @@ test("berries take less of the edge off hunger than rations", () => {
 	expect(profile.needs.hunger).toBe(88);
 });
 
-test("morale shows as calm, shaken or breaking", () => {
-	expect([70, 40, 39, 15, 14, 0].map(mindState)).toEqual([
-		"calm",
-		"calm",
-		"shaken",
-		"shaken",
-		"breaking",
-		"breaking",
-	]);
+test("rest restores morale twice as fast", () => {
+	const resting = startingProfile(10, "thistlewake", "scout");
+	const awake = startingProfile(10, "thistlewake", "scout");
+	resting.needs.morale = awake.needs.morale = 20;
+	passNeeds(resting, 1, { rest: "sit" });
+	passNeeds(awake, 1);
+	expect(resting.needs.morale - 20).toBe(2 * (awake.needs.morale - 20));
 });
 
 test("herbs take eight hours off a wound, a third of a bandage", () => {

@@ -1,4 +1,4 @@
-import { mindState } from "../sim/field-character";
+import { mindState } from "../sim/morale";
 import type { Translator } from "../ui/catalogs/format-message";
 import type { Character } from "../ui/character-creator";
 import { partLabels } from "../ui/character-sheet-profile";

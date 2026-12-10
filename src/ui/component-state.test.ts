@@ -9,6 +9,7 @@ import {
 
 test("maps mind states to distinct shapes", () => {
 	expect(stateGlyphs).toEqual({
+		steady: "round",
 		calm: "round",
 		shaken: "triangle",
 		breaking: "diamond",

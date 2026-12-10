@@ -164,15 +164,12 @@ export function passNeeds(
 			Math.max(0, 60 - state.hunger) * 0.6 -
 			Math.max(0, state.fatigue - 40) * 0.6,
 	);
-	const step = hours * moralePerHour;
+	// Rest restores morale twice as fast.
+	const step = hours * moralePerHour * (rest ? 2 : 1);
 	state.morale = clampNeed(
 		state.morale + Math.max(-step, Math.min(step, target - state.morale)),
 	);
 }
-
-/** The mood morale shows: calm, shaken once hunger or exhaustion wear it below 40, breaking below 15. */
-export const mindState = (morale: number) =>
-	morale >= 40 ? "calm" : morale >= 15 ? "shaken" : "breaking";
 
 /** A character dies when the head, the torso or the belly has nothing left. */
 export const isDead = ({ health }: FieldProfile) =>

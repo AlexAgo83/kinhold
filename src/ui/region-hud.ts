@@ -24,6 +24,7 @@ type Speed = 0 | 1 | 2 | 3;
 type Point = JournalEntry["point"];
 
 const mindLabels = {
+	steady: "hudSteady",
 	calm: "hudCalm",
 	shaken: "hudShaken",
 	breaking: "hudBreaking",

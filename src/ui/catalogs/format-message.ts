@@ -16,6 +16,8 @@ type MessageParameters = {
 	sheetLastUse: { effect: string; practice: string };
 	sheetLevelRise: { name: string; statistic: string; level: number };
 	hudEventRested: { name: string };
+	hudEventBroke: { name: string };
+	hudEventRallied: { name: string };
 	hudEventStarving: { name: string };
 	hudEventDied: { name: string };
 	hudEventBitten: { name: string; part: string; lost: number };

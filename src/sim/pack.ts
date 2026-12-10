@@ -13,6 +13,7 @@ import { hurtHostile, type NpcGear, strength } from "./npc";
 export { bandits } from "./npc";
 
 import { isDeer, stepDeer } from "./deer";
+import { strikeCadence } from "./morale";
 import {
 	addThreat,
 	claimPlace,
@@ -370,7 +371,9 @@ export function stepPack(
 		if (target === undefined) return;
 		const dog = dogs[target] as Dog;
 		memberNext[index] =
-			clock + strikeInterval(member.weapon, fightPace(member.profile));
+			clock +
+			strikeInterval(member.weapon, fightPace(member.profile)) *
+				strikeCadence(member.profile.needs.morale);
 		const chance = hitChance(
 			member.profile.stats.melee.level,
 			reeling(dog, clock) ? 0 : dog.parry,
