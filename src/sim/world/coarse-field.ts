@@ -1,0 +1,186 @@
+import { fractalNoise } from "./noise";
+import {
+	type BiomeId,
+	biomeIds,
+	biomePolygons,
+	insidePolygon,
+	planMaxX,
+	planMinX,
+	planMinY,
+	polygonEdgeDistanceSquared,
+} from "./world-plan";
+
+/**
+ * L1 of the procedural Broad: a coarse field of heights and biome weights for the whole plan frame,
+ * 1,025 x 1,025 samples at 32 m, computed from the seed with the exact operations of the
+ * determinism kit only. No rivers or roads yet (step 5).
+ */
+export const coarseCell = 32;
+export const coarseSide = (planMaxX - planMinX) / coarseCell + 1;
+
+/** How far the noise may move a biome outline, in metres (the plan allows about 1 km). */
+export const outlineShift = 1000;
+/** The width over which a biome fades into its neighbours, in metres. */
+const fadeWidth = 768;
+const fadeSquared = fadeWidth * fadeWidth;
+
+/** The metres a stored height covers, the range the baked region.json also uses. */
+export type HeightRange = { min: number; max: number };
+
+const layerShiftX = 1;
+const layerShiftY = 2;
+const layerRelief = 3;
+const layerDetail = 4;
+
+/** The biome weights of a point, in the order of `biomeIds`; they sum to 1. */
+export function biomeWeightsAt(
+	seed: number,
+	x: number,
+	y: number,
+): [number, number, number, number] {
+	const shiftX =
+		(fractalNoise(seed, layerShiftX, x / 4096, y / 4096, 3) - 0.5) *
+		2 *
+		outlineShift;
+	const shiftY =
+		(fractalNoise(seed, layerShiftY, x / 4096, y / 4096, 3) - 0.5) *
+		2 *
+		outlineShift;
+	const wx = x + shiftX;
+	const wy = y + shiftY;
+	const weights: [number, number, number, number] = [0, 0, 0, 0];
+	let total = 0;
+	for (let index = 0; index < biomeIds.length - 1; index++) {
+		const polygon =
+			biomePolygons[biomeIds[index] as keyof typeof biomePolygons];
+		const near = Math.min(
+			polygonEdgeDistanceSquared(wx, wy, polygon) / fadeSquared,
+			1,
+		);
+		const weight = insidePolygon(wx, wy, polygon)
+			? 0.5 + 0.5 * near
+			: 0.5 - 0.5 * near;
+		weights[index] = weight;
+		total += weight;
+	}
+	if (total > 1) {
+		for (let index = 0; index < 3; index++)
+			weights[index] = (weights[index] as number) / total;
+		total = 1;
+	}
+	weights[3] = 1 - total;
+	return weights;
+}
+
+/** The height in metres of one biome's ground at a point. */
+function biomeHeight(id: BiomeId, relief: number, detail: number): number {
+	switch (id) {
+		case "lanternfell":
+			return 100 + 240 * relief * relief + 30 * detail;
+		case "saltmeadow":
+			return -5 + 12 * relief;
+		case "ochre-steps": {
+			const steps = relief * 5;
+			const floor = Math.floor(steps);
+			const fraction = steps - floor;
+			return (
+				20 +
+				26 * (floor + fraction * fraction * (3 - 2 * fraction)) +
+				10 * detail
+			);
+		}
+		default:
+			return 30 + 90 * relief + 20 * detail;
+	}
+}
+
+/** The generated height of the coarse field at a point of the plan frame, in metres. */
+export function coarseHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	weights = biomeWeightsAt(seed, x, y),
+): number {
+	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
+	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);
+	let height = 0;
+	for (let index = 0; index < biomeIds.length; index++)
+		height +=
+			(weights[index] as number) *
+			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
+	return height;
+}
+
+export function encodeHeight(height: number, range: HeightRange): number {
+	const value = Math.floor(
+		((height - range.min) / (range.max - range.min)) * 65535 + 0.5,
+	);
+	return value < 0 ? 0 : Math.min(value, 65535);
+}
+
+/** The metres a stored height covers: a little wider than the baked region's range. */
+const generatedHeightRange: HeightRange = { min: -160, max: 400 };
+
+export type CoarseField = {
+	seed: number;
+	/** The metres the stored heights cover, so a reader needs no other source to decode them. */
+	range: HeightRange;
+	/** Where the first sample sits, the spacing of the samples and the side covered, in metres. */
+	minX: number;
+	minY: number;
+	cell: number;
+	extent: number;
+	/** 1 for the full 32 m field, 4 for the 128 m grid the distant mesh draws. */
+	stride: number;
+	side: number;
+	heights: Uint16Array;
+	/** Four weights per sample (`biomeIds` order), each a byte, summing to about 255. */
+	weights: Uint8Array;
+};
+
+export function generateCoarseField(
+	seed: number,
+	stride = 1,
+	range: HeightRange = generatedHeightRange,
+): CoarseField {
+	const side = (coarseSide - 1) / stride + 1;
+	const heights = new Uint16Array(side * side);
+	const weights = new Uint8Array(side * side * 4);
+	for (let row = 0; row < side; row++) {
+		for (let column = 0; column < side; column++) {
+			const x = planMinX + column * coarseCell * stride;
+			const y = planMinY + row * coarseCell * stride;
+			const index = row * side + column;
+			const blend = biomeWeightsAt(seed, x, y);
+			heights[index] = encodeHeight(coarseHeightAt(seed, x, y, blend), range);
+			for (let k = 0; k < 4; k++)
+				weights[index * 4 + k] = Math.floor((blend[k] as number) * 255 + 0.5);
+		}
+	}
+	return {
+		seed,
+		range,
+		minX: planMinX,
+		minY: planMinY,
+		cell: coarseCell * stride,
+		extent: planMaxX - planMinX,
+		stride,
+		side,
+		heights,
+		weights,
+	};
+}
+
+/**
+ * Pin the generated height to baked data: the baked value wins, and fades out to the generated one
+ * over `margin` metres as the point nears the edge of the baked area (`inside` metres from it).
+ */
+export function pinHeight(
+	generated: number,
+	baked: number,
+	inside: number,
+	margin: number,
+): number {
+	const t = inside <= 0 ? 0 : inside >= margin ? 1 : inside / margin;
+	return generated + (baked - generated) * t;
+}

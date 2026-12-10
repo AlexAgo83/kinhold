@@ -9,6 +9,7 @@ import type {
 	TravelOrder,
 } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
+import type { CoarseField } from "../sim/world/coarse-field";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
 import { campfire } from "./campfire";
@@ -57,6 +58,8 @@ export async function startRegionScene(
 	reducedMotion: () => boolean,
 	frameLimit: () => number,
 	game: {
+		/** The generated coarse field of the whole Broad, drawn beyond the baked horizon. */
+		world: CoarseField;
 		elapsed(now: number): number;
 		hour(elapsed: number): number;
 		measure(): boolean;
@@ -98,7 +101,7 @@ export async function startRegionScene(
 	const { regionMax, regionMin } = region;
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const horizon = await buildRegionHorizon(scene, region);
+	const horizon = await buildRegionHorizon(scene, region, game.world);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	const arrive = (seed: number) =>
