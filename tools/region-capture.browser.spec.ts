@@ -65,9 +65,14 @@ async function click(page: Page, locator: Locator) {
 }
 
 /** The wind scenarios show motion, so they keep it on; `wind` and `gust` run on the medium preset. */
-const moving = ["wind", "wind-low", "wind-default", "gust", "roam"].includes(
-	scenario ?? "",
-);
+const moving = [
+	"wind",
+	"wind-low",
+	"wind-default",
+	"gust",
+	"roam",
+	"rain",
+].includes(scenario ?? "");
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
 /** The fight scenarios: they bring the companions and play on through the fights. */
