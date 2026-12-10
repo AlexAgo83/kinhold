@@ -32,6 +32,7 @@ import {
 	playthroughShots,
 } from "./capture-playthrough";
 import { raiderShots } from "./capture-raiders";
+import { rainShots } from "./capture-rain";
 import { recruitShots } from "./capture-recruit";
 import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
@@ -519,6 +520,7 @@ const scenarios: Record<
 	camp: (page, canvas, shot) => campShots(page, canvas, shot),
 	// A cold night, then rain, with one member in a shirt and one dressed: their cards say how they stand.
 	exposure: (page, canvas, shot) => exposureShots(page, canvas, shot),
+	rain: (page, canvas, shot) => rainShots(page, canvas, shot),
 	// Spare a raider, a refusal, spare and accept another, the recruit on its card.
 	recruit: (page, canvas, shot) => recruitShots(page, canvas, shot),
 	// A member at the end of their nerve breaks and flees, flees again once loaded, holds on K and rallies.

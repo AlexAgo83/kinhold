@@ -10,6 +10,11 @@ export function nightShare(hourOfDay: number) {
 	return 0;
 }
 
+/** The level of the rain bed for a rain share from 0 to 1: nothing when dry, a steady hiss in rain. */
+export function rainGain(share: number) {
+	return 0.11 * share;
+}
+
 /**
  * The region's ambience, made from filtered noise so it needs no recordings: wind everywhere, quieter at
  * night; crickets after dusk; birds calling around the camera by day; and the river, placed on its nearest
@@ -56,6 +61,17 @@ export function ambience(engine: AudioEngine) {
 			.connect(filter("bandpass", 450, 0.5))
 			.connect(wind)
 			.connect(destination);
+		// Rain: a hiss of high noise on the leaves with a duller patter under it, silent until it rains.
+		const rain = gain(0);
+		loop()
+			.connect(filter("highpass", 2400, 0.4))
+			.connect(gain(0.8))
+			.connect(rain);
+		loop()
+			.connect(filter("bandpass", 700, 0.6))
+			.connect(gain(0.5))
+			.connect(rain);
+		rain.connect(destination);
 		// Crickets: a high tone trilled fast, in short bursts.
 		const crickets = gain(0);
 		const tone = context.createOscillator();
@@ -87,7 +103,7 @@ export function ambience(engine: AudioEngine) {
 			.connect(gain(0.5))
 			.connect(river)
 			.connect(destination);
-		return { context, destination, wind, crickets, river };
+		return { context, destination, wind, crickets, river, rain };
 	}
 	// A bird call: two to four quick falling whistles from a point near the camera.
 	function chirp(
@@ -117,9 +133,16 @@ export function ambience(engine: AudioEngine) {
 	}
 	let shownNight = -1;
 	let nextCall = 0;
+	let shownRain = -1;
 	return {
 		/** Called every frame with the hour of the day, where the river is heard from and where the ears are. */
-		update(hourOfDay: number, river: Vector, ears: Vector, strength = 0.4) {
+		update(
+			hourOfDay: number,
+			river: Vector,
+			ears: Vector,
+			strength = 0.4,
+			rain = 0,
+		) {
 			if (!nodes) {
 				const output = engine.output("ambience");
 				if (!output) return;
@@ -127,7 +150,17 @@ export function ambience(engine: AudioEngine) {
 			}
 			place(nodes.river, river);
 			const night = Math.round(nightShare(hourOfDay) * 20) / 20;
-			if (night < 0.5 && nodes.context.currentTime >= nextCall) {
+			const wet = Math.round(rain * 20) / 20;
+			if (wet !== shownRain) {
+				shownRain = wet;
+				nodes.rain.gain.setTargetAtTime(
+					rainGain(wet),
+					nodes.context.currentTime,
+					1.5,
+				);
+			}
+			// Birds keep quiet in the rain.
+			if (night < 0.5 && wet < 0.3 && nodes.context.currentTime >= nextCall) {
 				nextCall = nodes.context.currentTime + 2 + Math.random() * 7;
 				const angle = Math.random() * 2 * Math.PI;
 				const distance = 8 + Math.random() * 20;

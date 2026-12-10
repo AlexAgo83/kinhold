@@ -2,6 +2,7 @@ import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { setFloraWind } from "./flora-sway";
 import { fordLight } from "./ford-light";
+import { rainCap, rainLook, regionRain } from "./region-rain";
 import {
 	particleCaps,
 	particleLevels,
@@ -26,15 +27,24 @@ export function worldLife(
 		totalHours?: () => number;
 		quality?: () => Quality;
 		reducedMotion?: () => boolean;
+		/** How wet the day is, from 0 to 1 (src/app/region-weather.ts); dry when absent. */
+		rain?: () => number;
 	},
 ) {
 	const light = fordLight(scene, viewDistance);
 	let particles: ReturnType<typeof worldParticles> | undefined;
 	let capsKey = "";
+	let rain: ReturnType<typeof regionRain> | undefined;
+	let rainSize = -1;
+	let dryFog: number | undefined;
 	let frozen = 0;
 	const centre = { x: 0, y: 0, z: 0 };
 	return (hour: number) => {
-		light(hour);
+		const share = game.rain?.() ?? 0;
+		light(hour, share);
+		// Rain thickens the fog the scene set: the dry density is read once and kept.
+		dryFog ??= scene.fogDensity;
+		scene.fogDensity = dryFog + rainLook(share).fog;
 		const hours = game.totalHours?.() ?? hour;
 		const wind = windAt(hours);
 		const still = game.reducedMotion?.() ?? false;
@@ -51,14 +61,25 @@ export function worldLife(
 				? worldParticles(scene, caps)
 				: undefined;
 		}
+		const size = rainCap(quality === "custom" ? "high" : quality, still);
+		if (size !== rainSize) {
+			rainSize = size;
+			rain?.dispose();
+			rain = size > 0 ? regionRain(scene, size) : undefined;
+		}
 		const camera = scene.activeCamera;
-		if (!particles || !camera) return;
+		if ((!particles && !rain) || !camera) return;
 		// The air life is centred where the camera looks, which the rig keeps just above the ground.
 		if (!(camera instanceof TargetCamera)) return;
 		const target = camera.getTarget();
 		centre.x = target.x;
 		centre.y = target.y - 1.15;
 		centre.z = target.z;
-		particles.frame(centre, wind, particleLevels(hour, wind));
+		rain?.frame(centre, wind, share);
+		const levels = particleLevels(hour, wind);
+		// Pollen, dust and fireflies stay down in the rain.
+		for (const kind of ["dust", "pollen", "fireflies"] as const)
+			levels[kind] *= 1 - share;
+		particles?.frame(centre, wind, levels);
 	};
 }
