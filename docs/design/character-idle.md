@@ -159,6 +159,12 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- 
 
 `tools/animation/figure_checks.py` prints a `CHECK` line per generated piece during the build: height against the garment it replaces (within 15 percent), the share of vertices within 3 mm of a covered skin panel (at most 10 percent; the known pieces measure 3 to 5 percent), whether the widening cap was reached (a WARN) and the lowest edge in centimetres, which shows a "long" piece that stops at the calf. A FAIL stops the build unless `KH_ALLOW_CHECKS=1`.
 
+Fit work goes check first, export last (a full export is 4 to 11 minutes a figure, a check is seconds):
+- `KINFALL_BUILD_HOST=user@host tools/build-figures.sh --sweep TORSO_WIDEST=1.2,1.3,1.4` loads each figure once (`tools/animation/fit_sweep.py`), refits the generated pieces for every value of one numeric constant of `figure_pieces.py` or `figure_checks.py` (`TORSO_WIDEST`, `SHIFT_LEGS`, `CLEARANCE`, `WIDEST`...) and prints every check of every piece for every value, plus a gait line for information (`gait-crossings n/total`: the sampled frames of the walking clips where a trousers piece crosses the bare legs; the known pieces cross on every frame, so watch for a drop), then one table. Every line starts with `CHECK`, the only prefix the launcher lets through from the build host. Nothing is exported. Sweep once with a wide list of values, then again around the winner, instead of building once per constant.
+- `KH_CHECKS_ONLY=1 tools/build-figures.sh` stops both builds right after the piece checks.
+- A passing sweep (one value with no FAIL per figure) or checks-only run writes a receipt for the exact `tools/animation` tree into the gitignored `.jarvis-artifacts`; a full export refuses to start without it, so a changed tree is always checked first. `KH_SKIP_RECEIPT=1` overrides it with a warning.
+- Every build prints its phase times as `CHECK PHASE <name> <seconds>` (`figure_phases.py`): pack load, rig mapping, clip import, piece placement and fit, checks, gear and cloak, crossing clearance, glTF export.
+
 With `--sheet`, `render_piece_sheet.py` (Blender 4.2) writes one contact sheet per piece into `.jarvis-artifacts/figure-sheets`: the original garment on top, the piece below, at rest, walking and crouching, from the front, the side and the back.
 
 ## Adding a generated garment
