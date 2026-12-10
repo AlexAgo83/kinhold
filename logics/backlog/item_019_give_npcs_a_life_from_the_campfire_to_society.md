@@ -2,8 +2,8 @@
 > From version: 0.3.2
 > Schema version: 1.0
 > Status: Ready
-> Understanding: 90%
-> Confidence: 85%
+> Understanding: 95%
+> Confidence: 90%
 > Progress: 0%
 > Complexity: High
 > Theme: simulation
@@ -27,21 +27,21 @@ This request covers step 1: one NPC survives alone in Thistlewake. Later steps g
   - groups and camps, roles, crafting, trade, births and newcomers, talking to NPCs, recruiting them
 
 # Acceptance criteria
-- AC1: An NPC placed in Thistlewake makes a fire at its spot, keeps it lit at night and sleeps in a bed beside it; its fatigue falls while it sleeps as a resting member's does.
+- AC1: An NPC placed in Thistlewake makes a fire at its spot, keeps it lit at night and sleeps in a bed beside it; a warmth need, shared with the members, falls at night and in the cold and rises by the fire; its fatigue falls while it sleeps as a resting member's does.
 - AC2: When its hunger falls below a threshold it gathers berries or hunts and skins game, cooks the meat at its fire and eats.
 - AC3: When wounded it picks healing herbs and treats the wound, and rests until a broken leg heals; near a wolf or a raider it flees or fights by the members' rules.
-- AC4: A save keeps the NPC, its fire, its bed and its needs, and a loaded game picks up where it stopped; out of sight its needs move and it eats, sleeps and heals in coarse steps.
+- AC4: A save keeps the NPC, its fire, its bed and its needs, and a loaded game picks up where it stopped; out of sight it is followed in steps of one game hour: its needs move and it eats, sleeps and heals.
 - AC5: It can die of hunger or wounds, and a dead NPC stays dead.
-- AC6: Over three game days with no player action the NPC is alive, its hunger stays above starvation, it sleeps every night by its fire and a wound heals; the run is deterministic from its seed and covered by a simulation test.
+- AC6: Over three game days with no player action the NPC is alive, its hunger stays above starvation, its warmth never runs out, it sleeps every night by its fire and a wound heals; the run is deterministic from its seed and covered by a simulation test.
 - AC7: In-game captures with real input on a GPU, in both themes, show the fire, the bed at night, a meal and a treated wound.
 
 # AC Traceability
-- request-AC1 -> This backlog slice. Proof: AC1: An NPC placed in Thistlewake makes a fire at its spot, keeps it lit at night and sleeps in a bed beside it; its fatigue falls while it sleeps as a resting member's does.
+- request-AC1 -> This backlog slice. Proof: AC1: An NPC placed in Thistlewake makes a fire at its spot, keeps it lit at night and sleeps in a bed beside it; a warmth need, shared with the members, falls at night and in the cold and rises by the fire; its fatigue falls while it sleeps as a resting member's does.
 - request-AC2 -> This backlog slice. Proof: AC2: When its hunger falls below a threshold it gathers berries or hunts and skins game, cooks the meat at its fire and eats.
 - request-AC3 -> This backlog slice. Proof: AC3: When wounded it picks healing herbs and treats the wound, and rests until a broken leg heals; near a wolf or a raider it flees or fights by the members' rules.
-- request-AC4 -> This backlog slice. Proof: AC4: A save keeps the NPC, its fire, its bed and its needs, and a loaded game picks up where it stopped; out of sight its needs move and it eats, sleeps and heals in coarse steps.
+- request-AC4 -> This backlog slice. Proof: AC4: A save keeps the NPC, its fire, its bed and its needs, and a loaded game picks up where it stopped; out of sight it is followed in steps of one game hour: its needs move and it eats, sleeps and heals.
 - request-AC5 -> This backlog slice. Proof: AC5: It can die of hunger or wounds, and a dead NPC stays dead.
-- request-AC6 -> This backlog slice. Proof: AC6: Over three game days with no player action the NPC is alive, its hunger stays above starvation, it sleeps every night by its fire and a wound heals; the run is deterministic from its seed and covered by a simulation test.
+- request-AC6 -> This backlog slice. Proof: AC6: Over three game days with no player action the NPC is alive, its hunger stays above starvation, its warmth never runs out, it sleeps every night by its fire and a wound heals; the run is deterministic from its seed and covered by a simulation test.
 - request-AC7 -> This backlog slice. Proof: AC7: In-game captures with real input on a GPU, in both themes, show the fire, the bed at night, a meal and a treated wound.
 
 # Decision framing
