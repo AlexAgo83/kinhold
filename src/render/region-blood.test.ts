@@ -1,14 +1,36 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { regionBlood } from "./region-blood";
 
 const point = { x: 2, y: 3 };
 const day = 480_000;
 
-test("blood sprays at body height and immediately stops for reduced motion", () => {
-	const engine = new NullEngine();
+// One engine for the file, warmed once outside any test, so the first test does not pay Babylon's
+// start-up cost on a slow runner; every test still gets its own scene. Scenes go with the engine at
+// the end: disposing hundreds of meshes after each test would be charged to that test.
+let engine: NullEngine;
+const scenes: Scene[] = [];
+const freshScene = () => {
 	const scene = new Scene(engine);
+	scenes.push(scene);
+	return scene;
+};
+
+beforeAll(() => {
+	engine = new NullEngine();
+	const warm = new Scene(engine);
+	regionBlood(warm, () => 0).spray({ x: 0, y: 0 }, 1);
+	warm.dispose();
+});
+
+afterAll(() => {
+	for (const scene of scenes.splice(0)) scene.dispose();
+	engine.dispose();
+});
+
+test("blood sprays at body height and immediately stops for reduced motion", () => {
+	const scene = freshScene();
 	const blood = regionBlood(scene, () => 2);
 
 	blood.frame(10, true);
@@ -24,12 +46,10 @@ test("blood sprays at body height and immediately stops for reduced motion", () 
 
 	blood.stain(point, 0.35, day);
 	expect(scene.getMeshByName("blood-stain")?.isEnabled()).toBe(true);
-	engine.dispose();
 });
 
 test("nearby deposits grow into one terrain-following puddle that fades in game time", () => {
-	const engine = new NullEngine();
-	const scene = new Scene(engine);
+	const scene = freshScene();
 	const blood = regionBlood(scene, (x, y) => x + y);
 
 	blood.stain(point, 0.35, day);
@@ -51,12 +71,10 @@ test("nearby deposits grow into one terrain-following puddle that fades in game 
 	blood.stain(point, 0.35, day);
 	expect(scene.meshes).toHaveLength(1);
 	expect(mesh.visibility).toBe(0.8);
-	engine.dispose();
 });
 
 test("reuses meshes under a sustained fight and expires the spray on a time jump", () => {
-	const engine = new NullEngine();
-	const scene = new Scene(engine);
+	const scene = freshScene();
 	const blood = regionBlood(scene, () => 0);
 	for (let index = 0; index < 84; index++) {
 		const at = { x: index * 2, y: 0 };
@@ -76,13 +94,11 @@ test("reuses meshes under a sustained fight and expires the spray on a time jump
 	expect(
 		scene.meshes.some((mesh) => mesh.name === "blood-drop" && mesh.isEnabled()),
 	).toBe(false);
-	engine.dispose();
 });
 
 test("wound trails follow travel distance and heading across frame subdivisions", () => {
-	const engine = new NullEngine();
 	const sample = (steps: number) => {
-		const scene = new Scene(engine);
+		const scene = freshScene();
 		const blood = regionBlood(scene, (x, y) => x + y);
 		for (let step = 0; step <= steps; step++) {
 			blood.frame((1000 * step) / steps, false);
@@ -107,12 +123,10 @@ test("wound trails follow travel distance and heading across frame subdivisions"
 	const unbroken = sample(1);
 	for (const [index, opacity] of sample(10).entries())
 		expect(opacity).toBeCloseTo(unbroken[index] ?? -1, 8);
-	engine.dispose();
 });
 
 test("a stationary wound grows one pool that dries after the member moves away", () => {
-	const engine = new NullEngine();
-	const scene = new Scene(engine);
+	const scene = freshScene();
 	const blood = regionBlood(scene, () => 0);
 	blood.bleeding(0, point);
 	blood.frame(649, false);
@@ -138,12 +152,10 @@ test("a stationary wound grows one pool that dries after the member moves away",
 	expect(mesh.visibility).toBeCloseTo(0.4);
 	blood.frame(27_300, false);
 	expect(mesh.isEnabled()).toBe(false);
-	engine.dispose();
 });
 
 test("wound tracks skip teleports and keep ground effects still with reduced motion", () => {
-	const engine = new NullEngine();
-	const scene = new Scene(engine);
+	const scene = freshScene();
 	const blood = regionBlood(scene, () => 0);
 	blood.frame(0, true);
 	blood.bleeding(0, point);
@@ -160,5 +172,4 @@ test("wound tracks skip teleports and keep ground effects still with reduced mot
 	blood.frame(2000, true);
 	expect(mesh.visibility).toBe(0.8);
 	expect(mesh.getBoundingInfo().boundingBox.extendSize.x).toBe(width);
-	engine.dispose();
 });

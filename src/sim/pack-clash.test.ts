@@ -2,13 +2,17 @@ import { expect, test } from "vitest";
 import { bandits, ditchdogs, type PackEvent, stepPack } from "./pack";
 import { seededRandom } from "./random";
 
-/** Raiders and a pack side by side, with no one else on the field. */
+/**
+ * Raiders and a pack side by side, with no one else on the field. The first clash comes at 0.4 s and
+ * the first flight under 6 s, so twelve seconds hold the whole story; the full minute is in
+ * pack-clash.scenario.test.ts.
+ */
 function brawl(seed: number) {
 	const dogs = [...ditchdogs({ x: 0, y: 0 }), ...bandits({ x: 8, y: 0 }, 1)];
 	const random = seededRandom(seed);
 	const events: PackEvent[] = [];
 	let clock = 0;
-	while (clock < 60) {
+	while (clock < 12) {
 		clock += 0.2;
 		events.push(...stepPack(dogs, [], clock, 0.2, random, 20, []));
 	}
@@ -31,7 +35,9 @@ test("raiders and dogs on the same field fight each other until one side runs", 
 });
 
 test("the same seed gives the same brawl", () => {
-	expect(brawl(9).events).toEqual(brawl(9).events);
+	const first = brawl(9).events;
+	expect(first.some((event) => event.type === "clash")).toBe(true);
+	expect(brawl(9).events).toEqual(first);
 });
 
 test("a group alone does not clash", () => {
