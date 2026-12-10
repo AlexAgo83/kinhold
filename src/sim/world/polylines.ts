@@ -305,7 +305,7 @@ function buildIndex(
 export const valleyReach = 96;
 export const channelReach = 24;
 export const bedReach = 14;
-export const roadBedHalf = 4;
+const roadBedHalf = 4;
 
 /** 1 at the line, falling to 0 at `reach` metres: a cubic step on the squared distance. */
 export function falloff(distanceSquared: number, reach: number): number {
