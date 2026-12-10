@@ -1,0 +1,192 @@
+import {
+	biomeWeightsAt,
+	coarseCell,
+	coarseHeightAt,
+	encodeHeight,
+	type HeightRange,
+} from "./coarse-field";
+import { fractalNoise } from "./noise";
+
+/**
+ * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
+ * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
+ * global noise lattice), never from the tile's neighbours or from the order tiles are built in, so
+ * two neighbouring tiles agree on their shared edge byte for byte with no extra work. Only the exact
+ * operations of the determinism kit are used (+ - * /, floor, the kit's hash and noise).
+ *
+ * Layout: `heights` is `grid * grid` uint16 values and `pixels` is `grid * grid` RGBA bytes, both
+ * row-major. Column 0 sits at the tile's west edge (x = tx * 1024) and grows east; row 0 sits at the
+ * tile's south edge (y = ty * 1024) and grows north. The colour channels are the weights of the
+ * three ground layers the renderer already blends: red meadow, green trodden earth, blue riverbed
+ * pebbles (no rivers yet, so blue stays 0 until step 5). Alpha is 255.
+ */
+const tileSize = 1024;
+const baseSpacing = 2;
+/** Samples per side at the full 2 m spacing, the size of every baked tile. */
+export const tileGrid = tileSize / baseSpacing + 1;
+
+/** The metres a stored height covers: the same range as the coarse field. */
+const heightRange: HeightRange = { min: -160, max: 400 };
+
+const layerDetail = 5;
+/** Wavelength of the coarsest detail octave, in metres; each further octave halves it. */
+const detailScale = 128;
+const detailOctaves = 4;
+
+/** Amplitude of the fine relief in metres, per biome, in the order of the plan's biome ids. */
+const detailAmplitude: readonly number[] = [12, 0.4, 6, 3];
+/** How much a biome leans towards bare earth where the ground is level, from 0 to 1. */
+const earthLean: readonly number[] = [0.15, 0.3, 0.45, 0.05];
+
+/** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
+const latticeSide = tileSize / coarseCell + 3;
+const latticeOffset = 1;
+
+export type GeneratedTile = {
+	heights: Uint16Array;
+	pixels: Uint8Array;
+};
+
+type Lattice = {
+	height: Float64Array;
+	amplitude: Float64Array;
+	lean: Float64Array;
+};
+
+/**
+ * The generated ground of one tile. `spacing` is the metres between samples (2 for a real tile);
+ * a larger power of two gives a coarse copy of the very same field, which is what the fast tests
+ * and the seam checks use. The samples of a coarse copy are exactly those of the full tile at the
+ * same positions, except the earth weight, which reads its slope over its own spacing.
+ */
+export function generateTile(
+	seed: number,
+	tx: number,
+	ty: number,
+	spacing = baseSpacing,
+): GeneratedTile {
+	// A margin of one sample on each side must stay inside the lattice: spacings 2, 4, 8 and 16.
+	if (spacing < baseSpacing || spacing > 16 || tileSize % spacing !== 0)
+		throw new Error(`A tile spacing of ${spacing} m is not supported.`);
+	const grid = tileSize / spacing + 1;
+	const originX = tx * tileSize;
+	const originY = ty * tileSize;
+	const lattice = coarseLattice(seed, tx, ty);
+	// One extra ring of heights on every side, so the slope of an edge sample reads its true
+	// neighbours in the next tile and the two tiles agree on it.
+	const wide = grid + 2;
+	const field = new Float64Array(wide * wide);
+	for (let row = 0; row < wide; row++) {
+		const y = originY + (row - 1) * spacing;
+		for (let column = 0; column < wide; column++) {
+			field[row * wide + column] = heightAt(
+				seed,
+				originX + (column - 1) * spacing,
+				y,
+				tx,
+				ty,
+				lattice,
+			);
+		}
+	}
+	const heights = new Uint16Array(grid * grid);
+	const pixels = new Uint8Array(grid * grid * 4);
+	const run = spacing * 2;
+	for (let row = 0; row < grid; row++) {
+		const y = originY + row * spacing;
+		for (let column = 0; column < grid; column++) {
+			const at = (row + 1) * wide + column + 1;
+			const height = field[at] as number;
+			const slopeX =
+				((field[at + 1] as number) - (field[at - 1] as number)) / run;
+			const slopeY =
+				((field[at + wide] as number) - (field[at - wide] as number)) / run;
+			const x = originX + column * spacing;
+			const lean = sampleLattice(lattice.lean, x, y, tx, ty);
+			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * 4, 1);
+			const earth = Math.min(lean + steep * (1 - lean), 1);
+			const index = row * grid + column;
+			heights[index] = encodeHeight(height, heightRange);
+			pixels[index * 4] = Math.floor((1 - earth) * 255 + 0.5);
+			pixels[index * 4 + 1] = Math.floor(earth * 255 + 0.5);
+			pixels[index * 4 + 3] = 255;
+		}
+	}
+	return { heights, pixels };
+}
+
+/** The coarse heights, detail amplitudes and earth lean at the lattice points the tile reads. */
+function coarseLattice(seed: number, tx: number, ty: number): Lattice {
+	const count = latticeSide * latticeSide;
+	const height = new Float64Array(count);
+	const amplitude = new Float64Array(count);
+	const lean = new Float64Array(count);
+	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
+	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
+	for (let row = 0; row < latticeSide; row++) {
+		for (let column = 0; column < latticeSide; column++) {
+			const x = (firstX + column) * coarseCell;
+			const y = (firstY + row) * coarseCell;
+			const weights = biomeWeightsAt(seed, x, y);
+			const index = row * latticeSide + column;
+			height[index] = coarseHeightAt(seed, x, y, weights);
+			let swing = 0;
+			let tilt = 0;
+			for (let k = 0; k < 4; k++) {
+				swing += (weights[k] as number) * (detailAmplitude[k] as number);
+				tilt += (weights[k] as number) * (earthLean[k] as number);
+			}
+			amplitude[index] = swing;
+			lean[index] = tilt;
+		}
+	}
+	return { height, amplitude, lean };
+}
+
+/** Bilinear read of one lattice array at a world point; the position is split on world cells. */
+function sampleLattice(
+	values: Float64Array,
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+): number {
+	const cellX = Math.floor(x / coarseCell);
+	const cellY = Math.floor(y / coarseCell);
+	const fractionX = (x - cellX * coarseCell) / coarseCell;
+	const fractionY = (y - cellY * coarseCell) / coarseCell;
+	const column = cellX - (tx * (tileSize / coarseCell) - latticeOffset);
+	const row = cellY - (ty * (tileSize / coarseCell) - latticeOffset);
+	const at = row * latticeSide + column;
+	const near = lerp(values[at] as number, values[at + 1] as number, fractionX);
+	const far = lerp(
+		values[at + latticeSide] as number,
+		values[at + latticeSide + 1] as number,
+		fractionX,
+	);
+	return lerp(near, far, fractionY);
+}
+
+function heightAt(
+	seed: number,
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+	lattice: Lattice,
+): number {
+	const base = sampleLattice(lattice.height, x, y, tx, ty);
+	const swing = sampleLattice(lattice.amplitude, x, y, tx, ty);
+	const detail = fractalNoise(
+		seed,
+		layerDetail,
+		x / detailScale,
+		y / detailScale,
+		detailOctaves,
+	);
+	return base + swing * (detail - 0.5) * 2;
+}
+
+function lerp(from: number, to: number, t: number): number {
+	return from + (to - from) * t;
+}
