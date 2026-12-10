@@ -77,6 +77,8 @@ export async function startRegionScene(
 		) => void;
 		/** Turns where a new game arrives, for captures that compare two; by default the region's own. */
 		arrivalSeed?: number;
+		/** A new game starts at the region's start instead, by the river. */
+		atStart?: boolean;
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -103,9 +105,10 @@ export async function startRegionScene(
 				Math.min(x - regionMin, y - regionMin, regionMax - x, regionMax - y) >
 				30,
 		});
-	const arrival = company[0]?.spawn
-		? undefined
-		: arrive(game.arrivalSeed ?? regionSeed);
+	const arrival =
+		company[0]?.spawn || game.atStart
+			? undefined
+			: arrive(game.arrivalSeed ?? regionSeed);
 	const clearing = arrival ?? arrive(regionSeed);
 	const saved = company[0]?.spawn?.position ?? arrival ?? region.start;
 	const start = {

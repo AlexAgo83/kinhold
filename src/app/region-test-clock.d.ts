@@ -12,5 +12,7 @@ interface Window {
 		roamSeed?: number;
 		/** Turns where a new game arrives (`chooseArrival`), so a capture can show two arrivals. */
 		arrivalSeed?: number;
+		/** A new game starts at the region's start by the river, as before arrivals were chosen: the swim test. */
+		atStart?: boolean;
 	};
 }

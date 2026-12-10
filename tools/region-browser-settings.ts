@@ -9,6 +9,7 @@ export async function installRegionClock(
 		companions?: boolean;
 		hour?: number;
 		arrivalSeed?: number;
+		atStart?: boolean;
 	} = {},
 ) {
 	await page.addInitScript((options) => {

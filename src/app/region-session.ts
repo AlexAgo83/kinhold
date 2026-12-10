@@ -316,6 +316,7 @@ export async function startRegionSession(
 				loot: containers,
 				// A new game's wild loot, drawn from a world seed of its own; a save keeps its loot.
 				arrivalSeed: window.kinfallTestClock?.arrivalSeed,
+				atStart: window.kinfallTestClock?.atStart,
 				layWildLoot: loaded?.loot
 					? undefined
 					: (ground, shift) => {
