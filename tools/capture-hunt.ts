@@ -202,7 +202,8 @@ export async function huntShots(
 
 	// Everything taken, then a cut of venison and the hide thrown down a few steps apart: the cuts on the ground.
 	await remains.getByRole("button", { name: /Tout prendre/ }).click();
-	await page.keyboard.press("Escape");
+	// Emptied, the body's panel closes itself; Escape on the bare field would pause the game.
+	if (await remains.isVisible()) await page.keyboard.press("Escape");
 	const sheet = page.locator(".kf-sheet");
 	const drop = async (kind: string) => {
 		// The panel just closed: give the keys back to the game.
