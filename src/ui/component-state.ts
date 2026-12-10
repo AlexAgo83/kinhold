@@ -1,6 +1,7 @@
-export type MindState = "calm" | "shaken" | "breaking";
+export type MindState = "steady" | "calm" | "shaken" | "breaking";
 
 export const stateGlyphs = {
+	steady: "round",
 	calm: "round",
 	shaken: "triangle",
 	breaking: "diamond",

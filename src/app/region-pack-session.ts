@@ -12,6 +12,7 @@ import {
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
 import { wornProtection } from "../sim/item-protection";
+import { moraleEvent, type Nerve, stepNerve, woundShake } from "../sim/morale";
 import type { NpcGear } from "../sim/npc";
 import {
 	type Dog,
@@ -110,6 +111,8 @@ export function regionPackSession(
 	/** Blows the hostiles meet this frame, handed to the view with the pack. */
 	/** Fallen members an ally is helping up, and the allies kneeling to do it. */
 	const helps = new Map<number, Help>();
+	/** Each member's nerve: wavering, or broken from a stance to come back to. */
+	const nerves = new Map<number, Nerve>();
 	const kneeling = new Set<number>();
 	const dogCues: { dog: number; pose: CombatCue; ms: number }[] = [];
 	/** A hostile hit staggers; one missed blocks or dodges, by its own Parade against the attacker's Mêlée. */
@@ -144,7 +147,7 @@ export function regionPackSession(
 			const { member, part, lost, down } = event;
 			const owner = company[member];
 			if (!owner) return;
-			shake(owner.fieldCharacter.save().profile, -4);
+			shake(owner.fieldCharacter.save().profile, woundShake(lost ?? 0));
 			if (!fallen.has(member)) session.view().cue(member, "stagger", 700);
 			if (event.dropped) session.disarmed(member, place(member));
 			session.journal(
@@ -160,7 +163,7 @@ export function regionPackSession(
 				fallen.add(member);
 				session.view().cue(member, "down", Number.POSITIVE_INFINITY);
 				owner.orders.wait();
-				cheer(-10, member);
+				cheer(moraleEvent("fallen"), member);
 				session.journal(
 					(msg) => msg("hudEventFallen", { name: owner.name(msg) }),
 					place(member),
@@ -187,7 +190,7 @@ export function regionPackSession(
 					spoils(body),
 					body.kind === "deer",
 				);
-			if (body?.kind !== "deer") cheer(6);
+			if (body?.kind !== "deer") cheer(moraleEvent("slain"));
 			if (owner)
 				session.journal(
 					(msg) =>
@@ -208,13 +211,14 @@ export function regionPackSession(
 			session.slain(event.dog, point, [], true);
 			session.journal((msg) => msg("hudEventDeerBled"), point);
 		} else if (event.type === "flee") {
-			cheer(6);
+			cheer(moraleEvent("routed"));
 		} else if (event.type === "clash") {
 			struck(event.foe, event.hit, event.slain, dogs[event.dog]?.melee ?? 0);
 			const body = event.slain ? dogs[event.foe] : undefined;
 			if (body)
 				session.slain(event.foe, { x: body.x, y: body.y }, spoils(body));
 		} else if (event.type === "broken") {
+			cheer(moraleEvent("won"));
 			session.journal(
 				event.group === "bandit"
 					? "hudEventBanditsBroken"
@@ -415,6 +419,8 @@ export function regionPackSession(
 			if (!(index in stances)) return;
 			stances[index] = stance;
 			release(index);
+			// The player's stance wins over the one a broken member would rally to.
+			nerves.delete(index);
 		},
 		release,
 		/** The chosen members, just sent somewhere, hold where they are going, or fall back there and then hold it. */
@@ -567,6 +573,28 @@ export function regionPackSession(
 				places.map(({ position }) => position),
 				stances,
 			);
+			// Morale holds a member in the fight, makes them waver, breaks them and brings them back.
+			company.forEach((member, index) => {
+				if (fallen.has(index) || member.orders.down) return;
+				const nerve = nerves.get(index) ?? {};
+				nerves.set(index, nerve);
+				const { stance, event } = stepNerve(
+					nerve,
+					member.fieldCharacter.save().profile.needs.morale,
+					stances[index] ?? "attack",
+					clock,
+				);
+				if (!event) return;
+				stances[index] = stance;
+				if (event === "broke") release(index);
+				session.journal(
+					(msg) =>
+						msg(event === "broke" ? "hudEventBroke" : "hudEventRallied", {
+							name: member.name(msg),
+						}),
+					places[index]?.position ?? { x: 0, y: 0 },
+				);
+			});
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
 				const preys: Prey[] = company.map((member, index) => {

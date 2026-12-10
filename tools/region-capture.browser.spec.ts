@@ -18,6 +18,7 @@ import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
+import { moraleShots } from "./capture-morale";
 import { orderShots } from "./capture-orders";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
@@ -113,6 +114,7 @@ async function startGame(page: Page) {
 			"raiders",
 			"body",
 			"orders",
+			"morale",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
@@ -493,6 +495,8 @@ const scenarios: Record<
 	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	// Hold here, fall back here and focus a raider, each with the real mouse; K clears the focus.
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
+	// A member at the end of their nerve, set on a raider with B, wavers, breaks and flees.
+	morale: (page, canvas, shot) => moraleShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
