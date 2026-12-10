@@ -13,8 +13,10 @@ export type ArrivalTerrain = {
 	inside(x: number, y: number): boolean;
 };
 
-/** Metres from the river's flow line the arrival keeps: its banks reach about 11 m, so about 25 m past them. */
-export const arrivalRiverGap = 36;
+/** Metres from the river's flow line the arrival keeps: its water is drawn up to 18 m out, so 25 m past it. */
+export const arrivalRiverGap = 43;
+/** Metres further from the flow line than the start the arrival keeps: away from the water, not along it. */
+export const arrivalRetreat = 15;
 /** Metres the arrival stands above the river's water. */
 export const arrivalRise = 1.5;
 /** The steepest slope a company arrives on: about 8 degrees. */
@@ -24,7 +26,7 @@ export const arrivalRoom = 5;
 /** Radius kept clear of trees and rocks round the arrival: the company's room and a step past it. */
 export const arrivalClearing = arrivalRoom + 3;
 
-const rings = { from: 36, to: 132, step: 6 };
+const rings = { from: 24, to: 156, step: 6 };
 const bearings = 24;
 
 /** The slope at a point, from heights 2 m either side. */
@@ -44,21 +46,38 @@ const footprint = ({ x, y }: MapPoint) => [
 ];
 
 /** Whether the whole company can arrive here: dry, high, gentle and inside the region. */
-export function arrivalFits(terrain: ArrivalTerrain, at: MapPoint) {
+export function arrivalFits(
+	terrain: ArrivalTerrain,
+	at: MapPoint,
+	gap = arrivalRiverGap,
+) {
 	return footprint(at).every(
 		({ x, y }) =>
 			terrain.inside(x, y) &&
-			terrain.river(x, y) >= arrivalRiverGap &&
+			terrain.river(x, y) >= gap &&
 			terrain.height(x, y) >= terrain.water(x, y) + arrivalRise &&
 			slope(terrain, x, y) <= arrivalSlope,
 	);
 }
 
+/** Whether the straight way from the start keeps to its bank: it never comes nearer the flow line than half
+ * the start's own distance, which a crossing would. */
+function sameBank(terrain: ArrivalTerrain, start: MapPoint, at: MapPoint) {
+	const keep = terrain.river(start.x, start.y) / 2;
+	const steps = Math.ceil(Math.hypot(at.x - start.x, at.y - start.y) / 3);
+	for (let i = 1; i <= steps; i++) {
+		const x = start.x + ((at.x - start.x) * i) / steps;
+		const y = start.y + ((at.y - start.y) * i) / steps;
+		if (terrain.river(x, y) < keep) return false;
+	}
+	return true;
+}
+
 /**
- * Where a new game's company arrives: the nearest place to the region's start, ring by ring outward, where
- * the whole company stands dry, above the river and on gentle ground. The seed turns the order the bearings
- * of a ring are tried in, so two seeds can choose different sides of the river. Without such a place within
- * reach, the driest gentle point inside the region, else the start itself.
+ * Where a new game's company arrives: the nearest place to the region's start, ring by ring outward and on
+ * the start's own bank, where the whole company stands dry, above the river and on gentle ground. The seed
+ * turns the order the bearings of a ring are tried in, so two seeds choose different places. Without such a
+ * place within reach, the driest gentle point on that bank, else the start itself.
  */
 export function chooseArrival(
 	start: MapPoint,
@@ -66,6 +85,10 @@ export function chooseArrival(
 	terrain: ArrivalTerrain,
 ): MapPoint {
 	const turn = seededRandom(seed)() * 2 * Math.PI;
+	const gap = Math.max(
+		arrivalRiverGap,
+		terrain.river(start.x, start.y) + arrivalRetreat,
+	);
 	let fallback: { at: MapPoint; score: number } | undefined;
 	for (let distance = rings.from; distance <= rings.to; distance += rings.step)
 		for (let i = 0; i < bearings; i++) {
@@ -74,7 +97,8 @@ export function chooseArrival(
 				x: Math.round((start.x + Math.cos(angle) * distance) * 10) / 10,
 				y: Math.round((start.y + Math.sin(angle) * distance) * 10) / 10,
 			};
-			if (arrivalFits(terrain, at)) return at;
+			if (!sameBank(terrain, start, at)) continue;
+			if (arrivalFits(terrain, at, gap)) return at;
 			if (
 				!terrain.inside(at.x, at.y) ||
 				terrain.height(at.x, at.y) < terrain.water(at.x, at.y) ||

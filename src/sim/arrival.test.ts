@@ -26,11 +26,25 @@ test("every seed arrives dry, above the river and on gentle ground, the whole co
 		expect(terrain.river(at.x, at.y)).toBeGreaterThanOrEqual(arrivalRiverGap);
 		expect(terrain.height(at.x, at.y)).toBeGreaterThan(0);
 		// Near enough the start that the ford is a short walk away.
-		expect(Math.hypot(at.x - start.x, at.y - start.y)).toBeLessThanOrEqual(132);
+		expect(Math.hypot(at.x - start.x, at.y - start.y)).toBeLessThanOrEqual(156);
 	}
 });
 
-test("one seed always chooses the same place, and seeds choose both banks", () => {
+test("a start already back from the water arrives further back still, never along the bank", () => {
+	const terrain = valley();
+	for (const seed of seeds) {
+		const at = chooseArrival({ x: -50, y: 0 }, seed, terrain);
+		expect(terrain.river(at.x, at.y)).toBeGreaterThanOrEqual(65);
+	}
+});
+
+test("the company stays on the start's bank: the river is still to cross", () => {
+	const terrain = valley();
+	for (const seed of seeds)
+		expect(chooseArrival({ x: -4, y: 0 }, seed, terrain).x).toBeLessThan(0);
+});
+
+test("one seed always chooses the same place, and from the flow line seeds choose both banks", () => {
 	const terrain = valley();
 	const sides = new Set<number>();
 	for (const seed of seeds) {
