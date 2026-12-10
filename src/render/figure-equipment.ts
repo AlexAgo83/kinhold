@@ -1,8 +1,3 @@
-import {
-	Matrix,
-	Quaternion,
-	Vector3,
-} from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -21,85 +16,6 @@ export function figureBody(mesh: AbstractMesh) {
 	)
 		if (/^(item-|gear-|garment-(helmet|pack))/.test(node.name)) return false;
 	return true;
-}
-
-/** Hand-tuned placement of a prop on its bone, in centimetres and degrees around the figure's own axes. */
-export type Fitting = {
-	visible: boolean;
-	up: number;
-	forward: number;
-	side: number;
-	tilt: number;
-	lean: number;
-	turn: number;
-	size: number;
-};
-
-type Prop = {
-	node: TransformNode;
-	position: Vector3;
-	rotation: Quaternion;
-	scaling: Vector3;
-	metres: number;
-};
-
-/** Equipment exported as `prop-*` nodes parented to bones, with their exported placement kept as the zero point. */
-export function propNodes(root: TransformNode | undefined, metres = 1) {
-	const props = new Map<string, Prop>();
-	for (const node of root?.getDescendants(false) ?? []) {
-		const t = node as TransformNode;
-		if (!t.name.startsWith("prop-") || t.parent?.name.startsWith("prop-"))
-			continue;
-		props.set(t.name, {
-			node: t,
-			position: t.position.clone(),
-			rotation:
-				t.rotationQuaternion?.clone() ?? Quaternion.FromEulerVector(t.rotation),
-			scaling: t.scaling.clone(),
-			metres,
-		});
-	}
-	return props;
-}
-
-const rad = Math.PI / 180;
-
-/**
- * Moves a prop by world-axis offsets (figure facing +Z, up +Y) converted into its bone's space.
- * Tune with the figure still: the conversion uses the bone's current pose.
- */
-export function fitProp(prop: Prop, fitting: Fitting) {
-	const { node } = prop;
-	node.setEnabled(fitting.visible);
-	const parent = node.parent as TransformNode | null;
-	if (!parent) return;
-	parent.computeWorldMatrix(true);
-	const world = parent.getWorldMatrix();
-	const scale = new Vector3();
-	const turn = new Quaternion();
-	world.decompose(scale, turn);
-	const unit = 0.01 / prop.metres;
-	const offset = Vector3.TransformNormal(
-		new Vector3(fitting.side, fitting.up, fitting.forward).scale(unit),
-		world.clone().invert(),
-	);
-	node.position.copyFrom(prop.position.add(offset));
-	// Row-vector matrices: local' = local * parent * R * parent⁻¹, so R turns the prop about world axes.
-	const parentTurn = new Matrix();
-	turn.toRotationMatrix(parentTurn);
-	const base = new Matrix();
-	prop.rotation.toRotationMatrix(base);
-	const spin = Matrix.RotationYawPitchRoll(
-		fitting.turn * rad,
-		fitting.tilt * rad,
-		fitting.lean * rad,
-	);
-	const local = base
-		.multiply(parentTurn)
-		.multiply(spin)
-		.multiply(parentTurn.clone().transpose());
-	node.rotationQuaternion = Quaternion.FromRotationMatrix(local);
-	node.scaling.copyFrom(prop.scaling.scale(fitting.size));
 }
 
 /** Where each hand's weapon, and the tool, hang while sheathed, and the hand that draws it. */

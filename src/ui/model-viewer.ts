@@ -9,7 +9,7 @@ import {
 	studioSegments,
 	studioStepper,
 } from "./studio-controls";
-import { type Fitting, studioEquipment } from "./studio-equipment";
+import { studioEquipment } from "./studio-equipment";
 import {
 	type StudioEntry,
 	type Summary,
@@ -38,7 +38,6 @@ type ModelFacts = {
 	bones: number;
 	animations: string[];
 	proportions: boolean;
-	props: string[];
 	garments: string[];
 	heads: string[];
 	hairs: string[];
@@ -51,7 +50,6 @@ type Preview<Id> = {
 	step(): void;
 	proportions(values: Proportions): void;
 	scale(ratio: number): void;
-	fit(name: string, fitting: Fitting): void;
 	wear(worn: string[], head?: string, hair?: string, beard?: string): void;
 	hour(hour: number): void;
 };
@@ -129,7 +127,6 @@ export function mountModelViewer<Id extends string>(
 	const panel = element("div", "kf-models__tab");
 	panel.id = "studio-inspector-tab";
 	panel.setAttribute("role", "tabpanel");
-	const footer = element("footer", "kf-models__footer");
 	const theme = studioStepper(translator, "theme", (value) => {
 		if (value === "dusk" || value === "parchment")
 			preferences.set("theme", value);
@@ -147,14 +144,12 @@ export function mountModelViewer<Id extends string>(
 	document.documentElement.dataset.theme = theme.current;
 	const animationPanel = element("div");
 	animationPanel.append(theme.root, transport.clips);
-	inspector.append(facts, tabs, panel, footer);
+	inspector.append(facts, tabs, panel);
 
 	const count = new Intl.NumberFormat(locale);
 	const percent = new Intl.NumberFormat(locale, { style: "percent" });
-	const equipment = studioEquipment(
-		translator,
-		(name, fit) => preview.fit(name, fit),
-		(...args) => preview.wear(...args),
+	const equipment = studioEquipment(translator, (...args) =>
+		preview.wear(...args),
 	);
 	const body = element("div");
 	const values = Object.fromEntries(
@@ -258,9 +253,7 @@ export function mountModelViewer<Id extends string>(
 		lastProportions = hasProportions;
 		const options =
 			mode === "equipment" && character
-				? ([
-						[msg("modelsEquipment"), equipment.root, equipment.actions],
-					] as const)
+				? ([[msg("modelsEquipment"), equipment.root]] as const)
 				: character
 					? ([
 							[msg("modelsAnimation"), animationPanel],
@@ -270,6 +263,7 @@ export function mountModelViewer<Id extends string>(
 									? body
 									: element("p", "", msg("modelsNoProportions")),
 							],
+							[msg("modelsFace"), equipment.appearance],
 						] as const)
 					: ([
 							[msg("modelsAnimation"), animationPanel],
@@ -294,8 +288,6 @@ export function mountModelViewer<Id extends string>(
 			panel.hidden = false;
 			panel.setAttribute("aria-labelledby", tab.id);
 			panel.replaceChildren(option[1]);
-			equipment.actions.remove();
-			if (option[2]) footer.prepend(option[2]);
 		}
 		activate(0);
 	}
@@ -312,7 +304,6 @@ export function mountModelViewer<Id extends string>(
 		tabs.replaceChildren();
 		activeTab = undefined;
 		panel.hidden = true;
-		equipment.actions.remove();
 		transport.show([]);
 		if (!entry) return;
 		try {
@@ -323,7 +314,7 @@ export function mountModelViewer<Id extends string>(
 			if (current !== selection || !result) return;
 			const character = entry.category === "characters";
 			if (result.proportions) preview.proportions(values);
-			if (character) equipment.show(entry.id, result);
+			if (character) equipment.show(result);
 			scale.update(1);
 			origin.replaceChildren(
 				studioLink(msg("modelsSource", { author: entry.author }), entry.source),
@@ -352,7 +343,6 @@ export function mountModelViewer<Id extends string>(
 			inspector.contains(document.activeElement)
 		) {
 			panel.hidden = true;
-			equipment.actions.remove();
 			activeTab.setAttribute("aria-selected", "false");
 			activeTab.focus();
 		} else location.href = "/";

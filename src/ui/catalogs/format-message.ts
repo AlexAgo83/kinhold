@@ -60,9 +60,6 @@ type MessageParameters = {
 	modelsOverBudget: { count: string };
 	modelsCrowdBudget: { count: string };
 	modelsMegabytes: { value: string };
-	modelsCentimeters: { value: string };
-	modelsDegrees: { value: string };
-	modelsPercent: { value: string };
 	modelsSeconds: { value: string };
 	modelsUnnamedClip: { index: number };
 	modelsSource: { author: string };
