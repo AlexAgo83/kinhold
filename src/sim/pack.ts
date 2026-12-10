@@ -12,6 +12,7 @@ import { hurtHostile, type NpcGear, strength } from "./npc";
 
 export { bandits } from "./npc";
 
+import { isDeer, stepDeer } from "./deer";
 import {
 	addThreat,
 	claimPlace,
@@ -29,6 +30,7 @@ import {
 	chaseSpeed,
 	gap,
 	isWolf,
+	nearestDog,
 	reach,
 	sight,
 	standing,
@@ -38,7 +40,7 @@ import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
 import { armForce } from "./wounds";
 
-export { reach } from "./pack-rules";
+export { reach, strikeHeading } from "./pack-rules";
 
 import type { MapPoint } from "./point";
 
@@ -49,15 +51,24 @@ export type Dog = MapPoint & {
 	maxHealth: number;
 	melee: number;
 	parry: number;
-	state: "lurk" | "roam" | "chase" | "bite" | "flee" | "gone" | "dead";
+	state:
+		| "lurk"
+		| "roam"
+		| "chase"
+		| "bite"
+		| "flee"
+		| "gone"
+		| "dead"
+		| "graze"
+		| "alert";
 	/** Seconds on the fight clock when the next bite is due. */
 	next: number;
 	/** Index of the member being hunted. */
 	prey?: number;
 	/** Index of the hostile of the other kind being fought, while there is one. */
 	foe?: number;
-	/** A raider is a man with a blade; a dog has only its teeth. */
-	kind?: "bandit";
+	/** A raider is a man with a blade; a dog has only its teeth; a deer is game and never fights (see `deer`). */
+	kind?: "bandit" | "deer";
 	weapon?: Weapon;
 	/** Picks the raider's look, and draws its character and gear (see `npcRaider`). */
 	seed?: number;
@@ -143,7 +154,9 @@ export type PackEvent =
 			slain: boolean;
 			lost: number;
 	  }
-	| { type: "broken"; group: "dog" | "bandit" };
+	| { type: "broken"; group: "dog" | "bandit" }
+	/** A wounded deer has bled out where it stood: its body stays, as a slain hostile's does. */
+	| { type: "bled"; dog: number };
 
 export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
 	Array.from({ length: count }, (_, index) => ({
@@ -166,7 +179,10 @@ const packBreaks = 2;
 
 /** A pack still on the field: some dog not yet dead or gone. */
 export const packActive = (dogs: readonly Dog[]) =>
-	dogs.some(({ state }) => state !== "gone" && state !== "dead");
+	dogs.some(
+		({ state, kind }) =>
+			kind !== "deer" && state !== "gone" && state !== "dead",
+	);
 
 /** A hunter that gave up stands where it is, facing its quarry, until its rest is over. */
 const resting = (dog: Dog, clock: number) => {
@@ -190,17 +206,25 @@ export function stepPack(
 	hour: number,
 	memberNext: number[],
 	walkable?: (x: number, y: number) => boolean,
+	/** Where the wind blows toward, radians on the map: deer smell those upwind of them. */
+	wind = 0,
 ): PackEvent[] {
 	const events: PackEvent[] = [];
 	const broken = (crew: Crew) =>
 		dogs.filter((dog) => crewOf(dog) === crew && dog.state === "dead").length >=
 		packBreaks;
-	const crews = [...new Set(dogs.map(crewOf))];
+	const crews = [...new Set(dogs.filter((dog) => !isDeer(dog)).map(crewOf))];
 	const wasBroken = crews.map(broken);
 	const from = dogs.map(({ x, y }) => ({ x, y }));
 	aimHostiles(dogs, company, clock, dt);
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone") return;
+		if (isDeer(dog)) {
+			events.push(
+				...stepDeer(dog, index, dogs, company, clock, dt, random, wind),
+			);
+			return;
+		}
 		if (
 			dog.state !== "flee" &&
 			!dog.caught &&
@@ -397,6 +421,7 @@ function pickFoe(dog: Dog, dogs: Dog[]) {
 	dogs.forEach((other, index) => {
 		if (
 			group(other) === group(dog) ||
+			isDeer(other) ||
 			other.state === "dead" ||
 			other.state === "gone" ||
 			other.state === "flee" ||
@@ -464,37 +489,4 @@ export function runPace(dog: Dog) {
 	if (dog.state === "flee") return fleePace(dog);
 	if (dog.state !== "chase") return 0;
 	return dog.kind === "bandit" ? banditSpeed : chaseSpeed;
-}
-
-/** Which way a member at `at` faces in a fight: toward the hostile they strike (their own target in reach, else the nearest), if any. */
-export function strikeHeading(
-	dogs: readonly Dog[],
-	at: MapPoint,
-	own?: number,
-) {
-	const target = nearestDog(dogs, at, own);
-	const dog = target === undefined ? undefined : dogs[target];
-	return dog && Math.atan2(dog.x - at.x, dog.y - at.y);
-}
-
-/** A living dog within reach of a member: their `own` target while it is, otherwise the nearest. */
-function nearestDog(dogs: readonly Dog[], member: MapPoint, own?: number) {
-	const inReach = (dog: Dog | undefined) =>
-		!!dog &&
-		dog.state !== "dead" &&
-		dog.state !== "gone" &&
-		gap(dog, member) <= reach(isWolf(dog)) + 0.4;
-	if (own !== undefined && inReach(dogs[own])) return own;
-	let best: number | undefined;
-	dogs.forEach((dog, index) => {
-		if (
-			dog.state === "dead" ||
-			dog.state === "gone" ||
-			gap(dog, member) > reach(isWolf(dog)) + 0.4
-		)
-			return;
-		if (best === undefined || gap(dog, member) < gap(dogs[best] as Dog, member))
-			best = index;
-	});
-	return best;
 }

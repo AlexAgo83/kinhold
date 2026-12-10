@@ -27,6 +27,9 @@ beforeAll(() => {
 		"item-pack",
 		"item-rations",
 		"item-bandages",
+		"item-venison",
+		"item-hide",
+		"item-bone",
 	].map((name) => {
 		const node = new TransformNode(name, scene);
 		CreateBox(`${name}-mesh`, { size: 0.1 }, scene).parent = node;
@@ -43,6 +46,9 @@ test("the objects tab lists every object the game lays down or carries", () => {
 		"object-pack",
 		"object-rations",
 		"object-bandages",
+		"object-venison",
+		"object-hide",
+		"object-bone",
 		"object-meat",
 		"object-cooked-meat",
 		"object-chest",

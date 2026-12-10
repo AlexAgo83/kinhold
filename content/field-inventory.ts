@@ -15,6 +15,16 @@ export const fieldItems: ItemDefinitions = {
 		cooksInto: "cookedMeat",
 	},
 	cookedMeat: { width: 1, height: 1, grams: 450, use: "eat", food: 30 },
+	venison: {
+		width: 1,
+		height: 1,
+		grams: 500,
+		use: "eat",
+		food: 12,
+		cooksInto: "cookedMeat",
+	},
+	hide: { width: 2, height: 2, grams: 2500 },
+	bone: { width: 2, height: 1, grams: 300 },
 	bandages: { width: 1, height: 1, grams: 200, use: "treat" },
 	herbs: {
 		width: 1,

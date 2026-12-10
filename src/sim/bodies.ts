@@ -23,6 +23,15 @@ export const wolfCircles = [
 export const bodyShapes = {
 	man: { height: 1.8, circles: [{ ahead: 0, radius: manRadius }] },
 	wolf: { height: 1.17, circles: wolfCircles },
+	// A doe drawn at `deerScale`: its raised head at 1.5 m, a longer body than a wolf's.
+	deer: {
+		height: 1.5,
+		circles: [
+			{ ahead: -0.45, radius: 0.3 },
+			{ ahead: 0.25, radius: 0.3 },
+			{ ahead: 0.75, radius: 0.2 },
+		],
+	},
 } as const;
 
 export type Body = MapPoint & {

@@ -49,6 +49,17 @@ export const generatedModels = [
 		sha256: "e3e9cbda69e7b46a6a0ce465204f54c2d957301ae4006e16c1d9230ffc4e6931",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
+	{
+		id: "deer",
+		category: "characters",
+		source: "https://poly.pizza/m/T6Cs7tmMHJ",
+		author: "Quaternius",
+		edits:
+			"From the Quaternius Ultimate Animated Animals pack; tools/animation/prepare_animal.py keeps the clips the game plays once each and tools/animation/flatten_animal.py bakes its armature scale into metres.",
+		output: "assets/ford/deer.glb",
+		sha256: "5aae3040638691e574d7f96e59be2b7e19ad72ebca3ff0821903a2dc114ab411",
+		license: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
 ] as const;
 
 const floraModels = (
@@ -80,6 +91,13 @@ const figureItem = (id: string, item: string) =>
 		author: "Kinfall contributors",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	}) as const;
+/** A hunting spoil: modelled like the carried items, but kept in its own small file (game_items.py). */
+const gameItem = (id: string, item: string) =>
+	({
+		...figureItem(id, item),
+		output: "assets/ford/items/game-items.glb",
+		source: `${repository}/tools/animation/game_items.py`,
+	}) as const;
 const builtObject = (
 	id: string,
 	builder: Extract<ObjectBuild, { builder: string }>["builder"],
@@ -105,6 +123,9 @@ export const objectModels = [
 	figureItem("object-pack", "pack"),
 	figureItem("object-rations", "rations"),
 	figureItem("object-bandages", "bandages"),
+	gameItem("object-venison", "venison"),
+	gameItem("object-hide", "hide"),
+	gameItem("object-bone", "bone"),
 	// Meat has no model of its own: a pile of it lies as a crate, as loose garments do.
 	builtObject("object-meat", "crate", "src/render/region-loot.ts", true),
 	builtObject("object-cooked-meat", "crate", "src/render/region-loot.ts", true),
