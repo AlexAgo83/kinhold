@@ -8,6 +8,7 @@ The base body and the animations share one skeleton, so the clips play as made, 
 
 import bpy
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -433,6 +434,8 @@ def build(sex, packs, output):
     boots = add_generated_boots(rig, Path(__file__).resolve().parent / "boots")
     pieces = add_generated_pieces(rig, Path(__file__).resolve().parent / "pieces")
     check_pieces(pieces)
+    if os.environ.get("KH_CHECKS_ONLY") == "1":
+        raise SystemExit(print("CHECKS_ONLY done", flush=True))  # skip the slow export while tuning a fit
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
     sheaths = hang_weapons(rig, clothes + boots + pieces + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-boots+calf", "skin-shins", "garment-boots")
@@ -442,7 +445,7 @@ def build(sex, packs, output):
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
         o.name.startswith("skin") and o.name != "skin-gloves"
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic")
-        or o.name.startswith("garment-tunic-"))]
+        or o.name.startswith(("garment-tunic-", "garment-trousers-")))]
     idle(rig)
     pads = padded(sheaths, margin=0.04)
     bare_legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "skin-boots+trousers", "skin-boots+calf", "skin-shins") if n in objects]

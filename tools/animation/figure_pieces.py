@@ -11,6 +11,8 @@ build_quaternius.py calls `add_generated_pieces` once the bones carry the game's
 The game hides the original trousers under every variant.
 """
 
+import os
+
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
@@ -67,25 +69,98 @@ def place(generated, original, body_only=False):
     return piece
 
 
+def body_region(name):
+    """The skin panels a tunic covers on the trunk: the torso cut, not the sleeves or the legs."""
+    return name.startswith("skin-") and "tunic" in name[5:].split("+") and "sleeves" not in name
+
+
 def crotch_height(skin_points):
     """The height where the legs meet: the lowest point of the leg skin on the body's midline."""
     middle = [p.z for p in skin_points if abs(p.x) < 0.01]
     return min(middle) if middle else min(p.z for p in skin_points)
 
 
-def clear_legs(piece, skin_points, crotch):
-    """Widen the cloth ring by ring and leg by leg until it clears the skin; returns the largest widening."""
+SHIFT_LEGS = 0.12
+SHIFT_TORSO = 0.03
+# A torso may swell less than a leg: past this the armour reads as a barrel at the waist and hips.
+TORSO_WIDEST = 1.3
+# How far, in skin reaches, cloth may stand on the inner side of a leg, toward the other leg.
+INNER = 1.1
+
+
+def bbox_mid(points):
+    xs = [p.x for p in points]
+    ys = [p.y for p in points]
+    return Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2))
+
+
+def leg_axis(skin_points, side, lo, hi):
+    """A function z -> (x, y): the axis of one leg's skin, a straight line fitted to its per-band box middles.
+
+    The mean of the skin vertices of one band jumps from ring to ring, because the cut skin panels hold vertex rows
+    unevenly; the middle of the box is stable and a line through the bands irons out what is left."""
+    bands = {}
+    for p in skin_points:
+        if lo <= p.z <= hi and p.x * side > 0:
+            bands.setdefault(round(p.z / BAND), []).append(p)
+    mids = [(b * BAND, bbox_mid(ring)) for b, ring in bands.items() if len(ring) >= 6]
+    if len(mids) < 3:
+        return None
+    n = len(mids)
+    mz = sum(z for z, _ in mids) / n
+    var = sum((z - mz) ** 2 for z, _ in mids) or 1.0
+    mean = sum((m for _, m in mids), Vector((0, 0))) / n
+    slope = sum(((m - mean) * (z - mz) for z, m in mids), Vector((0, 0))) / var
+    return lambda z: mean + slope * (z - mz)
+
+
+def median(values):
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def fit_rings(piece, skin_points, crotch, shift_limit, fold=False, widest=WIDEST):
+    """Fit the cloth to the body ring by ring (and leg by leg below `crotch`); returns the largest widening.
+
+    1. Centre: every ring is moved so that its median sits on the axis of the skin under it, smoothed over the
+       neighbouring rings and limited to `shift_limit`. Scaling the piece as a whole leaves a leg's hem in front
+       of the knee when the generated legs lean; this puts each ring on its own leg.
+    2. Clearance: the ring widens until it clears the skin plus CLEARANCE, at most WIDEST.
+    3. With `fold`, a vertex farther out than WIDEST times the skin's reach (the loose panel a generated pair of
+       trousers can hang between the thighs) is pulled back onto the nearer leg."""
     rings = {}
     for v in piece.data.vertices:
         side = 0 if v.co.z >= crotch else (1 if v.co.x > 0 else -1)
         rings.setdefault((round(v.co.z / BAND), side), []).append(v)
-    fit = {}
-    for (band, side), ring in rings.items():
-        section = [p for p in skin_points
-                   if abs(p.z - band * BAND) < BAND and (side == 0 or p.x * side > 0)]
-        if len(section) < 3:
+    sections = {}
+    zs = [p.z for p in skin_points]
+    axes = {side: leg_axis(skin_points, side, min(zs), crotch) for side in (-1, 1)} if crotch > min(zs) else {}
+    for (band, side) in rings:
+        section = [p for p in skin_points if abs(p.z - band * BAND) < BAND and (side == 0 or p.x * side > 0)]
+        if len(section) >= 3:
+            axis = axes.get(side)
+            centre = axis(band * BAND) if axis else bbox_mid(section)
+            sections[(band, side)] = (section, centre)
+    shifts = {}
+    for key, ring in rings.items():
+        if key not in sections or len(ring) < 3:
             continue
-        centre = sum((p.xy for p in section), Vector((0, 0))) / len(section)
+        mine = Vector((median([v.co.x for v in ring]), median([v.co.y for v in ring])))
+        shifts[key] = sections[key][1] - mine
+    for (band, side), ring in rings.items():
+        near = [shifts[(b, side)] for b in (band - 1, band, band + 1) if (b, side) in shifts]
+        if not near:
+            continue
+        move = sum(near, Vector((0, 0))) / len(near)
+        if move.length > shift_limit:
+            move = move.normalized() * shift_limit
+        for v in ring:
+            v.co.xy += move
+    fit = {}
+    for key, ring in rings.items():
+        if key not in sections:
+            continue
+        section, centre = sections[key]
         need = 1.0
         for v in ring:
             out = v.co.xy - centre
@@ -94,18 +169,29 @@ def clear_legs(piece, skin_points, crotch):
             reach = max((p.xy - centre).dot(out.normalized()) for p in section) + CLEARANCE
             if out.length > 0.6 * reach:
                 need = max(need, reach / out.length)
-        fit[(band, side)] = (centre, min(need, WIDEST))
-    widest = 1.0
+        fit[key] = (centre, min(need, widest))
+    largest = 1.0
     for (band, side), ring in rings.items():
         near = [fit[(b, side)] for b in (band - 1, band, band + 1) if (b, side) in fit]
         if not near:
             continue
         centre = fit.get((band, side), near[0])[0]
         scale = max(n[1] for n in near)
-        widest = max(widest, scale)
+        largest = max(largest, scale)
         for v in ring:
             v.co.xy = centre + (v.co.xy - centre) * scale
-    return round(widest, 3)
+        if fold and (band, side) in sections:
+            section = sections[(band, side)][0]
+            for v in ring:
+                out = v.co.xy - centre
+                if out.length < 1e-4:
+                    continue
+                reach = max((p.xy - centre).dot(out.normalized()) for p in section) + CLEARANCE
+                # Cloth between the thighs has nowhere to go: inward it stays at the skin's surface plus a margin.
+                cap = INNER * reach if out.x * side < 0 else WIDEST * reach
+                if out.length > cap:
+                    v.co.xy = centre + out.normalized() * cap
+    return round(largest, 3)
 
 
 def skin(piece, rig, sources):
@@ -145,6 +231,8 @@ def add_generated_pieces(rig, folder):
         sources = [original, *legs]
         skin_points = [p for o in legs for p in world_points(o)]
         crotch = crotch_height(skin_points) if kind == "trousers" else 0.0
+        torso_skin = [p for o in objects if o.type == "MESH" and body_region(o.name)
+                      for p in world_points(o)]
         for path in sorted(folder.glob(f"{kind}-*.glb")):
             before = set(objects)
             bpy.ops.import_scene.gltf(filepath=str(path))
@@ -152,7 +240,13 @@ def add_generated_pieces(rig, folder):
             generated = next(o for o in new if o.type == "MESH")
             generated.data.transform(generated.matrix_world)
             piece = place(generated, original, body_only=kind == "torso")
-            widest = clear_legs(piece, skin_points, crotch) if kind == "trousers" else 1.0
+            if os.environ.get("KH_FIT_PREVIOUS") == "1":
+                # The earlier fit, kept to measure a change against: whole-piece scale, no centring, no torso fit.
+                widest = fit_rings(piece, skin_points, crotch, 0.0) if kind == "trousers" else 1.0
+            elif kind == "trousers":
+                widest = fit_rings(piece, skin_points, crotch, SHIFT_LEGS, fold=True)
+            else:
+                widest = fit_rings(piece, torso_skin, 0.0, SHIFT_TORSO, widest=TORSO_WIDEST)
             skin(piece, rig, sources)
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)

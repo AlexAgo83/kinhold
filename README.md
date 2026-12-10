@@ -4,7 +4,7 @@
 
 <br clear="left"/>
 
-![Status](https://img.shields.io/badge/status-pre--production-D9A55B)
+![Status](https://img.shields.io/badge/status-early%20development-D9A55B)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Babylon.js](https://img.shields.io/badge/Babylon.js-9-BB464B)
 ![Players](https://img.shields.io/badge/players-1%20to%204%20co--op-3E8C8A)
@@ -15,7 +15,7 @@ Kinhold is an open-world squad sandbox RPG in 3D that runs in the browser, alone
 
 ![Kinhold title art: a small squad on a ridge looks toward a sealed city](docs/media/title.jpg)
 
-> Kinhold is the working title (the repository keeps its code name, Kinfall) and the game is in pre-production: the world, the systems and the art direction are designed, and the first technical prototypes are being built. There is nothing to play yet.
+> Kinhold is the working title (the repository keeps its code name, Kinfall) and the game is in early development: a first region already plays in the browser (survival, combat, loot and hunting with a small company), while its people, cities and factions are still to come. There is no public build yet.
 
 ---
 
