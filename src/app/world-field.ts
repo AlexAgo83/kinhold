@@ -20,7 +20,7 @@ import {
 import { relief } from "./world-map";
 
 /** The metres a stored height covers here: wide enough for the generated and the baked heights. */
-export const fieldRange: HeightRange = { min: -200, max: 600 };
+const fieldRange: HeightRange = { min: -200, max: 600 };
 /** The baked map wins inside its area and fades into the generated one over this margin (as the horizon does). */
 export const pinMargin = 1024;
 export const planExtent = planMaxX - planMinX;
@@ -94,7 +94,7 @@ export async function computeField(
 }
 
 /** The preview then the full field; `publish` gets each as soon as it exists. */
-export async function computeFields(
+async function computeFields(
 	seed: number,
 	stop: () => boolean,
 	progress: (fraction: number) => void,
