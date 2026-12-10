@@ -13,6 +13,7 @@ import { cursorShots } from "./capture-cursors";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
@@ -367,6 +368,8 @@ const scenarios: Record<
 		await shot("ground-375");
 	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	// The camera pans over a hurt member in the fight: its bar read against its figure frame by frame.
+	follow: followShots,
 	// The game's cursor in each state, read under the real pointer and drawn into the shot.
 	cursors: cursorShots,
 	pack: async (page, canvas, shot) => {

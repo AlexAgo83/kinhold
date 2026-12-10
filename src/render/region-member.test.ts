@@ -34,3 +34,52 @@ test("a member made before the terrain streamed in follows the ground at rest", 
 	member.step(16, true, () => {});
 	expect(member.player.position.y).toBe(33);
 });
+
+test("a walking member's screen point is its figure as drawn that tick, not the order's point ahead of it", () => {
+	const scene = new Scene(new NullEngine());
+	const ground = {
+		height: () => 0,
+		surface: () => 0,
+		depth: () => 0,
+		walkable: () => true,
+	};
+	let x = 3;
+	const member = regionMember(
+		scene,
+		(() => ({ pose() {} })) as never,
+		0,
+		undefined,
+		{ x, y: 4 },
+		0,
+		{
+			goals: [{ point: { x: 10, y: 4 } }],
+			task: "idle",
+			down: false,
+			resting: false,
+			gait: "walk",
+			afloat: () => false,
+			advance: () => {
+				x += 0.1;
+				return { point: { x, y: 4 } };
+			},
+		} as never,
+		ground,
+	);
+	// A plain projection, world x and z straight to the screen, so the point reads in metres.
+	const project = (position: { x: number; y: number; z: number }) => ({
+		x: position.x,
+		y: position.z,
+		depth: 0.5,
+		visible: true,
+	});
+	for (let tick = 0; tick < 5; tick++) {
+		member.step(16, false, () => {});
+		const marker = member.marker(project as never);
+		expect(marker.x).toBeCloseTo(member.figure.position.x, 6);
+		expect(marker.y).toBeCloseTo(member.figure.position.z, 6);
+	}
+	// The figure eases after the order's point: a marker on that point would run ahead of the figure.
+	expect(member.player.position.x - member.figure.position.x).toBeGreaterThan(
+		0.01,
+	);
+});

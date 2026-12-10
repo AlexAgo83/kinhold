@@ -141,6 +141,7 @@ export async function keepFilm(video: Video | null, folder: string) {
 /** The scenarios that bring the companions and play on through the fights. */
 export const playOn = [
 	"melee",
+	"follow",
 	"cursors",
 	"combat",
 	"overlap",

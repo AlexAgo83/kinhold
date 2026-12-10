@@ -80,6 +80,8 @@ export async function startRegionSession(
 	let selected = false;
 	const others = new Set<number>(); // selected beside the leader
 	let sheetOpen = false;
+	// The HUD frame: set once the region is up, then run by the scene right after each draw (see startRegionScene).
+	let frame = () => {};
 	let aiming = false;
 	let order: FieldOrder = "move";
 	let speed: GameSpeed = 1;
@@ -308,6 +310,7 @@ export async function startRegionSession(
 				measure: () => settings.performancePanel,
 				camera: loaded?.camera,
 				sheetOpen: () => sheetOpen,
+				frame: () => frame(),
 				selected: () => leader,
 				event: record,
 				loot: containers,
@@ -611,9 +614,8 @@ export async function startRegionSession(
 			);
 			performancePaint = settings.performancePanel ? now : -Infinity;
 		}
-		requestAnimationFrame(paint);
 	}
-	requestAnimationFrame(paint);
+	frame = paint;
 	bindFordInput(
 		canvas,
 		dispatch,

@@ -67,7 +67,8 @@ export function regionPack(
 		const at =
 			body?.node.position ?? new Vector3(dog.x, height(dog.x, dog.y), dog.y);
 		return {
-			...project(new Vector3(dog.x, height(dog.x, dog.y) + 1.1, dog.y)),
+			// Over the body as drawn: a lunge or a leap moves it off the pack's point.
+			...project(at.add(new Vector3(0, 1.1, 0))),
 			body:
 				dog.state === "dead" || dog.state === "gone"
 					? undefined
