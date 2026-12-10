@@ -55,9 +55,16 @@ export async function cursorShots(
 		const canvas = document.querySelector("canvas");
 		const player = JSON.parse(canvas?.dataset.player ?? "{}");
 		const lead = player.marker as Spot;
-		const ally = (player.company as { marker: Spot }[])
+		const onScreen = ({ x, y }: Spot) =>
+			x > 40 && x < innerWidth - 40 && y > 100 && y < innerHeight - 220;
+		const ally = (player.company as { marker: Spot & { visible: boolean } }[])
 			.map(({ marker }) => marker)
-			.find((marker) => Math.hypot(marker.x - lead.x, marker.y - lead.y) > 30);
+			.find(
+				(marker) =>
+					marker.visible &&
+					onScreen(marker) &&
+					Math.hypot(marker.x - lead.x, marker.y - lead.y) > 30,
+			);
 		const hostile = document.querySelector<HTMLElement>(
 			'.kf-float-bar[data-hostile="true"]:not([hidden])',
 		);
@@ -84,7 +91,21 @@ export async function cursorShots(
 			},
 		};
 	});
-	const ground = { x: 200, y: 420 };
+	// Bare ground: the first of a few points away from the fight where the hover finds nothing.
+	let ground = { x: 200, y: 420 };
+	for (const spot of [
+		{ x: 200, y: 420 },
+		{ x: 1100, y: 420 },
+		{ x: 300, y: 180 },
+		{ x: 1000, y: 200 },
+		{ x: 680, y: 520 },
+	]) {
+		await page.mouse.move(spot.x, spot.y, { steps: 2 });
+		if ((await canvas.getAttribute("data-cursor")) === "move") {
+			ground = spot;
+			break;
+		}
+	}
 	const states: [string, Spot | undefined][] = [
 		["move", ground],
 		["ally", spots.ally],
