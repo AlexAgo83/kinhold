@@ -163,7 +163,7 @@ export function transferItem(
 	to: Inventory,
 	definitions: ItemDefinitions,
 	id: string,
-	at?: GridPosition,
+	at?: ItemLocation,
 ) {
 	const index = from.items.findIndex((entry) => entry.id === id);
 	const item = from.items[index];
@@ -179,7 +179,10 @@ export function transferItem(
 		: firstFit(to, definitions, item.kind);
 	if (!target) return false;
 	from.items.splice(index, 1);
-	to.items.push({ ...item, at: { ...target } });
+	to.items.push({
+		...item,
+		at: typeof target === "string" ? target : { ...target },
+	});
 	return true;
 }
 

@@ -11,6 +11,7 @@ import {
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
 import { wornProtection } from "../sim/item-protection";
+import type { NpcGear } from "../sim/npc";
 import {
 	type Dog,
 	ditchdogs,
@@ -365,6 +366,11 @@ export function regionPackSession(
 			const dog = dogs[index];
 			if (dog) dog.state = "gone";
 		},
+		/** A raider's body was stripped or dressed: it shows what it still wears. */
+		strip(index: number, gear: NpcGear[]) {
+			const dog = dogs[index];
+			if (dog) dog.gear = gear;
+		},
 		/** The stance of one member. */
 		stance: (index: number): Stance => stances[index] ?? "attack",
 		setStance(index: number, stance: Stance) {
@@ -421,7 +427,16 @@ export function regionPackSession(
 			const lead = places[0]?.position;
 			// A group comes while none of its kind is about; one already on the field stays, so indices hold.
 			const arrive = (group: Dog[]) => {
-				dogs = packActive(dogs) ? [...dogs, ...group] : group;
+				// While bodies lie there they keep their place, so they can still be searched, the fallen in a crew of their
+				// own (-1) so the newcomers do not break for them.
+				const fallen = dogs.map((dog) =>
+					dog.state === "dead" ? { ...dog, band: -1 } : dog,
+				);
+				dogs = packActive(dogs)
+					? [...dogs, ...group]
+					: fallen.some(({ state }) => state === "dead")
+						? [...fallen, ...group]
+						: group;
 				seen = false;
 			};
 			if (roamSeed !== undefined) {

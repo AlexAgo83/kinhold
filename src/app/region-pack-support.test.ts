@@ -17,24 +17,30 @@ test("raiders come on some days, by day, once, and the same ones every time", ()
 	expect(raiders(day, 10, lead, day, 20)).toBeUndefined();
 });
 
-test("a raider cuts with its blade and leaves it on the body", () => {
+test("a raider cuts with its blade and leaves it on the body, in its hand, with all it wore and a ration", () => {
 	const band = bandits({ x: 0, y: 0 }, 3);
-	const weapon = band[0]?.weapon;
-	expect(["sword", "knife"]).toContain(weapon);
-	expect(spoils(band[0] as never)).toEqual(
-		expect.arrayContaining([weapon, "rations", "boots"]),
-	);
+	const raider = band[0] as Dog;
+	expect(["sword", "knife"]).toContain(raider.weapon);
+	expect(spoils(raider)).toEqual([
+		...(raider.gear ?? []).map(({ kind, slot }) => ({ kind, slot })),
+		"rations",
+	]);
+	expect(spoils(raider)).toContainEqual({
+		kind: raider.weapon,
+		slot: "rightHand",
+	});
 	expect(spoils({ kind: undefined } as never)).toEqual(["meat", "meat"]);
 	expect(stepPack).toBeTypeOf("function");
 });
 
-test("a slain raider leaves its blade, ration and boots, and by its seed a helmet or a gambeson", () => {
-	const raider = (seed: number) =>
-		({ kind: "bandit", weapon: "sword", seed }) as never;
-	expect(spoils(raider(1))).toEqual(["sword", "rations", "boots"]);
-	expect(spoils(raider(3))).toContain("helmet");
-	expect(spoils(raider(4))).toContain("gambeson");
-	expect(spoils({ kind: undefined } as never)).toEqual(["meat", "meat"]);
+test("a raider from an older save leaves the gear its seed draws, with the blade it carried", () => {
+	const older = { kind: "bandit", weapon: "sword", seed: 4 } as Dog;
+	expect(spoils(older)).toContainEqual({ kind: "sword", slot: "rightHand" });
+	expect(spoils(older).at(-1)).toBe("rations");
+	expect(spoils({ ...older, seed: undefined })).toEqual([
+		{ kind: "sword", slot: "rightHand" },
+		"rations",
+	]);
 });
 
 test("a raider shows what it wears: two raiders in different gear look different, and an older save shows its seed's gear", () => {

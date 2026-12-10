@@ -105,6 +105,16 @@ export type SheetMember = {
 	inventory: SheetInventory;
 };
 
+/** A body searched in the inventory window: what it holds, and moving an item between it and a member's backpack. */
+export type SheetLoot = {
+	name: string;
+	inventory: SheetInventory;
+	/** Takes an item off the body into the member's backpack, as far as it fits and its load allows. */
+	take(member: number, id: string, to: SheetTarget): boolean;
+	/** Lays an item of the member's backpack on the body. */
+	give(member: number, id: string, to: SheetTarget): boolean;
+};
+
 export type ItemMenuAction =
 	| { action: "use" | "cook" | "make" | "unequip" | "drop" }
 	| { action: "equip"; slot: SheetSlot };

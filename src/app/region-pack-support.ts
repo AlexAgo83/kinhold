@@ -1,4 +1,5 @@
 import { wornGarments } from "../../content/field-inventory";
+import type { LootPiece } from "../../content/region-loot";
 import type { CombatCue } from "../render/combat-poses";
 import { circles, manRadius } from "../sim/bodies";
 import type { Weapon } from "../sim/combat";
@@ -87,20 +88,18 @@ export function raiders(
 }
 
 /**
- * What the body of a slain hostile holds: a ditchdog's meat, or a raider's blade, ration and boots, and by its
- * seed a helmet or a gambeson, so the body can be stripped of what it wore.
+ * What the body of a slain hostile holds: a ditchdog's meat, or a raider's ration and all it wore and carried, in
+ * the slots it had them in, so the body can be stripped of its gear.
  */
-export const spoils = (dog: Dog): readonly string[] => {
-	if (dog.kind !== "bandit") return ["meat", "meat"];
-	const seed = dog.seed ?? 0;
-	return [
-		dog.weapon ?? "knife",
-		"rations",
-		"boots",
-		...(seed % 3 === 0 ? ["helmet"] : []),
-		...(seed % 4 === 0 ? ["gambeson"] : []),
-	];
-};
+export const spoils = (dog: Dog): readonly LootPiece[] =>
+	dog.kind !== "bandit"
+		? ["meat", "meat"]
+		: [
+				...(raiderGear(dog) ?? [
+					{ kind: dog.weapon ?? "knife", slot: "rightHand" },
+				]),
+				"rations",
+			];
 
 /** What the pack session needs from the rest of the game. */
 export type PackHooks = {
@@ -149,7 +148,7 @@ export type PackHooks = {
 	) => void;
 	translator: () => Translator;
 	/** A dog died at a point: its body stays. */
-	slain: (dog: number, point: MapPoint, items: readonly string[]) => void;
+	slain: (dog: number, point: MapPoint, items: readonly LootPiece[]) => void;
 	/** A sound of the fight at a map point. */
 	sound: (
 		kind: "bite" | "blow" | "cry" | "yelp" | "fall" | "whoosh",
@@ -185,20 +184,25 @@ export const bladeOut = (
 			gap({ x, y }, at) <= sight,
 	);
 
-/**
- * What a raider shows: the garments and carried blade of its gear, named as the members' worn items are. A raider
- * from an older save has no gear yet: it shows the gear its seed draws, with the blade it carries.
- */
+/** A raider's gear; a raider from an older save has none yet and wears what its seed draws, with the blade it carries. */
+const raiderGear = (dog: Dog) =>
+	dog.seed === undefined
+		? undefined
+		: (dog.gear ?? npcRaider(dog.seed, 1).gear).map((item) =>
+				!dog.gear && item.slot === "rightHand"
+					? { ...item, kind: dog.weapon ?? item.kind }
+					: item,
+			);
+
+/** What a raider shows: the garments and carried blade of its gear, named as the members' worn items are. */
 export function raiderGarments(dog: Dog) {
-	if (dog.seed === undefined) return undefined;
-	const gear = (dog.gear ?? npcRaider(dog.seed, 1).gear).map((item) =>
-		!dog.gear && item.slot === "rightHand"
-			? { ...item, kind: dog.weapon ?? item.kind }
-			: item,
+	const gear = raiderGear(dog);
+	return (
+		gear &&
+		wornGarments({
+			width: 0,
+			height: 0,
+			items: gear.map(({ kind, slot }) => ({ id: kind, kind, at: slot })),
+		})
 	);
-	return wornGarments({
-		width: 0,
-		height: 0,
-		items: gear.map(({ kind, slot }) => ({ id: kind, kind, at: slot })),
-	});
 }

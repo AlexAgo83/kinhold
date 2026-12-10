@@ -34,7 +34,7 @@ const menus: Record<LootKind, readonly [LootAction, PlainMessage][]> = {
 		["examine", "hudExamine"],
 	],
 	carcass: [
-		["search", "hudSearch"],
+		["search", "hudLoot"],
 		["examine", "hudExamine"],
 	],
 	item: [
@@ -71,7 +71,7 @@ export function lootHud(
 		if (!labels) throw new RangeError(`Missing labels for item: ${kind}`);
 		return msg(labels[0]);
 	};
-	const name = (marker: Pick<LootMarker, "kind" | "item">) =>
+	const name = (marker: Pick<LootMarker, "kind" | "item" | "count">) =>
 		marker.kind === "chest"
 			? msg("hudChest")
 			: marker.kind === "bag"
@@ -81,7 +81,7 @@ export function lootHud(
 					: marker.kind === "herbs"
 						? msg("lootHerbs")
 						: marker.kind === "carcass"
-							? msg("lootCarcass")
+							? msg(marker.count === 0 ? "lootCarcassEmpty" : "lootCarcass")
 							: label(marker.item ?? "");
 
 	const markers = new Map<string, HTMLButtonElement>();
@@ -243,6 +243,8 @@ export function lootHud(
 				marker.x >= cssSize(canvas).width ||
 				marker.y >= cssSize(canvas).height;
 			button.dataset.near = String(marker.near);
+			// A body searched to the last item stays marked as emptied.
+			button.dataset.empty = String(marker.count === 0);
 			button.style.left = `${marker.x}px`;
 			button.style.top = `${marker.y}px`;
 		}

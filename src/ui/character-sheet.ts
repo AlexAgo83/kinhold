@@ -2,7 +2,7 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { origins, trades } from "./character-identity";
 import { keyHints } from "./character-sheet-card";
 import { sheetInventory } from "./character-sheet-inventory";
-import type { SheetMember } from "./character-sheet-model";
+import type { SheetLoot, SheetMember } from "./character-sheet-model";
 import {
 	sheetEquipment,
 	sheetSkills,
@@ -28,6 +28,8 @@ export function openCharacterSheet(
 	renderer?: StageRenderer,
 	/** The member whose tab opens first: the one the player controls. */
 	start = 0,
+	/** A body being searched, shown in place of the member's equipment, beside their backpack. */
+	loot?: SheetLoot,
 ) {
 	const msg = t.formatMessage;
 	const dialog = element("dialog", "kf-sheet kf-paper");
@@ -89,17 +91,55 @@ export function openCharacterSheet(
 	});
 
 	let active = Math.max(0, Math.min(start, squad.length - 1));
-	const panes = squad.map((member) => {
+	const panes = squad.map((member, index) => {
 		const pane = element("div", "kf-sheet-member");
 		columns.append(pane);
 		const stage = sheetStage(t, member.look, renderer);
+		// An item dragged out of one grid lands where it is dropped in the other: the body's or the backpack's.
 		const backpack = sheetInventory(
 			pane,
 			t,
 			member.inventory,
 			refreshProfile,
 			() => stage.dress(member.worn()),
+			{
+				elsewhere(id, x, y, rotated) {
+					const to = body?.inventory.aim(x, y, rotated);
+					const done = to !== undefined && !!loot?.give(index, id, to);
+					if (done) body?.inventory.render();
+					return done;
+				},
+			},
 		);
+		const body = loot && {
+			inventory: sheetInventory(
+				pane,
+				t,
+				loot.inventory,
+				() => {},
+				() => {},
+				{
+					plain: true,
+					elsewhere(id, x, y, rotated) {
+						const to = backpack.aim(x, y, rotated);
+						const done = to !== undefined && loot.take(index, id, to);
+						if (done) backpack.render();
+						return done;
+					},
+				},
+			),
+			root: element("section", "kf-sheet-loot"),
+		};
+		if (body && loot) {
+			const slots = element("div", "kf-sheet-loot-slots");
+			slots.append(...loot.inventory.slots.map(body.inventory.slot));
+			body.root.setAttribute("aria-label", loot.name);
+			body.root.append(
+				element("h2", "", loot.name),
+				slots,
+				body.inventory.root,
+			);
+		}
 		const panels = Object.fromEntries(
 			pages.map(([key]) => {
 				const panel = element("div", "kf-sheet-page");
@@ -116,13 +156,14 @@ export function openCharacterSheet(
 			// The one live figure stands on the page that is showing.
 			const onWounds = page === "wounds";
 			panels.equipment.replaceChildren(
-				sheetEquipment(
-					t,
-					profile,
-					member.inventory.slots,
-					backpack.slot,
-					onWounds ? element("div") : stage.root,
-				),
+				body?.root ??
+					sheetEquipment(
+						t,
+						profile,
+						member.inventory.slots,
+						backpack.slot,
+						onWounds ? element("div") : stage.root,
+					),
 				backpack.root,
 			);
 			panels.skills.replaceChildren(sheetSkills(t, profile));
@@ -142,7 +183,7 @@ export function openCharacterSheet(
 				),
 			);
 		}
-		return { pane, refreshProfile, backpack, stage, panels };
+		return { pane, refreshProfile, backpack, body, stage, panels };
 	});
 
 	function turn(next: Page) {
@@ -173,6 +214,7 @@ export function openCharacterSheet(
 			pane.hidden = position !== index;
 		pane.refreshProfile();
 		pane.backpack.render();
+		pane.body?.inventory.render();
 		void pane.stage.start();
 	}
 
