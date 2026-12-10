@@ -129,8 +129,18 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		await expect(card).toContainText("Herbes médicinales", soon);
 		await expect(card).toContainText("Prêt à cueillir", soon);
 		// A click on bare ground lets go of it.
-		await page.mouse.click(patch.x + 120, patch.y - 140);
+		const lead = JSON.parse((await canvas.getAttribute("data-player")) ?? "{}")
+			.marker as { x: number; y: number };
+		await page.mouse.click(lead.x - 120, lead.y + 60);
 		await expect(card).toBeHidden(soon);
+		// Selecting the member lets go of an object, and the member card comes back.
+		await page.mouse.click(patch.x, patch.y);
+		await expect(card).toBeVisible(soon);
+		await page.mouse.click(lead.x, lead.y);
+		await expect(card).toBeHidden(soon);
+		await expect(
+			page.locator(".kf-region-bottom > .kf-base-chip").first(),
+		).toBeVisible(soon);
 
 		await page.keyboard.down("Alt");
 		await expect.poll(() => shown.count(), soon).toBeGreaterThan(1);

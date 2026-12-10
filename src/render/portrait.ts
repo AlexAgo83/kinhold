@@ -66,7 +66,7 @@ function draw(look: PortraitLook, size: number) {
 	});
 }
 
-/** A still picture of an object model (a chest, a bush, a sword), drawn once and kept, for the object card. */
+/** A still picture of an object model (a chest, a bush, a sword), seen from above, drawn once and kept, for the object card. */
 export function renderObject(id: ModelId, size = 128) {
 	const key = `object:${size}:${id}`;
 	let found = cache.get(key);
