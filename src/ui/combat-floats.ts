@@ -19,6 +19,9 @@ export type FloatBar = {
 	weak?: "arm" | "leg";
 };
 
+/** Marks, not words: the same glyph as the sheet's critical limb. */
+const glyphs = { weak: "◆" } as const;
+
 /** What floats up from a hit: a number, or a word for a miss. */
 export type FloatPop = { x: number; y: number; text: string; kind: string };
 
@@ -59,7 +62,8 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 					const attack = element("span", "kf-float-bar__attack");
 					track.append(fill, attack);
 					// Beside the track, so the bar stays centred over the body.
-					const weak = element("span", "kf-float-bar__weak", "◆");
+					const weak = element("span", "kf-float-bar__weak");
+					weak.textContent = glyphs.weak;
 					weak.setAttribute("aria-hidden", "true");
 					track.append(weak);
 					root.append(word, track);
