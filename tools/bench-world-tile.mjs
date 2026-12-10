@@ -14,6 +14,8 @@ const tiles = Number(argument("tiles", "5"));
 const engines = argument("engines", "chromium,webkit,firefox").split(",");
 const SEED = 7;
 const FIXED = { tx: 14, ty: -9 };
+/** A tile on the Great river, one on the Long Road and one with no line near it. */
+const WATER = { river: [2, 5], road: [8, -2], dry: [14, -9] };
 const TILE = "/src/sim/world/tile-field.ts";
 const COARSE = "/src/sim/world/coarse-field.ts";
 const CHECKSUM = "/src/sim/world/checksum.ts";
@@ -43,6 +45,19 @@ async function measure(load) {
 	result.tileFixed = ms(performance.now() - start);
 	result.heightsChecksum = checksum(fixed.heights);
 	result.pixelsChecksum = checksum(fixed.pixels);
+	// Tiles with a river, with a road and with neither, to show what the waterways cost.
+	for (const [name, at] of Object.entries(WATER)) {
+		generateTile(SEED, at[0], at[1]);
+		const times = [];
+		let last;
+		for (let index = 0; index < 3; index++) {
+			start = performance.now();
+			last = generateTile(SEED, at[0], at[1]);
+			times.push(performance.now() - start);
+		}
+		result[`${name}Ms`] = ms(median(times));
+		result[`${name}Sum`] = checksum(last.heights) + checksum(last.pixels);
+	}
 	start = performance.now();
 	generateCoarseField(SEED, 4);
 	result.coarseStride4 = ms(performance.now() - start);
@@ -83,8 +98,14 @@ function report(engine, result, reference) {
 	line(
 		`${engine} checksums heights=${result.heightsChecksum} pixels=${result.pixelsChecksum} coarse=${result.coarseChecksum}`,
 	);
+	line(
+		`${engine} tile ms by ground: river=${result.riverMs} road=${result.roadMs} dry=${result.dryMs}`,
+	);
 	if (reference) {
 		const same =
+			result.riverSum === reference.riverSum &&
+			result.roadSum === reference.roadSum &&
+			result.drySum === reference.drySum &&
 			result.heightsChecksum === reference.heightsChecksum &&
 			result.pixelsChecksum === reference.pixelsChecksum &&
 			result.coarseChecksum === reference.coarseChecksum;
@@ -141,10 +162,10 @@ for (const name of engines) {
 	});
 	line(`${name} ${await browser.version()} webgl renderer: ${gpu}`);
 	const result = await page.evaluate(
-		async ({ origin: base, tiles: count, seed, fixed, paths }) => {
+		async ({ origin: base, tiles: count, seed, fixed, paths, water }) => {
 			const code = `
 				self.onmessage = async ({ data }) => {
-					const { base, count, seed, fixed, paths } = data;
+					const { base, count, seed, fixed, paths, water } = data;
 					const load = (path) => import(base + path);
 					const { generateTile } = await load(paths.tile);
 					const { generateCoarseField } = await load(paths.coarse);
@@ -166,6 +187,18 @@ for (const name of engines) {
 					out.tileFixed = ms(performance.now() - s);
 					out.heightsChecksum = checksum(tile.heights);
 					out.pixelsChecksum = checksum(tile.pixels);
+					for (const [name, at] of Object.entries(water)) {
+						generateTile(seed, at[0], at[1]);
+						const times = [];
+						let last;
+						for (let i = 0; i < 3; i++) {
+							const t = performance.now();
+							last = generateTile(seed, at[0], at[1]);
+							times.push(performance.now() - t);
+						}
+						out[name + "Ms"] = ms(median(times));
+						out[name + "Sum"] = checksum(last.heights) + checksum(last.pixels);
+					}
 					s = performance.now();
 					generateCoarseField(seed, 4);
 					out.coarseStride4 = ms(performance.now() - s);
@@ -182,7 +215,7 @@ for (const name of engines) {
 			return new Promise((resolve, reject) => {
 				worker.onmessage = ({ data }) => resolve(data);
 				worker.onerror = (event) => reject(new Error(event.message));
-				worker.postMessage({ base, count, seed, fixed, paths });
+				worker.postMessage({ base, count, seed, fixed, paths, water });
 			});
 		},
 		{
@@ -190,6 +223,7 @@ for (const name of engines) {
 			tiles,
 			seed: SEED,
 			fixed: FIXED,
+			water: WATER,
 			paths: { tile: TILE, coarse: COARSE, checksum: CHECKSUM },
 		},
 	);

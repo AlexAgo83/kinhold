@@ -1,5 +1,12 @@
 import { fractalNoise } from "./noise";
 import {
+	falloff,
+	riverDistanceSquared,
+	riverReach,
+	valleyReach,
+	waterways,
+} from "./polylines";
+import {
 	type BiomeId,
 	biomeIds,
 	biomePolygons,
@@ -13,7 +20,8 @@ import {
 /**
  * L1 of the procedural Broad: a coarse field of heights and biome weights for the whole plan frame,
  * 1,025 x 1,025 samples at 32 m, computed from the seed with the exact operations of the
- * determinism kit only. No rivers or roads yet (step 5).
+ * determinism kit only. The rivers cut a shallow valley into it (see polylines.ts); the roads are
+ * too narrow for a 32 m lattice and are cut into the tiles only.
  */
 export const coarseCell = 32;
 export const coarseSide = (planMaxX - planMinX) / coarseCell + 1;
@@ -108,8 +116,14 @@ export function coarseHeightAt(
 		height +=
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
+	const river = riverDistanceSquared(waterways(seed), x, y);
+	if (river < riverReach * riverReach)
+		height -= valleyDepth * falloff(river, valleyReach);
 	return height;
 }
+
+/** How deep the valley of a river sinks below the surrounding ground at the coarse scale, in metres. */
+const valleyDepth = 6;
 
 export function encodeHeight(height: number, range: HeightRange): number {
 	const value = Math.floor(

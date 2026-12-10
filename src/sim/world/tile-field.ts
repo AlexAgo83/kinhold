@@ -8,6 +8,17 @@ import {
 	type HeightRange,
 } from "./coarse-field";
 import { fractalNoise } from "./noise";
+import {
+	bedReach,
+	channelReach,
+	falloff,
+	riverDistanceSquared,
+	roadBed,
+	roadDistanceSquared,
+	roadReach,
+	waterways,
+	waterwaysTouch,
+} from "./polylines";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -21,7 +32,8 @@ import { biomeIds } from "./world-plan";
  * row-major. Column 0 sits at the tile's west edge (x = tx * 1024) and grows east; row 0 sits at the
  * tile's south edge (y = ty * 1024) and grows north. The colour channels are the weights of the
  * three ground layers the renderer already blends: red meadow, green trodden earth, blue riverbed
- * pebbles (no rivers yet, so blue stays 0 until step 5). Alpha is 255.
+ * pebbles. Roads wear the ground to earth and rivers lay pebbles, from the polylines of polylines.ts,
+ * and only a tile with a river or a road within reach pays for it. Alpha is 255.
  */
 const tileSize = 1024;
 const baseSpacing = 2;
@@ -89,21 +101,37 @@ export function generateTile(
 	const originX = tx * tileSize;
 	const originY = ty * tileSize;
 	const lattice = coarseLattice(seed, tx, ty);
+	const waters = waterways(seed);
+	// A tile with no river or road within reach skips every water test and stays byte for byte what
+	// it was before the waterways existed.
+	const wet = waterwaysTouch(
+		waters,
+		originX - waterMargin,
+		originY - waterMargin,
+		originX + tileSize + waterMargin,
+		originY + tileSize + waterMargin,
+	);
 	// One extra ring of heights on every side, so the slope of an edge sample reads its true
 	// neighbours in the next tile and the two tiles agree on it.
 	const wide = grid + 2;
 	const field = new Float64Array(wide * wide);
+	// Squared distances to the nearest river and road, kept for the ground colours.
+	const riverSquared = wet ? new Float64Array(wide * wide) : undefined;
+	const roadSquared = wet ? new Float64Array(wide * wide) : undefined;
 	for (let row = 0; row < wide; row++) {
 		const y = originY + (row - 1) * spacing;
 		for (let column = 0; column < wide; column++) {
-			field[row * wide + column] = heightAt(
-				seed,
-				originX + (column - 1) * spacing,
-				y,
-				tx,
-				ty,
-				lattice,
-			);
+			const x = originX + (column - 1) * spacing;
+			const at = row * wide + column;
+			let height = heightAt(seed, x, y, tx, ty, lattice);
+			if (riverSquared && roadSquared) {
+				const river = riverDistanceSquared(waters, x, y);
+				const road = roadDistanceSquared(waters, x, y);
+				riverSquared[at] = river;
+				roadSquared[at] = road;
+				height = carve(height, lattice, x, y, tx, ty, river, road);
+			}
+			field[at] = height;
 		}
 	}
 	const heights = new Uint16Array(grid * grid);
@@ -124,8 +152,24 @@ export function generateTile(
 			const earth = Math.min(lean + steep * (1 - lean), 1);
 			const index = row * grid + column;
 			heights[index] = encodeHeight(height, heightRange);
-			pixels[index * 4] = Math.floor((1 - earth) * 255 + 0.5);
-			pixels[index * 4 + 1] = Math.floor(earth * 255 + 0.5);
+			let worn = earth;
+			let bed = 0;
+			if (riverSquared && roadSquared) {
+				const road = roadSquared[at] as number;
+				if (road < roadReach * roadReach) worn += (1 - worn) * roadBed(road);
+				const river = riverSquared[at] as number;
+				if (river < bedReach * bedReach) bed = falloff(river, bedReach);
+			}
+			const blue = Math.floor(bed * 255 + 0.5);
+			const red = Math.floor((1 - worn) * (1 - bed) * 255 + 0.5);
+			pixels[index * 4] = red;
+			// Without pebbles the two ground layers keep their own rounding; with them the green layer
+			// takes what is left, so the three always sum to the full byte.
+			pixels[index * 4 + 1] =
+				blue === 0
+					? Math.floor(worn * 255 + 0.5)
+					: Math.max(255 - blue - red, 0);
+			pixels[index * 4 + 2] = blue;
 			pixels[index * 4 + 3] = 255;
 		}
 	}
@@ -245,6 +289,32 @@ function heightAt(
 	}
 	return height;
 }
+
+/** The cut of the waterways in a height: a river bed sinks it, a road bed levels it to the coarse ground. */
+function carve(
+	height: number,
+	lattice: Lattice,
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+	river: number,
+	road: number,
+): number {
+	let carved = height;
+	if (road < roadReach * roadReach) {
+		const base = sampleLattice(lattice.height, x, y, tx, ty);
+		carved += (base - carved) * roadBed(road);
+	}
+	if (river < channelReach * channelReach)
+		carved -= channelDepth * falloff(river, channelReach);
+	return carved;
+}
+
+/** How deep the channel of a river is cut below the valley floor, in metres. */
+const channelDepth = 5;
+/** Metres beyond a tile within which a river or a road can still touch its samples. */
+const waterMargin = 40;
 
 function lerp(from: number, to: number, t: number): number {
 	return from + (to - from) * t;

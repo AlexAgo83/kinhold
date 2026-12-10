@@ -133,12 +133,25 @@ The bench is `node tools/bench-world-tile.mjs [--tiles 5] [--engines chromium,we
 2. **World plan and L1.** `world-plan.ts` and the coarse field for the whole Broad, in the plan frame, drawn as the distant mesh outside the baked area; pinned to the baked data inside it. The existing `world.bin` covers x and y from -15360 to 17408, which does not match the plan frame (x -10240 to 22528, y -16384 to 16384): this step regenerates the coarse map in the plan frame.
 3. **L2 tile generator and bench.** Stateless tiles with seam tests, plugged into the decode worker for non-baked tiles, with the timing bench.
 4. **Biome profiles**, one mission per biome, Ochre Steps first because it differs most from Thistlewake and tests the profile mechanism hardest; then Lanternfell, then Saltmeadow.
-5. **General polyline rivers and roads**, including the tributary and the Long Road, replacing the one-valued river.
+5. **General polyline rivers and roads**, including the tributary and the Long Road, replacing the one-valued river. Done: see "Rivers and roads" below.
 6. **L3 dressing for generated tiles**, deriving the fixed seeds of ground variation and flora from the world seed.
 7. **Save format.** World seed and format version in saves; saves without a seed mean the baked world.
 8. **Society (L5)**, following [npc-life.md](npc-life.md), only after steps 1 to 7.
 
 Steps do not chain with `--after` unless they share data; steps 1 and 2 touch different files.
+
+## Rivers and roads
+
+`polylines.ts` holds the Great river (north and south of the baked square), the tributary from the east, the Long Road (west and east of the square), the north and south tracks and the Wanderhills trail (two pieces) as general polylines, so a line may bend back on itself. Control points come from the plan; the seed moves each by up to 1 km and makes the inner points of every 256 m piece wander a little. Both moves fade to nothing within 2 km of the baked Thistlewake square, and the lines end exactly where the baked river leaves and enters it, so the baked river wins inside the square and the join is clean.
+
+The index keeps every segment in 512 m cells; a point reads only the segments within reach (river 100 m, road 14 m), and a tile with no line within 40 m of its box skips every water test and keeps its old bytes. Distances stay squared, so no square root is used and the determinism contract holds.
+
+- L1 sinks a shallow valley (6 m, 96 m wide) along rivers; roads are too narrow for a 32 m lattice.
+- L2 cuts the channel (5 m, 24 m wide) and lays pebbles (blue) within 14 m of a river; a road levels the ground to the coarse height and wears it to bare earth within 4 m (fading out at 12 m). The three ground weights keep summing to the full byte.
+- Pinned checksum changes of this step: the coarse field heights (`3581699111`). Tiles away from every line, including the golden full tile at (14, -9), keep their checksums.
+- Cost, measured on a worker with an idle host (`node tools/bench-world-tile.mjs`, lines with the `CHECK` prefix), before and after, one 513 x 513 tile in milliseconds: Node dry 103 to 96, river 105 to 131, road 105 to 130; Chromium worker dry 60 to 59, river 58 to 70, road 59 to 68. A tile far from every line pays nothing (the box test skips the water pass); a tile on a line is about 20 to 25 percent dearer. The coarse field takes 1.11 s to 1.18 s in Node and 0.89 s to 0.91 s in Chromium. Checksums are identical in Node and Chromium.
+- Every test of `src/sim/world` and the studio World tests stays under 40 ms (unit) and under 480 ms (scenario) with coverage on a worker.
+- Seam tests cross a river and the Long Road in `polylines.scenario.test.ts`.
 
 ## Open questions
 
