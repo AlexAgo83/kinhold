@@ -10,6 +10,8 @@ type Condition = {
 	needs: { hunger: number; fatigue: number; morale: number };
 	mind: ReturnType<typeof mindState>;
 	worst: number;
+	/** The worst body part's name, in the player's language. */
+	part: string;
 	wound?: string;
 };
 
@@ -72,13 +74,14 @@ export function regionCard(
 			name: string,
 			gait: Stance,
 			selected: boolean,
-			body: { worst: number; wound?: string },
+			body: { worst: number; part: string; wound?: string },
 		): RosterMember {
 			return {
 				id: "0",
 				name,
 				portrait,
 				condition: body.worst,
+				worstPart: body.part,
 				gait,
 				wounded: body.wound !== undefined,
 				selected,
@@ -101,6 +104,7 @@ export function regionCard(
 				needs,
 				mind: mindState(needs.morale),
 				worst: Math.round(worst.value),
+				part: formatMessage(partLabels[worst.part]),
 				wound:
 					worst.value < 50
 						? formatMessage("sheetWoundTag", {

@@ -1,7 +1,6 @@
 import { wholeness } from "../sim/combat";
 import { type Dog, type PackEvent, packActive } from "../sim/pack";
 import type { FloatBar } from "../ui/combat-floats";
-import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { type PackHooks, stainLife } from "./region-pack-support";
 
@@ -104,6 +103,9 @@ export function bars(
 			...at,
 			ratio: dog.health / dog.maxHealth,
 			hostile: true,
+			name: msg("healthWhole", {
+				value: Math.round((dog.health / dog.maxHealth) * 100),
+			}),
 		});
 	});
 	const marks = view.markers();
@@ -113,16 +115,20 @@ export function bars(
 		const down = fallen.has(index) || member.orders.down;
 		const ratio = wholeness(profile);
 		if (!at || (!down && ratio >= 1)) return;
+		const label = down
+			? msg("hudFloatDown")
+			: profile.wounds.some(({ bleeding }) => bleeding)
+				? msg("hudFloatBleeding")
+				: undefined;
+		// This bar is the whole body's state, not the worst wound the cards show: it says so.
+		const whole = msg("healthWhole", { value: Math.round(ratio * 100) });
 		list.push({
 			key: `member-${index}`,
 			...at,
 			y: at.y - 24,
 			ratio,
-			label: down
-				? msg("hudFloatDown")
-				: profile.wounds.some(({ bleeding }) => bleeding)
-					? msg("hudFloatBleeding")
-					: undefined,
+			label,
+			name: label ? `${label}. ${whole}` : whole,
 		});
 	});
 	return list;

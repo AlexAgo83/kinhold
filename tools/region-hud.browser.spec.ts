@@ -155,10 +155,24 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 			"data-camera",
 		);
 
-	// The meter shows the worst body part: a new character starts with the left arm at 34 %.
-	await expect(portrait.getByRole("meter", { name: "Santé" })).toHaveAttribute(
-		"value",
-		"34",
+	// The worst body part shows once: a new character starts with the left arm at 34 %, which the card
+	// names in its wound tag and the roster tile's bar carries in its label and tooltip; the card keeps no
+	// second bar under its portrait.
+	await expect(portrait.locator(".kf-base-wound")).toHaveText(
+		"◆ Bras gauche 34 %",
+	);
+	await expect(portrait.getByRole("meter", { name: "Santé" })).toHaveCount(0);
+	const worst = page
+		.locator(".kf-company__tile")
+		.first()
+		.getByRole("img", { name: "Pire blessure : Bras gauche, 34 %" });
+	await expect(worst).toHaveAttribute(
+		"title",
+		"Pire blessure : Bras gauche, 34 %",
+	);
+	await expect(worst.locator("span")).toHaveAttribute(
+		"data-health",
+		"critical",
 	);
 
 	await test.step("F1 to F3 run the same clock at their respective rates", async () => {

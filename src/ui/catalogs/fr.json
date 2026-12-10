@@ -95,6 +95,8 @@
 	"hudShaken": "ébranlé",
 	"hudBreaking": "à bout",
 	"hudHealth": "Santé",
+	"healthWhole": "Corps entier : {value} %",
+	"healthWorst": "Pire blessure : {part}, {value} %",
 	"hudIdle": "Au repos",
 	"hudMoving": "Marche vers le point indiqué",
 	"hudRunning": "Court vers le point indiqué",
