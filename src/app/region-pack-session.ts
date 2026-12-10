@@ -31,7 +31,12 @@ import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
-import { chasePace, memberAim, memberGoals } from "./region-pack-goals";
+import {
+	chasePace,
+	memberAim,
+	memberGoals,
+	settlePosts,
+} from "./region-pack-goals";
 import {
 	bladeOut,
 	gap,
@@ -267,11 +272,18 @@ export function regionPackSession(
 		return index < 0 ? undefined : index;
 	};
 
+	/** Ends a member's order: no post, no target of the player's. */
+	function release(member: number) {
+		aim.posts.delete(member);
+		aim.manual.delete(member);
+	}
+
 	/** Sends the chosen members at a dog, in the attacking stance: the target sticks until it falls. */
 	function attack(index: number) {
 		const dog = dogs[index];
 		if (!dog) return;
 		for (const member of session.chosen()) {
+			aim.posts.delete(member);
 			stances[member] = "attack";
 			aim.targets.set(member, dog);
 			aim.manual.add(member);
@@ -398,8 +410,30 @@ export function regionPackSession(
 		},
 		/** The stance of one member. */
 		stance: (index: number): Stance => stances[index] ?? "attack",
+		/** A new stance replaces any order under way. */
 		setStance(index: number, stance: Stance) {
-			if (index in stances) stances[index] = stance;
+			if (!(index in stances)) return;
+			stances[index] = stance;
+			release(index);
+		},
+		release,
+		/** The chosen members, just sent somewhere, hold where they are going, or fall back there and then hold it. */
+		post(fallBack: boolean) {
+			for (const member of session.chosen()) {
+				const at = company[member]?.orders.goals.at(-1)?.point;
+				if (!at) continue;
+				release(member);
+				stances[member] = fallBack ? "flee" : "hold";
+				aim.posts.set(member, { at: { ...at }, fallBack });
+			}
+		},
+		/** The order a member is under, for its card. */
+		order(index: number) {
+			const post = aim.posts.get(index);
+			if (post) return post.fallBack ? "fallBack" : "holdPost";
+			return aim.manual.has(index) && aim.targets.has(index)
+				? "focus"
+				: undefined;
 		},
 		/** How close the fight is, for the music: hostiles on the company, in view of it, or none. */
 		threat(): Threat {
@@ -528,6 +562,11 @@ export function regionPackSession(
 						);
 					}
 				}
+			settlePosts(
+				aim,
+				places.map(({ position }) => position),
+				stances,
+			);
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
 				const preys: Prey[] = company.map((member, index) => {

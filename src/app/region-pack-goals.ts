@@ -102,6 +102,8 @@ export type MemberAim = {
 	waiting: Map<number, number>;
 	/** The fight clock of the last blow each member took: reeling, they leave their place to a waiter. */
 	hits: Map<number, number>;
+	/** Where each member was told to hold, or to fall back to (docs/design/combat/orders.md). */
+	posts: Map<number, Post>;
 	/** The fight clock, in seconds. */
 	clock: number;
 };
@@ -114,8 +116,27 @@ export const memberAim = (): MemberAim => ({
 	switched: new Map(),
 	waiting: new Map(),
 	hits: new Map(),
+	posts: new Map(),
 	clock: 0,
 });
+/** A point a member holds, or runs for when `fallBack`, then holds. */
+type Post = { at: MapPoint; fallBack: boolean };
+/** A member within this many metres of its post stands on it. */
+const postReach = 0.5;
+/** One falling back holds the point once there: its stance turns to hold. */
+export function settlePosts(
+	aim: MemberAim,
+	places: readonly (MapPoint | undefined)[],
+	stances: Stance[],
+) {
+	for (const [member, post] of aim.posts) {
+		const at = places[member];
+		if (post.fallBack && at && gap(post.at, at) <= postReach) {
+			post.fallBack = false;
+			stances[member] = "hold";
+		}
+	}
+}
 
 /**
  * Where each member makes for, every step of the fight, by the rules of docs/design/combat/targeting.md. An
@@ -337,6 +358,9 @@ export function memberGoals(
 				),
 			);
 		}
+		// One holding a post walks back to it; one falling back runs for it, past the hostiles.
+		const post = aim.posts.get(index);
+		if (post) return gap(post.at, at) > postReach ? post.at : undefined;
 		const near = living.reduce<Dog | undefined>(
 			(best, dog) => (!best || gap(dog, at) < gap(best, at) ? dog : best),
 			undefined,

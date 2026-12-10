@@ -21,6 +21,7 @@ Left for later: ranged weapons, armour wear, capture, taming a ditchdog, carryin
    - **Tenir** (T): stays where it is and fights only what comes within reach, with a better parry.
    - **Fuir** (U): does not fight and runs away from the nearest hostile toward the leader. A member whose mind breaks switches to it by itself.
    The default stance is Attaquer. With several members selected, the key sets the stance for all of them.
+   Three orders say where on top of the stance: focus a hostile, hold here, fall back here ([orders](orders.md)).
 3. **Target.** Hold right on a hostile: "Attaquer" sends the selected members at it, "Examiner" describes it ("Chien de fossé, blessé"). A dashed line joins each member to its target while the game is paused.
    **Inspect.** A hostile glows under the pointer. A left click selects it for inspection only: a red ring circles it, the members stay selected and get no order, and the left panel swaps the member card for a read-only sheet: kind, health bar, weapon, state (Aux aguets, À la charge, À l’attaque, En fuite) and the member it hunts. Escape, a click elsewhere or its death clears it.
 4. **Exchange.** Each fighter in reach strikes on its own cadence:
