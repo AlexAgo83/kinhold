@@ -1,4 +1,4 @@
-import type { Inventory } from "../src/sim/inventory";
+import type { Inventory, ItemLocation } from "../src/sim/inventory";
 import type { MapPoint } from "../src/sim/point";
 import { fieldItems } from "./field-inventory";
 
@@ -23,32 +23,56 @@ export const carcassLife = 24;
 /** What a ditchdog's body holds. */
 export const dogMeat = ["meat", "meat"] as const;
 
-/** The body of a slain ditchdog or raider, with what it carries laid out in a row. */
+/** One thing a body holds: worn in an equipment slot, or loose in its pack. */
+export type LootPiece =
+	| string
+	| { kind: string; slot?: Extract<ItemLocation, string> };
+
+/**
+ * The body of a slain ditchdog or raider, with what it carries laid out in a row and what it wears in its slots. A
+ * ditchdog's body is gone in a day; a raider's, which wears something, lies on until the region is left.
+ */
 export const carcass = (
 	id: string,
 	dog: number,
 	offset: MapPoint,
 	hour: number,
-	items: readonly string[] = dogMeat,
+	items: readonly LootPiece[] = dogMeat,
 ): LootContainer => {
 	let x = 0;
 	let height = 1;
-	const placed = items.map((kind, index) => {
+	let worn = false;
+	const placed = items.map((piece, index) => {
+		const { kind, slot } =
+			typeof piece === "string" ? { kind: piece, slot: undefined } : piece;
+		const item = { id: `${id}-${kind}-${index}` };
+		if (slot) {
+			worn = true;
+			return { ...item, kind, at: slot };
+		}
 		const { width = 1, height: tall = 1 } = fieldItems[kind] ?? {};
 		const at = { x, y: 0 };
 		x += width;
 		height = Math.max(height, tall);
-		return { id: `${id}-${kind}-${index}`, kind, at };
+		return { ...item, kind, at };
 	});
 	return {
 		id,
 		kind: "carcass",
 		offset,
 		dog,
-		expiresAt: hour + carcassLife,
-		inventory: { width: Math.max(2, x), height, items: placed },
+		...(!worn && { expiresAt: hour + carcassLife }),
+		inventory: {
+			width: Math.max(worn ? 6 : 2, x),
+			height: Math.max(worn ? 4 : 1, height),
+			items: placed,
+		},
 	};
 };
+
+/** A raider's body: it lies on, searched or not, and an emptied one stays marked as such. */
+export const lyingBody = (box: LootContainer) =>
+	box.kind === "carcass" && box.expiresAt === undefined;
 
 /** Game hours a picked bush or herb patch takes to grow again: one day. */
 export const bushRegrowth = 24;

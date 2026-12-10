@@ -4,6 +4,7 @@ import {
 	type Page,
 	test,
 } from "@playwright/test";
+import { bodyShots } from "./capture-body";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -299,4 +300,15 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 	});
 
 	expect(errors).toEqual([]);
+});
+
+// The inventory window wants the full 1366 by 768 to hold the body beside the backpack without scrolling.
+test.describe("a raider's body", () => {
+	test.use({ viewport: { width: 1366, height: 768 } });
+	test("selects a slain raider's body, loots it and strips it in the inventory window with real input", async ({
+		page,
+	}) => {
+		const canvas = await start(page);
+		await bodyShots(page, canvas, async () => {});
+	});
 });

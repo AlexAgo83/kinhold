@@ -22,6 +22,11 @@
 .kf-loot-marker:focus-visible {
 	opacity: 1;
 }
+/* A body searched to the last item: a dashed ring. */
+.kf-loot-marker[data-kind="carcass"][data-empty="true"] {
+	border-style: dashed;
+	background: var(--surface-200);
+}
 .kf-loot-marker svg {
 	width: 20px;
 	height: 20px;

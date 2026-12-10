@@ -5,6 +5,8 @@ import {
 	crop,
 	grows,
 	type LootContainer,
+	type LootPiece,
+	lyingBody,
 } from "../../content/region-loot";
 import { type Fruit, fruitOf } from "../render/bush-variation";
 import {
@@ -71,6 +73,10 @@ export function regionLootSession(
 		walk(point: MapPoint): void;
 		/** A carcass left the field: the dog it came from is gone with it. */
 		expired?(dog: number): void;
+		/** A raider's body lost or gained a worn piece: what it wears now. */
+		stripped?(dog: number, inventory: Inventory): void;
+		/** Opens a raider's body beside the carrier's backpack, in the inventory window; `changed` after each move. */
+		body?(box: LootContainer, changed: () => void): void;
 	},
 ) {
 	let pending: { id: string; action: LootAction } | undefined;
@@ -85,6 +91,8 @@ export function regionLootSession(
 			: "hudEventExamineBushBare";
 
 	function emptied(box: LootContainer) {
+		if (box.dog !== undefined && lyingBody(box))
+			session.stripped?.(box.dog, box.inventory);
 		if (grows(box)) {
 			const bare = !box.inventory.items.length;
 			if (bare && box.regrowsAt === undefined)
@@ -92,7 +100,8 @@ export function regionLootSession(
 			if (!bare) delete box.regrowsAt;
 			return;
 		}
-		if (box.kind === "chest" || box.inventory.items.length) return;
+		if (box.kind === "chest" || lyingBody(box) || box.inventory.items.length)
+			return;
 		containers.splice(containers.indexOf(box), 1);
 		session.view().removeLoot(box.id);
 		if (opened === box.id) session.hud().panel.close();
@@ -121,6 +130,8 @@ export function regionLootSession(
 	}
 
 	function open(box: LootContainer) {
+		if (lyingBody(box) && session.body)
+			return session.body(box, () => emptied(box));
 		const { pack, packLimit } = carrier();
 		opened = box.id;
 		const { formatMessage: msg, locale } = session.translator();
@@ -218,9 +229,11 @@ export function regionLootSession(
 				msg(
 					box.kind === "bag"
 						? "hudEventSearchBag"
-						: action === "search"
-							? "hudEventSearch"
-							: "hudEventOpen",
+						: box.kind === "carcass"
+							? "hudEventSearchBody"
+							: action === "search"
+								? "hudEventSearch"
+								: "hudEventOpen",
 				),
 			point,
 		);
@@ -296,7 +309,7 @@ export function regionLootSession(
 	}
 
 	/** Leaves the body of a slain dog where it fell, with its meat. */
-	function leave(dog: number, point: MapPoint, items?: readonly string[]) {
+	function leave(dog: number, point: MapPoint, items?: readonly LootPiece[]) {
 		const id = `carcass-${dog}-${Math.floor(hour)}`;
 		if (containers.some((box) => box.id === id)) return;
 		const offset = session.view().placeLoot(id, "meat", point);

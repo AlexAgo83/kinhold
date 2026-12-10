@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { chaseShots } from "./capture-chase";
 import { cursorShots } from "./capture-cursors";
@@ -97,9 +98,15 @@ async function startGame(page: Page) {
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
 	if (
-		[...playOn, "bushes", "roam", "mass", "outnumber", "raiders"].includes(
-			scenario ?? "",
-		)
+		[
+			...playOn,
+			"bushes",
+			"roam",
+			"mass",
+			"outnumber",
+			"raiders",
+			"body",
+		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
@@ -470,6 +477,8 @@ const scenarios: Record<
 		massShots(page, canvas, shot, 3, 2, "outnumber"),
 	// Three raiders in light, middling and heavy gear: each looks like what it wears.
 	raiders: (page, canvas, shot) => raiderShots(page, canvas, shot),
+	// A raider falls, then the mouse selects its body, loots it and strips it in the inventory window.
+	body: (page, canvas, shot) => bodyShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,

@@ -28,6 +28,14 @@ export function sheetInventory(
 	inventory: SheetInventory,
 	onUse: () => void,
 	onRender: () => void,
+	/**
+	 * `elsewhere` takes an item dropped outside this grid and its slots, into the other inventory of the window;
+	 * `plain` leaves out the tabs, filters, load and item card, for a body being searched.
+	 */
+	options: {
+		elsewhere?(id: string, x: number, y: number, rotated: boolean): boolean;
+		plain?: boolean;
+	} = {},
 ) {
 	const msg = t.formatMessage;
 	const number = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
@@ -70,7 +78,14 @@ export function sheetInventory(
 	// Belt and Nearby list their items in place of the grid.
 	const list = element("div", "kf-sheet-pack-list");
 	const bar = packBar(t, inventory, () => render());
-	root.append(bar.tabs, bar.tools, grid, list, load, card, status);
+	root.append(
+		...(options.plain ? [] : [bar.tabs, bar.tools]),
+		grid,
+		list,
+		// The body's column is narrow: what an item is shows on its tile and in the backpack once taken.
+		...(options.plain ? [] : [load, card]),
+		status,
+	);
 	const overlays = sheetOverlays(dialog, msg);
 	const slotButtons = new Map<SheetSlot, HTMLButtonElement>();
 	const itemButtons = new Map<string, HTMLButtonElement>();
@@ -391,6 +406,13 @@ export function sheetInventory(
 		if (!current.active) return;
 		const to = target(event.clientX, event.clientY, current.rotated);
 		if (to !== undefined) inventory.move(current.id, to);
+		else
+			options.elsewhere?.(
+				current.id,
+				event.clientX,
+				event.clientY,
+				current.rotated,
+			);
 		render();
 	});
 	function cancelDrag() {
@@ -520,5 +542,12 @@ export function sheetInventory(
 		preview(item.id, keyboardTarget);
 		setCard(item);
 	});
-	return { root, slot, render, use };
+	return {
+		root,
+		slot,
+		render,
+		use,
+		/** Where in this grid or its slots a screen point lands, for an item dropped from the other inventory. */
+		aim: target,
+	};
 }
