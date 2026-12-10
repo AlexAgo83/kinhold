@@ -55,6 +55,8 @@ export async function startRegionScene(
 		/** The camera as a save kept it, when loading one. */
 		camera?: Partial<CameraView>;
 		sheetOpen(): boolean;
+		/** Runs once a frame, after the scene is drawn: what is placed over the world reads this frame's figures and camera. */
+		frame(): void;
 		/** The roster index of the member the player controls. */
 		selected(): number;
 		event(event: FieldEvent, point: MapPoint): void;
@@ -224,13 +226,13 @@ export async function startRegionScene(
 	measureStreaming = timing.betweenFrames;
 	const route = profile?.(timing);
 	engine.runRenderLoop(() => {
-		if (route?.held) return;
+		if (route?.held) return game.frame();
 		const now = performance.now();
 		// The modal sheet leaves a still view of the region behind it.
 		if (game.sheetOpen() && !redraw) {
 			before = now;
 			timing.resetInterval();
-			return;
+			return game.frame();
 		}
 		redraw = false;
 		const fps = frameLimit();
@@ -341,6 +343,7 @@ export async function startRegionScene(
 			})),
 		);
 		timing.end();
+		game.frame();
 	});
 	await groundDrawn;
 	return {

@@ -11,6 +11,7 @@ import { chaseShots } from "./capture-chase";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
@@ -363,6 +364,8 @@ const scenarios: Record<
 		await shot("ground-375");
 	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	// A hurt member walks out of the fight: its bar read against its figure frame by frame.
+	follow: followShots,
 	pack: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
