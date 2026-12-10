@@ -56,14 +56,21 @@ test("needs worsen with game time and morale follows them", () => {
 
 test("rest clears fatigue and a night awake tires twice as fast", () => {
 	const profile = startingProfile(10, "thistlewake", "scout");
-	passNeeds(profile, 2, { resting: true });
+	passNeeds(profile, 2, { rest: "sit" });
 	expect(profile.needs.fatigue).toBe(6);
 	expect(profile.needs.hunger).toBe(70);
-	passNeeds(profile, 1, { resting: true });
+	passNeeds(profile, 1, { rest: "sit" });
 	expect(profile.needs.fatigue).toBe(0);
 	passNeeds(profile, 2, { night: true });
 	expect(profile.needs.fatigue).toBe(6);
 	expect([5, 6, 21, 22].map(isNight)).toEqual([true, false, false, true]);
+	// Lying down recovers faster than sitting: an hour lying clears what an hour and two thirds sitting does.
+	const lying = startingProfile(10, "thistlewake", "scout");
+	const sitting = startingProfile(10, "thistlewake", "scout");
+	passNeeds(lying, 1, { rest: "lie" });
+	passNeeds(sitting, 1, { rest: "sit" });
+	expect(lying.needs.fatigue).toBe(10);
+	expect(sitting.needs.fatigue).toBe(18);
 });
 
 test("an empty stomach wears the belly down until the character dies, and low needs slow it", () => {

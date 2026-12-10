@@ -35,6 +35,7 @@ const tasks = {
 	work: "hudGoingToWork",
 	wait: "hudWaiting",
 	rest: "hudResting",
+	lie: "hudLying",
 	down: "hudDead",
 	gathering: "hudGathering",
 	working: "hudWorking",

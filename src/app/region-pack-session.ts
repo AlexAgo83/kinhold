@@ -211,7 +211,10 @@ export function regionPackSession(
 			dogs,
 			places,
 			stances,
-			(index) => fallen.has(index) || Boolean(company[index]?.orders.down),
+			// One lying or still getting up is not on their feet to fight.
+			(index) =>
+				fallen.has(index) ||
+				Boolean(company[index]?.orders.down || company[index]?.orders.grounded),
 			(index) => chasePace(company[index], stances[index]),
 			aim,
 		).forEach((goal, index) => {
@@ -632,6 +635,12 @@ export function regionPackSession(
 			}
 			// Members who carry a blade draw it while a hostile is near, and sheathe it when the field is clear.
 			company.forEach((member, index) => {
+				// A hostile coming into sight gets a resting member up.
+				if (
+					member.orders.resting &&
+					bladeOut(true, places[index]?.position, fallen.has(index), dogs)
+				)
+					member.orders.wake();
 				const out = bladeOut(
 					weaponOf(member.fieldCharacter.save().inventory.items) !== "fists",
 					places[index]?.position,

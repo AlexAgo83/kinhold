@@ -2,8 +2,15 @@ import { REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
 
 export type GameSpeed = 0 | 1 | 2 | 3;
-export type FieldOrder = "move" | "gather" | "work" | "wait" | "rest";
-export type TravelOrder = Exclude<FieldOrder, "wait" | "rest">;
+export type FieldOrder = "move" | "gather" | "work" | "wait" | "rest" | "lie";
+export type TravelOrder = Exclude<FieldOrder, "wait" | "rest" | "lie">;
+/** How a member rests on the ground: sitting, or lying down to recover faster. */
+export type RestPose = "sit" | "lie";
+/** Game milliseconds a member takes to get up from sitting or lying, before they can walk or fight. */
+export const riseTime = { sit: 1100, lie: 1550 } as const satisfies Record<
+	RestPose,
+	number
+>;
 /** How the character moves: a standing property, so it changes mid-walk without a new order. */
 export type Gait = "sneak" | "walk" | "run";
 /** Map units per real second at each gait before agility and load; sneaking is half a walk. */
@@ -41,6 +48,7 @@ const tasks: readonly string[] = [
 	"work",
 	"wait",
 	"rest",
+	"lie",
 	"gathering",
 	"working",
 	"down",
@@ -62,6 +70,11 @@ export function fieldOrders(
 	const tick = 50;
 	let gait: Gait = "walk";
 	let task: FieldTask = "idle";
+	/** Game milliseconds left of getting up, and from which pose. */
+	let rising = 0;
+	let rose: RestPose = "sit";
+	/** Game milliseconds left of getting down to the ground from standing. */
+	let settling = 0;
 	const member = { wood: 0 };
 	function reach(point: MapPoint): FieldEvent {
 		const completed = goals.shift();
@@ -110,6 +123,8 @@ export function fieldOrders(
 			member.wood = Number.isFinite(saved.wood) ? (saved.wood as number) : 0;
 			pending = 0;
 			traveled = 0;
+			rising = 0;
+			settling = 0;
 		},
 		get gait() {
 			return gait;
@@ -121,33 +136,75 @@ export function fieldOrders(
 		afloat: swims,
 		wait() {
 			if (task === "down") return;
+			this.wake();
 			goals.length = 0;
 			pending = 0;
 			traveled = 0;
 			task = "wait";
 		},
-		/** Stops and rests in place until rested or given another order. */
+		/** Stops and sits on the ground until rested or given another order. */
 		rest() {
+			this.settle("rest");
+		},
+		/** Stops and lies on the ground: recovers faster than sitting, but takes longer to get up. */
+		lie() {
+			this.settle("lie");
+		},
+		settle(next: "rest" | "lie") {
+			const from = this.restPose;
 			this.wait();
-			if (task !== "down") task = "rest";
+			rising = 0;
+			if (task === "down") return;
+			task = next;
+			// From sitting to lying is a shift on the ground; from standing, the body gets down first.
+			settling = from ? 0 : riseTime[next === "rest" ? "sit" : "lie"];
 		},
 		/** The member died: it drops where it stands and takes no more orders. */
 		fall() {
 			this.wait();
+			rising = 0;
 			task = "down";
 		},
 		get down() {
 			return task === "down";
 		},
 		get resting() {
-			return task === "rest" && !goals.length;
+			return this.restPose !== undefined;
 		},
-		/** Ends a rest: the member stands idle. */
+		/** The pose a member rests in on the ground, if resting. */
+		get restPose(): RestPose | undefined {
+			return goals.length
+				? undefined
+				: task === "rest"
+					? "sit"
+					: task === "lie"
+						? "lie"
+						: undefined;
+		},
+		/** The pose a member is getting down into from standing, while they get down. */
+		get settling(): RestPose | undefined {
+			return settling > 0 ? this.restPose : undefined;
+		},
+		/** The pose a member is getting up from, while they get up. */
+		get rising(): RestPose | undefined {
+			return rising > 0 ? rose : undefined;
+		},
+		/** Lying or getting up: not on their feet, so out of any fight. */
+		get grounded() {
+			return task === "lie" || rising > 0;
+		},
+		/** Ends a rest: the member gets up, then stands idle. */
 		wake() {
-			if (task === "rest") task = "idle";
+			const pose = this.restPose;
+			if (!pose) return;
+			task = "idle";
+			rose = pose;
+			rising = riseTime[pose];
 		},
 		add(point: MapPoint, order: TravelOrder, queue: boolean) {
 			if (task === "down") return;
+			// An order gets a resting member up first; they set off once on their feet.
+			this.wake();
 			// A new point for the one move under way (a chase steered every step) keeps its stride and distance.
 			const only = goals.length === 1 ? goals[0] : undefined;
 			if (!queue && only?.order === order) {
@@ -170,6 +227,11 @@ export function fieldOrders(
 		) {
 			let point = position;
 			let heading: number | undefined;
+			settling = Math.max(0, settling - elapsed);
+			if (rising > 0) {
+				rising = Math.max(0, rising - elapsed);
+				return { point, heading };
+			}
 			pending += elapsed;
 			// Sweep complete locomotion ticks even when a frame is delayed.
 			while (pending >= tick && goals.length) {

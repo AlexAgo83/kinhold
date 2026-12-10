@@ -258,7 +258,7 @@ export async function startRegionSession(
 		pick: (index, add) => pick(index, add),
 		ground: (action) => {
 			if (!groundPoint) return;
-			if (action === "wait" || action === "rest")
+			if (action === "wait" || action === "rest" || action === "lie")
 				return dispatch({ type: "order", order: action });
 			if (action === "examine") return;
 			order = action === "go" ? "move" : action;
@@ -471,7 +471,8 @@ export async function startRegionSession(
 		if (!selected) return;
 		loot.cancel();
 		trade.cancel();
-		const travel = order === "wait" || order === "rest" ? "move" : order;
+		const travel =
+			order === "wait" || order === "rest" || order === "lie" ? "move" : order;
 		if (view.walkTo(point, travel, queue, chosen())) {
 			order = travel;
 			aiming = false;
@@ -486,7 +487,10 @@ export async function startRegionSession(
 	// While the whole company rests, time runs at sleep speed until someone wakes.
 	let clockSpeed: number = 1;
 	function pace() {
-		const asleep = company.every(({ orders }) => orders.resting || orders.down);
+		// Sleep speed waits until everyone is down on the ground, so the move down plays at its pace.
+		const asleep = company.every(
+			({ orders }) => (orders.resting && !orders.settling) || orders.down,
+		);
 		const next = speed && asleep ? SLEEP_SPEED : speed;
 		if (next === clockSpeed) return;
 		clock.setSpeed(next);
@@ -595,9 +599,10 @@ export async function startRegionSession(
 			case "order":
 				if (!selected) return;
 				order = action.order;
-				aiming = order !== "wait" && order !== "rest";
+				aiming = order !== "wait" && order !== "rest" && order !== "lie";
 				if (order === "wait") view.wait(chosen());
 				if (order === "rest") view.rest(chosen());
+				if (order === "lie") view.lie(chosen());
 				break;
 			case "sheet":
 				openSheet();

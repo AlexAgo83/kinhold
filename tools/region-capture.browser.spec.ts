@@ -26,6 +26,7 @@ import {
 	playthroughShots,
 } from "./capture-playthrough";
 import { raiderShots } from "./capture-raiders";
+import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
@@ -479,6 +480,8 @@ const scenarios: Record<
 	raiders: (page, canvas, shot) => raiderShots(page, canvas, shot),
 	// A raider falls, then the mouse selects its body, loots it and strips it in the inventory window.
 	body: (page, canvas, shot) => bodyShots(page, canvas, shot),
+	// Both bodies in full gear sit down with N, lie down from the ground menu, and get up on H.
+	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
