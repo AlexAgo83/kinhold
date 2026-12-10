@@ -26,6 +26,7 @@ export function bootstrap(): void {
 			import("../render/model-manifest"),
 			import("../render/model-assets"),
 			import("./combat-sim-view"),
+			import("./world-view"),
 		]).then(
 			([
 				{ mountModelViewer },
@@ -33,9 +34,11 @@ export function bootstrap(): void {
 				{ studioModels },
 				{ modelSummary },
 				{ combatSimView },
+				{ worldView },
 			]) =>
 				mountModelViewer(studioModels, modelPreview, modelSummary, {
 					build: combatSimView,
+					world: worldView,
 				}),
 		);
 		return;

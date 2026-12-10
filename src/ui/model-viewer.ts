@@ -67,6 +67,11 @@ export function mountModelViewer<Id extends string>(
 			translator: Translator,
 			theme: () => "parchment" | "dusk",
 		): { root: HTMLElement; redraw(): void };
+		/** The World tab: the whole Broad from above. */
+		world?(
+			translator: Translator,
+			theme: () => "parchment" | "dusk",
+		): { root: HTMLElement; redraw(): void };
 	},
 ) {
 	const query = new URLSearchParams(location.search);
@@ -203,26 +208,33 @@ export function mountModelViewer<Id extends string>(
 		document.documentElement.dataset.theme === "dusk" ? "dusk" : "parchment",
 	);
 	if (sim) sim.root.hidden = true;
+	const world = extra?.world?.(translator, () =>
+		document.documentElement.dataset.theme === "dusk" ? "dusk" : "parchment",
+	);
+	if (world) world.root.hidden = true;
 	const nav = element("nav", "kf-models__nav");
 	nav.setAttribute("aria-label", msg("modelsTitle"));
-	type Page = "models" | "equipment" | "combat";
+	type Page = "models" | "equipment" | "combat" | "world";
 	const pages: (readonly [Page, string])[] = [
 		["models", msg("simModelsTab")],
 		["equipment", msg("modelsEquipment")],
 	];
 	if (sim) pages.push(["combat", msg("simTab")]);
+	if (world) pages.push(["world", msg("worldTab")]);
 	const navButtons = pages.map(([page, label]) =>
 		settingButton(label, () => open(page)),
 	);
 	function open(page: Page) {
 		// Models and Equipment share the stage, the library and the inspector; only the inspector's tabs differ.
-		if (page !== "combat") mode = page;
-		frame.hidden = page === "combat";
+		if (page !== "combat" && page !== "world") mode = page;
+		frame.hidden = page === "combat" || page === "world";
 		frame.dataset.mode = mode;
 		if (sim) sim.root.hidden = page !== "combat";
+		if (world) world.root.hidden = page !== "world";
 		for (const [index, [name]] of pages.entries())
 			navButtons[index]?.setAttribute("aria-pressed", String(name === page));
 		if (page === "combat") sim?.redraw();
+		else if (page === "world") world?.redraw();
 		// Dressing a model needs a character: step to the characters when something else is on show.
 		else if (page === "equipment" && shown && shown.category !== "characters")
 			library.start();
@@ -231,8 +243,10 @@ export function mountModelViewer<Id extends string>(
 	navButtons[0]?.setAttribute("aria-pressed", "true");
 	nav.append(...navButtons);
 	if (sim && query.get("tab") === "combat") open("combat");
+	if (world && query.get("tab") === "world") open("world");
 	main.append(nav, frame);
 	if (sim) main.append(sim.root);
+	if (world) main.append(world.root);
 	document.body.append(main);
 	let preview: Preview<Id>;
 	try {
