@@ -97,7 +97,7 @@ const findDeer = (canvas: Locator, index: number) =>
 
 /**
  * Loads the hunt where the new game stands and plays it with the mouse: the herd grazing, a right click on a
- * deer and Hunt (the herd lifts its heads, then bolts), the wounded doe down, and its body skinned.
+ * deer to hunt it (the herd lifts its heads, then bolts), the wounded doe down, and its body skinned.
  */
 export async function huntShots(
 	page: Page,
@@ -132,14 +132,12 @@ export async function huntShots(
 	console.log("hunt start", await states());
 	await shot("hunt-1-grazing");
 
-	// A right click on a deer of the herd, then Hunt: the hunter walks at it.
+	// A right click on a deer of the herd hunts it: the hunter walks at it.
 	const target = await findDeer(loaded, 0);
 	if (!target) throw new Error("No deer under the pointer");
+	await page.mouse.move(target.x, target.y);
+	await shot("hunt-2-aim");
 	await page.mouse.click(target.x, target.y, { button: "right" });
-	const hunt = page.getByRole("button", { name: "Chasser" });
-	await expect(hunt).toBeVisible();
-	await shot("hunt-2-menu");
-	await hunt.click();
 	let alerted = false;
 	let fled = false;
 	for (let step = 0; step < 80 && !fled; step++) {

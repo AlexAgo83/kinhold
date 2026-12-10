@@ -55,9 +55,9 @@ export const generatedModels = [
 		source: "https://poly.pizza/m/T6Cs7tmMHJ",
 		author: "Quaternius",
 		edits:
-			"From the Quaternius Ultimate Animated Animals pack; tools/animation/prepare_animal.py keeps the clips the game plays once each.",
+			"From the Quaternius Ultimate Animated Animals pack; tools/animation/prepare_animal.py keeps the clips the game plays once each and tools/animation/flatten_animal.py bakes its armature scale into metres.",
 		output: "assets/ford/deer.glb",
-		sha256: "e05c54cbbfd0f1ad4ee8821e0b2e82d4e88343e361df34590f1cd0c50e0af6f2",
+		sha256: "5aae3040638691e574d7f96e59be2b7e19ad72ebca3ff0821903a2dc114ab411",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 ] as const;
