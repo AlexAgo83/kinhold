@@ -36,9 +36,9 @@ async function tick(page: Page) {
 }
 
 /**
- * The camera turns over a hurt member in the fight, a few pixels of drag a frame, so every point on screen moves
- * each frame. Each frame the bars are read against the members' own points once the frame is out: a bar placed
- * from the previous frame trails its figure by the distance turned.
+ * The whole company walks out of the fight, a hurt member among them; frame by frame the bars are read against
+ * the members' screen points once the frame is out. Those points are the figures as drawn
+ * (src/render/region-member.ts), so a gap is a bar placed from another frame or from the order's point.
  */
 export async function followShots(
 	page: Page,
@@ -46,18 +46,13 @@ export async function followShots(
 	shot: (name: string) => Promise<void>,
 ) {
 	await closeOnFight(page, canvas);
-	let x = 500;
-	await page.mouse.move(x, 300);
-	await page.mouse.down({ button: "middle" });
+	await page.keyboard.press("Control+a");
+	await page.mouse.click(1150, 330, { button: "right" });
 	for (let frame = 1; frame <= 8; frame++) {
 		const gaps: number[] = [];
-		for (let step = 0; step < 6; step++) {
-			x += 4;
-			await page.mouse.move(x, 300);
+		for (let step = 0; step < 6; step++)
 			gaps.push(Math.round((await tick(page)) * 10) / 10);
-		}
 		console.log(`follow-${frame} bar gap px`, gaps.join(" "));
 		await shot(`follow-${frame}`);
 	}
-	await page.mouse.up({ button: "middle" });
 }
