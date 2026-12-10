@@ -150,3 +150,11 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- 
 - Known limits: the crossing check still reports both boots' rims touching the shins and the trousers near the knee, and the cloak's hem brushing a boot in a carrying gait: these are listed, not refused. In the walk, the edge of the hidden calf panel can show for a moment at the front of the shin above either boot's cuff.
 - In game the `lacedBoots` and `ridingBoots` items show them; chests can hold either.
 - Their licence is the helmet's: InstantMesh runs the Zero123++ and nvdiffrast weights under non-commercial terms.
+
+## Rebuilding the figures with generated garments
+
+`KINFALL_BUILD_HOST=user@host tools/build-figures.sh [--sheet]` builds both figures on a build host (man, then woman, one after the other: side by side the first is killed for memory), runs a signal-killed Blender again up to three times, brings `assets/ford/*-average-outfit.glb` back and runs `node tools/update-figure-hashes.mjs`, which rewrites their sha256 in `src/render/model-manifest.ts` and `THIRD_PARTY.md`. `KINFALL_BUILD_SHELL` wraps the remote shell (for example `wsl.exe -d Ubuntu -u USER -- bash -s`); the Blender and pack paths are overridable, see the script header.
+
+`tools/animation/figure_checks.py` prints a `CHECK` line per generated piece during the build: height against the garment it replaces (within 15 percent), the share of vertices within 3 mm of a covered skin panel (at most 10 percent; the known pieces measure 3 to 5 percent), whether the widening cap was reached (a WARN) and the lowest edge in centimetres, which shows a "long" piece that stops at the calf. A FAIL stops the build unless `KH_ALLOW_CHECKS=1`.
+
+With `--sheet`, `render_piece_sheet.py` (Blender 4.2) writes one contact sheet per piece into `.jarvis-artifacts/figure-sheets`: the original garment on top, the piece below, at rest, walking and crouching, from the front, the side and the back.

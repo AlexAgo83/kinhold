@@ -157,6 +157,7 @@ def add_generated_pieces(rig, folder):
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)
             piece.name = piece.data.name = f"garment-{prefix}-{path.stem.split('-', 1)[1]}"
+            piece["kh_widest"] = widest
             attach(piece, rig)
             print("PIECE", piece.name, "triangles", sum(len(p.vertices) - 2 for p in piece.data.polygons),
                   "widest", widest, "crotch", round(crotch, 3))
