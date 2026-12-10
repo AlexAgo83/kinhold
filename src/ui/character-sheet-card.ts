@@ -53,7 +53,7 @@ export function keyHints(
 	const list = element("div", className);
 	for (const [key, effect] of hints) {
 		const row = element("span");
-		row.append(element("kbd", "", msg(key)), ` ${msg(effect)}`);
+		row.append(element("kbd", "", msg(key)), element("span", "", msg(effect)));
 		list.append(row);
 	}
 	return list;
