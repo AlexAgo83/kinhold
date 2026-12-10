@@ -512,7 +512,7 @@ const scenarios: Record<
 	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	// Hold here, fall back here and focus a raider, each with the real mouse; K clears the focus.
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
-	// A member at the end of their nerve, set on a raider with B, wavers, breaks and flees.
+	// A member at the end of their nerve breaks and flees, flees again once loaded, holds on K and rallies.
 	morale: (page, canvas, shot) => moraleShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,

@@ -10,6 +10,8 @@ const breakBelow = 15;
 /** Fight seconds a member wavers before breaking and fleeing. */
 const hesitation = 2;
 const steadyCadence = 0.85;
+/** Parry levels a steady member fights with on top of their own. */
+const steadyParry = 2;
 const shakenCadence = 1.4;
 /** A blow costing this much health or more is a bad wound: it shakes more than a scratch. */
 const badWound = 15;
@@ -30,6 +32,10 @@ export const mindState = (morale: number) =>
 export const strikeCadence = (morale: number) =>
 	morale >= steadyAt ? steadyCadence : morale < shakenBelow ? shakenCadence : 1;
 
+/** Parry levels morale adds: a steady member keeps their guard up better. */
+export const parryBonus = (morale: number) =>
+	morale >= steadyAt ? steadyParry : 0;
+
 /** The morale a blow costs the member hit: a bad wound costs more. */
 export const woundShake = (lost: number) =>
 	-(lost >= badWound ? badWoundShake : blowShake);
@@ -38,8 +44,11 @@ export const woundShake = (lost: number) =>
 export const moraleEvent = (event: "fallen" | "slain" | "routed" | "won") =>
 	({ fallen: -10, slain: 6, routed: 6, won: 10 })[event];
 
-/** A member's nerve in a fight: since when they waver, and the stance they had before breaking. */
-export type Nerve = { wavering?: number; broke?: Stance };
+/**
+ * A member's nerve in a fight: since when they waver, the stance they had before breaking, and whether the player's
+ * own order holds them while their morale is under the breaking line.
+ */
+export type Nerve = { wavering?: number; broke?: Stance; held?: boolean };
 
 /**
  * One step of a member's nerve at fight clock `clock` (seconds): under the breaking line they waver, and after
@@ -52,6 +61,12 @@ export function stepNerve(
 	stance: Stance,
 	clock: number,
 ): { stance: Stance; event?: "broke" | "rallied" } {
+	// An order given under the breaking line holds until morale climbs back over it.
+	if (nerve.held) {
+		if (morale >= breakBelow) nerve.held = undefined;
+		nerve.wavering = undefined;
+		return { stance };
+	}
 	if (nerve.broke) {
 		if (morale < shakenBelow) return { stance };
 		const old = nerve.broke;

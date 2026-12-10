@@ -58,6 +58,8 @@ export type PackSave = {
 	seen: boolean;
 	clock: number;
 	stances: Stance[];
+	/** Each member's nerve: wavering, broken from a stance to rally to, or held by the player's order. */
+	nerves?: Nerve[];
 	fallen: number[];
 	memberNext: number[];
 	/** The world seed wandering bands are drawn from; a save without one keeps the scripted dusk pack and raiders. */
@@ -328,6 +330,7 @@ export function regionPackSession(
 				seen,
 				clock,
 				stances: [...stances],
+				nerves: company.map((_, index) => ({ ...nerves.get(index) })),
 				fallen: [...fallen],
 				memberNext: [...memberNext],
 				...(roamSeed === undefined
@@ -356,6 +359,17 @@ export function regionPackSession(
 			saved.stances?.forEach((stance, index) => {
 				if (index in stances && stanceNames.includes(stance))
 					stances[index] = stance;
+			});
+			nerves.clear();
+			saved.nerves?.forEach((nerve, index) => {
+				if (!(index in stances) || !nerve) return;
+				nerves.set(index, {
+					...(finite(nerve.wavering) ? { wavering: nerve.wavering } : {}),
+					...(nerve.broke && stanceNames.includes(nerve.broke)
+						? { broke: nerve.broke }
+						: {}),
+					...(nerve.held === true ? { held: true } : {}),
+				});
 			});
 			fallen.clear();
 			for (const index of saved.fallen ?? [])
@@ -419,8 +433,8 @@ export function regionPackSession(
 			if (!(index in stances)) return;
 			stances[index] = stance;
 			release(index);
-			// The player's stance wins over the one a broken member would rally to.
-			nerves.delete(index);
+			// The player's stance wins over the one a broken member would rally to, and holds them while shaken.
+			nerves.set(index, { held: true });
 		},
 		release,
 		/** The chosen members, just sent somewhere, hold where they are going, or fall back there and then hold it. */
