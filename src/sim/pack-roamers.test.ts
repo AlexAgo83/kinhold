@@ -25,7 +25,8 @@ const findBand = (seed: number, day: number, wolves: boolean) => {
 	for (let cx = -6; cx <= 6; cx++)
 		for (let cy = -6; cy <= 6; cy++) {
 			const band = cellBand(seed, day, cx, cy);
-			if (band && (band[0]?.kind === undefined) === wolves) return band;
+			if (band && band[0]?.kind === (wolves ? undefined : "bandit"))
+				return band;
 		}
 	throw new Error("no band");
 };
@@ -55,7 +56,7 @@ test("bands come out of sight around the company, once a square a day, on walkab
 	expect(dogs.length).toBeLessThanOrEqual(9);
 	for (const dog of dogs) {
 		expect(Math.hypot(dog.x, dog.y)).toBeGreaterThanOrEqual(45 - 2.4 * 2);
-		expect(dog.state).toBe("roam");
+		expect(dog.state).toBe(dog.kind === "deer" ? "graze" : "roam");
 	}
 	const count = dogs.length;
 	spawnRoamers(dogs, [{ x: 0, y: 0 }], 11, 1, done);
@@ -69,7 +70,10 @@ test("bands come out of sight around the company, once a square a day, on walkab
 	for (const dog of old) dog.state = "gone";
 	(old[0] as Dog).state = "dead";
 	spawnRoamers(old, [{ x: 10 * roamCell, y: 0 }], 11, 1, new Set());
-	expect(old.length).toBe(count);
+	// Every gone place is taken before the list grows.
+	expect(
+		old.length === count || old.every(({ state }) => state !== "gone"),
+	).toBe(true);
 	expect(old[0]?.state).toBe("dead");
 	// One far from every member leaves.
 	retireRoamers(old, [{ x: 1e4, y: 0 }]);

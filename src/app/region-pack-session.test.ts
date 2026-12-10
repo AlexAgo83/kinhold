@@ -162,7 +162,12 @@ test("wounding bites and strikes spray at their targets while missed attacks lea
 			[point, 0.35, 480_000],
 			[body, 0.9, 480_000],
 		]);
-		expect(slain).toHaveBeenCalledExactlyOnceWith(0, body, ["meat", "meat"]);
+		expect(slain).toHaveBeenCalledExactlyOnceWith(
+			0,
+			body,
+			["meat", "meat"],
+			false,
+		);
 	} finally {
 		step.mockRestore();
 	}

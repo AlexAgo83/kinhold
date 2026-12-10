@@ -21,6 +21,11 @@ COLOURS = {
     "cloth": ((0.66, 0.58, 0.43), 0, 0.95),
     "twine": ((0.42, 0.32, 0.18), 0, 0.95),
     "linen": ((0.86, 0.83, 0.75), 0, 0.95),
+    "venison": ((0.5, 0.12, 0.1), 0, 0.6),
+    "fat": ((0.85, 0.78, 0.66), 0, 0.7),
+    "hide": ((0.52, 0.34, 0.2), 0, 0.9),
+    "flesh": ((0.62, 0.38, 0.32), 0, 0.8),
+    "bone": ((0.88, 0.84, 0.74), 0, 0.6),
 }
 
 
@@ -219,3 +224,36 @@ def bandages():
     m.tube("linen", 0.04, 0.04, 0.075, (0, 0, 0.04), segments=10, turn=Matrix.Rotation(radians(90), 4, "Y"))
     m.box("linen", (0.068, 0.09, 0.004), (0, -0.075, 0.002))
     return m.object("item-bandages")
+
+
+def venison():
+    """A lean cut of deer meat with a rim of fat, lying flat."""
+    m = Mesh()
+    m.ball("venison", 0.07, (0, 0, 0.025), scale=(1.3, 1, 0.38))
+    m.ball("fat", 0.03, (0.07, 0.03, 0.022), scale=(1.1, 0.7, 0.45))
+    return m.object("item-venison")
+
+
+def hide():
+    """A deer hide folded in two, hair out, the raw side showing at the fold."""
+    m = Mesh()
+    m.box("hide", (0.42, 0.3, 0.025), (0, 0, 0.0125))
+    m.box("hide", (0.38, 0.26, 0.025), (0.01, 0.01, 0.0375))
+    m.box("flesh", (0.36, 0.008, 0.045), (0, -0.152, 0.025))
+    m.box("hide", (0.08, 0.05, 0.02), (-0.24, 0.1, 0.01))
+    m.box("hide", (0.08, 0.05, 0.02), (0.24, -0.1, 0.01))
+    return m.object("item-hide")
+
+
+def bone():
+    """A long leg bone, knuckled at both ends, lying along X."""
+    m = Mesh()
+    m.tube("bone", 0.018, 0.015, 0.26, (0, 0, 0.022), segments=8, turn=Matrix.Rotation(radians(90), 4, "Y"))
+    for x in (-0.135, 0.135):
+        m.ball("bone", 0.026, (x, 0.012, 0.024), scale=(0.8, 1, 0.9))
+        m.ball("bone", 0.024, (x, -0.014, 0.022), scale=(0.8, 1, 0.9))
+    return m.object("item-bone")
+
+
+GAME = (venison, hide, bone)
+

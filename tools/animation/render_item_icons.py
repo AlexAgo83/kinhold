@@ -16,12 +16,15 @@ SIZE = 256
 ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "garment-boots",
          "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves",
          "sword": "item-sword", "knife": "item-knife", "helmet": "garment-helmet", "pack": "item-pack",
-         "rations": "item-rations", "bandages": "item-bandages"}
+         "rations": "item-rations", "bandages": "item-bandages",
+         "venison": "item-venison", "hide": "item-hide", "bone": "item-bone"}
 # How each carried item turns about its upright axis to face the camera: blades show their flat, the
 # pack its flap.
-CARRIED = {"sword": 90, "knife": 90, "helmet": 0, "pack": 180, "rations": -20, "bandages": -20}
+CARRIED = {"sword": 90, "knife": 90, "helmet": 0, "pack": 180, "rations": -20, "bandages": -20,
+           "venison": -20, "hide": -20, "bone": -20}
 # Their backpack cells (content/field-inventory.ts): the picture takes the tile's shape, framed tight.
-CELLS = {"sword": (1, 3), "knife": (1, 2), "helmet": (2, 2), "pack": (2, 3), "rations": (3, 1), "bandages": (1, 1)}
+CELLS = {"sword": (1, 3), "knife": (1, 2), "helmet": (2, 2), "pack": (2, 3), "rations": (3, 1), "bandages": (1, 1),
+         "venison": (1, 1), "hide": (2, 2), "bone": (2, 1)}
 CELL = 160
 
 
@@ -49,7 +52,10 @@ def render(figure, folder):
     camera.data.type = "ORTHO"
     scene.collection.objects.link(camera)
     scene.camera = camera
-    for kind in CARRIED:
+    # The hunting spoils (game_items.py) live in their own file: given it, only they are drawn.
+    for kind in [k for k in ITEMS if ITEMS[k] not in bpy.data.objects]:
+        del ITEMS[kind]
+    for kind in [k for k in CARRIED if k in ITEMS]:
         carried = bpy.data.objects[ITEMS[kind]]
         carried.parent = None
         carried.matrix_world = Matrix.Rotation(radians(CARRIED[kind]), 4, "Z")
