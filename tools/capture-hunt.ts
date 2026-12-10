@@ -205,6 +205,8 @@ export async function huntShots(
 	await page.keyboard.press("Escape");
 	const sheet = page.locator(".kf-sheet");
 	const drop = async (kind: string) => {
+		// The panel just closed: give the keys back to the game.
+		await loaded.focus();
 		await page.keyboard.press("i");
 		await expect(sheet).toBeVisible();
 		await sheet
@@ -237,7 +239,7 @@ const scaleSave = (at: Point) => ({
 	...huntSave(at),
 	company: [0, 1.4].map((dx) => ({
 		character: null,
-		position: { x: at.x + dx, y: at.y },
+		position: { x: at.x, y: at.y + dx },
 		heading: 0,
 		orders: { gait: "walk", task: "idle", goals: [], wood: 0 },
 	})),
@@ -247,9 +249,10 @@ const scaleSave = (at: Point) => ({
 		pack: {
 			...huntSave(at).session.pack,
 			dogs: [
-				deer({ x: at.x + 3.2, y: at.y + 0.4 }, 301),
+				{ ...deer({ x: at.x + 0.4, y: at.y + 3.4 }, 301), heading: 0 },
 				{
-					...deer({ x: at.x - 2.2, y: at.y + 0.4 }, 401),
+					...deer({ x: at.x + 0.4, y: at.y - 2.2 }, 401),
+					heading: Math.PI,
 					kind: undefined,
 					health: 75,
 					maxHealth: 75,
@@ -293,7 +296,7 @@ export async function deerScaleShots(
 	await page.waitForTimeout(3000);
 	await centreLead(page, loaded, 120);
 	await page.mouse.move(683, 430);
-	await page.mouse.wheel(0, -900);
+	await page.mouse.wheel(0, -600);
 	await page.waitForTimeout(1500);
 	await centreLead(page, loaded, 40);
 	await page.mouse.move(683, 740);
