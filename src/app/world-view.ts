@@ -4,25 +4,21 @@ import {
 	loadRegion,
 	type Region,
 } from "../render/region-terrain";
-import {
-	type BiomeId,
-	biomeIds,
-	planMinX,
-	planMinY,
-} from "../sim/world/world-plan";
+import { planMinX, planMinY } from "../sim/world/world-plan";
 import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
 import {
 	bakedMapOf,
-	biomeColours,
 	dominantBiome,
 	type Field,
 	fieldStore,
 	pinnedMetresAt,
 	planExtent,
 } from "./world-field";
+import { drawFrame, rectOf } from "./world-frame";
+import { biomeLabels, biomeLegend } from "./world-legend";
 import {
 	bakedTiles,
 	broad,
@@ -32,7 +28,6 @@ import {
 	isBaked,
 	type Layer,
 	regionName,
-	regionSize,
 	tileIndex,
 	tileSize,
 	toMetres,
@@ -40,15 +35,17 @@ import {
 	wholeBroad,
 	zoomAt,
 } from "./world-map";
+import { paintTiles } from "./world-tile-paint";
+import { tileStore, workerCompute } from "./world-tile-store";
+import {
+	generatedTiles,
+	hex,
+	seamsOf,
+	tileKey,
+	windowTiles,
+} from "./world-tiles";
 
 type Message = PlainMessage;
-
-const biomeLabels: Record<BiomeId, Message> = {
-	lanternfell: "worldBiomeLanternfell",
-	saltmeadow: "worldBiomeSaltmeadow",
-	"ochre-steps": "worldBiomeOchreSteps",
-	thistlewake: "worldBiomeThistlewake",
-};
 
 /** The Studio's World tab: the whole Broad from above, to explore it and debug the generated world. */
 export function worldView(
@@ -95,6 +92,9 @@ export function worldView(
 		baked: row(msg("worldBakedState")),
 		biome: row(msg("worldBiomeAt")),
 		height: row(msg("worldHeightAt")),
+		heightSum: row(msg("worldChecksumHeights")),
+		groundSum: row(msg("worldChecksumGround")),
+		seams: row(msg("worldSeamsDiffer")),
 	};
 	const status = element("p", "kf-world__note");
 
@@ -110,6 +110,7 @@ export function worldView(
 		layer,
 		(value) => {
 			layer = value;
+			askTiles();
 			draw();
 		},
 	);
@@ -135,6 +136,7 @@ export function worldView(
 	};
 	const seedInput = seedField("worldSeed", seed, (next) => {
 		seed = next;
+		askTiles();
 	});
 	const seedInputB = seedField("worldSeedB", seedB, (next) => {
 		seedB = next;
@@ -164,7 +166,7 @@ export function worldView(
 		element("h3", "", msg("worldTab")),
 		row(msg("worldLayers")).line,
 		layers.root,
-		legend(),
+		biomeLegend(msg),
 		row(msg("worldSeed")).line,
 		seedInput,
 		toggle("worldCompare", compare, (on) => {
@@ -206,6 +208,15 @@ export function worldView(
 	);
 	const { fields, running } = store;
 	const ensure = store.ensure;
+	// The Checksum and Seams layers: the tiles of a bounded window, generated in a worker.
+	const tiles = tileStore(workerCompute(), () => draw());
+	function windowCentre() {
+		return selected ?? { tx: tileIndex(view.x), ty: tileIndex(view.y) };
+	}
+	function askTiles() {
+		if (layer === "checksum" || layer === "seams")
+			tiles.request(seed, windowCentre());
+	}
 
 	function surfaceFor(field: Field) {
 		return store.surfaceFor(
@@ -246,19 +257,6 @@ export function worldView(
 		);
 	}
 
-	function legend() {
-		const list = element("ul", "kf-world__legend");
-		for (const id of biomeIds) {
-			const [red, green, blue] = biomeColours[id].day;
-			const item = element("li", "", msg(biomeLabels[id]));
-			const swatch = element("span", "kf-world__swatch");
-			swatch.style.background = `rgb(${red}, ${green}, ${blue})`;
-			item.prepend(swatch);
-			list.append(item);
-		}
-		return list;
-	}
-
 	function draw() {
 		const context = canvas.getContext("2d");
 		if (!context) return;
@@ -270,50 +268,24 @@ export function worldView(
 			paint(context, seed, [0, canvasSize / 2]);
 			paint(context, seedB, [canvasSize / 2, canvasSize]);
 		} else paint(context, seed);
-		const rect = (x0: number, y0: number, x1: number, y1: number) => {
-			const a = toPixels(view, x0, y1);
-			const b = toPixels(view, x1, y0);
-			return [a.px, a.py, b.px - a.px, b.py - a.py] as const;
-		};
-		if (grid) {
-			context.strokeStyle = dusk
-				? "rgba(230,220,196,0.22)"
-				: "rgba(58,47,32,0.25)";
-			context.lineWidth = 1;
-			context.beginPath();
-			for (let x = broad.minX; x <= broad.maxX; x += tileSize) {
-				const a = toPixels(view, x, broad.minY);
-				const b = toPixels(view, x, broad.maxY);
-				context.moveTo(a.px, a.py);
-				context.lineTo(b.px, b.py);
-			}
-			for (let y = broad.minY; y <= broad.maxY; y += tileSize) {
-				const a = toPixels(view, broad.minX, y);
-				const b = toPixels(view, broad.maxX, y);
-				context.moveTo(a.px, a.py);
-				context.lineTo(b.px, b.py);
-			}
-			context.stroke();
+		const rect = (x0: number, y0: number, x1: number, y1: number) =>
+			rectOf(view, x0, y0, x1, y1);
+		if (layer === "checksum" || layer === "seams") {
+			const computed = tiles.progress();
+			paintTiles(
+				context,
+				view,
+				layer,
+				dusk,
+				{
+					...computed,
+					infos: tiles.infos,
+					seams: seamsOf(tiles.infos, computed.seed, computed.tiles),
+				},
+				windowTiles(windowCentre()),
+			);
 		}
-		// The regions of the generation note, always drawn: they are the planning frame.
-		context.strokeStyle = dusk ? "rgba(230,220,196,0.6)" : "rgba(58,47,32,0.6)";
-		context.lineWidth = 1.5;
-		context.fillStyle = ink;
-		context.font = "20px sans-serif";
-		for (let column = 0; column < 4; column += 1)
-			for (let line = 0; line < 4; line += 1) {
-				const x0 = broad.minX + column * regionSize;
-				const y1 = broad.maxY - line * regionSize;
-				context.strokeRect(...rect(x0, y1 - regionSize, x0 + regionSize, y1));
-				if (view.scale < 0.2) {
-					const corner = toPixels(view, x0, y1);
-					context.fillText(
-						`${"ABCD"[column]}${line + 1}`,
-						corner.px + 8,
-						corner.py + 24,
-					);
-				}
-			}
+		drawFrame(context, view, dusk, grid);
 		if (compare) {
 			context.strokeStyle = ink;
 			context.lineWidth = 2;
@@ -353,6 +325,15 @@ export function worldView(
 				: "preview"
 			: "none";
 		canvas.dataset.worldCompare = String(compare);
+		const { done, total } = tiles.progress();
+		canvas.dataset.worldTiles = `${done}/${total}`;
+		canvas.dataset.worldSeams = String(
+			seamsOf(
+				tiles.infos,
+				seed,
+				generatedTiles(windowTiles(windowCentre())),
+			).filter(({ state }) => state === "differs").length,
+		);
 		const progress = Math.min(...[...running.values(), 1]);
 		status.textContent =
 			running.size > 0
@@ -362,9 +343,16 @@ export function worldView(
 					: state === "failed"
 						? msg("worldFailed")
 						: layer === "checksum" || layer === "seams"
-							? msg("worldNoGenerator")
+							? tileNote()
 							: msg("worldSeedNote");
 		readTile();
+	}
+
+	function tileNote() {
+		const { done, total, failed } = tiles.progress();
+		return failed
+			? msg("worldTilesFailed")
+			: `${msg("worldTileWindow")} ${done} / ${total}`;
 	}
 
 	function pick(px: number, py: number) {
@@ -389,6 +377,9 @@ export function worldView(
 				"baked",
 				"biome",
 				"height",
+				"heightSum",
+				"groundSum",
+				"seams",
 			] as const)
 				rows[key].output.textContent = "";
 			return;
@@ -409,6 +400,14 @@ export function worldView(
 		const height = heightAt(seed, x0 + tileSize / 2, y0 + tileSize / 2);
 		rows.height.output.textContent =
 			height === undefined ? "" : `${number.format(height)} m`;
+		const info = tiles.infos.get(tileKey(seed, selected.tx, selected.ty));
+		rows.heightSum.output.textContent = info ? hex(info.heights) : "";
+		rows.groundSum.output.textContent = info ? hex(info.ground) : "";
+		const seams = seamsOf(tiles.infos, seed, tiles.progress().tiles);
+		const compared = seams.filter(({ state }) => state !== "baked");
+		rows.seams.output.textContent = compared.length
+			? `${compared.filter(({ state }) => state === "differs").length} / ${compared.length}`
+			: "";
 	}
 
 	const scaled = (event: PointerEvent | WheelEvent) => {
@@ -457,6 +456,7 @@ export function worldView(
 		if (!click) return;
 		const point = pick(scaled(event).px, scaled(event).py);
 		selected = point ? { tx: point.tx, ty: point.ty } : undefined;
+		askTiles();
 		readTile();
 		draw();
 	});
