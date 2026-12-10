@@ -2,6 +2,7 @@ import {
 	fightPace,
 	hitChance,
 	type Stance,
+	shake,
 	strikeDamage,
 	strikeInterval,
 	type Weapon,
@@ -13,7 +14,7 @@ import { hurtHostile, type NpcGear, strength } from "./npc";
 export { bandits } from "./npc";
 
 import { isDeer, stepDeer } from "./deer";
-import { strikeCadence } from "./morale";
+import { strikeCadence, woundShake } from "./morale";
 import {
 	addThreat,
 	claimPlace,
@@ -104,6 +105,9 @@ export type Dog = MapPoint & {
 	/** Fight clock of the last blow it took and of the last it dealt: it reels, or is busy striking, for a moment. */
 	hitAt?: number;
 	struckAt?: number;
+	/** Sparing (see `recruit`): spared, it stands and fights no more; refused, it is not asked again. */
+	spared?: boolean;
+	refused?: boolean;
 };
 
 /** A member as the pack sees them: where they stand, what they carry and whether they can still fight. */
@@ -181,8 +185,8 @@ const packBreaks = 2;
 /** A pack still on the field: some dog not yet dead or gone. */
 export const packActive = (dogs: readonly Dog[]) =>
 	dogs.some(
-		({ state, kind }) =>
-			kind !== "deer" && state !== "gone" && state !== "dead",
+		({ state, kind, spared }) =>
+			kind !== "deer" && !spared && state !== "gone" && state !== "dead",
 	);
 
 /** A hunter that gave up stands where it is, facing its quarry, until its rest is over. */
@@ -219,7 +223,7 @@ export function stepPack(
 	const from = dogs.map(({ x, y }) => ({ x, y }));
 	aimHostiles(dogs, company, clock, dt);
 	dogs.forEach((dog, index) => {
-		if (dog.state === "dead" || dog.state === "gone") return;
+		if (dog.state === "dead" || dog.state === "gone" || dog.spared) return;
 		if (isDeer(dog)) {
 			events.push(
 				...stepDeer(dog, index, dogs, company, clock, dt, random, wind),
@@ -396,6 +400,7 @@ export function stepPack(
 			dog.hitAt = clock;
 			dog.threat ??= {};
 			addThreat(dog.threat, index, lost);
+			if (dog.profile) shake(dog.profile, woundShake(lost));
 			if (!dog.profile && onLegs(roll, chance, member.weapon))
 				dog.legs = (dog.legs ?? 0) + lost;
 		}

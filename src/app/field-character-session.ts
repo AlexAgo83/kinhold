@@ -42,6 +42,7 @@ import {
 	sortItems,
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
+import { loyalty } from "../sim/recruit";
 import type { Character } from "../ui/character-creator";
 import type {
 	SheetCategory,
@@ -53,6 +54,8 @@ export type FieldCharacterSave = {
 	hour: number;
 	profile: FieldProfile;
 	inventory: Inventory;
+	/** A recruit's loyalty to the company (see `recruit`); members who started with it have none. */
+	loyalty?: number;
 };
 
 function displayProfile(profile: FieldProfile, hour: number): SheetProfile {
@@ -116,8 +119,15 @@ export function fieldCharacterSession(
 	const training = fieldTraining(profile, inventory, fieldItems, hour, onRise);
 	// The needs stand as of this hour; reading them first lets the time since pass.
 	let needsHour = saved?.hour ?? initialHour;
+	let loyal = saved?.loyalty;
 	function settle() {
 		const now = hour();
+		if (loyal !== undefined)
+			loyal = loyalty(
+				loyal,
+				profile.needs.morale,
+				Math.max(0, now - needsHour),
+			);
 		passNeeds(profile, now - needsHour, {
 			rest: rest(),
 			night: isNight(now % HOURS_PER_DAY),
@@ -127,7 +137,17 @@ export function fieldCharacterSession(
 	}
 	return {
 		...training,
-		save: (): FieldCharacterSave => ({ hour: settle(), profile, inventory }),
+		save: (): FieldCharacterSave => ({
+			hour: settle(),
+			profile,
+			inventory,
+			...(loyal === undefined ? {} : { loyalty: loyal }),
+		}),
+		/** A recruit's loyalty as of now, or none for a member who started with the company. */
+		loyalty: () => {
+			settle();
+			return loyal;
+		},
 		/** Uses a supply of the pack on another member's body, at a point. */
 		treat: (id: string, point: MapPoint, onto: FieldProfile) => {
 			settle();

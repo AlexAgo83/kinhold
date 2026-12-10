@@ -151,9 +151,11 @@ describe("right press", () => {
 			x = 100,
 			y = 100,
 			shift = false,
+			buttons?: number,
 		) =>
 			handlers.get(type)?.({
 				button: 2,
+				buttons,
 				pointerId: 1,
 				clientX: x,
 				clientY: y,
@@ -211,6 +213,19 @@ describe("right press", () => {
 			"command",
 		]);
 		expect(sent[2]).toMatchObject({ queue: false });
+	});
+
+	it("forgets a held press whose release landed on the menu: the next move does not pan, the next hold opens", () => {
+		const { sent, fire } = stage();
+		fire("pointerdown", 0);
+		vi.advanceTimersByTime(400);
+		fire("pointermove", 500, 300, 200, false, 0);
+		fire("pointerdown", 1000, 300, 200);
+		vi.advanceTimersByTime(400);
+		expect(sent).toEqual([
+			{ type: "command", point: { x: 100, y: 100 }, hold: true },
+			{ type: "command", point: { x: 300, y: 200 }, hold: true },
+		]);
 	});
 
 	it("queues a waypoint on a Shift press without waiting for a hold", () => {

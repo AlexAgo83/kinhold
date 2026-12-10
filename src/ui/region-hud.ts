@@ -296,6 +296,8 @@ export function mountRegionHud(
 			};
 			needs: { hunger: number; fatigue: number; morale: number };
 			wound?: string;
+			/** A recruit's loyalty: its card says it is a recruit and how loyal. */
+			loyalty?: number;
 			portrait?: string;
 			/** The controlled member's name, when the selection can change. */
 			name?: string;
@@ -315,7 +317,7 @@ export function mountRegionHud(
 				needle.style.rotate = `${-compass}rad`;
 			}
 			const { count, feminine } = state.selection;
-			const label = `${count}:${feminine}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.portrait?.length}:${state.name}`;
+			const label = `${count}:${feminine}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.loyalty}:${state.portrait?.length}:${state.name}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
 				const activity = formatMessage(
@@ -325,6 +327,10 @@ export function mountRegionHud(
 							: "hudSneaking"
 						: tasks[stats.task],
 				).toLowerCase();
+				const recruit =
+					state.loyalty === undefined
+						? ""
+						: ` · ${formatMessage("cardRecruit", { loyalty: state.loyalty })}`;
 				card.update(selected, {
 					...stats,
 					needs: state.needs,
@@ -332,16 +338,17 @@ export function mountRegionHud(
 					portrait: state.portrait,
 					name: state.name,
 					label: formatMessage(mindLabels[stats.mind]),
-					task: !selected
-						? formatMessage("cardIdle", { activity })
-						: count > 1
-							? formatMessage("cardSelectedMany", { activity, count })
-							: formatMessage(
-									feminine ? "cardSelectedFeminine" : "cardSelected",
-									{
-										activity,
-									},
-								),
+					task:
+						(!selected
+							? formatMessage("cardIdle", { activity })
+							: count > 1
+								? formatMessage("cardSelectedMany", { activity, count })
+								: formatMessage(
+										feminine ? "cardSelectedFeminine" : "cardSelected",
+										{
+											activity,
+										},
+									)) + recruit,
 				});
 			}
 			roster.update(state.roster);

@@ -16,6 +16,7 @@ import {
 import type { SheetLoot } from "../ui/character-sheet-model";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
+import { saveHref } from "../ui/load-menu";
 import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
@@ -165,6 +166,11 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
+		// A recruit joins through a save: the game is saved with it in the roster and loaded, as from the menu.
+		recruit: (dog) => {
+			const id = saving.join(dog);
+			if (id) location.assign(saveHref(id));
+		},
 		disarmed: (index, point) => {
 			const member = company[index];
 			const pack = member?.fieldCharacter.pack;
@@ -435,6 +441,7 @@ export async function startRegionSession(
 		hud.update({
 			needs: body.needs,
 			wound: body.wound,
+			loyalty: body.loyalty,
 			portrait: lead().card.portrait,
 			name: lead().name(msg),
 			roster: companyRoster(company, msg, new Set(chosen()), pack),
@@ -499,7 +506,7 @@ export async function startRegionSession(
 		pace();
 	}
 	// While the whole company rests, time runs at sleep speed until someone wakes.
-	let clockSpeed: number = 1;
+	let clockSpeed: GameSpeed | typeof SLEEP_SPEED = 1;
 	function pace() {
 		// Sleep speed waits until everyone is down on the ground, so the move down plays at its pace.
 		const asleep = company.every(
@@ -662,6 +669,8 @@ export async function startRegionSession(
 		saving.settle();
 	}
 	clock.start();
+	// The fresh clock runs at speed 1: give it the speed a save restored (a game saved paused loads paused).
+	if (clockSpeed !== 1) clock.setSpeed(clockSpeed);
 	record("arrived", view.player());
 	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();

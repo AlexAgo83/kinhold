@@ -13,6 +13,8 @@ type Condition = {
 	/** The worst body part's name, in the player's language. */
 	part: string;
 	wound?: string;
+	/** A recruit's loyalty, rounded; none for those who started with the company. */
+	loyalty?: number;
 };
 
 /**
@@ -101,8 +103,10 @@ export function regionCard(
 				status.needs.map(({ need, value }) => [need, value]),
 			) as { hunger: number; fatigue: number; morale: number };
 			cachedAt = now;
+			const loyal = fieldCharacter.loyalty();
 			cached = {
 				needs,
+				...(loyal === undefined ? {} : { loyalty: Math.round(loyal) }),
 				mind: mindState(needs.morale),
 				worst: Math.round(worst.value),
 				part: formatMessage(partLabels[worst.part]),

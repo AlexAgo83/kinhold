@@ -43,6 +43,7 @@ export function nearestDog(
 		!!dog &&
 		dog.state !== "dead" &&
 		dog.state !== "gone" &&
+		!dog.spared &&
 		gap(dog, member) <= reach(isWolf(dog)) + 0.4;
 	if (own !== undefined && inReach(dogs[own])) return own;
 	let best: number | undefined;
@@ -50,6 +51,7 @@ export function nearestDog(
 		if (
 			dog.state === "dead" ||
 			dog.state === "gone" ||
+			dog.spared ||
 			dog.kind === "deer" ||
 			gap(dog, member) > reach(isWolf(dog)) + 0.4
 		)
