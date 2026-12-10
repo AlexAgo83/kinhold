@@ -125,8 +125,7 @@ export type PackEvent =
 			dead?: boolean;
 			/** The worn gear stopped the whole blow: no wound. */
 			absorbed?: boolean;
-			/** The blow on the weapon arm made the member drop their blade (`dropsWeapon`). */
-			dropped?: boolean;
+			dropped?: boolean; // the weapon arm let go of the blade (`dropsWeapon`)
 	  }
 	| {
 			type: "strike";
