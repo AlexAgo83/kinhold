@@ -149,6 +149,8 @@ The index keeps every segment in 512 m cells; a point reads only the segments wi
 - L1 sinks a shallow valley (6 m, 96 m wide) along rivers; roads are too narrow for a 32 m lattice.
 - L2 cuts the channel (5 m, 24 m wide) and lays pebbles (blue) within 14 m of a river; a road levels the ground to the coarse height and wears it to bare earth within 4 m (fading out at 12 m). The three ground weights keep summing to the full byte.
 - Pinned checksum changes of this step: the coarse field heights (`3581699111`). Tiles away from every line, including the golden full tile at (14, -9), keep their checksums.
+- Cost, measured on a worker with an idle host (`node tools/bench-world-tile.mjs`, lines with the `CHECK` prefix), before and after, one 513 x 513 tile in milliseconds: Node dry 103 to 96, river 105 to 131, road 105 to 130; Chromium worker dry 60 to 59, river 58 to 70, road 59 to 68. A tile far from every line pays nothing (the box test skips the water pass); a tile on a line is about 20 to 25 percent dearer. The coarse field takes 1.11 s to 1.18 s in Node and 0.89 s to 0.91 s in Chromium. Checksums are identical in Node and Chromium.
+- Every test of `src/sim/world` and the studio World tests stays under 40 ms (unit) and under 480 ms (scenario) with coverage on a worker.
 - Seam tests cross a river and the Long Road in `polylines.scenario.test.ts`.
 
 ## Open questions

@@ -85,16 +85,16 @@ test("neighbouring tiles agree across the river, heights and ground", () => {
 });
 
 test("the Long Road wears a strip of bare earth across its tiles", () => {
-	// Tiles on the eastern Long Road, around (9226, -2028) in the plan frame: a road crossing a
-	// tile wears about one sample in six at 8 m, everywhere else no sample is that bare.
+	// Tiles on the eastern Long Road, around (9226, -2028) in the plan frame. At 16 m a road
+	// crossing a tile wears about one sample in ten; elsewhere no sample is that bare.
 	let worn = 0;
 	for (let ty = -3; ty <= -1; ty++)
 		for (let tx = 6; tx <= 10; tx++) {
-			const { pixels } = tile(tx, ty);
+			const { pixels } = generateTile(SEED, tx, ty, 16);
 			let bare = 0;
-			for (let index = 0; index < GRID * GRID; index++)
+			for (let index = 0; index < 65 * 65; index++)
 				if ((pixels[index * 4 + 1] as number) >= 250) bare++;
-			if (bare >= 100) worn++;
+			if (bare >= 40) worn++;
 		}
 	expect(worn).toBeGreaterThanOrEqual(4);
 });
