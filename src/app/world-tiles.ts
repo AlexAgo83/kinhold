@@ -20,7 +20,7 @@ export type TileInfo = {
 export type Tile = { tx: number; ty: number };
 
 /** Tiles each side of the centre in the computed window: 5 x 5 is 25 tiles, a few seconds in a worker. */
-export const windowRadius = 2;
+const windowRadius = 2;
 
 export const tileKey = (seed: number, tx: number, ty: number) =>
 	`${seed}|${tx}|${ty}`;
