@@ -9,6 +9,8 @@ export type GroundAction =
 	| "wait"
 	| "rest"
 	| "lie"
+	| "holdHere"
+	| "fallBack"
 	| "examine";
 
 type Row = {
@@ -24,6 +26,8 @@ const rows: readonly Row[] = [
 	{ action: "wait", label: "hudWaitHere", hint: "hudWaitKey" },
 	{ action: "rest", label: "hudRest", hint: "hudRestKey" },
 	{ action: "lie", label: "hudLie", hint: "hudLieKey" },
+	{ action: "holdHere", label: "hudHoldHere", hint: "hudCombatOrder" },
+	{ action: "fallBack", label: "hudFallBack", hint: "hudCombatOrder" },
 	{ action: "examine", label: "hudExamine", hint: "hudDefaultAction" },
 ];
 
@@ -134,6 +138,8 @@ export function groundMenu(
 				"wait",
 				"rest",
 				"lie",
+				"holdHere",
+				"fallBack",
 			]),
 		) {
 			heading.textContent = title;

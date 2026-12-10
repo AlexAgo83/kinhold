@@ -262,6 +262,12 @@ export async function startRegionSession(
 			if (action === "wait" || action === "rest" || action === "lie")
 				return dispatch({ type: "order", order: action });
 			if (action === "examine") return;
+			if (action === "holdHere" || action === "fallBack") {
+				order = "move";
+				move(groundPoint);
+				pack.post(action === "fallBack");
+				return update();
+			}
 			order = action === "go" ? "move" : action;
 			move(groundPoint);
 			update();
@@ -439,7 +445,12 @@ export async function startRegionSession(
 			attached: view.rig.attached,
 			yaw: view.rig.yaw,
 			binding: settings.keys.centre,
-			stats: { ...stats, mind: body.mind, health: body.worst },
+			stats: {
+				...stats,
+				task: pack.order(leader) ?? stats.task,
+				mind: body.mind,
+				health: body.worst,
+			},
 		});
 	}
 	/** Hands control to the member at `index`, and selects them. */
@@ -472,6 +483,8 @@ export async function startRegionSession(
 		if (!selected) return;
 		loot.cancel();
 		trade.cancel();
+		// A move replaces any combat order under way.
+		for (const index of chosen()) pack.release(index);
 		const travel =
 			order === "wait" || order === "rest" || order === "lie" ? "move" : order;
 		if (view.walkTo(point, travel, queue, chosen())) {
