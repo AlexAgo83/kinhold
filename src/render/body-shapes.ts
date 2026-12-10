@@ -15,6 +15,14 @@ export const shapes: typeof bodyShapes = {
 			{ ahead: 0.9, radius: 0.22 },
 		],
 	},
+	deer: {
+		height: 1.5,
+		circles: [
+			{ ahead: -0.45, radius: 0.3 },
+			{ ahead: 0.25, radius: 0.3 },
+			{ ahead: 0.75, radius: 0.2 },
+		],
+	},
 };
 
 /** A world point seen on screen: CSS pixels, and depth from the camera, 0 at the near plane to 1 at the far. */

@@ -18,3 +18,44 @@ export const standingDog = (dog: Dog) =>
 	dog.state === "chase" || dog.state === "bite";
 export const gap = (a: MapPoint, b: MapPoint) =>
 	Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Which way a member at `at` faces in a fight: toward the hostile they strike (their own target in reach, else the nearest), if any. */
+export function strikeHeading(
+	dogs: readonly Dog[],
+	at: MapPoint,
+	own?: number,
+) {
+	const target = nearestDog(dogs, at, own);
+	const dog = target === undefined ? undefined : dogs[target];
+	return dog && Math.atan2(dog.x - at.x, dog.y - at.y);
+}
+
+/**
+ * A living dog within reach of a member: their `own` target while it is, otherwise the nearest. A deer is
+ * game, struck only by a member set on it.
+ */
+export function nearestDog(
+	dogs: readonly Dog[],
+	member: MapPoint,
+	own?: number,
+) {
+	const inReach = (dog: Dog | undefined) =>
+		!!dog &&
+		dog.state !== "dead" &&
+		dog.state !== "gone" &&
+		gap(dog, member) <= reach(isWolf(dog)) + 0.4;
+	if (own !== undefined && inReach(dogs[own])) return own;
+	let best: number | undefined;
+	dogs.forEach((dog, index) => {
+		if (
+			dog.state === "dead" ||
+			dog.state === "gone" ||
+			dog.kind === "deer" ||
+			gap(dog, member) > reach(isWolf(dog)) + 0.4
+		)
+			return;
+		if (best === undefined || gap(dog, member) < gap(dogs[best] as Dog, member))
+			best = index;
+	});
+	return best;
+}

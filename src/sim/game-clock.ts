@@ -4,7 +4,7 @@ const TICK_MICROSECONDS = 500_000;
 const TICKS_PER_HOUR = 40;
 export const SIMULATION_MILLISECONDS_PER_HOUR =
 	(TICK_MICROSECONDS * TICKS_PER_HOUR) / 1000;
-const REAL_MILLISECONDS_PER_HOUR = 60_000;
+export const REAL_MILLISECONDS_PER_HOUR = 60_000;
 export const HOURS_PER_DAY = 24;
 /** Real milliseconds per simulation millisecond: travel keeps real-world speeds on screen. */
 export const REAL_PER_SIMULATION =

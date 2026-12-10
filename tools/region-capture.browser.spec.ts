@@ -16,6 +16,7 @@ import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
+import { huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
 import { pickShots } from "./capture-pick";
@@ -473,6 +474,7 @@ const scenarios: Record<
 	shirt: (page, _canvas, shot) => shirtGameShots(page, shot),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
+	hunt: (page, canvas, shot) => huntShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
 	mass: (page, canvas, shot) => massShots(page, canvas, shot),
 	// Three members against two raiders: outnumbering, nobody stands idle.
