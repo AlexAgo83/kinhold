@@ -158,12 +158,10 @@ export async function recruitShots(
 	await expect(page.getByText("Le pillard refuse et s’enfuit.")).toBeVisible();
 	await shot("recruit-2-refused");
 
-	// The western one, shaken: spared and asked, it joins; the game loads with it in the roster.
+	// The western one, shaken: spared and asked, it joins; it joins the roster without a reload.
 	await act(page, loaded, 1, /^Épargner/);
 	await act(page, loaded, 1, /^Proposer de rejoindre/);
-	await page.waitForURL(/slot=(?!recruit)/, { timeout: 60_000 });
-	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
-	await expect(loaded).toBeFocused({ timeout: 60_000 });
+	// The recruit joins in place: no reload, no new save slot.
 	await stepRegionClock(page, 1000);
 	const tiles = page.locator(".kf-company__tile");
 	await expect(tiles).toHaveCount(2);
