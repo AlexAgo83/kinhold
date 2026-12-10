@@ -70,9 +70,9 @@
 	--health-healthy: #8fc06d;
 	--health-hurt: #e2b25a;
 	--health-critical: #e07a5c;
-	--health-hostile-healthy: #d77a57;
-	--health-hostile-hurt: #b45a3a;
-	--health-hostile-critical: #8a3f27;
+	--health-hostile-healthy: #9a4226;
+	--health-hostile-hurt: #84391f;
+	--health-hostile-critical: #6e2f19;
 	--focus: #9cc8e0;
 	--shadow-panel: 0 2px 0 #0e0c0a;
 }
