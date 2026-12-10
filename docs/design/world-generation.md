@@ -1,0 +1,141 @@
+# World generation: a deterministic Broad
+
+Decided by the operator on 2026-12-10, after reading [broad-plan.md](broad-plan.md): the Broad becomes procedural, as a **hybrid**. The layout stays fixed by hand; everything below the layout is computed from a seed. This note fixes the seed, the layers, the grid, the determinism contract, where the code lives, how the baked Thistlewake coexists with generated ground, the cost budget and the build order. It writes no code.
+
+## What exists today
+
+Read from the repository, not from the plans.
+
+- **Thistlewake is baked offline.** `tools/terrain/erosion.py` (numpy, numba) writes `assets/region/thistlewake/`: 36 detail tiles, a coarse world map and `region.json`. The command is in [thistlewake-terrain.md](../thistlewake-terrain.md); the seed is an argument (default 7).
+- **Detail tiles.** Grid positions -2 to 3 on both axes, 1,024 m each, so the detailed area spans x and y from -2048 to 4096 (6,144 m). A tile is 513 x 513 little-endian uint16 heights at 2 m plus an RGB ground blend map of the same size. Each tile is eroded on its own with a 64-cell apron (`apron_blend`, 140,000 drops per tile).
+- **Coarse world map.** `world.bin` is 1,025 x 1,025 uint16 heights at 32 m, so 32,768 m per side, drawn as the distant mesh (every fourth sample, 128 m) by `src/render/region-horizon.ts`.
+- **Streaming.** `src/render/region-tiles.ts` loads a tile when it is within 1,500 m, evicts it past 2,500 m, keeps at most 16. Decoding runs in a worker (`region-tile-decode.worker.ts`) that fetches the `.bin` and `-mix.png` and returns `{ heights, pixels }`. That pair is the whole contract between terrain data and the renderer.
+- **Rivers.** `region.json` holds one river polyline of `[x, z, height]` entries, stepping z by 8 m in the first rows I read. It is one-valued in z: it cannot fold back on itself.
+- **Seeds.** `src/sim/random.ts` has `seededRandom(seed)`, a small seeded stream. A new game draws a world seed with `Math.random` (`src/app/region-session.ts`), used for wandering bands; a save puts it back. No code today ties a seed to terrain, biomes, rivers or places. No biome is encoded in `src/`: the four biomes exist only in documents.
+- **Ground looks.** `src/render/ground-variation.ts` and the surface details are already baked from fixed seeds when a patch mesh is built ([thistlewake-terrain.md](../thistlewake-terrain.md)).
+- **Weight.** `assets/region` is 75 files, 26.2 MiB (measured with `git ls-tree`). Without the coarse map that is about 0.65 MiB per tile.
+
+New, to be built: everything procedural.
+
+## Decision: what is fixed, what is generated
+
+| Fixed by hand, never varies with the seed | Generated from the seed |
+|---|---|
+| Which biome sits where, and the seven places of [broad-plan.md](broad-plan.md) | Fine terrain at 2 m, computed on demand around the party |
+| Thistlewake's baked detail area, the ford at (1030, 1030), saved positions | Biome outlines, within about 1 km of the plan polygons |
+| Story sites (the Close, Lanternfell): anchors and role | River and road courses, within about 1 km of the plan control points |
+| Biome rules (relief, ground, flora, light) from [biomes.md](biomes.md) | Ground blend, flora and surface details of generated tiles |
+| | Society: camps, cities, factions, from simulated history ([npc-life.md](npc-life.md)), last |
+
+Why not fully generated: the dome, the Long Road and the four factions only mean something if the geography is recognisable from one game to the next. Why not fully baked: at Thistlewake's density the Broad's 1,024 tiles would weigh about 670 MiB (an estimate: 0.65 MiB per tile, scaled linearly, not measured).
+
+## The seed and the layers
+
+One **world seed** (uint32) per game, saved with it. Every random draw derives from it by a stateless integer hash of `(seed, layer, x, y)`, never from a stream that depends on the order of generation. A save written before this exists has no world seed: it means the baked world, seed 7 for the baked part.
+
+| Layer | What | Resolution | When |
+|---|---|---|---|
+| L0 Plan | Biome polygons, places, links of broad-plan.md, as data | n/a | static |
+| L1 Coarse field | Heights, biome weights, flow, river and road courses for the whole Broad | 32 m, 1,025 x 1,025 | once per seed, in a worker |
+| L2 Tile detail | Heights and ground blend of one tile | 2 m, 513 x 513 plus apron | on demand per tile |
+| L3 Dressing | Flora, pebbles, tufts, ground tint of a tile | per patch | when a patch mesh is built |
+| L4 Places | Fixed anchors plus what the plan names | points | static |
+| L5 Society | Founders, camps, cities, factions | simulation | after L1 to L3 |
+
+L1 mirrors the existing `world.bin`: a coarse field the renderer already knows how to draw. L2 is today's tile, produced by a function instead of a fetch.
+
+## The grid
+
+The unit of generation is the **existing 1,024 m tile**, with the same coordinates as Thistlewake's. This is arithmetic on the plan's frame: the Broad runs from x -10240 to 22528 and y from -16384 to 16384, which are multiples of 1,024, so the Broad is 32 x 32 tiles, tile x from -10 to 21 and tile y from -16 to 15. The baked area is tiles -2 to 3 on both axes. Saved positions stay valid because no coordinate changes.
+
+For planning and ownership, the Broad is also cut into **16 regions of 8,192 m** (8 x 8 tiles) from the corner of the plan frame. A region is an index for missions and for the biome table, not a storage unit. Share of each biome per region was computed by sampling the polygons of broad-plan.md (64 x 64 points per region; Thistlewake is "everything else"). Columns A to D run west to east, rows 1 to 4 north to south.
+
+| Region | x range | y range | Biomes (share) | Places |
+|---|---|---|---|---|
+| A1 | -10240 to -2048 | 8192 to 16384 | Lanternfell 100% | |
+| B1 | -2048 to 6144 | 8192 to 16384 | Lanternfell 100% | Lanternfell town |
+| C1 | 6144 to 14336 | 8192 to 16384 | Lanternfell 99% | |
+| D1 | 14336 to 22528 | 8192 to 16384 | Lanternfell 68%, Saltmeadow 31% | |
+| A2 | -10240 to -2048 | 0 to 8192 | Thistlewake 80%, Lanternfell 19% | |
+| B2 | -2048 to 6144 | 0 to 8192 | Thistlewake 83%, Lanternfell 16% | Thistlewake ford |
+| C2 | 6144 to 14336 | 0 to 8192 | Thistlewake 56%, Saltmeadow 26%, Lanternfell 17% | Furrow market town |
+| D2 | 14336 to 22528 | 0 to 8192 | Saltmeadow 100% | The Close |
+| A3 | -10240 to -2048 | -8192 to 0 | Thistlewake 81%, Ochre Steps 18% | |
+| B3 | -2048 to 6144 | -8192 to 0 | Thistlewake 72%, Ochre Steps 27% | |
+| C3 | 6144 to 14336 | -8192 to 0 | Thistlewake 48%, Saltmeadow 32%, Ochre Steps 18% | |
+| D3 | 14336 to 22528 | -8192 to 0 | Saltmeadow 100% | Salt post |
+| A4 | -10240 to -2048 | -16384 to -8192 | Ochre Steps 100% | |
+| B4 | -2048 to 6144 | -16384 to -8192 | Ochre Steps 100% | Prisers' hideout |
+| C4 | 6144 to 14336 | -16384 to -8192 | Ochre Steps 77%, Saltmeadow 18%, Thistlewake 3% | Dust Teeth camps |
+| D4 | 14336 to 22528 | -16384 to -8192 | Saltmeadow 100% | |
+
+Two facts follow. The baked area sits in column B and straddles the row boundary at y 0, so Thistlewake belongs to B2 and B3. And Thistlewake's declared 8,192 m square (x from -3072 to 5120) is larger than its 6,144 m baked area, so a ring of about 1,024 m on every side is generated ground that must meet the baked edge.
+
+## Determinism contract
+
+The same seed gives the same world, byte for byte, on every machine and browser.
+
+1. **No `Math.random`, no `Date`, no iteration order that depends on loading.** Draws come from `hash(seed, layer, x, y)`; the existing `seededRandom` stays for streams that are replayed in order.
+2. **Exact arithmetic only in the generator.** Use `+ - * /`, `Math.sqrt`, `Math.floor`, `Math.imul` and integer operations. Do not call `Math.sin`, `cos`, `exp`, `pow`, `atan2` or `log` there: the specification lets engines approximate them differently, so a world could differ between Chromium, WebKit and Firefox. This is a rule from the language specification, not something measured in this repository. If a curve is needed, use a polynomial or a lookup table built from exact operations.
+3. **Stateless per tile.** A tile is a pure function of `(seed, tx, ty)`. Generating a tile alone must give the same bytes as generating it after any other tiles.
+4. **Seams by construction.** Neighbouring tiles must agree on their shared edge row and column, byte for byte.
+5. **Tested.** Required tests, each within the repository budgets (unit under 100 ms, scenario under 2 s, so they run on a reduced grid such as 65 x 65):
+   - golden checksum (FNV-1a over the uint16 heights) of fixed tiles for fixed seeds;
+   - the same tile twice, and alone versus after others, are equal;
+   - shared edges of neighbouring tiles are equal;
+   - a different seed gives a different checksum;
+   - the same golden checksums are checked in the browser CI job, so an engine difference fails CI.
+
+## Where the code lives
+
+- **`src/sim/world/`**: pure and deterministic, no Babylon, no DOM. The plan as data (`world-plan.ts`: polygons, places, links, copied from broad-plan.md and covered by a test against it), the hash and noise kit, the coarse field, the tile generator, the checksum helper. `sim` is self-contained, so the plan lives here and is not imported from `content/`.
+- **`src/render/`**: only consumes. The tile decode worker gains a second source: for a tile in the baked set it fetches as today; for any other tile it calls the generator and returns the same `{ heights, pixels }`. `region-tiles.ts` and the horizon change as little as possible.
+- **`src/app/`**: reads and writes the world seed in the save, and passes it down. Saves gain a format version.
+- **`tools/terrain/`**: stays the offline tool for the baked Thistlewake. It is not the runtime generator: its random streams (numpy, numba) cannot be reproduced in the browser, so the runtime generator is a new implementation, not a port that must match it.
+- Keep each file under 500 lines; the generator splits by layer.
+
+## Baked region next to generated ground
+
+- **Pinning.** Inside the baked area, the baked data wins. L1 is generated for the whole Broad, then pinned to the baked coarse values inside the baked area and blended outward over a margin, the way the horizon already tucks the distant mesh under the detail (`inset` in `region.json`).
+- **Edge of the baked area.** Generated tiles next to it take the baked edge heights as a boundary condition and blend over a 64-cell apron, the same apron idea `erosion.py` uses between its own tiles.
+- **Between generated tiles.** L2 is built from functions of world coordinates (a global noise lattice, the coarse field bilinearly sampled), so neighbours agree on shared edges without extra work. Droplet erosion per tile would break that, because each tile erodes alone. So the first version erodes only at L1 (coarse, once per seed) and keeps L2 stateless. A per-tile erosion or thermal pass with an apron is possible later, only if the measurement below shows room and the seam test still passes.
+- **Rivers and roads.** The Great river, the tributary, the Long Road, the north and south tracks and the Wanderhills trail are generated as polylines from the plan's control points, shifted by at most about 1 km, then carved at L1 and again at L2 from the same polyline so the channel is continuous across tiles. The Thistlewake river course of [thistlewake-plan.md](thistlewake-plan.md) wins inside the baked area, as broad-plan.md already says. The current river format is one-valued in z, so it needs a general polyline form first.
+
+## Cost budget and measurement plan
+
+Not measured yet. Unknowns that decide the design:
+
+- Time to generate one 513 x 513 tile plus apron in a worker, in each of Chromium, WebKit and Firefox.
+- Time and memory for L1 (1,025 x 1,025, once per seed), and whether it must be cached in the save or recomputed at load.
+- Main thread cost: it must stay at zero for generation; only the upload of the result touches it.
+
+Proposed targets, to be confirmed or revised by the measurement:
+
+- A tile is ready before the player can reach it: tiles load at 1,500 m and the party walks far slower than that, so the budget is a worker second or two per tile on a mid-range laptop, not a frame.
+- L1 below a few seconds at world load, behind the existing loading screen.
+- No change to the frame time of the existing scene (the repository already measures it in `tools/bench-region.mjs` and `src/render/region-timing.ts`).
+
+Measurement, as the second mission below: a bench that generates tiles in a worker, prints every figure with the `CHECK ` prefix, on a worker with a GPU, never on a developer workstation, with the GPU render proved as for any capture.
+
+## Build order, one mission per step
+
+1. **Determinism kit.** Hash, noise from exact operations, checksum helper, the tests of the contract above. No render change.
+2. **World plan and L1.** `world-plan.ts` and the coarse field for the whole Broad, in the plan frame, drawn as the distant mesh outside the baked area; pinned to the baked data inside it. The existing `world.bin` covers x and y from -15360 to 17408, which does not match the plan frame (x -10240 to 22528, y -16384 to 16384): this step regenerates the coarse map in the plan frame.
+3. **L2 tile generator and bench.** Stateless tiles with seam tests, plugged into the decode worker for non-baked tiles, with the timing bench.
+4. **Biome profiles**, one mission per biome, Ochre Steps first because it differs most from Thistlewake and tests the profile mechanism hardest; then Lanternfell, then Saltmeadow.
+5. **General polyline rivers and roads**, including the tributary and the Long Road, replacing the one-valued river.
+6. **L3 dressing for generated tiles**, deriving the fixed seeds of ground variation and flora from the world seed.
+7. **Save format.** World seed and format version in saves; saves without a seed mean the baked world.
+8. **Society (L5)**, following [npc-life.md](npc-life.md), only after steps 1 to 7.
+
+Steps do not chain with `--after` unless they share data; steps 1 and 2 touch different files.
+
+## Open questions
+
+- **Frame registration.** The existing coarse map is offset from the plan frame (x by 5,120 m, y by 1,024 m). Regenerating it in the plan frame is the proposal; the alternative is to move the plan, which would invalidate saved positions, so it is not proposed.
+- **Thistlewake's extent.** broad-plan.md calls Thistlewake an 8,192 m square; the baked and documented detailed area is 6,144 m. The ring between them is generated; is that acceptable, or should it be baked by hand too?
+- **Per-tile erosion.** Is a stateless L2 enough to look like Thistlewake's eroded tiles, or does the Broad need a per-tile erosion pass? To be judged on captures from step 3, in light and dark themes.
+- **Cost of L1.** Recomputed at every load, or cached? Decided by the measurement.
+- **What is playable at first release.** The plan says every part is playable, but generated ground has no places, bands, loot tables or story yet; each biome mission has to say what lives there.
+- **Seed choice.** Does the player see or pick the seed, or only get a random one per new game? The layout never changes, so this is a presentation question.
+- **Rivers and roads at region borders.** Crossing between a baked and a generated tile at the river is the most likely visible seam; the seam test covers heights, but not the water surface.
