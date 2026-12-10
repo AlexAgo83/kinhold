@@ -12,6 +12,7 @@ import { faceSettings } from "../ui/character-face";
 import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
+import type { CampSave } from "./region-camp";
 import type { regionCompany } from "./region-company";
 import type { PackSave } from "./region-pack-session";
 
@@ -35,6 +36,8 @@ export type SessionSave = {
 	others: number[];
 	groups: [number, number][];
 	pack?: PackSave;
+	/** The campfire, if one was lit; older saves have none. */
+	camp?: CampSave;
 };
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */

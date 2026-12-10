@@ -79,7 +79,8 @@ export function mountRegionHud(
 	};
 	const clock = element("p", "kf-base-clock");
 	const date = element("div", "kf-hud-date");
-	date.append(clock, element("span", "", formatMessage("hudSeason")));
+	const sky = element("span", "", formatMessage("hudSeason"));
+	date.append(clock, sky);
 	hud.time.classList.add("kf-hud-panel", "kf-paper");
 	const timeControls = element("div", "kf-hud-speeds");
 	timeControls.setAttribute("role", "group");
@@ -270,14 +271,22 @@ export function mountRegionHud(
 		waypoints: waypoints.update,
 		performance: performance.update,
 
-		clock(time: { day: number; hour: number }, elapsed: number, now: number) {
+		clock(
+			time: { day: number; hour: number },
+			elapsed: number,
+			now: number,
+			/** Whether it rains: the sky line says so. */
+			raining = false,
+		) {
 			hud.time.dataset.clockSample = JSON.stringify({ elapsed, now });
-			const label = `${time.day}:${time.hour}`;
+			const label = `${time.day}:${time.hour}:${raining}`;
 			if (label === clockLabel) return;
 			clockLabel = label;
 			clock.dataset.day = String(time.day);
 			clock.dataset.hour = String(time.hour);
 			clock.textContent = formatMessage("menuSavedOn", time);
+			sky.textContent = formatMessage(raining ? "hudSeasonRain" : "hudSeason");
+			sky.dataset.weather = raining ? "rain" : "clear";
 		},
 		update(state: {
 			speed: Speed;

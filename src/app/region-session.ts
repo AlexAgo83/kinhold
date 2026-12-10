@@ -9,6 +9,7 @@ import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
+import { raining } from "../sim/weather";
 import {
 	createTranslator,
 	type Translator,
@@ -16,6 +17,7 @@ import {
 import type { SheetLoot } from "../ui/character-sheet-model";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
+import { groundDefaults } from "../ui/ground-menu";
 import { saveHref } from "../ui/load-menu";
 import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
@@ -37,6 +39,7 @@ import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
 import { bodyLoot } from "./region-body-loot";
+import { regionCamp } from "./region-camp";
 import { combatState, inspectedHostile } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionJournal } from "./region-journal";
@@ -102,6 +105,8 @@ export async function startRegionSession(
 		(event, point) => sounds.event(event, point),
 		(point) => lead().fieldCharacter.search(point),
 	);
+	// Set once the camp exists below: until then no one is warmed.
+	let warmth = (_index: number) => false;
 	const company = regionCompany(
 		loaded?.company ?? newCompany(),
 		startingHour,
@@ -111,6 +116,7 @@ export async function startRegionSession(
 			lowPreset: () => settings.graphics.preset === "low",
 			changed: () => update(),
 			journal,
+			warm: (index) => warmth(index),
 		},
 	);
 	const first = company[0];
@@ -189,6 +195,14 @@ export async function startRegionSession(
 			pop: (pop) => hud.floats.pop(pop),
 		},
 	});
+	// The campfire: lit from the wood a member gathered; it warms those beside it (docs/design/survival/camp.md).
+	const camp = regionCamp({
+		hours: () => gameHours(clock.elapsed()),
+		wood: (index) => company[index]?.orders.member,
+		places: () => view?.placements() ?? [],
+		journal,
+	});
+	warmth = camp.warm;
 	const trade = regionTrade({
 		company,
 		leader: () => leader,
@@ -217,6 +231,7 @@ export async function startRegionSession(
 			drop: (id, pack) => loot.drop(id, pack),
 			nearby: loot.nearby,
 			pickUp: (id, pack) => loot.pickUp(id, pack),
+			warm: (index) => camp.warm(index),
 			lowQuality: isMotionReduced() || settings.graphics.preset === "low",
 			closed: () => {
 				sheetOpen = false;
@@ -268,6 +283,10 @@ export async function startRegionSession(
 			if (action === "wait" || action === "rest" || action === "lie")
 				return dispatch({ type: "order", order: action });
 			if (action === "examine") return;
+			if (action === "campfire") {
+				camp.light(leader);
+				return update();
+			}
 			if (action === "holdHere" || action === "fallBack") {
 				order = "move";
 				move(groundPoint);
@@ -318,6 +337,7 @@ export async function startRegionSession(
 			others: [...others],
 			groups: [...groups],
 			pack: pack.snapshot(),
+			camp: camp.snapshot(),
 		}),
 		containers,
 	});
@@ -607,7 +627,14 @@ export async function startRegionSession(
 				if (!action.hold) return move(action.point, action.queue);
 				if (!selected) return;
 				groundPoint = action.point;
-				hud.ground.show(action.point);
+				hud.ground.show(
+					action.point,
+					undefined,
+					new Set([
+						...groundDefaults,
+						...(camp.canLight(leader) ? (["campfire"] as const) : []),
+					]),
+				);
 				break;
 			}
 			case "fight":
@@ -658,6 +685,7 @@ export async function startRegionSession(
 		const game = loaded.session;
 		if (game) {
 			pack.restore(game.pack ?? {});
+			camp.restore(game.camp);
 			selected = game.selected === true;
 			for (const index of game.others ?? [])
 				if (company[index]) others.add(index);
@@ -682,7 +710,10 @@ export async function startRegionSession(
 		const elapsed = clock.elapsed(now);
 		const current = time(elapsed);
 		preferences.setGameHour(current.hour);
-		hud.clock(current, elapsed, sampleTime);
+		hud.clock(current, elapsed, sampleTime, raining(gameHours(elapsed)));
+		camp.frame();
+		const fire = camp.shown();
+		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));
