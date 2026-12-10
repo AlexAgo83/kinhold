@@ -58,6 +58,9 @@ export async function bootsStudioShots(
 				["walk", "Marche"],
 			] as const) {
 				await animate(page, clip);
+				// Under reduced motion the Studio opens paused, its button reading "Lire": start the clip first.
+				const play = page.getByRole("button", { name: "Lire" });
+				if (await play.count()) await click(page, play);
 				await page.waitForTimeout(700);
 				// Pause mid-stride so both views show the same frame.
 				await click(page, page.getByRole("button", { name: "Pause" }));

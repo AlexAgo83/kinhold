@@ -3,7 +3,7 @@
 Run through Blender 4.2 or later, which renders the bake with Cycles:
 blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- SOURCE.glb OUT.glb ICON.webp
 
-SOURCE is one right boot. The output is one mesh, toe along -Y, sole at height 0, heel at y 0, toe at
+SOURCE is one right boot. Loose fragments are dropped. The output is one mesh, toe along -Y, sole at height 0, heel at y 0, toe at
 y -1 (1 m long), centred across: build_quaternius.py fits it to each foot from the figure's own boots
 (figure_boots.py). Its texture is baked again on fresh UVs with a wide margin, so the dark gaps between
 the generator's texture charts do not bleed along the seams.
@@ -17,8 +17,11 @@ from math import radians
 
 from mathutils import Matrix, Vector
 
-TRIANGLES = 3000
+# Under the riding boot prepared at 3,000 (2,994 kept): a variant adds no triangles beyond it.
+TRIANGLES = 2900
 TEXTURE = 512
+# A piece under this share of the largest one's vertices is a loose fragment, not part of the boot.
+ISLAND = 0.02
 
 source, output, icon = sys.argv[sys.argv.index("--") + 1:][:3]
 name = output.rsplit("/", 1)[-1].removesuffix(".glb")
@@ -33,6 +36,27 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bm = bmesh.new()
 bm.from_mesh(high.data)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+# Keep the boot's own pieces: the generator leaves loose fragments beside it, which float by the ankle once worn.
+bm.verts.ensure_lookup_table()
+parts, seen = [], set()
+for start in bm.verts:
+    if start.index in seen:
+        continue
+    seen.add(start.index)
+    part, stack = [], [start]
+    while stack:
+        v = stack.pop()
+        part.append(v)
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            if w.index not in seen:
+                seen.add(w.index)
+                stack.append(w)
+    parts.append(part)
+largest = max(len(p) for p in parts)
+stray = [v for p in parts if len(p) < ISLAND * largest for v in p]
+bmesh.ops.delete(bm, geom=stray, context="VERTS")
+print("BOOT islands", len(parts), "kept", sum(len(p) >= ISLAND * largest for p in parts))
 bm.to_mesh(high.data)
 bm.free()
 

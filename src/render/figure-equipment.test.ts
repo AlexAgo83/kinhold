@@ -228,11 +228,11 @@ test("covers the limbs only where each equipped shell reaches", () => {
 			wear(outfit, new Set<string>(worn));
 			expect(visible(skinNodes.slice(0, 4)), worn.join(",")).toEqual(expected);
 		}
-		// The calf under a tall boot: hidden by the original and the riding boot, left to the low laced one.
+		// The calf under a tall boot: hidden by the original and both generated boots, whose shafts reach it.
 		for (const [boots, shown] of [
 			["boots", false],
 			["boots-riding", false],
-			["boots-laced", true],
+			["boots-laced", false],
 		] as const) {
 			wear(outfit, new Set([boots]));
 			expect(calf.isEnabled(), boots).toBe(shown);

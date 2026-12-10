@@ -16,6 +16,7 @@ covers or leaves showing above a low boot.
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
+from typing import NamedTuple
 
 from garment_cloth import attach
 
@@ -26,16 +27,33 @@ CLEARANCE = 0.006
 BAND = 0.01
 # Past this a ring would read as a flared bucket; what still crosses is left for the crossing report.
 WIDEST = 1.3
-# A boot whose shaft reaches the original boot's top hides the calf panel the original hides.
-TALL = ("boot-riding",)
+# A boot whose shaft reaches the original boot's top hides the calf panel the original hides. The laced
+# boot's shaft is short: it is drawn up to that top, as the riding boot's already is, or bare shin shows.
+TALL = ("boot-laced", "boot-riding")
+# Where a drawn-up shaft starts: above it, the foot and the ankle keep the generator's shape.
+SHAFT = 0.03
+# Half the width of the bend at the ball of the foot: in front of it the toe follows the ball bone whole.
+BALL = 0.012
+
+
+class Ball(NamedTuple):
+    """The ball of one foot: where its bone starts, its name, and the foot bone behind it."""
+    head: Vector
+    name: str
+    foot: str
+
+    @property
+    def y(self):
+        return self.head.y
 
 
 def world_points(obj):
     return [obj.matrix_world @ v.co for v in obj.data.vertices]
 
 
-def place(generated, original, side, knee, ankle, calf):
-    """A copy of the generated right boot on one foot of the original boots, in world space."""
+def place(generated, original, side, knee, ankle, calf, tall):
+    """A copy of the generated right boot on one foot of the original boots, in world space; a tall boot's
+    shaft is drawn up to a hand's width below the knee."""
     points = [p for p in world_points(original) if p.x * side > 0]
     lo = Vector([min(p[i] for p in points) for i in range(3)])
     hi = Vector([max(p[i] for p in points) for i in range(3)])
@@ -61,9 +79,17 @@ def place(generated, original, side, knee, ankle, calf):
         v.co.x += lean.x * rise
         v.co.y += lean.y * rise
     # A shaft reaching the knee would cut into the bent leg: hold its top a hand's width below the joint.
+    # A tall boot's shorter shaft is drawn up to that height too: at the original boot's top, the edge of the
+    # hidden calf panel showed above it at every step.
     top = max(v.co.z for v in boot.data.vertices)
-    if top > knee - 0.06:
-        boot.data.transform(Matrix.Translation((0, 0, lo.z)) @ Matrix.Scale((knee - 0.06 - lo.z) / (top - lo.z), 4, (0, 0, 1))
+    start, rim = ankle.z + SHAFT, knee - 0.06
+    if tall and start < top < rim:
+        for v in boot.data.vertices:
+            if v.co.z > start:
+                v.co.z = start + (v.co.z - start) * (rim - start) / (top - start)
+        top = rim
+    if top > rim:
+        boot.data.transform(Matrix.Translation((0, 0, lo.z)) @ Matrix.Scale((rim - lo.z) / (top - lo.z), 4, (0, 0, 1))
                             @ Matrix.Translation((0, 0, -lo.z)))
     if side > 0:
         boot.data.flip_normals()
@@ -119,8 +145,10 @@ def clear_legs(boot, leg, floor, ankle):
     return round(widest, 3)
 
 
-def skin(boot, rig, sources, side):
-    """Average the weights of the four nearest source vertices on the boot's side, keep the four heaviest bones."""
+def skin(boot, rig, sources, side, ankle, ball):
+    """Average the weights of the four nearest source vertices on the boot's side, keep the four heaviest bones.
+    Under the ankle the foot is a stiff sole: the foot bone behind the ball, the ball bone in front of it, with a
+    short bend between, so the toe neither curls nor creases along its length."""
     found = []
     for source in sources:
         names = {g.index: g.name for g in source.vertex_groups}
@@ -140,6 +168,15 @@ def skin(boot, rig, sources, side):
             for name, w in found[i][1].items():
                 total[name] = total.get(name, 0) + w
         own = dict(sorted(total.items(), key=lambda item: -item[1])[:4])
+        weight = sum(own.values())
+        own = {name: w / weight for name, w in own.items()}
+        # 1 under the ankle, easing to 0 over the next few centimetres, where the shaft's own weights take over.
+        sole = min(1.0, max(0.0, (ankle.z + SHAFT - v.co.z) / SHAFT))
+        if sole > 0:
+            toe = min(1.0, max(0.0, (ball.y + BALL - v.co.y) / (2 * BALL)))
+            stiff = {ball.name: toe, ball.foot: 1 - toe}
+            own = {name: own.get(name, 0) * (1 - sole) + stiff.get(name, 0) * sole for name in {*own, *stiff}}
+            own = {name: w for name, w in own.items() if w > 1e-4}
         weight = sum(own.values())
         for name, w in own.items():
             group = boot.vertex_groups.get(name) or boot.vertex_groups.new(name=name)
@@ -177,11 +214,15 @@ def add_generated_boots(rig, folder):
 
             ankle = centre(max(joint["foot"].z, floor + 0.02))
             calf = centre(joint["shin"].z - 0.1)
-            boot = place(generated, original, side, joint["shin"].z, ankle, calf)
-            # The skin only: trousers are fitted over the leg, not part of it.
-            leg = [p for p in skin_points if not (path.stem in TALL and p.to_tuple() in calf_points)]
+            tall = path.stem in TALL
+            boot = place(generated, original, side, joint["shin"].z, ankle, calf, tall)
+            # The skin only: trousers are fitted over the leg, not part of it. A tall boot leaves out the calf panel,
+            # which reaches down to the heel: widening the laced boot's foot to clear it made it a third too long.
+            leg = [p for p in skin_points if not (tall and p.to_tuple() in calf_points)]
             clear_legs(boot, leg, floor + 0.01, ankle.z)
-            skin(boot, rig, sources, side)
+            letter = next(n for n in "LR" if n == max("LR", key=lambda n: (rig.matrix_world @ rig.data.bones[f"foot.{n}"].head_local).x * side))
+            ball = Ball(rig.matrix_world @ rig.data.bones[f"ball_{letter.lower()}"].head_local, f"ball_{letter.lower()}", f"foot.{letter}")
+            skin(boot, rig, sources, side, ankle, ball)
             boots.append(boot)
         for o in new:
             bpy.data.objects.remove(o, do_unlink=True)
