@@ -1,0 +1,28 @@
+#!/bin/sh
+# Refuses a push that would fail the CI checks: runs the same validation locally first.
+# SKIP_PREPUSH=1 git push ... skips it, with a warning.
+if [ "${SKIP_PREPUSH:-}" = "1" ]; then
+	echo "pre-push: SKIP_PREPUSH=1, validation skipped; CI may fail on this push." >&2
+	exit 0
+fi
+# A push that only deletes branches has nothing to validate.
+only_deletes=1
+while read -r _ local_sha _ _; do
+	[ "$local_sha" = "0000000000000000000000000000000000000000" ] || only_deletes=0
+done
+[ "$only_deletes" = "1" ] && exit 0
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+echo "pre-push: npm run ci -- --no-browser (time budgets x10 locally)" >&2
+export KH_BUDGET_SCALE=10
+if [ ! -x .cache/bin/gitleaks ] && ! command -v gitleaks >/dev/null 2>&1; then
+	export KH_CI_SKIP=Gitleaks
+fi
+# A failure is retried once before the push is refused.
+npm run ci -- --no-browser || {
+	echo "pre-push: validation failed, retrying once." >&2
+	npm run ci -- --no-browser || {
+		echo "pre-push: validation failed twice, push refused (SKIP_PREPUSH=1 overrides)." >&2
+		exit 1
+	}
+}
