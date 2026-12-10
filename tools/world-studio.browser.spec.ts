@@ -1,9 +1,20 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test.use({ locale: "fr-CA", viewport: { width: 1366, height: 768 } });
 
 const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
+// The themes run one after the other: the dusk run compares its captures with the parchment ones.
+test.describe.configure({ mode: "serial" });
+
+/** A capture of the dusk theme must not be the same bytes as the parchment one: the theme really switched. */
+function expectThemesDiffer(name: string, theme: string) {
+	if (theme !== "dusk") return;
+	const day = `${folder}/${name}-parchment.png`;
+	const night = `${folder}/${name}-dusk.png`;
+	expect(existsSync(day) && existsSync(night)).toBe(true);
+	expect(readFileSync(day).equals(readFileSync(night))).toBe(false);
+}
 
 for (const theme of ["parchment", "dusk"] as const) {
 	test(`the Studio's World tab explores the whole Broad in the ${theme} theme`, async ({
@@ -20,7 +31,14 @@ for (const theme of ["parchment", "dusk"] as const) {
 		await expect(canvas).toHaveAttribute("data-world-state", "ready", {
 			timeout: 60_000,
 		});
+		// The generated coarse field is computed in slices: a preview first, then the full 32 m field.
+		await expect(canvas).toHaveAttribute("data-world-field", "full", {
+			timeout: 150_000,
+		});
+		const note = page.locator(".kf-world__note");
+		await expect(note).not.toContainText("Calcul");
 		await page.screenshot({ path: `${folder}/world-1-whole-${theme}.png` });
+		expectThemesDiffer("world-1-whole", theme);
 		const box = await canvas.boundingBox();
 		if (!box) throw new Error("The map has no box");
 		// A metre of the plan frame to a page pixel, at the whole-Broad view: 1024 px for 32768 m, centred on (6144, 0).
@@ -62,13 +80,57 @@ for (const theme of ["parchment", "dusk"] as const) {
 		expect(await canvas.screenshot()).not.toEqual(before);
 		await page.screenshot({ path: `${folder}/world-3-zoom-${theme}.png` });
 
-		// A layer the generator has not built says so instead of pretending.
-		await page.getByRole("button", { name: "Biomes", exact: true }).click();
-		await expect(
-			page.getByText(/générateur n'est pas encore construit/),
-		).toBeVisible();
+		// The generated field alone, without the baked map pinned in: the new world everywhere.
 		await page.getByRole("button", { name: "Tout le Broad" }).click();
-		await page.screenshot({ path: `${folder}/world-4-waiting-${theme}.png` });
+		await page
+			.getByRole("button", { name: "Carte cuite épinglée", exact: true })
+			.click();
+		await page.screenshot({ path: `${folder}/world-5-generated-${theme}.png` });
+		expectThemesDiffer("world-5-generated", theme);
+
+		// The Biomes layer draws the generated biome weights, with its legend.
+		await page.getByRole("button", { name: "Biomes", exact: true }).click();
+		await expect(canvas).toHaveAttribute("data-world-layer", "biomes");
+		await expect(
+			page.getByText("Marches d'ocre", { exact: true }),
+		).toBeVisible();
+		await page.screenshot({ path: `${folder}/world-4-biomes-${theme}.png` });
+		expectThemesDiffer("world-4-biomes", theme);
+
+		// A real edit of the seed changes the world.
+		const generated = await canvas.screenshot();
+		const seedField = page.getByRole("spinbutton", {
+			name: "Graine",
+			exact: true,
+		});
+		await seedField.fill("5");
+		await seedField.press("Enter");
+		await expect(note).toContainText("Calcul");
+		await expect(canvas).toHaveAttribute("data-world-field", "full", {
+			timeout: 150_000,
+		});
+		await expect(note).not.toContainText("Calcul");
+		expect(await canvas.screenshot()).not.toEqual(generated);
+
+		// Two seeds side by side, with a divider and their labels.
+		await page
+			.getByRole("button", { name: "Comparer deux graines", exact: true })
+			.click();
+		await expect(canvas).toHaveAttribute("data-world-compare", "true");
+		await expect(note).toContainText("Calcul");
+		await expect(note).not.toContainText("Calcul", { timeout: 150_000 });
+		await page.screenshot({ path: `${folder}/world-6-compare-${theme}.png` });
+		expectThemesDiffer("world-6-compare", theme);
+
+		// A layer the tile generator has not built says so instead of pretending.
+		await page
+			.getByRole("button", { name: "Somme de contrôle", exact: true })
+			.click();
+		await expect(
+			page.getByText(/générateur de tuiles n'est pas encore construit/),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Hauteur", exact: true }).click();
+		await page.screenshot({ path: `${folder}/world-7-waiting-${theme}.png` });
 		expect(errors).toEqual([]);
 	});
 }
