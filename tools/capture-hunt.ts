@@ -199,4 +199,122 @@ export async function huntShots(
 	await expect(remains).toBeVisible();
 	await expect(remains.locator('[data-item*="venison"]')).toHaveCount(4);
 	await shot("hunt-7-skinned");
+
+	// Everything taken, then a cut of venison and the hide thrown down a few steps apart: the cuts on the ground.
+	await remains.getByRole("button", { name: /Tout prendre/ }).click();
+	// Emptied, the body's panel closes itself; Escape on the bare field would pause the game.
+	if (await remains.isVisible()) await page.keyboard.press("Escape");
+	const sheet = page.locator(".kf-sheet");
+	const drop = async (kind: string) => {
+		// The panel just closed: give the keys back to the game.
+		await loaded.focus();
+		await page.keyboard.press("i");
+		await expect(sheet).toBeVisible();
+		await sheet
+			.locator(`.kf-sheet-inventory [data-item*="${kind}"]`)
+			.first()
+			.click({ button: "right" });
+		await sheet.getByRole("menuitem", { name: "Jeter" }).click();
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+	};
+	await drop("venison");
+	const player = async () =>
+		(await read<{ position: Point }>(loaded, "data-player")).position;
+	// Clicking the body selected it in the member's place: pick the hunter again.
+	await loaded.focus();
+	await page.keyboard.press("1");
+	const walkTo = async (screen: Point) => {
+		const from = await player();
+		await page.mouse.click(screen.x, screen.y, { button: "right" });
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 250);
+			const at = await player();
+			if (step > 8 && Math.hypot(at.x - from.x, at.y - from.y) > 2) break;
+		}
+		const at = await player();
+		console.log("hunt walked", Math.hypot(at.x - from.x, at.y - from.y));
+	};
+	const here = (await read<{ marker: Point }>(loaded, "data-player")).marker;
+	// Away from the body, so the right click lands on bare ground.
+	await walkTo({ x: here.x + 160, y: here.y - 120 });
+	await drop("hide");
+	await walkTo({ x: here.x + 320, y: here.y - 40 });
+	await page.mouse.move(here.x + 80, here.y - 60);
+	await page.mouse.wheel(0, -500);
+	await page.waitForTimeout(1500);
+	await page.mouse.move(683, 700);
+	await shot("hunt-8-spoils");
+}
+
+/**
+ * Both bodies, a doe and a ditchdog side by side, for the deer's size: the game clock held still, so nobody
+ * moves while the view closes in.
+ */
+const scaleSave = (at: Point) => ({
+	...huntSave(at),
+	company: [0, 1.4].map((dx) => ({
+		character: null,
+		position: { x: at.x, y: at.y + dx },
+		heading: 0,
+		orders: { gait: "walk", task: "idle", goals: [], wood: 0 },
+	})),
+	session: {
+		...huntSave(at).session,
+		others: [1],
+		pack: {
+			...huntSave(at).session.pack,
+			dogs: [
+				{ ...deer({ x: at.x + 0.4, y: at.y + 3.4 }, 301), heading: 0 },
+				{
+					...deer({ x: at.x + 0.4, y: at.y - 2.2 }, 401),
+					heading: Math.PI,
+					kind: undefined,
+					health: 75,
+					maxHealth: 75,
+					melee: 6,
+					parry: 3,
+					state: "lurk",
+				},
+			],
+			stances: ["hold", "hold"],
+			memberNext: [0, 0],
+		},
+	},
+});
+
+export async function deerScaleShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	const lead = (
+		await read<{ company: { position: Point }[] }>(canvas, "data-player")
+	).company[0]?.position ?? { x: 1030, y: 1030 };
+	await page.evaluate((save) => {
+		localStorage.setItem(
+			"kinfall.saves",
+			JSON.stringify([
+				{
+					id: "scale",
+					save,
+					kind: "manual",
+					place: "thistlewake",
+					savedAt: Date.now(),
+				},
+			]),
+		);
+	}, scaleSave(lead));
+	await page.goto("/?region=1&load=1&slot=scale");
+	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
+	const loaded = page.locator(".kf-base-canvas[data-ready=true]");
+	await expect(loaded).toBeFocused({ timeout: 60_000 });
+	await page.waitForTimeout(3000);
+	await centreLead(page, loaded, 120);
+	await page.mouse.move(683, 430);
+	await page.mouse.wheel(0, -600);
+	await page.waitForTimeout(1500);
+	await centreLead(page, loaded, 40);
+	await page.mouse.move(683, 740);
+	await shot("deer-scale");
 }

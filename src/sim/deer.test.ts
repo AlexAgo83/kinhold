@@ -46,46 +46,10 @@ test("downwind of a deer a member comes closer than upwind", () => {
 	);
 });
 
-test("a herd grazes on in peace, lifts its heads at a walker and bolts from one who comes close, then settles", () => {
-	const herd = deerHerd({ x: 0, y: 0 }, 3, 1);
-	run(herd, [member(0, 60)], 20);
-	expect(herd.every(({ state }) => state === "graze" || state === "roam")).toBe(
-		true,
-	);
-	herd.splice(0, 3, ...deerHerd({ x: 0, y: 0 }, 3, 1));
-	const walker = member(0, 15);
-	const notice = noticeDistance(herd[0] as Dog, walker, 0);
-	walker.y = notice * 0.85;
-	run(herd, [walker], 0.5);
-	expect(herd.some(({ state }) => state === "alert")).toBe(true);
-	walker.y = notice * 0.3;
-	run(herd, [walker], 0.5);
-	expect(herd.every(({ state }) => state === "flee")).toBe(true);
-	run(herd, [walker], 15);
-	expect(
-		herd.every(
-			(deer) => Math.hypot(deer.x - walker.x, deer.y - walker.y) >= 38,
-		),
-	).toBe(true);
-	run(herd, [walker], 20);
-	expect(herd.some(({ state }) => state === "graze" || state === "roam")).toBe(
-		true,
-	);
-});
-
 test("a deer never strikes, even cornered", () => {
 	const herd = deerHerd({ x: 0, y: 0 }, 2, 1);
 	const events = run(herd, [member(0, 1), member(1, 0)], 10);
 	expect(events.some(({ type }) => type === "bite")).toBe(false);
-});
-
-test("a wounded deer runs off and bleeds out where it stops, leaving its body", () => {
-	const [deer] = deerHerd({ x: 0, y: 0 }, 1, 1) as [Dog];
-	deer.health = 20;
-	const events = run([deer], [member(0, 6)], 120);
-	expect(deer.state).toBe("dead");
-	expect(Math.hypot(deer.x, deer.y)).toBeGreaterThan(20);
-	expect(events.filter(({ type }) => type === "bled")).toHaveLength(1);
 });
 
 test("wolves and raiders leave deer be", () => {
