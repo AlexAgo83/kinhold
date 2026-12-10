@@ -119,7 +119,7 @@ def median(values):
     return ordered[len(ordered) // 2]
 
 
-def fit_rings(piece, skin_points, crotch, shift_limit, fold=False, widest=WIDEST):
+def fit_rings(piece, skin_points, crotch, shift_limit, fold=False, widest=None):
     """Fit the cloth to the body ring by ring (and leg by leg below `crotch`); returns the largest widening.
 
     1. Centre: every ring is moved so that its median sits on the axis of the skin under it, smoothed over the
@@ -128,6 +128,7 @@ def fit_rings(piece, skin_points, crotch, shift_limit, fold=False, widest=WIDEST
     2. Clearance: the ring widens until it clears the skin plus CLEARANCE, at most WIDEST.
     3. With `fold`, a vertex farther out than WIDEST times the skin's reach (the loose panel a generated pair of
        trousers can hang between the thighs) is pulled back onto the nearer leg."""
+    widest = WIDEST if widest is None else widest  # read at call time, so fit_sweep.py can vary it
     rings = {}
     for v in piece.data.vertices:
         side = 0 if v.co.z >= crotch else (1 if v.co.x > 0 else -1)

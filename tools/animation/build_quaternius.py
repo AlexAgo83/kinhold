@@ -20,6 +20,8 @@ from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
 from figure_boots import TALL, add_generated_boots
 from figure_checks import check_pieces
+from figure_clips import close_loops, import_clips
+from figure_phases import mark
 from figure_pieces import add_generated_pieces
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
@@ -250,16 +252,6 @@ def refit(meshes, source, target):
             v.co = inverse @ p
 
 
-def rename_paths(action):
-    for layer in action.layers:
-        for strip in layer.strips:
-            for slot in action.slots:
-                bag = strip.channelbag(slot)
-                for curve in bag.fcurves if bag else ():
-                    for source, name in BONES.items():
-                        curve.data_path = curve.data_path.replace(f'"{source}"', f'"{name}"')
-
-
 def level_feet(rig, action):
     """The packs' standing clips hold the right foot about 7 mm above the left. On every frame,
     stretch the higher leg in its own bend plane until its ball meets the other, keeping the
@@ -306,7 +298,7 @@ def level_feet(rig, action):
     rig.animation_data.action = None
 
 
-def build(sex, packs, output):
+def build(sex, packs, output, tune=None):
     look = LOOKS[sex]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
@@ -343,6 +335,7 @@ def build(sex, packs, output):
             heads[name] = head_box(next(o for o in new if o.name.lower().startswith("superhero")))
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)
+    mark("pack load")
     bare = next(o for o in body if o.name.lower().startswith("superhero"))
     # The shirt's body sits under the tunic: hide it there, and its sleeves too when the tunic has long ones.
     covered = ("spine_", "clavicle_", *look["sleeves"])
@@ -401,39 +394,22 @@ def build(sex, packs, output):
     for source, name in BONES.items():
         rig.data.bones[source].name = name
     rig.name = "rig"
+    mark("rig mapping")
 
-    rig.animation_data_create()
-    for path in sorted(packs.rglob("UAL*_Standard.glb")):
-        before_objects, before_actions = set(bpy.data.objects), set(bpy.data.actions)
-        bpy.ops.import_scene.gltf(filepath=str(path))
-        for o in set(bpy.data.objects) - before_objects:
-            bpy.data.objects.remove(o, do_unlink=True)
-        for action in set(bpy.data.actions) - before_actions:
-            names = [name for name, key in CLIPS.items() if key == action.name]
-            if not names:
-                bpy.data.actions.remove(action)
-                continue
-            rename_paths(action)
-            action.name = names[0]
-            for extra in names[1:]:
-                action.copy().name = extra
+    import_clips(rig, packs, CLIPS, BONES)
     for name in STANDING:
         level_feet(rig, bpy.data.actions[name])
-    for name in LOOPS:
-        # The packs' loops end a hair away from their first pose: close them exactly before sampling.
-        action = bpy.data.actions[name]
-        for layer in action.layers:
-            for strip in layer.strips:
-                for slot in action.slots:
-                    for curve in strip.channelbag(slot).fcurves:
-                        keys = curve.keyframe_points
-                        if len(keys) > 1:
-                            keys[-1].co.y = keys[0].co.y
+    close_loops(LOOPS)
+    mark("clip import")
     add_cloak_bone(rig)
     objects = bpy.data.objects
     boots = add_generated_boots(rig, Path(__file__).resolve().parent / "boots")
     pieces = add_generated_pieces(rig, Path(__file__).resolve().parent / "pieces")
+    mark("piece placement and fit")
     check_pieces(pieces)
+    mark("checks")
+    if tune:
+        raise SystemExit(tune(rig, pieces))  # fit_sweep.py refits the pieces here instead of exporting
     if os.environ.get("KH_CHECKS_ONLY") == "1":
         raise SystemExit(print("CHECKS_ONLY done", flush=True))  # skip the slow export while tuning a fit
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
@@ -462,6 +438,7 @@ def build(sex, packs, output):
     follow_sheaths(cloak, rig, [gear["pack+cloak"]], reach=0.2)
     follow_sheaths(cloak, rig, [o for o in sheaths if o.name.endswith("@belt")], reach=0.06)
     clear_gait(rig, cloak, legs)
+    mark("gear and cloak")
     crossings = clearance(rig, CLIPS, [
         *((o, [*legs, cloak, objects["garment-tunic"]]) for o in sheaths),
         (gear["pack+cloak"], [cloak]), (gear["pack"], [objects["garment-tunic"]]),
@@ -478,6 +455,7 @@ def build(sex, packs, output):
           for style in DERIVED),
     ])
     refused = report_crossings(crossings, sheaths)
+    mark("crossing clearance")
     if refused and not ALLOW_CROSSINGS:
         raise SystemExit("an item crosses the figure in a clip")
     for name in CLIPS:
@@ -491,6 +469,7 @@ def build(sex, packs, output):
         export_animation_mode="NLA_TRACKS", export_frame_range=False,
         export_force_sampling=True, export_optimize_animation_size=True,
     )
+    mark("glTF export")
     seal_loops(output, LOOPS)
 
 
