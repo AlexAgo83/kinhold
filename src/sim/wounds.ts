@@ -3,9 +3,9 @@ import { type BodyPart, type FieldProfile, isDead } from "./field-character";
 import type { MapPoint } from "./point";
 
 /** Under this health a limb is badly hurt: an arm strikes weaker, a leg walks slower. */
-export const weakLimb = 40;
+const weakLimb = 40;
 /** The weapon is held in the right hand (`weaponOf` takes the right hand first). */
-export const weaponArm: BodyPart = "rightArm";
+const weaponArm: BodyPart = "rightArm";
 /** Strike force left to a badly hurt weapon arm. */
 const weakForce = 0.6;
 /** Walking pace left on a badly hurt leg. */
@@ -39,7 +39,7 @@ export const legBroken = ({ health }: FieldProfile) =>
 
 /** Seconds an ally takes to help a fallen member up, and how near they must stand. */
 export const helpTime = 3;
-export const helpReach = 1.6;
+const helpReach = 1.6;
 
 /** A fallen member who can be helped up: alive, a quarter of the body left, both legs whole. */
 export const canBeHelped = (profile: FieldProfile) =>
