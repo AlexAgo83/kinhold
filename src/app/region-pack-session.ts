@@ -1,4 +1,3 @@
-import { wornProtection } from "../../content/field-inventory";
 import type { Threat } from "../audio/fight-music";
 import {
 	type CombatCue,
@@ -11,6 +10,7 @@ import {
 	HOURS_PER_DAY,
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "../sim/game-clock";
+import { wornProtection } from "../sim/item-protection";
 import {
 	type Dog,
 	ditchdogs,

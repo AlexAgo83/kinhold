@@ -19,9 +19,10 @@ test("raiders come on some days, by day, once, and the same ones every time", ()
 
 test("a raider cuts with its blade and leaves it on the body", () => {
 	const band = bandits({ x: 0, y: 0 }, 3);
-	expect(band[0]?.weapon).toBe("sword");
+	const weapon = band[0]?.weapon;
+	expect(["sword", "knife"]).toContain(weapon);
 	expect(spoils(band[0] as never)).toEqual(
-		expect.arrayContaining(["sword", "rations", "boots"]),
+		expect.arrayContaining([weapon, "rations", "boots"]),
 	);
 	expect(spoils({ kind: undefined } as never)).toEqual(["meat", "meat"]);
 	expect(stepPack).toBeTypeOf("function");

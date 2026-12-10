@@ -8,6 +8,10 @@ import {
 } from "./combat";
 import type { BodyPart, FieldProfile } from "./field-character";
 import type { Gait } from "./field-orders";
+import { hurtHostile, type NpcGear, strength } from "./npc";
+
+export { bandits } from "./npc";
+
 import {
 	addThreat,
 	claimPlace,
@@ -54,8 +58,13 @@ export type Dog = MapPoint & {
 	/** A raider is a man with a blade; a dog has only its teeth. */
 	kind?: "bandit";
 	weapon?: Weapon;
-	/** Picks the raider's look. */
+	/** Picks the raider's look, and draws its character and gear (see `npcRaider`). */
 	seed?: number;
+	/** A raider is a character as a member is: its characteristics, body parts and wounds, and what it wears. */
+	profile?: FieldProfile;
+	gear?: NpcGear[];
+	/** Damage points its worn gear takes off a blow on each part. */
+	armor?: Partial<Record<BodyPart, number>>;
 	/** Health points lost to blows on the legs: a fleeing hostile runs the slower for them (`fleePace`). */
 	legs?: number;
 	/** A fleeing hostile a member has caught up with: it turns and fights while they stay in reach. */
@@ -146,24 +155,6 @@ export const ditchdogs = (centre: MapPoint, count = 3): Dog[] =>
 		state: "lurk",
 		next: 0,
 		prey: undefined,
-	}));
-
-/** A band of raiders: two or three men, one of them with a sword, spread around a point. */
-export const bandits = (centre: MapPoint, day: number, count = 3): Dog[] =>
-	Array.from({ length: count }, (_, index) => ({
-		x: centre.x + (index - (count - 1) / 2) * 2.4,
-		y: centre.y + (index % 2) * 1.8,
-		heading: 0,
-		health: 100,
-		maxHealth: 100,
-		melee: 7,
-		parry: 4,
-		state: "lurk",
-		next: 0,
-		prey: undefined,
-		kind: "bandit",
-		weapon: index === 0 ? "sword" : "knife",
-		seed: 8000 + day * 10 + index,
 	}));
 
 /** A dog that has run this far is gone for the night. */
@@ -263,7 +254,7 @@ export function stepPack(
 		if (foe !== undefined && near(dogs[foe]) < near(company[prey ?? -1])) {
 			dog.prey = undefined;
 			dog.foe = foe;
-			clash(dog, index, dogs[foe] as Dog, foe, clock, dt, random, events);
+			clash(dog, index, dogs[foe] as Dog, foe, clock, dt, random, hour, events);
 			return;
 		}
 		dog.foe = undefined;
@@ -360,19 +351,22 @@ export function stepPack(
 		);
 		const roll = random();
 		const hit = roll < chance;
+		let slain = false;
 		if (hit) {
-			const lost = strikeDamage(
+			const { lost, out } = hurtHostile(
+				dog,
+				strikeDamage(member.weapon, member.profile.stats.strength.level),
 				member.weapon,
-				member.profile.stats.strength.level,
+				random,
+				hour,
 			);
-			dog.health -= lost;
+			slain = out;
 			dog.hitAt = clock;
 			dog.threat ??= {};
 			addThreat(dog.threat, index, lost);
-			if (onLegs(roll, chance, member.weapon))
+			if (!dog.profile && onLegs(roll, chance, member.weapon))
 				dog.legs = (dog.legs ?? 0) + lost;
 		}
-		const slain = dog.health <= 0;
 		if (slain) dog.state = "dead";
 		events.push({ type: "strike", member: index, dog: target, hit, slain });
 	});
@@ -419,6 +413,7 @@ function clash(
 	clock: number,
 	dt: number,
 	random: () => number,
+	hour: number,
 	events: PackEvent[],
 ) {
 	const distance = gap(dog, foe);
@@ -441,11 +436,20 @@ function clash(
 	const chance = hitChance(dog.melee, reeling(foe, clock) ? 0 : foe.parry);
 	const roll = random();
 	const hit = roll < chance;
-	const lost = hit ? strikeDamage(weapon, 10) : 0;
-	foe.health -= lost;
+	const blow = hit
+		? hurtHostile(
+				foe,
+				strikeDamage(weapon, strength(dog)),
+				weapon,
+				random,
+				hour,
+			)
+		: { lost: 0, out: false };
+	const { lost } = blow;
 	if (hit) foe.hitAt = clock;
-	if (hit && onLegs(roll, chance, weapon)) foe.legs = (foe.legs ?? 0) + lost;
-	const slain = foe.health <= 0;
+	if (hit && !foe.profile && onLegs(roll, chance, weapon))
+		foe.legs = (foe.legs ?? 0) + lost;
+	const slain = blow.out;
 	if (slain) foe.state = "dead";
 	events.push({ type: "clash", dog: index, foe: target, hit, slain, lost });
 }

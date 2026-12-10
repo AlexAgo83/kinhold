@@ -6,6 +6,7 @@ import {
 	strikeInterval,
 	wound,
 } from "./combat";
+import { strength } from "./npc";
 import type { Dog, PackEvent, Prey } from "./pack";
 import { reelTime } from "./pack-aim";
 
@@ -35,7 +36,7 @@ export function bite(
 	const part = drawPart(random(), weapon, random());
 	const damage = Math.max(
 		0,
-		strikeDamage(weapon, 10) - (target.armor?.[part] ?? 0),
+		strikeDamage(weapon, strength(dog)) - (target.armor?.[part] ?? 0),
 	);
 	if (damage === 0) {
 		events.push({
@@ -51,7 +52,8 @@ export function bite(
 	}
 	target.hitAt = clock;
 	const hit = wound(target.profile, part, damage, true, hour);
-	target.down = target.down || isDown(target.profile, hit.lost);
+	// A dead member is down too, or they would stand on with a vital part gone.
+	target.down = target.down || hit.dead || isDown(target.profile, hit.lost);
 	events.push({
 		type: "bite",
 		dog: index,
