@@ -1,5 +1,5 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import { withColours } from "./character-colours";
+import { type SkinLayers, withColours } from "./character-colours";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
 import { creatorPreviewPane } from "./character-creator-preview";
@@ -39,10 +39,11 @@ export type Character = Partial<SheetIdentity> & {
 	/** The face sliders, -1 to 1; a missing one is the face as modelled. */
 	face?: FaceSettings;
 	worn: string[];
-	/** An index into the renderer's skin tone table, and `#rrggbb` hair and iris colours. */
-	skin?: number;
+	/** `#rrggbb` skin, hair and iris colours, as made without one, and the skin layers. */
+	skinColour?: string;
 	hairColour?: string;
 	eyeColour?: string;
+	skinLayers?: SkinLayers;
 	/** The standing pose the character holds when doing nothing. */
 	idle?: string;
 };
@@ -269,9 +270,10 @@ export function mountCharacterCreator(
 			head: undefined,
 			hair: undefined,
 			beard: undefined,
-			skin: undefined,
+			skinColour: undefined,
 			hairColour: undefined,
 			eyeColour: undefined,
+			skinLayers: undefined,
 			idle: undefined,
 			...structuredClone(preset),
 		});

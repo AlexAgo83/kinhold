@@ -31,6 +31,7 @@ import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
+import { skinShots } from "./capture-skin";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -589,7 +590,7 @@ for (const theme of ["light", "dark"] as const) {
 		const run = scenarios[scenario ?? ""];
 		if (
 			!run &&
-			!["face", "colours", "helmet-studio", "boots-studio"].includes(
+			!["face", "colours", "skin", "helmet-studio", "boots-studio"].includes(
 				scenario ?? "",
 			)
 		)
@@ -620,6 +621,7 @@ for (const theme of ["light", "dark"] as const) {
 			shot(name, (await element?.boundingBox()) ?? undefined);
 		if (scenario === "face") await faceShots(page, creatorShot);
 		else if (scenario === "colours") await colourShots(page, creatorShot);
+		else if (scenario === "skin") await skinShots(page, creatorShot);
 		else if (scenario === "helmet-studio")
 			await helmetStudioShots(page, creatorShot);
 		else if (scenario === "boots-studio")

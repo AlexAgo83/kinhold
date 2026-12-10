@@ -9,6 +9,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { figureClips, gaitStride, locomotion } from "./figure-clips";
 import {
+	type FigureTint,
 	figureBody,
 	outfitNodes,
 	previewWeapons,
@@ -64,6 +65,8 @@ export function modelPreview(
 	ground.isPickable = false;
 	let asset: AssetContainer | undefined;
 	let root: TransformNode | undefined;
+	/** The colours last asked for: a new head or garment is painted with them too. */
+	let tint: FigureTint | undefined;
 	let shape: ReturnType<typeof figureProportions>;
 	let levelFeet: ReturnType<typeof figureFeetLevel> | undefined;
 	let request = 0;
@@ -391,6 +394,7 @@ export function modelPreview(
 		},
 		wear(worn: string[], ...style: WearStyle) {
 			wear(outfit, new Set(worn), ...style);
+			if (root && tint) tintFigure(root, tint);
 			// The Studio's tests read which hairstyle shows.
 			if (reportFrame)
 				canvas.dataset.hair =
@@ -410,13 +414,14 @@ export function modelPreview(
 			root.position.y = ground.position.y + groundOffset * root.scaling.y;
 			dirty = true;
 		},
-		colour(skin: number, hair?: string, eyes?: string) {
-			if (root) tintFigure(root, skin, hair, eyes);
+		colour(colours: FigureTint) {
+			tint = colours;
+			if (root) tintFigure(root, colours);
 			if (framing)
 				creatorFrame = {
 					...creatorFrame,
-					skin: String(skin),
-					hairTone: hair ?? "",
+					skin: colours.skinColour ?? "",
+					hairTone: colours.hairColour ?? "",
 				};
 			dirty = true;
 		},

@@ -12,7 +12,7 @@ import {
 } from "./ford-save";
 
 const save: RegionSave = {
-	version: 7,
+	version: 8,
 	scene: "region",
 	region: "thistlewake",
 	day: 1,
@@ -37,7 +37,7 @@ const version3 = { ...save, version: 3 };
 
 test("a version 2 save upgrades to the leader and two generated companions beside them", () => {
 	const upgraded = upgradeSave(version2);
-	expect(upgraded?.version).toBe(7);
+	expect(upgraded?.version).toBe(8);
 	expect(upgraded?.selected).toBe(0);
 	expect(upgraded?.company).toHaveLength(3);
 	expect(upgraded?.company[0]).toEqual(save.company[0]);
@@ -54,7 +54,7 @@ test("a version 3 save of one character gains two companions within three metres
 	const old = { ...version3, company: [leader] };
 	const upgraded = upgradeSave(old);
 	if (!upgraded) throw new Error("Expected an upgraded save");
-	expect(upgraded.version).toBe(7);
+	expect(upgraded.version).toBe(8);
 	expect(upgraded.company).toHaveLength(3);
 	expect(upgraded.company[0]).toEqual({
 		...leader,
@@ -96,7 +96,7 @@ test("a version 4 save wraps each character's scripted wound in a list", () => {
 		],
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(7);
+	expect(upgraded?.version).toBe(8);
 	expect(upgraded?.company[0]?.sheet?.profile.wounds).toEqual([
 		{ ...wound, bleeding: false },
 	]);
@@ -111,7 +111,7 @@ test("a version 5 save gives each character the modelled face, and face settings
 		company: [{ ...save.company[0], character }, save.company[0]],
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(7);
+	expect(upgraded?.version).toBe(8);
 	expect(upgraded?.company[0]?.character?.face).toEqual({});
 	expect(upgraded?.company[1]?.character).toBeNull();
 	const stored = {
@@ -143,7 +143,7 @@ test("a version 6 save turns each old hair tone index into the same colour, and 
 		})),
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(7);
+	expect(upgraded?.version).toBe(8);
 	expect(
 		upgraded?.company.map(({ character }) => character?.hairColour),
 	).toEqual(["#38281d", "#815835", undefined]);
@@ -167,6 +167,48 @@ test("a version 6 save turns each old hair tone index into the same colour, and 
 	expect(upgradeSave(kept)?.company[0]?.character).toMatchObject({
 		hairColour: "#e4e1dc",
 		eyeColour: "#4a7bb0",
+	});
+});
+
+test("a version 7 save turns each old skin tone index into the closest palette tone, and keeps only known skin layers", () => {
+	const character = { name: "Varn", body: "man", worn: [], proportions: {} };
+	const old = {
+		...save,
+		version: 7,
+		company: [0, 3, 5, 6].map((skin) => ({
+			...save.company[0],
+			character: {
+				...character,
+				skin,
+				skinLayers: { freckles: 2, scar: "leg", bodyHair: 7 },
+			},
+		})),
+	};
+	const upgraded = upgradeSave(old);
+	expect(upgraded?.version).toBe(8);
+	expect(
+		upgraded?.company.map(({ character }) => character?.skinColour),
+	).toEqual(["#e9c09e", "#c08d7a", "#a87553", undefined]);
+	for (const { character } of upgraded?.company ?? []) {
+		expect(character).not.toHaveProperty("skin");
+		expect(character?.skinLayers).toEqual({ freckles: 2 });
+	}
+	const kept = {
+		...save,
+		company: [
+			{
+				...save.company[0],
+				character: {
+					...character,
+					skinColour: "#73492C",
+					skinLayers: { freckles: 3, scar: "torso", bodyHair: 1 },
+				},
+			},
+		],
+	};
+	expect(upgradeSave(kept)?.company[0]?.character).toMatchObject({
+		skinColour: "#73492c",
+		skinLayers: { freckles: 3, scar: "torso", bodyHair: 1 },
 	});
 });
 

@@ -185,6 +185,33 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 			await expect(white).toHaveAttribute("aria-pressed", "true");
 			await modelExpect(canvas).toHaveAttribute("data-hair-tone", "#e4e1dc");
 		}
+		{
+			// A skin tone swatch and a layer take clicks, and the preview draws the tone.
+			await mouseClick(
+				page,
+				rail.getByRole("button", { name: "Teint", exact: true }),
+			);
+			const deep = creator
+				.getByRole("group", { name: "Teinte de peau" })
+				.getByRole("button", { name: "Teinte 20", exact: true });
+			await mouseClick(page, deep);
+			await expect(deep).toHaveAttribute("aria-pressed", "true");
+			await modelExpect(canvas).toHaveAttribute("data-skin", "#73492c");
+			const freckles = creator.getByRole("group", {
+				name: "Taches de rousseur",
+				exact: true,
+			});
+			const before = await freckles.locator(".kf-stepper__value").textContent();
+			await mouseClick(
+				page,
+				freckles.getByRole("button", {
+					name: "Valeur suivante pour Taches de rousseur",
+				}),
+			);
+			await expect(freckles.locator(".kf-stepper__value")).not.toHaveText(
+				before ?? "",
+			);
+		}
 		await mouseClick(page, selected);
 
 		const sliders = body.getByRole("slider");
