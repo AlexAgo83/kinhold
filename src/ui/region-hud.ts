@@ -196,7 +196,7 @@ export function mountRegionHud(
 	const hint = element(
 		"p",
 		"kf-region-instruction kf-region-hint kf-paper",
-		formatMessage("hudActHint"),
+		formatMessage("hudRightClickHint"),
 	);
 	const journal = fieldJournal(translator, actions.go);
 	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.

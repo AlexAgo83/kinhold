@@ -1,21 +1,85 @@
 /* Équipement's right half: the backpack heading and load, the grid and the item card. */
 .kf-sheet-inventory {
-	display: grid;
-	gap: var(--space-4);
-	align-content: start;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-width: 0;
 }
 
-.kf-sheet-backpack-head {
+/* Backpack, Belt and Nearby: an underlined tab row. */
+.kf-sheet-pack-tabs {
 	display: flex;
 	border-bottom: 1px solid var(--rule);
 }
-/* The Sac tab of the mockup: the heading sits as the open tab. */
-.kf-sheet-backpack-head h2 {
-	padding: var(--space-1) var(--space-4);
-	border: 1px solid var(--rule);
-	border-bottom: 0;
-	background: var(--surface-200);
+.kf-sheet-pack-tab {
+	margin-bottom: -1px;
+	padding: var(--space-1) var(--space-3);
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	color: var(--ink-muted);
 	font: var(--type-label);
+	cursor: pointer;
+}
+.kf-sheet-pack-tab[aria-selected="true"] {
+	border-bottom-color: var(--action);
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.kf-sheet-tools {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.kf-sheet-search {
+	flex: 1;
+	min-width: 0;
+	height: 30px;
+	padding: 0 var(--space-2);
+	border: 1px solid var(--rule);
+	background: var(--surface-200);
+	color: var(--ink);
+	font: var(--type-label);
+}
+.kf-sheet-filters {
+	display: flex;
+	gap: var(--space-1);
+}
+.kf-sheet-filter {
+	padding: 3px var(--space-2);
+	border: 1px solid var(--rule);
+	border-radius: 999px;
+	background: none;
+	color: var(--ink-muted);
+	font: 400 12px / 16px var(--font-text);
+	cursor: pointer;
+}
+.kf-sheet-filter[aria-pressed="true"] {
+	border-color: var(--action);
+	background: var(--action);
+	color: var(--ink-on-action);
+	font-weight: 600;
+}
+.kf-sheet-sort {
+	min-width: 30px;
+	min-height: 30px;
+	justify-content: center;
+	padding: 0;
+}
+.kf-sheet-grid-item[data-dim] {
+	opacity: 0.25;
+}
+.kf-sheet-pack-list:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	align-content: start;
+	gap: var(--space-2);
+	min-height: 140px;
+}
+.kf-sheet-list-item {
+	width: 92px;
+	height: 92px;
 }
 .kf-sheet-load {
 	display: grid;
@@ -39,12 +103,19 @@
 }
 
 .kf-sheet-inventory .kf-sheet-grid {
-	max-width: calc(var(--columns) * 64px);
+	width: calc(var(--columns) * 46px);
+	max-width: 100%;
+}
+.kf-sheet-inventory .kf-sheet-grid[hidden] {
+	display: none;
 }
 
+/* The item detail bar: picture, name and description, then the shortcuts. */
 .kf-sheet-item-card {
 	display: grid;
-	grid-template-columns: 64px minmax(0, 1fr);
+	grid-template-columns: 40px minmax(0, 1fr) auto;
+	align-items: center;
+	margin-top: auto;
 	gap: var(--space-3);
 	padding: var(--space-2) var(--space-3);
 	border: 1px solid var(--rule);
@@ -56,18 +127,26 @@
 .kf-sheet-card-icon {
 	display: grid;
 	place-items: center;
-	height: 76px;
+	height: 60px;
 	border: 1px solid var(--action);
 	background: var(--surface-100);
 }
 .kf-sheet-card-icon .kf-item-icon {
-	width: 40px;
-	height: 68px;
+	width: 32px;
+	height: 54px;
 	object-fit: contain;
+}
+.kf-sheet-card-keys {
+	display: grid;
+	justify-items: end;
+	gap: 2px;
+	color: var(--ink-muted);
+	font: 400 12px / 16px var(--font-text);
+	white-space: nowrap;
 }
 .kf-sheet-card-text {
 	display: grid;
-	gap: var(--space-2);
+	gap: var(--space-1);
 	align-content: start;
 }
 .kf-sheet-card-text > div:first-child {

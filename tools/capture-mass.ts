@@ -1,4 +1,4 @@
-/** For the mass capture: eight members against eight raiders in the open, from the charge to the melee. */
+/** For the mass capture: eight members against eight raiders in the open, from the charge to the melee; or any other count. */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { centreLead } from "./capture-fight";
 import { stepRegionClock } from "./region-browser-settings";
@@ -10,18 +10,18 @@ const read = async <Shape>(canvas: Locator, name: string) =>
 const size = 8;
 
 /**
- * A save of eight members in a line on the attack stance, with eight raiders lurking in a clump 14 m north of
- * them and off to one side; the day's pack and raid have come already, so nothing else turns up.
+ * A save of `members` in a line on the attack stance, with `raiders` lurking in a clump 14 m north of them and
+ * off to one side; the day's pack and raid have come already, so nothing else turns up.
  */
-const massSave = (at: Point) => ({
+const massSave = (at: Point, members: number, raiders: number) => ({
 	version: 5,
 	scene: "region",
 	region: "thistlewake",
 	day: 1,
 	hour: 11,
-	company: Array.from({ length: size }, (_, index) => ({
+	company: Array.from({ length: members }, (_, index) => ({
 		character: null,
-		position: { x: at.x + (index - size / 2) * 2, y: at.y },
+		position: { x: at.x + (index - members / 2) * 2, y: at.y },
 		heading: 0,
 		orders: { gait: "walk", task: "idle", goals: [], wood: 0 },
 	})),
@@ -29,10 +29,10 @@ const massSave = (at: Point) => ({
 	session: {
 		speed: 1,
 		selected: true,
-		others: Array.from({ length: size - 1 }, (_, index) => index + 1),
+		others: Array.from({ length: members - 1 }, (_, index) => index + 1),
 		groups: [],
 		pack: {
-			dogs: Array.from({ length: size }, (_, index) => ({
+			dogs: Array.from({ length: raiders }, (_, index) => ({
 				x: at.x + 4 + (index % 4) * 1.6,
 				y: at.y + 14 + Math.floor(index / 4) * 1.6,
 				heading: Math.PI,
@@ -50,9 +50,9 @@ const massSave = (at: Point) => ({
 			raidedOn: 1,
 			seen: true,
 			clock: 0,
-			stances: Array.from({ length: size }, () => "attack"),
+			stances: Array.from({ length: members }, () => "attack"),
 			fallen: [],
-			memberNext: Array.from({ length: size }, () => 0),
+			memberNext: Array.from({ length: members }, () => 0),
 		},
 	},
 });
@@ -76,24 +76,30 @@ export async function massShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
+	members = size,
+	raiders = size,
+	name = "mass",
 ) {
 	const lead = (
 		await read<{ company: { position: Point }[] }>(canvas, "data-player")
 	).company[0]?.position ?? { x: 1030, y: 1030 };
-	await page.evaluate((save) => {
-		localStorage.setItem(
-			"kinfall.saves",
-			JSON.stringify([
-				{
-					id: "mass",
-					save,
-					kind: "manual",
-					place: "thistlewake",
-					savedAt: Date.now(),
-				},
-			]),
-		);
-	}, massSave(lead));
+	await page.evaluate(
+		(save) => {
+			localStorage.setItem(
+				"kinfall.saves",
+				JSON.stringify([
+					{
+						id: "mass",
+						save,
+						kind: "manual",
+						place: "thistlewake",
+						savedAt: Date.now(),
+					},
+				]),
+			);
+		},
+		massSave(lead, members, raiders),
+	);
 	await page.goto("/?region=1&load=1&slot=mass");
 	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
 	const loaded = page.locator(".kf-base-canvas[data-ready=true]");
@@ -105,22 +111,24 @@ export async function massShots(
 	await page.waitForTimeout(1500);
 	await centreLead(page, loaded, 40);
 	await page.mouse.move(683, 120);
-	await shot("mass-1-charge");
+	await shot(`${name}-1-charge`);
 	let met = false;
 	for (let step = 0; step < 100 && !met; step++) {
 		await stepRegionClock(page, 200);
 		const states = await read<string[]>(loaded, "data-pack");
-		if (step % 5 === 0) console.log("mass step", step, states.join(" "));
-		met = states.filter((state) => state === "bite").length >= size / 2;
+		if (step % 5 === 0) console.log(name, "step", step, states.join(" "));
+		met =
+			states.filter((state) => state === "bite").length >=
+			Math.min(members, raiders) / 2;
 	}
 	if (!met) throw new Error("The lines never met");
 	await closeIn(page, loaded);
-	await shot("mass-2-meet");
+	await shot(`${name}-2-meet`);
 	for (let frame = 3; frame <= 5; frame++) {
 		await stepRegionClock(page, 1000);
-		console.log("mass fight", await loaded.getAttribute("data-pack"));
+		console.log(name, "fight", await loaded.getAttribute("data-pack"));
 		await centreLead(page, loaded, 40);
 		await page.mouse.move(683, 120);
-		await shot(`mass-${frame}-melee`);
+		await shot(`${name}-${frame}-melee`);
 	}
 }

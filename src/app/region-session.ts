@@ -52,6 +52,7 @@ import { regionSounds } from "./region-sounds";
 import { regionTime } from "./region-time";
 import { regionTrade } from "./region-trade";
 import { groundFits, wildLoot } from "./region-wild-loot";
+import { rightClick } from "./right-click";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -79,6 +80,8 @@ export async function startRegionSession(
 	let selected = false;
 	const others = new Set<number>(); // selected beside the leader
 	let sheetOpen = false;
+	// The HUD frame: set once the region is up, then run by the scene right after each draw (see startRegionScene).
+	let frame = () => {};
 	let aiming = false;
 	let order: FieldOrder = "move";
 	let speed: GameSpeed = 1;
@@ -307,6 +310,7 @@ export async function startRegionSession(
 				measure: () => settings.performancePanel,
 				camera: loaded?.camera,
 				sheetOpen: () => sheetOpen,
+				frame: () => frame(),
 				selected: () => leader,
 				event: record,
 				loot: containers,
@@ -462,26 +466,24 @@ export async function startRegionSession(
 				return;
 			}
 			case "command": {
-				const mate = action.queue ? -1 : trade.at(action.point);
-				let dog = action.queue ? -1 : pack.dogAt(action.point);
-				// Where a member and a hostile overlap on screen, the one nearer the camera is the one meant.
-				const depth = (marker?: { body?: { depth: number } }) =>
-					marker?.body?.depth ?? 1;
-				if (mate >= 0 && dog >= 0)
-					dog =
-						depth(view.dogMarkers()[dog]) < depth(view.markers()[mate])
-							? dog
-							: -1;
-				if (mate >= 0 && dog < 0)
+				// The thing under the pointer, as its hover cursor shows it; the nearer of two overlapping bodies.
+				const choice = rightClick(view.target(action.point)?.key, {
+					leader,
+					selected,
+					queue: action.queue,
+				});
+				if (choice.type === "member")
 					return action.hold
-						? trade.menu(mate, action.point)
-						: trade.start(mate);
-				if (dog >= 0 && selected)
-					return action.hold ? pack.menu(dog, action.point) : pack.attack(dog);
-				const target = action.queue ? undefined : view.lootAt(action.point);
-				if (target && action.hold)
-					return hud.loot.showContext(target, action.point);
-				if (target) return hud.loot.runDefault(target);
+						? trade.menu(choice.index, action.point)
+						: trade.act(choice.index);
+				if (choice.type === "attack")
+					return action.hold
+						? pack.menu(choice.dog, action.point)
+						: pack.attack(choice.dog);
+				if (choice.type === "loot")
+					return action.hold
+						? hud.loot.showContext(choice.id, action.point)
+						: hud.loot.runDefault(choice.id);
 				if (!action.hold) return move(action.point, action.queue);
 				if (!selected) return;
 				groundPoint = action.point;
@@ -514,6 +516,8 @@ export async function startRegionSession(
 					sounds,
 					player: view.player,
 					drop: (id, pack) => loot.drop(id, pack),
+					nearby: loot.nearby,
+					pickUp: (id, pack) => loot.pickUp(id, pack),
 					lowQuality: isMotionReduced() || settings.graphics.preset === "low",
 					closed: () => {
 						sheetOpen = false;
@@ -610,9 +614,8 @@ export async function startRegionSession(
 			);
 			performancePaint = settings.performancePanel ? now : -Infinity;
 		}
-		requestAnimationFrame(paint);
 	}
-	requestAnimationFrame(paint);
+	frame = paint;
 	bindFordInput(
 		canvas,
 		dispatch,

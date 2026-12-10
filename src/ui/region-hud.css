@@ -1,6 +1,8 @@
 .kf-region {
 	color: var(--ink);
 	font: var(--type-label);
+	/* The game's own arrow over the HUD panels, set by src/render/region-hover.ts; buttons keep the hand. */
+	cursor: var(--kf-cursor, default);
 }
 .kf-region .kf-base-top {
 	display: grid;
@@ -294,7 +296,7 @@
 }
 .kf-region .kf-order:disabled {
 	opacity: 0.6;
-	cursor: default;
+	cursor: var(--kf-cursor, default);
 }
 .kf-region-instruction {
 	position: absolute;
@@ -359,6 +361,20 @@
 	width: 100%;
 	height: 100%;
 	pointer-events: none;
+}
+/* A new route fades in briefly; its resting opacity is the attribute set in src/render/order-paths.ts. */
+.kf-region .kf-hud-waypoints svg g {
+	animation: kf-route-in 180ms ease-out;
+}
+@keyframes kf-route-in {
+	from {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.kf-region .kf-hud-waypoints svg g {
+		animation: none;
+	}
 }
 .kf-hud-waypoint {
 	position: absolute;
@@ -436,7 +452,7 @@
 }
 .kf-ground-menu .kf-hud-row:disabled {
 	opacity: 0.45;
-	cursor: default;
+	cursor: var(--kf-cursor, default);
 }
 .kf-ground-menu .kf-hud-row:focus-visible {
 	background-color: var(--ink);

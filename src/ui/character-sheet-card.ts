@@ -1,4 +1,4 @@
-import type { Translator } from "./catalogs/format-message";
+import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { ItemAction } from "./character-sheet-overlays";
 import { element } from "./dom";
 import { itemIcon } from "./item-icons";
@@ -30,9 +30,31 @@ export function itemCard(
 			msg("sheetCardSize", { ...item.size, weight: item.weight }),
 		),
 	);
-	// The actions live in the right-click menu; the card only says how to reach them.
-	const hint = element("p", "kf-sheet-card-hint", msg("sheetInventoryHint"));
 	const text = element("div", "kf-sheet-card-text");
-	text.append(heading, element("p", "", item.description), hint);
-	card.append(picture, text);
+	text.append(heading, element("p", "", item.description));
+	// The actions live in the right-click menu; the card only says how to reach them.
+	card.append(
+		picture,
+		text,
+		keyHints(msg, [
+			["sheetKeyDoubleClick", "sheetKeyEquip"],
+			["sheetKeyRightClick", "sheetKeyActions"],
+			["sheetKeyR", "sheetKeyRotate"],
+		]),
+	);
+}
+
+/** Shortcut hints: each key in a keycap, then what it does. */
+export function keyHints(
+	msg: Translator["formatMessage"],
+	hints: readonly (readonly [PlainMessage, PlainMessage])[],
+	className = "kf-sheet-card-keys",
+) {
+	const list = element("div", className);
+	for (const [key, effect] of hints) {
+		const row = element("span");
+		row.append(element("kbd", "", msg(key)), element("span", "", msg(effect)));
+		list.append(row);
+	}
+	return list;
 }

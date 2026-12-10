@@ -61,7 +61,8 @@ export function regionMember(
 		/** Where the member is on screen: a point over the belly for labels and box selection, and the body to pick. */
 		// shortcut: a member down on the ground is still picked standing; lay the capsule down if that misleads.
 		marker: (project: Project) => ({
-			...project(player.position.add(new Vector3(0, 0.92, 0))),
+			// The figure as drawn, not the order's point: the figure eases after it and steps aside in a crowd.
+			...project(figure.position.add(new Vector3(0, 0.92, 0))),
 			body: bodyOnScreen(
 				scene,
 				project,

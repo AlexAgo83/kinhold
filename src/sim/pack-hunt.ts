@@ -1,6 +1,8 @@
 import type { Dog, Prey } from "./pack";
 import {
 	choose,
+	circlePoint,
+	circleSpeed,
 	fadeThreat,
 	places,
 	reelTime,
@@ -61,6 +63,16 @@ export function aimHostiles(
 			!!member && standing(member) && gap(dog, member) <= range(dog, member)
 		);
 	};
+	// More hostiles in the fight than members standing: a member takes two hunters, so none stands idle.
+	const outnumbering =
+		dogs.filter(
+			(dog) =>
+				active(dog) &&
+				company.some(
+					(member) => standing(member) && gap(dog, member) <= sight * 1.5,
+				),
+		).length > company.filter(standing).length;
+	const cap = () => places(false, false, outnumbering);
 	const load = company.map(() => 0);
 	const need: number[] = [];
 	dogs.forEach((dog, index) => {
@@ -72,9 +84,10 @@ export function aimHostiles(
 			member &&
 			standing(member) &&
 			gap(dog, member) <= sight * 1.5
-		)
-			load[dog.prey] = (load[dog.prey] ?? 0) + 1;
-		else {
+		) {
+			// One reeling from a blow leaves its place free for a waiter to step into.
+			if (!reeling(dog, clock)) load[dog.prey] = (load[dog.prey] ?? 0) + 1;
+		} else {
 			dog.prey = undefined;
 			dog.place = undefined;
 			need.push(index);
@@ -87,7 +100,7 @@ export function aimHostiles(
 			dog.threat,
 			clock,
 			dog.switched,
-			(prey) => seen(dog, prey) && (load[prey] ?? 0) < places(false),
+			(prey) => seen(dog, prey) && (load[prey] ?? 0) < cap(),
 		);
 		if (to === undefined) continue;
 		load[dog.prey] = (load[dog.prey] ?? 1) - 1;
@@ -133,7 +146,7 @@ export function aimHostiles(
 							x: member.x,
 							y: member.y,
 							load: load[other] ?? 0,
-							cap: places(false),
+							cap: cap(),
 							wound: 0,
 							range: range(dog, member),
 						}
@@ -151,8 +164,11 @@ export function aimHostiles(
 	}
 }
 
-/** A hostile waiting for a free place stands on the ring outside reach of the nearest member, facing them. */
-export function wait(dog: Dog, company: Prey[], dt: number) {
+/**
+ * A hostile waiting for a free place goes to the ring outside reach of the nearest member and circles it
+ * facing them (clockwise or the other way by `turn`), ready to step into a place that frees.
+ */
+export function wait(dog: Dog, company: Prey[], dt: number, turn: 1 | -1 = 1) {
 	const member = company.reduce<Prey | undefined>(
 		(near, prey) =>
 			standing(prey) && (!near || gap(dog, prey) < gap(dog, near))
@@ -164,11 +180,20 @@ export function wait(dog: Dog, company: Prey[], dt: number) {
 	dog.heading = Math.atan2(member.x - dog.x, member.y - dog.y);
 	const point = waitPoint(member, dog, reach(isWolf(dog)));
 	const left = gap(dog, point);
-	if (left < 0.05) {
-		dog.state = "lurk";
+	dog.state = "chase";
+	dog.circling = left < 0.05;
+	if (dog.circling) {
+		const next = circlePoint(
+			member,
+			dog,
+			reach(isWolf(dog)),
+			circleSpeed * dt,
+			turn,
+		);
+		dog.x = next.x;
+		dog.y = next.y;
 		return;
 	}
-	dog.state = "chase";
 	const step = Math.min(
 		left,
 		(dog.kind === "bandit" ? banditSpeed : chaseSpeed) * dt,

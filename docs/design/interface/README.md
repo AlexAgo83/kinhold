@@ -108,7 +108,7 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
 
 - **Header.**
   - The name ("Maëlle") and "27 ans, Lowkin de Thistlewake, éclaireuse".
-  - One tab per squad member on the right, and a close button.
+  - The Équipement, Compétences and Blessures tabs, and a close button. Tab (Shift+Tab back) or a click on a roster tile below the window switches the member.
 - **Left column, the character.**
   - Mind state with its glyph and its reason ("Calme", "a dormi au moulin, mange à sa faim").
   - The paper doll: a body figure in the middle, its seven parts (tête, torse, ventre, bras gauche, bras droit, jambe gauche, jambe droite) coloured by health (green at 80 % and above, amber below, red below 40 %, the red part throbbing). The character faces the player, so the left arm is on the right of the figure.
@@ -132,6 +132,13 @@ Kenshi is the reference. This is a new panel opened with I (C stays the free cam
   - Clicking selects an item and shows its card below the grid: name, size ("1 × 3 cases"), description, and the hint "Glisser pour ranger, R pour tourner, clic droit pour utiliser".
 - **Model.** The grid, the item sizes, fitting, rotation and equipping live in `src/sim/` as deterministic code with unit tests. The UI only renders and sends moves. Items and their sizes come from `content/`.
 - Every number on the sheet comes from the character's real state. Attributes, skills, their training by use and the starting values follow [characteristics](../characteristics.md) and live in the simulation. Where the simulation has no value yet (needs), add it to the character model with the defaults shown, rather than hard-coding it in the UI.
+
+**Inventory window.** The sheet follows the [inventory proposal](../inventory-proposal.html) ([Dusk](../inventory-proposal-dusk.png), [Parchment](../inventory-proposal-parchment.png)): a window of about 900 by 640 pixels at the top left, so the roster stays in view and clickable below it, for desktop screens of 1280 pixels and up.
+- Left: the twelve labelled slots on both sides of the live figure, the wound tags on the figure, and the four attributes at the bottom.
+- Right: the "Sac à dos", "Ceinture" and "À proximité · n" tabs, a search field, the "Tout", "Armes", "Tenue", "Vivres" and "Outils" chips (what does not match is dimmed in place, since items keep their cells), and "⇅", which repacks the backpack largest first.
+- "Ceinture" lists what hangs at the belt and tool slots. "À proximité" lists the loose items lying within reach; a click picks one up into the backpack.
+- The item detail bar under the load shows the picture, name, description, size and weight, and the shortcuts: double-click equips or takes off, right-click opens the actions, R rotates during a drag. The footer adds Shift+click to drop on the ground and I to close.
+- Items do not stack yet, so the proposal's Ctrl+click split has nothing to split and is left out.
 
 **Checks**
 - Unit tests:

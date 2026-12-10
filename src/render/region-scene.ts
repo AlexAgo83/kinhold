@@ -55,6 +55,8 @@ export async function startRegionScene(
 		/** The camera as a save kept it, when loading one. */
 		camera?: Partial<CameraView>;
 		sheetOpen(): boolean;
+		/** Runs once a frame, after the scene is drawn: what is placed over the world reads this frame's figures and camera. */
+		frame(): void;
 		/** The roster index of the member the player controls. */
 		selected(): number;
 		event(event: FieldEvent, point: MapPoint): void;
@@ -166,17 +168,19 @@ export async function startRegionScene(
 		first.player,
 		[...man.transformNodes, ...man.meshes],
 	);
-	regionHover(canvas, scene, (screen, markerId) =>
+	// What lies under a screen point: the hover cursor shows it, and a right click acts on it.
+	const target = (screen: MapPoint, markerId?: string) =>
 		hoverTarget(screen, markerId, {
 			scene,
 			members,
+			leader: game.selected,
 			project,
 			ray,
 			loot,
 			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
 			dogs: { markers: () => pack.markers(project), meshes: pack.meshes },
-		}),
-	);
+		});
+	regionHover(canvas, scene, target);
 	// Loot within this many metres can be opened or picked up without walking.
 	const reach = 2.5;
 	const near = (id: string) => {
@@ -224,13 +228,13 @@ export async function startRegionScene(
 	measureStreaming = timing.betweenFrames;
 	const route = profile?.(timing);
 	engine.runRenderLoop(() => {
-		if (route?.held) return;
+		if (route?.held) return game.frame();
 		const now = performance.now();
 		// The modal sheet leaves a still view of the region behind it.
 		if (game.sheetOpen() && !redraw) {
 			before = now;
 			timing.resetInterval();
-			return;
+			return game.frame();
 		}
 		redraw = false;
 		const fps = frameLimit();
@@ -341,6 +345,7 @@ export async function startRegionScene(
 			})),
 		);
 		timing.end();
+		game.frame();
 	});
 	await groundDrawn;
 	return {
@@ -432,6 +437,7 @@ export async function startRegionScene(
 		gait: (value: Gait) => lead().orders.setGait(value),
 		waypoints: (chosen: readonly number[]) =>
 			projectOrderPaths(members, lead(), chosen, height, project),
+		target,
 		lootAt(screen: MapPoint) {
 			const hit = scene.pickWithRay(
 				ray(screen),

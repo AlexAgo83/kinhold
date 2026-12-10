@@ -1,9 +1,9 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { origins, trades } from "./character-identity";
+import { keyHints } from "./character-sheet-card";
 import { sheetInventory } from "./character-sheet-inventory";
 import type { SheetMember } from "./character-sheet-model";
 import {
-	sheetAttributes,
 	sheetEquipment,
 	sheetSkills,
 	sheetWounds,
@@ -37,12 +37,6 @@ export function openCharacterSheet(
 	const name = element("h1");
 	const details = element("p");
 	identity.append(name, details);
-	const chips = element("div", "kf-sheet-chips");
-	// Members only get tabs of their own when there is more than one.
-	const members = element("div", "kf-sheet-members");
-	members.setAttribute("role", "group");
-	members.setAttribute("aria-label", msg("sheetSquad"));
-	members.hidden = squad.length < 2;
 	const tabs = element("div", "kf-sheet-tabs");
 	tabs.setAttribute("role", "tablist");
 	tabs.setAttribute("aria-label", msg("sheetTitle"));
@@ -52,9 +46,17 @@ export function openCharacterSheet(
 	close.setAttribute("aria-label", msg("sheetClose"));
 	close.title = msg("sheetClose");
 	close.addEventListener("click", () => dialog.close());
-	header.append(identity, chips, members, tabs, close);
+	header.append(identity, tabs, close);
 	const columns = element("div", "kf-sheet-columns");
-	const footer = element("footer", "kf-sheet-footer", msg("sheetFooterHint"));
+	const footer = keyHints(
+		msg,
+		[
+			...(squad.length > 1 ? ([["sheetKeyTab", "sheetKeyNext"]] as const) : []),
+			["sheetKeyShift", "sheetKeyGround"],
+			["sheetKeyI", "sheetKeyClose"],
+		],
+		"kf-sheet-footer",
+	);
 	dialog.append(header, columns, footer);
 
 	let page: Page = "equipment";
@@ -87,12 +89,8 @@ export function openCharacterSheet(
 	});
 
 	let active = Math.max(0, Math.min(start, squad.length - 1));
-	const panes = squad.map((member, index) => {
+	const panes = squad.map((member) => {
 		const pane = element("div", "kf-sheet-member");
-		const tab = element("button", "kf-btn", member.name);
-		tab.type = "button";
-		tab.addEventListener("click", () => show(index));
-		members.append(tab);
 		columns.append(pane);
 		const stage = sheetStage(t, member.look, renderer);
 		const backpack = sheetInventory(
@@ -144,7 +142,7 @@ export function openCharacterSheet(
 				),
 			);
 		}
-		return { pane, tab, refreshProfile, backpack, stage, panels };
+		return { pane, refreshProfile, backpack, stage, panels };
 	});
 
 	function turn(next: Page) {
@@ -171,23 +169,45 @@ export function openCharacterSheet(
 			origin: msg(origins[profile.origin][member.body]),
 			trade: msg(trades[profile.trade][member.body]),
 		});
-		for (const [position, { tab, pane }] of panes.entries()) {
-			tab.setAttribute("aria-pressed", String(position === index));
+		for (const [position, { pane }] of panes.entries())
 			pane.hidden = position !== index;
-		}
-		chips.replaceChildren(sheetAttributes(t, profile));
 		pane.refreshProfile();
 		pane.backpack.render();
 		void pane.stage.start();
 	}
 
-	members.addEventListener("keydown", (event) => {
-		const delta =
-			event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-		if (!delta) return;
+	// Tab steps through the company, Shift+Tab back, except out of the search field.
+	dialog.addEventListener("keydown", (event) => {
+		if (
+			event.key !== "Tab" ||
+			squad.length < 2 ||
+			(event.target instanceof HTMLElement && event.target.closest("input"))
+		)
+			return;
 		event.preventDefault();
-		show((active + delta + squad.length) % squad.length);
-		panes[active]?.tab.focus();
+		show((active + (event.shiftKey ? -1 : 1) + squad.length) % squad.length);
+		const grid = panes[active]?.pane.querySelector<HTMLElement>(
+			".kf-sheet-grid:not([hidden])",
+		);
+		(page === "equipment" && grid ? grid : close).focus();
+	});
+	// The roster stays in view below the sheet: a click on a member's tile shows that member.
+	dialog.addEventListener("click", (event) => {
+		if (event.target !== dialog) return;
+		const { clientX: x, clientY: y } = event;
+		const own = dialog.getBoundingClientRect();
+		if (x >= own.left && x < own.right && y >= own.top && y < own.bottom)
+			return;
+		const tile = [
+			...document.querySelectorAll<HTMLElement>(
+				".kf-company__tile[data-member]",
+			),
+		].find((entry) => {
+			const box = entry.getBoundingClientRect();
+			return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+		});
+		const index = Number(tile?.dataset.member);
+		if (tile && squad[index]) show(index);
 	});
 	turn(page);
 	show(active);

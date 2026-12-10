@@ -97,27 +97,66 @@ const member = (x: number, y: number): Prey => ({
 	down: false,
 });
 
-test("three raiders on two members: one each, the third waits outside reach, and takes the place of one that falls", () => {
+/** Runs `raiders` against `company` for `seconds` of fight clock from `start`, members holding still. */
+function fight(raiders: Dog[], company: Prey[], seconds: number, start = 0.1) {
+	const random = seededRandom(2);
+	const next = company.map(() => 99);
+	let clock = start;
+	for (; clock < start + seconds; clock += 0.1)
+		stepPack(raiders, company, clock, 0.1, random, 12, next);
+	return { clock, random, next };
+}
+
+test("three raiders on two members: outnumbering, every raider hunts and one member takes two", () => {
 	const company = [member(0, 0), member(4, 0)];
 	const raiders = bandits({ x: 2, y: 8 }, 1, 3);
-	const random = seededRandom(2);
-	const next = [99, 99];
-	for (let clock = 0.1; clock < 5; clock += 0.1)
-		stepPack(raiders, company, clock, 0.1, random, 12, next);
-	const hunting = raiders.filter((dog) => dog.prey !== undefined);
-	expect(new Set(hunting.map((dog) => dog.prey)).size).toBe(2);
+	fight(raiders, company, 5);
+	expect(raiders.every((dog) => dog.prey !== undefined)).toBe(true);
+	expect(raiders.every((dog) => dog.waitSince === undefined)).toBe(true);
+	expect(new Set(raiders.map((dog) => dog.prey)).size).toBe(2);
+});
+
+test("two raiders on two members: one each, as before", () => {
+	const company = [member(0, 0), member(4, 0)];
+	const raiders = bandits({ x: 2, y: 8 }, 1, 2);
+	fight(raiders, company, 5);
+	expect(raiders.map((dog) => dog.prey).sort()).toEqual([0, 1]);
+});
+
+test("a raider with every place taken circles the ring facing its prey, and steps in when a hunter reels or falls", () => {
+	// Five on two: two places on each member, the fifth waits.
+	const company = [member(0, 0), member(4, 0)];
+	const raiders = bandits({ x: 2, y: 8 }, 1, 5);
+	const { clock, random, next } = fight(raiders, company, 5);
 	const waiter = raiders.find((dog) => dog.prey === undefined) as Dog;
+	expect(raiders.filter((dog) => dog.prey !== undefined)).toHaveLength(4);
 	expect(waiter.waitSince).toBeDefined();
-	expect(waiter.state).toBe("lurk");
+	const before = { x: waiter.x, y: waiter.y };
+	stepPack(raiders, company, clock, 0.1, random, 12, next);
+	expect(waiter.circling).toBe(true);
+	expect(Math.hypot(waiter.x - before.x, waiter.y - before.y)).toBeGreaterThan(
+		0.05,
+	);
 	const nearest = Math.min(
 		...company.map((one) => Math.hypot(one.x - waiter.x, one.y - waiter.y)),
 	);
 	expect(nearest).toBeGreaterThan(1.8 + 2);
-	// One hunter falls: the waiter takes its prey.
-	const fallen = hunting[0] as Dog;
-	fallen.state = "dead";
-	stepPack(raiders, company, 5.1, 0.1, random, 12, next);
-	expect(waiter.prey).toBe(fallen.prey);
+	const facing = company.find(
+		(one) => Math.hypot(one.x - waiter.x, one.y - waiter.y) === nearest,
+	) as Prey;
+	expect(
+		Math.cos(
+			waiter.heading - Math.atan2(facing.x - waiter.x, facing.y - waiter.y),
+		),
+	).toBeGreaterThan(0.95);
+	// A hunter reels from a blow: the waiter steps into its place on the same member.
+	const reeler = raiders.find(
+		(dog) => dog !== waiter && dog.prey !== undefined,
+	) as Dog;
+	reeler.hitAt = clock + 0.1;
+	stepPack(raiders, company, clock + 0.1, 0.1, random, 12, next);
+	expect(waiter.prey).toBe(reeler.prey);
+	expect(waiter.circling).toBeUndefined();
 });
 
 test("a raider hit by a member it does not hunt turns on them once their blows outweigh its prey's", () => {

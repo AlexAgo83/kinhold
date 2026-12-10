@@ -9,9 +9,11 @@ import {
 import { windAt } from "../src/render/world-wind";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { chaseShots } from "./capture-chase";
+import { cursorShots } from "./capture-cursors";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { followShots } from "./capture-follow";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { massShots } from "./capture-mass";
 import { overlapShots } from "./capture-overlap";
@@ -85,7 +87,9 @@ async function startGame(page: Page) {
 		});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
-	if ([...playOn, "bushes", "roam", "mass"].includes(scenario ?? ""))
+	if (
+		[...playOn, "bushes", "roam", "mass", "outnumber"].includes(scenario ?? "")
+	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -364,6 +368,10 @@ const scenarios: Record<
 		await shot("ground-375");
 	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	// The camera pans over a hurt member in the fight: its bar read against its figure frame by frame.
+	follow: followShots,
+	// The game's cursor in each state, read under the real pointer and drawn into the shot.
+	cursors: cursorShots,
 	pack: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
@@ -446,6 +454,9 @@ const scenarios: Record<
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
 	mass: (page, canvas, shot) => massShots(page, canvas, shot),
+	// Three members against two raiders: outnumbering, nobody stands idle.
+	outnumber: (page, canvas, shot) =>
+		massShots(page, canvas, shot, 3, 2, "outnumber"),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,

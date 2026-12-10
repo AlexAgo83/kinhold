@@ -67,7 +67,8 @@ export function regionPack(
 		const at =
 			body?.node.position ?? new Vector3(dog.x, height(dog.x, dog.y), dog.y);
 		return {
-			...project(new Vector3(dog.x, height(dog.x, dog.y) + 1.1, dog.y)),
+			// Over the body as drawn: a lunge or a leap moves it off the pack's point.
+			...project(at.add(new Vector3(0, 1.1, 0))),
 			body:
 				dog.state === "dead" || dog.state === "gone"
 					? undefined
@@ -147,11 +148,13 @@ export function regionPack(
 								? strikeCue(
 										dog.seed === undefined ? "bite" : (dog.weapon ?? "knife"),
 									)
-								: dog.state === "chase" || dog.state === "flee"
-									? "run"
-									: dog.state === "roam" && (body.still ?? 0) < 500
-										? "walk"
-										: "idle";
+								: dog.circling
+									? "walk"
+									: dog.state === "chase" || dog.state === "flee"
+										? "run"
+										: dog.state === "roam" && (body.still ?? 0) < 500
+											? "walk"
+											: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(
