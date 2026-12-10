@@ -23,13 +23,12 @@ export type Point = readonly [number, number];
 export const planMinX = -10240;
 export const planMaxX = 22528;
 export const planMinY = -16384;
-export const planMaxY = 16384;
+const planMaxY = 16384;
 /** The side of one generation tile, the same 1,024 m as the baked Thistlewake tiles. */
-export const tileSize = 1024;
+const tileSize = 1024;
 export const tileColumns = (planMaxX - planMinX) / tileSize;
 export const tileRows = (planMaxY - planMinY) / tileSize;
 export const tileMinX = planMinX / tileSize;
-export const tileMinY = planMinY / tileSize;
 
 /** The three drawn biomes; Thistlewake is "everything else", as the plan says. */
 export const biomePolygons: Readonly<

@@ -119,7 +119,7 @@ export function encodeHeight(height: number, range: HeightRange): number {
 }
 
 /** The metres a stored height covers: a little wider than the baked region's range. */
-export const generatedHeightRange: HeightRange = { min: -160, max: 400 };
+const generatedHeightRange: HeightRange = { min: -160, max: 400 };
 
 export type CoarseField = {
 	seed: number;
