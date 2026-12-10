@@ -15,7 +15,12 @@ export type FloatBar = {
 	name?: string;
 	/** How far through the wait for its next strike a fighter is, 0 to 1; none when it is not fighting. */
 	attack?: number;
+	/** A limb badly hurt (under 40 percent): a marker beside the bar, an arm or a leg. */
+	weak?: "arm" | "leg";
 };
+
+/** Marks, not words: the same glyph as the sheet's critical limb. */
+const glyphs = { weak: "◆" } as const;
 
 /** What floats up from a hit: a number, or a word for a miss. */
 export type FloatPop = { x: number; y: number; text: string; kind: string };
@@ -31,6 +36,7 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 			fill: HTMLElement;
 			word: HTMLElement;
 			attack: HTMLElement;
+			weak: HTMLElement;
 		}
 	>();
 	const size = cssSize(canvas);
@@ -55,9 +61,14 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 					// Under the track, out of the layout: it never moves the health bar.
 					const attack = element("span", "kf-float-bar__attack");
 					track.append(fill, attack);
+					// Beside the track, so the bar stays centred over the body.
+					const weak = element("span", "kf-float-bar__weak");
+					weak.textContent = glyphs.weak;
+					weak.setAttribute("aria-hidden", "true");
+					track.append(weak);
 					root.append(word, track);
 					layer.append(root);
-					bar = { root, fill, word, attack };
+					bar = { root, fill, word, attack, weak };
 					bars.set(item.key, bar);
 				}
 				bar.root.hidden =
@@ -77,6 +88,8 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 				bar.attack.hidden = item.attack === undefined;
 				if (item.attack !== undefined)
 					bar.attack.style.transform = `scaleX(${item.attack.toFixed(3)})`;
+				bar.weak.hidden = !item.weak;
+				if (item.weak) bar.weak.dataset.limb = item.weak;
 				bar.word.textContent = item.label ?? "";
 				bar.word.hidden = !item.label;
 			}

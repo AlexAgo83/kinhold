@@ -43,6 +43,21 @@
 .kf-float-bar__attack[hidden] {
 	display: none;
 }
+/* A limb under 40 percent: a red mark just right of the track, readable on light and dark ground. */
+.kf-float-bar__weak {
+	position: absolute;
+	top: 50%;
+	left: calc(100% + 3px);
+	transform: translateY(-50%);
+	color: #c8321e;
+	font: 700 11px / 1 var(--font-body, sans-serif);
+	text-shadow:
+		0 0 2px #fff4dc,
+		0 0 3px #fff4dc;
+}
+.kf-float-bar__weak[hidden] {
+	display: none;
+}
 .kf-float-bar__word {
 	padding: 0 4px;
 	background: var(--surface-100);

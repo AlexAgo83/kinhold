@@ -455,6 +455,20 @@ const scenarios: Record<
 					),
 				),
 			);
+			console.log(
+				`combat-${frame} bars`,
+				JSON.stringify(
+					await page
+						.locator(".kf-float-bar:not([hidden])")
+						.evaluateAll((bars) =>
+							bars.map((bar) => [
+								bar.getAttribute("aria-label"),
+								!(bar.querySelector(".kf-float-bar__weak") as HTMLElement)
+									?.hidden,
+							]),
+						),
+				),
+			);
 			await shot(`combat-${String(frame).padStart(2, "0")}`);
 		}
 	},

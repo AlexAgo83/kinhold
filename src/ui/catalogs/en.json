@@ -847,6 +847,8 @@
 	"hudFloatMiss": "Miss",
 	"hudFloatDown": "Down",
 	"hudFloatBleeding": "Bleeding",
+	"hudFloatWeakArm": "An arm badly hurt",
+	"hudFloatWeakLeg": "A leg badly hurt",
 	"hudEventBanditsSeen": "Raiders! Armed strangers have caught sight of the company.",
 	"hudEventBanditSlain": "{name} fells a raider.",
 	"hudEventBanditsBroken": "The raiders break and run.",

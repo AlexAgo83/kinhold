@@ -847,6 +847,8 @@
 	"hudFloatMiss": "Raté",
 	"hudFloatDown": "À terre",
 	"hudFloatBleeding": "Saigne",
+	"hudFloatWeakArm": "Un bras gravement blessé",
+	"hudFloatWeakLeg": "Une jambe gravement blessée",
 	"hudEventBanditsSeen": "Des pillards ! Des inconnus armés ont repéré la compagnie.",
 	"hudEventBanditSlain": "{name} abat un pillard.",
 	"hudEventBanditsBroken": "Les pillards se débandent.",
