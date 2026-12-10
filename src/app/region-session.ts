@@ -9,6 +9,7 @@ import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
+import { heeds } from "../sim/recruit";
 import { raining } from "../sim/weather";
 import {
 	createTranslator,
@@ -18,7 +19,6 @@ import type { SheetLoot } from "../ui/character-sheet-model";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
 import { groundDefaults } from "../ui/ground-menu";
-import { saveHref } from "../ui/load-menu";
 import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
@@ -46,6 +46,7 @@ import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
+import { recruitMember } from "./region-recruit";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -107,17 +108,18 @@ export async function startRegionSession(
 	);
 	// Set once the camp exists below: until then no one is warmed.
 	let warmth = (_index: number) => false;
+	const companyHooks = {
+		translator: () => translator,
+		lowPreset: () => settings.graphics.preset === "low",
+		changed: () => update(),
+		journal,
+		warm: (index: number) => warmth(index),
+	};
 	const company = regionCompany(
 		loaded?.company ?? newCompany(),
 		startingHour,
 		gameHours,
-		{
-			translator: () => translator,
-			lowPreset: () => settings.graphics.preset === "low",
-			changed: () => update(),
-			journal,
-			warm: (index) => warmth(index),
-		},
+		companyHooks,
 	);
 	const first = company[0];
 	if (!first) throw new Error("A region session needs a company member.");
@@ -172,10 +174,35 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
-		// A recruit joins through a save: the game is saved with it in the roster and loaded, as from the menu.
+		// A recruit joins the running company where it stands, last in the roster, with no reload.
 		recruit: (dog) => {
-			const id = saving.join(dog);
-			if (id) location.assign(saveHref(id));
+			const member = recruitMember(dog, gameHours(clock.elapsed()));
+			const [joined] = member
+				? regionCompany(
+						[member],
+						startingHour,
+						gameHours,
+						companyHooks,
+						company.length,
+					)
+				: [];
+			if (!joined) return false;
+			company.push(joined);
+			view.join({
+				look: undefined,
+				seed: joined.character?.seed,
+				spawn: joined.spawn,
+				orders: joined.orders,
+			});
+			view.dress(
+				company.map(({ fieldCharacter }) => new Set(fieldCharacter.worn())),
+			);
+			journal(
+				(msg) => msg("hudEventRecruitJoined", { name: joined.name(msg) }),
+				{ x: dog.x, y: dog.y },
+			);
+			update();
+			return true;
 		},
 		disarmed: (index, point) => {
 			const member = company[index];
@@ -398,9 +425,12 @@ export async function startRegionSession(
 		view = await startRegionScene(
 			canvas,
 			company.map(({ character, fieldCharacter, spawn, orders }) => ({
-				look: character
-					? characterLook({ ...character, worn: fieldCharacter.worn() })
-					: undefined,
+				// A recruit's figure is drawn from the raider it was, not from a chosen look.
+				look:
+					character && character.seed === undefined
+						? characterLook({ ...character, worn: fieldCharacter.worn() })
+						: undefined,
+				seed: character?.seed,
 				spawn,
 				orders,
 			})),
@@ -491,6 +521,21 @@ export async function startRegionSession(
 		select(true, true);
 	}
 	const chosen = () => chosenMembers(leader, selected, others, company);
+	/** The chosen members who take an order: a recruit low in loyalty and morale refuses it, and the journal says so. */
+	const heeding = () =>
+		chosen().filter((index) => {
+			const member = company[index];
+			const body = member?.fieldCharacter;
+			if (!member || !body || heeds(body.loyalty(), body.needs().morale))
+				return true;
+			const place = view.placements()[index];
+			if (place)
+				journal(
+					(msg) => msg("hudEventRefusesOrder", { name: member.name(msg) }),
+					place.position,
+				);
+			return false;
+		});
 	function group(list: number[], add: boolean) {
 		if (!list.length) return select(false, add);
 		if (!(add && selected)) others.clear();
@@ -515,7 +560,7 @@ export async function startRegionSession(
 		for (const index of chosen()) pack.release(index);
 		const travel =
 			order === "wait" || order === "rest" || order === "lie" ? "move" : order;
-		if (view.walkTo(point, travel, queue, chosen())) {
+		if (view.walkTo(point, travel, queue, heeding())) {
 			order = travel;
 			aiming = false;
 		}
@@ -639,7 +684,7 @@ export async function startRegionSession(
 				break;
 			}
 			case "fight":
-				for (const index of chosen()) pack.setStance(index, action.stance);
+				for (const index of heeding()) pack.setStance(index, action.stance);
 				break;
 			case "gait":
 				for (const index of chosen())
@@ -649,9 +694,9 @@ export async function startRegionSession(
 				if (!selected) return;
 				order = action.order;
 				aiming = order !== "wait" && order !== "rest" && order !== "lie";
-				if (order === "wait") view.wait(chosen());
-				if (order === "rest") view.rest(chosen());
-				if (order === "lie") view.lie(chosen());
+				if (order === "wait") view.wait(heeding());
+				if (order === "rest") view.rest(heeding());
+				if (order === "lie") view.lie(heeding());
 				break;
 			case "sheet":
 				openSheet();

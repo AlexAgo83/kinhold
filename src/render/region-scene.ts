@@ -42,14 +42,18 @@ const regionSeed = 1;
 /** How far from the ordered point each member of a group stands, in metres. */
 const formationRadius = 1.6;
 
+/** A member as the scene draws it: its look (or the seed its figure is drawn from), where it stands, its orders. */
+type CompanyFigure = {
+	look: ChosenLook | undefined;
+	seed?: number;
+	spawn?: { position: MapPoint; heading: number };
+	orders: ReturnType<typeof fieldOrders>;
+};
+
 export async function startRegionScene(
 	canvas: HTMLCanvasElement,
 	/** The company in roster order: each member's look, where it stands, and its orders. */
-	company: readonly {
-		look: ChosenLook | undefined;
-		spawn?: { position: MapPoint; heading: number };
-		orders: ReturnType<typeof fieldOrders>;
-	}[],
+	company: readonly CompanyFigure[],
 	reducedMotion: () => boolean,
 	frameLimit: () => number,
 	game: {
@@ -158,7 +162,10 @@ export async function startRegionScene(
 	const pack = regionPack(canvas, scene, makePawn, height);
 	const fire = campfire(scene, height);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
-	const members = company.map(({ look, spawn, orders }, index) => {
+	const member = (
+		{ look, seed, spawn, orders }: CompanyFigure,
+		index: number,
+	) => {
 		// A new game's members stand side by side around the start.
 		const at = spawn?.position ?? {
 			x: start.x + (index % 2 ? 1.6 : index ? -1.6 : 0),
@@ -176,8 +183,10 @@ export async function startRegionScene(
 			spawn?.heading ?? 0,
 			orders,
 			ground,
+			seed,
 		);
-	});
+	};
+	const members = company.map(member);
 	const first = members[0];
 	if (!first) throw new Error("A region needs at least one company member.");
 	const lead = () => members[game.selected()] ?? first;
@@ -467,6 +476,10 @@ export async function startRegionScene(
 			members.forEach((member, index) => {
 				member.ring.setEnabled(chosen.includes(index));
 			});
+		},
+		/** Draws a member who joins the running company, last in the roster. */
+		join: (figure: CompanyFigure) => {
+			members.push(member(figure, members.length));
 		},
 		/** Dresses every member, in roster order. */
 		dress: (worn: readonly ReadonlySet<string>[]) => {

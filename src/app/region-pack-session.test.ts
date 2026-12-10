@@ -32,7 +32,7 @@ const make = (hooks: Partial<PackHooks> = {}, company = [{}, {}]) =>
 		chosen: () => [],
 		menu: () => {},
 		translator: () => ({}) as never,
-		recruit: () => {},
+		recruit: () => false,
 		disarmed: () => {},
 		slain: () => {},
 		sound: () => {},

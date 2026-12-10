@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { bandits } from "../sim/npc";
 import { listSaves, type RegionSave, readSave, writeSave } from "./ford-save";
-import { withRecruit } from "./region-recruit";
+import { recruitMember } from "./region-recruit";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,32 +35,36 @@ const save: RegionSave = {
 	},
 };
 
-test("a spared raider joins the roster with its body, gear and a low loyalty, and leaves the pack", () => {
-	const joined = withRecruit(save, 0) as RegionSave;
-	const recruit = joined.company[1];
-	expect(joined.company).toHaveLength(2);
+test("a spared raider becomes a member with its own figure, body, gear and a low loyalty", () => {
+	const recruit = recruitMember(raider, 10);
 	expect(recruit?.character?.body).toBe("man");
+	// Its figure is drawn from the seed the raider was drawn from, so it keeps its face.
+	expect(recruit?.character?.seed).toBe(raider.seed);
+	expect(recruit?.position).toEqual({ x: raider.x, y: raider.y });
 	expect(recruit?.sheet?.profile).toEqual(raider.profile);
 	expect(recruit?.sheet?.loyalty).toBe(20);
 	expect(
 		recruit?.sheet?.inventory.items.map(({ kind, at }) => [kind, at]),
 	).toEqual(raider.gear?.map(({ kind, slot }) => [kind, slot]));
-	expect(joined.session?.pack?.dogs[0]?.state).toBe("gone");
-	expect(withRecruit(save, 3)).toBeUndefined();
+	// A ditchdog has no character to join with.
+	expect(recruitMember({ ...raider, profile: undefined }, 10)).toBeUndefined();
 });
 
-test("a recruit comes back from a save as it was saved", () => {
+test("a recruit comes back from a save as it was saved, its figure seed included", () => {
 	const store = new Map<string, string>();
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => store.get(key) ?? null,
 		setItem: (key: string, value: string) => store.set(key, value),
 	});
-	const joined = withRecruit(save, 0) as RegionSave;
+	const member = recruitMember(raider, 10);
+	if (!member) throw new Error("The raider could not join");
+	const joined = { ...save, company: [...save.company, member] };
 	expect(writeSave(joined, "thistlewake")).toBe(true);
 	const loaded = readSave(listSaves()[0]?.id);
-	// Loading fills the look's colours and face as for any member; the sheet, place and name come back as saved.
-	const [back, saved] = [loaded?.company[1], joined.company[1]];
-	expect(back?.sheet).toEqual(saved?.sheet);
-	expect(back?.position).toEqual(saved?.position);
-	expect(back?.character?.name).toBe(saved?.character?.name);
+	// Loading fills the look's colours and face as for any member; the sheet, place, name and seed come back as saved.
+	const back = loaded?.company[1];
+	expect(back?.sheet).toEqual(member.sheet);
+	expect(back?.position).toEqual(member.position);
+	expect(back?.character?.name).toBe(member.character?.name);
+	expect(back?.character?.seed).toBe(raider.seed);
 });

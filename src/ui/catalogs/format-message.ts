@@ -17,6 +17,8 @@ type MessageParameters = {
 	sheetLevelRise: { name: string; statistic: string; level: number };
 	hudEventRested: { name: string };
 	cardRecruit: { loyalty: number };
+	hudEventRecruitJoined: { name: string };
+	hudEventRefusesOrder: { name: string };
 	hudEventBroke: { name: string };
 	hudEventRallied: { name: string };
 	hudEventStarving: { name: string };

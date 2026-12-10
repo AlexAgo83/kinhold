@@ -39,6 +39,8 @@ export type Character = Partial<SheetIdentity> & {
 	/** The face sliders, -1 to 1; a missing one is the face as modelled. */
 	face?: FaceSettings;
 	worn: string[];
+	/** A recruit keeps the figure drawn for the raider it was: face, hair and build come from this seed. */
+	seed?: number;
 	/** `#rrggbb` skin, hair and iris colours, as made without one, and the skin layers. */
 	skinColour?: string;
 	hairColour?: string;

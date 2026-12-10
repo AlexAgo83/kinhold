@@ -143,6 +143,8 @@
 	"hudEventSpared": "The raider is spared and lays down its blade.",
 	"hudEventRecruitRefused": "The raider refuses and runs.",
 	"hudEventCompanyFull": "The company is full: no one more can join.",
+	"hudEventRecruitJoined": "{name} joins the company.",
+	"hudEventRefusesOrder": "{name} will not take the order.",
 	"cardRecruit": "recruit, loyalty {loyalty}",
 	"hudLightFire": "Light a fire",
 	"hudLightFireHint": "2 wood",
