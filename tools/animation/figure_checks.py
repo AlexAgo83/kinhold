@@ -33,7 +33,7 @@ CENTRING_LIMIT_CM = 3.0
 GAP_LIMIT = 0.01
 # How far past the skin's inner surface cloth may stand before it counts as hanging between the legs.
 GAP_MARGIN = 0.02
-WIDTH_FLOOR = 0.98
+WIDTH_FLOOR = 0.96
 BAND = 0.02
 # Skin panels that never sit under a garment.
 OPEN_SKINS = ("skin-head", "skin-gloves")

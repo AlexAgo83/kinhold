@@ -82,6 +82,8 @@ def crotch_height(skin_points):
 
 SHIFT_LEGS = 0.12
 SHIFT_TORSO = 0.03
+# A torso may swell less than a leg: past this the armour reads as a barrel at the waist and hips.
+TORSO_WIDEST = 1.3
 # How far, in skin reaches, cloth may stand on the inner side of a leg, toward the other leg.
 INNER = 1.1
 
@@ -117,7 +119,7 @@ def median(values):
     return ordered[len(ordered) // 2]
 
 
-def fit_rings(piece, skin_points, crotch, shift_limit, fold=False):
+def fit_rings(piece, skin_points, crotch, shift_limit, fold=False, widest=WIDEST):
     """Fit the cloth to the body ring by ring (and leg by leg below `crotch`); returns the largest widening.
 
     1. Centre: every ring is moved so that its median sits on the axis of the skin under it, smoothed over the
@@ -167,15 +169,15 @@ def fit_rings(piece, skin_points, crotch, shift_limit, fold=False):
             reach = max((p.xy - centre).dot(out.normalized()) for p in section) + CLEARANCE
             if out.length > 0.6 * reach:
                 need = max(need, reach / out.length)
-        fit[key] = (centre, min(need, WIDEST))
-    widest = 1.0
+        fit[key] = (centre, min(need, widest))
+    largest = 1.0
     for (band, side), ring in rings.items():
         near = [fit[(b, side)] for b in (band - 1, band, band + 1) if (b, side) in fit]
         if not near:
             continue
         centre = fit.get((band, side), near[0])[0]
         scale = max(n[1] for n in near)
-        widest = max(widest, scale)
+        largest = max(largest, scale)
         for v in ring:
             v.co.xy = centre + (v.co.xy - centre) * scale
         if fold and (band, side) in sections:
@@ -189,7 +191,7 @@ def fit_rings(piece, skin_points, crotch, shift_limit, fold=False):
                 cap = INNER * reach if out.x * side < 0 else WIDEST * reach
                 if out.length > cap:
                     v.co.xy = centre + out.normalized() * cap
-    return round(widest, 3)
+    return round(largest, 3)
 
 
 def skin(piece, rig, sources):
@@ -244,7 +246,7 @@ def add_generated_pieces(rig, folder):
             elif kind == "trousers":
                 widest = fit_rings(piece, skin_points, crotch, SHIFT_LEGS, fold=True)
             else:
-                widest = fit_rings(piece, torso_skin, 0.0, SHIFT_TORSO)
+                widest = fit_rings(piece, torso_skin, 0.0, SHIFT_TORSO, widest=TORSO_WIDEST)
             skin(piece, rig, sources)
             for o in new:
                 bpy.data.objects.remove(o, do_unlink=True)
