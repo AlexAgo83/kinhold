@@ -219,13 +219,24 @@ export async function huntShots(
 		await expect(sheet).toBeHidden();
 	};
 	await drop("venison");
+	const player = () => read<{ x: number; y: number }>(loaded, "data-player");
+	const walkTo = async (screen: Point) => {
+		const from = await player();
+		await page.mouse.click(screen.x, screen.y, { button: "right" });
+		for (let step = 0; step < 60; step++) {
+			await stepRegionClock(page, 250);
+			const at = await player();
+			if (step > 8 && Math.hypot(at.x - from.x, at.y - from.y) > 2) break;
+		}
+		const at = await player();
+		console.log("hunt walked", Math.hypot(at.x - from.x, at.y - from.y));
+	};
 	const here = (await read<{ marker: Point }>(loaded, "data-player")).marker;
-	await page.mouse.click(here.x + 110, here.y, { button: "right" });
-	for (let step = 0; step < 20; step++) await stepRegionClock(page, 250);
+	// Away from the body, so the right click lands on bare ground.
+	await walkTo({ x: here.x + 160, y: here.y - 120 });
 	await drop("hide");
-	await page.mouse.click(here.x + 220, here.y + 60, { button: "right" });
-	for (let step = 0; step < 20; step++) await stepRegionClock(page, 250);
-	await page.mouse.move(here.x + 55, here.y);
+	await walkTo({ x: here.x + 320, y: here.y - 40 });
+	await page.mouse.move(here.x + 80, here.y - 60);
 	await page.mouse.wheel(0, -500);
 	await page.waitForTimeout(1500);
 	await page.mouse.move(683, 700);
