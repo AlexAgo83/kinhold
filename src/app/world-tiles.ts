@@ -11,6 +11,8 @@ export type Edge = { heights: Uint16Array; ground: Uint8Array };
 export type TileInfo = {
 	heights: number;
 	ground: number;
+	/** The relief the Tile relief layer draws: every other sample of the heights, so 257 per side at 4 m. */
+	relief: Uint16Array;
 	west: Edge;
 	east: Edge;
 	south: Edge;
@@ -18,6 +20,18 @@ export type TileInfo = {
 };
 
 export type Tile = { tx: number; ty: number };
+
+/** Every second sample, in both directions, of a tile's heights (row 0 south, as the generator lays them out). */
+function thin(heights: Uint16Array, grid: number): Uint16Array {
+	const count = Math.ceil(grid / 2);
+	const out = new Uint16Array(count * count);
+	for (let row = 0; row < count; row++)
+		for (let column = 0; column < count; column++)
+			out[row * count + column] = heights[
+				row * 2 * grid + column * 2
+			] as number;
+	return out;
+}
 
 /** Tiles each side of the centre in the computed window: 5 x 5 is 25 tiles, a few seconds in a worker. */
 const windowRadius = 2;
@@ -58,6 +72,7 @@ export function tileInfo(
 	return {
 		heights: checksum(tile.heights),
 		ground: checksum(tile.pixels),
+		relief: thin(tile.heights, grid),
 		west: edgeOf(tile, grid, (index) => index * grid),
 		east: edgeOf(tile, grid, (index) => index * grid + last),
 		south: edgeOf(tile, grid, (index) => index),
