@@ -303,7 +303,9 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 		).toBeGreaterThan(1);
 
 	// The card counts the group, and the three arrive spread around the point, not on top of each other.
-	await expect(page.locator(".kf-base-chip")).toContainText("3 sélectionnés");
+	await expect(page.locator(".kf-base-chip:visible")).toContainText(
+		"3 sélectionnés",
+	);
 	for (const [a, b] of [
 		[0, 1],
 		[0, 2],
@@ -340,9 +342,21 @@ test("selects the whole group with Ctrl+A and sends every member with one order"
 		name: "Fiche de personnage et inventaire",
 	});
 	await expect(sheet).toBeVisible();
-	await expect(
-		sheet.locator(".kf-sheet-members button").nth(2),
-	).toHaveAttribute("aria-pressed", "true");
+	const names = await tiles.evaluateAll((all) =>
+		all.map((tile) => tile.getAttribute("aria-label") ?? ""),
+	);
+	const name = sheet.locator("h1");
+	await expect(name).toHaveText(names[2] ?? "");
+	// Tab steps on through the company and wraps, Shift+Tab steps back.
+	await page.keyboard.press("Tab");
+	await expect(name).toHaveText(names[0] ?? "");
+	await page.keyboard.press("Shift+Tab");
+	await expect(name).toHaveText(names[2] ?? "");
+	// The roster stays in view below the window, and a click on a tile shows that member.
+	await expect(tiles.nth(1)).toBeInViewport({ ratio: 1 });
+	const [x, y] = await centre(tiles.nth(1));
+	await page.mouse.click(x, y);
+	await expect(name).toHaveText(names[1] ?? "");
 });
 
 async function centre(locator: Locator): Promise<[number, number]> {

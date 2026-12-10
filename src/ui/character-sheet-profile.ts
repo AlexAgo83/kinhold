@@ -98,7 +98,6 @@ export function sheetEquipment(
 	slot: (key: SheetSlot) => HTMLButtonElement,
 	stage: HTMLElement,
 ) {
-	const msg = t.formatMessage;
 	const root = element("section", "kf-sheet-equipment");
 	const figure = element("div", "kf-sheet-figure");
 	const left = element("div", "kf-sheet-slots");
@@ -107,12 +106,12 @@ export function sheetEquipment(
 	left.append(...slots.slice(0, 6).map(slot));
 	right.append(...slots.slice(6).map(slot));
 	figure.append(left, stage, right);
-	root.append(figure);
+	root.append(figure, sheetAttributes(t, profile));
 	return root;
 }
 
-/** The four attributes as chips for the sheet's header. */
-export function sheetAttributes(t: Translator, profile: SheetProfile) {
+/** The four attributes, in boxes below the figure. */
+function sheetAttributes(t: Translator, profile: SheetProfile) {
 	const values = element("dl", "kf-sheet-attributes");
 	for (const { statistic, level } of profile.attributes) {
 		const pair = element("div");

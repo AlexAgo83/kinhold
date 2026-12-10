@@ -14,6 +14,12 @@ type Deps = {
 		id: string,
 		pack: ReturnType<typeof regionCompany>[number]["fieldCharacter"]["pack"],
 	) => boolean;
+	/** The loose items within reach, and picking one up into a member's pack. */
+	nearby: () => readonly { id: string; kind: string }[];
+	pickUp: (
+		id: string,
+		pack: ReturnType<typeof regionCompany>[number]["fieldCharacter"]["pack"],
+	) => boolean;
 	lowQuality: boolean;
 	/** Roster index of the member whose sheet opens first. */
 	start: number;
@@ -33,6 +39,10 @@ export function openCompanySheet(deps: Deps) {
 					deps.player,
 					(id) => deps.drop(id, fieldCharacter.pack),
 					() => orders.task === "working",
+					{
+						items: deps.nearby,
+						take: (id) => deps.pickUp(id, fieldCharacter.pack),
+					},
 				),
 			),
 		),

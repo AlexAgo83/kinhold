@@ -104,7 +104,12 @@ export function sheetStage(
 		preview = view;
 		view.frame("body");
 		view.hour(14);
-		const parts = await view.show(`${look.body}-average-outfit`);
+		// Closing the sheet mid-load disposes the scene under the loader: that rejection is expected.
+		const parts = await view
+			.show(`${look.body}-average-outfit`)
+			.catch((error: unknown) => {
+				if (!closed) throw error;
+			});
 		if (closed || !parts) return;
 		view.proportions(look.proportions);
 		view.wear(worn, look.head, look.hair, look.beard, look.face);

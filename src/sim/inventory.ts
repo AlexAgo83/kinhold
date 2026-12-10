@@ -126,6 +126,37 @@ export function firstFit(
 	return undefined;
 }
 
+/**
+ * Repacks the grid, the largest items first and each in the first free cell; worn items stay put.
+ * Nothing moves when the repacked items would not all fit.
+ */
+export function sortItems(inventory: Inventory, definitions: ItemDefinitions) {
+	const loose = inventory.items.filter(({ at }) => typeof at !== "string");
+	const area = ({ kind }: { kind: string }) => {
+		const { width, height } = itemDefinition(definitions, kind);
+		return width * height;
+	};
+	loose.sort(
+		(a, b) =>
+			area(b) - area(a) ||
+			a.kind.localeCompare(b.kind) ||
+			a.id.localeCompare(b.id),
+	);
+	const packed: Inventory = {
+		...inventory,
+		items: inventory.items.filter(({ at }) => typeof at === "string"),
+	};
+	const places = new Map<string, GridPosition>();
+	for (const item of loose) {
+		const at = firstFit(packed, definitions, item.kind);
+		if (!at) return false;
+		places.set(item.id, at);
+		packed.items.push({ ...item, at });
+	}
+	for (const item of loose) item.at = places.get(item.id) ?? item.at;
+	return true;
+}
+
 /** Moves an item to another inventory, at a cell or the first free one. */
 export function transferItem(
 	from: Inventory,

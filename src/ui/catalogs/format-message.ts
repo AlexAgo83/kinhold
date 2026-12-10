@@ -28,6 +28,8 @@ type MessageParameters = {
 	gameOverBody: { day: number };
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
+	sheetNearby: { count: number };
+	sheetPickUp: { item: string };
 	sheetWoundTag: { part: string; value: number };
 	healthWhole: { value: number };
 	healthWorst: { part: string; value: number };

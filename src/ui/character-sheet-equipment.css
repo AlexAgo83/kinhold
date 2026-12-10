@@ -1,9 +1,17 @@
 /* Équipement's left half, and the Compétences and Blessures pages. */
+.kf-sheet-equipment {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
 .kf-sheet-figure {
 	display: grid;
-	grid-template-columns: 62px minmax(0, 1fr) 62px;
+	grid-template-columns: 56px minmax(0, 1fr) 56px;
 	gap: var(--space-2);
 	align-items: start;
+}
+.kf-sheet-equipment .kf-sheet-stage {
+	height: 436px;
 }
 
 .kf-sheet-slots {
@@ -23,15 +31,17 @@
 	font: var(--type-label);
 	font-weight: 400;
 	text-align: center;
-	font-size: 11px;
+	font-size: 10px;
+	line-height: 12px;
+	color: var(--ink-muted);
 	overflow-wrap: break-word;
 	hyphens: auto;
 }
 .kf-sheet-slot-frame {
 	display: grid;
 	place-items: center;
-	width: 52px;
-	height: 52px;
+	width: 48px;
+	height: 48px;
 	box-sizing: border-box;
 	border: 1px solid var(--rule);
 	background: var(--surface-200);
@@ -46,8 +56,8 @@
 	background: transparent;
 }
 .kf-sheet-slot .kf-item-icon {
-	width: 44px;
-	height: 44px;
+	width: 40px;
+	height: 40px;
 	object-fit: contain;
 	color: var(--ink);
 }
@@ -60,17 +70,22 @@
 }
 
 .kf-sheet-attributes {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: var(--space-2);
+	margin: auto 0 0;
 }
 .kf-sheet-attributes > div {
 	display: flex;
-	align-items: baseline;
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-3);
+	flex-direction: column-reverse;
+	align-items: center;
+	padding: var(--space-1);
 	border: 1px solid var(--rule);
 	background: var(--surface-200);
+}
+.kf-sheet-attributes dt {
+	color: var(--ink-muted);
+	font-size: 10px;
 }
 .kf-sheet-attributes dd {
 	font: var(--type-name);
