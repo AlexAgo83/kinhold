@@ -4,7 +4,8 @@ import {
 	arrivalFits,
 	arrivalRiverGap,
 	chooseArrival,
-} from "./arrival";
+	firstDraw,
+} from "./region-arrival";
 
 /** A valley: a river along x = 0 with its water at 0, the ground rising gently on both sides. */
 const valley = (overrides: Partial<ArrivalTerrain> = {}): ArrivalTerrain => ({
@@ -86,4 +87,16 @@ test("without a place that fits, the driest gentle point is taken, else the star
 	// Underwater everywhere: nothing to choose, the start stays.
 	const flood = valley({ water: () => 100 });
 	expect(chooseArrival(start, 3, flood)).toEqual(start);
+});
+
+test("the bearings turn as the simulation's seeded stream would", () => {
+	// Captures name arrivals by seed: the copied draw gives what `seededRandom(seed)()` gives.
+	const drawn: [number, number][] = [
+		[0, 0.26642920868471265],
+		[1, 0.6270739405881613],
+		[2, 0.7342509443406016],
+		[7920, 0.16673601930961013],
+		[2 ** 32 - 1, 0.8964226141106337],
+	];
+	for (const [seed, value] of drawn) expect(firstDraw(seed)).toBe(value);
 });

@@ -2,7 +2,6 @@ import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { arrivalClearing, chooseArrival } from "../sim/arrival";
 import type {
 	FieldEvent,
 	fieldOrders,
@@ -17,6 +16,7 @@ import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadModel } from "./model-assets";
 import { projectOrderPaths } from "./order-paths";
+import { arrivalClearing, chooseArrival } from "./region-arrival";
 import { buildRegionHorizon } from "./region-horizon";
 import { hoverTarget, regionHover } from "./region-hover";
 import { regionLootModels } from "./region-loot";

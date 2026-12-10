@@ -1,5 +1,4 @@
-import type { MapPoint } from "./point";
-import { seededRandom } from "./random";
+import type { MapPoint } from "../sim/point";
 
 /** What the arrival choice reads of a region's terrain, in metres. */
 export type ArrivalTerrain = {
@@ -25,6 +24,14 @@ export const arrivalSlope = 0.14;
 export const arrivalRoom = 5;
 /** Radius kept clear of trees and rocks round the arrival: the company's room and a step past it. */
 export const arrivalClearing = arrivalRoom + 3;
+
+/** The first draw of `seededRandom` (src/sim/random.ts) for a seed: render may not call into the simulation. */
+export function firstDraw(seed: number) {
+	const state = ((seed >>> 0) + 0x6d2b79f5) >>> 0;
+	let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+	mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+	return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+}
 
 const rings = { from: 24, to: 156, step: 6 };
 const bearings = 24;
@@ -84,7 +91,7 @@ export function chooseArrival(
 	seed: number,
 	terrain: ArrivalTerrain,
 ): MapPoint {
-	const turn = seededRandom(seed)() * 2 * Math.PI;
+	const turn = firstDraw(seed) * 2 * Math.PI;
 	const gap = Math.max(
 		arrivalRiverGap,
 		terrain.river(start.x, start.y) + arrivalRetreat,
