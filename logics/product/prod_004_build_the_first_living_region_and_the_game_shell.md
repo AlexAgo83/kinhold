@@ -6,7 +6,7 @@
 > Related task: `task_005_optimize_thistlewake_rendering_and_reveal_its_river`
 > Related architecture: (none yet)
 > Reminder: Update status, linked refs, scope, decisions, success signals, and open questions when you edit this doc.
-> Indicators reviewed: 2026-12-04 01:57:18
+> Indicators reviewed: 2026-12-10 15:33:22
 
 # Overview
 Kinfall turns from a scripted test slice (The Ford: ferry, toll, floating "help or rob" choices) to what `prod_001_kinfall` always described: a living world that exists before the player arrives and goes on after. The player enters a first region with no quest, no marker and no guided goal, and finds their own way, as in Kenshi. Everything built for The Ford that serves this stays: generated adjustable characters, the valley simulation with daily schedules, terrain, light, RTS controls and the image-to-3D pipeline.
@@ -56,7 +56,8 @@ flowchart LR
 
 # Key product decisions
 - The world is simulated whether the player is there or not. Agents far from the camera run on the coarse valley simulation; near the camera they are drawn and animated in full.
-- Cities are built from a modular kit (wall segments, towers, gates, houses, stalls) placed by rules. They are not single generated meshes, so that walls can be long, entered and fought over.
+- Cities are built from a modular kit (wall segments, towers, gates, houses, stalls). They are not single generated meshes, so that walls can be long, entered and fought over.
+- Cities, people and factions are not placed by hand (operator decision, 2026-12-10). World creation runs years of simulated history from a few founders, by the rules in `docs/design/npc-life.md`: people build with the kit, settlements grow from camps to cities when their real conditions allow, and factions gather the places that share an opinion on the Seals. The player arrives in a world with a history.
 - People come from the two adjustable base bodies, with a seeded look per person, faction clothing and tools in hand.
 - Terrain comes from simulated erosion and every ground, plant, river and road follows from its maps; nothing is painted against that logic.
 - Interaction is social: a right-click on a person opens a conversation. Requests, jobs and trade come from people with names and reasons.
@@ -79,7 +80,7 @@ The world is believable because it follows one logic: geology shapes the land, w
 # Phases
 1. Finish the open Ford points: residents visible (done), night light (done), screen resolution (done), measured performance pass.
 2. Game shell: main screen, new game, save and load, loading screen, character creator from the Studio, Settings.
-3. First region: an eroded 2 by 2 km Thistlewake terrain first (shown from above, then flown over in game), then the city kit and one walled city, roads and farms, residents' daily life, guards, traders, one bandit area, one creature area, factions acting off-screen.
+3. First region: an eroded 2 by 2 km Thistlewake terrain first (shown from above, then flown over in game), then NPC life from the bottom up (`req_005`): one NPC who survives alone, then camps, trades and the city kit, then the history run that grows settlements, bandits and factions before play.
 4. Talking: conversations with NPCs, requests and jobs from people, trading.
 
 # First milestone
@@ -102,7 +103,7 @@ Reached when a player can, in one sitting and with real input:
 - Not yet:
   - smooth sun and moon cycle and depth of field (shelved patch, to reapply);
   - 60 FPS median acceptance on a mid-range desktop GPU at native resolution. The earlier integrated-GPU terrain-only observation was about 77 ms per frame.
-  - the walled city, NPC daily life in the region, talking to NPCs.
+  - the walled city, NPC daily life in the region, talking to NPCs. Since 2026-12-10 the city is to come from simulated history rather than be placed (`docs/design/npc-life.md`).
 
 # Success signals
 - A new player starts a game, makes a character, and spends twenty minutes in the region without a single instruction on screen, and can say what the city's people were doing.
@@ -111,7 +112,7 @@ Reached when a player can, in one sitting and with real input:
 
 # Open questions
 - Region size for the first proof (1 to 2 km a side is proposed).
-- The first city's identity: which faction holds it, and how it relates to the Seals.
+- The first city's identity is no longer chosen: it is whatever the history run makes of the region.
 - How much the player's starting character is shaped (one person, or a small group as in Kenshi's starts).
 
 # References

@@ -4,7 +4,7 @@
 > Related product: `prod_001_kinfall`, `prod_004_build_the_first_living_region_and_the_game_shell`
 > Related request: `req_000_prove_the_technical_feasibility_of_kinfall`, `req_001_give_kinfall_an_interface_design_system`, `req_002_build_the_ford_playable_slice`, `req_005_give_npcs_a_life_from_the_campfire_to_society`
 > Reminder: Update status, milestone scope, linked refs, risks, and success signals when you edit this doc.
-> Indicators reviewed: 2026-12-02 14:20:13
+> Indicators reviewed: 2026-12-10 15:33:22
 
 # AI Context
 - Summary: The ordered milestones from foundations to release; each opens when the previous one meets its exit signal.
@@ -24,8 +24,8 @@ Kinhold (code name Kinfall) is built fun first, co-op early, scale after. There 
 
 ## 0.2 - The first living region
 - Goal: Prove the game is fun before scaling it: a living region where systems collide and players retell stories. The scripted Ford slice that opened this milestone was retired for this region (`prod_004`); its simulation and render code carry on.
-- Scope: the game shell (main screen, saves, settings, Studio, character creator); the Thistlewake region on eroded terrain with its river; a company led in direct and group control; survival (hunger, fatigue, morale, foraging, cooking, rest, healing); combat with wounds by body part, parry, dodge, morale and orders; loot in a grid inventory; wolves, raiders and deer; then a walled city, people who live their day (`req_005`, `docs/design/npc-life.md`), factions and talking to people; English and French; a private playtest build.
-- State (2026-12-10): the shell, the region, survival, combat, loot and hunting play on main. Nobody lives in the region yet: no city, no daily life, no talking to people, no factions. Next: NPC life, step 1 (`req_005`).
+- Scope: the game shell (main screen, saves, settings, Studio, character creator); the Thistlewake region on eroded terrain with its river; a company led in direct and group control; survival (hunger, fatigue, morale, foraging, cooking, rest, healing); combat with wounds by body part, parry, dodge, morale and orders; loot in a grid inventory; wolves, raiders and deer; then NPC life from the bottom up (`req_005`, `docs/design/npc-life.md`): one NPC who survives, camps and trades, and a history run before play from which the city, bandits and factions grow; talking to people; English and French; a private playtest build.
+- State (2026-12-10): the shell, the region, survival, combat, loot and hunting play on main. Nobody lives in the region yet: no city, no daily life, no talking to people, no factions. Next: NPC life, step 1 (`req_005`). The city and the factions now come from simulated history, which makes that history run a prerequisite of the city.
 - Exit signal: three rounds of private playtests; at least 60% of testers retell an unprompted story with a named character and a cause; at least 70% can explain a bond or grudge; median voluntary session of 25 minutes or more.
 
 ## 0.3 - Co-op
