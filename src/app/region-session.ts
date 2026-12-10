@@ -462,6 +462,7 @@ export async function startRegionSession(
 			needs: body.needs,
 			wound: body.wound,
 			loyalty: body.loyalty,
+			exposure: body.exposure,
 			portrait: lead().card.portrait,
 			name: lead().name(msg),
 			roster: companyRoster(company, msg, new Set(chosen()), pack),

@@ -29,6 +29,14 @@ const mindLabels = {
 	shaken: "hudShaken",
 	breaking: "hudBreaking",
 } as const satisfies Record<MindState, PlainMessage>;
+
+/** The card's word for how a member stands against the weather. */
+const exposureLabels = {
+	warm: "cardWarm",
+	covered: "cardCovered",
+	cold: "cardCold",
+	soaked: "cardSoaked",
+} as const satisfies Record<string, PlainMessage>;
 const tasks = {
 	idle: "hudIdle",
 	move: "hudMoving",
@@ -307,6 +315,8 @@ export function mountRegionHud(
 			wound?: string;
 			/** A recruit's loyalty: its card says it is a recruit and how loyal. */
 			loyalty?: number;
+			/** How the member stands against the night and the rain, said on the card. */
+			exposure?: keyof typeof exposureLabels;
 			portrait?: string;
 			/** The controlled member's name, when the selection can change. */
 			name?: string;
@@ -326,7 +336,7 @@ export function mountRegionHud(
 				needle.style.rotate = `${-compass}rad`;
 			}
 			const { count, feminine } = state.selection;
-			const label = `${count}:${feminine}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.loyalty}:${state.portrait?.length}:${state.name}`;
+			const label = `${count}:${feminine}:${stats.mind}:${stats.health}:${stats.task}:${stats.gait}:${JSON.stringify(state.needs)}:${state.wound}:${state.loyalty}:${state.exposure}:${state.portrait?.length}:${state.name}`;
 			if (label !== statsLabel) {
 				statsLabel = label;
 				const activity = formatMessage(
@@ -337,9 +347,12 @@ export function mountRegionHud(
 						: tasks[stats.task],
 				).toLowerCase();
 				const recruit =
-					state.loyalty === undefined
+					(state.loyalty === undefined
 						? ""
-						: ` · ${formatMessage("cardRecruit", { loyalty: state.loyalty })}`;
+						: ` · ${formatMessage("cardRecruit", { loyalty: state.loyalty })}`) +
+					(state.exposure
+						? ` · ${formatMessage(exposureLabels[state.exposure])}`
+						: "");
 				card.update(selected, {
 					...stats,
 					needs: state.needs,

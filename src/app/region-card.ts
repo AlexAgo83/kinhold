@@ -1,3 +1,4 @@
+import type { Exposure } from "../sim/exposure";
 import { mindState } from "../sim/morale";
 import type { Translator } from "../ui/catalogs/format-message";
 import type { Character } from "../ui/character-creator";
@@ -15,6 +16,8 @@ type Condition = {
 	wound?: string;
 	/** A recruit's loyalty, rounded; none for those who started with the company. */
 	loyalty?: number;
+	/** How the member stands against the night and the rain. */
+	exposure: Exposure;
 };
 
 /**
@@ -105,6 +108,7 @@ export function regionCard(
 			cachedAt = now;
 			const loyal = fieldCharacter.loyalty();
 			cached = {
+				exposure: fieldCharacter.exposure(),
 				needs,
 				...(loyal === undefined ? {} : { loyalty: Math.round(loyal) }),
 				mind: mindState(needs.morale),
