@@ -435,9 +435,7 @@ def build(sex, packs, output):
     pieces = add_generated_pieces(rig, Path(__file__).resolve().parent / "pieces")
     check_pieces(pieces)
     if os.environ.get("KH_CHECKS_ONLY") == "1":
-        # The fit is judged here; the export that follows takes the longest, so a fit under work can stop short of it.
-        print("CHECKS_ONLY done", flush=True)
-        raise SystemExit(0)
+        raise SystemExit(print("CHECKS_ONLY done", flush=True))  # skip the slow export while tuning a fit
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
     sheaths = hang_weapons(rig, clothes + boots + pieces + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-boots+calf", "skin-shins", "garment-boots")
