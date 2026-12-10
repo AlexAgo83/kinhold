@@ -39,7 +39,7 @@ export function createFordCamera(
 ) {
 	let attached = false;
 	let focus = { ...initial };
-	let distance = 22;
+	let distance = 14;
 	let zoomGoal = distance;
 	let yaw = Math.PI / 2;
 	let yawGoal = yaw;
