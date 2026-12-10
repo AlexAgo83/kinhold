@@ -47,6 +47,19 @@ export const wolfClips = {
 	open: "Idle",
 	...standingIn,
 };
+// A deer grazes as it works, lifts its head on the alert (idle) and only ever flinches from a blow.
+export const deerClips = {
+	...wolfClips,
+	work: "Eating",
+	rest: "Idle_Headlow",
+	windUp: "Idle",
+	strike: "Idle",
+	stab: "Idle",
+	punch: "Idle",
+	parry: "Idle_HitReact_Left",
+	dodge: "Idle_HitReact_Left",
+	stagger: "Idle_HitReact_Left",
+};
 // Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
 export const figureClips = (
 	figure: AssetContainer,

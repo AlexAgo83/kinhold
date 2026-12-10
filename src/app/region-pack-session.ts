@@ -5,6 +5,7 @@ import {
 	missCue,
 	strikeCue,
 } from "../render/combat-poses";
+import { windAt } from "../render/world-wind";
 import { bleed, canRise, type Stance, shake } from "../sim/combat";
 import {
 	HOURS_PER_DAY,
@@ -175,19 +176,32 @@ export function regionPackSession(
 			if (!event.slain) return;
 			const body = dogs[event.dog];
 			if (body)
-				session.slain(event.dog, { x: body.x, y: body.y }, spoils(body));
-			cheer(6);
+				session.slain(
+					event.dog,
+					{ x: body.x, y: body.y },
+					spoils(body),
+					body.kind === "deer",
+				);
+			if (body?.kind !== "deer") cheer(6);
 			if (owner)
 				session.journal(
 					(msg) =>
 						msg(
 							body?.kind === "bandit"
 								? "hudEventBanditSlain"
-								: "hudEventDogSlain",
+								: body?.kind === "deer"
+									? "hudEventDeerSlain"
+									: "hudEventDogSlain",
 							{ name: owner.name(msg) },
 						),
 					place(event.member),
 				);
+		} else if (event.type === "bled") {
+			const body = dogs[event.dog];
+			if (!body) return;
+			const point = { x: body.x, y: body.y };
+			session.slain(event.dog, point, [], true);
+			session.journal((msg) => msg("hudEventDeerBled"), point);
 		} else if (event.type === "flee") {
 			cheer(6);
 		} else if (event.type === "clash") {
@@ -271,7 +285,7 @@ export function regionPackSession(
 
 	/** What a look at a dog says: whole, wounded or running. */
 	const condition = (dog: Dog) => {
-		const who = dog.kind === "bandit" ? "bandit" : "dog";
+		const who = dog.kind ?? "dog";
 		return dog.state === "flee"
 			? (`${who}Fleeing` as "dogFleeing")
 			: dog.health < dog.maxHealth
@@ -345,9 +359,12 @@ export function regionPackSession(
 			if (!dog) return;
 			const { formatMessage: msg } = session.translator();
 			session.menu(
-				msg(dog.kind === "bandit" ? "banditName" : "dogName"),
+				msg(`${dog.kind ?? "dog"}Name` as "dogName"),
 				[
-					[msg("combatAttackDog"), () => attack(index)],
+					[
+						msg(dog.kind === "deer" ? "combatHunt" : "combatAttackDog"),
+						() => attack(index),
+					],
 					[
 						msg("hudExamine"),
 						() =>
@@ -545,6 +562,7 @@ export function regionPackSession(
 						total,
 						memberNext,
 						view.walkable,
+						windAt(total).direction,
 					);
 					for (const event of fresh) {
 						popFor(session, dogs, event, health, (member) => ({

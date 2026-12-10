@@ -12,6 +12,7 @@ Fear comes from timing more than stats: a dangerous pack strikes hardest at a sq
 |---|---|---|---|---|
 | Ploddock (Burrowback) | Thistlewake, Furrow farms | Hump-backed grazer, long low neck, broad splayed feet | Docile; the main pack animal and a slow mount; milk, hide, food; bolts when wounded | Low |
 | Ditchdog (Rag-hound) | Everywhere | Lean, long-eared, ragged mane | The one tameable companion: warns of Sighs and raiders and fights beside the squad; feral packs hunt the wounded | Low to mid |
+| Deer (doe) | Meadows and wood edges | Slender grazer, long neck, white rump | Passive game in herds of one to four: grazes, lifts its head at a walker, bolts from one who comes close and settles once safe; never fights. Noticed later by a sneaking, downwind or perceptive hunter. A wounded deer runs and bleeds out where it stops. A kill is skinned (six seconds) for four cuts of venison, a hide and a bone; a day's eating for two | None |
 | Reedrunner (Fenstrider) | Thistlewake river | Tall flightless bird on stilt legs | Flees on sight; meat and feathers for canvas and fletching | Low |
 | Gullymaw (Ledgejaw) | Ochre Steps | Flat, rock-coloured ambusher with a wide head | Waits on terrace edges and drags its target over the drop; guaranteed limb wounds; valuable hide | High |
 | Pinecoat (Lampbear) | Lanternfell | Shaggy bulk walking on its knuckles | Territorial; raids food stores at night, drawn by visible stock; meat and fur | Mid to high |

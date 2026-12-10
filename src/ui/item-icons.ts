@@ -35,6 +35,10 @@ const icons: Readonly<Record<string, string>> = {
 	rations: new URL("../../assets/ui/items/rations.webp", import.meta.url).href,
 	bandages: new URL("../../assets/ui/items/bandages.webp", import.meta.url)
 		.href,
+	// Rendered from tools/animation/game_items.py's file.
+	venison: new URL("../../assets/ui/items/venison.webp", import.meta.url).href,
+	hide: new URL("../../assets/ui/items/hide.webp", import.meta.url).href,
+	bone: new URL("../../assets/ui/items/bone.webp", import.meta.url).href,
 };
 
 // A plain bundle for a kind without a picture, such as one a newer build added.

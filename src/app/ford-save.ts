@@ -272,6 +272,7 @@ function withKnownItems(save: RegionSave): RegionSave {
 						box.kind === "bush" ||
 						box.kind === "herbs" ||
 						lyingBody(box) ||
+						box.skin ||
 						box.inventory.items.length,
 				),
 		}),

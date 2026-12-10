@@ -24,6 +24,7 @@ export function regionPack(
 		node: TransformNode;
 		pawn: ReturnType<typeof makePawn>;
 		seed?: number;
+		deer?: boolean;
 		/** The garments a raider was last dressed in, as one string, so it is dressed again only when they change. */
 		dressed?: string;
 		/** A blow met (a stagger, a block, a dodge) held over the dog's own state for a while. */
@@ -40,8 +41,16 @@ export function regionPack(
 	const ring = selectionRing(scene, anchor);
 	ring.material = fordMaterial(scene, "inspected", "#d9573b", false);
 	ring.setEnabled(false);
-	function add(index: number, seed?: number) {
+	function add(index: number, seed?: number, deer = false) {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
+		if (deer) {
+			bodies[index] = {
+				node,
+				pawn: makePawn("deer", node, 7000 + index),
+				deer,
+			};
+			return;
+		}
 		if (seed !== undefined) {
 			// A raider is a man drawn from the seed (face, hair, skin), dressed in what it wears.
 			bodies[index] = { node, pawn: makePawn("raider", node, seed), seed };
@@ -75,7 +84,11 @@ export function regionPack(
 							project,
 							at,
 							dog.heading,
-							dog.seed === undefined ? "wolf" : "man",
+							dog.kind === "deer"
+								? "deer"
+								: dog.seed === undefined
+									? "wolf"
+									: "man",
 						),
 		};
 	};
@@ -116,9 +129,13 @@ export function regionPack(
 			}
 			const poses: string[] = [];
 			dogs.forEach((dog, index) => {
-				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
-				if (!bodies[index] || bodies[index].seed !== dog.seed)
-					add(index, dog.seed);
+				const deer = dog.kind === "deer";
+				const stale = (found = bodies[index]) =>
+					!found || found.seed !== dog.seed || Boolean(found.deer) !== deer;
+				if (stale()) {
+					bodies[index]?.node.dispose();
+					add(index, dog.seed, deer);
+				}
 				const body = bodies[index];
 				if (!body) return;
 				const garments = worn[index];
@@ -157,11 +174,13 @@ export function regionPack(
 									)
 								: dog.circling
 									? "walk"
-									: dog.state === "chase" || dog.state === "flee"
-										? "run"
-										: dog.state === "roam" && (body.still ?? 0) < 500
-											? "walk"
-											: "idle";
+									: dog.state === "graze"
+										? "work"
+										: dog.state === "chase" || dog.state === "flee"
+											? "run"
+											: dog.state === "roam" && (body.still ?? 0) < 500
+												? "walk"
+												: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(

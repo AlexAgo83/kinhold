@@ -27,6 +27,7 @@ import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
 import {
+	deerClips,
 	figureClips,
 	humanoidClips,
 	type Pose,
@@ -36,9 +37,11 @@ import {
 
 /** The wolf pack's models are drawn at this scale, to sit beside the 1.8 m figures. */
 export const wolfScale = 0.44;
+/** The doe stands about 4.3 units tall in its source: drawn 1.5 m to the top of its head. */
+const deerScale = 0.35;
 /** How tall the game draws every figure, in metres. */
 export const figureHeight = 1.8;
-export type FordPawn = "company" | "villager" | "raider" | "wolf";
+export type FordPawn = "company" | "villager" | "raider" | "wolf" | "deer";
 
 const colors = { company: "#75d7ae", villager: "#f0d998", raider: "#e79a5a" };
 
@@ -114,6 +117,7 @@ export function fordPawnModels(
 	people: AssetContainer,
 	wolves: AssetContainer,
 	figures: AssetContainer[] = [],
+	deer?: AssetContainer,
 ) {
 	const fabrics = factionCloth(scene);
 	let unnamed = 1_000_000;
@@ -123,7 +127,7 @@ export function fordPawnModels(
 		seed = unnamed++,
 		chosen?: ChosenLook,
 	) => {
-		const wolf = kind === "wolf";
+		const wolf = kind === "wolf" || kind === "deer";
 		// People are drawn from the generated base bodies: a seed fixes body, face, hair and garments,
 		// unless the player made this person in the creator.
 		const figure =
@@ -141,7 +145,8 @@ export function fordPawnModels(
 				? figureLook(seed, kind, parts, parts.beards.length > 0)
 				: undefined;
 		const look = drawn && chosen ? { ...drawn, ...chosen.look } : drawn;
-		const asset = figure ?? (wolf ? wolves : people);
+		const asset =
+			figure ?? (kind === "deer" && deer ? deer : wolf ? wolves : people);
 		const clips = figure
 			? figureClips(
 					figure,
@@ -149,13 +154,15 @@ export function fordPawnModels(
 					look?.rest ?? "Idle",
 					look?.idle,
 				)
-			: wolf
-				? wolfClips
-				: humanoidClips;
+			: kind === "deer"
+				? deerClips
+				: wolf
+					? wolfClips
+					: humanoidClips;
 		const model = new TransformNode(kind, scene);
 		model.parent = parent;
 		// The sources face +Z. Normalize the wolf pack's larger scale to the slice.
-		if (wolf) model.scaling.setAll(wolfScale);
+		if (wolf) model.scaling.setAll(kind === "deer" ? deerScale : wolfScale);
 		// Keep the source names: outfits and proportions find their pieces and joints by name.
 		// Figures own their materials so each person can carry their own skin and hair tones.
 		const spawned = asset.instantiateModelsToScene(

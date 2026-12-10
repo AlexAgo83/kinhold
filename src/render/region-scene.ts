@@ -14,7 +14,7 @@ import { resources } from "./bench-resources";
 import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
-import { loadModel } from "./model-assets";
+import { loadGameItems, loadModel } from "./model-assets";
 import { projectOrderPaths } from "./order-paths";
 import { arrivalClearing, chooseArrival } from "./region-arrival";
 import { buildRegionHorizon } from "./region-horizon";
@@ -146,12 +146,14 @@ export async function startRegionScene(
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = buildRegionRiver(scene, region.river);
 	// The player's character: the creator's look on its base body, walking where it is sent.
-	const [woman, man, wolf] = await Promise.all([
+	const [woman, man, wolf, deer, spoils] = await Promise.all([
 		loadModel(scene, "woman-average-outfit"),
 		loadModel(scene, "man-average-outfit"),
 		loadModel(scene, "wolf"),
+		loadModel(scene, "deer"),
+		loadGameItems(scene),
 	]);
-	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man]);
+	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man], deer);
 	const pack = regionPack(canvas, scene, makePawn, height);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const members = company.map(({ look, spawn, orders }, index) => {
@@ -199,7 +201,12 @@ export async function startRegionScene(
 		height,
 		// shortcut: chests open toward the first member; pass the opener once several members act.
 		first.player,
-		[...man.transformNodes, ...man.meshes],
+		[
+			...man.transformNodes,
+			...man.meshes,
+			...spoils.transformNodes,
+			...spoils.meshes,
+		],
 	);
 	// What lies under a screen point: the hover cursor shows it, and a right click acts on it.
 	const target = (screen: MapPoint, markerId?: string) =>
