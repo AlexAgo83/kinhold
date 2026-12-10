@@ -2,7 +2,10 @@
 	flex: 1;
 	min-height: 0;
 	display: grid;
-	grid-template-columns: minmax(240px, 22%) minmax(0, 1fr) minmax(260px, 24%);
+	grid-template: minmax(0, 1fr) / minmax(240px, 22%) minmax(0, 1fr) minmax(
+			260px,
+			24%
+		);
 	gap: 12px;
 	padding: 12px;
 }
@@ -12,8 +15,9 @@
 .kf-world__canvas {
 	justify-self: center;
 	align-self: center;
+	height: 100%;
+	width: auto;
 	max-width: 100%;
-	max-height: 100%;
 	aspect-ratio: 1;
 	cursor: grab;
 	touch-action: none;

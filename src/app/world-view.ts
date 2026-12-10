@@ -262,7 +262,7 @@ export function worldView(
 			const y0 = selected.ty * tileSize;
 			context.strokeRect(...rect(x0, y0, x0 + tileSize, y0 + tileSize));
 		}
-		canvas.dataset.worldScale = number.format(view.scale);
+		canvas.dataset.worldScale = view.scale.toFixed(5);
 		canvas.dataset.worldState = state;
 		canvas.dataset.worldTile = selected ? `${selected.tx},${selected.ty}` : "";
 		canvas.dataset.worldLayer = layer;
@@ -301,7 +301,7 @@ export function worldView(
 		rows.tile.output.textContent = `${selected.tx}, ${selected.ty}`;
 		rows.region.output.textContent =
 			regionName(x0 + tileSize / 2, y0 + tileSize / 2) ?? "";
-		rows.range.output.textContent = `x ${x0} to ${x0 + tileSize}, y ${y0} to ${y0 + tileSize}`;
+		rows.range.output.textContent = `x ${x0} → ${x0 + tileSize}, y ${y0} → ${y0 + tileSize}`;
 		rows.baked.output.textContent = msg(
 			isBaked(selected.tx, selected.ty) ? "worldBakedYes" : "worldBakedNo",
 		);
