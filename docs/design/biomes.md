@@ -86,3 +86,7 @@ Operator decision, 2026-12-02. The year of about 150 in-game days has four seaso
 - **Fog takes the sky colour.** Distance pales and blues far planes; this creates immensity far more than draw distance does.
 - **Night stays readable.** A strong cold moon, crisp silhouettes, warm fires and lanterns. Teal from Sighs and spill is the only cold light that glows.
 - **Vegetation is planted by rules.** Each biome declares its species, densities by slope and altitude, and tints; everything is instanced, never placed by hand.
+
+## Lanternfell ground profile
+
+The generated Lanternfell ground (`src/sim/world/biome-lantern.ts`) adds three shapes to the coarse field, weighted by the biome weight so borders blend. Ridges: domain-warped ridged noise raises steep pine slopes where a slow highland band is strong and leaves plateaus where it is weak. Basin: a round hollow about 42 m deep at the cold lake of the plan, so a lake bed exists for water later. Terraces: within about 500 m of the lantern town the ground is pulled onto 6 m treads. The lake and the town move with the seed by up to 300 m. The ground blend leans towards bare earth (0.35 instead of 0.15), which reads as grey rock and dark soil under the cold palette.
