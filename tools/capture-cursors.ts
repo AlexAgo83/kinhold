@@ -64,18 +64,17 @@ export async function cursorShots(
 					(marker) =>
 						marker.visible &&
 						onScreen(marker) &&
-						Math.hypot(marker.x - lead.x, marker.y - lead.y) > 30,
+						Math.hypot(marker.x - lead.x, marker.y - lead.y) > 24,
 				);
 			const hostile = document.querySelector<HTMLElement>(
 				'.kf-float-bar[data-hostile="true"]:not([hidden])',
 			);
-			const loot = [
-				...document.querySelectorAll<HTMLElement>(".kf-loot-marker"),
-			]
-				.map((marker) => marker.getBoundingClientRect())
-				.find(
-					(box) => box.width && box.top > 80 && box.bottom < innerHeight - 200,
-				);
+			// The loot in the world, projected: the hover finds its model under that point.
+			const loot = (
+				JSON.parse(canvas?.dataset.loot ?? "[]") as (Spot & {
+					visible: boolean;
+				})[]
+			).find((spot) => spot.visible && onScreen(spot));
 			const panel = document
 				.querySelector(".kf-region-hint")
 				?.getBoundingClientRect();
@@ -87,10 +86,7 @@ export async function cursorShots(
 							y: Number.parseFloat(hostile.style.top) + 28,
 						}
 					: undefined,
-				loot: loot && {
-					x: loot.x + loot.width / 2,
-					y: loot.y + loot.height / 2,
-				},
+				loot: loot && { x: loot.x, y: loot.y },
 				hud: panel && {
 					x: panel.x + panel.width / 2,
 					y: panel.y + panel.height / 2,
@@ -103,14 +99,13 @@ export async function cursorShots(
 		await shot(`cursor-${state}`);
 		await unmark(page);
 	};
-	// Before the fight the company stands together in the open and the chest's marker shows: ally and loot.
+	// Before the fight the company stands together in the open and loot lies about: ally and loot.
 	await stepRegionClock(page, 2000);
+	// Closer in, the members standing together come apart on screen.
+	await page.mouse.move(683, 380);
+	await page.mouse.wheel(0, -700);
+	await page.waitForTimeout(800);
 	const early = await spots();
-	console.log(
-		"cursor-spots",
-		await canvas.evaluate((node) => node.dataset.player?.slice(0, 600)),
-		await page.locator(".kf-loot-marker").count(),
-	);
 	await take("ally", early.ally);
 	await take("loot", early.loot);
 	await closeOnFight(page, canvas);
