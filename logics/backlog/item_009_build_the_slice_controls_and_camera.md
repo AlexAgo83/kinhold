@@ -8,7 +8,7 @@
 > Complexity: Medium
 > Theme: The Ford
 > Reminder: Update status/understanding/confidence/progress and linked request/task references when you edit this doc.
-> Indicators reviewed: 2026-12-10 12:37:56
+> Indicators reviewed: 2026-12-10 13:41:56
 > Owner: Codex
 
 # AI Context
@@ -58,7 +58,7 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-10T11:37:56.034368+00:00 | jarvis | 04a60de094 | Kinhold M1 : contrôles et caméra de la tranche | closed |  | Outcome: failed. Nettoyage des copies : Worker : nettoyage non confirmé : Worker transport unavailable or invalid response  Jarvis committed the work the agent left uncommitted (`0da4512818c7d50c1043c103ec567bdbbc59dff5`).  Le Gué est jouable depuis l’accueil de Kinfall. La scène démarre en pause, avec toute la comp |
+| 2026-12-10T12:41:56.387828+00:00 | jarvis | 04a60de094 | Kinhold M1 : contrôles et caméra de la tranche | closed |  | Outcome: failed. Nettoyage des copies : Worker : Commits absents de main et des branches publiées ; copie conservée.  Jarvis committed the work the agent left uncommitted (`0da4512818c7d50c1043c103ec567bdbbc59dff5`).  Le Gué est jouable depuis l’accueil de Kinfall. La scène démarre en pause, avec toute la compagnie |
 | 2026-12-09T09:53:55.649520+00:00 | jarvis | 0719594f2d | Kinhold M1 : contrôles et caméra de la tranche | closed |  | Outcome: failed. Nettoyage des copies : Worker : Commits absents de main et des branches publiées ; copie conservée.  Jarvis committed the work the agent left uncommitted (`a5236c9356dd232ab2ca84f7f5b04eaf0fd5a9b8`).  Les commandes et la caméra du Gué sont implémentées dans `/?combat=1`. Le joueur peut contrôler un |
 | 2026-12-02T13:31:37.342418+00:00 | jarvis | a7eaf9f790 | Kinhold M1 : contrôles et caméra de la tranche | merged | https://github.com/AlexAgo83/kinhold/pull/30 | Merge SHA: c6055590356ba99bc62fd7a588073d7fc2025f80 |
 
