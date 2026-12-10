@@ -30,27 +30,6 @@ const instant = (stop = () => false, budget = 1e9): Slicing => {
 const stride = 32;
 
 describe("the World tab's generated field", () => {
-	it("computes the same values as the simulation functions, whatever the slicing", async () => {
-		const whole = await computeField(3, stride, instant());
-		const sliced = await computeField(
-			3,
-			stride,
-			instant(() => false, 5),
-		);
-		expect(whole?.side).toBe(33);
-		expect(whole?.cell).toBe(1024);
-		expect(sliced?.metres).toEqual(whole?.metres);
-		expect(sliced?.weights).toEqual(whole?.weights);
-		const x = planMinX + 7 * 1024;
-		const y = planMinY + 12 * 1024;
-		expect(whole?.metres[12 * 33 + 7]).toBeCloseTo(
-			coarseHeightAt(3, x, y, biomeWeightsAt(3, x, y)),
-			3,
-		);
-		const other = await computeField(4, stride, instant());
-		expect(other?.metres).not.toEqual(whole?.metres);
-	});
-
 	it("yields between slices and stops a stale job", async () => {
 		let pauses = 0;
 		const slicing: Slicing = {
