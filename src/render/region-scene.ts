@@ -11,6 +11,7 @@ import type {
 import type { MapPoint } from "../sim/point";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
+import { campfire } from "./campfire";
 import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
@@ -155,6 +156,7 @@ export async function startRegionScene(
 	]);
 	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man], deer);
 	const pack = regionPack(canvas, scene, makePawn, height);
+	const fire = campfire(scene, height);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const members = company.map(({ look, spawn, orders }, index) => {
 		// A new game's members stand side by side around the start.
@@ -417,6 +419,8 @@ export async function startRegionScene(
 			return { x: point.x - region.start.x, y: point.y - region.start.y };
 		},
 		showPack: pack.sync,
+		/** The company's campfire: where it is, whether it burns, and the hour of day for its glow. */
+		campfire: fire,
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
 		cue: (

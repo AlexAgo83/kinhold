@@ -27,6 +27,8 @@ type Deps = {
 	closed: () => void;
 	/** A body being searched, shown beside the backpack. */
 	loot?: SheetLoot;
+	/** Whether a member (by roster index) sits by the lit fire, where food can be cooked. */
+	warm?: (index: number) => boolean;
 };
 
 /** Opens the sheet of every member of the company; `closed` runs when it is dismissed. */
@@ -35,13 +37,14 @@ export function openCompanySheet(deps: Deps) {
 	sounds.page();
 	openCharacterSheet(
 		translator,
-		company.map(({ fieldCharacter, name, orders }) =>
+		company.map(({ fieldCharacter, name, orders }, index) =>
 			sounds.used(
 				fieldCharacter.sheet(
 					name(translator.formatMessage),
 					deps.player,
 					(id) => deps.drop(id, fieldCharacter.pack),
-					() => orders.task === "working",
+					// Raw food cooks at work, or by the company's lit fire.
+					() => orders.task === "working" || (deps.warm?.(index) ?? false),
 					{
 						items: deps.nearby,
 						take: (id) => deps.pickUp(id, fieldCharacter.pack),

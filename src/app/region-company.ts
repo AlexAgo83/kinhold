@@ -21,9 +21,11 @@ export function regionCompany(
 		lowPreset: () => boolean;
 		changed: () => void;
 		journal(message: JournalEntry["message"], point: MapPoint): void;
+		/** Whether the member (by roster index) sits by the company's lit fire. */
+		warm?: (index: number) => boolean;
 	},
 ) {
-	return stored.map(({ character, sheet, position, heading }) => {
+	return stored.map(({ character, sheet, position, heading }, index) => {
 		const name = (msg: Translator["formatMessage"]) =>
 			character?.name ?? msg("varn");
 		let orders: ReturnType<typeof fieldOrders> | undefined;
@@ -43,6 +45,7 @@ export function regionCompany(
 					point,
 				),
 			() => orders?.restPose,
+			() => session.warm?.(index) ?? false,
 		);
 		orders = fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete);
 		const own = orders;

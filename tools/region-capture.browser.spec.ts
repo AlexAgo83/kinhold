@@ -9,6 +9,7 @@ import {
 import { windAt } from "../src/render/world-wind";
 import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
+import { campShots } from "./capture-camp";
 import { chaseShots } from "./capture-chase";
 import { cursorShots } from "./capture-cursors";
 import { colourShots, faceShots } from "./capture-face";
@@ -513,6 +514,8 @@ const scenarios: Record<
 	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	// Hold here, fall back here and focus a raider, each with the real mouse; K clears the focus.
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
+	// A campfire at dusk: lit from the ground menu, then the company resting round it.
+	camp: (page, canvas, shot) => campShots(page, canvas, shot),
 	// Spare a raider, a refusal, spare and accept another, the recruit on its card.
 	recruit: (page, canvas, shot) => recruitShots(page, canvas, shot),
 	// A member at the end of their nerve breaks and flees, flees again once loaded, holds on K and rallies.

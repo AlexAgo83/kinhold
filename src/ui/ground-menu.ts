@@ -9,6 +9,7 @@ export type GroundAction =
 	| "wait"
 	| "rest"
 	| "lie"
+	| "campfire"
 	| "holdHere"
 	| "fallBack"
 	| "examine";
@@ -26,9 +27,22 @@ const rows: readonly Row[] = [
 	{ action: "wait", label: "hudWaitHere", hint: "hudWaitKey" },
 	{ action: "rest", label: "hudRest", hint: "hudRestKey" },
 	{ action: "lie", label: "hudLie", hint: "hudLieKey" },
+	{ action: "campfire", label: "hudLightFire", hint: "hudLightFireHint" },
 	{ action: "holdHere", label: "hudHoldHere", hint: "hudCombatOrder" },
 	{ action: "fallBack", label: "hudFallBack", hint: "hudCombatOrder" },
 	{ action: "examine", label: "hudExamine", hint: "hudDefaultAction" },
+];
+
+/** The actions bare ground offers. */
+export const groundDefaults: readonly GroundAction[] = [
+	"go",
+	"gather",
+	"work",
+	"wait",
+	"rest",
+	"lie",
+	"holdHere",
+	"fallBack",
 ];
 
 /**
@@ -130,21 +144,16 @@ export function groundMenu(
 		show(
 			point: { x: number; y: number },
 			title = formatMessage("hudGround"),
-			// Nothing on bare ground can be examined.
-			allowed: ReadonlySet<GroundAction> = new Set([
-				"go",
-				"gather",
-				"work",
-				"wait",
-				"rest",
-				"lie",
-				"holdHere",
-				"fallBack",
-			]),
+			// Nothing on bare ground can be examined; a fire is offered only when it can be lit.
+			allowed: ReadonlySet<GroundAction> = new Set(groundDefaults),
 		) {
 			heading.textContent = title;
-			for (const control of buttons)
-				control.disabled = !allowed.has(control.dataset.action as GroundAction);
+			for (const control of buttons) {
+				const action = control.dataset.action as GroundAction;
+				control.disabled = !allowed.has(action);
+				// The fire shows only when it can be lit, rather than greyed out every time.
+				control.hidden = action === "campfire" && control.disabled;
+			}
 			buttons[0]?.classList.add("kf-ground-menu__default");
 			menu.replaceChildren(heading, ...buttons);
 			menu.hidden = false;

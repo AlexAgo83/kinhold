@@ -3,6 +3,7 @@ import {
 	startingInventory,
 	wornGarments,
 } from "../../content/field-inventory";
+import { fireComfort } from "../sim/camp";
 import {
 	attributes,
 	type LevelRise,
@@ -10,6 +11,7 @@ import {
 	roseToday,
 	skillFamilies,
 } from "../sim/characteristics";
+import { shake } from "../sim/combat";
 import {
 	bodyParts,
 	type FieldProfile,
@@ -107,6 +109,8 @@ export function fieldCharacterSession(
 	hour: () => number,
 	onRise: (event: LevelRise, point: MapPoint) => void,
 	rest: () => RestPose | undefined = () => undefined,
+	/** Whether the character sits by a lit fire: it rests them and lifts their morale (see `camp`). */
+	warm: () => boolean = () => false,
 ) {
 	const profile =
 		saved?.profile ??
@@ -132,6 +136,14 @@ export function fieldCharacterSession(
 			rest: rest(),
 			night: isNight(now % HOURS_PER_DAY),
 		});
+		if (now > needsHour && warm()) {
+			const comfort = fireComfort(now - needsHour);
+			profile.needs.fatigue = Math.max(
+				0,
+				profile.needs.fatigue - comfort.fatigue,
+			);
+			shake(profile, comfort.morale);
+		}
 		needsHour = Math.max(needsHour, now);
 		return now;
 	}
