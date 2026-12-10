@@ -39,7 +39,7 @@ export type SessionSave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 7;
+	version: 8;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -54,6 +54,9 @@ export type RegionSave = {
 	/** The game around the company: its speed, the selection and groups, and the pack. */
 	session?: SessionSave;
 };
+
+/** Version 7 characters stored skin as one of six tone indices, where version 8 keeps a `#rrggbb` colour and skin layers. */
+type RegionSaveV7 = Omit<RegionSave, "version"> & { version: 7 };
 
 /** Version 6 characters stored hair as one of six tone indices, where version 7 keeps a `#rrggbb` colour. */
 type RegionSaveV6 = Omit<RegionSave, "version"> & { version: 6 };
@@ -91,6 +94,7 @@ const companionOffsets = [
 export function upgradeSave(stored: unknown): RegionSave | null {
 	let save = stored as
 		| RegionSave
+		| RegionSaveV7
 		| RegionSaveV6
 		| RegionSaveV5
 		| RegionSaveV4
@@ -151,10 +155,11 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 	}
 	if (save?.version === 5) save = { ...save, version: 6 };
 	if (save?.version === 6) save = { ...save, version: 7 };
+	if (save?.version === 7) save = { ...save, version: 8 };
 	if (!validSave(save as RegionSave | null)) return null;
 	const valid = save as RegionSave;
-	// Face settings and colours come from the player's storage: keep the known ones, clamped, whatever the
-	// version; an old hair tone index becomes its colour here.
+	// Face settings, colours and skin layers come from the player's storage: keep the known ones, clamped, whatever the
+	// version; old skin and hair tone indices become their colours here.
 	return {
 		...valid,
 		company: valid.company.map((member) =>
@@ -196,7 +201,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 7 &&
+		save?.version === 8 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&
@@ -384,7 +389,7 @@ export function snapshot(
 	game?: SessionSave,
 ): RegionSave {
 	return {
-		version: 7,
+		version: 8,
 		scene: "region",
 		region: regionId,
 		...time,

@@ -1,6 +1,7 @@
 import type { FaceShape } from "./face-shape";
 import type { ModelId } from "./model-manifest";
 import { modelPreview } from "./model-preview";
+import type { SkinLayers } from "./skin-paint";
 
 /** What a portrait needs of a character: the creator's look and what is worn now. */
 export type PortraitLook = {
@@ -11,9 +12,10 @@ export type PortraitLook = {
 	hair?: string;
 	beard?: string;
 	face?: FaceShape;
-	skin?: number;
+	skinColour?: string;
 	hairColour?: string;
 	eyeColour?: string;
+	skinLayers?: SkinLayers;
 };
 
 const cache = new Map<string, Promise<string | undefined>>();
@@ -60,7 +62,7 @@ function draw(look: PortraitLook, size: number) {
 		if (!parts) return undefined;
 		view.proportions(look.proportions);
 		view.wear(look.worn, look.head, look.hair, look.beard, look.face);
-		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
+		view.colour(look);
 		view.play("Idle", true);
 		return parts;
 	});

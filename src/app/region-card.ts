@@ -53,9 +53,10 @@ export function regionCard(
 				hair: character.hair,
 				beard: character.beard,
 				face: character.face,
-				skin: character.skin,
+				skinColour: character.skinColour,
 				hairColour: character.hairColour,
 				eyeColour: character.eyeColour,
+				skinLayers: character.skinLayers,
 			};
 			const size = lowPreset() ? 64 : 128;
 			const key = `${size}:${JSON.stringify(look)}`;

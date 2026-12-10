@@ -1,6 +1,12 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
-import { eyeColours, hairColours } from "./character-colours";
+import {
+	eyeColours,
+	hairColours,
+	randomSkinLayers,
+	skinColours,
+} from "./character-colours";
 import type { Character } from "./character-creator";
+import { skinSection } from "./character-creator-skin";
 import { swatchGrid } from "./character-creator-swatches";
 import { type FaceSettings, faceSliders } from "./character-face";
 import { element, icon, path } from "./dom";
@@ -23,18 +29,13 @@ export type Preview = {
 		beard?: string,
 		face?: FaceSettings,
 	): void;
-	colour(skin: number, hair?: string, eyes?: string): void;
+	colour(
+		tint: Pick<
+			Character,
+			"skinColour" | "hairColour" | "eyeColour" | "skinLayers"
+		>,
+	): void;
 };
-// Swatch colours shown for the renderer's six skin tones.
-const appearanceTones = [
-	[
-		"skin",
-		"creatorSkin",
-		"creatorFace",
-		["#f1d4bd", "#e2b89a", "#c99a78", "#a97a58", "#7f573e", "#563a2a"],
-		1,
-	],
-] as const;
 const colourGrids = [
 	["hairColour", "creatorHairColour", "creatorLooks", hairColours],
 	["eyeColour", "creatorEyeColour", "creatorFace", eyeColours],
@@ -52,6 +53,7 @@ const families = [
 		"M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-5 8 5-2 5 2m-5-2v6m0 0-3 6m3-6 3 6",
 	],
 	["creatorFace", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-3 10q3 3 6 0"],
+	["creatorSkin", "M12 3C8 8 6 11 6 14a6 6 0 0 0 12 0c0-3-2-6-6-11Z"],
 	["creatorLooks", "M6 17c-4-7 0-13 6-13s10 6 6 13M6 10c4 0 7-2 9-5"],
 	["creatorOutfit", "m8 4-5 5 3 3 2-1v9h8v-9l2 1 3-3-5-5c-1 4-7 4-8 0Z"],
 	[
@@ -288,40 +290,15 @@ export function creatorFamilies(
 	});
 
 	function tint() {
-		preview.colour(
-			character.skin ?? 1,
-			character.hairColour,
-			character.eyeColour,
-		);
+		preview.colour({
+			skinColour: character.skinColour,
+			hairColour: character.hairColour,
+			eyeColour: character.eyeColour,
+			skinLayers: character.skinLayers,
+		});
 	}
-	const tones = appearanceTones.map(
-		([part, label, family, swatches, fallback]) => {
-			const current = () => character[part] ?? fallback;
-			const tone = stepper(
-				translator,
-				label,
-				swatches.map((_, index) => [
-					index,
-					msg("creatorTone", { number: index + 1 }),
-				]),
-				current,
-				(value) => {
-					character[part] = value;
-					update();
-					tint();
-				},
-			);
-			function update() {
-				tone.update();
-				const swatch = element("span", "kf-creator__swatch");
-				swatch.style.background =
-					swatches[current()] ?? swatches[fallback] ?? "";
-				tone.value.prepend(swatch);
-			}
-			sections.get(family)?.append(tone.root);
-			return update;
-		},
-	);
+	const skin = skinSection(translator, character, tint);
+	sections.get("creatorSkin")?.append(skin.root);
 
 	const grids = colourGrids.map(([part, label, family, colours]) => {
 		const grid = swatchGrid(translator, label, colours, {
@@ -377,7 +354,7 @@ export function creatorFamilies(
 		for (const update of [
 			...ranges,
 			...faceRanges,
-			...tones,
+			skin.update,
 			...grids,
 			...clothes,
 		])
@@ -392,7 +369,7 @@ export function creatorFamilies(
 	for (const update of [
 		...ranges,
 		...faceRanges,
-		...tones,
+		skin.update,
 		...grids,
 		...clothes,
 	])
@@ -444,11 +421,11 @@ export function randomizeAppearance(character: Character, styles: FaceStyles) {
 	character.head = otherStyle(styles.heads, character.head);
 	character.hair = otherStyle(styles.hairs, character.hair);
 	character.beard = otherStyle([undefined, ...styles.beards], character.beard);
-	for (const [key, , , swatches, fallback] of appearanceTones)
-		character[key] = differentIndex(
-			swatches.length,
-			character[key] ?? fallback,
-		);
+	character.skinColour = otherStyle(skinColours, character.skinColour);
+	character.skinLayers = randomSkinLayers(
+		Math.random,
+		character.body === "man",
+	);
 }
 
 function otherStyle(

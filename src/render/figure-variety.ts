@@ -1,6 +1,7 @@
 import type { FaceShape } from "./face-shape";
-import { hairPalette } from "./figure-colours";
+import { hairPalette, skinPalette } from "./figure-colours";
 import type { Proportions } from "./figure-proportions";
+import type { SkinLayers } from "./skin-paint";
 
 type Role = "company" | "villager" | "raider";
 
@@ -24,11 +25,22 @@ export type FigureLook = {
 	rest: string;
 	/** The standing pose this person falls into when doing nothing. */
 	idle: string;
-	/** An index into the skin tone table of figure-equipment, and `#rrggbb` hair and iris colours. */
-	skin: number;
+	/** `#rrggbb` skin, hair and iris colours (as made without one) and the skin layers. */
+	skinColour?: string;
 	hairColour?: string;
 	eyeColour?: string;
+	skinLayers?: SkinLayers;
 };
+
+/** Skin layers for a generated person: a few freckles, the odd scar, body hair on some men. */
+function randomSkinLayers(next: () => number, man: boolean) {
+	const layers: SkinLayers = {};
+	if (next() < 0.2) layers.freckles = 1 + Math.floor(next() * 3);
+	if (next() < 0.12)
+		layers.scar = (["face", "arm", "torso"] as const)[Math.floor(next() * 3)];
+	if (man && next() < 0.45) layers.bodyHair = 1 + Math.floor(next() * 3);
+	return layers;
+}
 
 /** Small deterministic generator, so a resident keeps the same look at every visit. */
 function random(seed: number) {
@@ -88,7 +100,8 @@ export function figureLook(
 			next() < 0.5
 				? "Idle"
 				: (pick(have(["FoldArms", "Talk", "HoldLantern", "Drink"])) ?? "Idle"),
-		skin: Math.floor(next() * 6),
+		skinColour: skinPalette[Math.floor(next() * skinPalette.length)],
 		hairColour: hairPalette[Math.floor(next() * hairPalette.length)],
+		skinLayers: randomSkinLayers(next, bearded),
 	};
 }

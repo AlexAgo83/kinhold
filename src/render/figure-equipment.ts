@@ -2,7 +2,14 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { type FaceShape, shapeFace } from "./face-shape";
-import { hairMultiplier, tintEyes } from "./figure-colours";
+import {
+	bodyHairColour,
+	hairMultiplier,
+	skinMultiplier,
+	tintEyes,
+} from "./figure-colours";
+import { headFrame, layerSkin } from "./skin-layers";
+import type { SkinLayers } from "./skin-paint";
 
 /**
  * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the
@@ -228,37 +235,37 @@ export function wearsBoots(worn: ReadonlySet<string>) {
 	return [...worn].some((name) => /^boots(-|$)/.test(name));
 }
 
-/** Skin tones, as multipliers of the generated textures (index 1 keeps them as made). */
-const skinTones = [
-	[1.12, 1.08, 1.02],
-	[1, 1, 1],
-	[0.9, 0.82, 0.74],
-	[0.78, 0.66, 0.55],
-	[0.6, 0.48, 0.38],
-	[0.42, 0.32, 0.26],
-] as const;
+/** How a figure is coloured: `#rrggbb` skin, hair and iris colours (as made without one) and skin layers. */
+export type FigureTint = {
+	skinColour?: string;
+	hairColour?: string;
+	eyeColour?: string;
+	skinLayers?: SkinLayers;
+};
 
 /**
- * Tints a figure's skin (body pieces and faces), its hair and beard (a `#rrggbb` colour, the baked brown
- * without one) and its irises (painted brown without one). The figure must own its materials (spawned
- * with cloned materials), or every person sharing them changes too.
+ * Tints a figure's skin (body pieces and faces), its hair and beard (the baked brown without a colour)
+ * and its irises (painted brown without one), and paints its skin layers. The figure must own its
+ * materials (spawned with cloned materials), or every person sharing them changes too.
  */
-export function tintFigure(
-	root: TransformNode,
-	skin: number,
-	hair?: string,
-	eyes?: string,
-) {
-	const skinTone = skinTones[skin] ?? skinTones[1];
-	const hairTone = hairMultiplier(hair);
+export function tintFigure(root: TransformNode, tint: FigureTint) {
+	const skinTone = skinMultiplier(tint.skinColour);
+	const hairTone = hairMultiplier(tint.hairColour);
 	const eyeMeshes: Mesh[] = [];
+	const skinMeshes: Mesh[] = [];
+	let head: Mesh | undefined;
 	for (const mesh of root.getChildMeshes(false)) {
 		let node: { name: string; parent: unknown } | null = mesh;
 		let tone: readonly number[] | undefined;
 		while (node && !tone) {
-			if (node.name === "skin" || /^(skin|head)-/.test(node.name))
+			if (node.name === "skin" || /^(skin|head)-/.test(node.name)) {
 				tone = skinTone;
-			else if (/^(hair|beard)-/.test(node.name)) tone = hairTone;
+				// The head's eyebrows and lashes share its node but not its skin texture.
+				if (mesh instanceof Mesh && !/hair/i.test(mesh.material?.name ?? "")) {
+					skinMeshes.push(mesh);
+					if (!head && /^(skin-head|head-)/.test(node.name)) head = mesh;
+				}
+			} else if (/^(hair|beard)-/.test(node.name)) tone = hairTone;
 			else if (node.name === "eyes" && mesh instanceof Mesh)
 				eyeMeshes.push(mesh);
 			node = node.parent as typeof node;
@@ -269,5 +276,12 @@ export function tintFigure(
 		if (tone && material?.albedoColor)
 			material.albedoColor.set(tone[0] ?? 1, tone[1] ?? 1, tone[2] ?? 1);
 	}
-	tintEyes(eyeMeshes, eyes);
+	tintEyes(eyeMeshes, tint.eyeColour);
+	layerSkin(
+		skinMeshes,
+		head && headFrame(head),
+		tint.skinLayers ?? {},
+		bodyHairColour(tint.hairColour),
+		skinTone.map((value) => value ** (1 / 2.2)),
+	);
 }
