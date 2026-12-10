@@ -34,6 +34,7 @@ import {
 	gap,
 	outside,
 	type PackHooks,
+	raiderGarments,
 	raiders,
 	spoils,
 	weaponOf,
@@ -582,7 +583,14 @@ export function regionPackSession(
 				}
 			});
 			if (!watched(inspected)) inspected = undefined;
-			view.showPack(dogs, now, reduced, inspected, dogCues.splice(0));
+			view.showPack(
+				dogs,
+				now,
+				reduced,
+				inspected,
+				dogCues.splice(0),
+				dogs.map(raiderGarments),
+			);
 			session.floats.update(
 				bars(session, dogs, company, fallen, clock, memberNext),
 			);

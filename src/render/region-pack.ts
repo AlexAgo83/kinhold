@@ -24,6 +24,8 @@ export function regionPack(
 		node: TransformNode;
 		pawn: ReturnType<typeof makePawn>;
 		seed?: number;
+		/** The garments a raider was last dressed in, as one string, so it is dressed again only when they change. */
+		dressed?: string;
 		/** A blow met (a stagger, a block, a dodge) held over the dog's own state for a while. */
 		cue?: { pose: CombatCue; left: number };
 		/** Milliseconds since the dog last moved: the simulation steps in bursts, so a walker keeps walking between them. */
@@ -38,15 +40,11 @@ export function regionPack(
 	const ring = selectionRing(scene, anchor);
 	ring.material = fordMaterial(scene, "inspected", "#d9573b", false);
 	ring.setEnabled(false);
-	function add(index: number, seed?: number, weapon = "knife") {
+	function add(index: number, seed?: number) {
 		const node = new TransformNode(`ditchdog-${index}`, scene);
 		if (seed !== undefined) {
-			// A raider is a man drawn from the seed, not a mangy dog.
-			const pawn = makePawn("raider", node, seed);
-			pawn.dress(
-				new Set(["tunic", "trousers", "boots", `${weapon}:rightHand`]),
-			);
-			bodies[index] = { node, pawn, seed };
+			// A raider is a man drawn from the seed (face, hair, skin), dressed in what it wears.
+			bodies[index] = { node, pawn: makePawn("raider", node, seed), seed };
 			return;
 		}
 		const pawn = makePawn("wolf", node, 7000 + index);
@@ -103,10 +101,13 @@ export function regionPack(
 			reduced: boolean,
 			inspected?: number,
 			cues: readonly { dog: number; pose: CombatCue; ms: number }[] = [],
+			/** Each raider's garments and carried blades, as the members' are named; none for a dog. */
+			worn: readonly (readonly string[] | undefined)[] = [],
 		) {
 			current = dogs;
-			// The dogs' states let the browser tests follow a fight.
+			// The dogs' states let the browser tests follow a fight, and the captures read what each raider wears.
 			canvas.dataset.pack = JSON.stringify(dogs.map(({ state }) => state));
+			canvas.dataset.packWorn = JSON.stringify(worn);
 			const step = Math.max(0, elapsed - last);
 			last = elapsed;
 			for (const { dog, pose, ms } of cues) {
@@ -117,9 +118,15 @@ export function regionPack(
 			dogs.forEach((dog, index) => {
 				if (bodies[index]?.seed !== dog.seed) bodies[index]?.node.dispose();
 				if (!bodies[index] || bodies[index].seed !== dog.seed)
-					add(index, dog.seed, dog.weapon);
+					add(index, dog.seed);
 				const body = bodies[index];
 				if (!body) return;
+				const garments = worn[index];
+				const key = garments?.join(" ");
+				if (garments && key !== body.dressed) {
+					body.pawn.dress(new Set(garments));
+					body.dressed = key;
+				}
 				body.node.setEnabled(dog.state !== "gone");
 				const before = body.node.position.clone();
 				body.node.position.set(dog.x, height(dog.x, dog.y), dog.y);

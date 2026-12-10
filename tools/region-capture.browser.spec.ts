@@ -24,6 +24,7 @@ import {
 	playOn,
 	playthroughShots,
 } from "./capture-playthrough";
+import { raiderShots } from "./capture-raiders";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
@@ -88,7 +89,9 @@ async function startGame(page: Page) {
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
 	if (
-		[...playOn, "bushes", "roam", "mass", "outnumber"].includes(scenario ?? "")
+		[...playOn, "bushes", "roam", "mass", "outnumber", "raiders"].includes(
+			scenario ?? "",
+		)
 	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
@@ -457,6 +460,8 @@ const scenarios: Record<
 	// Three members against two raiders: outnumbering, nobody stands idle.
 	outnumber: (page, canvas, shot) =>
 		massShots(page, canvas, shot, 3, 2, "outnumber"),
+	// Three raiders in light, middling and heavy gear: each looks like what it wears.
+	raiders: (page, canvas, shot) => raiderShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,

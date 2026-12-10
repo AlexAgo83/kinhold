@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { bandits, stepPack } from "../sim/pack";
-import { raiders, spoils } from "./region-pack-support";
+import { bandits, type Dog, stepPack } from "../sim/pack";
+import { raiderGarments, raiders, spoils } from "./region-pack-support";
 
 const lead = { x: 100, y: 100 };
 
@@ -35,4 +35,23 @@ test("a slain raider leaves its blade, ration and boots, and by its seed a helme
 	expect(spoils(raider(3))).toContain("helmet");
 	expect(spoils(raider(4))).toContain("gambeson");
 	expect(spoils({ kind: undefined } as never)).toEqual(["meat", "meat"]);
+});
+
+test("a raider shows what it wears: two raiders in different gear look different, and an older save shows its seed's gear", () => {
+	const [light, heavy] = [1, 9].map(
+		(day) => bandits({ x: 0, y: 0 }, day, 1)[0] as Dog,
+	);
+	const lightLook = raiderGarments(light as Dog);
+	const heavyLook = raiderGarments(heavy as Dog);
+	expect(lightLook).toContain(`${light?.weapon}:rightHand`);
+	expect(heavyLook).toContain("tunic");
+	expect(lightLook).not.toEqual(heavyLook);
+	const older = {
+		...light,
+		gear: undefined,
+		profile: undefined,
+		weapon: "sword",
+	} as Dog;
+	expect(raiderGarments(older)).toContain("sword:rightHand");
+	expect(raiderGarments({ ...older, seed: undefined })).toBeUndefined();
 });
