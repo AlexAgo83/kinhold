@@ -11,15 +11,18 @@ export type Weapon = "fists" | "knife" | "sword" | "bite";
 /** Attack goes for a hostile, hold fights only what is in reach with a better parry, flee runs. */
 export type Stance = "attack" | "hold" | "flee";
 
-/** Seconds between two strikes, the damage of one, and whether it cuts (and so bleeds). */
+/**
+ * Seconds between two strikes, the damage of one, and whether it cuts (and so bleeds). Quick blows: each
+ * damage was scaled with its interval when the rhythm was raised, so the damage a second stayed close.
+ */
 const weapons: Record<
 	Weapon,
 	{ interval: number; damage: number; cuts: boolean }
 > = {
-	fists: { interval: 1.4, damage: 6, cuts: false },
-	knife: { interval: 1.6, damage: 14, cuts: true },
-	sword: { interval: 2.2, damage: 22, cuts: true },
-	bite: { interval: 1.2, damage: 10, cuts: true },
+	fists: { interval: 0.8, damage: 3.4, cuts: false },
+	knife: { interval: 1.0, damage: 8.75, cuts: true },
+	sword: { interval: 1.4, damage: 14, cuts: true },
+	bite: { interval: 0.8, damage: 7.5, cuts: true },
 };
 const cuts = (weapon: Weapon) => weapons[weapon].cuts;
 
@@ -39,6 +42,19 @@ export const hitChance = (melee: number, parry: number, holding = false) =>
 /** Seconds between two strikes: slower when hunger or exhaustion slow the walk too. */
 export const strikeInterval = (weapon: Weapon, pace = 1) =>
 	weapons[weapon].interval / pace;
+
+/** Seconds past a due strike a fighter still counts as fighting: longer, and it found nothing in reach. */
+const strikeGrace = 0.25;
+
+/**
+ * How far a fighter is through the wait for its next strike, 0 right after one and 1 when the next is due,
+ * from the fight clock and the time that strike is due; none when it is not fighting (no strike yet, or
+ * its due strike found nothing in reach).
+ */
+export function strikeProgress(clock: number, next: number, interval: number) {
+	if (next <= 0 || clock > next + strikeGrace) return undefined;
+	return clamp(1 - (next - clock) / interval, 0, 1);
+}
 
 /** Pace lost to the needs, as walking already is. */
 export const fightPace = (profile: FieldProfile) => needsPace(profile);

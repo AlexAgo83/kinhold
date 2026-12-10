@@ -13,6 +13,8 @@ export type FloatBar = {
 	hostile?: boolean;
 	/** What the bar reads as to assistive technology: the floats never take the pointer, so no tooltip. */
 	name?: string;
+	/** How far through the wait for its next strike a fighter is, 0 to 1; none when it is not fighting. */
+	attack?: number;
 };
 
 /** What floats up from a hit: a number, or a word for a miss. */
@@ -24,7 +26,12 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 	canvas.after(layer);
 	const bars = new Map<
 		string,
-		{ root: HTMLElement; fill: HTMLElement; word: HTMLElement }
+		{
+			root: HTMLElement;
+			fill: HTMLElement;
+			word: HTMLElement;
+			attack: HTMLElement;
+		}
 	>();
 	const size = cssSize(canvas);
 	return {
@@ -45,10 +52,12 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 					const fill = element("span", "kf-float-bar__fill");
 					const word = element("span", "kf-float-bar__word");
 					const track = element("span", "kf-float-bar__track");
-					track.append(fill);
+					// Under the track, out of the layout: it never moves the health bar.
+					const attack = element("span", "kf-float-bar__attack");
+					track.append(fill, attack);
 					root.append(word, track);
 					layer.append(root);
-					bar = { root, fill, word };
+					bar = { root, fill, word, attack };
 					bars.set(item.key, bar);
 				}
 				bar.root.hidden =
@@ -65,6 +74,9 @@ export function combatFloats(canvas: HTMLCanvasElement) {
 				bar.fill.dataset.health = healthLevel(percent);
 				if (item.name) bar.root.setAttribute("aria-label", item.name);
 				else bar.root.removeAttribute("aria-label");
+				bar.attack.hidden = item.attack === undefined;
+				if (item.attack !== undefined)
+					bar.attack.style.transform = `scaleX(${item.attack.toFixed(3)})`;
 				bar.word.textContent = item.label ?? "";
 				bar.word.hidden = !item.label;
 			}

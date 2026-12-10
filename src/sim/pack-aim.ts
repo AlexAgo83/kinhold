@@ -12,7 +12,9 @@ const loadCost = 4;
 /** Metres an opponent counts nearer, once every opponent has an attacker, for all of its health lost. */
 const woundBonus = 6;
 /** Seconds a fighter reels after a blow (the view's stagger): it does not parry, and a wolf takes one attacker. */
-export const reelTime = 0.7;
+// Kept under the quickest strike interval (0.8 s), as it was at 0.7 s against 1.2 s: a reeling fighter
+// recovers before the next blow can land.
+export const reelTime = 0.45;
 const threatHalfLife = 3;
 const switchRatio = 1.5;
 const switchGap = 2;

@@ -20,7 +20,7 @@ import {
 	stepPack,
 	strikeHeading,
 } from "../sim/pack";
-import { addThreat, fadeThreat } from "../sim/pack-aim";
+import { addThreat, fadeThreat, reelTime } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
@@ -107,7 +107,7 @@ export function regionPackSession(
 		const wolf = body.seed === undefined;
 		dogCues.push(
 			hit
-				? { dog, pose: "stagger", ms: 700 }
+				? { dog, pose: "stagger", ms: reelTime * 1000 }
 				: { dog, pose: missCue(wolf, false, body.parry, melee), ms: hopTime },
 		);
 	};
@@ -583,7 +583,9 @@ export function regionPackSession(
 			});
 			if (!watched(inspected)) inspected = undefined;
 			view.showPack(dogs, now, reduced, inspected, dogCues.splice(0));
-			session.floats.update(bars(session, dogs, company, fallen));
+			session.floats.update(
+				bars(session, dogs, company, fallen, clock, memberNext),
+			);
 		},
 	};
 }
