@@ -103,7 +103,8 @@ export function regionMember(
 			const { goals } = orders;
 			const priorX = figure.position.x;
 			const priorZ = figure.position.z;
-			if (elapsed > 0 && goals.length) {
+			// Getting down and up runs on the game clock too, standing in place.
+			if (elapsed > 0 && (goals.length || orders.rising || orders.settling)) {
 				const next = orders.advance(
 					elapsed,
 					position(),
@@ -136,19 +137,29 @@ export function regionMember(
 				reduced,
 			);
 			const distance = Math.hypot(x - priorX, z - priorZ);
+			const rest = orders.restPose;
+			const settling = orders.settling;
+			const rising = orders.rising;
 			pose = orders.down
 				? "down"
-				: afloat
-					? goals.length
-						? "swim"
-						: "tread"
-					: goals.length
-						? orders.gait
-						: orders.resting
-							? "sit"
-							: task === "working" || task === "gathering"
-								? "work"
-								: "idle";
+				: rising
+					? rising === "lie"
+						? "rise"
+						: "sitUp"
+					: settling
+						? settling === "sit"
+							? "sitDown"
+							: "lieDown"
+						: afloat
+							? goals.length
+								? "swim"
+								: "tread"
+							: goals.length
+								? orders.gait
+								: (rest ??
+									(task === "working" || task === "gathering"
+										? "work"
+										: "idle"));
 			if (cue) {
 				cue.left -= Math.max(0, elapsed);
 				if (cue.left <= 0) cue = undefined;

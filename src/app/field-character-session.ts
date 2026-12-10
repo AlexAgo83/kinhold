@@ -24,6 +24,7 @@ import {
 	startingProfile,
 	worstWound,
 } from "../sim/field-character";
+import type { RestPose } from "../sim/field-orders";
 import { fieldTraining } from "../sim/field-training";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import {
@@ -102,7 +103,7 @@ export function fieldCharacterSession(
 	saved: FieldCharacterSave | undefined,
 	hour: () => number,
 	onRise: (event: LevelRise, point: MapPoint) => void,
-	resting: () => boolean = () => false,
+	rest: () => RestPose | undefined = () => undefined,
 ) {
 	const profile =
 		saved?.profile ??
@@ -118,7 +119,7 @@ export function fieldCharacterSession(
 	function settle() {
 		const now = hour();
 		passNeeds(profile, now - needsHour, {
-			resting: resting(),
+			rest: rest(),
 			night: isNight(now % HOURS_PER_DAY),
 		});
 		needsHour = Math.max(needsHour, now);

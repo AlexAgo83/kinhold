@@ -3,6 +3,7 @@ import {
 	startingCharacteristics,
 	type Trade,
 } from "./characteristics";
+import type { RestPose } from "./field-orders";
 import { HOURS_PER_DAY } from "./game-clock";
 import type { SupplyUse } from "./inventory";
 
@@ -120,9 +121,9 @@ export function needState(need: (typeof needs)[number], value: number) {
 // Untended, a sated stomach empties in about three days and a character tires out within a day and a half.
 const hungerPerHour = 1;
 const fatiguePerHour = 1.5;
-// Staying up at night tires twice as fast; resting clears full fatigue in about eight hours.
+// Staying up at night tires twice as fast; sitting clears full fatigue in about eight hours, lying in about five.
 const nightFatiguePerHour = 3;
-const restPerHour = 12;
+const restPerHour = { sit: 12, lie: 20 } as const;
 // Once the stomach is empty the belly gives out in about a day.
 const starvePerHour = 4;
 /** Night runs from 22:00 to 06:00. */
@@ -138,7 +139,7 @@ const clampNeed = (value: number) =>
 export function passNeeds(
 	profile: FieldProfile,
 	hours: number,
-	{ resting = false, night = false } = {},
+	{ rest, night = false }: { rest?: RestPose; night?: boolean } = {},
 ) {
 	if (!(hours > 0)) return;
 	const { needs: state } = profile;
@@ -151,7 +152,11 @@ export function passNeeds(
 	state.fatigue = clampNeed(
 		state.fatigue +
 			hours *
-				(resting ? -restPerHour : night ? nightFatiguePerHour : fatiguePerHour),
+				(rest
+					? -restPerHour[rest]
+					: night
+						? nightFatiguePerHour
+						: fatiguePerHour),
 	);
 	// Fed and rested, morale settles near 70; starving and exhausted, it sinks toward 0.
 	const target = clampNeed(

@@ -162,6 +162,7 @@ export function bindFordInput(
 		else if (code === "KeyT") action = { type: "order", order: "work" };
 		else if (code === "KeyH") action = { type: "order", order: "wait" };
 		else if (code === "KeyN") action = { type: "order", order: "rest" };
+		else if (code === "KeyL") action = { type: "order", order: "lie" };
 		if (!action) return;
 		event.preventDefault();
 		if (event.repeat) return;

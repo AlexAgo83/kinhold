@@ -42,7 +42,7 @@ export function regionCompany(
 						}),
 					point,
 				),
-			() => orders?.resting ?? false,
+			() => orders?.restPose,
 		);
 		orders = fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete);
 		const own = orders;
