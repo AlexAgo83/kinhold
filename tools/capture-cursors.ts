@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { closeOnFight } from "./capture-fight";
+import { stepRegionClock } from "./region-browser-settings";
 
 type Spot = { x: number; y: number };
 
@@ -50,47 +51,67 @@ export async function cursorShots(
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 ) {
+	const spots = () =>
+		page.evaluate(() => {
+			const canvas = document.querySelector("canvas");
+			const player = JSON.parse(canvas?.dataset.player ?? "{}");
+			const lead = player.marker as Spot;
+			const onScreen = ({ x, y }: Spot) =>
+				x > 40 && x < innerWidth - 40 && y > 100 && y < innerHeight - 160;
+			const ally = (player.company as { marker: Spot & { visible: boolean } }[])
+				.map(({ marker }) => marker)
+				.find(
+					(marker) =>
+						marker.visible &&
+						onScreen(marker) &&
+						Math.hypot(marker.x - lead.x, marker.y - lead.y) > 30,
+				);
+			const hostile = document.querySelector<HTMLElement>(
+				'.kf-float-bar[data-hostile="true"]:not([hidden])',
+			);
+			const loot = [
+				...document.querySelectorAll<HTMLElement>(".kf-loot-marker"),
+			]
+				.map((marker) => marker.getBoundingClientRect())
+				.find(
+					(box) => box.width && box.top > 80 && box.bottom < innerHeight - 200,
+				);
+			const panel = document
+				.querySelector(".kf-region-hint")
+				?.getBoundingClientRect();
+			return {
+				ally,
+				hostile: hostile
+					? {
+							x: Number.parseFloat(hostile.style.left),
+							y: Number.parseFloat(hostile.style.top) + 28,
+						}
+					: undefined,
+				loot: loot && {
+					x: loot.x + loot.width / 2,
+					y: loot.y + loot.height / 2,
+				},
+				hud: panel && {
+					x: panel.x + panel.width / 2,
+					y: panel.y + panel.height / 2,
+				},
+			};
+		});
+	const take = async (state: string, spot: Spot | undefined) => {
+		if (!spot) return console.log(`cursor-${state} not on screen`);
+		await cursorAt(page, spot, state);
+		await shot(`cursor-${state}`);
+		await unmark(page);
+	};
+	// Before the fight the company stands together in the open and the chest's marker shows: ally and loot.
+	await stepRegionClock(page, 2000);
+	const early = await spots();
+	await take("ally", early.ally);
+	await take("loot", early.loot);
 	await closeOnFight(page, canvas);
-	const spots = await page.evaluate(() => {
-		const canvas = document.querySelector("canvas");
-		const player = JSON.parse(canvas?.dataset.player ?? "{}");
-		const lead = player.marker as Spot;
-		const onScreen = ({ x, y }: Spot) =>
-			x > 40 && x < innerWidth - 40 && y > 100 && y < innerHeight - 220;
-		const ally = (player.company as { marker: Spot & { visible: boolean } }[])
-			.map(({ marker }) => marker)
-			.find(
-				(marker) =>
-					marker.visible &&
-					onScreen(marker) &&
-					Math.hypot(marker.x - lead.x, marker.y - lead.y) > 30,
-			);
-		const hostile = document.querySelector<HTMLElement>(
-			'.kf-float-bar[data-hostile="true"]:not([hidden])',
-		);
-		const loot = [...document.querySelectorAll<HTMLElement>(".kf-loot-marker")]
-			.map((marker) => marker.getBoundingClientRect())
-			.find(
-				(box) => box.width && box.top > 80 && box.bottom < innerHeight - 200,
-			);
-		const panel = document
-			.querySelector(".kf-region-hint")
-			?.getBoundingClientRect();
-		return {
-			ally,
-			hostile: hostile
-				? {
-						x: Number.parseFloat(hostile.style.left),
-						y: Number.parseFloat(hostile.style.top) + 28,
-					}
-				: undefined,
-			loot: loot && { x: loot.x + loot.width / 2, y: loot.y + loot.height / 2 },
-			hud: panel && {
-				x: panel.x + panel.width / 2,
-				y: panel.y + panel.height / 2,
-			},
-		};
-	});
+	const late = await spots();
+	await take("hostile", late.hostile);
+	await take("hud", late.hud);
 	// Bare ground: the first of a few points away from the fight where the hover finds nothing.
 	let ground = { x: 200, y: 420 };
 	for (const spot of [
@@ -106,22 +127,7 @@ export async function cursorShots(
 			break;
 		}
 	}
-	const states: [string, Spot | undefined][] = [
-		["move", ground],
-		["ally", spots.ally],
-		["hostile", spots.hostile],
-		["loot", spots.loot],
-		["hud", spots.hud],
-	];
-	for (const [state, spot] of states) {
-		if (!spot) {
-			console.log(`cursor-${state} not on screen`);
-			continue;
-		}
-		await cursorAt(page, spot, state);
-		await shot(`cursor-${state}`);
-		await unmark(page);
-	}
+	await take("move", ground);
 	// A held button: the left press on the ground starts a box, the cursor stays the game's move arrow.
 	await page.mouse.move(ground.x, ground.y);
 	await page.mouse.down();
