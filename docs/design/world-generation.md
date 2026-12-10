@@ -101,21 +101,31 @@ The same seed gives the same world, byte for byte, on every machine and browser.
 - **Between generated tiles.** L2 is built from functions of world coordinates (a global noise lattice, the coarse field bilinearly sampled), so neighbours agree on shared edges without extra work. Droplet erosion per tile would break that, because each tile erodes alone. So the first version erodes only at L1 (coarse, once per seed) and keeps L2 stateless. A per-tile erosion or thermal pass with an apron is possible later, only if the measurement below shows room and the seam test still passes.
 - **Rivers and roads.** The Great river, the tributary, the Long Road, the north and south tracks and the Wanderhills trail are generated as polylines from the plan's control points, shifted by at most about 1 km, then carved at L1 and again at L2 from the same polyline so the channel is continuous across tiles. The Thistlewake river course of [thistlewake-plan.md](thistlewake-plan.md) wins inside the baked area, as broad-plan.md already says. The current river format is one-valued in z, so it needs a general polyline form first.
 
-## Cost budget and measurement plan
+## Cost budget and measurement
 
-Not measured yet. Unknowns that decide the design:
+Measured by `tools/bench-world-tile.mjs` on an idle worker host (load about 1.3), commit of step 3, seed 7. Every figure is a `CHECK` line of the bench. A tile is the 513 x 513 tile at 2 m (heights and ground blend); the coarse field is 1,025 x 1,025 at 32 m, as step 2 built it. The tile median is over 5 tiles after one warm-up tile.
 
-- Time to generate one 513 x 513 tile plus apron in a worker, in each of Chromium, WebKit and Firefox.
-- Time and memory for L1 (1,025 x 1,025, once per seed), and whether it must be cached in the save or recomputed at load.
-- Main thread cost: it must stay at zero for generation; only the upload of the result touches it.
+| Where | One tile, median | One tile, max | Coarse field, full | Coarse field, stride 4 |
+|---|---|---|---|---|
+| Node 22 | 90 ms | 96 ms | 1,048 ms | 72 ms |
+| Chromium 159 worker | 57 ms | 60 ms | 855 ms | 60 ms |
+| WebKit 27.2 worker | 23 ms | 25 ms | 492 ms | 34 ms |
+| Firefox 159 worker | 105 ms | 110 ms | 1,656 ms | 104 ms |
 
-Proposed targets, to be confirmed or revised by the measurement:
+- **Determinism across engines (measured).** The FNV-1a checksums of the fixed tile (seed 7, tile 14, -9: heights 2173730016, ground 4279987813) and of the full coarse field (1240456492) are identical in Node, Chromium, WebKit and Firefox. The rule about `Math.sin` and the like stays a rule from the language specification; this is the first measured agreement of the exact-operations generator across the three engines, on one tile and one field.
+- **GPU.** Tile and field generation is plain CPU work in a worker; the card is not involved. The Chromium run used the card all the same (`ANGLE (Microsoft Corporation, D3D12 (NVIDIA RTX A2000 12GB), OpenGL ES 3.1)`) so the browser matches the capture setup. WebKit and Firefox report no usable renderer string here (WebKit names a generic one), so the claim for them is the timing and the checksums only.
+- **L1 at world load.** The earlier figure of 4,597 ms for the full coarse field came from step 2 and is not confirmed: on an idle worker it is 1.0 s in Node and 0.5 to 1.7 s in the browsers. Step 2 does not say which machine or load it ran under, so the likely reading is a loaded host, but that is not proven here. At about 1 s the target "a few seconds behind the loading screen" holds, even on the slowest engine. Whether to cache it in the save stays open; at this cost recomputing it at load is acceptable.
+- **A tile.** 23 to 105 ms in a worker, against a budget of a worker second or two, so a tile is ready long before the party can reach it. The tile generator is cheap enough that there is room for a richer relief, a per-tile pass or the biome profiles of step 4.
 
-- A tile is ready before the player can reach it: tiles load at 1,500 m and the party walks far slower than that, so the budget is a worker second or two per tile on a mid-range laptop, not a frame.
-- L1 below a few seconds at world load, behind the existing loading screen.
-- No change to the frame time of the existing scene (the repository already measures it in `tools/bench-region.mjs` and `src/render/region-timing.ts`).
+Not measured yet:
 
-Measurement, as the second mission below: a bench that generates tiles in a worker, prints every figure with the `CHECK ` prefix, on a worker with a GPU, never on a developer workstation, with the GPU render proved as for any capture.
+- Memory of the coarse field and of the tile buffers (about 0.5 MiB of heights and 1 MiB of ground per tile, from the array sizes, not measured in the browser).
+- The cost of the main thread when a generated tile is uploaded to the renderer: the generator is not plugged into the decode worker yet.
+- A mid-range laptop or a phone-class machine: the host is a workstation-class machine.
+- Frame time with generated tiles on screen (the repository measures the existing scene in `tools/bench-region.mjs`).
+- More than one tile and one field per engine: the checksum agreement is for those, not for the whole Broad.
+
+The bench is `node tools/bench-world-tile.mjs [--tiles 5] [--engines chromium,webkit,firefox]`. It serves the sources through a Vite dev server, so it needs a worker host with the three Playwright browsers installed, and exits with an error if a browser checksum differs from the Node one.
 
 ## Build order, one mission per step
 
@@ -137,5 +147,7 @@ Steps do not chain with `--after` unless they share data; steps 1 and 2 touch di
 - **Per-tile erosion.** Is a stateless L2 enough to look like Thistlewake's eroded tiles, or does the Broad need a per-tile erosion pass? To be judged on captures from step 3, in light and dark themes.
 - **Cost of L1.** Recomputed at every load, or cached? Decided by the measurement.
 - **What is playable at first release.** The plan says every part is playable, but generated ground has no places, bands, loot tables or story yet; each biome mission has to say what lives there.
+- **Apron of a generated tile.** The stateless L2 of step 3 needs no apron to agree with its neighbours; it reads a one-sample margin only to compute the slope of its edge samples. The 64-cell apron of the baked tiles comes back in the blend with the baked edge, a later step.
+- **Axis order of a tile.** A generated tile is row-major with row 0 at its south edge and column 0 at its west edge. The baked tiles' row order is not read here; plugging the generator into the decode worker must check it against the baked data first.
 - **Seed choice.** Does the player see or pick the seed, or only get a random one per new game? The layout never changes, so this is a presentation question.
 - **Rivers and roads at region borders.** Crossing between a baked and a generated tile at the river is the most likely visible seam; the seam test covers heights, but not the water surface.
