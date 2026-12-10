@@ -24,6 +24,7 @@ export const itemLabels: Record<
 	hempBreeches: ["sheetHempBreeches", "sheetHempBreechesDesc"],
 	hempShirt: ["sheetHempShirt", "sheetHempShirtDesc"],
 	longTrousers: ["sheetLongTrousers", "sheetLongTrousersDesc"],
+	leatherMail: ["sheetLeatherMail", "sheetLeatherMailDesc"],
 	boots: ["sheetBoots", "sheetBootsDesc"],
 	lacedBoots: ["sheetLacedBoots", "sheetLacedBootsDesc"],
 	ridingBoots: ["sheetRidingBoots", "sheetRidingBootsDesc"],

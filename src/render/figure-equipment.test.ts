@@ -129,6 +129,15 @@ test("a generated tunic variant hides the torso skin like the tunic and leaves t
 	expect(state()).toEqual([false, false, false, false, true]);
 	wear(outfit, new Set());
 	expect(state()).toEqual([false, false, true, true, false]);
+	// Another variant, the leather and mail armour, hides the same skin.
+	const mail = part("garment-tunic-mail");
+	wear(outfit, new Set(["tunic-mail"]));
+	expect([mail, tunic, torso, arms].map((mesh) => mesh.isEnabled())).toEqual([
+		true,
+		false,
+		false,
+		true,
+	]);
 	scene.getEngine().dispose();
 });
 
