@@ -57,7 +57,7 @@ def split_body(body, boots, trousers, sleeves=()):
         for v in face.verts:
             for g in body.data.vertices[v.index].groups:
                 name = groups[g.group]
-                key = "skin-tunic+shirt" if name.startswith(sleeves) else next(
+                key = "skin-sleeves+shirt" if name.startswith(sleeves) else next(
                     (r for r, bones in SKIN_REGIONS if name.startswith(bones)), "skin")
                 weight[key] = weight.get(key, 0) + g.weight
         best = max(weight, key=weight.get) if weight else "skin"

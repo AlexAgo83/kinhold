@@ -182,6 +182,9 @@ export function wear(
 	const booted = [...worn].some((name) => name.startsWith("boots-"));
 	// A generated trousers variant (`trousers-breeches`) covers the legs as the original does.
 	const trousered = [...worn].some((name) => /^trousers(-|$)/.test(name));
+	// A generated tunic variant (`tunic-shirt`) hides the torso skin as the tunic does; the sleeves token
+	// stands for the tunic's own long sleeves, which a short-sleeved variant does not have.
+	const tunicked = [...worn].some((name) => /^tunic(-|$)/.test(name));
 	for (const { node, under } of outfit.skins) {
 		// Either cuff alone can leave skin showing; together they overlap at the shins.
 		const cuffsOverlap =
@@ -195,7 +198,11 @@ export function wear(
 						? Boolean(head && outfit.heads.has(head))
 						: name === "trousers"
 							? trousered
-							: worn.has(name),
+							: name === "tunic"
+								? tunicked
+								: name === "sleeves"
+									? worn.has("tunic")
+									: worn.has(name),
 				),
 		);
 	}
