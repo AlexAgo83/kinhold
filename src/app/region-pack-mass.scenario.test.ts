@@ -46,8 +46,6 @@ function massFight(layout: keyof typeof layouts, seconds: number) {
 	const dogs: Dog[] = bandits({ x: 0, y: 0 }, 1, count).map((dog, index) => ({
 		...dog,
 		...layouts[layout](index),
-		health: 400,
-		maxHealth: 400,
 	}));
 	const aim = memberAim();
 	const random = seededRandom(5);
