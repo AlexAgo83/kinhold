@@ -349,7 +349,9 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await page.keyboard.up("Shift");
 		const dots = page.locator(".kf-hud-waypoint");
 		await expect(dots).toHaveText(["1", "2"]);
-		const route = page.locator('.kf-hud-waypoints g[opacity="1"] path').last();
+		const route = page
+			.locator('.kf-hud-waypoints g[opacity="0.6"] path')
+			.last();
 		await expect(route).toHaveAttribute("d", /^M[^LM]+L[^LM]+L[^LM]+$/);
 		await expect(route).toHaveCSS("stroke-dasharray", "none");
 		await expect(performance).toContainText(/Médiane .* ms · p95 .* ms/);
@@ -371,16 +373,20 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 	});
 
 	const waypoints = page.locator(".kf-hud-waypoints");
-	await test.step("a group move draws two faded routes below the lead route", async () => {
+	await test.step("a group move draws two fainter routes below the lead route, a bubble at each end", async () => {
 		await page.keyboard.press("Control+a");
 		await expect(company.locator('[aria-pressed="true"]')).toHaveCount(3);
 		const { marker } = await player();
 		await page.mouse.click(marker.x + 123, marker.y + 55, { button: "right" });
 		const routes = waypoints.locator("svg g");
 		await expect(routes).toHaveCount(3);
-		await expect(waypoints.locator('g[opacity="0.5"]')).toHaveCount(2);
-		await expect(routes.last()).toHaveAttribute("opacity", "1");
-		await expect(waypoints.locator(".kf-hud-waypoint")).toHaveText(["1"]);
+		await expect(waypoints.locator('g[opacity="0.35"]')).toHaveCount(2);
+		await expect(routes.last()).toHaveAttribute("opacity", "0.6");
+		await expect(waypoints.locator(".kf-hud-waypoint")).toHaveText([
+			"1",
+			"1",
+			"1",
+		]);
 	});
 	const performanceSettings = await openSettings(page);
 	await step(performanceSettings, "Panneau de performance");

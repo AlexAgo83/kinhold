@@ -341,7 +341,7 @@
 }
 .kf-region .kf-hostile-card {
 	border-color: var(--state-breaking);
-	cursor: default;
+	cursor: var(--kf-cursor, default);
 }
 .kf-region .kf-hostile-card:active {
 	transform: none;
@@ -360,7 +360,7 @@
 }
 /* The selected object's card: the member card's frame, a still of the model and its actions. */
 .kf-region .kf-object-card {
-	cursor: default;
+	cursor: var(--kf-cursor, default);
 }
 .kf-region .kf-object-card:active {
 	transform: none;
