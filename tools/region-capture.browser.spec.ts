@@ -12,6 +12,7 @@ import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { campShots } from "./capture-camp";
 import { chaseShots } from "./capture-chase";
 import { cursorShots } from "./capture-cursors";
+import { exposureShots } from "./capture-exposure";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
@@ -516,6 +517,8 @@ const scenarios: Record<
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
 	// A campfire at dusk: lit from the ground menu, then the company resting round it.
 	camp: (page, canvas, shot) => campShots(page, canvas, shot),
+	// A cold night, then rain, with one member in a shirt and one dressed: their cards say how they stand.
+	exposure: (page, canvas, shot) => exposureShots(page, canvas, shot),
 	// Spare a raider, a refusal, spare and accept another, the recruit on its card.
 	recruit: (page, canvas, shot) => recruitShots(page, canvas, shot),
 	// A member at the end of their nerve breaks and flees, flees again once loaded, holds on K and rallies.

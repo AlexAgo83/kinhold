@@ -12,6 +12,7 @@ import {
 	skillFamilies,
 } from "../sim/characteristics";
 import { shake } from "../sim/combat";
+import { exposure } from "../sim/exposure";
 import {
 	bodyParts,
 	type FieldProfile,
@@ -45,6 +46,7 @@ import {
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import { loyalty } from "../sim/recruit";
+import { raining } from "../sim/weather";
 import type { Character } from "../ui/character-creator";
 import type {
 	SheetCategory,
@@ -124,6 +126,14 @@ export function fieldCharacterSession(
 	// The needs stand as of this hour; reading them first lets the time since pass.
 	let needsHour = saved?.hour ?? initialHour;
 	let loyal = saved?.loyalty;
+	/** How the night, the rain, the worn garments and a fire stand for the character at `hours`. */
+	const weatherOn = (hours: number) =>
+		exposure({
+			night: isNight(hours % HOURS_PER_DAY),
+			rain: raining(hours),
+			garments: wornGarments(inventory),
+			fire: warm(),
+		});
 	function settle() {
 		const now = hour();
 		if (loyal !== undefined)
@@ -136,13 +146,26 @@ export function fieldCharacterSession(
 			rest: rest(),
 			night: isNight(now % HOURS_PER_DAY),
 		});
-		if (now > needsHour && warm()) {
-			const comfort = fireComfort(now - needsHour);
+		const hours = now - needsHour;
+		if (hours > 0 && warm()) {
+			const comfort = fireComfort(hours);
 			profile.needs.fatigue = Math.max(
 				0,
 				profile.needs.fatigue - comfort.fatigue,
 			);
 			shake(profile, comfort.morale);
+		}
+		// Cold nights and rain wear down a member left out in them, as they stand at this hour.
+		const weather = weatherOn(now);
+		if (hours > 0 && weather.fatigue > 0) {
+			profile.needs.fatigue = Math.min(
+				100,
+				profile.needs.fatigue + weather.fatigue * hours,
+			);
+			profile.health.torso = Math.max(
+				0,
+				profile.health.torso - weather.health * hours,
+			);
 		}
 		needsHour = Math.max(needsHour, now);
 		return now;
@@ -155,6 +178,8 @@ export function fieldCharacterSession(
 			inventory,
 			...(loyal === undefined ? {} : { loyalty: loyal }),
 		}),
+		/** How the character stands against the weather now: warm, covered, cold or soaked. */
+		exposure: () => weatherOn(settle()).state,
 		/** A recruit's loyalty as of now, or none for a member who started with the company. */
 		loyalty: () => {
 			settle();
