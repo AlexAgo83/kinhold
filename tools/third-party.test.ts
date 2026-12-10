@@ -126,6 +126,8 @@ test.each(generatedModels.filter(({ id }) => id.endsWith("-outfit")))(
 				"garment-tunic",
 				"garment-trousers",
 				"garment-boots",
+				"garment-boots-laced",
+				"garment-boots-riding",
 				"garment-shirt@tunic",
 				"garment-cloak",
 				"garment-hood",
@@ -135,6 +137,7 @@ test.each(generatedModels.filter(({ id }) => id.endsWith("-outfit")))(
 				"skin-gloves",
 				"skin-trousers",
 				"skin-boots",
+				"skin-boots+calf",
 				"skin-shins",
 			])
 				expect(names, `${id} ${piece}`).toContain(piece);

@@ -228,14 +228,15 @@
 .kf-region-task {
 	grid-column: 1 / -1;
 }
+/* The hostile sheet's health meter: the shared health scale, in the hostile hue. */
 .kf-region .kf-region-health::-webkit-meter-optimum-value {
-	background: var(--state-calm);
+	background: var(--health-hostile-healthy);
 }
 .kf-region .kf-region-health::-webkit-meter-suboptimum-value {
-	background: var(--state-shaken);
+	background: var(--health-hostile-hurt);
 }
 .kf-region .kf-region-health::-webkit-meter-even-less-good-value {
-	background: var(--state-breaking);
+	background: var(--health-hostile-critical);
 }
 .kf-region-health.is-low {
 	animation: kf-throb 1.8s var(--ease-ink) infinite;

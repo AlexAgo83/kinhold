@@ -124,3 +124,21 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_helmet.py -
 - The file is one mesh, brim plane at height 0, centred and 1 m across it. `src/render/figure-helmets.ts` seats it when a figure loads, on the head bone where the figure's own helmet sits: same place and tilt, the brim as wide as that helmet's, its plane on that helmet's lowest band. It becomes `garment-helmet-hammered`, which the Studio lists beside `garment-helmet` in the helmet slot.
 - Every helmet variant hides the hair. In game the `kettleHelmet` item shows it; chests can hold one.
 - Its licence carries the non-commercial terms of Zero123++ and nvdiffrast, which InstantMesh runs: see the asset credits.
+
+## Generated boot variants
+
+Two boots generated with InstantMesh from their illustrations (prompts `16-icon-boot-a` and `16-icon-boot-b`) are variants of the boots slot: `garment-boots-laced`, a low laced work boot, and `garment-boots-riding`, a tall buckled riding boot. Unlike the helmet they are skinned, so they are part of the figure build rather than loaded beside it. `tools/animation/prepare_generated_boot.py` turns one generated right boot into `tools/animation/boots/boot-<variant>.glb` and renders its icon:
+
+```sh
+blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- SOURCE.glb tools/animation/boots/boot-laced.glb assets/ui/items/laced-boots.webp
+```
+
+- It stands the boot on its sole, toe along -Y, the toe being the lower end of its length, and scales it to 1 m long. It is decimated to 3,000 triangles and its colour rebaked on fresh UVs at 512 pixels, as for the helmet.
+- `build_quaternius.py` then calls `tools/animation/figure_boots.py`, which puts one boot on each foot: as long as the figure's own boot on that foot, its heel and sole where that boot's are, and no wider. The figure therefore stands on the same sole in any boots, and the game keeps one sole height for all of them. The foot on the other side takes the right boot mirrored.
+- Each boot vertex averages the weights of its four nearest vertices among the original boot and the leg skin on its side, so the shaft bends with the calf.
+- Placed on the leg rather than on the bones: the rest pose stands the legs apart, so the boot is centred on the leg skin at the ankle and its shaft leans along the shin above it. A shaft reaching the knee would cut into the bent leg, so the riding boot stops 6 cm below the knee joint.
+- At rest the shaft is widened ring by ring, up to 1.3 times, until it clears the leg skin it leaves by 6 mm, and its collar is shifted onto the leg with one move eased in from the ankle. One scale and one shift keep the boot whole: pushing vertices out one by one, or centring each ring on its own, tore the shaft and let the skin through.
+- Every boots variant hides the bare foot (`skin-boots`). The riding boot also hides the calf panel the figure's own boots hide (`skin-boots+calf`, split from the foot for this); the low laced boot leaves it showing.
+- Known limits: the crossing check still reports the laced boot's collar touching the calf at rest and the riding boot's rim touching the shins and the trousers near the knee, and the cloak's hem brushing a boot in a carrying gait: these are listed, not refused. A narrow band of skin can show at the back of the laced boot's heel on the man.
+- In game the `lacedBoots` and `ridingBoots` items show them; chests can hold either.
+- Their licence is the helmet's: InstantMesh runs the Zero123++ and nvdiffrast weights under non-commercial terms.

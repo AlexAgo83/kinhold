@@ -307,11 +307,14 @@ test("drags under the pointer, opens the item menu, drops and picks up, and uses
 		await page.keyboard.press("Escape");
 		await expect(sheet).toBeHidden();
 		const marker = page.locator('.kf-loot-marker[data-loot="ground-1"]');
+		// Markers hide until Alt is held; the rations lie under the member, so Alt is how they are reached.
+		await page.keyboard.down("Alt");
 		await expect(marker).toBeVisible();
 		await expect(marker).toHaveAttribute("data-near", "true");
 		await expect(marker).toHaveAccessibleName("Rations");
 		await expect(canvas).toHaveAttribute("data-loot", /"id":"ground-1"/);
 		await click(page, marker);
+		await page.keyboard.up("Alt");
 		await click(
 			page,
 			page

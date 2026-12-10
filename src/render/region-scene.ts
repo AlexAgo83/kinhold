@@ -193,7 +193,7 @@ export async function startRegionScene(
 			const centre = loot.centre(id);
 			return centre ? [{ id, near: near(id), ...project(centre) }] : [];
 		});
-	let viewDistance = 22;
+	let viewDistance = 14;
 	const light = worldLife(scene, () => viewDistance, game);
 	light(game.hour(0));
 	scene.fogDensity = 0.00055;

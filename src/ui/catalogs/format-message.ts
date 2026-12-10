@@ -29,6 +29,8 @@ type MessageParameters = {
 	sheetLoad: { weight: string; limit: string };
 	sheetCardSize: { width: number; height: number; weight: string };
 	sheetWoundTag: { part: string; value: number };
+	healthWhole: { value: number };
+	healthWorst: { part: string; value: number };
 	sheetPercent: { value: number };
 	sheetSlotItem: { slot: string; item: string };
 	hudFrameSummary: { median: string; p95: string };
@@ -54,14 +56,12 @@ type MessageParameters = {
 	combatBreakForecast: { count: string; limb: string };
 	modelsTriangles: { count: string };
 	modelsOneAnimation: { count: string };
+	objectItems: { count: string };
 	modelsAnimationCount: { count: string };
 	modelsRowMetrics: { geometry: string; animations: string };
 	modelsOverBudget: { count: string };
 	modelsCrowdBudget: { count: string };
 	modelsMegabytes: { value: string };
-	modelsCentimeters: { value: string };
-	modelsDegrees: { value: string };
-	modelsPercent: { value: string };
 	modelsSeconds: { value: string };
 	modelsUnnamedClip: { index: number };
 	modelsSource: { author: string };
