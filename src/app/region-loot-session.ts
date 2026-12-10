@@ -267,6 +267,34 @@ export function regionLootSession(
 		return true;
 	}
 
+	/** The ground piles within reach of the controlled character. */
+	function piles() {
+		const view = session.view();
+		const here = view.player();
+		return containers.filter((box) => {
+			const point = box.id.startsWith("ground-") && view.lootPosition(box.id);
+			return (
+				point && Math.hypot(point.x - here.x, point.y - here.y) <= pileReach
+			);
+		});
+	}
+
+	/** Picks an item off a pile within reach into a pack, the carrier's by default. */
+	function pickUp(id: string, pack = carrier().pack) {
+		const box = piles().find(({ inventory }) =>
+			inventory.items.some((item) => item.id === id),
+		);
+		const item = box?.inventory.items.find((entry) => entry.id === id);
+		if (!box || !item || !transferItem(box.inventory, pack, fieldItems, id))
+			return false;
+		session.journal(
+			(msg) => msg("hudEventTook", { item: itemName(msg, item.kind) }),
+			session.view().player(),
+		);
+		emptied(box);
+		return true;
+	}
+
 	/** Leaves the body of a slain dog where it fell, with its meat. */
 	function leave(dog: number, point: MapPoint, items?: readonly string[]) {
 		const id = `carcass-${dog}-${Math.floor(hour)}`;
@@ -278,6 +306,9 @@ export function regionLootSession(
 	return {
 		act,
 		drop,
+		pickUp,
+		/** The items lying on the ground within reach, for the sheet's Nearby tab. */
+		nearby: () => piles().flatMap(({ inventory }) => inventory.items),
 		leave,
 		/** Called every frame with the game hour. */
 		frame(now: number) {

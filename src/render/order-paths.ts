@@ -73,27 +73,27 @@ export function orderPathOverlay() {
 	}[] = [];
 	return {
 		root,
-		update(paths: readonly Path[]): readonly ScreenPoint[] {
+		/** Draws the routes; returns each one's points, so every member's destination gets its bubble. */
+		update(paths: readonly Path[]): readonly (readonly ScreenPoint[])[] {
 			while (routes.length > paths.length) routes.pop()?.group.remove();
-			let lead: readonly ScreenPoint[] = [];
 			for (const [index, { points, primary }] of paths.entries()) {
 				let route = routes[index];
 				if (!route) {
 					const group = document.createElementNS(svg, "g");
-					const outline = stroke("var(--surface-100)", 4);
-					const line = stroke("var(--ink)", 2);
+					// Thin and faint: the bubbles say where, the line only hints the way.
+					const outline = stroke("var(--surface-100)", 2.5);
+					const line = stroke("var(--ink)", 1.25);
 					group.append(outline, line);
 					root.append(group);
 					route = { group, outline, line };
 					routes.push(route);
 				}
-				route.group.setAttribute("opacity", primary ? "1" : "0.5");
+				route.group.setAttribute("opacity", primary ? "0.6" : "0.35");
 				const data = orderPathData(points);
 				route.outline.setAttribute("d", data);
 				route.line.setAttribute("d", data);
-				if (primary) lead = points;
 			}
-			return lead;
+			return paths.map(({ points }) => points);
 		},
 	};
 }

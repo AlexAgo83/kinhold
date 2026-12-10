@@ -9,6 +9,7 @@ import {
 import { windAt } from "../src/render/world-wind";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { chaseShots } from "./capture-chase";
+import { cursorShots } from "./capture-cursors";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
@@ -366,6 +367,8 @@ const scenarios: Record<
 		await shot("ground-375");
 	},
 	// Dusk, with the pack on the company: wait until most dogs are biting, then take the shot.
+	// The game's cursor in each state, read under the real pointer and drawn into the shot.
+	cursors: cursorShots,
 	pack: async (page, canvas, shot) => {
 		await stepRegionClock(page, 570_000);
 		for (let step = 0; step < 60; step++) {
