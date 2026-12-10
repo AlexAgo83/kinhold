@@ -185,10 +185,16 @@ export async function huntShots(
 	// A right click skins it: the hunter walks over, kneels six seconds, and the cuts lie ready.
 	await page.mouse.click(body.x, body.y, { button: "right" });
 	const remains = page.locator(".kf-sheet-loot");
-	for (let step = 0; step < 80; step++) {
+	let kneeling = false;
+	// The walk over can take half a minute: the doe ran far before it fell.
+	for (let step = 0; step < 240; step++) {
 		if (await remains.isVisible()) break;
 		await stepRegionClock(page, 250);
-		if (step === 30) await shot("hunt-6-skinning");
+		if (!kneeling && (await page.getByText("Dépeçage de la biche…").count())) {
+			kneeling = true;
+			await stepRegionClock(page, 2000);
+			await shot("hunt-6-skinning");
+		}
 	}
 	await expect(remains).toBeVisible();
 	await expect(remains.locator('[data-item*="venison"]')).toHaveCount(4);
