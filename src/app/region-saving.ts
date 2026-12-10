@@ -2,6 +2,7 @@ import type { LootContainer } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
 import type { MapPoint } from "../sim/point";
 import {
+	listSaves,
 	type RegionSave,
 	type SaveSlot,
 	type SessionSave,
@@ -10,6 +11,7 @@ import {
 	writeSave,
 } from "./ford-save";
 import type { regionCompany } from "./region-company";
+import { withRecruit } from "./region-recruit";
 
 /** Saving the company as it stands, and telling whether anything has changed since the last save. */
 export function regionSaving(session: {
@@ -41,6 +43,12 @@ export function regionSaving(session: {
 			if (!writeSave(now, session.view().savePlace())) return false;
 			saved = saveProgress(now);
 			return true;
+		},
+		/** Saves the game with the spared raider at `dog` in the roster; the new slot's id, or none if it cannot join. */
+		join(dog: number) {
+			const save = withRecruit(current(), dog);
+			if (!save || !writeSave(save, session.view().savePlace())) return;
+			return listSaves()[0]?.id;
 		},
 		/** Marks the state as it is now as saved, as after loading a save. */
 		settle: () => {

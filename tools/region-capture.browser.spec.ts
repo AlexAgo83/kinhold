@@ -30,6 +30,7 @@ import {
 	playthroughShots,
 } from "./capture-playthrough";
 import { raiderShots } from "./capture-raiders";
+import { recruitShots } from "./capture-recruit";
 import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
@@ -512,6 +513,8 @@ const scenarios: Record<
 	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	// Hold here, fall back here and focus a raider, each with the real mouse; K clears the focus.
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
+	// Spare a raider, a refusal, spare and accept another, the recruit on its card.
+	recruit: (page, canvas, shot) => recruitShots(page, canvas, shot),
 	// A member at the end of their nerve breaks and flees, flees again once loaded, holds on K and rallies.
 	morale: (page, canvas, shot) => moraleShots(page, canvas, shot),
 	sheet: sheetShots,

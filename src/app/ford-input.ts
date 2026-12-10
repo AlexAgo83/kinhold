@@ -201,6 +201,11 @@ export function bindFordInput(
 		return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
 	}
 	canvas.addEventListener("pointerdown", (event) => {
+		// A press of the same pointer means its last release never reached the canvas (a menu opened under it).
+		if (drag?.pointer === event.pointerId) {
+			window.clearTimeout(drag.timer);
+			drag = undefined;
+		}
 		if (drag || event.button > 2) return;
 		event.preventDefault();
 		const start = at(event);
@@ -231,6 +236,12 @@ export function bindFordInput(
 	});
 	canvas.addEventListener("pointermove", (event) => {
 		if (!drag || drag.pointer !== event.pointerId) return;
+		// No button held any more: the release landed elsewhere, so this is no drag and must not pan.
+		if (event.buttons === 0) {
+			window.clearTimeout(drag.timer);
+			drag = undefined;
+			return;
+		}
 		const end = at(event);
 		if (
 			!drag.moved &&

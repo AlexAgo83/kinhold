@@ -27,6 +27,7 @@ import { addThreat, fadeThreat, reelTime } from "../sim/pack-aim";
 import { retireRoamers, spawnRoamers } from "../sim/pack-roamers";
 import type { MapPoint } from "../sim/point";
 import { seededRandom } from "../sim/random";
+import { beaten, offer, spare } from "../sim/recruit";
 import { type Help, helpTime, stepHelp } from "../sim/wounds";
 import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
@@ -320,6 +321,35 @@ export function regionPackSession(
 			: undefined;
 	};
 
+	/** The members as the fight sees them, standing at `places`. */
+	const preysAt = (places: readonly { position: MapPoint }[]): Prey[] =>
+		company.map((member, index) => {
+			const save = member.fieldCharacter.save();
+			return {
+				...(places[index]?.position ?? { x: 1e6, y: 1e6 }),
+				profile: save.profile,
+				weapon: weaponOf(save.inventory.items),
+				stance: "attack",
+				down: fallen.has(index) || member.orders.down,
+				armor: wornProtection(save.inventory),
+				pace: chasePace(member, stances[index]),
+				gait: member.orders.gait,
+				target: ownTarget(index),
+				hitAt: memberHit[index],
+			};
+		});
+	/** Asks a spared raider to join: it comes over, refuses and runs, or finds the company full. */
+	const ask = (index: number) => {
+		const dog = dogs[index];
+		if (!dog?.spared) return;
+		const answer = offer(dog, preysAt(session.view().placements()));
+		if (answer === "accept") return session.recruit(index);
+		session.journal(
+			answer === "full" ? "hudEventCompanyFull" : "hudEventRecruitRefused",
+			{ x: dog.x, y: dog.y },
+		);
+	};
+
 	return {
 		/** The pack as it stands, for a save. */
 		snapshot(): PackSave {
@@ -388,13 +418,33 @@ export function regionPackSession(
 			const dog = dogs[index];
 			if (!dog) return;
 			const { formatMessage: msg } = session.translator();
+			// A beaten raider can be spared, and a spared one asked to join (docs/design/combat/recruit.md).
+			const spareable = beaten(dog, preysAt(session.view().placements()));
 			session.menu(
 				msg(`${dog.kind ?? "dog"}Name` as "dogName"),
 				[
-					[
-						msg(dog.kind === "deer" ? "combatHunt" : "combatAttackDog"),
-						() => attack(index),
-					],
+					...(dog.spared
+						? [[msg("combatRecruit"), () => ask(index)] as const]
+						: [
+								...(spareable
+									? [
+											[
+												msg("combatSpare"),
+												() => {
+													spare(dog);
+													session.journal("hudEventSpared", {
+														x: dog.x,
+														y: dog.y,
+													});
+												},
+											] as const,
+										]
+									: []),
+								[
+									msg(dog.kind === "deer" ? "combatHunt" : "combatAttackDog"),
+									() => attack(index),
+								] as const,
+							]),
 					[
 						msg("hudExamine"),
 						() =>
@@ -611,21 +661,7 @@ export function regionPackSession(
 			});
 			if (!dogs.length) return;
 			if (dt > 0 && packActive(dogs)) {
-				const preys: Prey[] = company.map((member, index) => {
-					const save = member.fieldCharacter.save();
-					return {
-						...(places[index]?.position ?? { x: 1e6, y: 1e6 }),
-						profile: save.profile,
-						weapon: weaponOf(save.inventory.items),
-						stance: "attack",
-						down: fallen.has(index) || member.orders.down,
-						armor: wornProtection(save.inventory),
-						pace: chasePace(member, stances[index]),
-						gait: member.orders.gait,
-						target: ownTarget(index),
-						hitAt: memberHit[index],
-					};
-				});
+				const preys = preysAt(places);
 				for (const threat of aim.threat.values()) fadeThreat(threat, dt);
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.
 				const parts = Math.max(1, Math.ceil(dt / 0.1));

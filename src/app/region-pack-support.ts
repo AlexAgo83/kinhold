@@ -150,6 +150,8 @@ export type PackHooks = {
 		point: MapPoint,
 	) => void;
 	translator: () => Translator;
+	/** A spared raider (by index in the pack) accepted to join: it moves from the pack into the roster. */
+	recruit: (dog: number) => void;
 	/** A blow made a member drop the blade in their hand: it falls at their feet. */
 	disarmed: (member: number, point: MapPoint) => void;
 	/** A dog died at a point: its body stays; a deer's (`game`) whole, to be skinned. */
