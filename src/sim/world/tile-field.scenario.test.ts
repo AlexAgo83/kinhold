@@ -6,6 +6,23 @@ import { generateTile, tileGrid } from "./tile-field";
 const SPACING = 8;
 const GRID = 129;
 
+/** The 65 x 65 copy (16 m spacing) the identity and golden checks use. */
+const SMALL_SPACING = 16;
+const SMALL_GRID = 65;
+
+/** The full 513 x 513 tile of seed 7 at tile 14, -9, built once for the tests that read it. */
+let fullTile: Tile | undefined;
+function fixedFullTile(): Tile {
+	fullTile ??= generateTile(7, 14, -9);
+	return fullTile;
+}
+
+/** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
+const GOLDEN = {
+	heights: 938175862,
+	pixels: 1641692773,
+};
+
 type Tile = ReturnType<typeof generateTile>;
 
 /** The column of samples at the east or west edge, or the row at the north or south edge. */
@@ -74,7 +91,7 @@ test("the corner sample of four tiles is the same in all of them", () => {
 });
 
 test("a coarse copy of a tile holds the very same heights as the full tile at the same positions", () => {
-	const full = generateTile(7, 14, -9);
+	const full = fixedFullTile();
 	const coarse = generateTile(7, 14, -9, 16);
 	const stride = 8;
 	for (let row = 0; row < 65; row++) {
@@ -87,7 +104,7 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 });
 
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
-	const tile = generateTile(7, 14, -9);
+	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
 	expect(checksum(tile.heights)).toBe(2173730016);
 	expect(checksum(tile.pixels)).toBe(4279987813);
@@ -98,4 +115,44 @@ test("a full tile keeps its golden checksum and uses a range of heights", () => 
 		high = Math.max(high, value);
 	}
 	expect(high).toBeGreaterThan(low);
+});
+
+test("a coarse copy of a tile has the layout of a tile", () => {
+	const tile = generateTile(7, 14, -9, SMALL_SPACING);
+	expect(tile.heights.length).toBe(SMALL_GRID * SMALL_GRID);
+	expect(tile.pixels.length).toBe(SMALL_GRID * SMALL_GRID * 4);
+});
+
+test("the same tile twice, alone or after others, is the same bytes", () => {
+	const first = generateTile(7, 14, -9, SMALL_SPACING);
+	generateTile(7, -5, 3, SMALL_SPACING);
+	generateTile(42, 14, -9, SMALL_SPACING);
+	const again = generateTile(7, 14, -9, SMALL_SPACING);
+	expect(checksum(again.heights)).toBe(checksum(first.heights));
+	expect(checksum(again.pixels)).toBe(checksum(first.pixels));
+});
+
+test("a different seed gives a different tile", () => {
+	const one = generateTile(7, 14, -9, SMALL_SPACING);
+	const other = generateTile(8, 14, -9, SMALL_SPACING);
+	expect(checksum(other.heights)).not.toBe(checksum(one.heights));
+});
+
+test("the ground weights are three layers that sum to the full byte", () => {
+	const { pixels } = generateTile(7, -5, 3, SMALL_SPACING);
+	for (let index = 0; index < SMALL_GRID * SMALL_GRID; index++) {
+		const red = pixels[index * 4] as number;
+		const green = pixels[index * 4 + 1] as number;
+		expect(pixels[index * 4 + 2]).toBe(0);
+		expect(pixels[index * 4 + 3]).toBe(255);
+		expect(Math.abs(red + green - 255)).toBeLessThanOrEqual(1);
+	}
+});
+
+test("a fixed coarse tile keeps its golden checksums", () => {
+	const tile = generateTile(7, 14, -9, SMALL_SPACING);
+	expect({
+		heights: checksum(tile.heights),
+		pixels: checksum(tile.pixels),
+	}).toEqual(GOLDEN);
 });
