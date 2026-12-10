@@ -219,7 +219,11 @@ export async function huntShots(
 		await expect(sheet).toBeHidden();
 	};
 	await drop("venison");
-	const player = () => read<{ x: number; y: number }>(loaded, "data-player");
+	const player = async () =>
+		(await read<{ position: Point }>(loaded, "data-player")).position;
+	// Clicking the body selected it in the member's place: pick the hunter again.
+	await loaded.focus();
+	await page.keyboard.press("1");
 	const walkTo = async (screen: Point) => {
 		const from = await player();
 		await page.mouse.click(screen.x, screen.y, { button: "right" });
