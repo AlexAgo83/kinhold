@@ -15,6 +15,7 @@ import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { followShots } from "./capture-follow";
+import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
@@ -32,7 +33,6 @@ import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
-import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import { skinShots } from "./capture-skin";
 import {
 	installRegionClock,
@@ -478,8 +478,7 @@ const scenarios: Record<
 	helmet: (page, canvas, shot) => helmetGameShots(page, canvas, shot),
 	boots: (page, _canvas, shot) => bootsGameShots(page, shot),
 	shirt: (page, _canvas, shot) => garmentGameShots(page, shot),
-	garment: (page, _canvas, shot) =>
-		garmentGameShots(page, shot, scenarioArg),
+	garment: (page, _canvas, shot) => garmentGameShots(page, shot, scenarioArg),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	hunt: (page, canvas, shot) => huntShots(page, canvas, shot),
