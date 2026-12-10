@@ -19,7 +19,8 @@ import "./settings.css";
 
 export type Graphics = {
 	preset: "low" | "medium" | "high" | "custom";
-	shadows: boolean;
+	/** Off, a cheaper graded shadow for small configurations, or the full cascaded shadow. */
+	shadows: "off" | "lite" | "full";
 	occlusion: boolean;
 	bloom: boolean;
 	depthOfField: boolean;
@@ -70,7 +71,7 @@ export type Settings = {
 const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 	low: {
 		preset: "low",
-		shadows: false,
+		shadows: "lite",
 		occlusion: false,
 		bloom: false,
 		depthOfField: false,
@@ -80,7 +81,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 	},
 	medium: {
 		preset: "medium",
-		shadows: true,
+		shadows: "full",
 		occlusion: false,
 		bloom: true,
 		depthOfField: true,
@@ -90,7 +91,7 @@ const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
 	},
 	high: {
 		preset: "high",
-		shadows: true,
+		shadows: "full",
 		occlusion: true,
 		bloom: true,
 		depthOfField: true,
@@ -119,6 +120,14 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 		// Unreadable storage: start from the defaults.
 	}
 	const graphics = { ...presets.high, ...stored.graphics };
+	// Saves from before the three levels stored a flag.
+	const shadowLevel: unknown = stored.graphics?.shadows;
+	graphics.shadows =
+		shadowLevel === "off" || shadowLevel === "lite" || shadowLevel === "full"
+			? shadowLevel
+			: shadowLevel === false
+				? "off"
+				: presets.high.shadows;
 	return {
 		graphics,
 		language: language === "en" || language === "fr" ? language : fallback,
@@ -149,7 +158,8 @@ export function finishesOff({
 	depthOfField,
 }: Graphics) {
 	return [
-		...(shadows ? [] : ["shadows"]),
+		...(shadows === "off" ? ["shadows"] : []),
+		...(shadows === "lite" ? ["shadowsLite"] : []),
 		...(occlusion ? [] : ["ssao"]),
 		...(bloom ? [] : ["bloom"]),
 		...(depthOfField ? [] : ["dof"]),
@@ -436,8 +446,19 @@ export function settingsDialog(
 		custom = { ...settings.graphics, ...values, preset: "custom" };
 		settings.graphics = custom;
 	};
+	choice(
+		advanced,
+		"settingsShadows",
+		[
+			["off", formatMessage("settingsShadowsOff")],
+			["lite", formatMessage("settingsShadowsLite")],
+			["full", formatMessage("settingsShadowsFull")],
+		] as const,
+		() => settings.graphics.shadows,
+		(value) => tune({ shadows: value }),
+		"settingsShadowsHint",
+	);
 	for (const [name, label] of [
-		["shadows", "settingsShadows"],
 		["occlusion", "settingsOcclusion"],
 		["bloom", "settingsBloom"],
 		["depthOfField", "settingsDepthOfField"],
