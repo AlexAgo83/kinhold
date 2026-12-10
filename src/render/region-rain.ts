@@ -12,7 +12,7 @@ export function rainCap(
 	reducedMotion: boolean,
 ) {
 	if (reducedMotion) return 0;
-	return quality === "low" ? 90 : quality === "medium" ? 220 : 380;
+	return quality === "low" ? 160 : quality === "medium" ? 300 : 450;
 }
 
 /** What rain does to the light and the air, for a rain share from 0 to 1. */
@@ -68,14 +68,14 @@ export function regionRain(scene: Scene, cap: number) {
 	system.colorDead = new Color4(0.7, 0.8, 0.9, 0);
 	system.minSize = 0.5;
 	system.maxSize = 0.7;
-	system.minScaleX = 0.18;
-	system.maxScaleX = 0.26;
-	system.minScaleY = 3;
-	system.maxScaleY = 4;
+	system.minScaleX = 0.08;
+	system.maxScaleX = 0.12;
+	system.minScaleY = 2.5;
+	system.maxScaleY = 3.5;
 	system.minLifeTime = life * 0.9;
 	system.maxLifeTime = life * 1.1;
-	system.minEmitBox = new Vector3(-16, 0, -16);
-	system.maxEmitBox = new Vector3(16, 0, 16);
+	system.minEmitBox = new Vector3(-10, 0, -10);
+	system.maxEmitBox = new Vector3(10, 0, 10);
 	system.minEmitPower = fall * 0.9;
 	system.maxEmitPower = fall * 1.1;
 	system.blendMode = ParticleSystem.BLENDMODE_STANDARD;

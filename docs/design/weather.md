@@ -12,7 +12,7 @@ sound all read this one number, so they never disagree and never jump.
 ## What it does
 
 - **Streaks**: one pooled particle system (`src/render/region-rain.ts`) of tall, thin, pale, translucent streaks
-  falling around the camera, leaning a little down the shared wind. Pool sizes: 380 on high, 220 on medium, 90 on low;
+  falling around the camera, leaning a little down the shared wind. Pool sizes: 450 on high, 300 on medium, 160 on low;
   none with reduced motion. The pool is sized once and a frame only moves the emitter and sets the rate.
 - **Sky and light**: at full rain the sun and sky fill lose 40 percent, the painted sky 30 percent, the fog thickens
   by 0.0024 and its colour is pulled halfway to a flat grey. Reduced motion keeps this, since it is not motion.
