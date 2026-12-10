@@ -1,0 +1,115 @@
+import {
+	cpSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import {
+	checkGarments,
+	places,
+	readGarments,
+	rowRange,
+	writeGarments,
+} from "./garments.mjs";
+
+type Place = { id: string; file: string };
+type Entry = { item: string };
+
+const repo = resolve(__dirname, "..");
+let copy = "";
+
+const textFiles = [
+	"tools/animation/garments.json",
+	"content/field-inventory.ts",
+	"src/sim/item-protection.ts",
+	"src/ui/item-labels.ts",
+	"src/ui/item-icons.ts",
+	"src/app/region-wild-loot.ts",
+	"src/ui/catalogs/en.json",
+	"src/ui/catalogs/fr.json",
+	"src/render/model-manifest.ts",
+	"THIRD_PARTY.md",
+];
+
+beforeAll(() => {
+	copy = mkdtempSync(join(tmpdir(), "garments-"));
+	for (const file of textFiles) {
+		mkdirSync(dirname(join(copy, file)), { recursive: true });
+		cpSync(join(repo, file), join(copy, file));
+	}
+	// Binary assets are only read: link them instead of copying tens of megabytes.
+	for (const dir of ["assets", "tools/animation/pieces"]) {
+		mkdirSync(dirname(join(copy, dir)), { recursive: true });
+		symlinkSync(join(repo, dir), join(copy, dir));
+	}
+});
+
+afterAll(() => rmSync(copy, { recursive: true, force: true }));
+
+test("the real repository has every row of every generated piece", () => {
+	expect(checkGarments(repo)).toEqual([]);
+});
+
+test("a copy with the current hemp shirt, breeches, long trousers and mail armour checks clean", () => {
+	expect(readGarments(copy).map((e: Entry) => e.item)).toEqual([
+		"hempShirt",
+		"leatherMail",
+		"hempBreeches",
+		"longTrousers",
+	]);
+	expect(checkGarments(copy)).toEqual([]);
+});
+
+test("a missing row is named by its place, and write puts that row back", {
+	timeout: 30_000,
+}, () => {
+	for (const entry of (readGarments(copy) as Entry[]).filter((e) =>
+		["leatherMail"].includes(e.item),
+	))
+		for (const place of places as Place[]) {
+			const path = join(copy, place.file);
+			const before = readFileSync(path, "utf8");
+			const lines = before.split("\n");
+			const range = rowRange(lines, place, entry) as [number, number];
+			expect(range, `${entry.item} ${place.id}`).not.toBeNull();
+			lines.splice(range[0], range[1] - range[0]);
+			writeFileSync(path, lines.join("\n"));
+			const problems: string[] = checkGarments(copy, { figures: false });
+			expect(problems).toEqual([
+				expect.stringContaining(
+					`${entry.item}: no ${place.id} in ${place.file}`,
+				),
+			]);
+			expect(writeGarments(copy)).toEqual([
+				`${entry.item}: ${place.id} in ${place.file}`,
+			]);
+			// The row lands next to a generated neighbour, which need not be where it was: same lines, other order.
+			// The older third-party rows are worded differently, so only their presence is compared.
+			const after = readFileSync(path, "utf8").split("\n");
+			if (place.id === "third-party icon row")
+				expect(after.length).toBe(before.split("\n").length);
+			else
+				expect(after.sort(), `${entry.item} ${place.id}`).toEqual(
+					before.split("\n").sort(),
+				);
+			expect(checkGarments(copy, { figures: false })).toEqual([]);
+		}
+	expect(checkGarments(copy)).toEqual([]);
+});
+
+test("a piece without an entry is reported", () => {
+	const path = join(copy, "tools/animation/garments.json");
+	const entries = JSON.parse(readFileSync(path, "utf8"));
+	const kept = entries.filter((e: Entry) => e.item !== "leatherMail");
+	writeFileSync(path, JSON.stringify(kept));
+	expect(checkGarments(copy)).toContain(
+		"torso-mail.glb: no entry in tools/animation/garments.json",
+	);
+	writeFileSync(path, JSON.stringify(entries));
+});
