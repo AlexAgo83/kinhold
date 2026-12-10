@@ -1,3 +1,5 @@
+import { ochreSteps } from "./biome-ochre";
+import type { BiomeProfile } from "./biome-profile";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -5,8 +7,6 @@ import {
 	encodeHeight,
 	type HeightRange,
 } from "./coarse-field";
-import { ochreSteps } from "./biome-ochre";
-import type { BiomeProfile } from "./biome-profile";
 import { fractalNoise } from "./noise";
 import { biomeIds } from "./world-plan";
 
@@ -66,6 +66,8 @@ type Lattice = {
 	/** Per profile: the weight of its biome and the value of its own mask at the lattice points. */
 	profileWeight: Float64Array[];
 	profileMask: Float64Array[];
+	/** Per profile: whether its biome has any weight in this tile, so other tiles skip its cost. */
+	profileActive: boolean[];
 };
 
 /**
@@ -138,6 +140,7 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 	const lean = new Float64Array(count);
 	const profileWeight = profiles.map(() => new Float64Array(count));
 	const profileMask = profiles.map(() => new Float64Array(count));
+	const profileActive = profiles.map(() => false);
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	for (let row = 0; row < latticeSide; row++) {
@@ -159,14 +162,23 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 				const weight = weights[profileBiome[p] as number] as number;
 				(profileWeight[p] as Float64Array)[index] = weight;
 				// A mask matters only where its biome has weight: skip its cost elsewhere.
-				if (weight > 0)
+				if (weight > 0) {
+					profileActive[p] = true;
 					(profileMask[p] as Float64Array)[index] = (
 						profiles[p] as BiomeProfile
 					).mask(seed, x, y);
+				}
 			}
 		}
 	}
-	return { height, amplitude, lean, profileWeight, profileMask };
+	return {
+		height,
+		amplitude,
+		lean,
+		profileWeight,
+		profileMask,
+		profileActive,
+	};
 }
 
 /** Bilinear read of one lattice array at a world point; the position is split on world cells. */
@@ -212,6 +224,7 @@ function heightAt(
 	);
 	let height = base + swing * (detail - 0.5) * 2;
 	for (let p = 0; p < profiles.length; p++) {
+		if (!lattice.profileActive[p]) continue;
 		const weight = sampleLattice(
 			lattice.profileWeight[p] as Float64Array,
 			x,
@@ -227,7 +240,8 @@ function heightAt(
 			tx,
 			ty,
 		);
-		height += weight * (profiles[p] as BiomeProfile).offset(seed, x, y, base, mask);
+		height +=
+			weight * (profiles[p] as BiomeProfile).offset(seed, x, y, base, mask);
 	}
 	return height;
 }

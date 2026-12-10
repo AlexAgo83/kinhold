@@ -19,6 +19,10 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 - Wildlife: lizards, vultures, wild goats.
 - In play: scarce water, ore, Priser hideouts.
 - Palette: far #e0b58a, mid #d9a55b, near #b5603f, accent #8c4a2f.
+- Generated ground (procedural Broad, `src/sim/world/biome-ochre.ts`): the first biome profile, see [world-generation.md](world-generation.md). Two shapes sit on top of the coarse field and are weighted by the biome weight, so the border with the next biome blends:
+  - **Mesas.** The height is pulled onto flat treads 13 m apart, joined by short cliffs (a cubic step between 38% and 62% of each step). The ground blend reads the cliffs as steep and turns them to bare earth.
+  - **Ravines.** Inside the two ravine fields of [broad-plan.md](broad-plan.md), narrow slots up to 64 m deep (plus a 10 m sink of the floor) are cut along the ridges of a 220 m noise. The outline of a field moves with the seed by up to 600 m, inside the kilometre the plan allows.
+  - Not yet: the ochre and red tints (the renderer blends only its three ground layers, so the generated ground can only lean on bare earth), rope bridges, a river that sinks into the gorge (step 5), vegetation and water.
 
 ### Saltmeadow: salt flats, glare and mirages
 - Relief: white expanses with almost no relief, crusts and pools.

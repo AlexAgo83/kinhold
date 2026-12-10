@@ -55,6 +55,9 @@ const origins: [number, number][] = [
 	[-1, 0], // across x = 0
 	[-10, -16], // the south west corner of the Broad
 	[21, 15], // the north east corner
+	[8, -10], // inside the eastern ravine field of the Ochre Steps
+	[-4, -11], // inside the western ravine field
+	[0, -7], // across the border between the Ochre Steps and Thistlewake
 ];
 
 test("neighbouring tiles agree on their shared east and west edge, heights and ground", () => {
@@ -155,4 +158,42 @@ test("a fixed coarse tile keeps its golden checksums", () => {
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
 	}).toEqual(GOLDEN);
+});
+
+test("tiles away from the Ochre Steps are exactly what they were before the biome profiles", () => {
+	// Checksums taken from the generator before the profile mechanism existed: a profile adds nothing
+	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
+	const before: [number, number, number, number][] = [
+		[0, 0, 799439475, 504674773],
+		[-1, 0, 237438976, 1596604463],
+	];
+	for (const [tx, ty, heights, pixels] of before) {
+		const tile = generateTile(7, tx, ty, SMALL_SPACING);
+		expect(checksum(tile.heights), `heights at tile ${tx}, ${ty}`).toBe(
+			heights,
+		);
+		expect(checksum(tile.pixels), `ground at tile ${tx}, ${ty}`).toBe(pixels);
+	}
+});
+
+test("an Ochre Steps ravine tile keeps its golden checksums", () => {
+	const tile = generateTile(7, 8, -10, SMALL_SPACING);
+	expect({
+		heights: checksum(tile.heights),
+		pixels: checksum(tile.pixels),
+	}).toEqual({ heights: 2944928940, pixels: 2595927105 });
+});
+
+test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {
+	const spread = (tx: number, ty: number) => {
+		const { heights } = generateTile(7, tx, ty, SPACING);
+		const sorted = Array.from(heights).sort((a, b) => a - b);
+		const lowest = sorted[0] as number;
+		const median = sorted[Math.floor(sorted.length / 2)] as number;
+		// A stored height covers 560 m over 65535 steps.
+		return ((median - lowest) * 560) / 65535;
+	};
+	expect(spread(8, -10)).toBeGreaterThan(40);
+	expect(spread(-4, -11)).toBeGreaterThan(40);
+	expect(spread(3, -10)).toBeLessThan(15);
 });

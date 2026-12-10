@@ -36,6 +36,7 @@ const ravineFields: readonly (readonly Point[])[] = [
 const layerShiftX = 6;
 const layerShiftY = 7;
 const layerRavine = 8;
+const layerMesa = 9;
 
 /** How far the seed moves a ravine outline, in metres. */
 const outlineShift = 600;
@@ -50,9 +51,13 @@ const stepHeight = 13;
 const cliffFrom = 0.38;
 const cliffTo = 0.62;
 
+/** Wavelength of the mesa noise in metres, and how far it lifts or lowers the height before stepping. */
+const mesaScale = 900;
+const mesaSwing = 22;
+
 /** Wavelength of the ravine noise in metres, and the ridge band that is cut. */
-const ravineScale = 220;
-const slotFrom = 0.78;
+const ravineScale = 640;
+const slotFrom = 0.8;
 const slotTo = 0.93;
 /** How deep the slots go at the heart of a field, and the broad floor sink around them. */
 const slotDepth = 64;
@@ -85,7 +90,13 @@ export const ochreSteps: BiomeProfile = {
 	},
 
 	offset(seed, x, y, base, mask) {
-		const steps = (base - treadFloor) / stepHeight;
+		// The steps follow the contours of a slow noise, so a tread appears even where the coarse
+		// field is nearly level.
+		const lift =
+			(fractalNoise(seed, layerMesa, x / mesaScale, y / mesaScale, 3) - 0.5) *
+			2 *
+			mesaSwing;
+		const steps = (base + lift - treadFloor) / stepHeight;
 		const tread = Math.floor(steps);
 		const cliff = smoothstep(cliffFrom, cliffTo, steps - tread);
 		let offset = treadFloor + stepHeight * (tread + cliff) - base;
@@ -95,7 +106,7 @@ export const ochreSteps: BiomeProfile = {
 				layerRavine,
 				x / ravineScale,
 				y / ravineScale,
-				3,
+				2,
 			);
 			const ridge = 1 - Math.abs(2 * noise - 1);
 			offset -=
