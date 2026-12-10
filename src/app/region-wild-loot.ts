@@ -36,6 +36,7 @@ export const chestTable = [
 	"lacedBoots",
 	"ridingBoots",
 	"braies",
+	"hempBreeches",
 	"gloves",
 	"shirt",
 	"sword",

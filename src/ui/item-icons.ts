@@ -5,6 +5,10 @@ const icons: Readonly<Record<string, string>> = {
 	gambeson: new URL("../../assets/ui/items/gambeson.webp", import.meta.url)
 		.href,
 	braies: new URL("../../assets/ui/items/braies.webp", import.meta.url).href,
+	hempBreeches: new URL(
+		"../../assets/ui/items/hemp-breeches.webp",
+		import.meta.url,
+	).href,
 	boots: new URL("../../assets/ui/items/boots.webp", import.meta.url).href,
 	shirt: new URL("../../assets/ui/items/shirt.webp", import.meta.url).href,
 	cloak: new URL("../../assets/ui/items/cloak.webp", import.meta.url).href,
