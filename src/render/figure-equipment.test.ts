@@ -218,6 +218,12 @@ test("covers the limbs only where each equipped shell reaches", () => {
 				["boots", "trousers"],
 				[false, false, false, false],
 			],
+			// A generated trousers variant covers the legs like the original.
+			[["trousers-breeches"], [true, false, false, true]],
+			[
+				["boots", "trousers-breeches"],
+				[false, false, false, false],
+			],
 			// A generated boot covers the bare foot; its shaft clears the leg skin, which stays.
 			[["boots-laced"], [true, true, true, false]],
 			[

@@ -628,5 +628,65 @@
 		"prompt": "prompts/01-close-thistlewake.txt",
 		"output_tokens": 5488,
 		"usd_estimate": 0.1692
+	},
+	{
+		"file": "17-icon-trousers-a-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-a.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0564
+	},
+	{
+		"file": "17-icon-trousers-a-v2.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-a.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0564
+	},
+	{
+		"file": "17-icon-trousers-a-v3.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-a.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0564
+	},
+	{
+		"file": "17-icon-trousers-b-v1.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-b.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0563
+	},
+	{
+		"file": "17-icon-trousers-b-v2.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-b.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0563
+	},
+	{
+		"file": "17-icon-trousers-b-v3.png",
+		"model": "gpt-image-2.6-sunburst",
+		"size": "1024x1024",
+		"quality": "high",
+		"date": "2026-12-10",
+		"prompt": "prompts/17-icon-trousers-b.txt",
+		"output_tokens": 1756,
+		"usd_estimate": 0.0563
 	}
 ]

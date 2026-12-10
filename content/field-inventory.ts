@@ -33,6 +33,7 @@ export const fieldItems: ItemDefinitions = {
 		slots: ["tool", "rightHand", "leftHand"],
 	},
 	braies: { width: 2, height: 2, grams: 900, slots: ["legs"] },
+	hempBreeches: { width: 2, height: 2, grams: 700, slots: ["legs"] },
 	boots: { width: 2, height: 1, grams: 1400, slots: ["feet"] },
 	lacedBoots: { width: 2, height: 1, grams: 1300, slots: ["feet"] },
 	ridingBoots: { width: 2, height: 2, grams: 1900, slots: ["feet"] },
@@ -46,6 +47,7 @@ export const fieldItems: ItemDefinitions = {
 export const itemGarments: Readonly<Record<string, string>> = {
 	gambeson: "tunic",
 	braies: "trousers",
+	hempBreeches: "trousers-breeches",
 	boots: "boots",
 	lacedBoots: "boots-laced",
 	ridingBoots: "boots-riding",
