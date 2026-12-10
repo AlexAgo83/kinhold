@@ -55,13 +55,14 @@ function apartAll(dogs: Dog[], member: Prey) {
 	return standing;
 }
 
-test("three wolves on one member: one bites, the others wait on the ring outside reach, no body in another", () => {
+test("three wolves on one member: outnumbering, two bite and the third circles the ring outside reach, no body in another", () => {
 	const { dogs, member } = crowd(5, 60, false);
 	expect(apartAll(dogs, member)).toHaveLength(3);
-	expect(dogs.filter((dog) => dog.state === "bite")).toHaveLength(1);
-	const waiting = dogs.filter((dog) => dog.state === "lurk");
-	expect(waiting).toHaveLength(2);
+	expect(dogs.filter((dog) => dog.state === "bite")).toHaveLength(2);
+	const waiting = dogs.filter((dog) => dog.prey === undefined);
+	expect(waiting).toHaveLength(1);
 	for (const dog of waiting) {
+		expect(dog.circling).toBe(true);
 		expect(dog.waitSince).toBeDefined();
 		expect(apart(dog, member)).toBeGreaterThan(2.1 + 2.3);
 	}

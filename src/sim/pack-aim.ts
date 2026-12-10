@@ -38,8 +38,12 @@ export function addThreat(threat: Threat, enemy: number, amount: number) {
 	if (amount > 0) threat[enemy] = (threat[enemy] ?? 0) + amount;
 }
 
-/** How many attackers a target takes at once: a man one, a wolf two, one while it strikes or reels. */
-export const places = (wolf: boolean, busy = false) => (wolf && !busy ? 2 : 1);
+/**
+ * How many attackers a target takes at once: a wolf two, one while it strikes or reels; a man one, or two when
+ * the attackers' side outnumbers the target's, so nobody stands idle.
+ */
+export const places = (wolf: boolean, busy = false, outnumbering = false) =>
+	wolf ? (busy ? 1 : 2) : outnumbering ? 2 : 1;
 
 /** An opponent as the choice sees it: where it is, the attackers on it, its cap, the share of health lost, how far the chooser sees it. */
 export type Candidate = MapPoint & {
@@ -160,6 +164,27 @@ export function claimPlace(
 			best = place;
 	}
 	return best ?? own ?? 0;
+}
+
+/** How fast a waiter on the ring moves round it, in metres a second: it manoeuvres instead of standing. */
+export const circleSpeed = 1.2;
+
+/** The point `stride` metres round the wait ring from `from`, turning clockwise (1) or the other way (-1). */
+export function circlePoint(
+	opponent: MapPoint,
+	from: MapPoint,
+	reach: number,
+	stride: number,
+	turn: 1 | -1,
+): MapPoint {
+	const ring = reach + waitRing;
+	const angle =
+		Math.atan2(from.x - opponent.x, from.y - opponent.y) +
+		(turn * stride) / ring;
+	return {
+		x: opponent.x + Math.sin(angle) * ring,
+		y: opponent.y + Math.cos(angle) * ring,
+	};
 }
 
 /** Where a fighter with every opponent full waits: on the ring outside `reach` of the opponent, on its own side, closing in from further off. */

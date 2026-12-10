@@ -84,7 +84,9 @@ async function startGame(page: Page) {
 		});
 	// Raiders and the pack would pause the game each time they show up: the melee, the combat, overlap,
 	// pick, flee, roam and mass shots and the bushes play on through them.
-	if ([...playOn, "bushes", "roam", "mass"].includes(scenario ?? ""))
+	if (
+		[...playOn, "bushes", "roam", "mass", "outnumber"].includes(scenario ?? "")
+	)
 		await page.addInitScript(() => {
 			const stored = JSON.parse(
 				localStorage.getItem("kinfall.settings") ?? "{}",
@@ -426,6 +428,9 @@ const scenarios: Record<
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.
 	mass: (page, canvas, shot) => massShots(page, canvas, shot),
+	// Three members against two raiders: outnumbering, nobody stands idle.
+	outnumber: (page, canvas, shot) =>
+		massShots(page, canvas, shot, 3, 2, "outnumber"),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
