@@ -1,3 +1,4 @@
+import { deerHerd } from "./deer";
 import { bandits, type Dog, ditchdogs } from "./pack";
 import type { MapPoint } from "./point";
 import { seededRandom } from "./random";
@@ -13,6 +14,8 @@ const leave = 120;
 const crowd = 9;
 /** The share of squares that hold a band on a given day. */
 const bandChance = 0.18;
+/** The share of the other squares that hold a herd of deer. */
+const herdChance = 0.14;
 
 const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 const living = (dog: Dog) => dog.state !== "dead" && dog.state !== "gone";
@@ -25,7 +28,11 @@ const cellSeed = (seed: number, day: number, cx: number, cy: number) =>
 		Math.imul(day + 1, 83_492_791)) >>>
 	0;
 
-/** The band a square holds on a day, if any: two or three wolves or raiders somewhere inside it. */
+/**
+ * The band a square holds on a day, if any: two or three wolves or raiders somewhere inside it, or, in a square
+ * without them, a herd of one to four deer.
+ * shortcut: deer graze on any walkable ground; keep them to meadows and wood edges once the sim knows the cover.
+ */
 export function cellBand(
 	seed: number,
 	day: number,
@@ -34,7 +41,7 @@ export function cellBand(
 ): Dog[] | undefined {
 	const band = cellSeed(seed, day, cx, cy);
 	const draw = seededRandom(band);
-	if (draw() >= bandChance) return undefined;
+	if (draw() >= bandChance) return cellHerd(band, cx, cy);
 	const wolves = draw() < 0.55;
 	const count = 2 + Math.floor(draw() * 2);
 	const at = {
@@ -48,6 +55,18 @@ export function cellBand(
 		band,
 		...(wolves ? {} : { seed: 9000 + ((band + index) % 1_000_000) }),
 	}));
+}
+
+/** A herd of deer from its own draw, so adding them left every square's band as it was. */
+function cellHerd(band: number, cx: number, cy: number): Dog[] | undefined {
+	const draw = seededRandom(band ^ 0x5eed_dee7);
+	if (draw() >= herdChance) return undefined;
+	const count = 1 + Math.floor(draw() * 4);
+	const at = {
+		x: (cx + 0.2 + draw() * 0.6) * roamCell,
+		y: (cy + 0.2 + draw() * 0.6) * roamCell,
+	};
+	return deerHerd(at, count, band);
 }
 
 /**
@@ -108,7 +127,10 @@ export function retireRoamers(dogs: Dog[], company: readonly MapPoint[]) {
 	for (const dog of dogs)
 		if (
 			dog.band !== undefined &&
-			(dog.state === "roam" || dog.state === "lurk") &&
+			(dog.state === "roam" ||
+				dog.state === "lurk" ||
+				dog.state === "graze" ||
+				dog.state === "alert") &&
 			company.every((member) => gap(member, dog) > leave)
 		)
 			dog.state = "gone";

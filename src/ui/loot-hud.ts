@@ -7,7 +7,13 @@ import { lootSelection } from "./loot-selection";
 import { objectCard } from "./object-card";
 import { hudPanel } from "./region-hud-panels";
 
-export type LootAction = "open" | "search" | "carry" | "examine" | "take";
+export type LootAction =
+	| "open"
+	| "search"
+	| "carry"
+	| "examine"
+	| "take"
+	| "skin";
 export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 export type LootMarker = {
 	id: string;
@@ -20,6 +26,8 @@ export type LootMarker = {
 	/** How many items it holds, and whether a picked plant is growing back: the card's state line. */
 	count?: number;
 	regrowing?: boolean;
+	/** A deer's body not yet skinned. */
+	skin?: boolean;
 };
 
 const menus: Record<LootKind, readonly [LootAction, PlainMessage][]> = {
@@ -50,6 +58,12 @@ const menus: Record<LootKind, readonly [LootAction, PlainMessage][]> = {
 		["examine", "hudExamine"],
 	],
 };
+const skinMenu: readonly [LootAction, PlainMessage][] = [
+	["skin", "lootSkin"],
+	["examine", "hudExamine"],
+];
+const menuOf = (marker: Pick<LootMarker, "kind" | "skin">) =>
+	marker.skin ? skinMenu : menus[marker.kind];
 
 /**
  * World markers, the selected object's card, the right-click menu and the two-grid panel for chests,
@@ -71,18 +85,22 @@ export function lootHud(
 		if (!labels) throw new RangeError(`Missing labels for item: ${kind}`);
 		return msg(labels[0]);
 	};
-	const name = (marker: Pick<LootMarker, "kind" | "item" | "count">) =>
-		marker.kind === "chest"
-			? msg("hudChest")
-			: marker.kind === "bag"
-				? msg("lootBag")
-				: marker.kind === "bush"
-					? msg("lootBush")
-					: marker.kind === "herbs"
-						? msg("lootHerbs")
-						: marker.kind === "carcass"
-							? msg(marker.count === 0 ? "lootCarcassEmpty" : "lootCarcass")
-							: label(marker.item ?? "");
+	const name = (
+		marker: Pick<LootMarker, "kind" | "item" | "count" | "skin">,
+	) =>
+		marker.skin
+			? msg("lootDeer")
+			: marker.kind === "chest"
+				? msg("hudChest")
+				: marker.kind === "bag"
+					? msg("lootBag")
+					: marker.kind === "bush"
+						? msg("lootBush")
+						: marker.kind === "herbs"
+							? msg("lootHerbs")
+							: marker.kind === "carcass"
+								? msg(marker.count === 0 ? "lootCarcassEmpty" : "lootCarcass")
+								: label(marker.item ?? "");
 
 	const markers = new Map<string, HTMLButtonElement>();
 	let known: readonly LootMarker[] = [];
@@ -108,6 +126,7 @@ export function lootHud(
 		reveal = false;
 	});
 	function summary(marker: LootMarker) {
+		if (marker.skin) return msg("objectToSkin");
 		if (marker.kind === "bush" || marker.kind === "herbs")
 			return msg(marker.regrowing ? "objectRegrowing" : "objectRipe");
 		const count = marker.count ?? 0;
@@ -133,7 +152,7 @@ export function lootHud(
 			id: marker.id,
 			name: name(marker),
 			summary: summary(marker),
-			actions: menus[marker.kind].map(([action, text]) => [
+			actions: menuOf(marker).map(([action, text]) => [
 				msg(text),
 				() => interact(marker.id, action),
 			]),
@@ -166,7 +185,7 @@ export function lootHud(
 		if (!marker) return;
 		showMenu(
 			name(marker),
-			menus[marker.kind].map(([action, key]) => [
+			menuOf(marker).map(([action, key]) => [
 				msg(key),
 				() => interact(id, action),
 			]),
@@ -268,7 +287,7 @@ export function lootHud(
 		/** The first action of the menu, the one a plain right click runs. */
 		runDefault(id: string) {
 			const marker = known.find((entry) => entry.id === id);
-			const action = marker && menus[marker.kind][0]?.[0];
+			const action = marker && menuOf(marker)[0]?.[0];
 			if (action) interact(id, action);
 		},
 		panel,

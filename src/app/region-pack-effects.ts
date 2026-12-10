@@ -146,11 +146,13 @@ export function bars(
 	const { formatMessage: msg } = session.translator();
 	const view = session.view();
 	const list: FloatBar[] = [];
-	if (!packActive(dogs)) return list;
+	const fight = packActive(dogs);
 	const heads = view.dogMarkers();
 	dogs.forEach((dog, index) => {
 		const at = heads[index];
 		if (!at || dog.state === "dead" || dog.state === "gone") return;
+		// Game shows its bar only once wounded; hostiles, while the pack fights.
+		if (dog.kind === "deer" ? dog.health >= dog.maxHealth : !fight) return;
 		list.push({
 			key: `dog-${index}`,
 			...at,

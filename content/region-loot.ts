@@ -15,6 +15,8 @@ export type LootContainer = {
 	/** A carcass: the pack's dog it came from, and the game hour its body is gone. */
 	dog?: number;
 	expiresAt?: number;
+	/** A deer not yet skinned: what it gives comes out only by the Skin action (`skinCarcass`). */
+	skin?: boolean;
 };
 
 /** Game hours a ditchdog's body lies on the ground: one day. */
@@ -69,6 +71,40 @@ export const carcass = (
 		},
 	};
 };
+
+/** Game hours a deer's body lies on the ground before it is gone: three days. */
+export const gameLife = 72;
+/** Game hours skinning a deer takes: six seconds at the normal pace. */
+export const skinHours = 0.1;
+/**
+ * What a skinned deer gives: four cuts of venison (48 food, a day's eating for two), its hide and a bone.
+ */
+export const deerYield = [
+	"venison",
+	"venison",
+	"venison",
+	"venison",
+	"hide",
+	"bone",
+] as const;
+
+/** A slain deer, whole: it has to be skinned before anything can be taken from it. */
+export const gameCarcass = (
+	id: string,
+	dog: number,
+	offset: MapPoint,
+	hour: number,
+): LootContainer => ({
+	...carcass(id, dog, offset, hour, []),
+	skin: true,
+	expiresAt: hour + gameLife,
+});
+
+/** The deer once skinned: its cuts laid out to take, on the same body and clock. */
+export const skinCarcass = (box: LootContainer): LootContainer => ({
+	...carcass(box.id, box.dog ?? 0, box.offset, 0, deerYield),
+	expiresAt: box.expiresAt,
+});
 
 /** A raider's body: it lies on, searched or not, and an emptied one stays marked as such. */
 export const lyingBody = (box: LootContainer) =>

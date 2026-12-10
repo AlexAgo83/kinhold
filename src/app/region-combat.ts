@@ -23,10 +23,10 @@ export function inspectedHostile<Format>(
 	const prey =
 		hunting && dog.prey !== undefined ? company[dog.prey] : undefined;
 	return {
-		kind: dog.kind === "bandit" ? "bandit" : "dog",
+		kind: dog.kind ?? "dog",
 		health: dog.health,
 		maxHealth: dog.maxHealth,
-		weapon: dog.weapon ?? "bite",
+		weapon: dog.weapon ?? (dog.kind === "deer" ? "none" : "bite"),
 		state: dog.state,
 		prey: prey?.name(format),
 	};

@@ -93,14 +93,16 @@ export function raiders(
  * the slots it had them in, so the body can be stripped of its gear.
  */
 export const spoils = (dog: Dog): readonly LootPiece[] =>
-	dog.kind !== "bandit"
-		? ["meat", "meat"]
-		: [
-				...(raiderGear(dog) ?? [
-					{ kind: dog.weapon ?? "knife", slot: "rightHand" },
-				]),
-				"rations",
-			];
+	dog.kind === "deer"
+		? []
+		: dog.kind !== "bandit"
+			? ["meat", "meat"]
+			: [
+					...(raiderGear(dog) ?? [
+						{ kind: dog.weapon ?? "knife", slot: "rightHand" },
+					]),
+					"rations",
+				];
 
 /** What the pack session needs from the rest of the game. */
 export type PackHooks = {
@@ -150,8 +152,13 @@ export type PackHooks = {
 	translator: () => Translator;
 	/** A blow made a member drop the blade in their hand: it falls at their feet. */
 	disarmed: (member: number, point: MapPoint) => void;
-	/** A dog died at a point: its body stays. */
-	slain: (dog: number, point: MapPoint, items: readonly LootPiece[]) => void;
+	/** A dog died at a point: its body stays; a deer's (`game`) whole, to be skinned. */
+	slain: (
+		dog: number,
+		point: MapPoint,
+		items: readonly LootPiece[],
+		game?: boolean,
+	) => void;
 	/** A sound of the fight at a map point. */
 	sound: (kind: FightSound, point: MapPoint, volume?: number) => void;
 	/** Bars over the entities and numbers rising from them. */

@@ -43,6 +43,7 @@ export function aimHostiles(
 	dt: number,
 ) {
 	const active = (dog: Dog) =>
+		dog.kind !== "deer" &&
 		dog.state !== "dead" &&
 		dog.state !== "gone" &&
 		dog.state !== "flee" &&
