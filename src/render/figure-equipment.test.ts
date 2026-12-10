@@ -101,7 +101,7 @@ test("hides covered skin and restores it when the garment is removed", () => {
 	scene.getEngine().dispose();
 });
 
-test("a generated tunic variant shows the arm skin and covers the shirt like the tunic", () => {
+test("a generated tunic variant hides the torso skin like the tunic and leaves the arms bare", () => {
 	const scene = new Scene(new NullEngine());
 	const root = new TransformNode("root", scene);
 	const part = (name: string) => {
@@ -111,18 +111,24 @@ test("a generated tunic variant shows the arm skin and covers the shirt like the
 	};
 	const tunic = part("garment-tunic");
 	const variant = part("garment-tunic-shirt");
-	const arms = part("skin-tunic");
+	const torso = part("skin-tunic+shirt");
+	// Her arms sit under the tunic's long sleeves or an undershirt, not under a short-sleeved variant.
+	const arms = part("skin-sleeves+shirt");
 	const under = part("garment-shirt@tunic");
 	const outfit = outfitNodes(root);
 	const state = () =>
-		[tunic, variant, arms, under].map((mesh) => mesh.isEnabled());
+		[tunic, variant, torso, arms, under].map((mesh) => mesh.isEnabled());
 	wear(outfit, new Set(["tunic", "shirt"]));
-	expect(state()).toEqual([true, false, false, false]);
-	// The variant's short sleeves leave the arms bare, and it hides the shirt body as the tunic does.
+	expect(state()).toEqual([true, false, false, false, false]);
+	wear(outfit, new Set(["tunic-shirt"]));
+	expect(state()).toEqual([false, true, false, true, false]);
+	// The undershirt's body is covered by the variant as by the tunic.
 	wear(outfit, new Set(["tunic-shirt", "shirt"]));
-	expect(state()).toEqual([false, true, true, false]);
+	expect(state()).toEqual([false, true, false, false, false]);
 	wear(outfit, new Set(["shirt"]));
-	expect(state()).toEqual([false, false, true, true]);
+	expect(state()).toEqual([false, false, false, false, true]);
+	wear(outfit, new Set());
+	expect(state()).toEqual([false, false, true, true, false]);
 	scene.getEngine().dispose();
 });
 
@@ -245,6 +251,7 @@ test("covers the limbs only where each equipped shell reaches", () => {
 			],
 			// A generated trousers variant covers the legs like the original.
 			[["trousers-breeches"], [true, false, false, true]],
+			[["trousers-long"], [true, false, false, true]],
 			[
 				["boots", "trousers-breeches"],
 				[false, false, false, false],

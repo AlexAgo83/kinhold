@@ -27,10 +27,12 @@ import {
 	playthroughShots,
 } from "./capture-playthrough";
 import { raiderShots } from "./capture-raiders";
+import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import { shirtGameShots, shirtStudioShots } from "./capture-shirt";
+import { skinShots } from "./capture-skin";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -484,6 +486,8 @@ const scenarios: Record<
 	raiders: (page, canvas, shot) => raiderShots(page, canvas, shot),
 	// A raider falls, then the mouse selects its body, loots it and strips it in the inventory window.
 	body: (page, canvas, shot) => bodyShots(page, canvas, shot),
+	// Both bodies in full gear sit down with N, lie down from the ground menu, and get up on H.
+	rest: (page, canvas, shot) => restShots(page, canvas, shot),
 	sheet: sheetShots,
 	playthrough: playthroughShots,
 	settings: settingsShots,
@@ -592,6 +596,7 @@ for (const theme of ["light", "dark"] as const) {
 			![
 				"face",
 				"colours",
+				"skin",
 				"helmet-studio",
 				"boots-studio",
 				"shirt-studio",
@@ -624,6 +629,7 @@ for (const theme of ["light", "dark"] as const) {
 			shot(name, (await element?.boundingBox()) ?? undefined);
 		if (scenario === "face") await faceShots(page, creatorShot);
 		else if (scenario === "colours") await colourShots(page, creatorShot);
+		else if (scenario === "skin") await skinShots(page, creatorShot);
 		else if (scenario === "helmet-studio")
 			await helmetStudioShots(page, creatorShot);
 		else if (scenario === "boots-studio")

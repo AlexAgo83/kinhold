@@ -1,4 +1,9 @@
-import { hairColours, withColours } from "./character-colours";
+import {
+	hairColours,
+	randomSkinLayers,
+	skinColours,
+	withColours,
+} from "./character-colours";
 import type { Character } from "./character-creator";
 
 /** First names for the two companions; they are proper names, the same in every language. */
@@ -91,10 +96,11 @@ export function generateCompanions(seed: number, taken: string[] = []) {
 			beard:
 				body === "man" && next() < 0.4 ? pick(figureStyles.beards) : undefined,
 			worn: ["tunic", "trousers", "boots"],
-			skin: Math.floor(next() * 6),
+			skinColour: skinColours[Math.floor(next() * skinColours.length)],
 			hairColour: hairColours[Math.floor(next() * hairColours.length)],
 			origin: pick(origins),
 			trade: pick(trades),
+			skinLayers: randomSkinLayers(next, body === "man"),
 		};
 	});
 }

@@ -22,9 +22,18 @@ import {
 	wear,
 	wearsBoots,
 } from "./figure-equipment";
+import { groundMoves, groundPoses, onGround } from "./figure-ground-poses";
 import { figureGrounding } from "./figure-grounding";
 import { figureProportions } from "./figure-proportions";
 import { type FigureLook, figureLook } from "./figure-variety";
+import {
+	deerClips,
+	figureClips,
+	humanoidClips,
+	type Pose,
+	swimming,
+	wolfClips,
+} from "./pawn-clips";
 
 /** The wolf pack's models are drawn at this scale, to sit beside the 1.8 m figures. */
 export const wolfScale = 0.44;
@@ -96,101 +105,6 @@ function tintPawn(root: TransformNode, material: StandardMaterial) {
 		if (mesh.material?.name === "Faction cloth") mesh.material = material;
 	}
 }
-
-const humanoidClips = {
-	idle: "Idle",
-	work: "Idle",
-	rest: "Idle",
-	walk: "Walk",
-	run: "Run",
-	sneak: "Walk",
-	swim: "Walk",
-	tread: "Idle",
-	sit: "Idle",
-	windUp: "Sword_Slash",
-	strike: "Sword_Slash",
-	stab: "Sword_Slash",
-	punch: "Sword_Slash",
-	parry: "Idle",
-	dodge: "HitRecieve",
-	stagger: "HitRecieve",
-	down: "Death",
-	rise: "Idle",
-	kneel: "KneelWork",
-	open: "OpenChest",
-};
-const wolfClips = {
-	idle: "Idle",
-	work: "Idle",
-	rest: "Idle",
-	walk: "Walk",
-	run: "Gallop",
-	sneak: "Walk",
-	swim: "Walk",
-	tread: "Idle",
-	sit: "Idle",
-	windUp: "Idle_2_HeadLow",
-	strike: "Attack",
-	stab: "Attack",
-	punch: "Attack",
-	parry: "Idle_HitReact1",
-	dodge: "Idle_HitReact1",
-	stagger: "Idle_HitReact1",
-	down: "Death",
-	rise: "Idle",
-	kneel: "Idle",
-	open: "Idle",
-};
-// A deer grazes as it works, lifts its head on the alert (idle) and only ever flinches from a blow.
-const deerClips = {
-	...wolfClips,
-	work: "Eating",
-	rest: "Idle_Headlow",
-	windUp: "Idle",
-	strike: "Idle",
-	stab: "Idle",
-	punch: "Idle",
-	parry: "Idle_HitReact_Left",
-	dodge: "Idle_HitReact_Left",
-	stagger: "Idle_HitReact_Left",
-};
-// Generated figures carry motion-captured clips under these names; the person's look picks a work and a rest clip.
-const figureClips = (
-	figure: AssetContainer,
-	work: string,
-	rest: string,
-	idle = "Idle",
-) => {
-	const has = (name: string) =>
-		figure.animationGroups.some((group) => group.name === name);
-	const or = (name: string, fallback: string) => (has(name) ? name : fallback);
-	const strike = or("Strike", "Idle");
-	return {
-		idle,
-		work,
-		rest,
-		walk: "Walk",
-		run: or("Run", "Walk"),
-		sneak: or("Sneak", "Walk"),
-		swim: or("Swim", "Walk"),
-		tread: or("Tread", "Idle"),
-		sit: or("Sit", "Idle"),
-		windUp: strike,
-		strike,
-		stab: or("Stab", strike),
-		punch: or("Punch", strike),
-		parry: or("Block", "Idle"),
-		dodge: or("Duck", or("Crouch", "Idle")),
-		stagger: or("Stagger", "Idle"),
-		down: or("Death", "Idle"),
-		rise: or("GetUp", "Idle"),
-		kneel: or("KneelWork", "Idle"),
-		open: or("OpenChest", "Idle"),
-	};
-};
-export type Pose = keyof typeof humanoidClips;
-// In deep water the body floats: no feet to plant on the river bed.
-const swimming = (pose: Pose) => pose === "swim" || pose === "tread";
 
 /** A look made in the character creator: which base body (0 woman, 1 man) and the choices on it. */
 export type ChosenLook = {
@@ -292,7 +206,7 @@ export function fordPawnModels(
 				outfit = outfitNodes(model);
 				wear(outfit, look.worn, look.head, look.hair, look.beard, look.face);
 				bakeHairFit(outfit);
-				tintFigure(model, look.skin, look.hairColour, look.eyeColour);
+				tintFigure(model, look);
 				const shape = figureProportions(model, spawned.animationGroups);
 				if (shape) {
 					const ankleHeight = shape.ankleHeight();
@@ -320,6 +234,13 @@ export function fordPawnModels(
 				group,
 			]),
 		);
+		const getUp = groups.get("GetUp");
+		const chairSit = groups.get("Sit");
+		if (figure && getUp && chairSit)
+			for (const group of Object.values(groundPoses(getUp, chairSit, scene))) {
+				groups.set(group.name, group);
+				spawned.animationGroups.push(group);
+			}
 		const player = clipPlayer();
 		const scale = figureScale * (look?.proportions.height ?? 1);
 		const strideScale = scale * (look?.proportions.legs ?? 1);
@@ -355,6 +276,8 @@ export function fordPawnModels(
 						(!reduced &&
 							(combatPoses.has(pose) ||
 								pose === "down" ||
+								onGround.has(pose) ||
+								(current && onGround.has(current)) ||
 								(current && combatPoses.has(current)))) ||
 							(figure &&
 								!reduced &&
@@ -384,13 +307,21 @@ export function fordPawnModels(
 					pose === "swim" ||
 					pose === "tread" ||
 					pose === "sit" ||
+					pose === "lie" ||
 					// A biting wolf snaps again and again; held on its last frame, its head stayed thrust out.
 					replays(pose, repeat, wolf);
 				const span = group.to - group.from;
 				const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
 				// The sword clip opens on a wind-up: a swing played from it starts past that.
-				const start =
-					clips[pose] === clips.strike && pose !== "windUp" && !wolf ? 0.27 : 0;
+				const move =
+					clips[pose] === "GetUp" && pose in groundMoves
+						? groundMoves[pose as keyof typeof groundMoves]
+						: undefined;
+				const start = move
+					? (move.from * fps) / span
+					: clips[pose] === clips.strike && pose !== "windUp" && !wolf
+						? 0.27
+						: 0;
 				const end = pose === "windUp" && !wolf ? 0.27 : 1;
 				if (reduced) {
 					if (!changed && sampledReduced) return false;
@@ -405,6 +336,9 @@ export function fordPawnModels(
 						dodge: 0.5,
 						stagger: 0.38,
 						rise: 1,
+						sitDown: start,
+						lieDown: 0,
+						sitUp: 1,
 						kneel: 0.5,
 						open: 0.5,
 					} as const;
@@ -431,7 +365,9 @@ export function fordPawnModels(
 					? phase * span
 					: loop
 						? (seconds * fps) % span
-						: span * start + seconds * fps;
+						: move?.backwards
+							? span - seconds * fps
+							: span * start + seconds * fps;
 				player.sample(group.from + offset, elapsed);
 				return true;
 			},
@@ -458,8 +394,8 @@ export function fordPawnModels(
 					!near ||
 					current === "down" ||
 					(current && swimming(current)) ||
-					// Seated, the legs fold under the body: no feet to plant.
-					current === "sit" ||
+					// Seated or lying, the legs fold under the body: no feet to plant.
+					(current && onGround.has(current)) ||
 					current === "strike" ||
 					current === "stagger"
 				) {

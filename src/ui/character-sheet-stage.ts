@@ -113,7 +113,7 @@ export function sheetStage(
 		if (closed || !parts) return;
 		view.proportions(look.proportions);
 		view.wear(worn, look.head, look.hair, look.beard, look.face);
-		view.colour(look.skin ?? 1, look.hairColour, look.eyeColour);
+		view.colour(look);
 		const idle = look.idle ?? "Idle";
 		view.play(parts.animations.includes(idle) ? idle : "Idle", renderer.still);
 		await parts.drawn;

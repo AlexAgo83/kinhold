@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fieldOrders } from "./field-orders";
+import { fieldOrders, riseTime } from "./field-orders";
 
 test("orders come back as a save kept them, and nonsense in a save is ignored", () => {
 	const orders = fieldOrders();
@@ -39,4 +39,47 @@ test("a move steered every frame keeps walking", () => {
 	// 480 ms at the walking pace, less the part of a tick still pending.
 	expect(at.x).toBeGreaterThan(1.5);
 	expect(orders.snapshot().goals).toHaveLength(1);
+});
+
+test("a member sits or lies to rest, and an order gets them up before they set off", () => {
+	const orders = fieldOrders();
+	const step = (ms: number, at = { x: 0, y: 0 }) =>
+		orders.advance(
+			ms,
+			at,
+			() => true,
+			() => {},
+		).point;
+	orders.rest();
+	expect([orders.restPose, orders.grounded]).toEqual(["sit", false]);
+	// From standing the body gets down first; the clock runs at sleep speed only once it is on the ground.
+	expect(orders.settling).toBe("sit");
+	step(riseTime.sit);
+	expect(orders.settling).toBeUndefined();
+	orders.lie();
+	expect(orders.settling).toBeUndefined();
+	expect([orders.restPose, orders.grounded]).toEqual(["lie", true]);
+	expect(orders.rising).toBeUndefined();
+	// A lying member is saved lying and comes back lying.
+	const again = fieldOrders();
+	again.restore(orders.snapshot());
+	expect(again.restPose).toBe("lie");
+	orders.add({ x: 10, y: 0 }, "move", false);
+	expect([orders.restPose, orders.rising, orders.grounded]).toEqual([
+		undefined,
+		"lie",
+		true,
+	]);
+	// Still getting up: no step taken until they stand.
+	expect(step(riseTime.lie - 50)).toEqual({ x: 0, y: 0 });
+	step(50);
+	expect([orders.rising, orders.grounded]).toEqual([undefined, false]);
+	expect(step(500).x).toBeGreaterThan(0);
+	// Getting up from sitting is quicker, and waking a standing member does nothing.
+	orders.rest();
+	orders.wake();
+	expect(orders.rising).toBe("sit");
+	step(riseTime.sit);
+	orders.wake();
+	expect(orders.rising).toBeUndefined();
 });

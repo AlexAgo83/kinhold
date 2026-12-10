@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { eyeColours, hairColours } from "./character-colours";
+import { eyeColours, hairColours, skinColours } from "./character-colours";
 import type { Character } from "./character-creator";
 import {
 	proportionSliders,
@@ -23,7 +23,7 @@ test.each([0, 0.999999])(
 			worn: ["tunic"],
 			head: "face-a",
 			hair: "short",
-			skin: 1,
+			skinColour: "#e9c09e",
 			hairColour: "#5a4230",
 		};
 		const styles = {
@@ -41,8 +41,8 @@ test.each([0, 0.999999])(
 				expect([undefined, ...styles.beards]).toContain(character.beard);
 				for (const key of ["head", "hair", "beard"] as const)
 					expect(character[key]).not.toBe(before[key]);
-				expect([0, 1, 2, 3, 4, 5]).toContain(character.skin);
-				expect(character.skin).not.toBe(before.skin);
+				expect(skinColours).toContain(character.skinColour);
+				expect(character.skinColour).not.toBe(before.skinColour);
 				expect(hairColours).toContain(character.hairColour);
 				expect(character.hairColour).not.toBe(before.hairColour);
 				expect(eyeColours).toContain(character.eyeColour);

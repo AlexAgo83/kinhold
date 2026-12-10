@@ -48,6 +48,50 @@ export const eyePalette = [
 	"#3a3634",
 ] as const;
 
+/**
+ * Skin tones as they show in daylight, from very pale to very deep, each step cool, neutral and warm
+ * (the two deepest cool and warm). The creator's palette must match.
+ */
+export const skinPalette = [
+	"#f4d5c9",
+	"#f3d4bd",
+	"#f2d5b0",
+	"#eac0ad",
+	"#e9c09e",
+	"#e7c290",
+	"#d9a996",
+	"#d6aa88",
+	"#d4ac7c",
+	"#c08d7a",
+	"#bf8f6c",
+	"#bf9160",
+	"#a8705f",
+	"#a87553",
+	"#a87a4a",
+	"#8c5a4c",
+	"#8b5d43",
+	"#8d6339",
+	"#714437",
+	"#73492c",
+] as const;
+
+/** The skin textures as made show this colour in daylight; a tone is drawn as its ratio to it. */
+const MADE_SKIN = [0xe2, 0xb8, 0x9a] as const;
+
+/**
+ * The albedo multiplier that gives the skin textures a tone, none without one. The tones are sRGB and
+ * the multiplier applies in linear light, hence the 2.2 power. Kept between the bounds measured on the
+ * textures: brighter clips the lit cheeks, darker leaves the painted detail under the shading.
+ */
+export function skinMultiplier(hex: string | undefined) {
+	const target = hex ? channels(hex) : undefined;
+	return MADE_SKIN.map((base, c) =>
+		target
+			? Math.max(0.025, Math.min(2.2, ((target[c] ?? base) / base) ** 2.2))
+			: 1,
+	);
+}
+
 /** The hair as the figure files bake it: a grey strand texture times one mid brown, which this colour shows. */
 const BAKED_HAIR = [0x5a, 0x3d, 0x2a] as const;
 /**
@@ -77,6 +121,13 @@ export function hairMultiplier(hex: string | undefined) {
 				(target ? ((target[c] ?? base) * (WARMTH[c] ?? 1)) / base : 1) ** 2.2,
 			),
 		),
+	);
+}
+
+/** Body hair in RGB 0-255: the hair colour, a little darker for the finer strands; the baked brown without one. */
+export function bodyHairColour(hex: string | undefined) {
+	return ((hex && channels(hex)) || [...BAKED_HAIR]).map(
+		(value) => value * 0.8,
 	);
 }
 
