@@ -61,14 +61,17 @@ export function regionRain(scene: Scene, cap: number) {
 	system.particleTexture = streak(scene);
 	const emitter = new Vector3();
 	system.emitter = emitter;
-	system.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED;
+	// Upright quads that turn to face the camera: each streak is a tall, thin sprite.
+	system.billboardMode = ParticleSystem.BILLBOARDMODE_Y;
 	system.color1 = new Color4(0.85, 0.92, 1, 0.8);
 	system.color2 = new Color4(0.75, 0.85, 0.95, 0.6);
 	system.colorDead = new Color4(0.7, 0.8, 0.9, 0);
-	system.minSize = 1;
-	system.maxSize = 1.6;
-	system.minScaleX = 0.08;
-	system.maxScaleX = 0.12;
+	system.minSize = 0.5;
+	system.maxSize = 0.7;
+	system.minScaleX = 0.18;
+	system.maxScaleX = 0.26;
+	system.minScaleY = 3;
+	system.maxScaleY = 4;
 	system.minLifeTime = life * 0.9;
 	system.maxLifeTime = life * 1.1;
 	system.minEmitBox = new Vector3(-16, 0, -16);
