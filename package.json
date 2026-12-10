@@ -7,6 +7,7 @@
 		"node": "^22.12.0"
 	},
 	"scripts": {
+		"prepare": "node scripts/install-hooks.mjs",
 		"dev": "vite",
 		"build": "vite build",
 		"typecheck": "tsc && tsc -p src/sim",
