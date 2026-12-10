@@ -55,37 +55,50 @@ const origins: [number, number][] = [
 	[-1, 0], // across x = 0
 	[-10, -16], // the south west corner of the Broad
 	[21, 15], // the north east corner
+	[8, -10], // inside the eastern ravine field of the Ochre Steps
+	[-4, -11], // inside the western ravine field
+	[0, -7], // across the border between the Ochre Steps and Thistlewake
 ];
 
-test("neighbouring tiles agree on their shared east and west edge, heights and ground", () => {
-	for (const [tx, ty] of origins) {
-		const west = generateTile(7, tx, ty, SPACING);
-		const east = generateTile(7, tx + 1, ty, SPACING);
-		const left = edge(west, "east", GRID);
-		const right = edge(east, "west", GRID);
+/** Each 8 m copy is generated once per file and shared by the seam tests (the generator is deterministic). */
+const coarseTiles = new Map<string, Tile>();
+function coarseTile(tx: number, ty: number): Tile {
+	const key = `${tx},${ty}`;
+	let tile = coarseTiles.get(key);
+	if (!tile) {
+		tile = generateTile(7, tx, ty, SPACING);
+		coarseTiles.set(key, tile);
+	}
+	return tile;
+}
+
+test.each(origins)(
+	"neighbouring tiles agree on their shared east and west edge, heights and ground, at tile %i, %i",
+	(tx, ty) => {
+		const left = edge(coarseTile(tx, ty), "east", GRID);
+		const right = edge(coarseTile(tx + 1, ty), "west", GRID);
 		expect(right.heights, `heights at tile ${tx}, ${ty}`).toEqual(left.heights);
 		expect(right.pixels, `ground at tile ${tx}, ${ty}`).toEqual(left.pixels);
-	}
-});
+	},
+);
 
-test("neighbouring tiles agree on their shared north and south edge, heights and ground", () => {
-	for (const [tx, ty] of origins) {
-		const south = generateTile(7, tx, ty, SPACING);
-		const north = generateTile(7, tx, ty + 1, SPACING);
-		const top = edge(south, "north", GRID);
-		const bottom = edge(north, "south", GRID);
+test.each(origins)(
+	"neighbouring tiles agree on their shared north and south edge, heights and ground, at tile %i, %i",
+	(tx, ty) => {
+		const top = edge(coarseTile(tx, ty), "north", GRID);
+		const bottom = edge(coarseTile(tx, ty + 1), "south", GRID);
 		expect(bottom.heights, `heights at tile ${tx}, ${ty}`).toEqual(top.heights);
 		expect(bottom.pixels, `ground at tile ${tx}, ${ty}`).toEqual(top.pixels);
-	}
-});
+	},
+);
 
 test("the corner sample of four tiles is the same in all of them", () => {
 	const last = GRID - 1;
 	const corners = [
-		generateTile(7, -1, -1, SPACING).heights[last * GRID + last],
-		generateTile(7, 0, -1, SPACING).heights[last * GRID],
-		generateTile(7, -1, 0, SPACING).heights[last],
-		generateTile(7, 0, 0, SPACING).heights[0],
+		coarseTile(-1, -1).heights[last * GRID + last],
+		coarseTile(0, -1).heights[last * GRID],
+		coarseTile(-1, 0).heights[last],
+		coarseTile(0, 0).heights[0],
 	];
 	expect(new Set(corners).size).toBe(1);
 });
@@ -155,4 +168,42 @@ test("a fixed coarse tile keeps its golden checksums", () => {
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
 	}).toEqual(GOLDEN);
+});
+
+test("tiles away from the Ochre Steps are exactly what they were before the biome profiles", () => {
+	// Checksums taken from the generator before the profile mechanism existed: a profile adds nothing
+	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
+	const before: [number, number, number, number][] = [
+		[0, 0, 799439475, 504674773],
+		[-1, 0, 237438976, 1596604463],
+	];
+	for (const [tx, ty, heights, pixels] of before) {
+		const tile = generateTile(7, tx, ty, SMALL_SPACING);
+		expect(checksum(tile.heights), `heights at tile ${tx}, ${ty}`).toBe(
+			heights,
+		);
+		expect(checksum(tile.pixels), `ground at tile ${tx}, ${ty}`).toBe(pixels);
+	}
+});
+
+test("an Ochre Steps ravine tile keeps its golden checksums", () => {
+	const tile = generateTile(7, 8, -10, SMALL_SPACING);
+	expect({
+		heights: checksum(tile.heights),
+		pixels: checksum(tile.pixels),
+	}).toEqual({ heights: 2944928940, pixels: 2595927105 });
+});
+
+test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {
+	const spread = (tx: number, ty: number) => {
+		const { heights } = coarseTile(tx, ty);
+		const sorted = Array.from(heights).sort((a, b) => a - b);
+		const lowest = sorted[0] as number;
+		const median = sorted[Math.floor(sorted.length / 2)] as number;
+		// A stored height covers 560 m over 65535 steps.
+		return ((median - lowest) * 560) / 65535;
+	};
+	expect(spread(8, -10)).toBeGreaterThan(40);
+	expect(spread(-4, -11)).toBeGreaterThan(40);
+	expect(spread(3, -10)).toBeLessThan(15);
 });

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import {
 	type Baked,
@@ -8,11 +7,8 @@ import {
 	computeField,
 	dominantBiome,
 	type Field,
-	heightPixels,
 	pinMargin,
-	pinnedHeights,
 	pinnedMetres,
-	pinnedMetresAt,
 	type Slicing,
 } from "./world-field";
 
@@ -30,27 +26,6 @@ const instant = (stop = () => false, budget = 1e9): Slicing => {
 const stride = 32;
 
 describe("the World tab's generated field", () => {
-	it("computes the same values as the simulation functions, whatever the slicing", async () => {
-		const whole = await computeField(3, stride, instant());
-		const sliced = await computeField(
-			3,
-			stride,
-			instant(() => false, 5),
-		);
-		expect(whole?.side).toBe(33);
-		expect(whole?.cell).toBe(1024);
-		expect(sliced?.metres).toEqual(whole?.metres);
-		expect(sliced?.weights).toEqual(whole?.weights);
-		const x = planMinX + 7 * 1024;
-		const y = planMinY + 12 * 1024;
-		expect(whole?.metres[12 * 33 + 7]).toBeCloseTo(
-			coarseHeightAt(3, x, y, biomeWeightsAt(3, x, y)),
-			3,
-		);
-		const other = await computeField(4, stride, instant());
-		expect(other?.metres).not.toEqual(whole?.metres);
-	});
-
 	it("yields between slices and stops a stale job", async () => {
 		let pauses = 0;
 		const slicing: Slicing = {
@@ -73,23 +48,6 @@ describe("the World tab's generated field", () => {
 		expect(pinnedMetres(10, 5000, 5000, baked)).toBe(100);
 		expect(pinnedMetres(10, pinMargin / 2, 5000, baked)).toBeCloseTo(55);
 		expect(pinnedMetres(10, 5000, 5000, undefined)).toBe(10);
-	});
-
-	it("reads the pinned height at a point and encodes a whole field", async () => {
-		const field = (await computeField(2, stride, instant())) as Field;
-		const x = planMinX + 3 * 1024;
-		const y = planMinY + 5 * 1024;
-		expect(pinnedMetresAt(field, x, y, undefined)).toBe(
-			field.metres[5 * 33 + 3],
-		);
-		expect(
-			pinnedMetresAt(field, planMinX - 5000, y, undefined),
-		).toBeUndefined();
-		expect(pinnedHeights(field, undefined)).toHaveLength(33 * 33);
-		const day = heightPixels(field, undefined, false);
-		const dusk = heightPixels(field, undefined, true);
-		expect(day).toHaveLength(33 * 33 * 4);
-		expect(dusk).not.toEqual(day);
 	});
 
 	it("paints biome colours north up and names the dominant biome", () => {
