@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { startingProfile } from "../sim/field-character";
-import { type Dog, ditchdogs } from "../sim/pack";
+import { bandits, type Dog, ditchdogs } from "../sim/pack";
 import { fleePace } from "../sim/pack-flight";
 import { chasePace, memberAim, memberGoals } from "./region-pack-goals";
 
@@ -161,4 +161,54 @@ test("a member whose target is within reach holds its place, and only one standi
 		{ x: 0, y: 0 },
 	]);
 	expect(stacked.every(Boolean)).toBe(true);
+});
+
+/** Members on the attack in a row at y = 0, and two raiders 3 m north. */
+function lineUp(count: number) {
+	const raiders = bandits({ x: 2, y: 3 }, 1, 2);
+	const places = Array.from({ length: count }, (_, index) => ({
+		x: index * 2,
+		y: 0,
+	}));
+	const aim = memberAim();
+	const goals = () =>
+		memberGoals(
+			raiders,
+			places,
+			places.map(() => "attack" as const),
+			() => false,
+			() => 4,
+			aim,
+		);
+	return { raiders, aim, goals };
+}
+
+test("three members on two raiders: outnumbering, nobody waits and one raider takes two", () => {
+	const { aim, goals } = lineUp(3);
+	goals();
+	expect(aim.targets.size).toBe(3);
+	expect(aim.waiting.size).toBe(0);
+	expect(new Set(aim.targets.values()).size).toBe(2);
+});
+
+test("two members on two raiders: one each, as before", () => {
+	const { aim, goals } = lineUp(2);
+	goals();
+	expect(aim.targets.size).toBe(2);
+	expect(new Set(aim.targets.values()).size).toBe(2);
+});
+
+test("a member with every place taken circles the ring, and steps into the place of one who reels", () => {
+	const { aim, goals } = lineUp(5);
+	goals();
+	expect(aim.targets.size).toBe(4);
+	const [waiter] = [...aim.waiting.keys()];
+	expect(waiter).toBeDefined();
+	expect(goals()[waiter as number]).toBeDefined();
+	const [reeler, target] = [...aim.targets.entries()][0] as [number, Dog];
+	aim.clock = 1;
+	aim.hits.set(reeler, 1);
+	goals();
+	expect(aim.targets.get(waiter as number)).toBe(target);
+	expect(aim.waiting.has(waiter as number)).toBe(false);
 });

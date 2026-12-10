@@ -7,8 +7,9 @@ Operator request, 2026-12-08: think of ten against ten, not one duel. Before thi
 - A fighter that has no opponent, or whose opponent fell, ran or left its sight, is given one. Fighters needing one are served nearest first, so the closest pairs form first.
 - The opponent is the one with the lowest cost: the distance to it, plus 4 m for every attacker already on it. Every opponent in reach of the choice gets one attacker before any gets a second.
 - Once every opponent has one, extra attackers stack where the cost is lowest after a bonus for wounds: an opponent that has lost half its health counts 3 m nearer. The most wounded opponent draws the extra attackers.
-- **Places on a target.** A man takes one attacker at a time and a wolf two. While the target is striking or reeling from a blow, a wolf takes only one new attacker; those already on it keep their place. This is the cap the spread respects: a full target is not chosen.
-- **Waiting.** A fighter with every opponent in sight full waits on a ring 2.5 m outside the strike reach of the nearest opponent, facing it: it closes in to the ring from further off, steps back out to it from nearer, and does not move round it. Waiters queue by the time they started waiting: when a place frees, the one waiting longest takes it. Nobody waits while some opponent in sight has a free place.
+- **Places on a target.** A man takes one attacker at a time and a wolf two. When the attackers' side outnumbers the other (more hostiles in the fight than members standing, or more members on the attack than hostiles still fighting), a man takes two, so in three against two nobody stands idle; with even sides or fewer attackers it stays one. While a wolf is striking or reeling from a blow, it takes only one new attacker; those already on it keep their place. This is the cap the spread respects: a full target is not chosen. Hostiles and members follow the same rule.
+- **Waiting.** A fighter with every opponent in sight full goes to a ring 2.5 m outside the strike reach of the nearest opponent: it closes in to the ring from further off and steps back out to it from nearer. On the ring it manoeuvres instead of standing: it walks round it (1.2 m/s for a hostile, a stride a step for a member, neighbours turning opposite ways), facing the opponent. Waiters queue by the time they started waiting: when a place frees, the one waiting longest takes it. Nobody waits while some opponent in sight has a free place.
+- **Stepping in.** An attacker reeling from a blow (0.7 s) does not count against its target's places, and one that retreats (flees, or a member set to run) gives its place up: a waiter steps into the place at once. The reeling attacker keeps its target.
 
 ## 2. Threat
 
@@ -41,6 +42,6 @@ A fighter hit in the last 0.7 s (the stagger the view plays) does not parry: a b
 
 ## Proof
 
-- Unit tests in `src/sim/pack-aim.test.ts` for the cost, the cap, the threat switch, the places and the queue.
+- Unit tests in `src/sim/pack-aim.test.ts` for the cost, the cap, the threat switch, the places and the queue: three raiders on two members leave none idle, two on two stay one each, and a fifth raider on two members circles the ring facing its prey and steps in when a hunter reels. `src/app/region-pack-goals.test.ts` checks the same three cases for members.
 - `src/app/region-pack-mass.scenario.test.ts`: ten members against ten raiders, members steered by `memberGoals` and walking on their own orders, with the raiders in a line facing them and in one clump off to one side. Every fighter is engaged within 8 s (1.9 s facing, 3.4 s in the clump), no fighter is away from its target without closing on it for more than 3 s (none ever is), no two bodies come within 0.5 m of each other (hostiles where the fight puts them, members as their figures are drawn), and the ten raiders and ten members are all paired with distinct opponents.
 - A GPU capture of a mass fight (`tools/capture.sh <branch> mass`).
