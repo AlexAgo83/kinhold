@@ -18,6 +18,7 @@ from figure_glb import seal_loops
 from figure_hair import DERIVED, grow
 from face_patch import base_texture, faces_at, feather
 from figure_boots import TALL, add_generated_boots
+from figure_checks import check_pieces
 from figure_pieces import add_generated_pieces
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
@@ -431,6 +432,7 @@ def build(sex, packs, output):
     objects = bpy.data.objects
     boots = add_generated_boots(rig, Path(__file__).resolve().parent / "boots")
     pieces = add_generated_pieces(rig, Path(__file__).resolve().parent / "pieces")
+    check_pieces(pieces)
     clothes = [objects["garment-tunic"], objects["garment-trousers"]]
     # The sheaths keep clear of the bare legs too, which show when no trousers are worn.
     sheaths = hang_weapons(rig, clothes + boots + pieces + [objects[n] for n in ("skin-trousers", "skin-boots+trousers", "skin-boots", "skin-boots+calf", "skin-shins", "garment-boots")
