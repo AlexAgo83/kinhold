@@ -383,12 +383,12 @@ const scenarios: Record<
 			await shot(`melee-${frame}`);
 		}
 	},
-	// The same fight at three moments a few tenths of a game second apart: the hairline under each fighter's
+	// The same fight at three moments 0.8 game second apart: the hairline under each fighter's
 	// bar fills between its strikes. Each shot logs every bar's fill, read from the page.
 	strikes: async (page, canvas, shot) => {
 		await closeOnFight(page, canvas);
 		for (let frame = 1; frame <= 3; frame++) {
-			await stepRegionClock(page, 300);
+			await stepRegionClock(page, 800);
 			const fills = await page
 				.locator(
 					".kf-float-bar:not([hidden]) .kf-float-bar__attack:not([hidden])",
