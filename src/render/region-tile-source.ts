@@ -44,6 +44,15 @@ export function tileList(
 	return list;
 }
 
+/** The ids of the tiles within `radius` tiles of the tile (`x`, `z`), the square of them, the centre included. */
+export function tileWindow(x: number, z: number, radius: number): string[] {
+	const ids: string[] = [];
+	for (let column = x - radius; column <= x + radius; column++)
+		for (let row = z - radius; row <= z + radius; row++)
+			ids.push(key(column, row));
+	return ids;
+}
+
 /** How a stored height becomes metres: the region's own range for a baked tile, the generator's otherwise. */
 export function heightDecoder(
 	region: Pick<Region, "decodeHeight">,

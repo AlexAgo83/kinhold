@@ -47,6 +47,7 @@ import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import { skinShots } from "./capture-skin";
+import { walkBroadShots } from "./capture-walk-broad";
 import {
 	installRegionClock,
 	setLowQuality,
@@ -82,6 +83,7 @@ const moving = [
 	"rain",
 	"generated",
 	"walk-east",
+	"walk-broad",
 	"far-camera",
 	"resident",
 	"world-seed",
@@ -106,6 +108,7 @@ async function startGame(page: Page) {
 			"garment",
 			"arrival",
 			"arrival-2",
+			"walk-broad",
 			...playOn,
 		].includes(scenario ?? ""),
 		// The second arrival capture turns the arrival with another seed than the region's own.
@@ -143,6 +146,7 @@ async function startGame(page: Page) {
 			"orders",
 			"morale",
 			"resident",
+			"walk-broad",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
@@ -613,6 +617,8 @@ const scenarios: Record<
 		generatedShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"walk-east": (page, canvas, shot) =>
 		walkEastShots(page, canvas, shot, () => faceEast(page, canvas)),
+	"walk-broad": (page, canvas, shot) =>
+		walkBroadShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
 	"world-seed": (page, canvas, shot) =>
 		seedShots(page, canvas, shot, () => faceEast(page, canvas)),

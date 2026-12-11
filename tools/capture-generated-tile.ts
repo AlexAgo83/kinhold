@@ -5,7 +5,7 @@ import { stepRegionClock } from "./region-browser-settings";
 const expect = assertion.configure({ timeout: 60_000 });
 
 /** The mean and worst frame time over a couple of seconds of the real page, in milliseconds. */
-async function frameTimes(page: Page) {
+export async function frameTimes(page: Page) {
 	return page.evaluate(
 		() =>
 			new Promise<{ mean: number; worst: number }>((done) => {
@@ -26,14 +26,14 @@ async function frameTimes(page: Page) {
 	);
 }
 
-const read = async <T>(canvas: Locator, name: string) =>
+export const read = async <T>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as T;
 
 /** Where the company stands for the shots, in metres: near the east edge of the baked area (x 4096)*/
 const eastEdge = Number(process.env.EAST ?? 3900);
 
 /** Saves the running game from the menu, so the slot can be rewritten and loaded again. */
-async function saveFromMenu(page: Page) {
+export async function saveFromMenu(page: Page) {
 	await page.getByRole("button", { name: /^Menu/ }).click();
 	const pause = page.locator(".kf-pause[open]");
 	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
@@ -53,7 +53,7 @@ type Reload = {
  * Moves the whole company to `east` in the saved game and loads it: the party cannot walk the 3 km there in a
  * test, and the camera never leaves it.
  */
-async function reloadAt(page: Page, east: number, options: Reload = {}) {
+export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	const id = await page.evaluate(
 		({ east, far, seed }) => {
 			const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
@@ -81,7 +81,7 @@ async function reloadAt(page: Page, east: number, options: Reload = {}) {
 }
 
 /** Saves from the menu, then loads the game at the east edge of the baked area. */
-async function loadAtEast(page: Page, options: Reload = {}) {
+export async function loadAtEast(page: Page, options: Reload = {}) {
 	await saveFromMenu(page);
 	await reloadAt(page, eastEdge, options);
 }
@@ -120,7 +120,7 @@ export async function generatedShots(
 	await shot("generated-1-edge");
 }
 
-type Player = {
+export type Player = {
 	position: { x: number; y: number };
 	marker: { x: number; y: number };
 	destination?: { x: number; y: number };
