@@ -79,6 +79,7 @@ export function regionResident(
 			doing: view.doing,
 			reason: view.reason,
 			pose: view.pose,
+			hour: Math.round(hour * 100) / 100,
 			lit: view.lit,
 			warmth: Math.round(view.needs.warmth),
 			fatigue: Math.round(view.needs.fatigue),

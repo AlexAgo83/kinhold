@@ -12,6 +12,7 @@ type Player = {
 	company: { position: Point }[];
 };
 type Resident = {
+	hour: number;
 	doing: string;
 	reason: string;
 	pose: string;
@@ -33,12 +34,25 @@ async function pass(page: Page, hours: number) {
 		await stepRegionClock(page, Math.min(0.1, left) * 60_000);
 }
 
+/** Runs the clock on until the resident's hour fits, a tenth of an hour at a time. */
+async function until(
+	page: Page,
+	canvas: Locator,
+	done: (now: Resident) => boolean,
+) {
+	for (let tries = 0; tries < 400; tries++) {
+		const now = await resident(canvas);
+		if (done(now) && tries > 0) return;
+		await pass(page, 0.1);
+	}
+	throw new Error("The hour never came");
+}
+
 export async function residentShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 ) {
-	await page.keyboard.press("Space");
 	await pass(page, 0.02);
 	// Draw back so the clearing and the resident's spot are both in view.
 	await page.mouse.move(683, 384);
@@ -65,9 +79,14 @@ export async function residentShots(
 			break;
 	}
 	await shot("resident-2-arrived");
+	// Close in on the resident for the rest of the day.
+	await page.mouse.move(seen.resident.x, seen.resident.y + 40);
+	await page.mouse.wheel(0, -850);
+	await page.waitForTimeout(1200);
+	console.log(`CHECK resident-closer ${JSON.stringify((await player(canvas)).resident)}`);
 
-	// Dusk: it wants a fire, goes to its place and lights it.
-	await pass(page, 18.1 - 17.1);
+	// Dusk: it wants a fire from 18:00, goes to its place and lights it.
+	await until(page, canvas, (now) => now.hour >= 18.02 || now.hour < 12);
 	const dusk = await resident(canvas);
 	console.log(`CHECK resident-dusk ${JSON.stringify(dusk)}`);
 	await shot("resident-3-dusk");
@@ -78,14 +97,14 @@ export async function residentShots(
 	await shot("resident-4-fire");
 
 	// Night: asleep by the bed beside its fire.
-	await pass(page, 22.5 - 18.5);
+	await until(page, canvas, (now) => now.hour >= 21.6 || now.hour < 12);
 	const night = await resident(canvas);
 	console.log(`CHECK resident-night ${JSON.stringify(night)}`);
 	expect(night.doing).toBe("sleeping");
 	await shot("resident-5-night");
 
 	// Morning: up, rested.
-	await pass(page, 31.2 - 22.5);
+	await until(page, canvas, (now) => now.hour >= 7.2 && now.hour < 12);
 	const morning = await resident(canvas);
 	console.log(`CHECK resident-morning ${JSON.stringify(morning)}`);
 	expect(morning.doing).not.toBe("sleeping");

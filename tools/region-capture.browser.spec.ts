@@ -140,6 +140,7 @@ async function startGame(page: Page) {
 			"body",
 			"orders",
 			"morale",
+			"resident",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
