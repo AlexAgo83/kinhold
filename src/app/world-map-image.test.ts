@@ -173,9 +173,25 @@ describe("the labels of the map", () => {
 		).toBe("visited");
 	});
 
-	it("places a point of the plan in the picture, north up", () => {
+	it("places a point in the source raster, north up", () => {
 		expect(toMapPixel(planMinX, 16384)).toEqual({ px: 0, py: 0 });
 		expect(toMapPixel(22528, planMinY)).toEqual({ px: mapSide, py: mapSide });
+	});
+
+	it("puts place anchors on the mirrored picture without changing their text", () => {
+		const labels = mapLabels({
+			explored: createExplored(),
+			places: createPlaceStates(),
+			msg,
+		});
+		const { px, py } = toMapPixel(7158, 3082);
+		expect(labels).toContainEqual({
+			kind: "place",
+			text: "worldPlaceFurrowMarket",
+			px: mapSide - px,
+			py,
+			state: "heard",
+		});
 	});
 
 	it("draws a dotted ring for a place heard of and a filled one for a place visited", () => {

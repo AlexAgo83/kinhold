@@ -28,7 +28,9 @@ const server = await createServer({
 });
 const load = (path) => server.ssrLoadModule(path);
 const { computeField } = await load("/src/app/world-field.ts");
-const { worldMapImage } = await load("/src/app/world-map-image.ts");
+const { drawMapPicture, worldMapImage } = await load(
+	"/src/app/world-map-image.ts",
+);
 const { mapLabels, drawMapLabels } = await load(
 	"/src/app/world-map-image-labels.ts",
 );
@@ -132,23 +134,35 @@ for (const seed of seeds) {
 		final.byteLength,
 	).toString("base64");
 	const png = await page.evaluate(
-		async ({ data, side, labels, source, scale }) => {
+		async ({ data, side, labels, pictureSource, labelSource, scale }) => {
 			await document.fonts.load('600 20px "Cormorant Garamond"');
 			const canvas = document.getElementById("map");
 			canvas.width = side;
 			canvas.height = side;
 			const context = canvas.getContext("2d");
 			const bytes = Uint8ClampedArray.from(atob(data), (c) => c.charCodeAt(0));
-			context.putImageData(new ImageData(bytes, side, side), 0, 0);
-			const draw = new Function(`return (${source})`)();
-			draw(context, labels, '"Cormorant Garamond", Georgia, serif', scale);
+			const picture = document.createElement("canvas");
+			picture.width = picture.height = side;
+			picture
+				.getContext("2d")
+				.putImageData(new ImageData(bytes, side, side), 0, 0);
+			const drawPicture = new Function(`return (${pictureSource})`)();
+			drawPicture(context, picture, 0, 0, side);
+			const drawLabels = new Function(`return (${labelSource})`)();
+			drawLabels(
+				context,
+				labels,
+				'"Cormorant Garamond", Georgia, serif',
+				scale,
+			);
 			return canvas.toDataURL("image/png").split(",")[1];
 		},
 		{
 			data,
 			side,
 			labels,
-			source: drawMapLabels.toString(),
+			pictureSource: drawMapPicture.toString(),
+			labelSource: drawMapLabels.toString(),
 			scale: side / 1024,
 		},
 	);

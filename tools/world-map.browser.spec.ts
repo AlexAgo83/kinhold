@@ -102,7 +102,7 @@ for (const size of [
 		await page.mouse.up();
 		await expect
 			.poll(async () => (await viewOf(stage)).x)
-			.toBeLessThan(recentred.x - 100);
+			.toBeGreaterThan(recentred.x + 100);
 		const dragged = await viewOf(stage);
 		expect(dragged.y).toBeGreaterThan(recentred.y + 50);
 		await shot("map-dragged");
@@ -157,7 +157,7 @@ for (const size of [
 test("the map shows the camera with a view cone that turns with the camera", async ({
 	page,
 }, testInfo) => {
-	await installRegionClock(page);
+	await installRegionClock(page, { atStart: true });
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
@@ -170,6 +170,7 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 	await stepRegionClock(page, 500);
 
 	const map = page.getByRole("dialog", { name: "Carte du Broad" });
+	const stage = map.locator(".kf-world-map__stage");
 	const picture = map.locator("canvas");
 	const cone = async () => {
 		const [x, y, yaw] = ((await picture.getAttribute("data-camera-cone")) ?? "")
@@ -189,6 +190,12 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 	const turnDifference = (a: number, b: number) =>
 		Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
+	// Face north at Thistlewake Ford by using the game's compass button.
+	const player = JSON.parse((await game.getAttribute("data-player")) ?? "{}");
+	expect(player.position).toEqual({ x: 1030, y: 1030 });
+	await page.getByRole("button", { name: "Orienter vers le nord" }).click();
+	await expect.poll(gameYaw).toBeCloseTo(0, 2);
+
 	await page.keyboard.press("m");
 	await expect(map).toBeVisible();
 	await expect(picture).toHaveAttribute("data-terrain", "ready", {
@@ -199,6 +206,42 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 	const before = await cone();
 	// The cone looks where the game's camera looks.
 	expect(turnDifference(before.yaw, await gameYaw())).toBeLessThan(0.05);
+	expect(before.yaw).toBeCloseTo(0, 2);
+
+	// Zoom out so that both landmarks fall inside the picture.
+	const zoomOut = map.getByRole("button", { name: "Dézoomer", exact: true });
+	await zoomOut.click();
+	await zoomOut.click();
+	await expect
+		.poll(async () => (await viewOf(stage)).metresPerPixel)
+		.toBeGreaterThan(45);
+
+	await expect(picture).toHaveAttribute("data-company-marker", /"x":/);
+	await expect(picture).toHaveAttribute(
+		"data-place-markers",
+		/Marché du Sillon/,
+	);
+	const company = JSON.parse(
+		(await picture.getAttribute("data-company-marker")) ?? "{}",
+	) as { x: number; y: number };
+	const places = JSON.parse(
+		(await picture.getAttribute("data-place-markers")) ?? "[]",
+	) as { text: string; px: number; py: number }[];
+	// Furrow Market is east of the ford and Lanternfell is north of it.
+	const market = places.find(({ text }) => text === "Marché du Sillon");
+	const lanternfell = places.find(({ text }) => text === "Lanternfell");
+	const { width, height } = await picture.evaluate((canvas) => ({
+		width: canvas.clientWidth,
+		height: canvas.clientHeight,
+	}));
+	for (const place of [market, lanternfell]) {
+		expect(place?.px).toBeGreaterThan(0);
+		expect(place?.px).toBeLessThan(width);
+		expect(place?.py).toBeGreaterThan(0);
+		expect(place?.py).toBeLessThan(height);
+	}
+	expect(market?.px).toBeLessThan(company.x);
+	expect(lanternfell?.py).toBeLessThan(company.y);
 	const shot = async (name: string) => {
 		const body = await page.screenshot();
 		await testInfo.attach(name, { body, contentType: "image/png" });
@@ -206,6 +249,13 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 		if (folder) await writeFile(`${folder}/${name}.png`, body);
 	};
 	await shot("map-camera-before");
+	if (process.env.KH_MAP_CAPTURES) {
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"parchment",
+		);
+		await shot("map-north-1366x768-light");
+	}
 	await page.keyboard.press("m");
 	await expect(map).toBeHidden();
 
@@ -227,4 +277,48 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 	const after = await cone();
 	expect(turnDifference(after.yaw, await gameYaw())).toBeLessThan(0.05);
 	await shot("map-camera-after");
+
+	if (process.env.KH_MAP_CAPTURES) {
+		const captureNarrow = async (theme: string) => {
+			await page.setViewportSize({ width: 375, height: 812 });
+			await expect
+				.poll(() =>
+					picture.evaluate((canvas: HTMLCanvasElement) => ({
+						matchesSize:
+							canvas.width ===
+							Math.round(canvas.clientWidth * devicePixelRatio),
+						fitsViewport: canvas.clientWidth > 200 && canvas.clientWidth < 375,
+					})),
+				)
+				.toEqual({ matchesSize: true, fitsViewport: true });
+			await map
+				.getByRole("button", { name: "Centrer sur la compagnie" })
+				.click();
+			for (let step = 0; step < 4; step++) await zoomOut.click();
+			await expect
+				.poll(async () => (await viewOf(stage)).metresPerPixel)
+				.toBeGreaterThan(90);
+			await shot(`map-375x812-${theme}`);
+		};
+		await captureNarrow("light");
+		await page.setViewportSize({ width: 1366, height: 768 });
+		await page.keyboard.press("m");
+		await expect(game).toBeFocused();
+
+		// In the region the automatic theme follows the game hour. Select dusk explicitly for the captures.
+		await page.keyboard.press("Escape");
+		await page.getByRole("button", { name: "Réglages", exact: true }).click();
+		await settings
+			.getByRole("button", { name: "Valeur précédente pour Thème" })
+			.click();
+		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
+		await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+		await page.keyboard.press("Escape");
+		await expect(game).toBeFocused();
+		await page.keyboard.press("m");
+		await expect(map).toBeVisible();
+		await expect(picture).toHaveAttribute("data-terrain", "ready");
+		await shot("map-1366x768-dark");
+		await captureNarrow("dark");
+	}
 });

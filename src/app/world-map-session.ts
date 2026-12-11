@@ -7,7 +7,7 @@ import {
 	biomeAt,
 	insidePlan,
 	places,
-	planMinX,
+	planMaxX,
 	planMinY,
 	tileColumns,
 	tileRows,
@@ -27,7 +27,12 @@ import {
 	watchCamera,
 } from "./world-map-camera";
 import { drawCameraCone } from "./world-map-camera-draw";
-import { mapSide, parchment, worldMapImage } from "./world-map-image";
+import {
+	drawMapPicture,
+	mapSide,
+	parchment,
+	worldMapImage,
+} from "./world-map-image";
 import {
 	drawMapLabels,
 	type MapLabel,
@@ -250,11 +255,11 @@ export function worldMapSession(deps: {
 				pictureContext.putImageData(imageData, 0, 0);
 				drawnTiles = tiles;
 			}
-			const corner = toScreen(view, viewport, planMinX, planMinY + planExtent);
+			const corner = toScreen(view, viewport, planMaxX, planMinY + planExtent);
 			const side = planExtent / view.metresPerPixel;
 			context.imageSmoothingEnabled = true;
 			context.imageSmoothingQuality = "high";
-			context.drawImage(picture, corner.x, corner.y, side, side);
+			drawMapPicture(context, picture, corner.x, corner.y, side);
 			const key = drawnTiles * 100000 + placesKey();
 			if (key !== labelsKey) {
 				labels = mapLabels({
@@ -276,10 +281,14 @@ export function worldMapSession(deps: {
 				screenLabels,
 				serif,
 			);
+			canvas.dataset.placeMarkers = JSON.stringify(
+				screenLabels.filter((label) => label.kind === "place"),
+			);
 		}
 		if (where.camera) cone(where.camera);
 		if (where.fire) marker(where.fire);
 		if (where.company) arrow(where.company, where.heading);
+		else delete canvas.dataset.companyMarker;
 		bar(length);
 		// What a browser test reads: whether the terrain is painted, and where the view stands.
 		canvas.dataset.terrain = image ? "ready" : "loading";
@@ -313,7 +322,8 @@ export function worldMapSession(deps: {
 	function arrow(at: MapPoint, heading: number) {
 		if (!context) return;
 		const { x, y } = plot(at);
-		const dx = Math.sin(heading);
+		canvas.dataset.companyMarker = JSON.stringify({ x, y });
+		const dx = -Math.sin(heading);
 		const dy = -Math.cos(heading);
 		context.beginPath();
 		context.arc(x, y, 15, 0, Math.PI * 2);

@@ -1,5 +1,5 @@
 // The picture of the world map: the terrain of a seed painted once, the fog of exploration composed over it.
-// Pure pixels, no canvas: the panel of the next step puts them on one, and the labels come from world-map-labels.
+// The raster is composed in plan order, then drawn with east to the left.
 
 import { waterways } from "../sim/world/polylines";
 import {
@@ -263,7 +263,7 @@ export function worldMapImage(
 	};
 }
 
-/** Where a point of the plan lies in a picture of a window, in pixels from its top left corner. */
+/** A point in the source raster, in pixels from its north-west corner. */
 export function toMapPixel(
 	x: number,
 	y: number,
@@ -274,4 +274,19 @@ export function toMapPixel(
 		px: ((x - window.x) / window.extent) * side,
 		py: ((window.y + window.extent - y) / window.extent) * side,
 	};
+}
+
+/** Reflect the terrain, fog and linework together. The labels are drawn after restoring the transform. */
+export function drawMapPicture(
+	context: CanvasRenderingContext2D,
+	picture: CanvasImageSource,
+	left: number,
+	top: number,
+	side: number,
+) {
+	context.save();
+	context.translate(left + side, top);
+	context.scale(-1, 1);
+	context.drawImage(picture, 0, 0, side, side);
+	context.restore();
 }
