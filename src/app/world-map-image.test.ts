@@ -1,0 +1,209 @@
+import { describe, expect, it } from "vitest";
+import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
+import { waterways } from "../sim/world/polylines";
+import { biomeIds, planMinX, planMinY } from "../sim/world/world-plan";
+import { createExplored, markExplored } from "../sim/world-explored";
+import { createPlaceStates, visitPlaces } from "../sim/world-places";
+import type { Field } from "./world-field";
+import {
+	composeFog,
+	mapSide,
+	paintTerrain,
+	parchment,
+	toMapPixel,
+	worldMapImage,
+} from "./world-map-image";
+import { fogSide, paintFog } from "./world-map-image-fog";
+import {
+	drawMapLabels,
+	type LabelContext,
+	mapLabels,
+} from "./world-map-image-labels";
+
+/** A coarse field of one cell per two generation tiles (2,048 m): the real functions, under three hundred samples. */
+function smallField(seed: number): Field {
+	const cell = 2048;
+	const side = 32768 / cell + 1;
+	const metres = new Float32Array(side * side);
+	const weights = new Uint8Array(side * side * 4);
+	for (let row = 0; row < side; row++)
+		for (let column = 0; column < side; column++) {
+			const x = planMinX + column * cell;
+			const y = planMinY + row * cell;
+			const blend = biomeWeightsAt(seed, x, y);
+			const index = row * side + column;
+			metres[index] = coarseHeightAt(seed, x, y, blend);
+			for (let k = 0; k < biomeIds.length; k++)
+				weights[index * 4 + k] = Math.round((blend[k] as number) * 255);
+		}
+	return { seed, stride: 32, side, cell, metres, weights };
+}
+
+const pixelAt = (
+	pixels: Uint8ClampedArray,
+	side: number,
+	x: number,
+	y: number,
+) => {
+	const { px, py } = toMapPixel(x, y, side);
+	const offset = (Math.floor(py) * side + Math.floor(px)) * 4;
+	return [
+		pixels[offset] ?? 0,
+		pixels[offset + 1] ?? 0,
+		pixels[offset + 2] ?? 0,
+	];
+};
+
+// Built once, outside the timed tests.
+const field = smallField(11);
+const other = smallField(4000000000);
+
+describe("the terrain of the world map", () => {
+	const side = 256;
+	const terrain = paintTerrain(field, 11, side);
+
+	it("is opaque, deterministic and different for another seed", () => {
+		const small = paintTerrain(field, 11, 64);
+		expect(
+			small.every((value, index) => index % 4 !== 3 || value === 255),
+		).toBe(true);
+		expect(paintTerrain(field, 11, 64)).toEqual(small);
+		expect(paintTerrain(other, 4000000000, 64)).not.toEqual(small);
+	});
+
+	it("paints each biome in its own hue", () => {
+		const [red = 0, green = 0] = pixelAt(terrain, side, 3000, -2200);
+		expect(green).toBeGreaterThan(red);
+		const [coldRed = 0, , coldBlue = 0] = pixelAt(terrain, side, 9000, 14500);
+		expect(coldBlue).toBeGreaterThan(coldRed - 10);
+		const [ochreRed = 0, , ochreBlue = 0] = pixelAt(
+			terrain,
+			side,
+			2000,
+			-13500,
+		);
+		expect(ochreRed).toBeGreaterThan(ochreBlue + 40);
+	});
+
+	it("draws the rivers of the seed over the ground", () => {
+		const [ax, ay, bx, by] = waterways(11).rivers.segments;
+		const middle = pixelAt(
+			terrain,
+			side,
+			((ax ?? 0) + (bx ?? 0)) / 2,
+			((ay ?? 0) + (by ?? 0)) / 2,
+		);
+		expect((middle[2] ?? 0) - (middle[0] ?? 0)).toBeGreaterThan(40);
+	});
+});
+
+describe("the fog of exploration", () => {
+	it("hides what was not walked and shows what was, with a soft edge between", () => {
+		const explored = createExplored();
+		markExplored(explored, 2560, -2560, 0);
+		const fog = new Float32Array(fogSide * fogSide);
+		paintFog(explored, fog);
+		const { px, py } = toMapPixel(2560, -2560, fogSide);
+		expect(fog[Math.floor(py) * fogSide + Math.floor(px)]).toBeGreaterThan(
+			0.95,
+		);
+		expect(fog[0]).toBe(0);
+		const between = fog.filter((value) => value > 0.05 && value < 0.95).length;
+		expect(between).toBeGreaterThan(40);
+		// The edge is feathered: no jump of more than a third between neighbouring samples.
+		let steepest = 0;
+		for (let at = 1; at < fog.length; at++)
+			if (at % fogSide !== 0)
+				steepest = Math.max(
+					steepest,
+					Math.abs((fog[at] ?? 0) - (fog[at - 1] ?? 0)),
+				);
+		expect(steepest).toBeLessThan(0.34);
+	});
+
+	it("shows the parchment over a blank mask and the terrain over a walked tile", () => {
+		const side = 128;
+		const terrain = paintTerrain(field, 11, side);
+		const out = new Uint8ClampedArray(side * side * 4);
+		const fog = new Float32Array(fogSide * fogSide);
+		const explored = createExplored();
+		paintFog(explored, fog);
+		composeFog(terrain, fog, side, out);
+		expect(pixelAt(out, side, 2560, -2560)).toEqual([...parchment]);
+		markExplored(explored, 2560, -2560, 0);
+		paintFog(explored, fog);
+		composeFog(terrain, fog, side, out);
+		const shown = pixelAt(out, side, 2560, -2560);
+		const ground = pixelAt(terrain, side, 2560, -2560);
+		for (let channel = 0; channel < 3; channel++)
+			expect(
+				Math.abs((shown[channel] ?? 0) - (ground[channel] ?? 0)),
+			).toBeLessThan(3);
+		expect(pixelAt(out, side, 18000, 10000)).toEqual([...parchment]);
+	});
+
+	it("rebuilds the picture only when the walked area has grown", () => {
+		const map = worldMapImage(field, 11, 64);
+		const explored = createExplored();
+		const first = map.compose(explored);
+		expect(first).toBe(map.compose(explored));
+		const before = first.slice();
+		markExplored(explored, 2560, -2560);
+		const after = map.compose(explored);
+		expect(after).toBe(first);
+		expect(after).not.toEqual(before);
+	});
+});
+
+describe("the labels of the map", () => {
+	const msg = (key: string) => key;
+
+	it("names the biomes always and the places by what is known of them", () => {
+		const places = createPlaceStates();
+		const explored = createExplored();
+		const labels = mapLabels({ explored, places, msg });
+		expect(labels.filter((label) => label.kind === "biome")).toHaveLength(4);
+		expect(
+			labels
+				.filter((label) => label.kind === "place")
+				.map((label) => label.state),
+		).toEqual(["heard", "heard", "heard"]);
+		expect(
+			labels.find((label) => label.text === "WORLDBIOMETHISTLEWAKE")?.state,
+		).toBe("far");
+		markExplored(explored, 3000, -2200);
+		visitPlaces(places, 1030, 1030);
+		const later = mapLabels({ explored, places, msg });
+		expect(
+			later.find((label) => label.text === "WORLDBIOMETHISTLEWAKE")?.state,
+		).toBe("walked");
+		expect(
+			later.find((label) => label.text === "worldPlaceThistlewakeFord")?.state,
+		).toBe("visited");
+	});
+
+	it("places a point of the plan in the picture, north up", () => {
+		expect(toMapPixel(planMinX, 16384)).toEqual({ px: 0, py: 0 });
+		expect(toMapPixel(22528, planMinY)).toEqual({ px: mapSide, py: mapSide });
+	});
+
+	it("draws a dotted ring for a place heard of and a filled one for a place visited", () => {
+		const calls: string[] = [];
+		const context = new Proxy({} as LabelContext, {
+			get: (_target, name: string) =>
+				name === "measureText" ? () => ({ width: 8 }) : () => calls.push(name),
+			set: () => true,
+		});
+		drawMapLabels(
+			context,
+			[
+				{ kind: "place", text: "Ford", px: 10, py: 10, state: "visited" },
+				{ kind: "place", text: "Market", px: 50, py: 50, state: "heard" },
+				{ kind: "biome", text: "AB", px: 80, py: 80, state: "far" },
+			],
+			"serif",
+		);
+		expect(calls.filter((call) => call === "setLineDash")).toHaveLength(2);
+		expect(calls.filter((call) => call === "fillText")).toHaveLength(4);
+	});
+});
