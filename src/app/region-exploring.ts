@@ -31,7 +31,9 @@ export function regionExploring(session: {
 	walkers: () => readonly MapPoint[];
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;
 }) {
-	const knowledge = session.saved ? knowledgeFromSave(session.saved) : createKnowledge();
+	const knowledge = session.saved
+		? knowledgeFromSave(session.saved)
+		: createKnowledge();
 	return {
 		knowledge,
 		/** Called every frame: marks what the members walk, which costs a handful of integer operations each. */

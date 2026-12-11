@@ -22,7 +22,9 @@ describe("the places the company knows", () => {
 		expect([...heardAtStart].sort()).toEqual([...beyond].sort());
 		const states = createPlaceStates();
 		for (const { id } of places)
-			expect(states.get(id)).toBe(heardAtStart.includes(id) ? "heard" : "unknown");
+			expect(states.get(id)).toBe(
+				heardAtStart.includes(id) ? "heard" : "unknown",
+			);
 	});
 
 	it("visits a place within reach once, whatever it was before", () => {
@@ -30,8 +32,12 @@ describe("the places the company knows", () => {
 		const market = places.find(({ id }) => id === "furrow-market");
 		const salt = places.find(({ id }) => id === "salt-post");
 		if (!market || !salt) throw new Error("plan places missing");
-		expect(visitPlaces(states, market.x + visitReach + 1, market.y)).toEqual([]);
-		expect(visitPlaces(states, market.x + visitReach - 1, market.y)).toEqual([market]);
+		expect(visitPlaces(states, market.x + visitReach + 1, market.y)).toEqual(
+			[],
+		);
+		expect(visitPlaces(states, market.x + visitReach - 1, market.y)).toEqual([
+			market,
+		]);
 		expect(states.get("furrow-market")).toBe("visited");
 		expect(visitPlaces(states, market.x, market.y)).toEqual([]);
 		expect(visitPlaces(states, salt.x, salt.y)).toEqual([salt]);
@@ -44,9 +50,9 @@ describe("the places the company knows", () => {
 		states.set("salt-post", "visited");
 		const save = placesToSave(states);
 		expect(placesFromSave(save)).toEqual(states);
-		expect(
-			placesFromSave({ heard: ["nowhere", 3], visited: "x" }),
-		).toEqual(createPlaceStates());
+		expect(placesFromSave({ heard: ["nowhere", 3], visited: "x" })).toEqual(
+			createPlaceStates(),
+		);
 		expect(placesFromSave(undefined)).toEqual(createPlaceStates());
 		expect(placesFromSave(7)).toEqual(createPlaceStates());
 	});

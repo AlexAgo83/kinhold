@@ -1,6 +1,10 @@
 import { expect, test, vi } from "vitest";
 import { exploredCount } from "../sim/world-explored";
-import { createKnowledge, knowledgeToSave, walkTo } from "../sim/world-explored-knowledge";
+import {
+	createKnowledge,
+	knowledgeToSave,
+	walkTo,
+} from "../sim/world-explored-knowledge";
 import { regionExploring } from "./region-exploring";
 
 const entryText = (

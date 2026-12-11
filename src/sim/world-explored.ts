@@ -49,7 +49,11 @@ export function markExplored(
 	let added = 0;
 	for (let row = Math.max(firstRow, 0); row <= lastRow; row++) {
 		if (row >= tileRows) break;
-		for (let column = Math.max(firstColumn, 0); column <= lastColumn; column++) {
+		for (
+			let column = Math.max(firstColumn, 0);
+			column <= lastColumn;
+			column++
+		) {
 			if (column >= tileColumns) break;
 			const index = bit(column, row);
 			const mask = 1 << (index & 7);
@@ -87,6 +91,9 @@ export function exploredFromSave(saved: unknown): Explored | undefined {
 	const explored = createExplored();
 	if (saved.length !== explored.bits.length * 2) return undefined;
 	for (let index = 0; index < explored.bits.length; index++)
-		explored.bits[index] = Number.parseInt(saved.slice(index * 2, index * 2 + 2), 16);
+		explored.bits[index] = Number.parseInt(
+			saved.slice(index * 2, index * 2 + 2),
+			16,
+		);
 	return explored;
 }

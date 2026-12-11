@@ -36,9 +36,7 @@ export function walkTo(
 	return visitPlaces(knowledge.places, x, y);
 }
 
-export function knowledgeToSave(
-	knowledge: WorldKnowledge,
-): WorldKnowledgeSave {
+export function knowledgeToSave(knowledge: WorldKnowledge): WorldKnowledgeSave {
 	return {
 		explored: exploredToSave(knowledge.explored),
 		places: placesToSave(knowledge.places),
