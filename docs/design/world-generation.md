@@ -242,6 +242,14 @@ Slopes on plan routes through Lanternfell (3 seeds, 124 river and 157 road segme
 
 Saves: camps already placed in Lanternfell see different ground under them.
 
+## Biome relief 3: graded roads in Lanternfell (M-1988)
+
+The massifs of M-1985 left some plan roads steeper than a road can be. `road-grade.ts` grades the ground along them. For each chain of road segments it samples the highland ground (coarse field plus the ridges of the Lanternfell profile) eight times per segment, smooths it lightly and limits the climb between samples to a grade of 0.25 (about 14 degrees; forward and backward passes settle it). Where the ground is gentler the profile is the ground; where it is steeper the road cuts into the hill or rides above it. `generateTile` then blends each sample of a Lanternfell tile towards the graded height: fully within 6 m of the road, fading to nothing at 64 m (`roadGradeReach`), multiplied by the Lanternfell weight so every other biome keeps its exact heights. A second road index with the 64 m reach (`wideRoads`) feeds it; `roadDistanceSquared` and the 14 m bed keep their meaning. The waterway test margin of a tile grows from 40 to 72 m, which only makes more tiles run their (unchanged) water tests.
+
+Measured on the 2 m tiles (`node tools/road-slope.mjs`, 32 m steps along every road piece that lies inside Lanternfell, seeds 7, 11 and 1234), before then after: steps over 20 degrees 0.0, 0.0 and 3.0 percent, then 0 on all three; steepest step 19.6, 16.5 and 24.5 degrees, then 15.1 on all three; steps over 14 degrees 9.6, 1.0 and 7.0 percent, then 30.3, 19.1 and 20.5 percent (the graded road rides at its limit on the steep stretches, by design). Tile cost of the tiles a road crosses, median 276, 279 and 283 ms before and 291, 282 and 291 ms after on a loaded worker. Hashes of the 2 m heights of seven sample tiles of Thistlewake, Ochre Steps and Saltmeadow (seed 7) are identical before and after.
+
+Not measured: how the cut and fill read on screen away from the captured crossing, and rivers (left as they are; gorges may stay steep). Saves: camps and positions near a Lanternfell road see ground that moved by tens of metres at most.
+
 ## Biome relief: the town terraces stop at their fade (M-1991)
 
 After the Lanternfell massifs (M-1985) a camera 120 m up over the ridge foot at (3896, 11960), seed 11, showed parallel yellow lines across the slope. The cause is in the generator, not the shader: the lantern town pulls the ground onto 6 m treads inside a fade that ran out to 1000 m, and on a massif face those treads are a scarp every 30 to 40 m. A scarp is steeper than 0.5, which is where the ground blend (`steep` in `tile-field.ts`) turns to full trodden earth, so each riser is drawn as one thin yellow line. An earth-weight map and a hill shade of the 800 m square round the spot (`tools/m1991-profile.mjs` while diagnosing, not kept) show about twenty of those lines before the change.

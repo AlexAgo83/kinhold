@@ -60,7 +60,7 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 	}));
 	expect(sums).toEqual([
 		{ heights: 3244987715, pixels: 24604923 },
-		{ heights: 2754600282, pixels: 3936747083 },
+		{ heights: 3564237231, pixels: 1229378699 },
 		{ heights: 3573552097, pixels: 990873229 },
 	]);
 });
