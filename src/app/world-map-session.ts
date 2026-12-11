@@ -292,8 +292,9 @@ export function worldMapSession(deps: {
 		bar(length);
 		// What a browser test reads: whether the terrain is painted, and where the view stands.
 		canvas.dataset.terrain = image ? "ready" : "loading";
+		// "x y yaw length", the length in map pixels.
 		if (where.camera)
-			canvas.dataset.cameraCone = `${Math.round(where.camera.x)} ${Math.round(where.camera.y)} ${Math.round(where.camera.yaw * 1000) / 1000}`;
+			canvas.dataset.cameraCone = `${Math.round(where.camera.x)} ${Math.round(where.camera.y)} ${Math.round(where.camera.yaw * 1000) / 1000} ${Math.round(coneMetres(where.camera, view.metresPerPixel) / view.metresPerPixel)}`;
 		else delete canvas.dataset.cameraCone;
 		stage.dataset.view = `${Math.round(view.x)} ${Math.round(view.y)} ${Math.round(view.metresPerPixel * 10) / 10}`;
 	}
@@ -302,7 +303,7 @@ export function worldMapSession(deps: {
 		if (!context) return;
 		const [tip, edge, other] = cameraCone(
 			camera,
-			coneMetres(view.metresPerPixel),
+			coneMetres(camera, view.metresPerPixel),
 		);
 		drawCameraCone(context, [plot(tip), plot(edge), plot(other)], ink);
 	}
