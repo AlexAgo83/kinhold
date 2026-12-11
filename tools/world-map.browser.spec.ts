@@ -322,3 +322,81 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 		await captureNarrow("dark");
 	}
 });
+
+// The cone stands for the ground the camera sees: a camera raised with the wheel, the same tilt kept, sees farther,
+// and a closer map draws the same ground longer. `data-camera-cone` ends with the cone's length in map pixels.
+test("the view cone lengthens with a higher camera and a closer map", async ({
+	page,
+}) => {
+	await installRegionClock(page, { atStart: true });
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.goto("/?region=1");
+	const game = page.locator("canvas[data-ready=true]");
+	await expect(game).toBeFocused();
+	await stepRegionClock(page, 500);
+
+	const map = page.getByRole("dialog", { name: "Carte du Broad" });
+	const stage = map.locator(".kf-world-map__stage");
+	const picture = map.locator("canvas");
+	const cameraZoom = async () =>
+		(
+			JSON.parse((await game.getAttribute("data-camera")) ?? "{}") as {
+				zoom: number;
+			}
+		).zoom;
+	const coneLength = async () =>
+		Number(
+			((await picture.getAttribute("data-camera-cone")) ?? "").split(" ")[3],
+		);
+	const shot = async (name: string) => {
+		const folder = process.env.KH_MAP_CAPTURES;
+		if (folder)
+			await writeFile(`${folder}/${name}.png`, await page.screenshot());
+	};
+	/** Opens the map on the company at the recentred zoom and reads the cone there, then one zoom step closer. */
+	const lengths = async (name: string) => {
+		await page.keyboard.press("m");
+		await expect(map).toBeVisible();
+		await expect(picture).toHaveAttribute("data-terrain", "ready", {
+			timeout: 60_000,
+		});
+		await map.getByRole("button", { name: "Centrer sur la compagnie" }).click();
+		await expect
+			.poll(async () => (await viewOf(stage)).metresPerPixel)
+			.toBeCloseTo(24, 0);
+		await expect(picture).toHaveAttribute(
+			"data-camera-cone",
+			/^-?\d+ -?\d+ \S+ \d+$/,
+		);
+		const far = await coneLength();
+		await map.getByRole("button", { name: "Zoomer", exact: true }).click();
+		await expect
+			.poll(async () => (await viewOf(stage)).metresPerPixel)
+			.toBeLessThan(20);
+		await expect.poll(coneLength).toBeGreaterThanOrEqual(far);
+		await shot(`map-cone-${name}-light`);
+		const near = await coneLength();
+		await page.keyboard.press("m");
+		await expect(map).toBeHidden();
+		return { far, near };
+	};
+
+	const low = await lengths("low");
+	const startZoom = await cameraZoom();
+	// Raise the camera with the wheel over the game, as a player does.
+	await page.mouse.move(683, 384);
+	for (let step = 0; step < 8; step++) await page.mouse.wheel(0, 400);
+	await stepRegionClock(page, 1500);
+	await expect.poll(cameraZoom).toBeGreaterThan(startZoom * 4);
+	const high = await lengths("high");
+
+	expect(high.far).toBeGreaterThan(low.far);
+	// Unclamped, one zoom step (1.4 times closer) draws the high camera's ground 1.4 times longer.
+	expect(high.near / high.far).toBeGreaterThan(1.3);
+	expect(high.near / high.far).toBeLessThan(1.5);
+});
