@@ -30,6 +30,7 @@ import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { ravineAt, ravineField } from "./start-drainage";
 import {
+	carvingValley,
 	startFord,
 	startRiverDistanceSquared,
 	startRiverTouches,
@@ -92,6 +93,8 @@ const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 // Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
 // points across, one more than the bilinear read (M-2033).
 const latticeSide = tileSize / coarseCell + 5;
+/** Beyond this much of the hills kept at every corner of its cell, a sample is out of the start river's reach. */
+const searchValley = carvingValley(coarseCell * Math.SQRT2);
 const latticeOffset = 2;
 
 export type GeneratedTile = {
@@ -207,10 +210,13 @@ export function generateTile(
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
 			if (riverSquared && roadSquared) {
-				// heightAt left the cell of this sample located: where every corner of it lies beyond the
-				// valley (320 m), the sample is beyond the river's carving reach (100 m), so its search is skipped.
+				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
+				// than a point within the river's carving reach (100 m) and a cell diagonal of the sample would, the
+				// sample is beyond that reach, so its search is skipped (the bilinear read is a mean of the corners).
 				const river =
-					startRiver && lattice.valley && bilinear(lattice.valley) < 1
+					startRiver &&
+					lattice.valley &&
+					bilinear(lattice.valley) <= searchValley
 						? Math.min(
 								riverDistanceSquared(waters, x, y),
 								startRiverDistanceSquared(seed, x, y),
