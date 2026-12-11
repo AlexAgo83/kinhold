@@ -66,9 +66,9 @@ export function detailExtent(
 }
 
 /**
- * The tile index of a coordinate. The company is held to the baked square, so a point exactly on its far
- * edge belongs to the baked tile behind it, not to the generated tile that starts there.
+ * The tile index of a coordinate. The company is held to the square the tiles cover, so a point exactly
+ * on its far edge belongs to the last tile behind it, not to a tile that does not exist.
  */
-export function tileCell(metres: number, tileSize: number, bakedMax: number) {
-	return Math.floor(metres / tileSize) - (metres === bakedMax ? 1 : 0);
+export function tileCell(metres: number, tileSize: number, farEdge: number) {
+	return Math.floor(metres / tileSize) - (metres === farEdge ? 1 : 0);
 }

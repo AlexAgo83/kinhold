@@ -15,6 +15,7 @@ import {
 } from "./region-terrain";
 import { tileDecoder } from "./region-tile-decode";
 import {
+	detailExtent,
 	type GeneratedTiles,
 	heightDecoder,
 	type StreamedTile,
@@ -99,12 +100,11 @@ export async function createRegionTiles(
 	generator?: GeneratedTiles,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
+	// The party may stand anywhere the baked and generated tiles cover; its far edge belongs to the last tile.
+	const farEdge = detailExtent(region, generator).max;
 	const decode = tileDecoder();
 	function tileAt(x: number, z: number) {
-		return key(
-			tileCell(x, tileSize, regionMax),
-			tileCell(z, tileSize, regionMax),
-		);
+		return key(tileCell(x, tileSize, farEdge), tileCell(z, tileSize, farEdge));
 	}
 	const tiles: Tile[] = tileList(region.tiles, generator?.around(region.tiles));
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));

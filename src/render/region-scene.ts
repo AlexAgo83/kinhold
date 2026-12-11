@@ -102,14 +102,11 @@ export async function startRegionScene(
 	camera.minZ = 0.15;
 	const region = await loadRegion();
 	const { regionMax, regionMin } = region;
+	// The party walks on baked and generated ground alike: its bounds are the square both cover.
+	const extent = detailExtent(region, game.generated);
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = 0.93;
-	const horizon = await buildRegionHorizon(
-		scene,
-		region,
-		game.world,
-		detailExtent(region, game.generated),
-	);
+	const horizon = await buildRegionHorizon(scene, region, game.world, extent);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	const arrive = (seed: number) =>
@@ -128,8 +125,8 @@ export async function startRegionScene(
 	const clearing = arrival ?? arrive(regionSeed);
 	const saved = company[0]?.spawn?.position ?? arrival ?? region.start;
 	const start = {
-		x: clamp(saved.x, regionMin, regionMax),
-		y: clamp(saved.y, regionMin, regionMax),
+		x: clamp(saved.x, extent.min, extent.max),
+		y: clamp(saved.y, extent.min, extent.max),
 	};
 	// Draw the underlay after opaque detail so its hidden pixels can fail the depth test early.
 	scene.setRenderingOrder(
@@ -189,8 +186,8 @@ export async function startRegionScene(
 			index,
 			look,
 			{
-				x: clamp(at.x, regionMin, regionMax),
-				y: clamp(at.y, regionMin, regionMax),
+				x: clamp(at.x, extent.min, extent.max),
+				y: clamp(at.y, extent.min, extent.max),
 			},
 			spawn?.heading ?? 0,
 			orders,
@@ -264,9 +261,9 @@ export async function startRegionScene(
 	scene.fogDensity = 0.00055;
 	const rig = createFordCamera(
 		position(),
-		regionMax,
+		extent.max,
 		reducedMotion(),
-		regionMin,
+		extent.min,
 	);
 	if (game.camera) rig.restore(game.camera);
 	const densityLevel = engine.getHardwareScalingLevel();
@@ -374,14 +371,19 @@ export async function startRegionScene(
 		const patches = timing.measure("streaming", () =>
 			tiles.stream(position(), ground, streamStart + 1.5),
 		);
-		if (!canvas.dataset.ready)
-			for (const patch of patches)
-				patch.onAfterRenderObservable.addOnce(() => {
-					if (canvas.dataset.ready) return;
-					canvas.dataset.ready = "true";
-					measureFrames(canvas);
-					ready();
-				});
+		if (!canvas.dataset.ready) {
+			const drawn = () => {
+				if (canvas.dataset.ready) return;
+				canvas.dataset.ready = "true";
+				measureFrames(canvas);
+				ready();
+			};
+			for (const patch of patches) patch.onAfterRenderObservable.addOnce(drawn);
+			// A camera restored away from the company sees none of the patches built round it: ready once
+			// they exist and a frame has been drawn, instead of waiting for a patch that is never in view.
+			if (patches.length && !patches.some((patch) => camera.isInFrustum(patch)))
+				scene.onAfterRenderObservable.addOnce(drawn);
+		}
 		timing.measure("streaming", () =>
 			tiles.dress(x, camera.position.y, z, streamStart + 3),
 		);
@@ -538,8 +540,8 @@ export async function startRegionScene(
 			for (const index of chosen)
 				members[index]?.orders.add(
 					{
-						x: clamp(point.x, regionMin, regionMax),
-						y: clamp(point.y, regionMin, regionMax),
+						x: clamp(point.x, extent.min, extent.max),
+						y: clamp(point.y, extent.min, extent.max),
 					},
 					"move",
 					false,
@@ -562,8 +564,8 @@ export async function startRegionScene(
 				: scene.pickWithRay(pointer, (mesh) => mesh === horizon.mesh);
 			if (!hit?.pickedPoint) return false;
 			const point = {
-				x: clamp(hit.pickedPoint.x, regionMin, regionMax),
-				y: clamp(hit.pickedPoint.z, regionMin, regionMax),
+				x: clamp(hit.pickedPoint.x, extent.min, extent.max),
+				y: clamp(hit.pickedPoint.z, extent.min, extent.max),
 			};
 			// Several members stand on a ring around the point, as far apart as they appear.
 			chosen.forEach((index, place) => {
@@ -571,8 +573,8 @@ export async function startRegionScene(
 				const ring = chosen.length > 1 ? formationRadius : 0;
 				members[index]?.orders.add(
 					{
-						x: clamp(point.x + ring * Math.cos(turn), regionMin, regionMax),
-						y: clamp(point.y + ring * Math.sin(turn), regionMin, regionMax),
+						x: clamp(point.x + ring * Math.cos(turn), extent.min, extent.max),
+						y: clamp(point.y + ring * Math.sin(turn), extent.min, extent.max),
 					},
 					order,
 					queue,
