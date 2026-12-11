@@ -4,6 +4,7 @@ import {
 	heightDecoder,
 	tileCell,
 	tileList,
+	tileWindow,
 } from "../render/region-tile-source";
 import { createGeneratedTiles, generatedRing } from "./ground-tiles";
 import { rendererMix } from "./world-tile-mix";
@@ -18,6 +19,33 @@ test("the generated ring surrounds the baked square without overlapping it", () 
 	expect(ring.some(([x, z]) => keys.has(`${x}:${z}`))).toBe(false);
 	expect(ring).toContainEqual([4, 0]);
 	expect(ring).toContainEqual([-4, -4]);
+});
+
+test("with no reach the generated tiles are the whole plan but the baked square", () => {
+	const all = generatedRing(baked);
+	// The plan is 32 by 32 tiles of 1,024 m.
+	expect(all).toHaveLength(32 * 32 - 36);
+	expect(all).toContainEqual([-10, -16]);
+	expect(all).toContainEqual([21, 15]);
+	expect(all).toContainEqual([14, -9]);
+	expect(all.some(([x, z]) => x < -10 || x > 21 || z < -16 || z > 15)).toBe(
+		false,
+	);
+	expect(new Set(all.map(([x, z]) => `${x}:${z}`)).size).toBe(all.length);
+});
+
+test("the generated tiles are listed once for the same baked tiles", () => {
+	const tiles = createGeneratedTiles(1, { min: 0, max: 1 });
+	expect(tiles.around(baked)).toBe(tiles.around(baked));
+});
+
+test("the streaming window is the square of tiles round a tile", () => {
+	const ids = tileWindow(3, -5, 2);
+	expect(ids).toHaveLength(25);
+	expect(ids).toContain("3:-5");
+	expect(ids).toContain("1:-7");
+	expect(ids).toContain("5:-3");
+	expect(ids).not.toContain("6:-5");
 });
 
 test("the ring is cut at the edge of the plan", () => {
@@ -53,6 +81,12 @@ test("the detail extent grows to the generated tiles", () => {
 	};
 	expect(detailExtent(region, undefined)).toEqual({ min: -2048, max: 4096 });
 	expect(detailExtent(region, generated)).toEqual({ min: -4096, max: 6144 });
+	// Streamed over the whole plan, the party may stand anywhere the plan reaches.
+	const everywhere = createGeneratedTiles(1, { min: 0, max: 1 });
+	expect(detailExtent(region, everywhere)).toEqual({
+		min: -16384,
+		max: 22528,
+	});
 });
 
 test("heights decode with the generator's range for a generated tile", () => {
