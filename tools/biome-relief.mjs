@@ -29,7 +29,7 @@ const plan = await server.ssrLoadModule("/src/sim/world/world-plan.ts");
 const coarse = await server.ssrLoadModule("/src/sim/world/coarse-field.ts");
 
 /** The stored heights span, read from the generator so the metres are always the generator's own. */
-const range = { min: -160, max: 640 };
+const range = { min: -160, max: 1400 };
 const metres = (raw) => range.min + (raw / 65535) * (range.max - range.min);
 const size = 1024;
 const grid = field.tileGrid;
