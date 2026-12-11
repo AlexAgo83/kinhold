@@ -13,7 +13,7 @@ import { saltWeights } from "./salt-tint";
  */
 
 /** The cold lake of the world, as the simulation works it out: a flat surface within a radius. */
-export type StillLake = { x: number; y: number; radius: number; level: number };
+type StillLake = { x: number; y: number; radius: number; level: number };
 
 /** What the app hands the renderer about still water (the simulation's values, read as data). */
 export type StillWater = {
