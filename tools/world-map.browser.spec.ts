@@ -86,12 +86,12 @@ test("the map opens on its key and its button, pans, zooms and closes", async ({
 		.poll(async () => (await viewOf(stage)).metresPerPixel)
 		.toBeLessThan(dragged.metresPerPixel);
 	const zoomed = await viewOf(stage);
-	await map.getByRole("button", { name: "Dézoomer" }).click();
+	await map.getByRole("button", { name: "Dézoomer", exact: true }).click();
 	await expect
 		.poll(async () => (await viewOf(stage)).metresPerPixel)
 		.toBeGreaterThan(zoomed.metresPerPixel);
 	const out = await viewOf(stage);
-	await map.getByRole("button", { name: "Zoomer" }).click();
+	await map.getByRole("button", { name: "Zoomer", exact: true }).click();
 	await expect
 		.poll(async () => (await viewOf(stage)).metresPerPixel)
 		.toBeLessThan(out.metresPerPixel);
@@ -118,7 +118,7 @@ test("the map opens on its key and its button, pans, zooms and closes", async ({
 	// The button opens it, and the Fermer button closes it.
 	await button.click();
 	await expect(map).toBeVisible();
-	await map.getByRole("button", { name: "Fermer" }).click();
+	await map.getByRole("button", { name: "Fermer", exact: true }).click();
 	await expect(map).toBeHidden();
 	await expect(game).toBeFocused();
 });

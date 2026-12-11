@@ -372,7 +372,9 @@ export function worldMapSession(deps: {
 	}
 
 	stage.addEventListener("pointerdown", (event) => {
-		if (event.button !== 0) return;
+		// The zoom buttons sit on the picture: pressing one must not start a drag, which would capture its click.
+		if (event.button !== 0 || (event.target as Element).closest("button"))
+			return;
 		dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
 		stage.setPointerCapture(event.pointerId);
 		stage.classList.add("is-dragging");
