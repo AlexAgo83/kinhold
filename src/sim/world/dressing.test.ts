@@ -19,7 +19,6 @@ test("a biome's own species is absent from the baked square and other biomes and
 		[0, 0],
 		[4096, 4096],
 		[6000, 1000],
-		[-6000, -12000],
 		[19000, -8000],
 	] as const)
 		for (const kind of speciesKinds)
@@ -28,6 +27,12 @@ test("a biome's own species is absent from the baked square and other biomes and
 	const lantern = dressing.at(-6000, 14000);
 	expect(lantern.pine).toBeGreaterThan(1.6);
 	expect(lantern.pine).toBeLessThanOrEqual(dressing.peak.pine);
+	expect(lantern.thorn).toBeLessThan(0.05);
+	// Deep in Ochre Steps the thorn scrub is thick, the acacias a little rarer, and no pine grows.
+	const ochre = dressing.at(-6000, -12000);
+	expect(ochre.thorn).toBeGreaterThan(1.5);
+	expect(ochre.acacia).toBeGreaterThan(0.8);
+	expect(ochre.pine).toBeLessThan(0.05);
 });
 
 test("a point of Thistlewake beyond the apron plants like the meadow within the patchiness", () => {

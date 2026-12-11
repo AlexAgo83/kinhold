@@ -14,7 +14,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Ochre Steps: terraced canyons, dry heat
 - Relief: stepped mesas, gorges, rope bridges.
-- Vegetation: thorny shrubs, short grass, rare acacias.
+- Vegetation: thorny shrubs, short grass, rare acacias. The thorn bushes (two variants) and the acacia are Kinhold's own, built in Blender by `tools/animation/flora_species.py`, and grow only in Ochre Steps.
 - Weather: heat, afternoon dust wind.
 - Wildlife: lizards, vultures, wild goats.
 - In play: scarce water, ore, Priser hideouts.

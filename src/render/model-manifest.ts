@@ -79,7 +79,16 @@ const floraModels = (
 const repository = "https://github.com/AlexAgo83/kinhold/blob/main";
 
 /** Biome plants built for Kinhold by tools/animation/flora_species.py. */
-const speciesModels = (["pine_01", "pine_02", "pine_03"] as const).map(
+const speciesModels = (
+	[
+		"pine_01",
+		"pine_02",
+		"pine_03",
+		"thorn_01",
+		"thorn_02",
+		"acacia_01",
+	] as const
+).map(
 	(id) =>
 		({
 			id,

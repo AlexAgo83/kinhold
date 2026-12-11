@@ -223,6 +223,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
+- [src/sim/world/road-grade.ts](../src/sim/world/road-grade.ts) +test
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
@@ -404,6 +405,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/region-trade.browser.spec.ts](../tools/region-trade.browser.spec.ts)
 - [tools/region.browser.spec.ts](../tools/region.browser.spec.ts)
 - [tools/repository-files.mjs](../tools/repository-files.mjs)
+- [tools/road-slope.mjs](../tools/road-slope.mjs)
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
 - [tools/service-worker.js](../tools/service-worker.js)
 - [tools/test-budget-reporter.ts](../tools/test-budget-reporter.ts)
