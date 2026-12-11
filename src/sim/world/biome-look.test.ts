@@ -37,7 +37,9 @@ test("deep in a biome its own look applies", () => {
 	expect(lantern.grade.noon.hue).toBeLessThan(240);
 	expect(ochre.ground[0]).toBeGreaterThan(ochre.ground[1]);
 	expect(ochre.sun.dusk[2]).toBeLessThan(0.7);
-	expect(ochre.grade.dusk.density).toBeGreaterThan(30);
+	// Ochre's dusk grade stays the strongest warm one after the M-2002 retune (22, Lanternfell 26 is cool).
+	expect(ochre.grade.dusk.density).toBeGreaterThan(15);
+	expect(ochre.grade.dusk.hue).toBeLessThan(40);
 });
 
 test("the look moves a little at a time across the apron and across a biome border", () => {
