@@ -73,3 +73,59 @@ describe("lootPlants", () => {
 		]);
 	});
 });
+
+describe("regionResidents views", () => {
+	it("gives one view per resident of the camp, each with its own name and place", () => {
+		const camp = regionResidents({
+			hours: () => 12,
+			site: { x: 50, y: 50 },
+			size: 5,
+		});
+		const views = camp.frames();
+		expect(views).toHaveLength(5);
+		expect(views.map((view) => view.index)).toEqual([0, 1, 2, 3, 4]);
+		expect(new Set(views.map((view) => view.name)).size).toBe(5);
+		expect(
+			new Set(views.map((view) => `${view.bed.x},${view.bed.y}`)).size,
+		).toBe(5);
+		expect(camp.frame()).toEqual(views[0]);
+	});
+
+	it("tells the journal once when a resident starves and when it dies, with its name", () => {
+		let hours = 12;
+		const starving: number[] = [];
+		const died: { name: number; cause: string }[] = [];
+		const base = regionResidents({
+			hours: () => hours,
+			site: { x: 50, y: 50 },
+			size: 2,
+		});
+		const stored = JSON.parse(JSON.stringify(base.snapshot()));
+		stored[1].profile.needs.hunger = 10;
+		stored[1].pack = { wood: 20, berries: 0, herbs: 0, rations: 0 };
+		const camp = regionResidents({
+			hours: () => hours,
+			site: { x: 50, y: 50 },
+			saved: stored,
+			starving: (name) => starving.push(name),
+			died: (_at, _items, _index, name, cause) => died.push({ name, cause }),
+		});
+		hours = 12.1;
+		camp.frames();
+		hours = 12.2;
+		camp.frames();
+		expect(starving).toEqual([stored[1].name]);
+		stored[0].profile.health.torso = 0;
+		const dying = regionResidents({
+			hours: () => hours,
+			site: { x: 50, y: 50 },
+			saved: stored,
+			died: (_at, _items, _index, name, cause) => died.push({ name, cause }),
+		});
+		hours = 12.4;
+		dying.frames();
+		dying.frames();
+		expect(died).toHaveLength(1);
+		expect(died[0]?.name).toBe(stored[0].name);
+	});
+});

@@ -11,9 +11,36 @@ import type { fordPawnModels } from "./ford-pawns";
 /** What a resident wears: a shirt, braies and boots, as the raiders' plainest. */
 const garments = new Set(["shirt", "braies", "ridingBoots"]);
 
+/** What the render keeps of one resident: its node, its figure, its bed and the seed the figure was drawn from. */
+type Figure = {
+	node: TransformNode;
+	pawn: ReturnType<ReturnType<typeof fordPawnModels>>;
+	bed: TransformNode;
+	seed: number;
+};
+
+/** What a view says on the canvas for the captures and browser tests. */
+const readOut = (view: ResidentView, hour: number) => ({
+	doing: view.doing,
+	reason: view.reason,
+	pose: view.pose,
+	hour: Math.round(hour * 100) / 100,
+	lit: view.lit,
+	warmth: Math.round(view.needs.warmth),
+	fatigue: Math.round(view.needs.fatigue),
+	hunger: Math.round(view.needs.hunger),
+	pack: view.pack,
+	hurt: view.hurt,
+	dead: view.dead,
+	name: view.name,
+	index: view.index,
+	at: { x: Math.round(view.x * 10) / 10, y: Math.round(view.y * 10) / 10 },
+});
+
 /**
- * The resident on the field: a man drawn from its seed, its own fire (the company's campfire's logs and flame) and a
- * flat straw bed by it. Reads out its state on the canvas for the captures and browser tests.
+ * The residents on the field: each a man drawn from its seed with its own flat straw bed, round one fire (the company's
+ * campfire's logs and flame). Reads out their state on the canvas for the captures and browser tests: `data-resident`
+ * is the first one, `data-residents` all of them.
  */
 export function regionResident(
 	canvas: HTMLCanvasElement,
@@ -21,17 +48,16 @@ export function regionResident(
 	makePawn: ReturnType<typeof fordPawnModels>,
 	height: (x: number, z: number) => number,
 ) {
-	const node = new TransformNode("resident", scene);
+	const root = new TransformNode("residents", scene);
 	const fire = campfire(scene, height);
-	let pawn: ReturnType<typeof makePawn> | undefined;
-	let bed: TransformNode | undefined;
-	let seed: number | undefined;
+	const figures = new Map<number, Figure>();
 	let last = performance.now();
-	function build(view: ResidentView) {
-		pawn = makePawn("raider", node, view.seed);
+	function build(view: ResidentView): Figure {
+		const node = new TransformNode(`resident ${view.index}`, scene);
+		node.parent = root;
+		const pawn = makePawn("raider", node, view.seed);
 		pawn.dress(garments);
-		seed = view.seed;
-		bed = new TransformNode("resident bed", scene);
+		const bed = new TransformNode(`resident bed ${view.index}`, scene);
 		const straw = new StandardMaterial("resident straw", scene);
 		straw.diffuseColor = new Color3(0.62, 0.5, 0.26);
 		straw.specularColor = Color3.Black();
@@ -43,57 +69,67 @@ export function regionResident(
 		mat.material = straw;
 		mat.position.y = 0.04;
 		mat.parent = bed;
+		return { node, pawn, bed, seed: view.seed };
 	}
 	const show = (
-		view: ResidentView | undefined,
+		views: readonly ResidentView[],
 		hour: number,
 		reduced: boolean,
 	) => {
 		const now = performance.now();
 		const step = now - last;
 		last = now;
-		node.setEnabled(view !== undefined);
-		if (!view) {
+		root.setEnabled(views.length > 0);
+		const first = views[0];
+		if (!first) {
 			fire(undefined, false, hour);
 			canvas.dataset.resident = "";
+			canvas.dataset.residents = "[]";
 			return;
 		}
-		if (!pawn || seed !== view.seed) build(view);
-		const before = node.position.clone();
-		node.position.set(view.x, height(view.x, view.y), view.y);
-		node.rotation.y = view.heading;
-		if (bed) {
-			bed.position.set(view.bed.x, height(view.bed.x, view.bed.y), view.bed.y);
+		for (const view of views) {
+			let figure = figures.get(view.index);
+			if (!figure || figure.seed !== view.seed) {
+				figure?.node.dispose();
+				figure?.bed.dispose();
+				figure = build(view);
+				figures.set(view.index, figure);
+			}
+			const before = figure.node.position.clone();
+			figure.node.position.set(view.x, height(view.x, view.y), view.y);
+			figure.node.rotation.y = view.heading;
+			figure.bed.position.set(
+				view.bed.x,
+				height(view.bed.x, view.bed.y),
+				view.bed.y,
+			);
 			// The bed lies along the line to the fire, the sleeper's head away from it.
-			bed.rotation.y =
+			figure.bed.rotation.y =
 				Math.atan2(view.fire.x - view.bed.x, view.fire.y - view.bed.y) +
 				Math.PI / 2;
+			const moved = Math.hypot(
+				figure.node.position.x - before.x,
+				figure.node.position.z - before.z,
+			);
+			figure.pawn.pose(view.pose, step, reduced, moved);
 		}
-		fire(view.fire, view.lit, hour);
-		const moved = Math.hypot(
-			node.position.x - before.x,
-			node.position.z - before.z,
+		// One fire for the camp: it burns while any resident's burns.
+		fire(
+			first.fire,
+			views.some((view) => view.lit),
+			hour,
 		);
-		pawn?.pose(view.pose, step, reduced, moved);
-		canvas.dataset.resident = JSON.stringify({
-			doing: view.doing,
-			reason: view.reason,
-			pose: view.pose,
-			hour: Math.round(hour * 100) / 100,
-			lit: view.lit,
-			warmth: Math.round(view.needs.warmth),
-			fatigue: Math.round(view.needs.fatigue),
-			hunger: Math.round(view.needs.hunger),
-			pack: view.pack,
-			hurt: view.hurt,
-			dead: view.dead,
-			at: { x: Math.round(view.x * 10) / 10, y: Math.round(view.y * 10) / 10 },
-		});
+		canvas.dataset.resident = JSON.stringify(readOut(first, hour));
+		canvas.dataset.residents = JSON.stringify(
+			views.map((view) => readOut(view, hour)),
+		);
 	};
 	return {
 		show,
-		/** Its head, for the captures to point at. */
+		/** The head of the first resident, for the captures to point at. */
 		head: () =>
-			node.isEnabled() ? node.position.add(new Vector3(0, 1.1, 0)) : undefined,
+			root.isEnabled() && figures.get(0)
+				? (figures.get(0) as Figure).node.position.add(new Vector3(0, 1.1, 0))
+				: undefined,
 	};
 }

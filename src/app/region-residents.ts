@@ -55,6 +55,22 @@ export function lootPlants(
 	};
 }
 
+/** The catalog keys of the resident names, by the index a resident bears. */
+export const residentNameKeys = [
+	"residentName0",
+	"residentName1",
+	"residentName2",
+	"residentName3",
+	"residentName4",
+	"residentName5",
+	"residentName6",
+	"residentName7",
+	"residentName8",
+	"residentName9",
+	"residentName10",
+	"residentName11",
+] as const;
+
 /** The index a resident's body carries in the loot, where a pack dog's would: no dog has it, so nothing reacts. */
 export const residentBody = 9000;
 
@@ -89,8 +105,16 @@ export function regionResidents(deps: {
 	savedOlder?: unknown;
 	/** Where the company stands: a resident is out of sight when it is far from it. */
 	company?: () => MapPoint | undefined;
-	/** A resident died: where it fell and what it leaves, once, and its place in the camp. */
-	died?: (at: MapPoint, items: LootPiece[], index: number) => void;
+	/** A resident died: where it fell and what it leaves, once, its place in the camp and its name's index. */
+	died?: (
+		at: MapPoint,
+		items: LootPiece[],
+		index: number,
+		name: number,
+		cause: "hunger" | "wounds",
+	) => void;
+	/** A resident starts starving: its name's index, told once until it eats. */
+	starving?: (name: number) => void;
 }) {
 	const camp =
 		restoreCamp(deps.saved, deps.savedOlder) ??
@@ -99,7 +123,12 @@ export function regionResidents(deps: {
 			: undefined);
 	const residents = camp?.residents ?? [];
 	const resident = residents[0];
-	let last = resident ? { x: resident.x, y: resident.y } : undefined;
+	/** Where each resident stood at the last frame, to tell whether it moved. */
+	const last = new Map<number, MapPoint>(
+		residents.map((body) => [body.index, { x: body.x, y: body.y }]),
+	);
+	/** The residents already told as starving, so the journal hears each one once until it has eaten. */
+	const told = new Set<number>();
 	/** Whether the camp is out of sight: far from the company, or the clock has run a long way since it was followed. */
 	const far = (hours: number) => {
 		if (!resident) return false;
@@ -110,60 +139,83 @@ export function regionResidents(deps: {
 				Math.hypot(resident.x - at.x, resident.y - at.y) > farFrom)
 		);
 	};
+	const viewOf = (body: Resident, hours: number): ResidentView => {
+		const before = last.get(body.index) ?? { x: body.x, y: body.y };
+		const moved = Math.hypot(body.x - before.x, body.y - before.y) > 1e-4;
+		last.set(body.index, { x: body.x, y: body.y });
+		const working = [
+			"lighting",
+			"cooking",
+			"foraging",
+			"gathering",
+			"treating",
+		];
+		const pose = body.dead
+			? "lie"
+			: body.doing === "sleeping"
+				? "lie"
+				: body.doing === "toFire" ||
+						body.doing === "toBed" ||
+						body.doing === "fleeing" ||
+						moved
+					? "walk"
+					: working.includes(body.doing)
+						? "work"
+						: body.doing === "eating" || lit(body, hours)
+							? "sit"
+							: "idle";
+		return {
+			x: body.x,
+			y: body.y,
+			heading: body.heading,
+			pose,
+			fire: body.fireAt,
+			lit: lit(body, hours),
+			bed: body.bedAt,
+			doing: body.doing,
+			reason: body.reason,
+			needs: { ...body.profile.needs, warmth: body.warmth },
+			pack: { ...body.pack },
+			hurt: body.profile.wounds.some(
+				({ healsAt, bleeding }) => bleeding || healsAt > hours,
+			),
+			dead: body.dead !== undefined,
+			seed: body.seed,
+			name: body.name,
+			index: body.index,
+		};
+	};
 	return {
 		/** What a save keeps of the camp: every resident. */
 		snapshot: () => (camp ? snapshotCamp(camp) : undefined),
-		/** Brings the camp up to the clock and says how to draw its first resident; none if the region had no spot. */
-		frame(): ResidentView | undefined {
-			if (!camp || !resident || !last) return undefined;
+		/** Brings the camp up to the clock and says how to draw each resident; none if the region had no spot. */
+		frames(): ResidentView[] {
+			if (!camp || !resident) return [];
 			const hours = deps.hours();
 			stepCamp(camp, hours, deps.world, far(hours));
-			for (const body of residents)
+			for (const body of residents) {
 				if (body.dead && !body.dead.laid) {
 					body.dead.laid = true;
-					deps.died?.({ x: body.x, y: body.y }, leftBehind(body), body.index);
+					deps.died?.(
+						{ x: body.x, y: body.y },
+						leftBehind(body),
+						body.index,
+						body.name,
+						body.dead.cause,
+					);
 				}
-			const moved = Math.hypot(resident.x - last.x, resident.y - last.y) > 1e-4;
-			last = { x: resident.x, y: resident.y };
-			const working = [
-				"lighting",
-				"cooking",
-				"foraging",
-				"gathering",
-				"treating",
-			];
-			const pose = resident.dead
-				? "lie"
-				: resident.doing === "sleeping"
-					? "lie"
-					: resident.doing === "toFire" ||
-							resident.doing === "toBed" ||
-							resident.doing === "fleeing" ||
-							moved
-						? "walk"
-						: working.includes(resident.doing)
-							? "work"
-							: resident.doing === "eating" || lit(resident, hours)
-								? "sit"
-								: "idle";
-			return {
-				x: resident.x,
-				y: resident.y,
-				heading: resident.heading,
-				pose,
-				fire: resident.fireAt,
-				lit: lit(resident, hours),
-				bed: resident.bedAt,
-				doing: resident.doing,
-				reason: resident.reason,
-				needs: { ...resident.profile.needs, warmth: resident.warmth },
-				pack: { ...resident.pack },
-				hurt: resident.profile.wounds.some(
-					({ healsAt, bleeding }) => bleeding || healsAt > hours,
-				),
-				dead: resident.dead !== undefined,
-				seed: resident.seed,
-			};
+				const starving = !body.dead && body.profile.needs.hunger < 30;
+				if (starving && !told.has(body.index)) {
+					told.add(body.index);
+					deps.starving?.(body.name);
+				} else if (!starving && body.profile.needs.hunger >= 55)
+					told.delete(body.index);
+			}
+			return residents.map((body) => viewOf(body, hours));
+		},
+		/** The first resident's view, for what looks at one only. */
+		frame(): ResidentView | undefined {
+			return this.frames()[0];
 		},
 	};
 }
