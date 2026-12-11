@@ -21,6 +21,7 @@ import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import {
 	farCameraShots,
 	generatedShots,
+	seedShots,
 	walkEastShots,
 } from "./capture-generated-tile";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
@@ -80,6 +81,7 @@ const moving = [
 	"generated",
 	"walk-east",
 	"far-camera",
+	"world-seed",
 ].includes(scenario ?? "");
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
@@ -603,6 +605,8 @@ const scenarios: Record<
 	"walk-east": (page, canvas, shot) =>
 		walkEastShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
+	"world-seed": (page, canvas, shot) =>
+		seedShots(page, canvas, shot, () => faceEast(page, canvas)),
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),

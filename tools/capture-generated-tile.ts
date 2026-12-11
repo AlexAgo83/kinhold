@@ -32,33 +32,42 @@ const read = async <T>(canvas: Locator, name: string) =>
 /** Where the company stands for the shots, in metres: near the east edge of the baked area (x 4096)*/
 const eastEdge = Number(process.env.EAST ?? 3900);
 
-/**
- * Saves from the menu, moves the whole company to the east edge of the baked area in the save, loads
- * it and plays on: the party cannot walk the 3 km there in a test, and the camera never leaves it.
- */
-async function loadAtEast(
-	page: Page,
-	options: { farCamera?: boolean; feet?: boolean } = {},
-) {
+/** Saves the running game from the menu, so the slot can be rewritten and loaded again. */
+async function saveFromMenu(page: Page) {
 	await page.getByRole("button", { name: /^Menu/ }).click();
 	const pause = page.locator(".kf-pause[open]");
 	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
 	await expect(
 		pause.getByText("Partie sauvegardée", { exact: true }),
 	).toBeVisible();
+}
+
+type Reload = {
+	farCamera?: boolean;
+	feet?: boolean;
+	/** Writes this world seed into the save before it loads; without one the save keeps the seed it has. */
+	seed?: number;
+};
+
+/**
+ * Moves the whole company to `east` in the saved game and loads it: the party cannot walk the 3 km there in a
+ * test, and the camera never leaves it.
+ */
+async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	const id = await page.evaluate(
-		({ east, far }) => {
+		({ east, far, seed }) => {
 			const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
 			for (const { save } of slots) {
 				for (const member of save.company) member.position.x = east;
 				// The saved camera still looks at the old place: without it the game opens on the leader. A far
 				// camera is kept as saved, 3 km from the company: a free camera left behind, as a save would hold it.
 				if (!far) save.camera = undefined;
+				if (seed !== undefined) save.worldSeed = seed;
 			}
 			localStorage.setItem("kinfall.saves", JSON.stringify(slots));
 			return slots[0]?.id as string | undefined;
 		},
-		{ east: eastEdge, far: options.farCamera === true },
+		{ east, far: options.farCamera === true, seed: options.seed },
 	);
 	if (!id) throw new Error("The game was not saved");
 	await page.goto(
@@ -69,6 +78,12 @@ async function loadAtEast(
 	await expect(loaded).toBeFocused({ timeout: 60_000 });
 	if (await page.getByRole("button", { name: "Reprendre" }).isVisible())
 		await page.keyboard.press("Space");
+}
+
+/** Saves from the menu, then loads the game at the east edge of the baked area. */
+async function loadAtEast(page: Page, options: Reload = {}) {
+	await saveFromMenu(page);
+	await reloadAt(page, eastEdge, options);
 }
 
 export async function generatedShots(
@@ -198,4 +213,119 @@ export async function walkEastShots(
 	console.log(
 		`CHECK walk frame mean ${frames.mean.toFixed(1)} worst ${frames.worst.toFixed(1)}`,
 	);
+}
+
+/** The mean absolute difference of two captures, over the three colour channels (0 to 255), read in a blank page. */
+async function frameDifference(page: Page, one: Buffer, other: Buffer) {
+	const scratch = await page.context().newPage();
+	try {
+		await scratch.goto("about:blank");
+		return await scratch.evaluate(
+			async ([first, second]) => {
+				const pixels = async (base64: string) => {
+					const blob = await (
+						await fetch(`data:image/png;base64,${base64}`)
+					).blob();
+					const bitmap = await createImageBitmap(blob);
+					const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+					const context = canvas.getContext("2d");
+					if (!context) throw new Error("No 2d context");
+					context.drawImage(bitmap, 0, 0);
+					return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+				};
+				const a = await pixels(first as string);
+				const b = await pixels(second as string);
+				let total = 0;
+				let changed = 0;
+				for (let at = 0; at < a.length; at += 4) {
+					let worst = 0;
+					for (let channel = 0; channel < 3; channel++) {
+						const gap = Math.abs(
+							(a[at + channel] ?? 0) - (b[at + channel] ?? 0),
+						);
+						total += gap;
+						worst = Math.max(worst, gap);
+					}
+					if (worst > 16) changed++;
+				}
+				return {
+					mean: total / ((a.length / 4) * 3),
+					changed: changed / (a.length / 4),
+				};
+			},
+			[one.toString("base64"), other.toString("base64")],
+		);
+	} finally {
+		await scratch.close();
+	}
+}
+
+/**
+ * The world seed of a game: a new game draws one and the save keeps it; the same place under two seeds differs
+ * beyond the baked area; the first seed put back by a reload gives the same ground again.
+ */
+export async function seedShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+) {
+	const drawn = Number(await canvas.getAttribute("data-world-seed"));
+	await saveFromMenu(page);
+	const saved = await page.evaluate(
+		() => JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]")[0]?.save,
+	);
+	console.log(
+		`CHECK seed new game drew ${drawn}, the save holds ${saved?.worldSeed} at version ${saved?.version}`,
+	);
+	if (!Number.isInteger(drawn) || saved?.worldSeed !== drawn)
+		throw new Error("The new game's world seed was not saved");
+	const seedA = 11;
+	const seedB = 4_000_000_000;
+	const look = async (name: string, east: number, seed: number) => {
+		await reloadAt(page, east, { seed });
+		await face();
+		await expect(canvas).toHaveAttribute("data-world-seed", String(seed));
+		if (east >= 4096)
+			await expect
+				.poll(async () =>
+					((await canvas.getAttribute("data-detail-tile-ids")) ?? "")
+						.split(" ")
+						.some((id) => Number(id.split(":")[0]) >= 4),
+				)
+				.toBe(true);
+		await page.waitForTimeout(2000);
+		await shot(name);
+		const bytes = await page.screenshot();
+		console.log(
+			`CHECK seed ${seed} at x ${east}: tiles ${(await canvas.getAttribute("data-detail-tile-ids")) ?? ""}`,
+		);
+		return bytes;
+	};
+	const bakedA = await look("seed-1-baked-a", 1500, seedA);
+	const bakedB = await look("seed-2-baked-b", 1500, seedB);
+	const beyondA = await look("seed-3-beyond-a", 4300, seedA);
+	const beyondB = await look("seed-4-beyond-b", 4300, seedB);
+	const beyondAgain = await look("seed-5-beyond-a-again", 4300, seedA);
+	const report = async (label: string, one: Buffer, other: Buffer) => {
+		const gap = await frameDifference(page, one, other);
+		console.log(
+			`CHECK seed difference ${label}: mean ${gap.mean.toFixed(2)} of 255, ${(gap.changed * 100).toFixed(2)} % of pixels over 16`,
+		);
+		return gap;
+	};
+	await report("baked area, seed A against seed B", bakedA, bakedB);
+	await report("beyond the border, seed A against seed B", beyondA, beyondB);
+	const again = await report(
+		"beyond the border, seed A against seed A after a reload",
+		beyondA,
+		beyondAgain,
+	);
+	const apart = await report(
+		"beyond the border, seed B against seed A reloaded",
+		beyondB,
+		beyondAgain,
+	);
+	if (!(apart.mean > again.mean))
+		throw new Error("Two world seeds drew the same ground beyond the border");
 }
