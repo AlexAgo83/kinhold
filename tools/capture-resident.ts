@@ -83,7 +83,9 @@ export async function residentShots(
 	await page.mouse.move(seen.resident.x, seen.resident.y + 40);
 	await page.mouse.wheel(0, -850);
 	await page.waitForTimeout(1200);
-	console.log(`CHECK resident-closer ${JSON.stringify((await player(canvas)).resident)}`);
+	console.log(
+		`CHECK resident-closer ${JSON.stringify((await player(canvas)).resident)}`,
+	);
 
 	// Dusk: it wants a fire from 18:00, goes to its place and lights it.
 	await until(page, canvas, (now) => now.hour >= 18.02 || now.hour < 12);
