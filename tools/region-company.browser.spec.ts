@@ -80,7 +80,10 @@ test("a saved company of two shows both members, orders only the one picked and 
 	expect(second?.marker.visible).toBe(true);
 	if (!second) return;
 
-	// Real input: click the second figure, then right-click the ground beside it.
+	// Real input: an ally that is not the selected member offers a trade; then click it and right-click the ground beside it.
+	await page.mouse.move(second.marker.x, second.marker.y);
+	await expect(canvas).toHaveAttribute("data-hover", "member-1");
+	await expect(canvas).toHaveAttribute("data-cursor", "trade");
 	await page.mouse.click(second.marker.x, second.marker.y);
 	await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
 	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
