@@ -431,3 +431,19 @@ export function daylightAt(hour: number) {
 		),
 	};
 }
+
+/**
+ * How much cooler (bluer) the light that falls on the ground is at an hour than at noon: the red and the blue of the
+ * sun and the sky fill together, blue over red, as a ratio of the same ratio at 12 h. 1 at noon, above 1 at night.
+ */
+export function groundCooling(hour: number) {
+	const blueOverRed = (at: number) => {
+		const light = daylightAt(at);
+		const red =
+			light.sunColour.r * light.sun + light.ambientColour.r * light.ambient;
+		const blue =
+			light.sunColour.b * light.sun + light.ambientColour.b * light.ambient;
+		return blue / red;
+	};
+	return blueOverRed(hour) / blueOverRed(12);
+}
