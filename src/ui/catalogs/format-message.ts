@@ -18,6 +18,13 @@ type MessageParameters = {
 	hudEventRested: { name: string };
 	cardRecruit: { loyalty: number };
 	hudEventRecruitJoined: { name: string };
+	residentSummary: {
+		doing: string;
+		warmth: string;
+		hunger: number;
+		fatigue: number;
+		morale: number;
+	};
 	hudEventPlaceVisited: { place: string };
 	hudEventRefusesOrder: { name: string };
 	hudEventBroke: { name: string };

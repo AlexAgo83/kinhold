@@ -17,6 +17,8 @@ import { type CombatStance, combatPanel } from "./combat-panel";
 import { companyRoster, type RosterMember } from "./company-roster";
 import { type GroundAction, groundMenu } from "./ground-menu";
 import { hostileCard, type InspectedHostile } from "./hostile-card";
+import { objectCard } from "./object-card";
+import { type InspectedResident, shownResident } from "./resident-card";
 import { type Stance, stanceBar } from "./stance-bar";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
@@ -209,6 +211,9 @@ export function mountRegionHud(
 	const bottom = element("div", "kf-region-bottom");
 	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
 	const hostile = hostileCard(translator);
+	// A resident is shown on the object card, the one a chest or a plant gets, in the member card's place.
+	const resident = objectCard(translator);
+	let residentShown = false;
 	const stances = stanceBar(translator, actions.stance);
 	const roster = companyRoster(translator, actions.pick);
 	const combat = combatPanel(translator, { stance: actions.combatStance });
@@ -238,10 +243,17 @@ export function mountRegionHud(
 		actions.interact,
 		actions.picture,
 		(shown) => {
-			card.root.hidden = shown || inspected;
+			card.root.hidden = shown || inspected || residentShown;
 		},
 	);
-	bottom.append(card.root, hostile.root, loot.card, middle, orders);
+	bottom.append(
+		card.root,
+		hostile.root,
+		resident.root,
+		loot.card,
+		middle,
+		orders,
+	);
 	// The band's own width, in the HUD's scaled pixels: under it the journal folds to a title and a last line.
 	if (typeof ResizeObserver === "function")
 		new ResizeObserver(() => {
@@ -291,7 +303,15 @@ export function mountRegionHud(
 		inspect(target: InspectedHostile | undefined) {
 			hostile.update(target);
 			inspected = Boolean(target);
-			card.root.hidden = inspected || loot.selected !== undefined;
+			card.root.hidden =
+				inspected || residentShown || loot.selected !== undefined;
+		},
+		/** Puts a resident's card in place of the member card, or gives the card back. */
+		inspectResident(target: InspectedResident | undefined) {
+			resident.update(target && shownResident(target, translator));
+			residentShown = Boolean(target);
+			card.root.hidden =
+				inspected || residentShown || loot.selected !== undefined;
 		},
 		floats,
 		waypointLayer: waypoints.root,
