@@ -23,6 +23,8 @@ const layerReach = 20;
 const layerHill = 21;
 const layerGrain = 23;
 const layerSwell = 24;
+const layerMid = 25;
+const layerRavine = 26;
 
 /** The distance from the ford at which the hills start to give way, and at which they have gone, in metres. */
 const reachFrom = 900;
@@ -38,15 +40,25 @@ const hillScale = 1500;
 const hillSwing = 330;
 /** How fast the hills fade with the hilliness: above 1, the outer prairie keeps little of them. */
 const hillReach = 1.6;
+/** The middle scale the generic detail used to give, now paid on the lattice: wavelength and amplitude in metres. */
+const midScale = 200;
+const midSwing = 4;
+/**
+ * Ravines: narrow channels cut along the middle isoline of one noise, which branches and joins as the
+ * isolines of a noise do. Wavelength, depth in metres at full hilliness, and the share of the noise around the
+ * isoline the channel takes (its width).
+ */
+const ravineScale = 300;
+const ravineDepth = 4;
+const ravineWidth = 0.15;
 /** How round the floor of a crease is: a sharp V shows as steps between the 32 m lattice points. */
 const creaseSoftness = 0.06;
 /** The swells of the prairie, where the hills have gone: wavelength and amplitude in metres. */
 const swellScale = 220;
 const swellSwing = 16;
-/** The grain of the eroded ground, and how fast it fades with the hilliness. */
+/** The grain of the eroded ground; it fades as the hilliness to the power 1.5. */
 const grainScale = 4.6;
 const grainSwing = 0.75;
-const grainReach = 1.45;
 
 export const thistlewake: BiomeProfile = {
 	id: "thistlewake",
@@ -84,7 +96,13 @@ export const thistlewake: BiomeProfile = {
 				0.5) *
 			2 *
 			swellSwing;
-		return mask ** hillReach * hillSwing * (crease - 0.5) + (1 - mask) * swell;
+		const mid =
+			(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
+			2 *
+			midSwing;
+		return (
+			mask ** hillReach * hillSwing * (crease - 0.5) + (1 - mask) * swell + mid
+		);
 	},
 
 	offset(seed, x, y, _base, mask, relief = 0) {
@@ -94,6 +112,12 @@ export const thistlewake: BiomeProfile = {
 			(valueNoise(seed, layerGrain, x / grainScale, y / grainScale) - 0.5) *
 			2 *
 			grainSwing;
-		return relief + mask ** grainReach * grain;
+		// mask to the power 1.5, without the cost of a general power per sample.
+		const cut =
+			Math.abs(
+				2 * valueNoise(seed, layerRavine, x / ravineScale, y / ravineScale) - 1,
+			) / ravineWidth;
+		const ravine = cut < 1 ? (1 - cut) * (1 - cut) * ravineDepth * mask : 0;
+		return relief + mask * Math.sqrt(mask) * grain - ravine;
 	},
 };

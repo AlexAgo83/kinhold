@@ -97,6 +97,11 @@ export type TileOptions = {
 	 * Off by default, so every tile is what it was before the profile existed.
 	 */
 	startProfile?: boolean;
+	/**
+	 * Called as each stage of the tile ends (lattice, heights, height-border, ground, ground-border), so a
+	 * measuring tool can time them; the simulation itself reads no clock.
+	 */
+	mark?: (stage: string) => void;
 };
 
 type Lattice = {
@@ -139,6 +144,7 @@ export function generateTile(
 		ty,
 		options.startProfile ? profiles.length : defaultProfileCount,
 	);
+	options.mark?.("lattice");
 	const waters = waterways(seed);
 	// A tile with no river or road within reach skips every water test and stays byte for byte what
 	// it was before the waterways existed.
@@ -194,10 +200,12 @@ export function generateTile(
 			field[at] = height;
 		}
 	}
+	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
 	if (touchesApron(originX, originY, tileSize))
 		meetBakedBorder(field, wide, originX, originY, spacing);
+	options.mark?.("height-border");
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
@@ -244,9 +252,11 @@ export function generateTile(
 			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
 		}
 	}
+	options.mark?.("ground");
 	// The ground blend meets the baked one the same way the heights do.
 	if (touchesApron(originX, originY, tileSize))
 		meetBakedGround(pixels, grid, originX, originY, spacing);
+	options.mark?.("ground-border");
 	return { heights, pixels };
 }
 
@@ -359,6 +369,12 @@ function coarseLattice(
 	const profileMask = profiles.map(() => new Float64Array(count));
 	const profileRelief = profiles.map(() => new Float64Array(count));
 	const profileActive = profiles.map(() => false);
+	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
+	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
+	const profiledBiome =
+		profileCount > defaultProfileCount
+			? (profileBiome[defaultProfileCount] as number)
+			: -1;
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	for (let row = 0; row < latticeSide; row++) {
@@ -371,7 +387,8 @@ function coarseLattice(
 			let swing = 0;
 			let tilt = 0;
 			for (let k = 0; k < 4; k++) {
-				swing += (weights[k] as number) * (detailAmplitude[k] as number);
+				if (k !== profiledBiome)
+					swing += (weights[k] as number) * (detailAmplitude[k] as number);
 				tilt += (weights[k] as number) * (earthLean[k] as number);
 			}
 			amplitude[index] = swing;
@@ -442,14 +459,19 @@ function heightAt(
 ): number {
 	const base = sampleLattice(lattice.height, x, y, tx, ty);
 	const swing = sampleLattice(lattice.amplitude, x, y, tx, ty);
-	const detail = fractalNoise(
-		seed,
-		layerDetail,
-		x / detailScale,
-		y / detailScale,
-		detailOctaves,
-	);
-	let height = base + swing * (detail - 0.5) * 2;
+	let height = base;
+	if (swing !== 0)
+		height +=
+			swing *
+			(fractalNoise(
+				seed,
+				layerDetail,
+				x / detailScale,
+				y / detailScale,
+				detailOctaves,
+			) -
+				0.5) *
+			2;
 	for (let p = 0; p < lattice.profileCount; p++) {
 		if (!lattice.profileActive[p]) continue;
 		const weight = sampleLattice(

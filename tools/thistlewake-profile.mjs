@@ -173,6 +173,9 @@ function shade(z, name) {
 const keys = ["relief", "slope", "curvature", "block64", "drainage"];
 let failures = 0;
 const timings = [];
+const plainTimings = [];
+/** Milliseconds summed over every tile, per stage of the generation (generateTile's `mark`). */
+const stages = {};
 for (const [x, z] of tiles) {
 	const bakedZ = bakedHeights(x, z);
 	shade(bakedZ, `baked-${x}_${z}`);
@@ -182,8 +185,18 @@ for (const [x, z] of tiles) {
 	);
 	for (const seed of seeds) {
 		const started = performance.now();
-		const made = generateTile(seed, x, z, 2, { startProfile: true });
+		let last = started;
+		const mark = (stage) => {
+			const now = performance.now();
+			stages[stage] = (stages[stage] ?? 0) + now - last;
+			last = now;
+		};
+		const made = generateTile(seed, x, z, 2, { startProfile: true, mark });
 		timings.push(performance.now() - started);
+		// The same tile without the profile, for what the profile itself costs.
+		const plain = performance.now();
+		generateTile(seed, x, z, 2);
+		plainTimings.push(performance.now() - plain);
 		const madeZ = generatedHeights(made.heights);
 		shade(madeZ, `generated-${x}_${z}-seed-${seed}`);
 		const got = measure(madeZ);
@@ -200,6 +213,13 @@ for (const [x, z] of tiles) {
 const mean = timings.reduce((sum, value) => sum + value, 0) / timings.length;
 line(
 	`generation cost per tile: mean ${mean.toFixed(0)} ms, max ${Math.max(...timings).toFixed(0)} ms over ${timings.length} tiles`,
+);
+for (const [stage, total] of Object.entries(stages))
+	line(
+		`stage ${stage}: mean ${(total / timings.length).toFixed(0)} ms per tile`,
+	);
+line(
+	`without the profile: mean ${(plainTimings.reduce((sum, value) => sum + value, 0) / plainTimings.length).toFixed(0)} ms per tile`,
 );
 line(`${failures} measure(s) outside the ${tolerance * 100} percent tolerance`);
 await server.close();
