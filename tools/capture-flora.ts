@@ -56,6 +56,44 @@ export async function biomeLookShots(
 	}
 }
 
+/** The study spots of the biome light (seed 11), the same as the operator-approved mockups. */
+const lightSpots = {
+	thistlewake: { x: 10500, y: 2500 },
+	ochre: { x: 2000, y: -7600 },
+	lantern: { x: 1000, y: 8800 },
+	saltmeadow: { x: 15200, y: -4200 },
+} as const;
+
+/**
+ * The biome light at the hour the scenario set (noon, or 17 h for the dusk one): the company is loaded on
+ * world seed 11 at each study spot in turn and the view is taken facing east once the plants are built.
+ */
+export async function biomeLightShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+	when: "noon" | "dusk",
+) {
+	await saveFromMenu(page);
+	for (const [biome, spot] of Object.entries(lightSpots)) {
+		await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+		await face();
+		await expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1);
+		await page.waitForTimeout(10_000);
+		const frames = await frameTimes(page);
+		console.log(
+			`CHECK biome-light ${biome} ${when} frame mean ${frames.mean.toFixed(1)} worst ${frames.worst.toFixed(1)}`,
+		);
+		await shot(`biome-light-${biome}-${when}`);
+	}
+}
+
 /** Opens one flora model of the Studio by its French name, with real clicks, and shoots the viewer. */
 export async function floraStudioShots(
 	page: Page,

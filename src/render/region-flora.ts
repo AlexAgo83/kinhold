@@ -119,13 +119,19 @@ export function createRegionFlora(
 			for (const mesh of [...main, ...cards]) mesh.dispose();
 		chunks.delete(id);
 	};
-	function upload(source: Mesh, buffer: Float32Array, name: string) {
+	function upload(
+		source: Mesh,
+		buffer: Float32Array,
+		name: string,
+		colours?: Float32Array,
+	) {
 		const mesh = source.clone(name, null, true);
 		// Thin-instance attributes belong to the geometry. A separate static buffer serves each chunk.
 		mesh.makeGeometryUnique();
 		mesh.isVisible = true;
 		mesh.isPickable = false;
 		mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
+		if (colours) mesh.thinInstanceSetBuffer("color", colours, 4, true);
 		mesh.freezeWorldMatrix();
 		return mesh;
 	}
@@ -156,10 +162,19 @@ export function createRegionFlora(
 			}
 		if (!matrices.length) return;
 		const buffer = new Float32Array(matrices);
+		// The biome tints a chunk's plants, or its rocks, by one colour read at the chunk's middle.
+		let colours: Float32Array | undefined;
+		const look = site.look?.at(chunk.x + size / 2, chunk.z + size / 2);
+		if (look && look.share > 0) {
+			const [r, g, b] = plant.id.startsWith("rock") ? look.rock : look.plant;
+			colours = new Float32Array((matrices.length / 16) * 4);
+			for (let at = 0; at < colours.length; at += 4)
+				colours.set([r, g, b, 1], at);
+		}
 		// Distant chunks only need cards. The same matrices are used if the camera comes closer.
 		if (plant.tree) {
 			for (const source of cards(plant.id)) {
-				const mesh = upload(source, buffer, source.name);
+				const mesh = upload(source, buffer, source.name, colours);
 				mesh.setEnabled(
 					gap(chunk) + size * Math.SQRT2 >= 94 && gap(chunk) < 306,
 				);
@@ -175,6 +190,7 @@ export function createRegionFlora(
 				plant.tree || plant.ground
 					? source.name
 					: `region-flora-${source.name}`,
+				colours,
 			);
 			mesh.setEnabled(gap(chunk) < (plant.tree ? 106 : plantReach(plant) + 6));
 			batch.main.push(mesh);

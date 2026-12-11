@@ -2,6 +2,7 @@ import type { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
+import { sampledTint } from "./biome-light";
 import {
 	buildFordGround,
 	disposeFordGroundMaterial,
@@ -34,6 +35,8 @@ export function buildRegionGround(
 	river: (x: number, z: number) => number,
 	/** The alpha byte of the generated ground blend at a point, where it carries salt. */
 	salt?: (x: number, z: number) => number,
+	/** The biome's ground colour multiplier at a point (see the simulation's biome look). */
+	tint?: (x: number, z: number) => readonly [number, number, number],
 ) {
 	const { tileSize, cells } = region;
 	const across = 4;
@@ -58,6 +61,7 @@ export function buildRegionGround(
 			material: detail ? nearMaterial : farMaterial,
 			water: river,
 			salt,
+			tint: tint && sampledTint(tint, x, z, size),
 			patch: {
 				u: (x - tileX) / tileSize,
 				v: (z - tileZ) / tileSize,

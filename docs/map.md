@@ -94,6 +94,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/main.ts](../src/main.ts)
 - [src/render/bench-off.ts](../src/render/bench-off.ts)
 - [src/render/bench-resources.ts](../src/render/bench-resources.ts)
+- [src/render/biome-light.ts](../src/render/biome-light.ts) +test
 - [src/render/biome-plants.ts](../src/render/biome-plants.ts)
 - [src/render/body-shapes.ts](../src/render/body-shapes.ts) +test
 - [src/render/bush-variation.ts](../src/render/bush-variation.ts) +test
@@ -213,6 +214,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/baked-border-data.ts](../src/sim/world/baked-border-data.ts)
 - [src/sim/world/baked-border.ts](../src/sim/world/baked-border.ts) +test +scenario
 - [src/sim/world/biome-lantern.ts](../src/sim/world/biome-lantern.ts) +test +scenario
+- [src/sim/world/biome-look.ts](../src/sim/world/biome-look.ts) +test
 - [src/sim/world/biome-ochre.ts](../src/sim/world/biome-ochre.ts) +test
 - [src/sim/world/biome-profile.ts](../src/sim/world/biome-profile.ts)
 - [src/sim/world/biome-saltmeadow.ts](../src/sim/world/biome-saltmeadow.ts) +test +scenario
