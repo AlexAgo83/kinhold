@@ -1,6 +1,7 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { BiomeLook } from "../sim/world/biome-look";
 import { setFloraWind } from "./flora-sway";
 import { fordLight } from "./ford-light";
 import { rainCap, rainLook, regionRain } from "./region-rain";
@@ -33,6 +34,8 @@ export function worldLife(
 	},
 	/** The dry fog density of the place; the light starts from its own default, which this replaces. */
 	fogDensity?: number,
+	/** The biome look at a point of the ground (see the simulation's biome look); none keeps the engine's light. */
+	lookAt?: (x: number, z: number) => BiomeLook,
 ) {
 	const light = fordLight(scene, viewDistance);
 	// Set before the first frame: the dry density is read from the scene once, on that first frame.
@@ -44,12 +47,27 @@ export function worldLife(
 	let dryFog: number | undefined;
 	let frozen = 0;
 	const centre = { x: 0, y: 0, z: 0 };
+	let look: BiomeLook | undefined;
+	// Far away at first, so the first frame reads the look (a NaN would never compare above 8 m).
+	let lookFrom = { x: Number.POSITIVE_INFINITY, z: 0 };
 	return (hour: number) => {
 		const share = game.rain?.() ?? 0;
-		light(hour, share);
+		// The look is read where the camera stands, again once it has moved 8 m: borders fade as it crosses them.
+		const seen = scene.activeCamera?.position;
+		if (
+			lookAt &&
+			seen &&
+			Math.hypot(seen.x - lookFrom.x, seen.z - lookFrom.z) > 8
+		) {
+			look = lookAt(seen.x, seen.z);
+			lookFrom = { x: seen.x, z: seen.z };
+		}
+		light(hour, share, look);
 		// Rain thickens the fog the scene set: the dry density is read once and kept.
 		dryFog ??= scene.fogDensity;
-		scene.fogDensity = dryFog + rainLook(share).fog;
+		scene.fogDensity =
+			(dryFog + (look?.fog.add ?? 0)) * (look?.fog.mul ?? 1) +
+			rainLook(share).fog;
 		const hours = game.totalHours?.() ?? hour;
 		const wind = windAt(hours);
 		const still = game.reducedMotion?.() ?? false;

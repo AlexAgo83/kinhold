@@ -17,7 +17,11 @@ import { exposureShots } from "./capture-exposure";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
-import { biomeLookShots, floraStudioShots } from "./capture-flora";
+import {
+	biomeLightShots,
+	biomeLookShots,
+	floraStudioShots,
+} from "./capture-flora";
 import { followShots } from "./capture-follow";
 import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import {
@@ -90,6 +94,8 @@ const moving = [
 	"walk-broad",
 	"biome-walk",
 	"biome-look",
+	"biome-light",
+	"biome-light-dusk",
 	"salt-night",
 	"far-camera",
 	"resident",
@@ -120,6 +126,8 @@ async function startGame(page: Page) {
 			"walk-broad",
 			"biome-walk",
 			"biome-look",
+			"biome-light",
+			"biome-light-dusk",
 			"salt-night",
 			...playOn,
 		].includes(scenario ?? ""),
@@ -133,7 +141,7 @@ async function startGame(page: Page) {
 				? 17
 				: scenario === "biome-walk" || scenario === "biome-look"
 					? 7
-					: scenario === "salt-night"
+					: scenario === "salt-night" || scenario === "biome-light"
 						? 12
 						: scenario?.endsWith("dawn") || scenario === "moon-set"
 							? 5
@@ -168,6 +176,8 @@ async function startGame(page: Page) {
 			"walk-broad",
 			"biome-walk",
 			"biome-look",
+			"biome-light",
+			"biome-light-dusk",
 			"salt-night",
 		].includes(scenario ?? "")
 	)
@@ -698,6 +708,10 @@ const scenarios: Record<
 			() => faceEast(page, canvas),
 			scenarioArg,
 		),
+	"biome-light": (page, canvas, shot) =>
+		biomeLightShots(page, canvas, shot, () => faceEast(page, canvas), "noon"),
+	"biome-light-dusk": (page, canvas, shot) =>
+		biomeLightShots(page, canvas, shot, () => faceEast(page, canvas), "dusk"),
 	"salt-night": (page, canvas, shot) =>
 		saltNightShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),

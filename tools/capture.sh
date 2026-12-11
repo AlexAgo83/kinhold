@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real-build captures of a pushed branch, light and dark at 1366x768, taken on a remote worker.
 #   tools/capture.sh <branch> <scenario> [out-dir]
-# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, strikes, combat, overlap, follow, cursors, pick, flee, chase, roam, hunt, deer-scale, mass, outnumber, raiders, body, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes, plant-pick, face, colours, skin, helmet-studio, helmet, boots-studio, boots, shirt-studio, shirt, garment-studio:ITEM, garment:ITEM (ITEM an entry of tools/animation/garments.json), arrival, arrival-2, biome-look:BIOME (lantern, ochre, saltmeadow, thistlewake), flora-studio:ID (a flora model id)). Needs ssh access to the
+# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, strikes, combat, overlap, follow, cursors, pick, flee, chase, roam, hunt, deer-scale, mass, outnumber, raiders, body, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes, plant-pick, face, colours, skin, helmet-studio, helmet, boots-studio, boots, shirt-studio, shirt, garment-studio:ITEM, garment:ITEM (ITEM an entry of tools/animation/garments.json), arrival, arrival-2, biome-look:BIOME (lantern, ochre, saltmeadow, thistlewake), biome-light, biome-light-dusk, flora-studio:ID (a flora model id)). Needs ssh access to the
 # worker and its checkout of the repository; set KINFALL_CAPTURE_HOST and KINFALL_CAPTURE_REPO to
 # override the defaults. Chromium draws on the worker's graphics card (KINFALL_GPU=1, see docs/testing.md) and the run
 # stops if WebGL turns out to be software; an empty KINFALL_GPU= falls back to SwiftShader. The test server takes a free
@@ -21,7 +21,12 @@ status=0
 ssh "$host" "$shell" >"$log" <<REMOTE || status=$?
 set -e
 cd ~/$repo
-git fetch -q origin "$branch" && git checkout -qf FETCH_HEAD && npm ci >/dev/null 2>&1
+# One command a line: set -e does not stop on a failure inside an && list, and a branch that no
+# longer exists would otherwise be captured from whatever the checkout held before.
+git fetch -q origin "$branch"
+git checkout -qf FETCH_HEAD
+echo "CHECK capture commit \$(git log --oneline -1)" >&2
+npm ci >/dev/null 2>&1
 rm -rf captures
 # The worker's card lock, where it is installed, keeps two GPU runs from sharing the card.
 gpu=""; [ -x ~/.local/bin/jarvis-gpu ] && gpu="\$HOME/.local/bin/jarvis-gpu --"

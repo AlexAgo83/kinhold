@@ -1,4 +1,5 @@
 import type { GeneratedTiles } from "../render/region-tile-source";
+import { createBiomeLook } from "../sim/world/biome-look";
 import { createDressing } from "../sim/world/dressing";
 import {
 	insidePlan,
@@ -93,6 +94,7 @@ export function createGeneratedTiles(
 		},
 		range,
 		dressing: createDressing(seed),
+		look: createBiomeLook(seed),
 		generate: (x, z, signal) =>
 			new Promise((resolve, reject) => {
 				if (signal.aborted) {
