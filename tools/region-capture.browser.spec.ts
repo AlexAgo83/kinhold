@@ -29,6 +29,7 @@ import {
 	dressingShots,
 	farCameraShots,
 	generatedShots,
+	settleFrames,
 	seedShots,
 	walkEastShots,
 } from "./capture-generated-tile";
@@ -418,10 +419,10 @@ async function around(
 	shot: (name: string) => Promise<void>,
 ) {
 	await closeTo(page, canvas, id, -1450);
-	await page.waitForTimeout(1500);
+	await settleFrames(page, 1500);
 	// The zoom moves the plant on screen: centre it again once the camera has settled.
 	await closeTo(page, canvas, id, 0);
-	await page.waitForTimeout(800);
+	await settleFrames(page, 800);
 	await page.mouse.move(683, 120);
 	for (const side of ["a", "b", "c"]) {
 		await shot(`${name}-${side}`);
@@ -432,10 +433,10 @@ async function around(
 			await page.mouse.move(width / 2 + (196 * step) / 10, height - 180);
 		await page.mouse.up({ button: "middle" });
 		await page.mouse.move(683, 120);
-		await page.waitForTimeout(800);
+		await settleFrames(page, 800);
 	}
 	await page.mouse.wheel(0, 1450);
-	await page.waitForTimeout(1500);
+	await settleFrames(page, 1500);
 }
 
 async function bushes(
@@ -463,7 +464,7 @@ async function plantPick(
 		["bush-path", "bush-pick"],
 	] as const) {
 		await closeTo(page, canvas, id);
-		await page.waitForTimeout(1500);
+		await settleFrames(page, 1500);
 		const marker = (
 			await read<(Point & { id: string })[]>(canvas, "data-loot")
 		).find((entry) => entry.id === id);
@@ -485,7 +486,7 @@ async function plantPick(
 		await held(marker.x, middle);
 		await shot(name);
 		await page.mouse.wheel(0, 900);
-		await page.waitForTimeout(1500);
+		await settleFrames(page, 1500);
 	}
 }
 
@@ -772,7 +773,7 @@ async function arrivalShots(
 	await shot(name);
 	await page.mouse.move(683, 384);
 	await page.mouse.wheel(0, 2400);
-	await page.waitForTimeout(1500);
+	await settleFrames(page, 1500);
 	await shot(`${name}-wide`);
 }
 
@@ -813,7 +814,7 @@ for (const theme of captureThemes()) {
 			name: string,
 			clip?: { x: number; y: number; width: number; height: number },
 		) => {
-			await page.waitForTimeout(800);
+			await settleFrames(page, 800);
 			await page.screenshot({
 				path: join(folder, `${name}-${theme}.png`),
 				clip,

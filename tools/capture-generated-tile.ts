@@ -26,6 +26,64 @@ export async function frameTimes(page: Page) {
 	);
 }
 
+/** Runs one capture step and prints how long it took, as a CHECK line the build launcher keeps. */
+export async function timed<T>(label: string, step: () => Promise<T>) {
+	const began = Date.now();
+	try {
+		return await step();
+	} finally {
+		console.log(`CHECK step ${label} ${Date.now() - began} ms`);
+	}
+}
+
+/**
+ * Waits until the renderer says no plant is left to build (`data-flora-pending` false). The old fixed sleep is
+ * the ceiling: the wait ends there at the latest, as the sleep did, so a signal that never clears costs no more.
+ */
+export async function waitFloraBuilt(
+	page: Page,
+	canvas: Locator,
+	ceiling: number,
+) {
+	const handle = await canvas.elementHandle();
+	if (!handle) return page.waitForTimeout(ceiling);
+	await page
+		.waitForFunction(
+			(element) => element.getAttribute("data-flora-pending") === "false",
+			handle,
+			{ timeout: ceiling, polling: 100 },
+		)
+		.catch(() => undefined);
+}
+
+/**
+ * Waits for the camera to stand still: two animation frames in a row with an unchanged `data-camera`. The old
+ * fixed sleep is the ceiling. A page without that canvas (a creator or Studio screen) keeps the plain sleep.
+ */
+export async function settleFrames(page: Page, ceiling: number) {
+	const found = await page.evaluate(() =>
+		document.querySelector(".kf-base-canvas[data-camera]") !== null,
+	);
+	if (!found) return page.waitForTimeout(ceiling);
+	await page.evaluate(
+		(limit) =>
+			new Promise<void>((done) => {
+				const canvas = document.querySelector(".kf-base-canvas");
+				const began = performance.now();
+				const check = (before: string | null) =>
+					requestAnimationFrame(() =>
+						requestAnimationFrame(() => {
+							const now = canvas?.getAttribute("data-camera") ?? null;
+							if (now === before || performance.now() - began >= limit) done();
+							else check(now);
+						}),
+					);
+				check(canvas?.getAttribute("data-camera") ?? null);
+			}),
+		ceiling,
+	);
+}
+
 export const read = async <T>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as T;
 
