@@ -182,3 +182,4 @@ The generated tiles are no longer a ring of 2 tiles round the baked square: ever
 
 The generated ground blend carries one more thing for Saltmeadow tiles: the salt in the alpha byte (255 elsewhere), read by the renderer as a vertex colour, and the crust of a pan lays the pale pebble layer in the weights; the golden checksums of the Saltmeadow tiles changed for that reason (their heights did not) and those of Thistlewake, Ochre Steps and Lanternfell tiles did not. The first-patch latency of a streamed tile is exposed as `data-detail-latency`. The walks of the three profiled biomes are in docs/design/generated-tiles-in-game.md.
 
+The company's exploration of the Broad (walked tiles and the places it has heard of or visited) is kept in the save beside the seed: see [world-map.md](world-map.md).

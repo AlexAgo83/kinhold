@@ -45,6 +45,7 @@ import { bodyLoot } from "./region-body-loot";
 import { regionCamp } from "./region-camp";
 import { combatState, inspectedHostile } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
+import { regionExploring } from "./region-exploring";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
@@ -377,6 +378,7 @@ export async function startRegionSession(
 			pack: pack.snapshot(),
 			camp: camp.snapshot(),
 			resident: residents.snapshot(),
+			explored: exploring.snapshot(),
 		}),
 		containers,
 	});
@@ -506,6 +508,16 @@ export async function startRegionSession(
 		company: () => view?.placements()[leader]?.position,
 		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
 		died: (at, items) => loot.leave(residentBody, at, items),
+	});
+	// What the company has walked of the Broad and which places it has reached: only the members who stand count.
+	const exploring = regionExploring({
+		saved: loaded?.session?.explored,
+		walkers: () =>
+			view
+				.placements()
+				.filter((_, index) => !company[index]?.orders.down)
+				.map(({ position }) => position),
+		journal,
 	});
 	function update() {
 		if (!view) return;
@@ -784,6 +796,7 @@ export async function startRegionSession(
 		preferences.setGameHour(current.hour);
 		hud.clock(current, elapsed, sampleTime, raining(gameHours(elapsed)));
 		camp.frame();
+		exploring.frame();
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
 		view.resident.show(

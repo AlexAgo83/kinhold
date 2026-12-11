@@ -2,6 +2,13 @@ import { afterEach, expect, test, vi } from "vitest";
 import { startingInventory } from "../../content/field-inventory";
 import { createResident, stepResident } from "../sim/resident";
 import { snapshotResident } from "../sim/resident-save";
+import { exploredCount } from "../sim/world-explored";
+import {
+	createKnowledge,
+	knowledgeFromSave,
+	knowledgeToSave,
+	walkTo,
+} from "../sim/world-explored-knowledge";
 import {
 	deleteSave,
 	listSaves,
@@ -386,4 +393,35 @@ test("a resident in the session is kept by a save, and its changes are no progre
 	expect(
 		upgradeSave({ ...stored, session: undefined })?.session,
 	).toBeUndefined();
+});
+
+test("what the company has explored is kept by a save and walking on is progress; an older save has none", () => {
+	const session = {
+		speed: 1 as const,
+		selected: false,
+		others: [],
+		groups: [],
+	};
+	const knowledge = createKnowledge();
+	walkTo(knowledge, 7158, 3082);
+	const kept: RegionSave = {
+		...save,
+		session: { ...session, explored: knowledgeToSave(knowledge) },
+	};
+	const stored = JSON.parse(JSON.stringify(kept));
+	const loaded = upgradeSave(stored)?.session?.explored;
+	expect(loaded).toEqual(knowledgeToSave(knowledge));
+	const restored = knowledgeFromSave(loaded);
+	expect(restored.explored.bits).toEqual(knowledge.explored.bits);
+	expect(restored.places.get("furrow-market")).toBe("visited");
+	walkTo(knowledge, 14336, -2575);
+	const later: RegionSave = {
+		...save,
+		session: { ...session, explored: knowledgeToSave(knowledge) },
+	};
+	expect(saveProgress(later)).not.toBe(saveProgress(kept));
+	// A save from before the map has no explored field: it loads and starts from the start knowledge.
+	const older = upgradeSave({ ...stored, session })?.session;
+	expect(older?.explored).toBeUndefined();
+	expect(exploredCount(knowledgeFromSave(older?.explored).explored)).toBe(0);
 });

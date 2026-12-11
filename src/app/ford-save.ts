@@ -7,6 +7,7 @@ import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { ResidentSave } from "../sim/resident-save";
+import type { WorldKnowledgeSave } from "../sim/world-explored-knowledge";
 import { withColours } from "../ui/character-colours";
 import type { Character } from "../ui/character-creator";
 import { faceSettings } from "../ui/character-face";
@@ -42,6 +43,8 @@ export type SessionSave = {
 	camp?: CampSave;
 	/** The resident by its own fire: what it carries, its needs, its fire and whether it lives; older saves have none. */
 	resident?: ResidentSave;
+	/** The tiles of the Broad the company has walked and the places it has heard of or visited; older saves have none. */
+	explored?: WorldKnowledgeSave;
 };
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
