@@ -187,11 +187,12 @@ for (const theme of ["parchment", "dusk"] as const) {
 			await page.screenshot({ path: `${folder}/world-${name}-${theme}.png` });
 			expectThemesDiffer(`world-${name}`, theme);
 		};
-		// The Lanternfell lake basin, an Ochre tile (the Dust Teeth camps), a tile of the Great river and one of the Long Road.
+		// The Lanternfell lake basin, an Ochre tile (the Dust Teeth camps), a tile of the Great river, one of the Long Road and the Saltmeadow lagoon by the salt post.
 		await view("9-relief-lanternfell", 2048, 13825);
 		await view("10-relief-ochre", 6144, -9206);
 		await view("11-relief-river", 2555, -7178);
 		await view("12-relief-road", 9226, -2028);
+		await view("13-relief-saltmeadow", 14336, -2575);
 		await page.getByRole("button", { name: "Hauteur", exact: true }).click();
 		expect(errors).toEqual([]);
 	});

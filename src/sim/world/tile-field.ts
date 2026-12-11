@@ -2,6 +2,7 @@ import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
 import type { BiomeProfile } from "./biome-profile";
+import { saltmeadow } from "./biome-saltmeadow";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -53,13 +54,13 @@ const detailOctaves = 4;
 /** Amplitude of the fine relief in metres, per biome, in the order of the plan's biome ids. */
 const detailAmplitude: readonly number[] = [12, 0.4, 6, 3];
 /** How much a biome leans towards bare earth where the ground is level, from 0 to 1. */
-const earthLean: readonly number[] = [0.35, 0.3, 0.45, 0.05];
+const earthLean: readonly number[] = [0.35, 0.6, 0.45, 0.05];
 
 /**
  * The biome profiles that shape the fine ground. Each one adds metres where its biome has weight
  * (see biome-profile.ts); a biome without a profile keeps the plain detail noise.
  */
-const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps];
+const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps, saltmeadow];
 const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );

@@ -169,3 +169,7 @@ The index keeps every segment in 512 m cells; a point reads only the segments wi
 ## Open question: cost of a profiled tile
 
 Measured in Node on a worker at load about 3.6, two runs, one 513 x 513 tile: Thistlewake 97 ms in both, Lanternfell 242 to 268 ms (about 2.5 times; the Ochre Steps profile costs about 1.9 times). The Lanternfell profile already skips its ridge noise where the highland mask is zero and uses one warp octave and two ridge octaves. Options to go lower: sample the ridge field on the 32 m lattice and read it back bilinearly (cheapest, softer crests), drop the warp (straighter crests), or generate heights for a profiled tile at 4 m and upsample (halves every per-sample cost for all profiles). Not decided.
+
+## Saltmeadow profile cost
+
+Saltmeadow is the third profile (`biome-saltmeadow.ts`). Measured in Node on a worker at load about 1.3, one 513 x 513 tile, median of four runs: Thistlewake 104 ms, Ochre Steps 225 ms, Saltmeadow pan 243 ms, lagoon 231 ms, edge with dunes 281 ms, Lanternfell 282 ms. It stays within the range of the other two profiles and the options of the open question above apply to it unchanged.
