@@ -20,12 +20,17 @@ test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	expect(hex(fixed.heights)).toBe("81907ce0");
 });
 
-test("neighbouring full tiles agree on the whole shared edge, heights and ground", () => {
+// A full tile costs over a second on a CI runner: each test below generates one new tile at most.
+test("the east neighbour agrees on the whole shared edge, heights and ground", () => {
 	const fixed = tile(14, -9);
 	const next = tile(15, -9);
-	const above = tile(14, -8);
 	expect(fixed.east.heights).toHaveLength(513);
 	expect(sameEdge(fixed.east, next.west)).toBe(true);
+});
+
+test("the north neighbour agrees on the whole shared edge and a wrong pair does not", () => {
+	const fixed = tile(14, -9);
+	const above = tile(14, -8);
 	expect(sameEdge(fixed.north, above.south)).toBe(true);
 	expect(sameEdge(fixed.east, above.west)).toBe(false);
 });
