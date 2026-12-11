@@ -109,7 +109,7 @@ one flat bed 42 m below the lowest coarse ground of its shore circle, and the wa
 lowest shore less 3 m. `biome-lantern.scenario.test.ts` measures it on seeds 1, 7 and 11: 0.94, 0.92 and
 1.18 km2 of water, 26 to 30 m deep, the shore at least 0.9 m above the water everywhere, and no ground
 under the level within 200 m past the drawn radius. The water is dark and cold. At dawn a soft, patchy mist lies
-2.5 m over it (`lakeMist`): it rises from 4 h 30, is thickest from 5 h 30 to 7 h 30 and is gone by 9 h.
+1.5 m over its open water (`lakeMist`): it rises from 4 h 30, is thickest from 5 h 30 to 7 h 30 and is gone by 9 h.
 
 ## Planting by biome on generated ground
 

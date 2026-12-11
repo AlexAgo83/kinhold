@@ -125,11 +125,12 @@ async function waterShots(
 		},
 	});
 	await ready();
-	// A saved tilt is not kept on load: tilt the free camera down with a real middle drag, as a player would.
-	await page.mouse.move(683, 300);
+	// A saved tilt is not kept on load: raise the free camera's view towards the far shore with a real middle drag
+	// upward, as a player would.
+	await page.mouse.move(683, 400);
 	await page.mouse.down({ button: "middle" });
 	for (let step = 1; step <= 10; step++)
-		await page.mouse.move(683, 300 + step * 8);
+		await page.mouse.move(683, 400 - step * 6);
 	await page.mouse.up({ button: "middle" });
 	await page.mouse.move(683, 120);
 	await page.waitForTimeout(4_000);

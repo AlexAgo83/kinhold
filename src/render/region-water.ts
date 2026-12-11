@@ -36,8 +36,8 @@ const sink = 0.4;
 export function stillWaterMaterials(scene: Scene) {
 	// Saltmeadow: a pale sheet that mirrors the glare of the sky.
 	const pool = new StandardMaterial("salt-pool", scene);
-	pool.diffuseColor = new Color3(0.6, 0.7, 0.74);
-	pool.emissiveColor = new Color3(0.16, 0.19, 0.21);
+	pool.diffuseColor = new Color3(0.72, 0.8, 0.83);
+	pool.emissiveColor = new Color3(0.34, 0.38, 0.4);
 	pool.specularColor = new Color3(0.75, 0.75, 0.72);
 	pool.specularPower = 128;
 	pool.alpha = 0.78;
@@ -168,8 +168,8 @@ export function lakeMist(scene: Scene, lake: StillLake) {
 		for (let column = 0; column < side; column++) {
 			const u = (column / (side - 1)) * 2 - 1;
 			const v = (row / (side - 1)) * 2 - 1;
-			// Thin at the shore, in drifting banks over the open water.
-			const edge = Math.max(0, 1 - Math.hypot(u, v) ** 2);
+			// Thin well before the shore, so it never lies on the bank, in drifting banks over the open water.
+			const edge = Math.max(0, 1 - Math.hypot(u, v) ** 2) ** 2;
 			const banks =
 				0.55 +
 				0.45 *
@@ -193,22 +193,22 @@ export function lakeMist(scene: Scene, lake: StillLake) {
 	const material = new StandardMaterial("lake-mist", scene);
 	material.diffuseTexture = texture;
 	material.useAlphaFromDiffuseTexture = true;
-	material.emissiveColor = new Color3(0.8, 0.83, 0.86);
+	material.emissiveColor = new Color3(0.62, 0.66, 0.7);
 	material.disableLighting = true;
 	material.backFaceCulling = false;
 	const mesh = CreateGround(
 		"lake-mist",
-		{ width: lake.radius * 2, height: lake.radius * 2 },
+		{ width: lake.radius * 1.5, height: lake.radius * 1.5 },
 		scene,
 	);
-	mesh.position.set(lake.x, lake.level + 2.5, lake.y);
+	mesh.position.set(lake.x, lake.level + 1.5, lake.y);
 	mesh.material = material;
 	mesh.isPickable = false;
 	let drift = 0;
 	return (hour: number, elapsed = 0) => {
 		const share = mistShare(hour);
 		mesh.setEnabled(share > 0.01);
-		material.alpha = 0.7 * share;
+		material.alpha = 0.5 * share;
 		drift = (drift + elapsed * 0.000004) % 1;
 		texture.uOffset = drift;
 	};

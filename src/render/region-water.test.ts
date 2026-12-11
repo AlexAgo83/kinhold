@@ -62,7 +62,7 @@ test("the mist lies on the cold lake at dawn only", () => {
 	const mesh = scene.getMeshByName("lake-mist");
 	update(6.5, 16);
 	expect(mesh?.isEnabled()).toBe(true);
-	expect(mesh?.material?.alpha).toBeCloseTo(0.7, 5);
+	expect(mesh?.material?.alpha).toBeCloseTo(0.5, 5);
 	update(13, 16);
 	expect(mesh?.isEnabled()).toBe(false);
 	engine.dispose();
