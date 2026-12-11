@@ -1,3 +1,4 @@
+import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
 import type { BiomeProfile } from "./biome-profile";
@@ -135,6 +136,10 @@ export function generateTile(
 			field[at] = height;
 		}
 	}
+	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
+	// over the apron, so generated and baked ground meet without a step.
+	if (touchesApron(originX, originY, tileSize))
+		meetBakedBorder(field, wide, originX, originY, spacing);
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const run = spacing * 2;
@@ -175,6 +180,45 @@ export function generateTile(
 		}
 	}
 	return { heights, pixels };
+}
+
+/**
+ * Moves the heights near the baked square so that, on the border itself, they are the baked heights:
+ * each sample takes the difference between the baked height and its own raw height at the nearest
+ * border point, weighted by how far it is from the square. The border point of every sample of an
+ * adjacent tile lies on that tile's own edge, so the shift is a pure function of the world position.
+ */
+function meetBakedBorder(
+	field: Float64Array,
+	wide: number,
+	originX: number,
+	originY: number,
+	spacing: number,
+) {
+	const raw = field.slice();
+	const reach = apronReach * apronReach;
+	for (let row = 0; row < wide; row++) {
+		const y = originY + (row - 1) * spacing;
+		for (let column = 0; column < wide; column++) {
+			const x = originX + (column - 1) * spacing;
+			const point = borderPoint(x, y);
+			if (point.distanceSquared >= reach) continue;
+			const sourceColumn = (point.x - originX) / spacing + 1;
+			const sourceRow = (point.y - originY) / spacing + 1;
+			if (
+				sourceColumn < 0 ||
+				sourceRow < 0 ||
+				sourceColumn >= wide ||
+				sourceRow >= wide
+			)
+				continue;
+			const own = raw[sourceRow * wide + sourceColumn] as number;
+			const at = row * wide + column;
+			field[at] =
+				(raw[at] as number) +
+				falloff(point.distanceSquared, apronReach) * (point.height - own);
+		}
+	}
 }
 
 /** The coarse heights, detail amplitudes and earth lean at the lattice points the tile reads. */
