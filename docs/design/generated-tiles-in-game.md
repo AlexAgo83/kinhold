@@ -7,7 +7,7 @@ Status of step 3 of [world-generation.md](world-generation.md) once the stateles
 ## How it is wired
 
 - The renderer may only import the simulation as types, so the app generates: `src/app/ground-tiles.ts` owns a worker (`ground-tile.worker.ts`) that runs `generateTile` and hands back `{heights, pixels}` in the layout of a baked tile (`world-tile-mix.ts` converts the generated layer weights to the renderer's earth and rock fractions).
-- `src/render/region-tile-source.ts` decides, tile by tile, whether a tile is baked (fetched and decoded) or generated (asked of the injected `GeneratedTiles`). Baked tiles and saves are unchanged. The seed is the constant `broadSeed`.
+- `src/render/region-tile-source.ts` decides, tile by tile, whether a tile is baked (fetched and decoded) or generated (asked of the injected `GeneratedTiles`). Baked tiles are unchanged. The seed is the world seed of the session (see below), no longer a constant.
 - The generated ring is the tiles within 2 of the baked square that lie inside the plan (64 tiles: 100 within reach minus the 36 baked).
 - A point exactly on the far edge of the baked square belongs to the baked tile behind it (`tileCell`): the company is held at that edge, and without this rule it stood on generated ground 85 m below the baked ground.
 - If the worker stops, every waiting request fails and the streaming retries as it does for a failed fetch.

@@ -9,6 +9,7 @@ import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
+import { readSave } from "./ford-save";
 import {
 	bakedMapOf,
 	dominantBiome,
@@ -37,6 +38,7 @@ import {
 	zoomAt,
 } from "./world-map";
 import { tileReading } from "./world-reading";
+import { defaultWorldSeed } from "./world-seed";
 import { paintTiles } from "./world-tile-paint";
 import { tileStore, workerCompute } from "./world-tile-store";
 import {
@@ -61,9 +63,9 @@ export function worldView(
 	const root = element("section", "kf-world");
 	let view = wholeBroad();
 	let layer: Layer = "height";
-	// The game's own world seed (broadSeed in the region session), so the tab shows what the horizon shows.
-	let seed = 1;
-	let seedB = 2;
+	// The world seed of the latest save, so the tab shows the world that game generates; without a save, the default.
+	let seed = readSave()?.worldSeed ?? defaultWorldSeed;
+	let seedB = seed === 2 ? 3 : 2;
 	let compare = false;
 	let pinned = true;
 	let grid = true;

@@ -11,7 +11,7 @@ Read from the repository, not from the plans.
 - **Coarse world map.** `world.bin` is 1,025 x 1,025 uint16 heights at 32 m, so 32,768 m per side, drawn as the distant mesh (every fourth sample, 128 m) by `src/render/region-horizon.ts`.
 - **Streaming.** `src/render/region-tiles.ts` loads a tile when it is within 1,500 m, evicts it past 2,500 m, keeps at most 16. Decoding runs in a worker (`region-tile-decode.worker.ts`) that fetches the `.bin` and `-mix.png` and returns `{ heights, pixels }`. That pair is the whole contract between terrain data and the renderer.
 - **Rivers.** `region.json` holds one river polyline of `[x, z, height]` entries, stepping z by 8 m in the first rows I read. It is one-valued in z: it cannot fold back on itself.
-- **Seeds.** `src/sim/random.ts` has `seededRandom(seed)`, a small seeded stream. A new game draws a world seed with `Math.random` (`src/app/region-session.ts`), used for wandering bands; a save puts it back. No code today ties a seed to terrain, biomes, rivers or places. No biome is encoded in `src/`: the four biomes exist only in documents.
+- **Seeds.** `src/sim/random.ts` has `seededRandom(seed)`, a small seeded stream. A new game draws a world seed for its wandering bands with `Math.random` (`src/app/region-session.ts`); a save puts it back. The generated Broad has its own world seed since step 7 (below), also kept in the save. No biome is encoded in `src/`: the four biomes exist only in documents.
 - **Ground looks.** `src/render/ground-variation.ts` and the surface details are already baked from fixed seeds when a patch mesh is built ([thistlewake-terrain.md](../thistlewake-terrain.md)).
 - **Weight.** `assets/region` is 75 files, 26.2 MiB (measured with `git ls-tree`). Without the coarse map that is about 0.65 MiB per tile.
 
@@ -136,7 +136,7 @@ The bench is `node tools/bench-world-tile.mjs [--tiles 5] [--engines chromium,we
 4. **Biome profiles**, one mission per biome, Ochre Steps first because it differs most from Thistlewake and tests the profile mechanism hardest; then Lanternfell, then Saltmeadow.
 5. **General polyline rivers and roads**, including the tributary and the Long Road, replacing the one-valued river. Done: see "Rivers and roads" below.
 6. **L3 dressing for generated tiles**, deriving the fixed seeds of ground variation and flora from the world seed.
-7. **Save format.** World seed and format version in saves; saves without a seed mean the baked world.
+7. **Save format (built).** The world seed is drawn at a new game (`src/app/world-seed.ts`, pinned by a browser test through `kinfallTestClock.worldSeed`), kept in the save (format version 9, field `worldSeed`) and put back on loading; a version 8 save has none and loads with seed 1, the world every game had before, so it does not change. A seed outside 0 to 2^32 - 1 in a damaged save falls back to 1 without costing the save. The studio opens on the seed of the latest save. See [generated-tiles-in-game.md](generated-tiles-in-game.md).
 8. **Society (L5)**, following [npc-life.md](npc-life.md), only after steps 1 to 7.
 
 Steps do not chain with `--after` unless they share data; steps 1 and 2 touch different files.
@@ -163,7 +163,7 @@ The index keeps every segment in 512 m cells; a point reads only the segments wi
 - **What is playable at first release.** The plan says every part is playable, but generated ground has no places, bands, loot tables or story yet; each biome mission has to say what lives there.
 - **Apron of a generated tile.** The stateless L2 of step 3 needs no apron to agree with its neighbours; it reads a one-sample margin only to compute the slope of its edge samples. The 64-cell apron of the baked tiles comes back in the blend with the baked edge, a later step. The apron next to the baked square is now built (see "Edge of the baked area"): the generated heights meet the baked ones exactly on the border and give them up over 768 m.
 - **Axis order of a tile.** A generated tile is row-major with row 0 at its south edge and column 0 at its west edge, the same reading the renderer applies to a baked tile (`(worldZ - z * tileSize) / cell` is the row). The border extraction and the border tests read the baked tiles that way, and the generated border equals the baked one on all four sides, so the two orders agree.
-- **Seed choice.** Does the player see or pick the seed, or only get a random one per new game? The layout never changes, so this is a presentation question.
+- **Seed choice (decided, 2026-12-11).** A new game draws its seed and the save keeps it; the plan (4 biomes, 7 places) is the same for every game and the fine relief and the courses of rivers and roads vary by less than about 1 km. The player never sees the seed outside the studio.
 - **Rivers and roads at region borders.** Crossing between a baked and a generated tile at the river was the most likely visible seam; heights and the ground blend now meet (see step 3c); the water surface itself is still not compared.
 
 ## Open question: cost of a profiled tile

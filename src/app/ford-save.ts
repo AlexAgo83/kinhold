@@ -15,6 +15,7 @@ import type { FieldCharacterSave } from "./field-character-session";
 import type { CampSave } from "./region-camp";
 import type { regionCompany } from "./region-company";
 import type { PackSave } from "./region-pack-session";
+import { defaultWorldSeed, isWorldSeed } from "./world-seed";
 
 export const regionId = "thistlewake";
 
@@ -42,7 +43,7 @@ export type SessionSave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 8;
+	version: 9;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -56,7 +57,12 @@ export type RegionSave = {
 	camera?: CameraView;
 	/** The game around the company: its speed, the selection and groups, and the pack. */
 	session?: SessionSave;
+	/** The seed of the generated world beyond the baked area, drawn at a new game; older saves have the default. */
+	worldSeed: number;
 };
+
+/** Version 8 had no world seed, where version 9 keeps one: an older save keeps the world it always had. */
+type RegionSaveV8 = Omit<RegionSave, "version" | "worldSeed"> & { version: 8 };
 
 /** Version 7 characters stored skin as one of six tone indices, where version 8 keeps a `#rrggbb` colour and skin layers. */
 type RegionSaveV7 = Omit<RegionSave, "version"> & { version: 7 };
@@ -97,6 +103,7 @@ const companionOffsets = [
 export function upgradeSave(stored: unknown): RegionSave | null {
 	let save = stored as
 		| RegionSave
+		| RegionSaveV8
 		| RegionSaveV7
 		| RegionSaveV6
 		| RegionSaveV5
@@ -159,12 +166,18 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 	if (save?.version === 5) save = { ...save, version: 6 };
 	if (save?.version === 6) save = { ...save, version: 7 };
 	if (save?.version === 7) save = { ...save, version: 8 };
+	if (save?.version === 8)
+		save = { ...save, version: 9, worldSeed: defaultWorldSeed };
 	if (!validSave(save as RegionSave | null)) return null;
 	const valid = save as RegionSave;
 	// Face settings, colours and skin layers come from the player's storage: keep the known ones, clamped, whatever the
 	// version; old skin and hair tone indices become their colours here.
 	return {
 		...valid,
+		// A seed the generator would not take is replaced, so a damaged field never costs the whole save.
+		worldSeed: isWorldSeed(valid.worldSeed)
+			? valid.worldSeed
+			: defaultWorldSeed,
 		company: valid.company.map((member) =>
 			member.character
 				? {
@@ -207,7 +220,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 8 &&
+		save?.version === 9 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&
@@ -391,12 +404,13 @@ export function snapshot(
 	placements: readonly { position: MapPoint; heading: number }[],
 	time: { day: number; hour: number },
 	selected: number,
+	worldSeed: number,
 	loot: LootContainer[],
 	camera?: CameraView,
 	game?: SessionSave,
 ): RegionSave {
 	return {
-		version: 8,
+		version: 9,
 		scene: "region",
 		region: regionId,
 		...time,
@@ -407,6 +421,7 @@ export function snapshot(
 			orders: company[index]?.orders.snapshot(),
 		})),
 		selected,
+		worldSeed,
 		loot,
 		camera,
 		session: game,
