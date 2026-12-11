@@ -20,6 +20,7 @@ export type WorldMapInfo = {
 
 const legend = [
 	["company", "worldMapLegendCompany"],
+	["camera", "worldMapLegendCamera"],
 	["camp", "worldMapLegendCamp"],
 	["visited", "worldMapLegendVisited"],
 	["heard", "worldMapLegendHeard"],
