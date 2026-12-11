@@ -293,7 +293,9 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 	await test.step("the chest opens from the world, Escape and outside clicks dismiss it", async () => {
 		// Zoom out so the chest clears the order bar.
 		await page.mouse.move(480, 325);
-		// The camera starts closer than it did: this reaches the same 40 m and more.
+		// The camera starts closer than it did: this reaches the same 40 m and more. Every wheel notch scales the
+		// distance by exp(0.0015 * delta) (ford-camera.ts), so the later zoom in is read against where it started.
+		const start = (await camera()).distance;
 		await page.mouse.wheel(0, 800);
 		await expect
 			.poll(async () => (await camera()).distance)
@@ -320,7 +322,9 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 		await expect.poll(async () => (await camera()).target).toEqual(position);
 		await page.mouse.move(480, 325);
 		await page.mouse.wheel(0, -480);
-		await expect.poll(async () => (await camera()).distance).toBeCloseTo(22);
+		await expect
+			.poll(async () => (await camera()).distance)
+			.toBeCloseTo(start * Math.exp(0.0015 * (800 - 480)), 1);
 	});
 
 	expect(errors).toEqual([]);

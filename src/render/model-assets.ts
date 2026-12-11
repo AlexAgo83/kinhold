@@ -89,6 +89,7 @@ export function modelSummary(id: ModelId) {
 	return summary;
 }
 
+/** Triangles and animations of one model file, read from its glTF JSON. A preview that adds generated parts (the helmets of `addGeneratedHelmets`) draws more than this counts. */
 async function readSummary(url: string) {
 	// GLB puts the file length and glTF JSON ahead of its geometry and textures.
 	const response = await fetch(url);

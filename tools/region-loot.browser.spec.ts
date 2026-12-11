@@ -106,7 +106,9 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 			.marker as { x: number; y: number };
 		await page.mouse.move(lead.x, lead.y);
 		await expect(canvas).toHaveAttribute("data-hover", "member-0");
-		await expect(canvas).toHaveAttribute("data-cursor", "trade");
+		// The selected member shows the move cursor (region-hover.ts); the trade cursor of an unselected ally is
+		// read in region-company.browser.spec.ts, where the company has two members.
+		await expect(canvas).toHaveAttribute("data-cursor", "move");
 		await page.mouse.move(lead.x + 200, lead.y + 120);
 	});
 

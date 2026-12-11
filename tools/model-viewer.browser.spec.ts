@@ -76,15 +76,15 @@ test("filters the manifest and reports measured model facts", async ({
 	expect(triangles).toBeGreaterThan(0);
 	const fact = new Intl.NumberFormat("fr").format(triangles);
 	await expect(page.locator(".kf-models__facts dd").first()).toHaveText(fact);
-	// The list counts the model file; the preview adds the hair, beard and face it carries, so it is never below it.
+	// The list counts the model file (115,147 triangles); the preview also loads the generated hammered helmet that
+	// addGeneratedHelmets seats on every average-outfit figure (figure-helmets.ts), and that file holds 2,873.
 	const listed = Number(
 		(await rows.filter({ hasText: "Homme moyen" }).textContent())
 			?.match(/([\d\s\u00a0\u202f]+)\s*triangles/)?.[1]
 			?.replace(/\D/g, ""),
 	);
 	expect(listed).toBeGreaterThan(0);
-	expect(triangles).toBeGreaterThanOrEqual(listed);
-	expect(triangles).toBeLessThan(listed * 1.1);
+	expect(triangles - listed).toBe(2873);
 	await expect(rows.filter({ hasText: "Homme moyen" })).toContainText(
 		/\d+ animations/,
 	);

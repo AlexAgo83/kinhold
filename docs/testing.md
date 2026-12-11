@@ -60,10 +60,18 @@ tests, the build, the code map and the secret scan.
   and "pause on fight" (on by default) freezes the clock, so any spec that lets game time pass starved or stalled
   behind it. `installRegionClock` now sets `calm: true` (no scripted dusk pack, no scripted raiders); the loot and
   capture specs, which are about those fights, pass `calm: false`.
-- **Known remaining failures** (first full run of this slice, on a worker with the graphics card; each fails alone too):
-  `tools/idle-poses.browser.spec.ts:110` (the click on "Homme moyen" in the 375 px Studio leaves the woman selected),
-  `tools/region-hud.browser.spec.ts:266` (the chest test, camera zoom limit), `tools/region-loot.browser.spec.ts:62`
-  (the bag's hover reads empty). They are for the next slice.
+- **Known remaining failures** (each fails alone too): `tools/idle-poses.browser.spec.ts:110` (the click on "Homme
+  moyen" in the 375 px Studio leaves the woman selected) and the "Fouiller walks to the bag" step of
+  `tools/region-loot.browser.spec.ts:62` (the walk to the bag never opens the loot panel within 20 game seconds). The
+  hover, cursor and card steps of that spec now pass.
+- **Stale expectations retargeted (slice 2).** The leader under the pointer shows the move cursor
+  (`region-hover.ts`), so the loot spec reads "move" there and the "trade" cursor of an unselected ally is read in
+  `region-company.browser.spec.ts`, which has two members. The chest zoom in `region-hud.browser.spec.ts` is read against
+  where the camera started (each wheel notch scales the distance by `exp(0.0015 * delta)`), not against a fixed 22 m
+  from an older start distance. The Studio list counts the model file (115,147 triangles for the man) and the preview
+  adds the generated hammered helmet that `addGeneratedHelmets` seats on every average-outfit figure (2,873), so the two
+  numbers differ by exactly that file; the spec asserts the difference instead of a 10 percent band. It is not a game
+  defect.
 - **Per-test budgets under load.** Run alone, every test of the files below is far inside its budget; a loaded worker
   multiplies the times. Measured on a 12-core worker, worst of three runs, before and after splitting the repository scans
   in thirds and reading the file list once per file: `privacy` 52 ms to 15 to 18 ms per third; `localization` thirds 22 to

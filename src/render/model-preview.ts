@@ -317,6 +317,8 @@ export function modelPreview(
 					resolve(drawn);
 				};
 			});
+			// Everything loaded for the preview, including the generated helmets seated on an average-outfit figure, so a few
+			// thousand triangles more than the list, which counts the model file alone.
 			const triangles = asset.meshes.reduce(
 				(total, mesh) =>
 					total + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3,
