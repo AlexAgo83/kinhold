@@ -1,7 +1,7 @@
 import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
-import type { BiomeProfile } from "./biome-profile";
+import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import { thistlewake } from "./biome-thistlewake";
 import {
@@ -28,6 +28,12 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
+import {
+	startFord,
+	startRiverDistanceSquared,
+	startRiverTouches,
+	startValley,
+} from "./start-river";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -150,13 +156,25 @@ export function generateTile(
 	const waters = waterways(seed);
 	// A tile with no river or road within reach skips every water test and stays byte for byte what
 	// it was before the waterways existed.
-	const wet = waterwaysTouch(
-		waters,
-		originX - waterMargin,
-		originY - waterMargin,
-		originX + tileSize + waterMargin,
-		originY + tileSize + waterMargin,
-	);
+	const startRiver =
+		options.startProfile === true &&
+		startRiverTouches(
+			seed,
+			originX - waterMargin,
+			originY - waterMargin,
+			originX + tileSize + waterMargin,
+			originY + tileSize + waterMargin,
+		);
+	const ford = startFord(seed);
+	const wet =
+		startRiver ||
+		waterwaysTouch(
+			waters,
+			originX - waterMargin,
+			originY - waterMargin,
+			originX + tileSize + waterMargin,
+			originY + tileSize + waterMargin,
+		);
 	// A road within reach of a Lanternfell tile grades the ground along it (road-grade.ts).
 	const graded =
 		lattice.profileActive[lanternProfile] === true &&
@@ -181,11 +199,27 @@ export function generateTile(
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
 			if (riverSquared && roadSquared) {
-				const river = riverDistanceSquared(waters, x, y);
+				const river = startRiver
+					? Math.min(
+							riverDistanceSquared(waters, x, y),
+							startRiverDistanceSquared(seed, x, y),
+						)
+					: riverDistanceSquared(waters, x, y);
 				const road = roadDistanceSquared(waters, x, y);
 				riverSquared[at] = river;
 				roadSquared[at] = road;
-				height = carve(height, lattice, x, y, tx, ty, river, road);
+				// At the ford the channel is shallow enough to wade.
+				const depth = startRiver
+					? channelDepth *
+						(fordDepth +
+							(1 - fordDepth) *
+								smoothstep(
+									fordReach,
+									fordFade,
+									Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2),
+								))
+					: channelDepth;
+				height = carve(height, lattice, x, y, tx, ty, river, road, depth);
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
 				const share =
@@ -405,12 +439,11 @@ function coarseLattice(
 					const mask = profile.mask(seed, x, y);
 					(profileMask[p] as Float64Array)[index] = mask;
 					if (profile.relief)
-						(profileRelief[p] as Float64Array)[index] = profile.relief(
-							seed,
-							x,
-							y,
-							mask,
-						);
+						(profileRelief[p] as Float64Array)[index] =
+							profile.relief(seed, x, y, mask) *
+							// The Thistlewake hills open into a valley along the river across the start
+							// square; the grain and the ravines stay on its floor (M-2033).
+							(p === defaultProfileCount ? startValley(seed, x, y) : 1);
 				}
 			}
 		}
@@ -610,6 +643,7 @@ function carve(
 	ty: number,
 	river: number,
 	road: number,
+	depth: number,
 ): number {
 	let carved = height;
 	if (road < roadReach * roadReach) {
@@ -617,7 +651,7 @@ function carve(
 		carved += (base - carved) * roadBed(road);
 	}
 	if (river < channelReach * channelReach)
-		carved -= channelDepth * falloff(river, channelReach);
+		carved -= depth * falloff(river, channelReach);
 	return carved;
 }
 
@@ -625,6 +659,10 @@ function carve(
 const crustBed = 0.85;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
+/** The share of that depth left at the ford of the start square, and how far its shallows reach, in metres. */
+const fordDepth = 0.15;
+const fordReach = 25;
+const fordFade = 90;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */
 const waterMargin = 72;
 
