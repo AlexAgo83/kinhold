@@ -5,11 +5,14 @@
 //   node tools/bake-border.mjs --check  fail when the committed module differs from the tiles
 //
 // The border is one row or column of heights per side of the baked square, at the baked 2 m
-// spacing, kept in the baked tiles' own uint16 encoding. The four corner samples are shared by two
-// sides and must agree; the script refuses to write if they do not.
+// spacing, kept in the baked tiles' own uint16 encoding, the same row or column of the ground blend
+// (the green earth weight and the blue pebbles weight, which are the two the renderer reads), and
+// the two points where the baked river crosses the border with the direction it leaves in. The four
+// corner samples are shared by two sides and must agree; the script refuses to write if they do not.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readBakedMix } from "./baked-ground.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const directory = join(root, "assets", "region", "thistlewake");
@@ -42,13 +45,35 @@ function tile(x, z) {
 	return known;
 }
 
+const mixes = new Map();
+function mix(x, z) {
+	const key = `${x}:${z}`;
+	let known = mixes.get(key);
+	if (!known) {
+		known = readBakedMix(directory, x, z);
+		if (known.width !== grid)
+			throw new Error(`The ground blend of tile ${key} has an unexpected size`);
+		mixes.set(key, known);
+	}
+	return known;
+}
+/** The earth (green) and pebbles (blue) weights of a ground blend pixel, as two bytes. */
+const pixel = (map, index) => [
+	map.data[index * map.channels + 1],
+	map.data[index * map.channels + 2],
+];
+
 /** `read(tileIndex, step)` gives the sample `step` (0 to cells) of the tile `tileIndex` along a side. */
-function side(read) {
+function side(read, width = 1, Kind = Uint16Array) {
 	const count = last - first + 1;
-	const out = new Uint16Array(count * cells + 1);
+	const out = new Kind((count * cells + 1) * width);
 	for (let index = 0; index < count; index++)
-		for (let step = 0; step <= cells; step++)
-			out[index * cells + step] = read(first + index, step);
+		for (let step = 0; step <= cells; step++) {
+			const value = read(first + index, step);
+			for (let k = 0; k < width; k++)
+				out[(index * cells + step) * width + k] =
+					width === 1 ? value : value[k];
+		}
 	return out;
 }
 
@@ -58,6 +83,23 @@ const west = side((z, step) => tile(first, z)[step * grid]);
 const east = side((z, step) => tile(last, z)[step * grid + cells]);
 const south = side((x, step) => tile(x, first)[step]);
 const north = side((x, step) => tile(x, last)[cells * grid + step]);
+
+const westMix = side(
+	(z, step) => pixel(mix(first, z), step * grid),
+	2,
+	Uint8Array,
+);
+const eastMix = side(
+	(z, step) => pixel(mix(last, z), step * grid + cells),
+	2,
+	Uint8Array,
+);
+const southMix = side((x, step) => pixel(mix(x, first), step), 2, Uint8Array);
+const northMix = side(
+	(x, step) => pixel(mix(x, last), cells * grid + step),
+	2,
+	Uint8Array,
+);
 
 const end = west.length - 1;
 const corners = [
@@ -69,6 +111,34 @@ const corners = [
 for (const [a, b, name] of corners)
 	if (a !== b)
 		throw new Error(`The ${name} corner differs between its two sides`);
+
+// The baked river is a list of [x, y, height] points from the south border to the north border, one
+// every 8 m along y. Where it crosses a border, the generated river must start on that point and
+// leave in the same direction, so the two meet without a kink: the direction is measured over 64 m.
+const river = region.river;
+const exitOf = (inside, outside) => {
+	const dx = outside[0] - inside[0];
+	const dy = outside[1] - inside[1];
+	const length = Math.sqrt(dx * dx + dy * dy);
+	return {
+		x: outside[0],
+		y: outside[1],
+		dx: Math.round((dx / length) * 10000) / 10000,
+		dy: Math.round((dy / length) * 10000) / 10000,
+	};
+};
+const reach = 8;
+const riverExits = [
+	exitOf(river[reach], river[0]),
+	exitOf(river[river.length - 1 - reach], river[river.length - 1]),
+];
+if (
+	riverExits[0].y !== first * tileSize ||
+	riverExits[1].y !== (last + 1) * tileSize
+)
+	throw new Error(
+		"The baked river is expected to cross the south and north borders",
+	);
 
 function base64(values) {
 	return Buffer.from(
@@ -98,6 +168,15 @@ export const bakedBorderData = {
 	south: "${base64(south)}",
 	/** Along x, at y = max. */
 	north: "${base64(north)}",
+	/** The ground blend along each side: two bytes per sample, the green (earth) then the blue (pebbles) weight. */
+	mix: {
+		west: "${base64(westMix)}",
+		east: "${base64(eastMix)}",
+		south: "${base64(southMix)}",
+		north: "${base64(northMix)}",
+	},
+	/** Where the baked river crosses the south and the north border, and the unit direction it leaves in (outwards). */
+	riverExits: ${JSON.stringify(riverExits)},
 };
 `;
 

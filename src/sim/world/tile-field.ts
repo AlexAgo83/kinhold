@@ -179,7 +179,65 @@ export function generateTile(
 			pixels[index * 4 + 3] = 255;
 		}
 	}
+	// The ground blend meets the baked one the same way the heights do.
+	if (touchesApron(originX, originY, tileSize))
+		meetBakedGround(pixels, grid, originX, originY, spacing);
 	return { heights, pixels };
+}
+
+/**
+ * Moves the earth and pebbles weights near the baked square so that, on the border itself, they are
+ * the baked ones: each sample takes the difference between the baked ground blend and its own
+ * generated one at the nearest border point, weighted by how far it is from the square, as the
+ * heights do. Roads and rivers that reach the border therefore fade into the baked ground instead of
+ * stopping on a line. The red weight is left what the other two leave of the byte.
+ */
+function meetBakedGround(
+	pixels: Uint8Array,
+	grid: number,
+	originX: number,
+	originY: number,
+	spacing: number,
+) {
+	const raw = pixels.slice();
+	const reach = apronReach * apronReach;
+	for (let row = 0; row < grid; row++) {
+		const y = originY + row * spacing;
+		for (let column = 0; column < grid; column++) {
+			const x = originX + column * spacing;
+			const point = borderPoint(x, y);
+			if (point.distanceSquared >= reach) continue;
+			const sourceColumn = (point.x - originX) / spacing;
+			const sourceRow = (point.y - originY) / spacing;
+			if (
+				sourceColumn < 0 ||
+				sourceRow < 0 ||
+				sourceColumn >= grid ||
+				sourceRow >= grid
+			)
+				continue;
+			const weight = falloff(point.distanceSquared, apronReach);
+			const own = (sourceRow * grid + sourceColumn) * 4;
+			const at = (row * grid + column) * 4;
+			const earth = byte(
+				(raw[at + 1] as number) +
+					weight * (point.earth - (raw[own + 1] as number)),
+			);
+			const pebbles = byte(
+				(raw[at + 2] as number) +
+					weight * (point.pebbles - (raw[own + 2] as number)),
+			);
+			if (earth === raw[at + 1] && pebbles === raw[at + 2]) continue;
+			pixels[at + 1] = earth;
+			pixels[at + 2] = pebbles;
+			pixels[at] = Math.max(255 - earth - pebbles, 0);
+		}
+	}
+}
+
+/** A weight rounded to a byte. */
+function byte(value: number): number {
+	return Math.min(Math.max(Math.floor(value + 0.5), 0), 255);
 }
 
 /**
