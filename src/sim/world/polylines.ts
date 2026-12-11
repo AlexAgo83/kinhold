@@ -138,7 +138,13 @@ type Index = {
 	cells: (Int32Array | undefined)[];
 };
 
-export type Waterways = { rivers: Index; roads: Index };
+/**
+ * The roads again, with the reach of the grade of road-grade.ts: the ground within this many metres
+ * of a road is blended towards the graded road in Lanternfell.
+ */
+export const roadGradeReach = 64;
+
+export type Waterways = { rivers: Index; roads: Index; wideRoads: Index };
 
 const cache = new Map<number, Waterways>();
 
@@ -154,6 +160,13 @@ export function waterways(seed: number): Waterways {
 			riverLines.length,
 			wanderRoad,
 			roadReach,
+		),
+		wideRoads: buildIndex(
+			seed,
+			roadLines,
+			riverLines.length,
+			wanderRoad,
+			roadGradeReach,
 		),
 	};
 	if (cache.size >= 4) cache.delete(cache.keys().next().value as number);
@@ -177,6 +190,61 @@ export function roadDistanceSquared(
 	y: number,
 ): number {
 	return nearest(waters.roads, x, y);
+}
+
+/** The nearest road segment to a point within the grade reach: its index, the place on it (0 to 1) and the squared distance. */
+export type RoadHit = { segment: number; t: number; distanceSquared: number };
+
+/** Fills `hit` with the nearest road segment within `roadGradeReach` of a point; false when there is none. */
+export function roadHit(
+	waters: Waterways,
+	x: number,
+	y: number,
+	hit: RoadHit,
+): boolean {
+	const index = waters.wideRoads;
+	const list =
+		index.cells[cellOf(y, planMinY) * gridSide + cellOf(x, planMinX)];
+	if (!list) return false;
+	const segments = index.segments;
+	let best = Number.POSITIVE_INFINITY;
+	for (let k = 0; k < list.length; k++) {
+		const segment = list[k] as number;
+		const at = segment * 4;
+		const ax = segments[at] as number;
+		const ay = segments[at + 1] as number;
+		const dx = (segments[at + 2] as number) - ax;
+		const dy = (segments[at + 3] as number) - ay;
+		const length = dx * dx + dy * dy;
+		let t = length === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length;
+		t = t < 0 ? 0 : Math.min(t, 1);
+		const px = ax + t * dx - x;
+		const py = ay + t * dy - y;
+		const distance = px * px + py * py;
+		if (distance < best) {
+			best = distance;
+			hit.segment = segment;
+			hit.t = t;
+		}
+	}
+	hit.distanceSquared = best;
+	return best < roadGradeReach * roadGradeReach;
+}
+
+/** The road segments, four numbers each (ax, ay, bx, by), in the order of the lines: one after another along a line. */
+export function roadSegments(waters: Waterways): Float64Array {
+	return waters.wideRoads.segments;
+}
+
+/** Whether any road lies within the grade reach of the box (a cheap, cautious test). */
+export function wideRoadsTouch(
+	waters: Waterways,
+	minX: number,
+	minY: number,
+	maxX: number,
+	maxY: number,
+): boolean {
+	return anyCell(waters.wideRoads, minX, minY, maxX, maxY);
 }
 
 /** Whether any river or road lies within reach of the box (a cheap, cautious test). */

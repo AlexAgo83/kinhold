@@ -19,10 +19,14 @@ import {
 	riverDistanceSquared,
 	roadBed,
 	roadDistanceSquared,
+	roadHit,
 	roadReach,
+	type RoadHit,
 	waterways,
 	waterwaysTouch,
+	wideRoadsTouch,
 } from "./polylines";
+import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { biomeIds } from "./world-plan";
 
@@ -74,6 +78,8 @@ const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );
 const saltProfile = profiles.indexOf(saltmeadow);
+const lanternProfile = profiles.indexOf(lanternfell);
+const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
 const latticeSide = tileSize / coarseCell + 3;
@@ -143,6 +149,16 @@ export function generateTile(
 		originX + tileSize + waterMargin,
 		originY + tileSize + waterMargin,
 	);
+	// A road within reach of a Lanternfell tile grades the ground along it (road-grade.ts).
+	const graded =
+		lattice.profileActive[lanternProfile] === true &&
+		wideRoadsTouch(
+			waters,
+			originX - waterMargin,
+			originY - waterMargin,
+			originX + tileSize + waterMargin,
+			originY + tileSize + waterMargin,
+		);
 	// One extra ring of heights on every side, so the slope of an edge sample reads its true
 	// neighbours in the next tile and the two tiles agree on it.
 	const wide = grid + 2;
@@ -162,6 +178,18 @@ export function generateTile(
 				riverSquared[at] = river;
 				roadSquared[at] = road;
 				height = carve(height, lattice, x, y, tx, ty, river, road);
+			}
+			if (graded && roadHit(waters, x, y, roadHitSpot)) {
+				const share =
+					sampleLattice(
+						lattice.profileWeight[lanternProfile] as Float64Array,
+						x,
+						y,
+						tx,
+						ty,
+					) * gradeWeight(roadHitSpot.distanceSquared);
+				if (share > 0)
+					height += (gradedHeight(seed, waters, roadHitSpot) - height) * share;
 			}
 			field[at] = height;
 		}
@@ -515,7 +543,7 @@ const crustBed = 0.85;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */
-const waterMargin = 40;
+const waterMargin = 72;
 
 function lerp(from: number, to: number, t: number): number {
 	return from + (to - from) * t;
