@@ -56,19 +56,6 @@ const mixEast = bytesOf(bakedBorderData.mix.east, sampleCount * 2);
 const mixSouth = bytesOf(bakedBorderData.mix.south, sampleCount * 2);
 const mixNorth = bytesOf(bakedBorderData.mix.north, sampleCount * 2);
 
-/** A point where the baked river leaves the square, with the unit direction it leaves in. */
-export type RiverExit = { x: number; y: number; dx: number; dy: number };
-
-/**
- * Where the baked river crosses the south and the north border, and the unit direction (`dx`, `dy`)
- * it leaves the square in, so the generated river can start on the same point and bend away from the
- * same heading instead of kinking at the border.
- */
-export const bakedRiverExits: readonly [RiverExit, RiverExit] = [
-	bakedBorderData.riverExits[0] as RiverExit,
-	bakedBorderData.riverExits[1] as RiverExit,
-];
-
 /** The baked height, in metres, at the border sample `index` of a side. */
 function metres(side: Uint16Array, index: number): number {
 	return (

@@ -1,10 +1,7 @@
 import { expect, test } from "vitest";
-import {
-	apronReach,
-	bakedRiverExits,
-	borderPoint,
-	touchesApron,
-} from "./baked-border";
+import { apronReach, borderPoint, touchesApron } from "./baked-border";
+import { bakedBorderData } from "./baked-border-data";
+import { riverExits } from "./polylines";
 
 const tile = 1024;
 /** The baked square of Thistlewake, in metres on both axes. */
@@ -66,13 +63,18 @@ test("the border carries the baked ground blend: weights are bytes and a river c
 	expect(point.earth).toBeGreaterThanOrEqual(0);
 	expect(point.earth + point.pebbles).toBeLessThanOrEqual(255);
 	// The baked river leaves the square at the south border, on the pebbles of its own bed.
-	const [south, north] = bakedRiverExits;
+	const [south, north] = riverExits;
 	expect(borderPoint(south.x, south.y - 1).pebbles).toBeGreaterThan(100);
 	expect(borderPoint(north.x, north.y + 1).pebbles).toBeGreaterThan(100);
 });
 
-test("the baked river exits point away from the square", () => {
-	const [south, north] = bakedRiverExits;
+test("the fixed river exits are where the baked river crosses the border", () => {
+	// The generated river outside the square and the baked one inside meet on these points (M-2033).
+	expect(riverExits).toEqual(bakedBorderData.riverExits);
+});
+
+test("the river exits point away from the square", () => {
+	const [south, north] = riverExits;
 	expect(south.y).toBe(bakedSquare.min);
 	expect(north.y).toBe(bakedSquare.max);
 	expect(south.dy).toBeLessThan(0);
