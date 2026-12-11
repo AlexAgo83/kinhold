@@ -1,3 +1,4 @@
+import { smoothstep } from "./biome-profile";
 import { fractalNoise } from "./noise";
 import {
 	falloff,
@@ -117,13 +118,60 @@ export function coarseHeightAt(
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
 	const river = riverDistanceSquared(waterways(seed), x, y);
-	if (river < riverReach * riverReach)
+	if (river < riverReach * riverReach) {
 		height -= valleyDepth * falloff(river, valleyReach);
+		height = cutGorge(height, river, y, weights[ochreIndex] as number);
+	}
 	return height;
+}
+
+/**
+ * How much of the gorge floor a point is on, from 0 beyond its walls to 1 on its floor (the river's
+ * own share of the cut, without the Ochre weight): the Ochre Steps profile lays no mesa steps there,
+ * so the river does not climb them.
+ */
+export function gorgeShare(seed: number, x: number, y: number): number {
+	if (y >= gorgeStartY) return 0;
+	const river = riverDistanceSquared(waterways(seed), x, y);
+	if (river >= gorgeEdge * gorgeEdge) return 0;
+	return 1 - smoothstep(gorgeFloor, gorgeEdge, Math.sqrt(river));
+}
+
+/** Where the Ochre Steps sit in the biome weights. */
+const ochreIndex = biomeIds.indexOf("ochre-steps");
+
+/**
+ * The gorge of the Great river through the Ochre Steps (broad-plan.md: "where the river sinks into a
+ * gorge", M-2001). The mesas rise 60 to 100 m above the level the river enters them at, so instead of
+ * climbing them the river keeps a bed that only falls downstream: it starts at `gorgeTop` metres where
+ * the river comes south of `gorgeStartY` and falls `gorgeFall` metres per metre southwards, the way the
+ * river runs there. Ground above the bed is cut down to it on a floor `gorgeFloor` metres either side of
+ * the river, with walls out to `gorgeEdge`; ground below it is left as it is. The cut comes in with the
+ * Ochre weight, full from a weight of `gorgeBlend`, so it fades at the edge of the biome.
+ */
+function cutGorge(
+	height: number,
+	riverSquared: number,
+	y: number,
+	ochre: number,
+): number {
+	if (ochre <= 0 || y >= gorgeStartY) return height;
+	const bed = gorgeTop - gorgeFall * (gorgeStartY - y);
+	if (height <= bed) return height;
+	const share =
+		smoothstep(0, gorgeBlend, ochre) *
+		(1 - smoothstep(gorgeFloor, gorgeEdge, Math.sqrt(riverSquared)));
+	return height - (height - bed) * share;
 }
 
 /** How deep the valley of a river sinks below the surrounding ground at the coarse scale, in metres. */
 const valleyDepth = 6;
+const gorgeStartY = -5000;
+const gorgeTop = 78;
+const gorgeFall = 0.003;
+const gorgeFloor = 30;
+const gorgeEdge = 96;
+const gorgeBlend = 0.3;
 
 export function encodeHeight(height: number, range: HeightRange): number {
 	const value = Math.floor(

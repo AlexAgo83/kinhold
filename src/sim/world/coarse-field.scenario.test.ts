@@ -13,7 +13,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 	expect(differs).toBe(true);
 });
 
-const PINNED_HEIGHTS = 1022796599;
+// Re-pinned by M-2001: the gorge of the Great river through the Ochre Steps.
+const PINNED_HEIGHTS = 3238250333;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
