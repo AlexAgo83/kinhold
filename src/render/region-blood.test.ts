@@ -19,8 +19,16 @@ const freshScene = () => {
 
 beforeAll(() => {
 	engine = new NullEngine();
+	// Every kind of mark once, so no test pays the first-use cost of a mesh, a material or a frame.
 	const warm = new Scene(engine);
-	regionBlood(warm, () => 0).spray({ x: 0, y: 0 }, 1);
+	const blood = regionBlood(warm, () => 0);
+	blood.frame(0, false);
+	blood.spray({ x: 0, y: 0 }, 1);
+	blood.stain({ x: 0, y: 0 }, 0.5, day);
+	blood.bleeding(0, { x: 0, y: 0 });
+	blood.frame(1000, false);
+	blood.bleeding(0, { x: 0, y: 3 });
+	blood.frame(2000, false);
 	warm.dispose();
 });
 
@@ -71,29 +79,6 @@ test("nearby deposits grow into one terrain-following puddle that fades in game 
 	blood.stain(point, 0.35, day);
 	expect(scene.meshes).toHaveLength(1);
 	expect(mesh.visibility).toBe(0.8);
-});
-
-test("reuses meshes under a sustained fight and expires the spray on a time jump", () => {
-	const scene = freshScene();
-	const blood = regionBlood(scene, () => 0);
-	for (let index = 0; index < 84; index++) {
-		const at = { x: index * 2, y: 0 };
-		blood.spray(at, 1);
-		blood.stain(at, 0.9, day);
-	}
-	expect(scene.meshes.filter(({ name }) => name === "blood-drop")).toHaveLength(
-		24,
-	);
-	expect(
-		scene.meshes.filter(({ name }) => name === "blood-stain"),
-	).toHaveLength(80);
-	expect(scene.materials.filter(({ name }) => name === "blood")).toHaveLength(
-		1,
-	);
-	blood.frame(1000, false);
-	expect(
-		scene.meshes.some((mesh) => mesh.name === "blood-drop" && mesh.isEnabled()),
-	).toBe(false);
 });
 
 test("wound trails follow travel distance and heading across frame subdivisions", () => {

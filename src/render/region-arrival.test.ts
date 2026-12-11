@@ -1,36 +1,14 @@
 import { expect, test } from "vitest";
 import {
-	type ArrivalTerrain,
 	arrivalFits,
 	arrivalRiverGap,
 	chooseArrival,
 	firstDraw,
 } from "./region-arrival";
+import { seeds, start, valley } from "./region-arrival-fixture";
 
-/** A valley: a river along x = 0 with its water at 0, the ground rising gently on both sides. */
-const valley = (overrides: Partial<ArrivalTerrain> = {}): ArrivalTerrain => ({
-	height: (x) => 0.06 * Math.abs(x),
-	river: (x) => Math.abs(x),
-	water: () => 0,
-	inside: (x, y) => Math.abs(x) < 400 && Math.abs(y) < 400,
-	...overrides,
-});
-// On the flow line itself, as a ford start is: neither bank is nearer.
-const start = { x: 0, y: 0 };
-const seeds = Array.from({ length: 16 }, (_, i) => 1 + i * 7919);
-
-test("every seed arrives dry, above the river and on gentle ground, the whole company with it", () => {
-	const terrain = valley();
-	for (const seed of seeds) {
-		const at = chooseArrival(start, seed, terrain);
-		expect(arrivalFits(terrain, at), `seed ${seed}`).toBe(true);
-		expect(terrain.river(at.x, at.y)).toBeGreaterThanOrEqual(arrivalRiverGap);
-		expect(terrain.height(at.x, at.y)).toBeGreaterThan(0);
-		// Near enough the start that the ford is a short walk away.
-		expect(Math.hypot(at.x - start.x, at.y - start.y)).toBeLessThanOrEqual(156);
-	}
-});
-
+// The two tests that choose an arrival for every seed twice over are in
+// region-arrival.scenario.test.ts: about thirty milliseconds, too much for a unit test under load.
 test("a start already back from the water arrives further back still, never along the bank", () => {
 	const terrain = valley();
 	for (const seed of seeds) {
@@ -43,17 +21,6 @@ test("the company stays on the start's bank: the river is still to cross", () =>
 	const terrain = valley();
 	for (const seed of seeds)
 		expect(chooseArrival({ x: -4, y: 0 }, seed, terrain).x).toBeLessThan(0);
-});
-
-test("one seed always chooses the same place, and from the flow line seeds choose both banks", () => {
-	const terrain = valley();
-	const sides = new Set<number>();
-	for (const seed of seeds) {
-		const at = chooseArrival(start, seed, terrain);
-		expect(chooseArrival(start, seed, terrain)).toEqual(at);
-		sides.add(Math.sign(at.x));
-	}
-	expect(sides).toEqual(new Set([-1, 1]));
 });
 
 test("a steep bank is never chosen: the company arrives on the gentle one", () => {

@@ -2,11 +2,27 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { figureProportions } from "./figure-proportions";
 
+// One engine for the file, warmed once outside any test, so the first test does not pay Babylon's
+// start-up cost under load; every test still gets its own scene, disposed with the engine at the end.
+let engine: NullEngine;
+const scenes: Scene[] = [];
+
+beforeAll(() => {
+	engine = new NullEngine();
+	new Scene(engine).dispose();
+});
+
+afterAll(() => {
+	for (const scene of scenes.splice(0)) scene.dispose();
+	engine.dispose();
+});
+
 function rig() {
-	const scene = new Scene(new NullEngine());
+	const scene = new Scene(engine);
+	scenes.push(scene);
 	const node = (
 		name: string,
 		parent: TransformNode | null,
@@ -42,16 +58,17 @@ function rig() {
 			-0.45,
 		);
 	}
-	const at = (name: string) => {
+	const joints = root.getDescendants(false) as TransformNode[];
+	// The world matrices are recomputed once after each apply, not once per read.
+	const refresh = () => {
 		root.computeWorldMatrix(true);
-		for (const joint of root.getDescendants(false) as TransformNode[])
-			joint.computeWorldMatrix(true);
-		return (scene.getTransformNodeByName(name) as TransformNode)
+		for (const joint of joints) joint.computeWorldMatrix(true);
+	};
+	const at = (name: string) =>
+		(scene.getTransformNodeByName(name) as TransformNode)
 			.getAbsolutePosition()
 			.clone();
-	};
 	const size = (name: string) => {
-		at(name);
 		const scale = new Vector3();
 		(scene.getTransformNodeByName(name) as TransformNode)
 			.getWorldMatrix()
@@ -60,46 +77,48 @@ function rig() {
 	};
 	const shape = figureProportions(root, []);
 	if (!shape) throw new Error("Missing figure rig");
-	return { scene, shape, at, size };
+	const apply = (look: Parameters<typeof shape.apply>[0]) => {
+		shape.apply(look);
+		refresh();
+	};
+	return { shape, apply, at, size };
 }
 
 const base = { build: 0, height: 1, legs: 1, arms: 1, shoulders: 1, head: 1 };
 
 test("moves the arms and hands with the shoulders and keeps their size", () => {
-	const { scene, shape, at, size } = rig();
-	shape.apply(base);
+	const { shape, apply, at, size } = rig();
+	apply(base);
 	const hand = at("hand.L").x;
 	const handSize = size("hand.L");
-	shape.apply({ ...base, shoulders: 1.3 });
+	apply({ ...base, shoulders: 1.3 });
 	expect(shape.shoulderWide).toBeCloseTo(1, 5);
 	expect(at("hand.L").x).toBeGreaterThan(hand + 0.005);
 	expect(at("hand.R").x).toBeLessThan(-hand - 0.005);
-	shape.apply({ ...base, shoulders: 0.75 });
+	apply({ ...base, shoulders: 0.75 });
 	expect(shape.shoulderWide).toBe(0);
 	expect(at("hand.L").x).toBeLessThan(hand - 0.004);
 	for (const axis of ["x", "y", "z"] as const)
 		expect(size("hand.L")[axis]).toBeCloseTo(handSize[axis], 5);
-	scene.getEngine().dispose();
 });
 
 test("lengthens the legs by moving the knee and ankle, keeping the foot's size", () => {
-	const { scene, shape, at, size } = rig();
-	shape.apply(base);
+	const { apply, at, size } = rig();
+	apply(base);
 	const ankle = at("foot.L").y;
-	shape.apply({ ...base, legs: 0.8, build: 1 });
+	apply({ ...base, legs: 0.8, build: 1 });
 	expect(at("foot.L").y).toBeCloseTo(1 - 0.9 * 0.8, 5);
 	expect(ankle).toBeCloseTo(0.1, 5);
 	for (const axis of ["x", "y", "z"] as const)
 		expect(size("foot.L")[axis]).toBeCloseTo(1, 5);
-	scene.getEngine().dispose();
 });
 
 test("thickens the thighs, upper arms and waist with build but keeps the chest, head and feet", () => {
-	const { scene, shape, at, size } = rig();
-	shape.apply(base);
+	const { apply, at, size } = rig();
+	apply(base);
 	const head = at("head");
 	for (const build of [-1, 1]) {
-		shape.apply({ ...base, build });
+		apply({ ...base, build });
 		const girth = 1 + 0.15 * build;
 		expect(size("thigh.L").x).toBeCloseTo(girth, 5);
 		expect(size("thigh.L").y).toBeCloseTo(1, 5);
@@ -109,5 +128,4 @@ test("thickens the thighs, upper arms and waist with build but keeps the chest, 
 				expect(size(name)[axis], `${name} ${axis}`).toBeCloseTo(1, 5);
 		expect(at("head").y).toBeCloseTo(head.y, 5);
 	}
-	scene.getEngine().dispose();
 });
