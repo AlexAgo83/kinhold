@@ -157,7 +157,7 @@ export async function createRegionTiles(
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
 	const look = generator?.look;
 	const water = generator?.water;
-	let waterMaterials: ReturnType<typeof stillWaterMaterials> | undefined;
+	const waterMaterials = water && stillWaterMaterials(scene);
 	const dress = createRegionFlora(
 		scene,
 		{
@@ -336,10 +336,10 @@ export async function createRegionTiles(
 			data.salt,
 			look && ((x, z) => look.at(x, z).ground),
 		);
-		if (water)
+		if (water && waterMaterials)
 			tile.water = buildTileWater(
 				scene,
-				(waterMaterials ??= stillWaterMaterials(scene)),
+				waterMaterials,
 				tile.x * tileSize,
 				tile.z * tileSize,
 				tileSize,
