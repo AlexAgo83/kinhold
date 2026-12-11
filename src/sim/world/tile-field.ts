@@ -248,8 +248,10 @@ export function generateTile(
 	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
-	if (touchesApron(originX, originY, tileSize))
-		meetBakedBorder(field, wide, originX, originY, spacing);
+	// With the start profile the square itself is generated (M-2035): there is no baked border to meet.
+	const apron =
+		!options.startProfile && touchesApron(originX, originY, tileSize);
+	if (apron) meetBakedBorder(field, wide, originX, originY, spacing);
 	options.mark?.("height-border");
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
@@ -299,8 +301,7 @@ export function generateTile(
 	}
 	options.mark?.("ground");
 	// The ground blend meets the baked one the same way the heights do.
-	if (touchesApron(originX, originY, tileSize))
-		meetBakedGround(pixels, grid, originX, originY, spacing);
+	if (apron) meetBakedGround(pixels, grid, originX, originY, spacing);
 	options.mark?.("ground-border");
 	return { heights, pixels };
 }

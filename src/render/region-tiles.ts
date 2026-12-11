@@ -135,7 +135,10 @@ export async function createRegionTiles(
 	function tileAt(x: number, z: number) {
 		return key(tileCell(x, tileSize, farEdge), tileCell(z, tileSize, farEdge));
 	}
-	const tiles: Tile[] = tileList(region.tiles, generator?.around(region.tiles));
+	const tiles: Tile[] = tileList(
+		generator?.replacesBaked ? [] : region.tiles,
+		generator?.around(region.tiles),
+	);
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));
 	// The tiles loading, loaded or built: the only ones the streaming has anything to do with besides
 	// those round the player, so the list of every tile of the Broad is never walked per frame.

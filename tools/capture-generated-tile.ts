@@ -109,6 +109,8 @@ type Reload = {
 	north?: number;
 	/** A camera to save in place of the old one (see CameraView in src/render/ford-camera.ts). */
 	camera?: Record<string, number | boolean>;
+	/** Loads with the developer setting that generates the start square in place of the baked one (M-2035). */
+	generatedStart?: boolean;
 };
 
 /**
@@ -142,7 +144,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	);
 	if (!id) throw new Error("The game was not saved");
 	await page.goto(
-		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}`,
+		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}${options.generatedStart ? "&start=generated" : ""}`,
 	);
 	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
 	const loaded = page.locator(".kf-base-canvas[data-ready=true]");
