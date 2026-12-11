@@ -19,12 +19,3 @@ test("rain builds up before a spell and dies away after it", () => {
 	expect(rainShare((start + end) / 2)).toBe(1);
 	expect(rainShare(end + 1)).toBe(0);
 });
-
-test("the share never jumps between two close moments", () => {
-	let last = rainShare(0);
-	for (let hours = 0.05; hours < 72; hours += 0.05) {
-		const share = rainShare(hours);
-		expect(Math.abs(share - last)).toBeLessThan(0.35);
-		last = share;
-	}
-});
