@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { storedRange } from "./world-relief";
 import { hex, sameEdge, tileInfo } from "./world-tiles";
 
 // The tiles of seed 7 the generator's own golden test pins: the studio must read the same checksums.
@@ -40,4 +42,29 @@ test("a coarse tile keeps the edges of the tile it came from", () => {
 	const b = tileInfo(7, 15, -9, 16);
 	expect(a.east.heights).toHaveLength(65);
 	expect(sameEdge(a.east, b.west)).toBe(true);
+});
+
+test("the relief kept for the Tile relief layer is every second sample of the tile", () => {
+	const fixed = tile(14, -9);
+	expect(fixed.relief).toHaveLength(257 * 257);
+	// Its south row, north row and east column are the same ground as the edges the Seams layer keeps.
+	for (let index = 0; index < 257; index++) {
+		expect(fixed.relief[index]).toBe(fixed.south.heights[index * 2]);
+		expect(fixed.relief[256 * 257 + index]).toBe(
+			fixed.north.heights[index * 2],
+		);
+		expect(fixed.relief[index * 257 + 256]).toBe(fixed.east.heights[index * 2]);
+	}
+});
+
+test("the stored height range the Tile relief layer decodes with is the generator's own", () => {
+	// The generator keeps its range private (src/sim is not the studio's to change), so the source is read:
+	// a change of the range there fails this test instead of drifting the layer's metres silently.
+	const source = readFileSync("src/sim/world/tile-field.ts", "utf8");
+	const found =
+		/heightRange: HeightRange = \{ min: (-?\d+), max: (-?\d+) \}/.exec(source);
+	expect(found).not.toBeNull();
+	expect({ min: Number(found?.[1]), max: Number(found?.[2]) }).toEqual(
+		storedRange,
+	);
 });

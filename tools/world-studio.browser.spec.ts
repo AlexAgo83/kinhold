@@ -155,6 +155,43 @@ for (const theme of ["parchment", "dusk"] as const) {
 		).toHaveText(/^0 \/ \d+$/);
 		await page.screenshot({ path: `${folder}/world-8-seams-${theme}.png` });
 		expectThemesDiffer("world-8-seams", theme);
+
+		// The Tile relief layer draws the real generated 2 m ground of the window, on the game's own seed (1).
+		await page
+			.getByRole("button", { name: "Comparer deux graines", exact: true })
+			.click();
+		await expect(canvas).toHaveAttribute("data-world-compare", "false");
+		await seedField.fill("1");
+		await seedField.press("Enter");
+		await expect(note).not.toContainText("Calcul", { timeout: 150_000 });
+		await page
+			.getByRole("button", { name: "Relief de tuile", exact: true })
+			.click();
+		await expect(canvas).toHaveAttribute("data-world-layer", "relief");
+		const range = page
+			.locator(".kf-world__row", { hasText: "Hauteurs de la fenêtre" })
+			.locator("output");
+		// A real click picks the tile, the wheel zooms onto it, the window of 5 x 5 tiles is drawn around it.
+		const view = async (name: string, x: number, y: number) => {
+			await page.getByRole("button", { name: "Tout le Broad" }).click();
+			const target = at(x, y);
+			await page.mouse.click(target.x, target.y);
+			await expect(canvas).toHaveAttribute(
+				"data-world-tiles",
+				/^([1-9]\d*)\/\1$/,
+				{ timeout: 120_000 },
+			);
+			await page.mouse.move(target.x, target.y);
+			await page.mouse.wheel(0, -1700);
+			await expect(range).toHaveText(/→/);
+			await page.screenshot({ path: `${folder}/world-${name}-${theme}.png` });
+			expectThemesDiffer(`world-${name}`, theme);
+		};
+		// The Lanternfell lake basin, an Ochre tile (the Dust Teeth camps), a tile of the Great river and one of the Long Road.
+		await view("9-relief-lanternfell", 2048, 13825);
+		await view("10-relief-ochre", 6144, -9206);
+		await view("11-relief-river", 2555, -7178);
+		await view("12-relief-road", 9226, -2028);
 		await page.getByRole("button", { name: "Hauteur", exact: true }).click();
 		expect(errors).toEqual([]);
 	});
