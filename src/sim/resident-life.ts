@@ -118,14 +118,20 @@ export function finish(
 }
 
 /** Keep a personal reserve and draw from camp before looking for a new job. */
-export function shareSupplies(r: Resident, { stock }: CampWork) {
+export function shareSupplies(
+	r: Resident,
+	{ stock }: CampWork,
+	delivery?: number,
+) {
 	const { pack } = r;
+	const rations = delivery ?? Math.max(0, pack.rations - startRations);
+	pack.rations -= rations;
+	stock.rations += rations;
+	if (delivery !== undefined) return;
+
 	const wood = Math.max(0, pack.wood - woodLow - woodTrip);
 	pack.wood -= wood;
 	stock.wood += wood;
-	const rations = Math.max(0, pack.rations - startRations);
-	pack.rations -= rations;
-	stock.rations += rations;
 	const reserve = startRations * mealFood.ration;
 	const berries = Math.min(
 		pack.berries,
@@ -219,6 +225,7 @@ export function dayWork(
 		r.task = { kind: "treat", until: at + eatHours };
 		return true;
 	}
+	if (camp?.hunt && !camp.hunt.active && camp.hunt.step()) return true;
 	const forager = camp?.role === "forager";
 	const foodNeeded =
 		foodInHand(r) < foodLow || (forager && foodValue(camp.stock) < foodLow);

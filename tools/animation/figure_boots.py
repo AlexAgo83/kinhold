@@ -27,9 +27,9 @@ CLEARANCE = 0.006
 BAND = 0.01
 # Past this a ring would read as a flared bucket; what still crosses is left for the crossing report.
 WIDEST = 1.3
-# A boot whose shaft reaches the original boot's top hides the calf panel the original hides. The laced
-# boot's shaft is short: it is drawn up to that top, as the riding boot's already is, or bare shin shows.
-TALL = ("boot-laced", "boot-riding")
+# A boot whose shaft reaches the original boot's top hides the calf panel the original hides; a short shaft is
+# drawn up to that top, as the riding boot's already is, or bare shin shows.
+TALL = ("boot-riding",)
 # Where a drawn-up shaft starts: above it, the foot and the ankle keep the generator's shape.
 SHAFT = 0.03
 # Half the width of the bend at the ball of the foot: in front of it the toe follows the ball bone whole.
@@ -217,7 +217,7 @@ def add_generated_boots(rig, folder):
             tall = path.stem in TALL
             boot = place(generated, original, side, joint["shin"].z, ankle, calf, tall)
             # The skin only: trousers are fitted over the leg, not part of it. A tall boot leaves out the calf panel,
-            # which reaches down to the heel: widening the laced boot's foot to clear it made it a third too long.
+            # which reaches down to the heel: widening a boot's foot to clear it made it a third too long.
             leg = [p for p in skin_points if not (tall and p.to_tuple() in calf_points)]
             clear_legs(boot, leg, floor + 0.01, ankle.z)
             letter = next(n for n in "LR" if n == max("LR", key=lambda n: (rig.matrix_world @ rig.data.bones[f"foot.{n}"].head_local).x * side))

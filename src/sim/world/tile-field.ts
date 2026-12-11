@@ -1,7 +1,7 @@
 import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
-import type { BiomeProfile } from "./biome-profile";
+import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import { thistlewake } from "./biome-thistlewake";
 import {
@@ -28,6 +28,12 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
+import {
+	startFord,
+	startRiverDistanceSquared,
+	startRiverTouches,
+	startValley,
+} from "./start-river";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -82,8 +88,10 @@ const lanternProfile = profiles.indexOf(lanternfell);
 const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
-const latticeSide = tileSize / coarseCell + 3;
-const latticeOffset = 1;
+// Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
+// points across, one more than the bilinear read (M-2033).
+const latticeSide = tileSize / coarseCell + 5;
+const latticeOffset = 2;
 
 export type GeneratedTile = {
 	heights: Uint16Array;
@@ -97,6 +105,11 @@ export type TileOptions = {
 	 * Off by default, so every tile is what it was before the profile existed.
 	 */
 	startProfile?: boolean;
+	/**
+	 * Called as each stage of the tile ends (lattice, heights, height-border, ground, ground-border), so a
+	 * measuring tool can time them; the simulation itself reads no clock.
+	 */
+	mark?: (stage: string) => void;
 };
 
 type Lattice = {
@@ -112,6 +125,11 @@ type Lattice = {
 	profileRelief: Float64Array[];
 	/** Per profile: whether its biome has any weight in this tile, so other tiles skip its cost. */
 	profileActive: boolean[];
+	/**
+	 * With the start profile, how much of the Thistlewake hills the valley along the river across the start
+	 * square leaves at the lattice points (start-river.ts): below 1 within 320 m of the river.
+	 */
+	valley?: Float64Array;
 };
 
 /**
@@ -139,16 +157,29 @@ export function generateTile(
 		ty,
 		options.startProfile ? profiles.length : defaultProfileCount,
 	);
+	options.mark?.("lattice");
 	const waters = waterways(seed);
 	// A tile with no river or road within reach skips every water test and stays byte for byte what
 	// it was before the waterways existed.
-	const wet = waterwaysTouch(
-		waters,
-		originX - waterMargin,
-		originY - waterMargin,
-		originX + tileSize + waterMargin,
-		originY + tileSize + waterMargin,
-	);
+	const startRiver =
+		options.startProfile === true &&
+		startRiverTouches(
+			seed,
+			originX - waterMargin,
+			originY - waterMargin,
+			originX + tileSize + waterMargin,
+			originY + tileSize + waterMargin,
+		);
+	const ford = startFord(seed);
+	const wet =
+		startRiver ||
+		waterwaysTouch(
+			waters,
+			originX - waterMargin,
+			originY - waterMargin,
+			originX + tileSize + waterMargin,
+			originY + tileSize + waterMargin,
+		);
 	// A road within reach of a Lanternfell tile grades the ground along it (road-grade.ts).
 	const graded =
 		lattice.profileActive[lanternProfile] === true &&
@@ -173,11 +204,31 @@ export function generateTile(
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
 			if (riverSquared && roadSquared) {
-				const river = riverDistanceSquared(waters, x, y);
+				// heightAt left the cell of this sample located: where every corner of it lies beyond the
+				// valley (320 m), the sample is beyond the river's carving reach (100 m), so its search is skipped.
+				const river =
+					startRiver && lattice.valley && bilinear(lattice.valley) < 1
+						? Math.min(
+								riverDistanceSquared(waters, x, y),
+								startRiverDistanceSquared(seed, x, y),
+							)
+						: riverDistanceSquared(waters, x, y);
 				const road = roadDistanceSquared(waters, x, y);
 				riverSquared[at] = river;
 				roadSquared[at] = road;
-				height = carve(height, lattice, x, y, tx, ty, river, road);
+				// At the ford the channel is shallow enough to wade.
+				const depth =
+					startRiver && river < channelReach * channelReach
+						? channelDepth *
+							(fordDepth +
+								(1 - fordDepth) *
+									smoothstep(
+										fordReach,
+										fordFade,
+										Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2),
+									))
+						: channelDepth;
+				height = carve(height, lattice, x, y, tx, ty, river, road, depth);
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
 				const share =
@@ -194,10 +245,12 @@ export function generateTile(
 			field[at] = height;
 		}
 	}
+	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
 	if (touchesApron(originX, originY, tileSize))
 		meetBakedBorder(field, wide, originX, originY, spacing);
+	options.mark?.("height-border");
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
@@ -244,9 +297,11 @@ export function generateTile(
 			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
 		}
 	}
+	options.mark?.("ground");
 	// The ground blend meets the baked one the same way the heights do.
 	if (touchesApron(originX, originY, tileSize))
 		meetBakedGround(pixels, grid, originX, originY, spacing);
+	options.mark?.("ground-border");
 	return { heights, pixels };
 }
 
@@ -359,6 +414,14 @@ function coarseLattice(
 	const profileMask = profiles.map(() => new Float64Array(count));
 	const profileRelief = profiles.map(() => new Float64Array(count));
 	const profileActive = profiles.map(() => false);
+	const valley =
+		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
+	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
+	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
+	const profiledBiome =
+		profileCount > defaultProfileCount
+			? (profileBiome[defaultProfileCount] as number)
+			: -1;
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	for (let row = 0; row < latticeSide; row++) {
@@ -368,10 +431,12 @@ function coarseLattice(
 			const weights = biomeWeightsAt(seed, x, y);
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
+			if (valley) valley[index] = startValley(seed, x, y);
 			let swing = 0;
 			let tilt = 0;
 			for (let k = 0; k < 4; k++) {
-				swing += (weights[k] as number) * (detailAmplitude[k] as number);
+				if (k !== profiledBiome)
+					swing += (weights[k] as number) * (detailAmplitude[k] as number);
 				tilt += (weights[k] as number) * (earthLean[k] as number);
 			}
 			amplitude[index] = swing;
@@ -386,12 +451,11 @@ function coarseLattice(
 					const mask = profile.mask(seed, x, y);
 					(profileMask[p] as Float64Array)[index] = mask;
 					if (profile.relief)
-						(profileRelief[p] as Float64Array)[index] = profile.relief(
-							seed,
-							x,
-							y,
-							mask,
-						);
+						(profileRelief[p] as Float64Array)[index] =
+							profile.relief(seed, x, y, mask) *
+							// The Thistlewake hills open into a valley along the river across the start
+							// square; the grain and the ravines stay on its floor (M-2033).
+							(p === defaultProfileCount ? (valley?.[index] ?? 1) : 1);
 				}
 			}
 		}
@@ -405,6 +469,7 @@ function coarseLattice(
 		profileMask,
 		profileRelief,
 		profileActive,
+		valley,
 	};
 }
 
@@ -416,20 +481,84 @@ function sampleLattice(
 	tx: number,
 	ty: number,
 ): number {
-	const cellX = Math.floor(x / coarseCell);
-	const cellY = Math.floor(y / coarseCell);
-	const fractionX = (x - cellX * coarseCell) / coarseCell;
-	const fractionY = (y - cellY * coarseCell) / coarseCell;
-	const column = cellX - (tx * (tileSize / coarseCell) - latticeOffset);
-	const row = cellY - (ty * (tileSize / coarseCell) - latticeOffset);
-	const at = row * latticeSide + column;
-	const near = lerp(values[at] as number, values[at + 1] as number, fractionX);
+	locate(x, y, tx, ty);
+	return bilinear(values);
+}
+
+// The lattice cell of the sample being read and the place in it, from 0 to 1: filled once a sample by
+// locate, so every array read for that sample skips the same index arithmetic (M-2033).
+let cellAt = 0;
+let cellX = 0;
+let cellY = 0;
+
+function locate(x: number, y: number, tx: number, ty: number): void {
+	const column = Math.floor(x / coarseCell);
+	const row = Math.floor(y / coarseCell);
+	cellX = (x - column * coarseCell) / coarseCell;
+	cellY = (y - row * coarseCell) / coarseCell;
+	cellAt =
+		(row - (ty * (tileSize / coarseCell) - latticeOffset)) * latticeSide +
+		column -
+		(tx * (tileSize / coarseCell) - latticeOffset);
+}
+
+/** The bilinear read of one lattice array in the cell `locate` found. */
+function bilinear(values: Float64Array): number {
+	const at = cellAt;
+	const near = lerp(values[at] as number, values[at + 1] as number, cellX);
 	const far = lerp(
 		values[at + latticeSide] as number,
 		values[at + latticeSide + 1] as number,
-		fractionX,
+		cellX,
 	);
-	return lerp(near, far, fractionY);
+	return lerp(near, far, cellY);
+}
+
+/** Catmull-Rom read of one lattice array in the cell `locate` found: continuous in value and slope across cells. */
+function smooth(values: Float64Array): number {
+	const t = cellX;
+	let at = cellAt - latticeSide;
+	const a = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const b = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const c = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const d = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	return catmullRom(a, b, c, d, cellY);
+}
+
+function catmullRom(a: number, b: number, c: number, d: number, t: number) {
+	return (
+		b +
+		0.5 *
+			t *
+			(c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+	);
 }
 
 function heightAt(
@@ -440,37 +569,37 @@ function heightAt(
 	ty: number,
 	lattice: Lattice,
 ): number {
-	const base = sampleLattice(lattice.height, x, y, tx, ty);
-	const swing = sampleLattice(lattice.amplitude, x, y, tx, ty);
-	const detail = fractalNoise(
-		seed,
-		layerDetail,
-		x / detailScale,
-		y / detailScale,
-		detailOctaves,
-	);
-	let height = base + swing * (detail - 0.5) * 2;
+	locate(x, y, tx, ty);
+	const base = bilinear(lattice.height);
+	const swing = bilinear(lattice.amplitude);
+	let height = base;
+	if (swing !== 0)
+		height +=
+			swing *
+			(fractalNoise(
+				seed,
+				layerDetail,
+				x / detailScale,
+				y / detailScale,
+				detailOctaves,
+			) -
+				0.5) *
+			2;
 	for (let p = 0; p < lattice.profileCount; p++) {
 		if (!lattice.profileActive[p]) continue;
-		const weight = sampleLattice(
-			lattice.profileWeight[p] as Float64Array,
-			x,
-			y,
-			tx,
-			ty,
-		);
+		const weight = bilinear(lattice.profileWeight[p] as Float64Array);
 		if (weight <= 0) continue;
-		const mask = sampleLattice(
-			lattice.profileMask[p] as Float64Array,
-			x,
-			y,
-			tx,
-			ty,
-		);
+		const mask = bilinear(lattice.profileMask[p] as Float64Array);
 		const profile = profiles[p] as BiomeProfile;
-		const relief = profile.relief
-			? sampleLattice(lattice.profileRelief[p] as Float64Array, x, y, tx, ty)
-			: 0;
+		const reliefs = lattice.profileRelief[p] as Float64Array;
+		// The Thistlewake relief is read with a smooth curve: a bilinear read of its swells drew the facets of
+		// the 32 m lattice in the hillshade (M-2033). The other biomes keep their bilinear read.
+		const relief = !profile.relief
+			? 0
+			: p === defaultProfileCount
+				? smooth(reliefs)
+				: bilinear(reliefs);
+		// The offset reads no lattice, so the located cell still holds for the next profile.
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
 	}
 	return height;
@@ -527,6 +656,7 @@ function carve(
 	ty: number,
 	river: number,
 	road: number,
+	depth: number,
 ): number {
 	let carved = height;
 	if (road < roadReach * roadReach) {
@@ -534,7 +664,7 @@ function carve(
 		carved += (base - carved) * roadBed(road);
 	}
 	if (river < channelReach * channelReach)
-		carved -= channelDepth * falloff(river, channelReach);
+		carved -= depth * falloff(river, channelReach);
 	return carved;
 }
 
@@ -542,6 +672,10 @@ function carve(
 const crustBed = 0.85;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
+/** The share of that depth left at the ford of the start square, and how far its shallows reach, in metres. */
+const fordDepth = 0.15;
+const fordReach = 25;
+const fordFade = 90;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */
 const waterMargin = 72;
 

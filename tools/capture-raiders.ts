@@ -6,7 +6,7 @@ type Point = { x: number; y: number };
 const read = async <Shape>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as Shape;
 
-/** Light, middling and heavy gear: no boots nor hat, then a hood and laced boots, then a gambeson, helmet and cloak. */
+/** Light, middling and heavy gear: no boots nor hat, then a hood and boots, then a gambeson, helmet and cloak. */
 const gear = [
 	[
 		["knife", "rightHand"],
@@ -17,7 +17,7 @@ const gear = [
 		["knife", "rightHand"],
 		["shirt", "under"],
 		["braies", "legs"],
-		["lacedBoots", "feet"],
+		["boots", "feet"],
 		["hood", "head"],
 	],
 	[

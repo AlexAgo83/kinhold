@@ -2,8 +2,9 @@
  * A generated garment beside the figure's own, on both bodies, at rest and walking: in the Studio's Equipment tab
  * from the front and the side, then in game on the company, the lead picked and sent across the screen by real
  * mouse clicks, the garment worn by a saved company. The garment is any entry of tools/animation/garments.json,
- * named by the scenario: `garment-studio:leatherMail`, `garment:longTrousers`; `shirt` and `shirt-studio` stay
- * the hemp shirt. A new garment needs its entry, not a new capture file.
+ * named by the scenario (`garment-studio:<item>`, `garment:<item>`); `shirt` and `shirt-studio` take the first
+ * entry. A new garment needs its entry, not a new capture file. None is declared since the five generated garments
+ * were taken out of the game (M-2022), so these scenarios stop at once with that message until one is.
  */
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -24,19 +25,20 @@ const own = {
 	trousers: { group: "Pantalon", item: "braies", at: "legs" },
 } as const;
 
-/** The garment a scenario names (`garment:<item>`), the hemp shirt when it names none. */
-export function garmentFor(item = "hempShirt") {
+/** The garment a scenario names (`garment:<item>`), the first declared one when it names none. */
+export function garmentFor(item = declared[0]?.item) {
 	const garment = declared.find((entry) => entry.item === item);
-	if (!garment) throw new Error(`No garment ${item} in garments.json`);
+	if (!garment)
+		throw new Error(`No generated garment ${item ?? ""} in garments.json`);
 	const base = own[garment.kind];
 	return {
 		...base,
 		stages: [
 			["before", base.group, base.item],
-			[item, garment.garmentName.fr, item],
+			[garment.item, garment.garmentName.fr, garment.item],
 		] as const,
 		kinds: new Set<string>([base.item, ...declared.map((entry) => entry.item)]),
-		item,
+		item: garment.item,
 	};
 }
 

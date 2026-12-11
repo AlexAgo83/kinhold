@@ -123,7 +123,11 @@ export function spawnRoamers(
 }
 
 /** Wanderers out of every member's way that have drifted far off are gone. */
-export function retireRoamers(dogs: Dog[], company: readonly MapPoint[]) {
+export function retireRoamers(
+	dogs: Dog[],
+	company: readonly MapPoint[],
+	keep?: (dog: Dog) => boolean,
+) {
 	for (const dog of dogs)
 		if (
 			dog.band !== undefined &&
@@ -131,7 +135,8 @@ export function retireRoamers(dogs: Dog[], company: readonly MapPoint[]) {
 				dog.state === "lurk" ||
 				dog.state === "graze" ||
 				dog.state === "alert") &&
-			company.every((member) => gap(member, dog) > leave)
+			company.every((member) => gap(member, dog) > leave) &&
+			!keep?.(dog)
 		)
 			dog.state = "gone";
 }

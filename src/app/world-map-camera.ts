@@ -1,15 +1,23 @@
 import type { MapPoint } from "../sim/point";
 
-/** Where the camera stands on the plan and which way it looks (a bearing, 0 is north), with half the angle it sees. */
+/**
+ * Where the camera stands on the plan and which way it looks (a bearing, 0 is north), with half the angle it sees and
+ * how far ahead it sees the ground, in metres.
+ */
 export type MapCamera = {
 	x: number;
 	y: number;
 	yaw: number;
 	halfAngle: number;
+	reach: number;
 };
 
-/** How long the view cone is on the map, in pixels, whatever the zoom. */
-const coneLength = 96;
+/** The ground the cone stands for, in metres: a few steps at the closest, the far plain when the view meets the sky. */
+export const nearestReach = 30;
+export const farthestReach = 2000;
+/** And its length on the map, in pixels: readable at the widest zoom, never filling the map. */
+export const shortestCone = 28;
+export const longestCone = 260;
 const narrowest = 0.12;
 const widest = 1.4;
 
@@ -20,30 +28,50 @@ export function halfAngleOf(fov: number, aspect: number) {
 }
 
 /**
- * The camera as the map shows it, from the ears the render layer already keeps: its position and the direction it
- * looks along, in world units where the plan's y is the world's z. A camera looking straight down has no heading.
+ * How far from its foot a camera sees the ground: where the top of its picture (`fov` is the vertical field) meets
+ * the plane of the point it looks at, `height` metres below it and `ahead` metres away on the plan. A view whose top
+ * reaches the horizon sees the far plain.
+ */
+export function groundReach(height: number, ahead: number, fov: number) {
+	const top = Math.atan2(height, ahead) - fov / 2;
+	const reach = top > 0 ? height / Math.tan(top) : farthestReach;
+	return Math.min(farthestReach, Math.max(nearestReach, reach));
+}
+
+/**
+ * The camera as the map shows it, from the ears the render layer already keeps: its position, the direction it
+ * looks along and the point it looks at, in world units where the plan's y is the world's z. A camera looking
+ * straight down has no heading.
  */
 export function cameraOnMap(
 	listener: {
 		position: readonly [number, number, number];
 		forward: readonly [number, number, number];
+		target: readonly [number, number, number];
 	},
 	fov: number,
 	aspect: number,
 ): MapCamera | undefined {
+	const [x, y, z] = listener.position;
 	const [forwardX, , forwardZ] = listener.forward;
 	if (Math.hypot(forwardX, forwardZ) < 1e-3) return undefined;
+	const [targetX, targetY, targetZ] = listener.target;
 	return {
-		x: listener.position[0],
-		y: listener.position[2],
+		x,
+		y: z,
 		yaw: Math.atan2(forwardX, forwardZ),
 		halfAngle: halfAngleOf(fov, aspect),
+		reach: groundReach(y - targetY, Math.hypot(targetX - x, targetZ - z), fov),
 	};
 }
 
-/** The metres the cone reaches at a zoom, so it keeps the same size on the screen. */
-export function coneMetres(metresPerPixel: number) {
-	return coneLength * metresPerPixel;
+/** The metres the cone reaches on a map at this zoom: the camera's reach, kept between a readable and a modest length. */
+export function coneMetres(camera: MapCamera, metresPerPixel: number) {
+	const pixels = Math.min(
+		longestCone,
+		Math.max(shortestCone, camera.reach / metresPerPixel),
+	);
+	return pixels * metresPerPixel;
 }
 
 /** The cone's corners in plan metres, ordered from the camera to its left and right edges as seen in the game. */

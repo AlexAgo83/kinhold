@@ -480,6 +480,7 @@ export function regionPackSession(
 			if (dog) dog.state = "gone";
 		},
 		/** Where the living hostiles stand (game and the dead excluded): anyone out of the fight keeps away from them. */
+		huntingAnimals: (): readonly Dog[] => dogs,
 		hostiles: (): MapPoint[] =>
 			dogs
 				.filter(
@@ -595,7 +596,7 @@ export function regionPackSession(
 					roamed.clear();
 				}
 				spawnRoamers(dogs, around, roamSeed, day, roamed, view.walkable);
-				retireRoamers(dogs, around);
+				retireRoamers(dogs, around, session.keepsDeer);
 			} else if (
 				!session.calm &&
 				lead &&
@@ -684,7 +685,14 @@ export function regionPackSession(
 			// A spared raider walks after the company while it waits to be asked, fight or no fight.
 			if (dt > 0)
 				for (const dog of dogs) if (dog.spared) trail(dog, preysAt(places), dt);
-			if (dt > 0 && packActive(dogs)) {
+			if (
+				dt > 0 &&
+				(packActive(dogs) ||
+					dogs.some(
+						({ kind, state }) =>
+							kind === "deer" && state !== "gone" && state !== "dead",
+					))
+			) {
 				const preys = preysAt(places);
 				for (const threat of aim.threat.values()) fadeThreat(threat, dt);
 				// A long frame (fast time) is played in tenths of a second, so a bite or a strike is never skipped.
@@ -704,6 +712,7 @@ export function regionPackSession(
 						memberNext,
 						view.walkable,
 						windAt(total).direction,
+						session.deerManaged,
 					);
 					for (const event of fresh) {
 						popFor(session, dogs, event, health, (member) => ({

@@ -78,6 +78,13 @@ markers, the input). `src/app/world-map-view.ts` holds the view maths, with unit
   Recentre puts the company in the middle at about 15 km across.
 - **Markers.** The company is an arrow that points where it faces, in a dotted ring; the camp fire is an orange dot; a
   scale bar at the bottom left rounds to 100 m up to 10 km.
+- **Camera cone.** A wedge from where the camera stands shows what it sees (`src/app/world-map-camera.ts`). Its opening is
+  the horizontal field of view; its length is the ground the camera sees from its foot, to where the top of the picture
+  meets the plane of the point it looks at, kept between 30 m and 2,000 m (the far plain once the top of the view
+  reaches the horizon). That ground is drawn at the map's zoom, so a closer map or a higher camera at the same tilt
+  draws a longer cone, kept between 28 and 260 pixels: readable at the widest zoom, never filling the map. Close to the
+  company at a steep tilt the camera sees about a hundred metres, which stays at the shortest cone. `data-camera-cone`
+  reads "x y yaw length", the length in map pixels.
 - **Cards.** The share of the Broad walked, the biome the company stands in, the nearest place it knows (visited or only
   heard of, and how far), and the legend. The words are catalog keys `worldMap*`.
 

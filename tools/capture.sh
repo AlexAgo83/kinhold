@@ -31,7 +31,15 @@ cd ~/$repo
 git fetch -q origin "$branch"
 git checkout -qf FETCH_HEAD
 echo "CHECK capture commit \$(git log --oneline -1)" >&2
-npm ci >/dev/null 2>&1
+# npm ci only when package-lock.json changed since the last install (a hash stamp inside node_modules).
+lock="\$(sha256sum package-lock.json | cut -d' ' -f1)"
+if [ -d node_modules ] && [ "\$(cat node_modules/.capture-lock 2>/dev/null)" = "\$lock" ]; then
+  echo "CHECK capture npm ci skipped (package-lock.json unchanged)" >&2
+else
+  npm ci >/dev/null 2>&1
+  echo "\$lock" > node_modules/.capture-lock
+  echo "CHECK capture npm ci ran" >&2
+fi
 rm -rf captures
 # The worker's card lock, where it is installed, keeps two GPU runs from sharing the card.
 gpu=""; [ -x ~/.local/bin/jarvis-gpu ] && gpu="\$HOME/.local/bin/jarvis-gpu --"

@@ -11,7 +11,7 @@ const raider = {
 } as ReturnType<typeof bandits>[number];
 
 const save: RegionSave = {
-	version: 9,
+	version: 10,
 	worldSeed: 1,
 	scene: "region",
 	region: "thistlewake",

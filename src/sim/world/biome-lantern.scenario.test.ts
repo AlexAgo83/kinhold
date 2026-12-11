@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { coldLake } from "./biome-lantern";
 import { checksum } from "./checksum";
 import { generateTile } from "./tile-field";
 
@@ -59,7 +60,8 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 3244987715, pixels: 24604923 },
+		// The lake tile changed with the flat bed of the cold lake (M-2000).
+		{ heights: 2779446366, pixels: 1722707093 },
 		{ heights: 1044998866, pixels: 1997514233 },
 		{ heights: 3573552097, pixels: 990873229 },
 	]);
@@ -85,3 +87,57 @@ test("the ground is colder: more bare earth than meadow on the highlands", () =>
 	}
 	expect(earth).toBeGreaterThan(meadow * 0.4);
 });
+
+test.each([1, 7, 11])(
+	"the cold lake of seed %i fills its flat bed and never stands above its shore",
+	(seed) => {
+		const lake = coldLake(seed);
+		let wet = 0;
+		let deepest = 0;
+		let shoreLow = Number.POSITIVE_INFINITY;
+		let spill = 0;
+		const size = 1024;
+		for (
+			let tx = Math.floor((lake.x - 900) / size);
+			tx <= Math.floor((lake.x + 900) / size);
+			tx++
+		)
+			for (
+				let ty = Math.floor((lake.y - 900) / size);
+				ty <= Math.floor((lake.y + 900) / size);
+				ty++
+			) {
+				const { heights } = generateTile(seed, tx, ty, SPACING);
+				for (let row = 0; row < GRID; row++)
+					for (let column = 0; column < GRID; column++) {
+						const reach = Math.hypot(
+							tx * size + column * SPACING - lake.x,
+							ty * size + row * SPACING - lake.y,
+						);
+						const ground =
+							-160 + ((heights[row * GRID + column] as number) * 1560) / 65535;
+						if (reach < lake.radius && ground < lake.level) {
+							wet++;
+							deepest = Math.max(deepest, lake.level - ground);
+						}
+						if (Math.abs(reach - lake.radius) < SPACING)
+							shoreLow = Math.min(shoreLow, ground - lake.level);
+						// Just past the radius the water is not drawn: ground under the level there would leave it hanging.
+						if (
+							reach >= lake.radius &&
+							reach < lake.radius + 200 &&
+							ground < lake.level
+						)
+							spill++;
+					}
+			}
+		const area = (wet * SPACING * SPACING) / 1e6;
+		console.log(
+			`CHECK cold lake seed ${seed} area ${area.toFixed(2)} km2 deepest ${deepest.toFixed(1)} m shore ${shoreLow.toFixed(1)} m above spill ${spill}`,
+		);
+		expect(area).toBeGreaterThan(0.6);
+		expect(deepest).toBeGreaterThan(15);
+		expect(shoreLow).toBeGreaterThan(0);
+		expect(spill).toBe(0);
+	},
+);

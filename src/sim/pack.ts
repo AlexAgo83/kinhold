@@ -1,8 +1,6 @@
 import {
-	fightPace,
 	hitChance,
 	type Stance,
-	shake,
 	strikeDamage,
 	strikeInterval,
 	type Weapon,
@@ -14,9 +12,7 @@ import { hurtHostile, type NpcGear, strength } from "./npc";
 export { bandits } from "./npc";
 
 import { isDeer, stepDeer } from "./deer";
-import { strikeCadence, woundShake } from "./morale";
 import {
-	addThreat,
 	claimPlace,
 	placePoint,
 	ringPlaces,
@@ -32,7 +28,6 @@ import {
 	chaseSpeed,
 	gap,
 	isWolf,
-	nearestDog,
 	reach,
 	sight,
 	standing,
@@ -40,7 +35,7 @@ import {
 } from "./pack-rules";
 import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
-import { armForce } from "./wounds";
+import { strikeMember } from "./pack-strike";
 
 export { reach, strikeHeading } from "./pack-rules";
 
@@ -213,6 +208,7 @@ export function stepPack(
 	walkable?: (x: number, y: number) => boolean,
 	/** Where the wind blows toward, radians on the map: deer smell those upwind of them. */
 	wind = 0,
+	deerManaged?: (dog: Dog) => boolean,
 ): PackEvent[] {
 	const events: PackEvent[] = [];
 	const broken = (crew: Crew) =>
@@ -225,6 +221,7 @@ export function stepPack(
 	dogs.forEach((dog, index) => {
 		if (dog.state === "dead" || dog.state === "gone" || dog.spared) return;
 		if (isDeer(dog)) {
+			if (deerManaged?.(dog)) return;
 			events.push(
 				...stepDeer(dog, index, dogs, company, clock, dt, random, wind),
 			);
@@ -365,47 +362,16 @@ export function stepPack(
 	separate(dogs, company, dt, walkable);
 	noteStalls(dogs, from, dt, clock, runPace);
 	company.forEach((member, index) => {
-		if (
-			!standing(member) ||
-			member.stance === "flee" ||
-			clock < (memberNext[index] ?? 0)
-		)
-			return;
-		const target = nearestDog(dogs, member, member.target);
-		if (target === undefined) return;
-		const dog = dogs[target] as Dog;
-		memberNext[index] =
-			clock +
-			strikeInterval(member.weapon, fightPace(member.profile)) *
-				strikeCadence(member.profile.needs.morale);
-		const chance = hitChance(
-			member.profile.stats.melee.level,
-			reeling(dog, clock) ? 0 : dog.parry,
+		const strike = strikeMember(
+			dogs,
+			member,
+			index,
+			clock,
+			random,
+			hour,
+			memberNext,
 		);
-		const roll = random();
-		const hit = roll < chance;
-		let slain = false;
-		if (hit) {
-			const { lost, out } = hurtHostile(
-				dog,
-				Math.round(
-					strikeDamage(member.weapon, member.profile.stats.strength.level) *
-						armForce(member.profile),
-				),
-				member.weapon,
-				random,
-				hour,
-			);
-			slain = out;
-			dog.hitAt = clock;
-			dog.threat ??= {};
-			addThreat(dog.threat, index, lost);
-			if (dog.profile) shake(dog.profile, woundShake(lost));
-			if (!dog.profile && onLegs(roll, chance, member.weapon))
-				dog.legs = (dog.legs ?? 0) + lost;
-		}
-		if (slain) dog.state = "dead";
-		events.push({ type: "strike", member: index, dog: target, hit, slain });
+		if (strike) events.push(strike);
 	});
 	crews.forEach((crew, index) => {
 		const first = dogs.find((dog) => crewOf(dog) === crew);
