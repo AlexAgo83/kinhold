@@ -145,6 +145,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-tile-source.ts](../src/render/region-tile-source.ts)
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
 - [src/render/region-timing.ts](../src/render/region-timing.ts) +test
+- [src/render/salt-light.ts](../src/render/salt-light.ts) +test
 - [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
 - [src/render/skin-layers.ts](../src/render/skin-layers.ts)
 - [src/render/skin-paint-fixture.ts](../src/render/skin-paint-fixture.ts)
@@ -331,6 +332,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-resident.ts](../tools/capture-resident.ts)
 - [tools/capture-rest.ts](../tools/capture-rest.ts)
 - [tools/capture-roam.ts](../tools/capture-roam.ts)
+- [tools/capture-salt-night.ts](../tools/capture-salt-night.ts)
 - [tools/capture-settings.ts](../tools/capture-settings.ts)
 - [tools/capture-sheet.ts](../tools/capture-sheet.ts)
 - [tools/capture-skin.ts](../tools/capture-skin.ts)
