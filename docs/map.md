@@ -312,6 +312,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/bench-scenes.mjs](../tools/bench-scenes.mjs)
 - [tools/bench-world-border.mjs](../tools/bench-world-border.mjs)
 - [tools/bench-world-tile.mjs](../tools/bench-world-tile.mjs)
+- [tools/biome-relief.mjs](../tools/biome-relief.mjs)
 - [tools/boot.browser.spec.ts](../tools/boot.browser.spec.ts)
 - [tools/browser-suite.mjs](../tools/browser-suite.mjs)
 - [tools/build-figures-receipt.scenario.test.ts](../tools/build-figures-receipt.scenario.test.ts)

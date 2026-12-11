@@ -207,3 +207,23 @@ Thistlewake used to have no biome profile, so the generator gave a smooth plain 
 21 of 45 measures are outside the tolerance. Generation costs about 180 ms per tile on a worker (204 ms at most), against about 94 ms without the profile and the 23 to 105 ms budget. No capture of a generated tile against the baked one has been taken yet, and no river channel is carved.
 
 What the next slice must fix: channels for the drainage (it sits at 20 to 45 percent of the baked network on the hilly tiles, which noise alone does not give), the stability of the extent mask (the calm tile 2,-1 gets 141 m of relief under seed 1234 against 31 m baked), the slope of the hilly tiles (40 to 50 percent high on tile 1,1), the cost per tile, and a capture comparison with the baked tile on a GPU worker.
+
+## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
+
+The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:
+
+| Biome | Relief per tile, median / max | Ground over 35 degrees, median / max | Jump over 16 m, median / max | Altitude of the tiles |
+|---|---|---|---|---|
+| Lanternfell before | 57.0 / 88.9 m | 0.00 / 0.0 % | 6.8 / 11.2 m | 108 to 282 m |
+| Lanternfell after | 112.7 / 172.8 m | 0.70 / 13.6 % | 12.0 / 22.8 m | 121 to 453 m |
+| Ochre Steps before | 41.2 / 118.9 m | 0.00 / 13.5 % | 9.4 / 53.2 m | -31 to 142 m |
+| Ochre Steps after | 59.6 / 197.5 m | 0.41 / 25.2 % | 12.3 / 91.8 m | -69 to 244 m |
+| Thistlewake, Saltmeadow | unchanged to the decimal | | | |
+
+The knobs, doubled: the Lanternfell coarse amplitude `240 * relief^2` is `480 * relief^2` (`coarse-field.ts`) and its crest `crestHeight` is 38 then 90 (`biome-lantern.ts`); the Ochre coarse step 26 is 52 (`coarse-field.ts`), the mesa `stepHeight` 13 is 26 and the ravine `slotDepth` 64 is 128 (`biome-ochre.ts`). The cost of a tile does not move (Ochre about 190 to 200 ms, Lanternfell about 245 to 250 ms, measured on a worker, before and after).
+
+**The stored height range is wider.** The doubled Lanternfell summits reach 453 m in the tiles sampled and the coarse field alone reaches 434 m for seed 11, so the old 400 m top clipped them into flat summits. A stored height now covers -160 m to 640 m (`heightRange` of `tile-field.ts`, `generatedHeightRange` of `coarse-field.ts`, `storedRange` of `world-relief.ts`; the renderer and the Tile relief layer read it). A step of the 16-bit scale is 12.2 mm instead of 8.5 mm. Because every stored height is rescaled, the pinned height checksums of every generated tile changed, Thistlewake and Saltmeadow included; their metres did not: the pixel checksums of those tiles are byte for byte what they were, and `tools/biome-relief.mjs` prints the same relief, jumps and altitudes for them before and after.
+
+**Rivers and roads of the plan** (coarse field, one segment is about 256 m, measured with the same seeds): the slope along the Lanternfell rivers went from a median of 1.1 degrees (max 7.1) to 2.2 degrees (max 13.2), the Lanternfell roads from 1.0 (max 6.1) to 2.2 (max 9.8), the Ochre rivers and roads from a median 0.4 to 1.1 degrees (max 2.6 to 5.9); no segment is over 15 degrees. The fine ground, the mesas and the ravines cut across these routes at a finer scale than the coarse field and was not measured.
+
+**Saves.** A game that already stands in Lanternfell or the Ochre Steps sees different ground there after this change: heights are a pure function of the seed, so a camp built on the old slope may now sit on a cliff or in a hollow. The Thistlewake start square, which is baked, does not move.

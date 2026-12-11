@@ -25,9 +25,9 @@ test("the window range is the lowest and highest ground of the computed tiles on
 		{ tx: 1, ty: 0 },
 		{ tx: 2, ty: 0 },
 	];
-	expect(windowRange(infos, 1, tiles)).toEqual({ min: -160, max: 400 });
+	expect(windowRange(infos, 1, tiles)).toEqual({ min: -160, max: 640 });
 	expect(windowRange(infos, 1, [{ tx: 0, ty: 0 }])?.max).toBeCloseTo(
-		-160 + (300 / 65535) * 560,
+		-160 + (300 / 65535) * 800,
 		6,
 	);
 	expect(windowRange(infos, 3, tiles)).toBeUndefined();

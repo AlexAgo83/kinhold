@@ -39,7 +39,7 @@ const warpSwing = 220;
 const crestFrom = 0.55;
 const crestTo = 0.95;
 /** The height of a crest above its foot, and the broad sink between ridges, in metres. */
-const crestHeight = 38;
+const crestHeight = 90;
 const footSink = 8;
 
 /** The lake basin: the radius of its flat bed and of its outer rim, and its depth, in metres. */

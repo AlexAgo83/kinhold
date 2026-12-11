@@ -22,7 +22,7 @@ function fixedFullTile(): Tile {
 
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
-	heights: 1987740170,
+	heights: 3566375530,
 	pixels: 3982953165,
 };
 
@@ -122,7 +122,7 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(895238082);
+	expect(checksum(tile.heights)).toBe(2282978894);
 	expect(checksum(tile.pixels)).toBe(202872371);
 	let low = 65535;
 	let high = 0;
@@ -177,8 +177,8 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// Checksums taken from the generator before the profile mechanism existed: a profile adds nothing
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
-		[0, 0, 799439475, 504674773],
-		[-1, 0, 237438976, 1596604463],
+		[0, 0, 3389107763, 504674773],
+		[-1, 0, 1836423189, 1596604463],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
 		const tile = generateTile(7, tx, ty, SMALL_SPACING);
@@ -194,7 +194,7 @@ test("an Ochre Steps ravine tile keeps its golden checksums", () => {
 	expect({
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
-	}).toEqual({ heights: 2944928940, pixels: 2595927105 });
+	}).toEqual({ heights: 808298061, pixels: 1272245557 });
 });
 
 test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {
@@ -203,8 +203,8 @@ test("ravines cut deep canyons in a ravine field and leave the plateau outside i
 		const sorted = Array.from(heights).sort((a, b) => a - b);
 		const lowest = sorted[0] as number;
 		const median = sorted[Math.floor(sorted.length / 2)] as number;
-		// A stored height covers 560 m over 65535 steps.
-		return ((median - lowest) * 560) / 65535;
+		// A stored height covers 800 m over 65535 steps.
+		return ((median - lowest) * 800) / 65535;
 	};
 	expect(spread(8, -10)).toBeGreaterThan(40);
 	expect(spread(-4, -11)).toBeGreaterThan(40);

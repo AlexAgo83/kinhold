@@ -21,13 +21,13 @@ function tile(tx: number, ty: number) {
 	return found;
 }
 
-/** Metres between the lowest sample and the median, from the stored heights (560 m over 65535 steps). */
+/** Metres between the lowest sample and the median, from the stored heights (800 m over 65535 steps). */
 function spread(tx: number, ty: number): number {
 	const sorted = Array.from(tile(tx, ty).heights).sort((a, b) => a - b);
 	return (
 		(((sorted[Math.floor(sorted.length / 2)] as number) -
 			(sorted[0] as number)) *
-			560) /
+			800) /
 		65535
 	);
 }
@@ -35,7 +35,7 @@ function spread(tx: number, ty: number): number {
 function range(tx: number, ty: number): number {
 	const sorted = Array.from(tile(tx, ty).heights).sort((a, b) => a - b);
 	return (
-		(((sorted[sorted.length - 1] as number) - (sorted[0] as number)) * 560) /
+		(((sorted[sorted.length - 1] as number) - (sorted[0] as number)) * 800) /
 		65535
 	);
 }
@@ -59,9 +59,9 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 1691867304, pixels: 1519971923 },
-		{ heights: 1065481593, pixels: 1784894343 },
-		{ heights: 295842313, pixels: 4159879967 },
+		{ heights: 587518121, pixels: 4030213963 },
+		{ heights: 2069808667, pixels: 3865760915 },
+		{ heights: 256352089, pixels: 3748357681 },
 	]);
 });
 
