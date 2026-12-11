@@ -33,6 +33,29 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
+/**
+ * A point on the canvas where the pointer really rests on loot `id`. The marker's anchor is the object's position,
+ * and a bush or an herb patch seen from the zoomed-out camera is only a few pixels wide: a person aims at the
+ * plant itself, so the spec sweeps a small window round the anchor, nearest points first, until the hover says it.
+ */
+async function aim(
+	page: Page,
+	canvas: Locator,
+	anchor: { x: number; y: number },
+	id: string,
+) {
+	const offsets: { x: number; y: number }[] = [];
+	for (let dy = -40; dy <= 40; dy += 4)
+		for (let dx = -40; dx <= 40; dx += 4) offsets.push({ x: dx, y: dy });
+	offsets.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+	for (const { x, y } of offsets) {
+		await page.mouse.move(anchor.x + x, anchor.y + y);
+		if ((await canvas.getAttribute("data-hover")) === id)
+			return { x: anchor.x + x, y: anchor.y + y };
+	}
+	throw new Error("No point of " + id + " under the pointer near its marker");
+}
+
 async function start(page: Page, calm = true) {
 	// The raider's body is about the scripted raiders and the dusk pack, and "pause on fight" freezes the game when
 	// they show: a walk to a bag, a sword or a plant runs calm, or the clock stops under it.
@@ -260,7 +283,7 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 	});
 
 	await test.step("Cueillir walks to a bush and picks it clean; the bush stays and the berries are eaten from the sheet", async () => {
-		const bush = await spot("bush-path");
+		const bush = await aim(page, canvas, await spot("bush-path"), "bush-path");
 		const menu = page.getByRole("region", { name: "Buisson à baies" });
 		await holdRight(page, bush, menu);
 		await click(page, menu.getByRole("button", { name: /Cueillir/ }));
@@ -287,7 +310,12 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 	});
 
 	await test.step("Cueillir picks an herb patch clean, and an herb treats the wound from the sheet", async () => {
-		const patch = await spot("herbs-path");
+		const patch = await aim(
+			page,
+			canvas,
+			await spot("herbs-path"),
+			"herbs-path",
+		);
 		const menu = page.getByRole("region", { name: "Herbes médicinales" });
 		await holdRight(page, patch, menu);
 		await click(page, menu.getByRole("button", { name: /Cueillir/ }));
