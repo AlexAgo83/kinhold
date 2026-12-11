@@ -10,6 +10,7 @@ import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
+import { residentSite } from "../sim/resident";
 import { raining } from "../sim/weather";
 import { generateCoarseField } from "../sim/world/coarse-field";
 import {
@@ -49,6 +50,7 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
+import { regionResidents } from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -494,6 +496,11 @@ export async function startRegionSession(
 		hud.fail();
 		return;
 	}
+	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
+	const residents = regionResidents({
+		hours: () => gameHours(clock.elapsed()),
+		site: residentSite(view.resident.clearing, view.resident.walkable),
+	});
 	function update() {
 		if (!view) return;
 		const body = lead().card.condition();
@@ -773,6 +780,11 @@ export async function startRegionSession(
 		camp.frame();
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
+		view.resident.show(
+			residents.frame(),
+			gameHours(elapsed) % HOURS_PER_DAY,
+			isMotionReduced(),
+		);
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));

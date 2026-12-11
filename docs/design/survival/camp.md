@@ -35,6 +35,11 @@ both deterministic and with their numbers private. Game hours below last a real 
 - Raw food cooks there as it does at work, and rations now cook into a **hot meal / repas chaud**, which feeds 45
   where cold rations feed 30.
 
+## A resident
+
+A resident (docs/design/npc-life.md, step 1) lights and keeps its own fire by the same rules: two wood, five seconds, six tries
+in ten failing in rain, four hours of burning. Nothing here changed for the company.
+
 ## Saving
 
 The fire and a try at lighting under way are saved with the session as an optional `camp`; older saves have none,

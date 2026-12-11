@@ -40,6 +40,7 @@ import {
 import { raiderShots } from "./capture-raiders";
 import { rainShots } from "./capture-rain";
 import { recruitShots } from "./capture-recruit";
+import { residentShots } from "./capture-resident";
 import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
@@ -81,6 +82,7 @@ const moving = [
 	"generated",
 	"walk-east",
 	"far-camera",
+	"resident",
 	"world-seed",
 ].includes(scenario ?? "");
 
@@ -107,7 +109,9 @@ async function startGame(page: Page) {
 		// The second arrival capture turns the arrival with another seed than the region's own.
 		arrivalSeed: scenario === "arrival-2" ? 2 : undefined,
 		hour:
-			scenario?.endsWith("dusk") || scenario === "moon-rise"
+			scenario?.endsWith("dusk") ||
+			scenario === "moon-rise" ||
+			scenario === "resident"
 				? 17
 				: scenario?.endsWith("dawn") || scenario === "moon-set"
 					? 5
@@ -136,6 +140,7 @@ async function startGame(page: Page) {
 			"body",
 			"orders",
 			"morale",
+			"resident",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
@@ -533,6 +538,8 @@ const scenarios: Record<
 	orders: (page, canvas, shot) => orderShots(page, canvas, shot),
 	// A campfire at dusk: lit from the ground menu, then the company resting round it.
 	camp: (page, canvas, shot) => campShots(page, canvas, shot),
+	// The resident: walk to it at dusk, its fire, its night by the bed, the morning.
+	resident: (page, canvas, shot) => residentShots(page, canvas, shot),
 	// A cold night, then rain, with one member in a shirt and one dressed: their cards say how they stand.
 	exposure: (page, canvas, shot) => exposureShots(page, canvas, shot),
 	rain: (page, canvas, shot) => rainShots(page, canvas, shot),

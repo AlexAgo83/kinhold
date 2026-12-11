@@ -130,3 +130,14 @@ The first playable step is a single NPC in Thistlewake that survives on its own 
 - **Death.** It can die of hunger or wounds; a dead NPC stays dead.
 
 Acceptance: over three game days at speed with no player action, the NPC is alive, its hunger stays above the starvation threshold, its warmth never runs out, it sleeps every night by its fire, and a wound it takes heals; the run is deterministic from its seed, covered by a simulation test, and shown on in-game captures with real input in both themes.
+
+### Slice 1 as built: it keeps warm and sleeps by its fire
+
+`src/sim/resident.ts` (deterministic, no Babylon, no `Math.random`), wired by `src/app/region-residents.ts` and drawn by `src/render/region-resident.ts`.
+
+- **One resident**, drawn from a fixed seed (face, hair, starting fatigue and morale), standing by its own fire place a few metres from the arrival clearing: the first spot of a fixed ring (14, 18, 24, 30 m) where the fire, the bed and the standing place are all walkable. It is the same spot on every load of the same ground.
+- **Needs**: hunger, fatigue, morale and a new **warmth**. Warmth rises 25 an hour within the fire's 4 m, falls 12 an hour (16 in rain) off it from 18:00 to the morning, and creeps up 4 an hour by day. Fatigue grows 5 an hour awake and falls 14 an hour asleep, plus the fire's comfort. Hunger is held at 20: it starts with plain food and eats nothing yet (slice 2).
+- **Loop, the most urgent lack wins, each decision with a short reason** (`reason` on the state and on the canvas): it wants a fire when warmth is under 45, or from 18:00 to 06:30 with no fire burning; asleep it wakes for one only below 60. It walks to its place, lights with the camp rules (`src/sim/camp.ts`: two wood, 0.08 h, six tries in ten fail in rain, four hours of burning) and goes to its bed at 21:00; it wakes at 06:30.
+- **Wood**: it starts with 40 pieces and gathers none. Gathering is a later slice.
+- **Not saved.** A save keeps nothing of it yet (slice 3): a load makes it again from its seed, at the hour the game loads at.
+- **Proof**: `src/sim/resident.scenario.test.ts` (three days from 08:00: warmth never under 30, a fire at dusk and asleep by its bed each night, awake and rested in the morning, identical replay), `src/sim/resident.test.ts`, `src/app/region-residents.test.ts`, and the `resident` capture (walk to it with the mouse at dusk, the fire, the night, the morning).

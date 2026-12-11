@@ -25,6 +25,7 @@ import { regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { regionPack } from "./region-pack";
 import { profileRegion } from "./region-profile";
+import { regionResident } from "./region-resident";
 import {
 	buildRegionRiver,
 	riverDistance,
@@ -170,6 +171,7 @@ export async function startRegionScene(
 	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man], deer);
 	const pack = regionPack(canvas, scene, makePawn, height);
 	const fire = campfire(scene, height);
+	const resident = regionResident(canvas, scene, makePawn, height);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const member = (
 		{ look, seed, spawn, orders }: CompanyFigure,
@@ -400,6 +402,7 @@ export async function startRegionScene(
 				marker: member.marker(project),
 				pose: member.pose,
 			})),
+			resident: ((head) => (head ? project(head) : undefined))(resident.head()),
 			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
@@ -444,6 +447,12 @@ export async function startRegionScene(
 		showPack: pack.sync,
 		/** The company's campfire: where it is, whether it burns, and the hour of day for its glow. */
 		campfire: fire,
+		/** The resident: the arrival clearing and the ground test for placing its fire, and how to draw it. */
+		resident: {
+			clearing,
+			walkable: (x: number, y: number) => tiles.walkable(x, y),
+			show: resident.show,
+		},
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
 		cue: (
