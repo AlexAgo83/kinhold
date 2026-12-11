@@ -13,6 +13,10 @@ const trees = {
 	island_tree_01: { size: 5.325, centre: 2.495 },
 	island_tree_02: { size: 4.46, centre: 1.686 },
 	tree_small_02: { size: 4.812, centre: 2.248 },
+	pine_01: { size: 9.292, centre: 4.333 },
+	pine_02: { size: 7.833, centre: 3.035 },
+	pine_03: { size: 11.233, centre: 5.4 },
+	acacia_01: { size: 8.649, centre: 3.027 },
 };
 
 function treeCards(scene: Scene, eye: FloraEye) {

@@ -10,15 +10,21 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Dressing } from "../sim/world/dressing";
 import { finishScale } from "./bench-off";
-import { extraCandidates, keepChance, plantKind } from "./dressing-tries";
+import {
+	extraCandidates,
+	isSpecies,
+	keepChance,
+	plantKind,
+} from "./dressing-tries";
 import { sways, swayWithWind } from "./flora-sway";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
+import { biomePlants } from "./biome-plants";
 import { baseFootprint, seatPlant } from "./ford-flora-seat";
 import { groundNoise } from "./ground-variation";
 import { seeded } from "./terrain";
 
-type Plant = {
+export type Plant = {
 	id: string;
 	/** Instances per square metre where the plant is fully at home. */
 	density: number;
@@ -360,6 +366,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			sink: 0.1,
 			where: (x, z) => meadow(x, z) * ring(x, z) * clumps(x, z, 35, 46, 0.5),
 		},
+		...biomePlants(clumps),
 	];
 	const sources = await Promise.all(
 		plants.map((plant) => loadParts(scene, plant.id, plant.ground === true)),
@@ -409,7 +416,8 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			// of the usual candidates, thicker by drawing extra ones. The weight is 1 over the baked square,
 			// where nothing changes: the extra candidates there are never drawn.
 			const kind = plantKind(plant.id);
-			const weight = dressed?.[kind] ?? 1;
+			// A biome's own species grows only where a dressing plants it, never on the baked meadow.
+			const weight = dressed?.[kind] ?? (isSpecies(kind) ? 0 : 1);
 			const peak = site.dressing?.peak[kind] ?? 1;
 			const extra = extraCandidates(
 				perChunk,

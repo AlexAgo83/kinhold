@@ -17,6 +17,7 @@ import { exposureShots } from "./capture-exposure";
 import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
+import { biomeLookShots, floraStudioShots } from "./capture-flora";
 import { followShots } from "./capture-follow";
 import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import {
@@ -88,6 +89,7 @@ const moving = [
 	"walk-east",
 	"walk-broad",
 	"biome-walk",
+	"biome-look",
 	"salt-night",
 	"far-camera",
 	"resident",
@@ -117,6 +119,7 @@ async function startGame(page: Page) {
 			"arrival-2",
 			"walk-broad",
 			"biome-walk",
+			"biome-look",
 			"salt-night",
 			...playOn,
 		].includes(scenario ?? ""),
@@ -128,7 +131,7 @@ async function startGame(page: Page) {
 			scenario === "resident" ||
 			scenario === "resident-keeping"
 				? 17
-				: scenario === "biome-walk"
+				: scenario === "biome-walk" || scenario === "biome-look"
 					? 7
 					: scenario === "salt-night"
 						? 12
@@ -164,6 +167,7 @@ async function startGame(page: Page) {
 			"resident-keeping",
 			"walk-broad",
 			"biome-walk",
+			"biome-look",
 			"salt-night",
 		].includes(scenario ?? "")
 	)
@@ -686,6 +690,14 @@ const scenarios: Record<
 			() => faceEast(page, canvas),
 			scenarioArg,
 		),
+	"biome-look": (page, canvas, shot) =>
+		biomeLookShots(
+			page,
+			canvas,
+			shot,
+			() => faceEast(page, canvas),
+			scenarioArg,
+		),
 	"salt-night": (page, canvas, shot) =>
 		saltNightShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
@@ -748,6 +760,7 @@ for (const theme of ["light", "dark"] as const) {
 				"boots-studio",
 				"shirt-studio",
 				"garment-studio",
+				"flora-studio",
 			].includes(scenario ?? "")
 		)
 			throw new Error(
@@ -786,6 +799,8 @@ for (const theme of ["light", "dark"] as const) {
 			await garmentStudioShots(page, creatorShot);
 		else if (scenario === "garment-studio")
 			await garmentStudioShots(page, creatorShot, scenarioArg);
+		else if (scenario === "flora-studio")
+			await floraStudioShots(page, creatorShot, scenarioArg);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);

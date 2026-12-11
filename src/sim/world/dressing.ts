@@ -26,8 +26,16 @@ export const dressingKinds = [
 	"wood",
 	"tree",
 ] as const;
-export type DressingKind = (typeof dressingKinds)[number];
+/**
+ * Plants that belong to one biome only: unlike the kinds above, which are 1 over the baked square, a species
+ * is 0 there and on the meadow, and grows only as far as its biome reaches.
+ */
+export const speciesKinds = ["pine", "thorn", "acacia"] as const;
+type SharedKind = (typeof dressingKinds)[number];
+export type SpeciesKind = (typeof speciesKinds)[number];
+export type DressingKind = SharedKind | SpeciesKind;
 type DressingWeights = Record<DressingKind, number>;
+type SharedWeights = Record<SharedKind, number>;
 
 export type Dressing = {
 	/**
@@ -50,7 +58,7 @@ const row = (
 	rock: number,
 	wood: number,
 	tree: number,
-): DressingWeights => ({
+): SharedWeights => ({
 	grass,
 	flower,
 	weed,
@@ -66,12 +74,21 @@ const row = (
  * is ferny and wooded, the Saltmeadow a flat bloom of flowers and weeds with few trees, the Ochre
  * Steps bare stone and dead wood with little green.
  */
-const profiles: readonly DressingWeights[] = [
+const profiles: readonly SharedWeights[] = [
 	row(0.8, 0.7, 0.6, 2.2, 1.6, 1.3, 1.2, 1.9),
 	row(1.1, 1.6, 1.6, 0.2, 0.4, 0.5, 0.3, 0.15),
 	row(0.2, 0.15, 0.8, 0, 0.5, 2.6, 2.4, 0.12),
 	row(1, 1, 1, 1, 1, 1, 1, 1),
 ];
+
+/** How thickly each species grows deep in each biome, in the order of `biomeIds`. */
+const species: Record<SpeciesKind, readonly number[]> = {
+	// Lanternfell's pine forest.
+	pine: [2.4, 0, 0, 0],
+	// Ochre Steps' thorn scrub, and its rare acacias.
+	thorn: [0, 0, 2.2, 0],
+	acacia: [0, 0, 1.2, 0],
+};
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
 const patchLow = 0.7;
@@ -83,11 +100,19 @@ const layerPatch = 90;
 const riverClear = 10;
 const roadClear = 3.5;
 
+const noSpecies = () =>
+	Object.fromEntries(speciesKinds.map((kind) => [kind, 0])) as Record<
+		SpeciesKind,
+		number
+	>;
+
 const peakOf = (): DressingWeights => {
-	const peak = row(0, 0, 0, 0, 0, 0, 0, 0);
+	const peak = { ...row(0, 0, 0, 0, 0, 0, 0, 0), ...noSpecies() };
 	for (const kind of dressingKinds)
 		for (const profile of profiles)
 			peak[kind] = Math.max(peak[kind], profile[kind] * patchHigh);
+	for (const kind of speciesKinds)
+		peak[kind] = Math.max(...species[kind]) * patchHigh;
 	return peak;
 };
 
@@ -102,17 +127,23 @@ export function createDressing(seed: number): Dressing {
 			const biome = biomeWeightsAt(seed, x, y);
 			const away = Math.sqrt(borderPoint(x, y).distanceSquared);
 			const reach = smoothstep(0, apronReach, away);
-			const out = row(1, 1, 1, 1, 1, 1, 1, 1);
+			const patch = (index: number) =>
+				patchLow +
+				(patchHigh - patchLow) *
+					valueNoise(seed, layerPatch + index, x / patchSize, y / patchSize);
+			const out = { ...row(1, 1, 1, 1, 1, 1, 1, 1), ...noSpecies() };
 			for (const [index, kind] of dressingKinds.entries()) {
 				let planting = 0;
 				for (let id = 0; id < profiles.length; id++)
 					planting +=
-						(biome[id] as number) * (profiles[id] as DressingWeights)[kind];
-				const patch =
-					patchLow +
-					(patchHigh - patchLow) *
-						valueNoise(seed, layerPatch + index, x / patchSize, y / patchSize);
-				out[kind] = 1 + reach * (planting * patch - 1);
+						(biome[id] as number) * (profiles[id] as SharedWeights)[kind];
+				out[kind] = 1 + reach * (planting * patch(index) - 1);
+			}
+			for (const [index, kind] of speciesKinds.entries()) {
+				let planting = 0;
+				for (let id = 0; id < species[kind].length; id++)
+					planting += (biome[id] as number) * (species[kind][id] as number);
+				out[kind] = reach * planting * patch(dressingKinds.length + index);
 			}
 			return out;
 		},

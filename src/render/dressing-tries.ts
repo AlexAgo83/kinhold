@@ -1,4 +1,4 @@
-import type { DressingKind } from "../sim/world/dressing";
+import type { DressingKind, SpeciesKind } from "../sim/world/dressing";
 
 /** What each plant counts as for the dressing of generated ground. */
 const kinds: Record<string, DressingKind> = {
@@ -23,7 +23,24 @@ const kinds: Record<string, DressingKind> = {
 	island_tree_01: "tree",
 	island_tree_02: "tree",
 	tree_small_02: "tree",
+	pine_01: "pine",
+	pine_02: "pine",
+	pine_03: "pine",
+	thorn_01: "thorn",
+	thorn_02: "thorn",
+	acacia_01: "acacia",
 };
+
+/** The kinds that belong to one biome only (the renderer may import only the simulation's types). */
+const species: Record<SpeciesKind, true> = {
+	pine: true,
+	thorn: true,
+	acacia: true,
+};
+
+/** Whether a kind is one biome's own species, absent wherever no dressing is given. */
+export const isSpecies = (kind: DressingKind): kind is SpeciesKind =>
+	kind in species;
 
 /** The dressing kind of a plant model. */
 export const plantKind = (id: string): DressingKind => kinds[id] ?? "grass";

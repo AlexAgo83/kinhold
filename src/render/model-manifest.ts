@@ -77,6 +77,28 @@ const floraModels = (
 );
 
 const repository = "https://github.com/AlexAgo83/kinhold/blob/main";
+
+/** Biome plants built for Kinhold by tools/animation/flora_species.py. */
+const speciesModels = (
+	[
+		"pine_01",
+		"pine_02",
+		"pine_03",
+		"thorn_01",
+		"thorn_02",
+		"acacia_01",
+	] as const
+).map(
+	(id) =>
+		({
+			id,
+			category: "flora",
+			output: `assets/ford/flora/${id}.glb`,
+			source: `${repository}/tools/animation/flora_species.py`,
+			author: "Kinfall contributors",
+			license: `${repository}/LICENSE`,
+		}) satisfies StudioModel,
+);
 /** How the studio draws an object: an item model from the figure file, or the region's own builder. */
 export type ObjectBuild =
 	| { item: string }
@@ -139,5 +161,6 @@ export const objectModels = [
 export const studioModels = [
 	...generatedModels,
 	...floraModels,
+	...speciesModels,
 	...objectModels,
 ] satisfies readonly StudioModel[];

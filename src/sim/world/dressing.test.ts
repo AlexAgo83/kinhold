@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createDressing, dressingKinds } from "./dressing";
+import { createDressing, dressingKinds, speciesKinds } from "./dressing";
 
 const dressing = createDressing(7);
 
@@ -12,6 +12,27 @@ test("the baked square and its edge plant like the meadow, exactly", () => {
 		[3000, -1500],
 	] as const)
 		for (const kind of dressingKinds) expect(dressing.at(x, y)[kind]).toBe(1);
+});
+
+test("a biome's own species is absent from the baked square and other biomes and grows deep in its own", () => {
+	for (const [x, y] of [
+		[0, 0],
+		[4096, 4096],
+		[6000, 1000],
+		[19000, -8000],
+	] as const)
+		for (const kind of speciesKinds)
+			expect(dressing.at(x, y)[kind]).toBeLessThan(0.05);
+	// Deep in Lanternfell the pines grow at least as thickly as the shared trees.
+	const lantern = dressing.at(-6000, 14000);
+	expect(lantern.pine).toBeGreaterThan(1.6);
+	expect(lantern.pine).toBeLessThanOrEqual(dressing.peak.pine);
+	expect(lantern.thorn).toBeLessThan(0.05);
+	// Deep in Ochre Steps the thorn scrub is thick, the acacias a little rarer, and no pine grows.
+	const ochre = dressing.at(-6000, -12000);
+	expect(ochre.thorn).toBeGreaterThan(1.5);
+	expect(ochre.acacia).toBeGreaterThan(0.8);
+	expect(ochre.pine).toBeLessThan(0.05);
 });
 
 test("a point of Thistlewake beyond the apron plants like the meadow within the patchiness", () => {
@@ -61,7 +82,7 @@ test("the planting is the same for the same seed and differs for another", () =>
 test("no value rises above the peak the renderer sizes its candidates with", () => {
 	for (let step = 0; step < 60; step++) {
 		const at = dressing.at(-9000 + step * 520, -15000 + step * 530);
-		for (const kind of dressingKinds)
+		for (const kind of [...dressingKinds, ...speciesKinds])
 			expect(at[kind]).toBeLessThanOrEqual(dressing.peak[kind]);
 	}
 });
