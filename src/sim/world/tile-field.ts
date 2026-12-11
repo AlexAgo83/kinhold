@@ -2,6 +2,7 @@ import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
 import type { BiomeProfile } from "./biome-profile";
+import { saltmeadow } from "./biome-saltmeadow";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -53,13 +54,13 @@ const detailOctaves = 4;
 /** Amplitude of the fine relief in metres, per biome, in the order of the plan's biome ids. */
 const detailAmplitude: readonly number[] = [12, 0.4, 6, 3];
 /** How much a biome leans towards bare earth where the ground is level, from 0 to 1. */
-const earthLean: readonly number[] = [0.35, 0.3, 0.45, 0.05];
+const earthLean: readonly number[] = [0.35, 0.6, 0.45, 0.05];
 
 /**
  * The biome profiles that shape the fine ground. Each one adds metres where its biome has weight
  * (see biome-profile.ts); a biome without a profile keeps the plain detail noise.
  */
-const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps];
+const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps, saltmeadow];
 const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );
@@ -80,6 +81,8 @@ type Lattice = {
 	/** Per profile: the weight of its biome and the value of its own mask at the lattice points. */
 	profileWeight: Float64Array[];
 	profileMask: Float64Array[];
+	/** Per profile: the value of its slow relief at the lattice points (see biome-profile.ts). */
+	profileRelief: Float64Array[];
 	/** Per profile: whether its biome has any weight in this tile, so other tiles skip its cost. */
 	profileActive: boolean[];
 };
@@ -287,6 +290,7 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 	const lean = new Float64Array(count);
 	const profileWeight = profiles.map(() => new Float64Array(count));
 	const profileMask = profiles.map(() => new Float64Array(count));
+	const profileRelief = profiles.map(() => new Float64Array(count));
 	const profileActive = profiles.map(() => false);
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
@@ -311,9 +315,16 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 				// A mask matters only where its biome has weight: skip its cost elsewhere.
 				if (weight > 0) {
 					profileActive[p] = true;
-					(profileMask[p] as Float64Array)[index] = (
-						profiles[p] as BiomeProfile
-					).mask(seed, x, y);
+					const profile = profiles[p] as BiomeProfile;
+					const mask = profile.mask(seed, x, y);
+					(profileMask[p] as Float64Array)[index] = mask;
+					if (profile.relief)
+						(profileRelief[p] as Float64Array)[index] = profile.relief(
+							seed,
+							x,
+							y,
+							mask,
+						);
 				}
 			}
 		}
@@ -324,6 +335,7 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 		lean,
 		profileWeight,
 		profileMask,
+		profileRelief,
 		profileActive,
 	};
 }
@@ -387,8 +399,11 @@ function heightAt(
 			tx,
 			ty,
 		);
-		height +=
-			weight * (profiles[p] as BiomeProfile).offset(seed, x, y, base, mask);
+		const profile = profiles[p] as BiomeProfile;
+		const relief = profile.relief
+			? sampleLattice(lattice.profileRelief[p] as Float64Array, x, y, tx, ty)
+			: 0;
+		height += weight * profile.offset(seed, x, y, base, mask, relief);
 	}
 	return height;
 }

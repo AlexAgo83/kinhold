@@ -99,9 +99,9 @@ export async function createRegionTiles(
 	/** Tiles the app generates beyond the baked area, in place of a fetch. */
 	generator?: GeneratedTiles,
 ) {
-	const { tileSize, regionMax, regionMin } = region;
+	const { tileSize } = region;
 	// The party may stand anywhere the baked and generated tiles cover; its far edge belongs to the last tile.
-	const farEdge = detailExtent(region, generator).max;
+	const { min: detailMin, max: farEdge } = detailExtent(region, generator);
 	const decode = tileDecoder();
 	function tileAt(x: number, z: number) {
 		return key(tileCell(x, tileSize, farEdge), tileCell(z, tileSize, farEdge));
@@ -125,13 +125,15 @@ export async function createRegionTiles(
 	const dress = createRegionFlora(
 		scene,
 		{
-			side: regionMax - regionMin,
+			// Plants grow wherever a tile, baked or generated, gives them ground.
+			side: farEdge - detailMin,
 			height,
 			mix: (x, z) => byKey.get(tileAt(x, z))?.data?.mix(x, z) ?? [1, 0, 0],
 			river,
 			occupied: clearing,
-			origin: regionMin,
+			origin: detailMin,
 			waterClearance: 6.5,
+			dressing: generator?.dressing,
 		},
 		walkable,
 	);

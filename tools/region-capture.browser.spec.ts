@@ -19,6 +19,7 @@ import { fleeShots } from "./capture-flee";
 import { followShots } from "./capture-follow";
 import { garmentGameShots, garmentStudioShots } from "./capture-garment";
 import {
+	dressingShots,
 	farCameraShots,
 	generatedShots,
 	seedShots,
@@ -86,6 +87,7 @@ const moving = [
 	"resident",
 	"resident-keeping",
 	"world-seed",
+	"dressing",
 ].includes(scenario ?? "");
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
@@ -619,6 +621,8 @@ const scenarios: Record<
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
 	"world-seed": (page, canvas, shot) =>
 		seedShots(page, canvas, shot, () => faceEast(page, canvas)),
+	dressing: (page, canvas, shot) =>
+		dressingShots(page, canvas, shot, () => faceEast(page, canvas)),
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),

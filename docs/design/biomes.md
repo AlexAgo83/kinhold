@@ -90,3 +90,11 @@ Operator decision, 2026-12-02. The year of about 150 in-game days has four seaso
 ## Lanternfell ground profile
 
 The generated Lanternfell ground (`src/sim/world/biome-lantern.ts`) adds three shapes to the coarse field, weighted by the biome weight so borders blend. Ridges: domain-warped ridged noise raises steep pine slopes where a slow highland band is strong and leaves plateaus where it is weak. Basin: a round hollow about 42 m deep at the cold lake of the plan, so a lake bed exists for water later. Terraces: within about 500 m of the lantern town the ground is pulled onto 6 m treads. The lake and the town move with the seed by up to 300 m. The ground blend leans towards bare earth (0.35 instead of 0.15), which reads as grey rock and dark soil under the cold palette.
+
+## Planting by biome on generated ground
+
+`src/sim/world/dressing.ts` holds the first planting table, as a multiplier on Thistlewake's meadow planting per plant kind (grass, flower, weed, fern, shrub, rock, wood, tree): Lanternfell 0.8, 0.7, 0.6, 2.2, 1.6, 1.3, 1.2, 1.9; Saltmeadow 1.1, 1.6, 1.6, 0.2, 0.4, 0.5, 0.3, 0.15; Ochre Steps 0.2, 0.15, 0.8, 0, 0.5, 2.6, 2.4, 0.12. The values are a first guess from the descriptions above, not tuned by eye: the Ochre Steps and Lanternfell are beyond the walkable ring today (the company reaches 2 km beyond the baked square), so only the Thistlewake meadow and the blend at its edge have been seen in game.
+
+## Saltmeadow ground profile
+
+The generated Saltmeadow ground (`src/sim/world/biome-saltmeadow.ts`) adds four shapes to the coarse field, weighted by the biome weight so borders blend. Pans: where a slow pan band is strong the ground is level apart from a crust cut by a network of cracks 4 cm deep (ridged noise on a 6 m wavelength). Pools: round hollows 45 cm deep with a flat bed, so a later water pass can fill each to one level. Dunes: where the band is weak, at the edge towards the neighbouring biomes, ridges up to about 3 m high. Lagoon: a hollow 1.4 m deep and about 400 m across beside the salt post, moving with the seed by up to 300 m. There is no salt texture yet: the ground leans towards bare earth (0.6 instead of 0.3), the palest of the three existing layers, and a salt layer is a later asset.

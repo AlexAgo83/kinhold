@@ -329,3 +329,39 @@ export async function seedShots(
 	if (!(apart.mean > again.mean))
 		throw new Error("Two world seeds drew the same ground beyond the border");
 }
+
+/**
+ * The dressing of generated ground: the company stands at the border and at three places beyond it,
+ * the camera facing east, and each stop reports the frame times (the same route runs before and after).
+ */
+export async function dressingShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+) {
+	await saveFromMenu(page);
+	for (const [name, east] of [
+		["dressing-1-baked", 3900],
+		["dressing-2-border", 4400],
+		["dressing-3-apron", 4800],
+		["dressing-4-meadow", 5600],
+	] as const) {
+		await reloadAt(page, east);
+		await face();
+		await expect
+			.poll(async () =>
+				((await canvas.getAttribute("data-detail-tile-ids")) ?? "")
+					.split(" ")
+					.some((id) => Number(id.split(":")[0]) >= 4),
+			)
+			.toBe(true);
+		// The plants are built a few at a time after the ground: give the last of them time to appear.
+		await page.waitForTimeout(8000);
+		const frames = await frameTimes(page);
+		console.log(
+			`CHECK dressing ${name} x ${east} frame mean ${frames.mean.toFixed(1)} worst ${frames.worst.toFixed(1)}`,
+		);
+		await shot(name);
+	}
+}

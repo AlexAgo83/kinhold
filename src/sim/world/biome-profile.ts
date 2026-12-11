@@ -16,8 +16,15 @@ export type BiomeProfile = {
 	 */
 	mask(seed: number, x: number, y: number): number;
 	/**
+	 * Optional slow relief in metres, for shapes that vary over tens of metres or more (pools, dunes):
+	 * like the mask it is sampled on the 32 m lattice and read back bilinearly, so its cost is paid
+	 * once per lattice point and not once per sample. It receives the mask at the lattice point.
+	 */
+	relief?(seed: number, x: number, y: number, mask: number): number;
+	/**
 	 * The metres to add at a point, before weighting. `base` is the coarse height interpolated at the
-	 * point and `mask` the interpolated value of the profile's own mask.
+	 * point, `mask` the interpolated value of the profile's own mask and `relief` the interpolated
+	 * value of its slow relief (absent, read as 0, for a profile without one).
 	 */
 	offset(
 		seed: number,
@@ -25,6 +32,7 @@ export type BiomeProfile = {
 		y: number,
 		base: number,
 		mask: number,
+		relief?: number,
 	): number;
 };
 
