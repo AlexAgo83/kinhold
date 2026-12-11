@@ -7,6 +7,7 @@ import {
 	type MapCamera,
 	watchCamera,
 } from "./world-map-camera";
+import { toScreen } from "./world-map-view";
 
 const at = (yaw: number, halfAngle = 0.5): MapCamera => ({
 	x: 100,
@@ -16,22 +17,35 @@ const at = (yaw: number, halfAngle = 0.5): MapCamera => ({
 });
 
 describe("the camera cone on the map", () => {
-	it("opens north, east, south and west with the right edge on the right hand", () => {
-		const [apex, left, right] = cameraCone(at(0), 100);
+	it("opens up, left, down and right for north, east, south and west", () => {
+		const viewport = { width: 200, height: 400 };
+		const view = { x: 100, y: 200, metresPerPixel: 16 };
+		const screenCone = (yaw: number) => {
+			const [apex, left, right] = cameraCone(at(yaw), 100);
+			return [
+				toScreen(view, viewport, apex.x, apex.y),
+				toScreen(view, viewport, left.x, left.y),
+				toScreen(view, viewport, right.x, right.y),
+			] as const;
+		};
+		const [apex, left, right] = screenCone(0);
 		expect(apex).toEqual({ x: 100, y: 200 });
-		// North is up the plan: both edges lie north of the camera, the right one east of the left.
-		expect(left.y).toBeGreaterThan(200);
-		expect(right.y).toBeGreaterThan(200);
+		// Looking north, the camera's eastern edge is on the left.
+		expect(left.y).toBeLessThan(200);
+		expect(right.y).toBeLessThan(200);
 		expect(right.x).toBeGreaterThan(left.x);
-		const east = cameraCone(at(Math.PI / 2), 100);
-		expect(east[1].x).toBeGreaterThan(100);
-		expect(east[2].x).toBeGreaterThan(100);
+		expect(cameraCone(at(0), 100)[1].x).toBeGreaterThan(100);
+		const east = screenCone(Math.PI / 2);
+		expect(east[1].x).toBeLessThan(100);
+		expect(east[2].x).toBeLessThan(100);
 		expect(east[2].y).toBeLessThan(east[1].y);
-		const south = cameraCone(at(Math.PI), 100);
-		expect(south[1].y).toBeLessThan(200);
+		const south = screenCone(Math.PI);
+		expect(south[1].y).toBeGreaterThan(200);
+		expect(south[2].y).toBeGreaterThan(200);
 		expect(south[2].x).toBeLessThan(south[1].x);
-		const west = cameraCone(at(-Math.PI / 2), 100);
-		expect(west[1].x).toBeLessThan(100);
+		const west = screenCone(-Math.PI / 2);
+		expect(west[1].x).toBeGreaterThan(100);
+		expect(west[2].x).toBeGreaterThan(100);
 		expect(west[2].y).toBeGreaterThan(west[1].y);
 	});
 
@@ -51,7 +65,7 @@ describe("the camera cone on the map", () => {
 		expect(halfAngleOf(0.93, 16 / 9)).toBeGreaterThan(halfAngleOf(0.93, 1));
 		const narrow = cameraCone(at(0, halfAngleOf(0.6, 1)), 100);
 		const wide = cameraCone(at(0, halfAngleOf(1.4, 2)), 100);
-		expect(wide[2].x - wide[1].x).toBeGreaterThan(narrow[2].x - narrow[1].x);
+		expect(wide[1].x - wide[2].x).toBeGreaterThan(narrow[1].x - narrow[2].x);
 	});
 
 	it("reads the camera bearing from the way it looks, and has none looking straight down", () => {

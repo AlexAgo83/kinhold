@@ -33,6 +33,11 @@
 	min-height: 0;
 }
 .kf-world-map__stage {
+	/* The canvas uses parchment in both themes. */
+	--ink: #2a2620;
+	--rule: #c7b38e;
+	--surface-100: #f3ead8;
+	--focus: #2f5f8a;
 	position: relative;
 	min-height: 0;
 	border: 1px solid var(--ink-muted);
@@ -70,6 +75,7 @@
 	border: 1px solid var(--rule);
 	border-radius: 6px;
 	background: #f4ecd6e8;
+	color: var(--ink);
 	font: var(--type-small);
 	white-space: nowrap;
 	pointer-events: none;
@@ -169,6 +175,25 @@
 	height: 0;
 	border-top: 2px dashed #684832;
 }
+@media (max-width: 720px) {
+	.kf-world-map__header {
+		flex-wrap: wrap;
+	}
+	.kf-world-map__header h2 {
+		flex-basis: 100%;
+	}
+	.kf-world-map__body {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+	}
+	.kf-world-map__hint {
+		bottom: calc(var(--space-3) + 32px);
+		max-width: calc(100% - 130px);
+		text-align: center;
+		white-space: normal;
+	}
+}
+
 /* The button under the top bar that opens the map. */
 .kf-region .kf-hud-map {
 	grid-column: 1;
