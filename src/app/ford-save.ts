@@ -41,7 +41,9 @@ export type SessionSave = {
 	pack?: PackSave;
 	/** The campfire, if one was lit; older saves have none. */
 	camp?: CampSave;
-	/** The resident by its own fire: what it carries, its needs, its fire and whether it lives; older saves have none. */
+	/** The residents of the camp: what each carries, its needs, its fire and whether it lives; older saves have none. */
+	residents?: ResidentSave[];
+	/** The one resident of the saves before the camp: read back as a camp of one, no longer written. */
 	resident?: ResidentSave;
 	/** The tiles of the Broad the company has walked and the places it has heard of or visited; older saves have none. */
 	explored?: WorldKnowledgeSave;
@@ -398,7 +400,11 @@ export function saveProgress({ camera: _, ...snapshot }: RegionSave) {
 	return JSON.stringify({
 		...snapshot,
 		// The resident moves with the clock and is no progress either: the elapsed time already counts.
-		session: snapshot.session && { ...snapshot.session, resident: undefined },
+		session: snapshot.session && {
+			...snapshot.session,
+			resident: undefined,
+			residents: undefined,
+		},
 		company: snapshot.company.map(({ sheet, ...member }) => ({
 			...member,
 			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },

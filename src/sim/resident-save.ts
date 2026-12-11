@@ -1,4 +1,5 @@
-import type { Resident } from "./resident-model";
+import { type Camp, campOf } from "./resident-camp";
+import { campMost, type Resident, residentNames } from "./resident-model";
 
 // What a save keeps of a resident, and how a stored one is read back (docs/design/npc-life.md, step 1).
 
@@ -99,11 +100,39 @@ export function restoreResident(saved: unknown): Resident | undefined {
 					(record(task.plant) &&
 						typeof task.plant.id === "string" &&
 						point(task.plant.at))))) &&
+		(saved.name === undefined ||
+			(number(saved.name) && saved.name >= 0 && saved.name < residentNames)) &&
+		(saved.index === undefined ||
+			(number(saved.index) && saved.index >= 0 && saved.index < campMost)) &&
 		(saved.bitten === undefined || number(saved.bitten)) &&
 		(dead === undefined ||
 			(record(dead) &&
 				number(dead.at) &&
 				(dead.cause === "hunger" || dead.cause === "wounds") &&
 				typeof dead.laid === "boolean"));
-	return fits ? (clone(saved) as Resident) : undefined;
+	// A save from the single resident of old has no name or place: it is the first of its camp, with the first name.
+	return fits
+		? ({ name: 0, index: 0, ...clone(saved) } as Resident)
+		: undefined;
+}
+
+/** A copy of every resident of the camp as a save keeps them. */
+export const snapshotCamp = (camp: Camp): ResidentSave[] =>
+	camp.residents.map(snapshotResident);
+
+/**
+ * The camp a save kept: the list of residents, or the one resident of an older save as a camp of one. An entry that
+ * makes no sense is left out, the others kept; none left means nothing, and the game then draws the camp again.
+ */
+export function restoreCamp(saved: unknown, older?: unknown): Camp | undefined {
+	const list = Array.isArray(saved)
+		? saved
+		: older === undefined
+			? []
+			: [older];
+	const residents = list
+		.slice(0, campMost)
+		.map(restoreResident)
+		.filter((resident): resident is Resident => resident !== undefined);
+	return residents.length > 0 ? campOf(residents) : undefined;
 }

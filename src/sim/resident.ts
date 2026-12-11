@@ -50,6 +50,7 @@ export { herbHealing, lit, mealFood } from "./resident-model";
 export function residentSite(
 	anchor: MapPoint,
 	fit: (x: number, y: number) => boolean,
+	size = 1,
 ): MapPoint | undefined {
 	for (const radius of [14, 18, 24, 30])
 		for (let step = 0; step < 8; step++) {
@@ -58,18 +59,25 @@ export function residentSite(
 				x: anchor.x + Math.cos(turn) * radius,
 				y: anchor.y + Math.sin(turn) * radius,
 			};
-			// The fire, the bed, the standing place and the wood must all be walkable.
-			const spots = [at, bedOf(at), standOf(at), woodOf(at)];
+			// The fire, and every resident's bed, standing place and wood, must all be walkable.
+			const spots = [at];
+			for (let index = 0; index < size; index++)
+				spots.push(bedOf(at, index), standOf(at, index), woodOf(at, index));
 			if (spots.every((spot) => fit(spot.x, spot.y))) return at;
 		}
 	return undefined;
 }
 
-/** A resident at `fireAt`, drawn from `seed`: rested or not, a little low or not, standing by its fire's place. */
+/**
+ * A resident at `fireAt`, drawn from `seed`: rested or not, a little low or not, standing by its fire's place. `index`
+ * is its place in the camp and `name` the catalog name it bears; the single resident of old is index 0, name 0.
+ */
 export function createResident(
 	seed: number,
 	fireAt: MapPoint,
 	hours: number,
+	index = 0,
+	name = 0,
 ): Resident {
 	const draw = seededRandom(seed);
 	const profile = npcRaider(seed, 1).profile;
@@ -80,19 +88,21 @@ export function createResident(
 	};
 	return {
 		seed,
-		x: fireAt.x + 1,
-		y: fireAt.y,
+		x: standOf(fireAt, index).x,
+		y: standOf(fireAt, index).y,
 		heading: -Math.PI / 2,
 		pack: { wood: startWood, berries: 0, herbs: 0, rations: startRations },
 		fireAt,
-		standAt: standOf(fireAt),
-		bedAt: bedOf(fireAt),
-		woodAt: woodOf(fireAt),
+		standAt: standOf(fireAt, index),
+		bedAt: bedOf(fireAt, index),
+		woodAt: woodOf(fireAt, index),
 		profile,
 		warmth: 70,
 		doing: "idle",
 		reason: "nothing lacking",
 		clock: hours,
+		name,
+		index,
 	};
 }
 
@@ -127,7 +137,7 @@ function flee(r: Resident, at: number, dt: number, world: ResidentWorld) {
 }
 
 /** It dies of what emptied it: an empty belly with nothing in it, or its wounds. It stays where it fell. */
-function die(r: Resident, at: number) {
+export function die(r: Resident, at: number) {
 	const { health, needs } = r.profile;
 	r.dead = {
 		at,
@@ -141,15 +151,20 @@ function die(r: Resident, at: number) {
 	r.task = undefined;
 }
 
-function advance(
+/**
+ * One step of one resident. `lights` says whether it may start the camp's fire when it wants one: in a camp only one
+ * resident does, so the others do not each burn their wood for the same fire.
+ */
+export function advance(
 	r: Resident,
 	at: number,
 	dt: number,
 	world: ResidentWorld,
 	far: boolean,
+	lights = true,
 ) {
 	const hour = hourOf(at);
-	const burns = lit(r, at);
+	let burns = lit(r, at);
 	const asleep = r.doing === "sleeping";
 	const n = r.profile.needs;
 	live(r, at, dt);
@@ -163,6 +178,8 @@ function advance(
 		} else if (result !== "lighting") {
 			r.fire = result;
 			r.lighting = undefined;
+			// The fire it has just lit burns: it does not go and light another at once.
+			burns = lit(r, at);
 		}
 	}
 	// Danger comes first, near the company only: out of sight no hostile is followed.
@@ -181,6 +198,7 @@ function advance(
 	// The most urgent lack wins: cold first, then an empty stomach, then sleep, then the day's work.
 	const wants =
 		!burns &&
+		lights &&
 		canLight(r.pack.wood) &&
 		(asleep
 			? r.warmth < chillyAsleep

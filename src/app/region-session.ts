@@ -379,7 +379,7 @@ export async function startRegionSession(
 			groups: [...groups],
 			pack: pack.snapshot(),
 			camp: camp.snapshot(),
-			resident: residents.snapshot(),
+			residents: residents.snapshot(),
 			explored: exploring.snapshot(),
 		}),
 		containers,
@@ -508,10 +508,11 @@ export async function startRegionSession(
 		hours: () => gameHours(clock.elapsed()),
 		site: residentSite(view.resident.clearing, view.resident.walkable),
 		world: lootPlants(containers, view.resident.start, pack.hostiles),
-		saved: loaded?.session?.resident,
+		saved: loaded?.session?.residents,
+		savedOlder: loaded?.session?.resident,
 		company: () => view?.placements()[leader]?.position,
 		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
-		died: (at, items) => loot.leave(residentBody, at, items),
+		died: (at, items, index) => loot.leave(residentBody + index, at, items),
 	});
 	// What the company has walked of the Broad and which places it has reached: only the members who stand count.
 	const exploring = regionExploring({

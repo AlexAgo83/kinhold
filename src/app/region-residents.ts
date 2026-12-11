@@ -6,18 +6,17 @@ import {
 } from "../../content/region-loot";
 import type { MapPoint } from "../sim/point";
 import {
-	createResident,
 	lit,
 	type Plant,
 	type Resident,
 	type ResidentView,
 	type ResidentWorld,
-	stepResident,
 } from "../sim/resident";
+import { createCamp, stepCamp } from "../sim/resident-camp";
 import { farFrom } from "../sim/resident-model";
-import { restoreResident, snapshotResident } from "../sim/resident-save";
+import { restoreCamp, snapshotCamp } from "../sim/resident-save";
 
-/** The one resident's seed: it fixes the face, the hair and the starting needs, so a load draws the same person. */
+/** The camp's seed: with the world seed it fixes the faces, the hair and the starting needs, so a load draws the same people. */
 const seed = 4101;
 
 /**
@@ -75,25 +74,33 @@ export function leftBehind(resident: Resident): LootPiece[] {
 }
 
 /**
- * The residents of the region (one, so far): nobody at the controls, each keeping itself warm, fed and rested by the
- * game clock, saved with the game, followed in coarse steps when far from the company and left as a body when dead.
+ * The residents of the region, a camp round one fire: nobody at the controls, each keeping itself warm, fed and rested
+ * by the game clock, saved with the game, followed in coarse steps when far from the company and left as a body when
+ * dead. `size` is how many the camp holds (one to five); a load keeps the size it was saved with.
  */
 export function regionResidents(deps: {
 	hours: () => number;
 	site: MapPoint | undefined;
 	world?: ResidentWorld;
-	/** What a save kept of it, if anything; what makes no sense is ignored and it is drawn again from its seed. */
+	/** How many residents a new camp holds, drawn from the world seed by the game; one by default. */
+	size?: number;
+	/** What a save kept of them (a list, or the one resident of an older save), if anything; what makes no sense is ignored. */
 	saved?: unknown;
-	/** Where the company stands: the resident is out of sight when it is far from it. */
+	savedOlder?: unknown;
+	/** Where the company stands: a resident is out of sight when it is far from it. */
 	company?: () => MapPoint | undefined;
-	/** The resident died: where it fell and what it leaves, once. */
-	died?: (at: MapPoint, items: LootPiece[]) => void;
+	/** A resident died: where it fell and what it leaves, once, and its place in the camp. */
+	died?: (at: MapPoint, items: LootPiece[], index: number) => void;
 }) {
-	const resident =
-		restoreResident(deps.saved) ??
-		(deps.site ? createResident(seed, deps.site, deps.hours()) : undefined);
+	const camp =
+		restoreCamp(deps.saved, deps.savedOlder) ??
+		(deps.site
+			? createCamp(seed, deps.site, deps.hours(), deps.size ?? 1)
+			: undefined);
+	const residents = camp?.residents ?? [];
+	const resident = residents[0];
 	let last = resident ? { x: resident.x, y: resident.y } : undefined;
-	/** Whether it is out of sight: far from the company, or the clock has run a long way since it was followed. */
+	/** Whether the camp is out of sight: far from the company, or the clock has run a long way since it was followed. */
 	const far = (hours: number) => {
 		if (!resident) return false;
 		const at = deps.company?.();
@@ -104,17 +111,18 @@ export function regionResidents(deps: {
 		);
 	};
 	return {
-		/** What a save keeps of it. */
-		snapshot: () => (resident ? snapshotResident(resident) : undefined),
-		/** Brings it up to the clock and says how to draw it; none if the region had no spot for it. */
+		/** What a save keeps of the camp: every resident. */
+		snapshot: () => (camp ? snapshotCamp(camp) : undefined),
+		/** Brings the camp up to the clock and says how to draw its first resident; none if the region had no spot. */
 		frame(): ResidentView | undefined {
-			if (!resident || !last) return undefined;
+			if (!camp || !resident || !last) return undefined;
 			const hours = deps.hours();
-			stepResident(resident, hours, deps.world, far(hours));
-			if (resident.dead && !resident.dead.laid) {
-				resident.dead.laid = true;
-				deps.died?.({ x: resident.x, y: resident.y }, leftBehind(resident));
-			}
+			stepCamp(camp, hours, deps.world, far(hours));
+			for (const body of residents)
+				if (body.dead && !body.dead.laid) {
+					body.dead.laid = true;
+					deps.died?.({ x: body.x, y: body.y }, leftBehind(body), body.index);
+				}
 			const moved = Math.hypot(resident.x - last.x, resident.y - last.y) > 1e-4;
 			last = { x: resident.x, y: resident.y };
 			const working = [

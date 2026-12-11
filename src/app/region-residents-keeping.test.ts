@@ -21,7 +21,7 @@ describe("regionResidents", () => {
 
 	it("draws it again from its seed when the stored one makes no sense", () => {
 		const made = regionResidents({ hours: () => 12, site, saved: { x: 1 } });
-		expect(made.snapshot()?.x).toBeCloseTo(site.x + 1, 5);
+		expect(made.snapshot()?.[0]?.x).toBeCloseTo(site.x + 1, 5);
 	});
 
 	it("follows it in coarse steps when the company is far, and in fine steps when it is near", () => {
@@ -34,7 +34,7 @@ describe("regionResidents", () => {
 			});
 			hours = 12.5;
 			residents.frame();
-			return residents.snapshot();
+			return residents.snapshot()?.[0];
 		};
 		// One far step covers the half hour in two coarse ones: the near run takes 25 fine ones and ends elsewhere.
 		const far = run({ x: 900, y: 900 });
@@ -56,8 +56,8 @@ describe("regionResidents", () => {
 		const first = residents.frame();
 		expect(first?.dead).toBe(false);
 		const stored = residents.snapshot();
-		if (!stored) throw new Error("no resident");
-		stored.profile.health.torso = 0;
+		if (!stored?.[0]) throw new Error("no resident");
+		stored[0].profile.health.torso = 0;
 		const dying = regionResidents({
 			hours: () => hours,
 			site,
@@ -71,8 +71,49 @@ describe("regionResidents", () => {
 		expect(view?.pose).toBe("lie");
 		expect(view?.lit).toBe(false);
 		expect(bodies).toHaveLength(1);
-		expect(dying.snapshot()?.dead?.laid).toBe(true);
+		expect(dying.snapshot()?.[0]?.dead?.laid).toBe(true);
 		expect(residentBody).toBeGreaterThan(100);
+	});
+
+	it("keeps a camp of several residents, and reads the one resident of an older save as a camp of one", () => {
+		let hours = 12;
+		const camp = regionResidents({ hours: () => hours, site, size: 3 });
+		hours = 14;
+		camp.frame();
+		const stored = JSON.parse(JSON.stringify(camp.snapshot()));
+		expect(stored).toHaveLength(3);
+		const again = regionResidents({ hours: () => hours, site, saved: stored });
+		expect(again.snapshot()).toEqual(camp.snapshot());
+		const older = regionResidents({
+			hours: () => hours,
+			site,
+			size: 3,
+			savedOlder: stored[0],
+		});
+		expect(older.snapshot()).toHaveLength(1);
+	});
+
+	it("lays each body under its own place in the camp", () => {
+		let hours = 12;
+		const places: number[] = [];
+		const camp = regionResidents({
+			hours: () => hours,
+			site,
+			size: 2,
+			died: (_at, _items, index) => places.push(index),
+		});
+		camp.frame();
+		const stored = JSON.parse(JSON.stringify(camp.snapshot()));
+		for (const one of stored) one.profile.health.torso = 0;
+		const dying = regionResidents({
+			hours: () => hours,
+			site,
+			saved: stored,
+			died: (_at, _items, index) => places.push(index),
+		});
+		hours = 12.2;
+		dying.frame();
+		expect(places.sort()).toEqual([0, 1]);
 	});
 
 	it("leaves what it carries and the clothes it wears, all things the item table knows", () => {
