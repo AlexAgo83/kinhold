@@ -6,6 +6,8 @@ const maximum = 120;
 /** In the free camera the player can come down to about eye level. */
 const freeMinimum = 1.5;
 const degrees = Math.PI / 180;
+/** The keyboard pan runs this many times faster while Shift is held. */
+const fastPan = 2;
 const clamp = (value: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, value));
 
@@ -43,7 +45,7 @@ export function createFordCamera(
 	let zoomGoal = distance;
 	let yaw = Math.PI / 2;
 	let yawGoal = yaw;
-	let keys = { x: 0, y: 0, turn: 0 };
+	let keys = { x: 0, y: 0, turn: 0, fast: false };
 	let velocity = { x: 0, y: 0 };
 	let snap: { from: MapPoint; to: MapPoint; time: number } | undefined;
 	// Free view, the default: the player tilts, down to the horizon. Strategic view: the zoom sets the tilt.
@@ -183,9 +185,9 @@ export function createFordCamera(
 			const scale = (distance * 1.1) / Math.max(1, viewHeight);
 			move(-dx * scale, -dy * scale);
 		},
-		/** Held keys: x right, y up (screen), turn clockwise; each -1, 0 or 1. */
-		keys(x: number, y: number, turn: number) {
-			keys = { x, y, turn };
+		/** Held keys: x right, y up (screen), turn clockwise; each -1, 0 or 1. `fast` doubles the pan speed (Shift). */
+		keys(x: number, y: number, turn: number, fast = false) {
+			keys = { x, y, turn, fast };
 			if (x || y) attached = false;
 			needsFrame = true;
 		},
@@ -208,7 +210,7 @@ export function createFordCamera(
 			let trailing = false;
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.
-			const speed = 3 + distance * 0.5;
+			const speed = (3 + distance * 0.5) * (keys.fast ? fastPan : 1);
 			const ease = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.08);
 			velocity = {
 				x: velocity.x + (keys.x * speed - velocity.x) * ease,

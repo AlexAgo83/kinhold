@@ -545,3 +545,40 @@ test("shows the river between distinct banks after zooming out in Thistlewake", 
 	expect(view.land).toBeGreaterThan(0.4);
 	expect(view.unlit).toBeLessThan(0.015);
 });
+
+test("holding Shift doubles the keyboard pan speed of the camera", async ({
+	page,
+}) => {
+	const { errors, readCamera } = await enterRegion(page);
+	const travelled = async (shift: boolean) => {
+		if (shift) await page.keyboard.down("Shift");
+		await page.keyboard.down("ArrowRight");
+		try {
+			// Let the ease in settle, then measure one second of steady panning.
+			await page.waitForTimeout(500);
+			const from = (await readCamera()).target;
+			await page.waitForTimeout(1_000);
+			const to = (await readCamera()).target;
+			return Math.hypot(to.x - from.x, to.y - from.y);
+		} finally {
+			await page.keyboard.up("ArrowRight");
+			if (shift) await page.keyboard.up("Shift");
+			await page.waitForTimeout(400);
+		}
+	};
+	// The first second after the load is slow while the ground streams in: one unmeasured run, then the pair
+	// around the fast run, so a change of frame rate shows up on both sides.
+	await travelled(false);
+	const before = await travelled(false);
+	const fast = await travelled(true);
+	const after = await travelled(false);
+	const slow = (before + after) / 2;
+	// The numbers go in the report: metres in one steady second, then the ratio.
+	console.log(
+		`CHECK shift pan: ${before.toFixed(2)} and ${after.toFixed(2)} m, with Shift ${fast.toFixed(2)} m, ratio ${(fast / slow).toFixed(2)}`,
+	);
+	expect(slow).toBeGreaterThan(0.5);
+	expect(fast / slow).toBeGreaterThan(1.6);
+	expect(fast / slow).toBeLessThan(2.4);
+	expect(errors).toEqual([]);
+});

@@ -36,6 +36,7 @@ One continuous zoom axis, with no mode switch to remember:
 | Rules panel | R |
 | Pause, speed | Space, + and - |
 | Zoom, orbit, pan | Wheel, middle drag, right drag on empty ground |
+| Keyboard pan at double speed | Hold Shift with the pan keys (arrows or the pan keys of the settings); turning is unchanged |
 | Map, photo mode | M, F10 |
 | Switch character | Tab or click a portrait |
 
