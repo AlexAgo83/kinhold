@@ -32,6 +32,7 @@ import {
 	walkEastShots,
 } from "./capture-generated-tile";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
+import { horizonShots } from "./capture-horizon";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
 import { moraleShots } from "./capture-morale";
@@ -94,6 +95,7 @@ const moving = [
 	"walk-broad",
 	"biome-walk",
 	"biome-look",
+	"horizon",
 	"biome-light",
 	"biome-light-dusk",
 	"salt-night",
@@ -126,6 +128,7 @@ async function startGame(page: Page) {
 			"walk-broad",
 			"biome-walk",
 			"biome-look",
+			"horizon",
 			"biome-light",
 			"biome-light-dusk",
 			"salt-night",
@@ -176,6 +179,7 @@ async function startGame(page: Page) {
 			"walk-broad",
 			"biome-walk",
 			"biome-look",
+			"horizon",
 			"biome-light",
 			"biome-light-dusk",
 			"salt-night",
@@ -708,6 +712,7 @@ const scenarios: Record<
 			() => faceEast(page, canvas),
 			scenarioArg,
 		),
+	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
 	"biome-light": (page, canvas, shot) =>
 		biomeLightShots(page, canvas, shot, () => faceEast(page, canvas), "noon"),
 	"biome-light-dusk": (page, canvas, shot) =>

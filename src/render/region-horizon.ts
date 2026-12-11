@@ -22,6 +22,18 @@ const biomeGround = [
 ] as const;
 
 /**
+ * Metres from a point to the edge of the baked zone, negative outside it. The zone is the square of the
+ * baked detail tiles, not the baked coarse map: that older map spans most of the Broad (about 32 km) and
+ * its heights, kept under generated tiles, lifted the horizon up to 127 m over the ground of Thistlewake
+ * and sank it 700 m under the massifs of Lanternfell. Beyond the baked tiles the generated coarse field
+ * is the ground the tiles are made from.
+ */
+export function bakedZone(region: Pick<Region, "regionMin" | "regionMax">) {
+	const { regionMin: min, regionMax: max } = region;
+	return (x: number, z: number) => Math.min(x - min, z - min, max - x, max - z);
+}
+
+/**
  * The distant ground of the whole Broad. The generated coarse field comes from the app layer (the
  * render layer may import simulation types only); the baked coarse map wins inside its area.
  */
@@ -45,11 +57,7 @@ export async function buildRegionHorizon(
 	const { range } = generated;
 	const decodeMade = (value: number) =>
 		range.min + value * ((range.max - range.min) / 65535);
-	const bakedMin = world.origin;
-	const bakedMax = world.origin + world.cells * world.cell;
-	/** Metres from a point to the edge of the baked coarse map (negative outside it). */
-	const insideBaked = (x: number, z: number) =>
-		Math.min(x - bakedMin, z - bakedMin, bakedMax - x, bakedMax - z);
+	const insideBaked = bakedZone(region);
 	const sample = (column: number, row: number) => {
 		const x = planMinX + column * step;
 		const z = planMinY + row * step;
