@@ -42,7 +42,7 @@ const crackDepth = 0.04;
 const poolScale = 320;
 const poolFrom = 0.64;
 const poolTo = 0.72;
-const poolDepth = 0.45;
+export const poolDepth = 0.45;
 
 /** Dunes: wavelengths along the two axes (long ridges, oriented with the prevailing wind), band and height. */
 const duneAlong = 420;

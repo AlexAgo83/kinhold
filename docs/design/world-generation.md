@@ -177,3 +177,8 @@ Saltmeadow is the third profile (`biome-saltmeadow.ts`). Measured in Node on a w
 ## Streaming the whole plan
 
 The generated tiles are no longer a ring of 2 tiles round the baked square: every tile of the plan may be generated and the party walks across the plan (see generated-tiles-in-game.md, "Streaming over the whole plan"). Open: the tile cost differs by biome (Thistlewake 104 ms, Saltmeadow 231 to 281, Ochre Steps 225, Lanternfell 282 on a worker), so walking into a profiled biome builds tiles two to three times slower; the walk of the mission stayed in Thistlewake.
+
+## Saltmeadow ground colour and the biome walks
+
+The generated ground blend carries one more thing for Saltmeadow tiles: the salt in the alpha byte (255 elsewhere), read by the renderer as a vertex colour, and the crust of a pan lays the pale pebble layer in the weights; the golden checksums of the Saltmeadow tiles changed for that reason (their heights did not) and those of Thistlewake, Ochre Steps and Lanternfell tiles did not. The first-patch latency of a streamed tile is exposed as `data-detail-latency`. The walks of the three profiled biomes are in docs/design/generated-tiles-in-game.md.
+

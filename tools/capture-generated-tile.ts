@@ -47,6 +47,8 @@ type Reload = {
 	feet?: boolean;
 	/** Writes this world seed into the save before it loads; without one the save keeps the seed it has. */
 	seed?: number;
+	/** Moves the company to this y too (north-south, in metres); without it the saved y is kept. */
+	north?: number;
 };
 
 /**
@@ -55,10 +57,13 @@ type Reload = {
  */
 export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	const id = await page.evaluate(
-		({ east, far, seed }) => {
+		({ east, far, seed, north }) => {
 			const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
 			for (const { save } of slots) {
-				for (const member of save.company) member.position.x = east;
+				for (const member of save.company) {
+					member.position.x = east;
+					if (north !== undefined) member.position.y = north;
+				}
 				// The saved camera still looks at the old place: without it the game opens on the leader. A far
 				// camera is kept as saved, 3 km from the company: a free camera left behind, as a save would hold it.
 				if (!far) save.camera = undefined;
@@ -67,7 +72,12 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 			localStorage.setItem("kinfall.saves", JSON.stringify(slots));
 			return slots[0]?.id as string | undefined;
 		},
-		{ east, far: options.farCamera === true, seed: options.seed },
+		{
+			east,
+			far: options.farCamera === true,
+			seed: options.seed,
+			north: options.north,
+		},
 	);
 	if (!id) throw new Error("The game was not saved");
 	await page.goto(

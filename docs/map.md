@@ -145,6 +145,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-tile-source.ts](../src/render/region-tile-source.ts)
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
 - [src/render/region-timing.ts](../src/render/region-timing.ts) +test
+- [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
 - [src/render/skin-layers.ts](../src/render/skin-layers.ts)
 - [src/render/skin-paint-fixture.ts](../src/render/skin-paint-fixture.ts)
 - [src/render/skin-paint.ts](../src/render/skin-paint.ts) +test +scenario
@@ -208,6 +209,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
+- [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
 - [src/sim/wounds.ts](../src/sim/wounds.ts) +test +scenario
@@ -301,6 +303,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/build-figures-receipt.scenario.test.ts](../tools/build-figures-receipt.scenario.test.ts)
 - [tools/build-figures.sh](../tools/build-figures.sh)
 - [tools/build-output.test.ts](../tools/build-output.test.ts)
+- [tools/capture-biome-walk.ts](../tools/capture-biome-walk.ts)
 - [tools/capture-body.ts](../tools/capture-body.ts)
 - [tools/capture-boots.ts](../tools/capture-boots.ts)
 - [tools/capture-camp.ts](../tools/capture-camp.ts)
