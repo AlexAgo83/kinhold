@@ -1,7 +1,7 @@
 /**
  * The distant horizon over generated ground (M-1998), on world seed 11: Thistlewake east seen from the free
  * camera's highest view (120 m away, about 100 m up, looking east), and Lanternfell's massifs seen from 3 km
- * south of the study spot, the camera low and looking north.
+ * south of the study spot, the camera close behind the company, low and looking north.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { reloadAt, saveFromMenu } from "./capture-generated-tile";
@@ -16,7 +16,7 @@ const views = [
 	{
 		name: "lanternfell-3km",
 		at: { x: 1000, y: 5800 },
-		camera: { zoom: 40, pitch: 6 * degrees, yaw: 0 },
+		camera: { zoom: 14, pitch: 4 * degrees, yaw: 0 },
 	},
 ] as const;
 
