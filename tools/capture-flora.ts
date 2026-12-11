@@ -94,6 +94,34 @@ export async function biomeLightShots(
 	}
 }
 
+/**
+ * The evening in two biomes at the hour the scenario names (`biome-evening:17`; the test clock sets the hour
+ * at the start, so one run is one hour): the company is loaded at the Ochre Steps and Lanternfell study spots
+ * (seed 11) in turn, facing east.
+ */
+export async function biomeEveningShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+	hour: string | undefined,
+) {
+	await saveFromMenu(page);
+	for (const biome of ["ochre", "lantern"] as const) {
+		const spot = lightSpots[biome];
+		await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+		await face();
+		await expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1);
+		await page.waitForTimeout(6_000);
+		await shot(`biome-evening-${biome}-${hour ?? 17}h`);
+	}
+}
+
 /** Opens one flora model of the Studio by its French name, with real clicks, and shoots the viewer. */
 export async function floraStudioShots(
 	page: Page,

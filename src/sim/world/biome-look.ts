@@ -41,7 +41,10 @@ const grade = (
 	exposure: number,
 ): Grade => ({ hue, density, saturation, exposure });
 
-/** The operator-approved study values (v3, 2026-12-11), in the order of `biomeIds`. */
+/**
+ * The operator-approved study values (v3, 2026-12-11), in the order of `biomeIds`, with Saltmeadow, Ochre Steps
+ * and Thistlewake retuned toward their palettes on fresh captures (M-2002).
+ */
 const looks: readonly Entry[] = [
 	// Lanternfell: cool, blue-grey, thick fog.
 	{
@@ -60,7 +63,7 @@ const looks: readonly Entry[] = [
 	},
 	// Saltmeadow: white glare, thin haze.
 	{
-		ground: [1.08, 1.12, 1.25],
+		ground: [1.1, 1.15, 1.9],
 		plant: [1.25, 0.7, 0.65],
 		rock: [1.1, 1, 0.95],
 		fog: {
@@ -69,13 +72,13 @@ const looks: readonly Entry[] = [
 			add: 0.0003,
 			mul: 1.2,
 		},
-		sun: { noon: [1.05, 1.03, 0.98], dusk: [1, 0.88, 0.8] },
+		sun: { noon: [1, 1.02, 1.06], dusk: [1, 0.88, 0.8] },
 		ambient: { noon: [1.05, 1.05, 1], dusk: [1.05, 0.95, 0.92] },
-		grade: { noon: grade(45, 5, 0, 8), dusk: grade(20, 24, 0, 4) },
+		grade: { noon: grade(210, 4, -20, 8), dusk: grade(20, 18, -8, 4) },
 	},
 	// Ochre Steps: dry heat, ochre dust.
 	{
-		ground: [1.05, 0.7, 0.8],
+		ground: [1.15, 0.9, 1.6],
 		plant: [1.3, 0.92, 0.55],
 		rock: [1.25, 0.8, 0.65],
 		fog: {
@@ -84,19 +87,19 @@ const looks: readonly Entry[] = [
 			add: 0.001,
 			mul: 2.2,
 		},
-		sun: { noon: [1, 0.9, 0.72], dusk: [1, 0.72, 0.55] },
-		ambient: { noon: [1.05, 0.95, 0.85], dusk: [1.05, 0.88, 0.8] },
-		grade: { noon: grade(30, 14, 8, 0), dusk: grade(14, 36, 10, 0) },
+		sun: { noon: [1, 0.95, 0.85], dusk: [1, 0.8, 0.65] },
+		ambient: { noon: [1.02, 0.98, 0.92], dusk: [1.05, 0.9, 0.82] },
+		grade: { noon: grade(35, 6, 0, 0), dusk: grade(18, 22, 4, 0) },
 	},
 	// Thistlewake: the temperate green the engine was tuned on.
 	{
-		ground: [0.8, 0.92, 0.82],
+		ground: [0.62, 0.84, 1.05],
 		plant: [0.9, 1.05, 0.85],
 		rock: [1, 1, 1],
 		fog: { noon: [0.74, 0.83, 0.77], dusk: [0.9, 0.68, 0.5], add: 0, mul: 1 },
 		sun: { noon: [1, 0.98, 0.88], dusk: [1, 0.9, 0.78] },
 		ambient: { noon: [0.95, 1, 0.95], dusk: [1, 0.92, 0.9] },
-		grade: { noon: grade(95, 6, 6, 0), dusk: grade(28, 28, 4, 0) },
+		grade: { noon: grade(95, 3, 0, 0), dusk: grade(28, 22, 2, 0) },
 	},
 ];
 
