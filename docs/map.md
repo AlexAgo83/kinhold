@@ -34,6 +34,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-card.ts](../src/app/region-card.ts)
 - [src/app/region-combat.ts](../src/app/region-combat.ts) +test
 - [src/app/region-company.ts](../src/app/region-company.ts)
+- [src/app/region-exploring.ts](../src/app/region-exploring.ts) +test
 - [src/app/region-journal.ts](../src/app/region-journal.ts)
 - [src/app/region-loot-session.ts](../src/app/region-loot-session.ts) +test
 - [src/app/region-messages.ts](../src/app/region-messages.ts)
@@ -196,6 +197,9 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/resident.ts](../src/sim/resident.ts) +test +scenario
 - [src/sim/tsconfig.json](../src/sim/tsconfig.json)
 - [src/sim/weather.ts](../src/sim/weather.ts) +test
+- [src/sim/world-explored-knowledge.ts](../src/sim/world-explored-knowledge.ts) +test
+- [src/sim/world-explored.ts](../src/sim/world-explored.ts) +test
+- [src/sim/world-places.ts](../src/sim/world-places.ts) +test
 - [src/sim/world/baked-border-data.ts](../src/sim/world/baked-border-data.ts)
 - [src/sim/world/baked-border.ts](../src/sim/world/baked-border.ts) +test +scenario
 - [src/sim/world/biome-lantern.ts](../src/sim/world/biome-lantern.ts) +test +scenario
