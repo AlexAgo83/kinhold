@@ -26,7 +26,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Saltmeadow: salt flats, glare and mirages
 - Relief: white expanses with almost no relief, crusts and pools.
-- Vegetation: red glasswort, grey tufts at the edges.
+- Vegetation: red glasswort, grey tufts at the edges. The glasswort (a red tuft and a grey-green one, its tips turning red) is Kinhold's own, built in Blender by `tools/animation/flora_species.py` from jointed succulent stem cards, and grows only in Saltmeadow, in clumps.
 - Weather: glare, mirages; Sighs visible from very far.
 - Wildlife: sparse, insects, waders near the pools.
 - In play: salt and trade, a Close in sight, nowhere to hide.

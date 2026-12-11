@@ -87,6 +87,8 @@ const speciesModels = (
 		"thorn_01",
 		"thorn_02",
 		"acacia_01",
+		"glasswort_01",
+		"glasswort_02",
 	] as const
 ).map(
 	(id) =>

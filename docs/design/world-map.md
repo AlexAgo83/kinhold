@@ -10,8 +10,8 @@ map (this note, below), step 3 adds the panel with its pan, zoom and key.
 
 ![The closed state, with the button under the bar](world-map/map-C-1366x768-fr.png)
 
-The mockups are light theme, 1366 by 768. The explored area and the paths in them are made up for the demonstration, and
-the baked square's outline would not be drawn in the game.
+The light-theme mockups (1366 by 768) predate the in-game map's east-left orientation. The explored area and paths
+are examples. The in-game map omits the baked square's outline.
 
 ## What step 1 keeps
 
@@ -45,8 +45,7 @@ The picture, in `src/app/world-map-image*.ts`. It is pixels and a list of labels
   same buffer, untouched when nothing was added.
 - **Labels, drawn by the panel.** `mapLabels` lists the four biome names (spaced capitals, faint until their ground has
   been walked) and the places the company has heard of (dotted ring, italic name) or visited (filled dot, bold name),
-  with their pixel positions; `drawMapLabels` paints them on any 2D context. The company, its fire and the scale bar are
-  step 3, which has the position and the camp: `toMapPixel` maps a plan point to a pixel of the picture.
+  with their anchors in the mirrored picture. `drawMapLabels` paints the marks and text in screen space.
 
 ### Cost, measured
 
@@ -72,7 +71,8 @@ markers, the input). `src/app/world-map-view.ts` holds the view maths, with unit
   open, and it hands the keyboard back to the canvas when it closes.
 - **The picture.** The terrain of the seed is painted once, on the first opening, in slices of 8 ms so no frame stalls;
   the fog is recomposed only when the walked area grows. A frame redraws only when the view, the company, its fire, the
-  walked tiles or the known places changed, and the labels are mapped to the screen in place.
+  walked tiles or the known places changed. The panel and the PNG renderer reflect the composed raster horizontally
+  and draw the labels upright at their projected anchors.
 - **Pan and zoom.** A drag moves the ground with the pointer; the wheel and the + and - buttons zoom about the pointer or
   the middle, from the whole Broad to 16 m a pixel (the picture's pixels are 32 m, so the deepest zoom magnifies twice).
   Recentre puts the company in the middle at about 15 km across.

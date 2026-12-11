@@ -12,6 +12,8 @@ Coordinates are metres, `x` east and `y` north, in the same frame as `start` in 
 
 In `broad-plan.svg` (900 × 900, the map from 30 to 870), one pixel is 8192 / 210 = 39.01 m: `x = -3072 + (px - 213.75) × 39.01`, `y = 5120 - (py - 318.75) × 39.01`. The coordinates below come from that conversion; treat them as the layout, and let the generator vary shapes around them from the seed within about 1 km.
 
+The [in-game map](world-map.md) keeps north up and puts east on the left. The right-handed 3D camera sees east to its left when it faces north, so the map lines up with that view.
+
 ## Biomes
 
 See [biomes.md](biomes.md) for what each biome is. Polygons, corners in order:

@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { captureThemes } from "./capture-themes.mjs";
 
 const [label = "candidate", ...options] = process.argv.slice(2);
 const software = options.includes("--software");
 const capturesOnly = options.includes("--captures-only");
 const captures = capturesOnly || options.includes("--captures");
+const themes = captures ? captureThemes() : [];
 const passes = options.includes("--passes");
 const compact = options.includes("--compact");
 const near = options.includes("--near");
@@ -232,7 +234,7 @@ try {
 			["desktop", { width: 1280, height: 800 }],
 			["mobile", { width: 375, height: 800 }],
 		]) {
-			for (const theme of ["light", "dark"]) {
+			for (const theme of themes) {
 				const page = await open("full", viewport, theme, true);
 				for (const [index, view] of views.entries()) {
 					await page.evaluate((view) => {
