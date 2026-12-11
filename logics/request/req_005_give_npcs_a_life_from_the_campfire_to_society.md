@@ -1,12 +1,13 @@
 ## req_005_give_npcs_a_life_from_the_campfire_to_society - Give NPCs a life from the campfire to society
 > From version: 0.3.2
 > Schema version: 1.0
-> Status: Ready
+> Status: In progress
 > Understanding: 95%
 > Confidence: 90%
 > Complexity: High
 > Theme: simulation
 > Reminder: Update status/understanding/confidence and linked backlog/task references when you edit this doc.
+> Indicators reviewed: 2026-12-11 19:56:52
 
 # AI Context
 - Summary: NPCs become full characters with a will: needs, standing tasks and a camp that hands out roles, growing from one person by a fire to a society; step 1 is one NPC surviving alone.
@@ -62,3 +63,9 @@
 # Executions
 | When | Runner | Run id | Title | State | PR | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11T18:56:51.098966+00:00 | jarvis | f647072587 | Société 2a : un groupe de 3 à 5 habitants autour du feu | merged | https://github.com/AlexAgo83/kinhold/pull/357 | Merge SHA: eab7ea8ee37a801a2f139d283970ef6d9e690c6e |
+
+# Jarvis delivery progress
+<!-- jarvis-deliveries:start -->
+Deliveries: 1/1 (100%). Scope: open.
+<!-- jarvis-deliveries:end -->
