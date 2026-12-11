@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { borderPoint } from "./baked-border";
 import { checksum } from "./checksum";
 import { generateTile, tileGrid } from "./tile-field";
 
@@ -133,4 +134,22 @@ test("the apron ends inside the adjacent tile: its far edge still meets the next
 test("the blended tile next to the baked square keeps a pinned checksum", () => {
 	// The 8 m copy of tile 4, 1 of seed 7: the blend changes it, so this pins the blend on every engine.
 	expect(checksum(tile(4, 1, COARSE).heights)).toBe(3662028789);
+});
+
+test("the generated ground blend on the baked east edge is the baked one", () => {
+	const outer = tile(4, 1, COARSE).pixels;
+	for (let row = 0; row < coarseGrid; row++) {
+		const point = borderPoint(4096, 1024 + row * COARSE);
+		expect(outer[row * coarseGrid * 4 + 1]).toBe(point.earth);
+		expect(outer[row * coarseGrid * 4 + 2]).toBe(point.pebbles);
+	}
+});
+
+test("the ground blend of the four coarse copies next to the square keeps pinned checksums", () => {
+	// Pins the ground blend of the border on every engine; the heights of the first are the pinned
+	// ones above. One tile per side, built once and shared with the other tests.
+	expect(checksum(tile(4, 1, COARSE).pixels)).toBe(2538974160);
+	expect(checksum(tile(-3, 1, COARSE).pixels)).toBe(163845811);
+	expect(checksum(tile(1, 4, COARSE).pixels)).toBe(2857525345);
+	expect(checksum(tile(1, -3, COARSE).pixels)).toBe(264386111);
 });

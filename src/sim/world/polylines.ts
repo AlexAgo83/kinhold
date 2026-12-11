@@ -1,3 +1,4 @@
+import { bakedRiverExits, type RiverExit } from "./baked-border";
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
@@ -22,29 +23,36 @@ const bakedMax = 4096;
 
 type Line = readonly Point[];
 
+type Exit = RiverExit;
+
 /**
  * The baked river enters the square at the north border and leaves at the south one on these two
- * points (read from assets/region/thistlewake/region.json); the plan's other lines are cut where
- * they cross the border.
+ * points, with the direction it leaves in (read from the baked region by tools/bake-border.mjs); the
+ * plan's other lines are cut where they cross the border.
  */
+const [southExit, northExit] = bakedRiverExits;
+
+// The Great river, north of the baked square.
+const greatRiverNorth: Line = [
+	[2048, 16384],
+	[2555, 13302],
+	[1034, 9206],
+	[2048, 6164],
+	[northExit.x, northExit.y],
+];
+// The Great river, south of it.
+const greatRiverSouth: Line = [
+	[southExit.x, southExit.y],
+	[1541, -4096],
+	[2555, -7178],
+	[2048, -10220],
+	[3062, -13302],
+	[3062, -16384],
+];
+
 const riverLines: readonly Line[] = [
-	// The Great river, north of the baked square.
-	[
-		[2048, 16384],
-		[2555, 13302],
-		[1034, 9206],
-		[2048, 6164],
-		[1797.68, 4096],
-	],
-	// The Great river, south of it.
-	[
-		[283.84, -2048],
-		[1541, -4096],
-		[2555, -7178],
-		[2048, -10220],
-		[3062, -13302],
-		[3062, -16384],
-	],
+	greatRiverNorth,
+	greatRiverSouth,
 	// The tributary from the east, ending where it meets the baked square.
 	[
 		[9226, 7178],
@@ -52,6 +60,16 @@ const riverLines: readonly Line[] = [
 		[4096, 1496.5],
 	],
 ];
+
+/**
+ * The lines that join a baked line at a border: the end of the line that touches it leaves the
+ * border in the baked line's own direction and then bends towards the next control point, so the
+ * baked river and the generated one meet without a kink.
+ */
+const exits = new Map<Line, { start?: Exit; end?: Exit }>([
+	[greatRiverNorth, { end: northExit }],
+	[greatRiverSouth, { start: southExit }],
+]);
 
 const roadLines: readonly Line[] = [
 	// The Long Road, west of the baked square and east of it.
@@ -225,6 +243,54 @@ function fade(x: number, y: number): number {
 	return Math.min((dx * dx + dy * dy) / fadeDistanceSquared, 1);
 }
 
+/** Fractions along the curve at which a line that joins a baked one at a border gets a knot. */
+const bendKnots = [0.2, 0.4, 0.6, 0.8];
+
+/**
+ * The knots of the quadratic curve that leaves the border point `from` in the direction of `exit`
+ * and ends on `to`: the curve starts out along the baked line and turns towards the next point.
+ */
+function bendKnotsFrom(from: Point, to: Point, exit: Exit): Point[] {
+	const reach = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
+	const controlX = from[0] + exit.dx * reach * 0.5;
+	const controlY = from[1] + exit.dy * reach * 0.5;
+	return bendKnots.map((u): Point => {
+		const own = (1 - u) * (1 - u);
+		const mid = 2 * u * (1 - u);
+		const far = u * u;
+		return [
+			own * from[0] + mid * controlX + far * to[0],
+			own * from[1] + mid * controlY + far * to[1],
+		];
+	});
+}
+
+/** The points of a line that joins a baked line at its start or its end, with the knots of the bend. */
+function bendAtExits(
+	points: Point[],
+	joined: { start?: Exit; end?: Exit },
+): Point[] {
+	let result = points;
+	if (joined.start) {
+		const [first, second] = result as [Point, Point];
+		result = [
+			first,
+			...bendKnotsFrom(first, second, joined.start),
+			...result.slice(1),
+		];
+	}
+	if (joined.end) {
+		const last = result[result.length - 1] as Point;
+		const before = result[result.length - 2] as Point;
+		result = [
+			...result.slice(0, -1),
+			...bendKnotsFrom(last, before, joined.end).reverse(),
+			last,
+		];
+	}
+	return result;
+}
+
 /** The points of every line of one kind after the moves, and the segments between them. */
 function buildIndex(
 	seed: number,
@@ -235,7 +301,7 @@ function buildIndex(
 ): Index {
 	const list: number[] = [];
 	lines.forEach((line, lineNumber) => {
-		const moved = line.map(([x, y], point): Point => {
+		const shifted = line.map(([x, y], point): Point => {
 			const strength = fade(x, y) * shiftReach * 2;
 			const key = (firstLine + lineNumber) * 64 + point;
 			return [
@@ -243,6 +309,8 @@ function buildIndex(
 				y + (hashUnit(seed, layerShift, key, 1) - 0.5) * strength,
 			];
 		});
+		const joined = exits.get(line);
+		const moved = joined ? bendAtExits(shifted, joined) : shifted;
 		let previous = moved[0] as Point;
 		for (let point = 1; point < moved.length; point++) {
 			const [ax, ay] = moved[point - 1] as Point;

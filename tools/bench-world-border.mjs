@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inflateSync } from "node:zlib";
 import { createServer } from "vite";
+import { readBakedMix } from "./baked-ground.mjs";
 
 const argument = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`);
@@ -57,58 +57,12 @@ function bakedAt(x, y) {
 	return bakedMetres(baked(column, row)[rw * grid + col]);
 }
 
-/** Decodes an 8-bit, non-interlaced RGB or RGBA PNG (what the baked ground blend maps are). */
-function decodePng(bytes) {
-	let at = 8;
-	let width = 0;
-	let channels = 0;
-	const parts = [];
-	while (at < bytes.length) {
-		const length = bytes.readUInt32BE(at);
-		const type = bytes.toString("latin1", at + 4, at + 8);
-		const body = bytes.subarray(at + 8, at + 8 + length);
-		if (type === "IHDR") {
-			width = body.readUInt32BE(0);
-			channels = body[9] === 6 ? 4 : body[9] === 2 ? 3 : 0;
-			if (body[8] !== 8 || channels === 0 || body[12] !== 0)
-				throw new Error("Unsupported PNG");
-		} else if (type === "IDAT") parts.push(body);
-		at += length + 12;
-	}
-	const raw = inflateSync(Buffer.concat(parts));
-	const stride = width * channels;
-	const rows = raw.length / (stride + 1);
-	const out = Buffer.alloc(rows * stride);
-	for (let row = 0; row < rows; row++) {
-		const filter = raw[row * (stride + 1)];
-		for (let i = 0; i < stride; i++) {
-			const value = raw[row * (stride + 1) + 1 + i];
-			const left = i >= channels ? out[row * stride + i - channels] : 0;
-			const up = row > 0 ? out[(row - 1) * stride + i] : 0;
-			const upLeft =
-				row > 0 && i >= channels ? out[(row - 1) * stride + i - channels] : 0;
-			let predicted = 0;
-			if (filter === 1) predicted = left;
-			else if (filter === 2) predicted = up;
-			else if (filter === 3) predicted = (left + up) >> 1;
-			else if (filter === 4) {
-				const p = left + up - upLeft;
-				const pa = Math.abs(p - left);
-				const pb = Math.abs(p - up);
-				const pc = Math.abs(p - upLeft);
-				predicted = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-			}
-			out[row * stride + i] = (value + predicted) & 255;
-		}
-	}
-	return { width, channels, data: out };
-}
 const mixTiles = new Map();
 function bakedMix(x, z) {
 	const key = `${x}:${z}`;
 	let known = mixTiles.get(key);
 	if (!known) {
-		known = decodePng(readFileSync(join(directory, `tile-${x}-${z}-mix.png`)));
+		known = readBakedMix(directory, x, z);
 		mixTiles.set(key, known);
 	}
 	return known;
@@ -197,4 +151,105 @@ line(`border worst ground mix step ${worstMix} of 255`);
 line(
 	`border ${generated} tiles in ${generating.toFixed(0)} ms, ${(generating / generated).toFixed(0)} ms per tile`,
 );
+// The river: where the pebbles (blue) weight peaks on rows beyond the south and the north borders,
+// and the heading that gives. The baked river leaves in the direction the region data records.
+const generatedTile = (tx, ty) => {
+	const key = `${tx}:${ty}`;
+	let known = generatedTiles.get(key);
+	if (!known) {
+		known = generateTile(SEED, tx, ty);
+		generatedTiles.set(key, known);
+	}
+	return known;
+};
+function riverPeak(tile, tx, row) {
+	let best = -1;
+	let column = 0;
+	for (let c = 0; c < grid; c++) {
+		const blue = tile.pixels[(row * grid + c) * 4 + 2];
+		if (blue > best) {
+			best = blue;
+			column = c;
+		}
+	}
+	return { x: tx * tileSize + column * region.cell, blue: best };
+}
+const rivers = [
+	// name, tile, rows beyond the border at the given distances, baked exit
+	["south", 0, -3, (d) => cells - d / region.cell, region.river[0]],
+	[
+		"north",
+		1,
+		4,
+		(d) => d / region.cell,
+		region.river[region.river.length - 1],
+	],
+];
+for (const [name, tx, ty, rowOf, exit] of rivers) {
+	const tile = generatedTile(tx, ty);
+	const peaks = [0, 100, 200, 400, 600].map((d) => [
+		d,
+		riverPeak(tile, tx, rowOf(d)),
+	]);
+	for (const [d, peak] of peaks)
+		line(
+			`river ${name} ${d} m beyond the border: pebbles peak ${peak.blue} at x ${peak.x} (the baked river leaves at x ${exit[0]})`,
+		);
+	const [, near] = peaks[1];
+	const [, far] = peaks[3];
+	const turn = (Math.atan((far.x - near.x) / 300) * 180) / Math.PI;
+	line(
+		`river ${name} generated heading between 100 and 400 m: ${turn.toFixed(1)} degrees off the border normal (positive: east as it leaves)`,
+	);
+}
+// The baked heading over its last 64 m inside the square, measured the same way: metres east per
+// metre outwards, as an angle (positive: the river drifts east as it leaves the square).
+const river = region.river;
+const outwards = (inner, outer) =>
+	(Math.atan((outer[0] - inner[0]) / Math.abs(outer[1] - inner[1])) * 180) /
+	Math.PI;
+line(
+	`river baked heading over 64 m: south ${outwards(river[8], river[0]).toFixed(1)} degrees, north ${outwards(river[river.length - 9], river[river.length - 1]).toFixed(1)} degrees off the border normal`,
+);
+
+// Roads and the tributary: the earth (green) and pebbles (blue) weights where the plan's lines cross
+// the border, baked against generated, and how far out the generated line fades into the baked ground.
+const crossings = [
+	["Long Road east", edge, -1078],
+	["Wanderhills trail east", edge, -781],
+	["North track", 527, edge],
+	["South track", 1063, origin],
+	["tributary", edge, 1496.5],
+];
+for (const [name, x, y] of crossings) {
+	const [bakedGreen, bakedBlue] = bakedMixAt(x, y).slice(1);
+	const outsideX = x === edge;
+	const outsideY = y === edge || y === origin;
+	const tx = Math.floor((outsideX ? x : x) / tileSize);
+	const ty = Math.floor(
+		outsideY ? (y === origin ? y - 1 : y) / tileSize : y / tileSize,
+	);
+	const tile = generatedTile(tx, ty);
+	const col = Math.round((x - tx * tileSize) / region.cell);
+	const row = Math.round((y - ty * tileSize) / region.cell);
+	const at = (r, c) => {
+		const i = (r * grid + c) * 4;
+		return `${tile.pixels[i + 1]}/${tile.pixels[i + 2]}`;
+	};
+	line(
+		`crossing ${name} at the border: baked earth/pebbles ${bakedGreen}/${bakedBlue}, generated ${at(row, col)}`,
+	);
+}
+// The Long Road east of the baked square, outwards along its row.
+{
+	const tile = generatedTile(4, -2);
+	const row = Math.round((-1078 - -2 * tileSize) / region.cell);
+	const out = [0, 50, 100, 200, 400, 700].map((d) => {
+		const i = (row * grid + d / region.cell) * 4;
+		return `${d} m: ${tile.pixels[i + 1]}/${tile.pixels[i + 2]}`;
+	});
+	line(
+		`Long Road east, earth/pebbles outwards from the border: ${out.join(", ")}`,
+	);
+}
 await server.close();
