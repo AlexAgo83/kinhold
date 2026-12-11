@@ -13,6 +13,7 @@ import {
 	campMost,
 	chunk,
 	residentNames,
+	roleHungerMargin,
 	standOf,
 	starving,
 	woodLow,
@@ -164,6 +165,38 @@ describe("a camp", () => {
 		stepCamp(camp, 12 + 2 * chunk);
 		expect(camp.roles[forager]).toBeUndefined();
 		expect(camp.roles).toContain("forager");
+	});
+
+	it("waits for a relieved resident to recover before assigning a role again", () => {
+		const camp = createCamp(4101, fire, 12, 3);
+		const forager = camp.roles.indexOf("forager");
+		const resident = camp.residents[forager];
+		if (!resident) throw new Error("Missing forager");
+		const events: CampEvent[] = [];
+		const tick = (hunger: number) => {
+			resident.profile.needs.hunger = hunger;
+			stepCamp(camp, resident.clock + chunk, undefined, false, (event) =>
+				events.push(event),
+			);
+		};
+
+		tick(starving - 1);
+		expect(camp.roles[forager]).toBeUndefined();
+		tick(starving + 1);
+		tick(starving + roleHungerMargin - 1);
+		expect(camp.roles[forager]).toBeUndefined();
+		tick(starving + roleHungerMargin + 1);
+		expect(camp.roles[forager]).toBe("forager");
+		tick(starving + 1);
+		expect(camp.roles[forager]).toBe("forager");
+		expect(
+			events.filter(
+				(event) => event.kind === "role" && event.name === resident.name,
+			),
+		).toEqual([
+			{ kind: "role", name: resident.name, role: undefined },
+			{ kind: "role", name: resident.name, role: "forager" },
+		]);
 	});
 
 	it("round trips a stocked camp and derives empty stock and roles for an old list", () => {

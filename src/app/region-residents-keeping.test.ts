@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fieldItems } from "../../content/field-inventory";
 import { createResident } from "../sim/resident";
-import { barren } from "../sim/resident-model";
+import { barren, starving, woodLow } from "../sim/resident-model";
 import { leftBehind, regionResidents, residentBody } from "./region-residents";
 
 const site = { x: 100, y: 100 };
@@ -24,22 +24,59 @@ describe("regionResidents", () => {
 		expect(made.snapshot()?.residents[0]?.x).toBeCloseTo(site.x + 1, 5);
 	});
 
-	it("advances the same camp jobs far from the company and nearby", () => {
+	it("advances camp jobs out of sight in coarse steps without checking for threats", () => {
 		const run = (company: { x: number; y: number }) => {
 			let hours = 12;
+			let threatChecks = 0;
 			const residents = regionResidents({
 				hours: () => hours,
 				site,
 				company: () => company,
+				world: {
+					...barren,
+					threats: () => {
+						threatChecks++;
+						return [];
+					},
+				},
 			});
-			hours = 12.5;
-			residents.frame();
-			return residents.snapshot();
+			hours = 12.7;
+			const first = residents.frame();
+			hours = 13;
+			const second = residents.frame();
+			return { first, second, threatChecks };
 		};
 		const far = run({ x: 900, y: 900 });
 		const near = run({ x: 100, y: 105 });
-		expect(far?.residents[0]?.clock).toBeCloseTo(12.5, 5);
-		expect(far).toEqual(near);
+		expect(far.threatChecks).toBe(0);
+		expect(near.threatChecks).toBeGreaterThan(0);
+		expect(far.first?.pack.wood).toBeLessThan(woodLow);
+		expect(near.first?.pack.wood).toBe(woodLow);
+		expect(far.second?.pack.wood).toBe(woodLow);
+	});
+
+	it("shows the fallback fire keeper's role when everyone is starving", () => {
+		let hours = 18;
+		const saved = regionResidents({
+			hours: () => hours,
+			site,
+			size: 3,
+		}).snapshot();
+		if (!saved) throw new Error("Missing camp");
+		saved.residentCamp.roles = [null, "fireKeeper", null];
+		for (const resident of saved.residents) {
+			resident.profile.needs.hunger = starving - 1;
+			resident.pack.rations = 0;
+		}
+		const camp = regionResidents({ hours: () => hours, site, saved });
+		hours += 0.5;
+		const views = camp.frames();
+		expect(views.map(({ role }) => role)).toEqual([
+			"fireKeeper",
+			undefined,
+			undefined,
+		]);
+		expect(views.every(({ lit }) => lit)).toBe(true);
 	});
 
 	it("lays its body once when it dies, with what it carried and wore", () => {
