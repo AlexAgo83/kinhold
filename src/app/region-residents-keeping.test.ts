@@ -38,8 +38,26 @@ describe("regionResidents", () => {
 		};
 		const far = run({ x: 900, y: 900 });
 		const near = run({ x: 100, y: 105 });
+		if (!near) throw new Error("Missing nearby camp");
 		expect(far?.residents[0]?.clock).toBeCloseTo(12.5, 5);
-		expect(far).toEqual(near);
+		// Different step sizes accumulate different rounding errors in these needs.
+		expect(far).toEqual({
+			...near,
+			residents: near.residents.map((resident) => {
+				const { needs } = resident.profile;
+				return {
+					...resident,
+					profile: {
+						...resident.profile,
+						needs: {
+							...needs,
+							fatigue: expect.closeTo(needs.fatigue, 10),
+							hunger: expect.closeTo(needs.hunger, 10),
+						},
+					},
+				};
+			}),
+		});
 	});
 
 	it("lays its body once when it dies, with what it carried and wore", () => {
