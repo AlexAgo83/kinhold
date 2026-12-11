@@ -7,6 +7,12 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { ChestAction } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 import type { Fruit } from "./bush-variation";
+import {
+	type PlantBox,
+	type Project,
+	plantAt,
+	screenBox,
+} from "./field-picking";
 import { fordMaterial } from "./ford-pawns";
 import { berryBush, herbPatch } from "./region-bush";
 import { regionChest } from "./region-chest";
@@ -139,6 +145,8 @@ export function regionLootModels(
 				// The plants load after the call: ask the tree, not a list taken now.
 				picks: (mesh: AbstractMesh) => mesh.isDescendantOf(root),
 				centre: () => root.position.add(bush.top),
+				// The whole plant as drawn: pointing anywhere on it picks it, not only its thin stems.
+				box: () => root.getHierarchyBoundingVectors(true),
 				position: () => ({ ...point }),
 				act: (_: ChestAction) => {},
 				ripe: bush.ripe,
@@ -194,6 +202,17 @@ export function regionLootModels(
 			[...models].find(([, model]) => model.picks(mesh))?.[0],
 		picks: (mesh: AbstractMesh) =>
 			[...models.values()].some((model) => model.picks(mesh)),
+		/** The plant under a screen point, by the box it covers on screen. */
+		plantAt(screen: MapPoint, project: Project) {
+			const boxes: PlantBox[] = [];
+			for (const [id, model] of models) {
+				if (!("box" in model) || !model.box) continue;
+				const { min, max } = model.box();
+				const box = screenBox(id, min, max, project);
+				if (box) boxes.push(box);
+			}
+			return plantAt(screen, boxes);
+		},
 		centre: (id: string) => models.get(id)?.centre(),
 		position: (id: string) => models.get(id)?.position(),
 		act: (id: string, action: ChestAction) => models.get(id)?.act(action),

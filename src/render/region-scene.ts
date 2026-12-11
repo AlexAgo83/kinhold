@@ -532,7 +532,10 @@ export async function startRegionScene(
 					mesh.name === resources.ground ||
 					mesh === horizon.mesh,
 			);
-			return hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
+			return (
+				(hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined) ??
+				loot.plantAt(screen, project)
+			);
 		},
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,
