@@ -44,6 +44,9 @@ function isLiteralCopy(
 	);
 }
 
+// The repository file list is read once for the whole file, not once per test.
+const files = repositoryFiles();
+
 // Parsing every source file grows with the code: the interface folder and the renderer are read in thirds, so
 // each test stays in its budget.
 test.each([
@@ -58,7 +61,7 @@ test.each([
 	(folder, part, parts) => {
 		const violations: string[] = [];
 		let seen = 0;
-		for (const path of repositoryFiles()) {
+		for (const path of files) {
 			if (
 				!path.startsWith(`src/${folder}/`) ||
 				nonDisplayFiles.has(path) ||

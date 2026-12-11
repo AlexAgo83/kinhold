@@ -41,7 +41,7 @@ test("opens on the main screen without console errors", async ({ page }) => {
 	await settings.getByText("Graphismes avancés", { exact: true }).click();
 	await expect(
 		settings.getByRole("group", { name: "Ombres", exact: true }),
-	).toContainText("Désactivé");
+	).toContainText("Allégées");
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page.reload();
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
