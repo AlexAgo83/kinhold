@@ -12,8 +12,8 @@ import {
 	type ResidentView,
 	type ResidentWorld,
 } from "../sim/resident";
-import { createCamp, stepCamp } from "../sim/resident-camp";
-import { chilly, farFrom } from "../sim/resident-model";
+import { type CampEvent, createCamp, stepCamp } from "../sim/resident-camp";
+import { chilly, farFrom, hungry, starving } from "../sim/resident-model";
 import { restoreCamp, snapshotCamp } from "../sim/resident-save";
 import type { InspectedResident } from "../ui/resident-card";
 
@@ -76,7 +76,7 @@ export function leftBehind(resident: Resident): LootPiece[] {
 
 /**
  * The residents of the region, a camp round one fire: nobody at the controls, each keeping itself warm, fed and rested
- * by the game clock, saved with the game, followed in coarse steps when far from the company and left as a body when
+ * by the game clock, saved with the game, followed without hostile checks when far from the company and left as a body when
  * dead. `size` is how many the camp holds (one to five); a load keeps the size it was saved with.
  */
 export function regionResidents(deps: {
@@ -85,7 +85,7 @@ export function regionResidents(deps: {
 	world?: ResidentWorld;
 	/** How many residents a new camp holds, drawn from the world seed by the game; one by default. */
 	size?: number;
-	/** What a save kept of them (a list, or the one resident of an older save), if anything; what makes no sense is ignored. */
+	/** The saved camp and the optional resident from older saves. */
 	saved?: unknown;
 	savedOlder?: unknown;
 	/** Where the company stands: a resident is out of sight when it is far from it. */
@@ -100,6 +100,7 @@ export function regionResidents(deps: {
 	) => void;
 	/** A resident starts starving: its name's index, told once until it eats. */
 	starving?: (name: number) => void;
+	changed?: (event: CampEvent, fire: MapPoint) => void;
 }) {
 	const camp =
 		restoreCamp(deps.saved, deps.savedOlder) ??
@@ -124,7 +125,12 @@ export function regionResidents(deps: {
 				Math.hypot(resident.x - at.x, resident.y - at.y) > farFrom)
 		);
 	};
-	const viewOf = (body: Resident, hours: number): ResidentView => {
+	const viewOf = (
+		body: Resident,
+		hours: number,
+		role: ResidentView["role"],
+		stock: ResidentView["stock"],
+	): ResidentView => {
 		const before = last.get(body.index) ?? { x: body.x, y: body.y };
 		const moved = Math.hypot(body.x - before.x, body.y - before.y) > 1e-4;
 		last.set(body.index, { x: body.x, y: body.y });
@@ -161,6 +167,8 @@ export function regionResidents(deps: {
 			reason: body.reason,
 			needs: { ...body.profile.needs, warmth: body.warmth },
 			pack: { ...body.pack },
+			role,
+			stock,
 			hurt: body.profile.wounds.some(
 				({ healsAt, bleeding }) => bleeding || healsAt > hours,
 			),
@@ -171,13 +179,15 @@ export function regionResidents(deps: {
 		};
 	};
 	return {
-		/** What a save keeps of the camp: every resident. */
+		/** What a save keeps of the camp, including its stock and roles. */
 		snapshot: () => (camp ? snapshotCamp(camp) : undefined),
 		/** Brings the camp up to the clock and says how to draw each resident; none if the region had no spot. */
 		frames(): ResidentView[] {
 			if (!camp || !resident) return [];
 			const hours = deps.hours();
-			stepCamp(camp, hours, deps.world, far(hours));
+			stepCamp(camp, hours, deps.world, far(hours), (event) =>
+				deps.changed?.(event, resident.fireAt),
+			);
 			for (const body of residents) {
 				if (body.dead && !body.dead.laid) {
 					body.dead.laid = true;
@@ -189,14 +199,17 @@ export function regionResidents(deps: {
 						body.dead.cause,
 					);
 				}
-				const starving = !body.dead && body.profile.needs.hunger < 30;
-				if (starving && !told.has(body.index)) {
+				const isStarving = !body.dead && body.profile.needs.hunger < starving;
+				if (isStarving && !told.has(body.index)) {
 					told.add(body.index);
 					deps.starving?.(body.name);
-				} else if (!starving && body.profile.needs.hunger >= 55)
+				} else if (!isStarving && body.profile.needs.hunger >= hungry)
 					told.delete(body.index);
 			}
-			return residents.map((body) => viewOf(body, hours));
+			const stock = { ...camp.stock };
+			return residents.map((body, at) =>
+				viewOf(body, hours, camp.roles[at], stock),
+			);
 		},
 		/** The first resident's view, for what looks at one only. */
 		frame(): ResidentView | undefined {
@@ -210,6 +223,8 @@ export const inspectedResident = (view: ResidentView): InspectedResident => ({
 	index: view.index,
 	name: view.name,
 	doing: view.doing,
+	role: view.role,
+	stock: view.stock,
 	cold: view.needs.warmth < chilly,
 	hunger: view.needs.hunger,
 	fatigue: view.needs.fatigue,

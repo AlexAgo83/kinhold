@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createResident, stepResident } from "./resident";
 import {
+	type CampEvent,
 	campNames,
 	campSizeOf,
 	createCamp,
@@ -10,9 +11,13 @@ import {
 import {
 	bedOf,
 	campMost,
+	chunk,
 	residentNames,
 	standOf,
+	starving,
+	woodLow,
 	woodOf,
+	woodTrip,
 } from "./resident-model";
 import { restoreCamp, snapshotCamp } from "./resident-save";
 
@@ -68,15 +73,117 @@ describe("a camp", () => {
 		const camp = createCamp(4101, fire, 12, 4);
 		stepCamp(camp, 20);
 		const stored = JSON.parse(JSON.stringify(snapshotCamp(camp)));
-		expect(restoreCamp(stored)?.residents).toEqual(camp.residents);
-		const { name: _n, index: _i, ...older } = stored[0];
+		const restored = restoreCamp(stored);
+		if (!restored) throw new Error("Missing camp");
+		expect(snapshotCamp(restored)).toEqual(stored);
+		const { name: _n, index: _i, ...older } = stored.residents[0];
 		const one = restoreCamp(undefined, older);
 		expect(one?.residents).toHaveLength(1);
 		expect(one?.residents[0]).toMatchObject({ name: 0, index: 0 });
 		expect(restoreCamp(undefined)).toBeUndefined();
 		expect(restoreCamp([{ x: 1 }, "nonsense"])).toBeUndefined();
-		const damaged = [stored[0], { x: 1 }, stored[2]];
+		const damaged = [stored.residents[0], { x: 1 }, stored.residents[2]];
 		expect(restoreCamp(damaged)?.residents).toHaveLength(2);
+	});
+
+	it("stores the surplus and draws it before searching for supplies", () => {
+		const camp = createCamp(4101, fire, 12, 3);
+		const [donor, receiver, third] = camp.residents;
+		if (!donor || !receiver || !third) throw new Error("Missing residents");
+		donor.pack = {
+			wood: woodLow + woodTrip + 3,
+			rations: 3,
+			berries: 6,
+			herbs: 2,
+		};
+		receiver.pack = { wood: woodLow - 2, rations: 0, berries: 0, herbs: 0 };
+		receiver.profile.needs.hunger = 48;
+		third.pack.wood = woodLow;
+		stepCamp(camp, 12 + chunk);
+		expect(donor.pack).toEqual({
+			wood: woodLow + woodTrip,
+			rations: 2,
+			berries: 0,
+			herbs: 2,
+		});
+		expect(receiver.pack).toEqual({
+			wood: woodLow,
+			rations: 0,
+			berries: 6,
+			herbs: 0,
+		});
+		expect(receiver.task?.kind).toBe("eat");
+		expect(camp.stock).toEqual({ wood: 1, rations: 1, berries: 0 });
+	});
+
+	it("draws rations at night for a starving resident", () => {
+		const camp = createCamp(4101, fire, 22, 3);
+		const resident = camp.residents[1];
+		if (!resident) throw new Error("Missing resident");
+		resident.pack.rations = 0;
+		resident.profile.needs.hunger = starving - 1;
+		camp.stock.rations = 2;
+		stepCamp(camp, 22 + chunk);
+		expect(resident.pack.rations).toBe(2);
+		expect(resident.task?.kind).toBe("eat");
+		expect(camp.stock.rations).toBe(0);
+	});
+
+	it("assigns the keeper in camp order and the gatherers by seed", () => {
+		const camp = createCamp(4101, fire, 12, 3);
+		const [first, second] = camp.residents
+			.slice(1)
+			.sort((a, b) => a.seed - b.seed);
+		if (!first || !second) throw new Error("Missing gatherers");
+		expect(camp.roles[0]).toBe("fireKeeper");
+		expect(camp.roles[camp.residents.indexOf(first)]).toBe("forager");
+		expect(camp.roles[camp.residents.indexOf(second)]).toBe("woodcutter");
+		expect(camp.roles).toEqual(createCamp(4101, fire, 12, 3).roles);
+	});
+
+	it("reassigns the fire after a death and a gathering role during starvation", () => {
+		const camp = createCamp(4101, fire, 12, 5);
+		const [keeper, successor] = camp.residents;
+		if (!keeper || !successor) throw new Error("Missing keepers");
+		keeper.profile.health.torso = 0;
+		const events: CampEvent[] = [];
+		stepCamp(camp, 12 + chunk, undefined, false, (event) => events.push(event));
+		expect(keeper.dead).toBeDefined();
+		expect(camp.roles[0]).toBeUndefined();
+		expect(camp.roles[1]).toBe("fireKeeper");
+		expect(events).toContainEqual({
+			kind: "role",
+			name: successor.name,
+			role: "fireKeeper",
+		});
+
+		const forager = camp.roles.indexOf("forager");
+		const starvingResident = camp.residents[forager];
+		if (!starvingResident) throw new Error("Missing forager");
+		starvingResident.profile.needs.hunger = starving - 1;
+		stepCamp(camp, 12 + 2 * chunk);
+		expect(camp.roles[forager]).toBeUndefined();
+		expect(camp.roles).toContain("forager");
+	});
+
+	it("round trips a stocked camp and derives empty stock and roles for an old list", () => {
+		const camp = createCamp(4101, fire, 12, 5);
+		camp.stock = { wood: 8, berries: 5, rations: 2 };
+		const saved = JSON.parse(JSON.stringify(snapshotCamp(camp)));
+		const restored = restoreCamp(saved);
+		if (!restored) throw new Error("Missing camp");
+		expect(snapshotCamp(restored)).toEqual(snapshotCamp(camp));
+		restored.stock.wood -= 1;
+		expect(camp.stock.wood).toBe(8);
+		stepCamp(camp, 19);
+		restored.stock.wood += 1;
+		stepCamp(restored, 19);
+		expect(snapshotCamp(restored)).toEqual(snapshotCamp(camp));
+
+		const legacy = restoreCamp({ residents: saved.residents });
+		expect(legacy?.stock).toEqual({ wood: 0, berries: 0, rations: 0 });
+		expect(legacy?.roles).toEqual(saved.residentCamp.roles);
+		expect(legacy?.residents).toEqual(saved.residents);
 	});
 
 	it("keeps a dead resident dead, where it fell", () => {

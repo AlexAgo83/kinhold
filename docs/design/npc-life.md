@@ -173,3 +173,11 @@ Known defects (slice 2): it cooks nothing but rations; foraging reads the region
 Defects: the resident does not fight back; out of sight no hostile is followed, so a pack that finds it there does nothing (the pack is only simulated near the company); a dead resident's body is not buried or taken by anyone; a long absence (more than an hour of game clock) is always taken in coarse steps.
 
 What step 2 (a camp, roles) needs: more than one resident (the save holds one now; make it a list keyed by the seed), a way for the pack to choose a resident as prey, the camp's store and its roles over the single fire, the founders and newcomers of this note, and the same far-step loop for each person with an hour-based fight resolution.
+
+## Society step 3 as built: shared supplies and duties
+
+- Each camp keeps shared wood, berries and rations. A resident keeps up to 20 wood and two rations' worth of food for itself, with any surplus going into the store. Below 14 wood or 40 hunger points' worth of food it draws from the store before choosing a new job. Berries and rations keep their original uses. Herbs stay in personal packs.
+- The first living resident keeps the fire while fit for duty. A starving keeper yields to the next fit resident; when everyone is starving, the first living resident still tends the fire. Other fit residents fill foraging and woodcutting duties in seed order, with spare hands assigned by seed parity. Foragers replenish the camp's food and gather herbs. Woodcutters build a wood reserve. Residents also gather independently to meet their own needs when the stock falls short.
+- The resident card shows the current duty and shared supplies. The journal records new or relinquished duties and each time a previously stocked supply is depleted. Both supplies running out on the same step produce one entry.
+- Camp save version 1 keeps the supplies and duties alongside the residents. The previous array and the older single-resident format load with an empty store and derived duties.
+- Camps advance on the same fine step in and out of sight so the order of gathering, deposits and withdrawals stays the same. In the absence of hostiles, runs at the same clock boundaries match exactly over one and three days. The solo simulation retains its coarse out-of-sight option and the tolerances described above.

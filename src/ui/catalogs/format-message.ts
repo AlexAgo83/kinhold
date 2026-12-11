@@ -18,6 +18,8 @@ type MessageParameters = {
 	hudEventRested: { name: string };
 	cardRecruit: { loyalty: number };
 	hudEventRecruitJoined: { name: string };
+	residentNameAndRole: { name: string; role: string };
+	residentCampStock: { wood: number; food: number };
 	residentSummary: {
 		doing: string;
 		warmth: string;
@@ -31,6 +33,8 @@ type MessageParameters = {
 	hudEventRallied: { name: string };
 	hudEventStarving: { name: string };
 	hudEventDied: { name: string };
+	hudEventCampRole: { name: string; role: string };
+	hudEventCampDutyRelieved: { name: string };
 	hudEventBitten: { name: string; part: string; lost: number };
 	hudEventAbsorbed: { name: string; part: string; lost: number };
 	hudEventDogSlain: { name: string };
