@@ -4,7 +4,7 @@
  * (a member's pack and worn slots, a loot container) and these garments from every figure's worn list. Worn
  * gear and weight are read from the inventory itself, so nothing else refers to them.
  */
-export const rejectedItems: ReadonlySet<string> = new Set([
+const rejectedItems: ReadonlySet<string> = new Set([
 	"hempBreeches",
 	"hempShirt",
 	"longTrousers",
@@ -12,7 +12,7 @@ export const rejectedItems: ReadonlySet<string> = new Set([
 	"lacedBoots",
 ]);
 
-export const rejectedGarments: ReadonlySet<string> = new Set([
+const rejectedGarments: ReadonlySet<string> = new Set([
 	"trousers-breeches",
 	"tunic-shirt",
 	"trousers-long",
