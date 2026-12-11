@@ -1,7 +1,7 @@
 import { type Place, places } from "./world/world-plan";
 
 /** What the company knows of a place: nothing, a name it has heard, or a visit. */
-export type PlaceState = "unknown" | "heard" | "visited";
+type PlaceState = "unknown" | "heard" | "visited";
 
 /** How near a member must come to a place for it to count as visited. */
 export const visitReach = 60;

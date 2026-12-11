@@ -3,7 +3,7 @@ import { planMinY, tileColumns, tileMinX, tileRows } from "./world/world-plan";
 /** The side of one tile of the exploration mask, the same 1,024 m as the generation tiles. */
 const tileSize = 1024;
 /** How near a member must stand to the edge of a tile for the company to count it as walked. */
-export const exploreReach = 300;
+const exploreReach = 300;
 const tileRowMin = planMinY / tileSize;
 const tileCount = tileColumns * tileRows;
 
