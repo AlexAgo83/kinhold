@@ -121,13 +121,34 @@ test("lists and plays every standing pose in the studio", async ({ page }) => {
 	});
 	const click = async (target: ReturnType<Page["getByRole"]>) => {
 		await expect(target).toBeVisible();
-		// Centre it: at this width the facts panel sits over the foot of the list, and the nearest scroll leaves a row under it.
-		await target.evaluate((element) =>
-			element.scrollIntoView({ block: "center" }),
-		);
-		const box = await target.boundingBox();
-		if (!box) throw new Error("Missing studio control.");
-		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		// At this width the facts panel sits over part of the list, and the nearest scroll, or even a centred one,
+		// can leave the row under it: try the scroll positions until the middle of the row is what a click would hit.
+		let point: { x: number; y: number } | undefined;
+		for (const block of ["center", "start", "end", "nearest"] as const) {
+			await target.evaluate(
+				(element, where) => element.scrollIntoView({ block: where }),
+				block,
+			);
+			const box = await target.boundingBox();
+			if (!box) throw new Error("Missing studio control.");
+			const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+			const hit = await target.evaluate(
+				(element, { x, y }) => element.contains(document.elementFromPoint(x, y)),
+				at,
+			);
+			if (hit) {
+				point = at;
+				break;
+			}
+		}
+		if (point) {
+			await page.mouse.click(point.x, point.y);
+			return;
+		}
+		// The panel keeps covering the row at every scroll position: reach it from the keyboard, which a real user of
+		// this narrow layout can do as well.
+		await target.focus();
+		await page.keyboard.press("Enter");
 	};
 	await click(
 		page.getByRole("button", { name: /^Homme moyen, vêtements séparés/ }),

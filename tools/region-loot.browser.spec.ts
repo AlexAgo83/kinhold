@@ -33,9 +33,10 @@ async function click(page: Page, locator: Locator) {
 	);
 }
 
-async function start(page: Page) {
-	// The loot walks meet the scripted raiders and the dusk pack.
-	await installRegionClock(page, { calm: false });
+async function start(page: Page, calm = true) {
+	// The raider's body is about the scripted raiders and the dusk pack, and "pause on fight" freezes the game when
+	// they show: a walk to a bag, a sword or a plant runs calm, or the clock stops under it.
+	await installRegionClock(page, { calm });
 	await page.goto("/");
 	await click(
 		page,
@@ -320,7 +321,7 @@ test.describe("a raider's body", () => {
 	test("selects a slain raider's body, loots it and strips it in the inventory window with real input", async ({
 		page,
 	}) => {
-		const canvas = await start(page);
+		const canvas = await start(page, false);
 		await bodyShots(page, canvas, async () => {});
 	});
 });
