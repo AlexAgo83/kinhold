@@ -66,68 +66,73 @@ const spots = {
 	ochre: { x: 2000, y: -7600 },
 } as const;
 
-test("the horizon follows the generated ground beyond the baked tiles, within the coarse field's own error", () => {
-	for (const seed of [1, 7, 11]) {
-		// The horizon's coarse field (generateCoarseField with stride 4: 128 m cells), read only at the four
-		// corners around each point, blended as the horizon mesh blends them.
-		const cell = coarseCell * 4;
-		const made = (x: number, z: number) => {
-			const u = (x - planMinX) / cell;
-			const v = (z - planMinY) / cell;
-			const c = Math.floor(u);
-			const r = Math.floor(v);
-			const at = (cc: number, rr: number) =>
-				coarseHeightAt(seed, planMinX + cc * cell, planMinY + rr * cell);
-			const fu = u - c;
-			const fv = v - r;
-			return (
-				(at(c, r) * (1 - fu) + at(c + 1, r) * fu) * (1 - fv) +
-				(at(c, r + 1) * (1 - fu) + at(c + 1, r + 1) * fu) * fv
-			);
-		};
-		for (const [name, spot] of Object.entries(spots)) {
-			const tx = Math.floor(spot.x / 1024);
-			const ty = Math.floor(spot.y / 1024);
-			const tile = generateTile(seed, tx, ty, 16);
-			const before: number[] = [];
-			const after: number[] = [];
-			// 16 points of the tile, every 256 m.
-			for (let row = 0; row < 4; row++)
-				for (let column = 0; column < 4; column++) {
-					const x = tx * 1024 + column * 256;
-					const z = ty * 1024 + row * 256;
-					const ground =
-						-160 +
-						(tile.heights[row * 16 * 65 + column * 16] ?? 0) * (1560 / 65535);
-					const old = pinHeight(
-						made(x, z),
-						bakedAt(x, z),
-						insideWorld(x, z),
-						1024,
-					);
-					const now =
-						zone(x, z) > 0
-							? pinHeight(made(x, z), bakedAt(x, z), zone(x, z), 1024)
-							: made(x, z);
-					before.push(old - ground);
-					after.push(now - ground);
-				}
-			const span = (values: number[]) =>
-				`${Math.min(...values).toFixed(0)}..${Math.max(...values).toFixed(0)}`;
-			console.log(
-				`CHECK horizon-fit seed ${seed} ${name} before ${span(before)} m after ${span(after)} m`,
-			);
-			// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
-			expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(15);
-			// Where the coarse field is the tiles' own level (Thistlewake, Saltmeadow) the horizon lies on them.
-			if (name === "thistlewake-east" || name === "saltmeadow")
-				expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(-5);
-			// shortcut: Lanternfell's relief profile (biome-profile.ts) is not in the coarse field, so its peaks
-			// stand up to 160 m over the horizon (seed 7); a horizon sampling the profile would show them whole.
-			if (name === "lanternfell")
-				expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
-					-200,
+test.each([1, 7, 11])(
+	"on seed %i the horizon follows the generated ground beyond the baked tiles, within the coarse field's own error",
+	(seed) => {
+		{
+			// The horizon's coarse field (generateCoarseField with stride 4: 128 m cells), read only at the four
+			// corners around each point, blended as the horizon mesh blends them.
+			const cell = coarseCell * 4;
+			const made = (x: number, z: number) => {
+				const u = (x - planMinX) / cell;
+				const v = (z - planMinY) / cell;
+				const c = Math.floor(u);
+				const r = Math.floor(v);
+				const at = (cc: number, rr: number) =>
+					coarseHeightAt(seed, planMinX + cc * cell, planMinY + rr * cell);
+				const fu = u - c;
+				const fv = v - r;
+				return (
+					(at(c, r) * (1 - fu) + at(c + 1, r) * fu) * (1 - fv) +
+					(at(c, r + 1) * (1 - fu) + at(c + 1, r + 1) * fu) * fv
 				);
+			};
+			for (const [name, spot] of Object.entries(spots)) {
+				const tx = Math.floor(spot.x / 1024);
+				const ty = Math.floor(spot.y / 1024);
+				const tile = generateTile(seed, tx, ty, 16);
+				const before: number[] = [];
+				const after: number[] = [];
+				// 16 points of the tile, every 256 m.
+				for (let row = 0; row < 4; row++)
+					for (let column = 0; column < 4; column++) {
+						const x = tx * 1024 + column * 256;
+						const z = ty * 1024 + row * 256;
+						const ground =
+							-160 +
+							(tile.heights[row * 16 * 65 + column * 16] ?? 0) * (1560 / 65535);
+						const old = pinHeight(
+							made(x, z),
+							bakedAt(x, z),
+							insideWorld(x, z),
+							1024,
+						);
+						const now =
+							zone(x, z) > 0
+								? pinHeight(made(x, z), bakedAt(x, z), zone(x, z), 1024)
+								: made(x, z);
+						before.push(old - ground);
+						after.push(now - ground);
+					}
+				const span = (values: number[]) =>
+					`${Math.min(...values).toFixed(0)}..${Math.max(...values).toFixed(0)}`;
+				console.log(
+					`CHECK horizon-fit seed ${seed} ${name} before ${span(before)} m after ${span(after)} m`,
+				);
+				// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
+				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(15);
+				// Where the coarse field is the tiles' own level (Thistlewake, Saltmeadow) the horizon lies on them.
+				if (name === "thistlewake-east" || name === "saltmeadow")
+					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
+						-5,
+					);
+				// shortcut: Lanternfell's relief profile (biome-profile.ts) is not in the coarse field, so its peaks
+				// stand up to 160 m over the horizon (seed 7); a horizon sampling the profile would show them whole.
+				if (name === "lanternfell")
+					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
+						-200,
+					);
+			}
 		}
-	}
-});
+	},
+);
