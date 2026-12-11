@@ -346,9 +346,9 @@ test("the view cone lengthens with a higher camera and a closer map", async ({
 	const cameraZoom = async () =>
 		(
 			JSON.parse((await game.getAttribute("data-camera")) ?? "{}") as {
-				zoom: number;
+				distance: number;
 			}
-		).zoom;
+		).distance;
 	const coneLength = async () =>
 		Number(
 			((await picture.getAttribute("data-camera-cone")) ?? "").split(" ")[3],
