@@ -10,10 +10,12 @@ export async function installRegionClock(
 		hour?: number;
 		arrivalSeed?: number;
 		atStart?: boolean;
+		/** Calm unless a scenario is about the scripted dusk pack or raiders: a fight pauses the game. */
+		calm?: boolean;
 	} = {},
 ) {
 	await page.addInitScript((options) => {
-		window.kinfallTestClock = { now: 0, ...options };
+		window.kinfallTestClock = { now: 0, calm: true, ...options };
 	}, options);
 }
 
@@ -53,4 +55,15 @@ export async function setLowQuality(
 		await resolution.press("Home");
 		await expect(resolution).toHaveValue("0.5");
 	}
+}
+
+/**
+ * Loads the first saved game from the home menu the way a player does: a click on a card opens its actions
+ * (Charger, Renommer, Supprimer), and the Charger link starts the game. Only Enter on a card loads it at once.
+ */
+export async function loadFirstSave(page: Page) {
+	await page.getByRole("button", { name: /^Charger une partie/ }).click();
+	const saves = page.getByRole("dialog", { name: "Charger une partie" });
+	await saves.locator(".kf-save-card").first().click();
+	await saves.getByRole("link", { name: "Charger", exact: true }).click();
 }

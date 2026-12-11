@@ -212,7 +212,8 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 	await test.step("F attaches, movement is followed, and dragging detaches", async () => {
 		await click(page, portrait);
 		await expect(portrait).toHaveAttribute("aria-pressed", "true");
-		await expect(portrait).toHaveAttribute("data-mind", "calm");
+		// A fed, rested member's morale settles near 70, the line between calm and steady.
+		await expect(portrait).toHaveAttribute("data-mind", /^(?:calm|steady)$/);
 		await page.keyboard.press("f");
 		await expect(attach).toHaveAttribute("aria-pressed", "true");
 		await page.keyboard.press("F3");
@@ -292,7 +293,8 @@ test("opens the chest from the world and dismisses it", async ({ page }) => {
 	await test.step("the chest opens from the world, Escape and outside clicks dismiss it", async () => {
 		// Zoom out so the chest clears the order bar.
 		await page.mouse.move(480, 325);
-		await page.mouse.wheel(0, 480);
+		// The camera starts closer than it did: this reaches the same 40 m and more.
+		await page.mouse.wheel(0, 800);
 		await expect
 			.poll(async () => (await camera()).distance)
 			.toBeGreaterThan(40);

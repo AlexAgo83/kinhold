@@ -40,8 +40,13 @@ test("resting sits the character down and runs time at sleep speed", async ({
 	const { marker } = await player();
 	await page.mouse.click(marker.x, marker.y);
 	await page.keyboard.press("n");
-	await stepRegionClock(page, 1000);
-	expect((await player()).pose).toBe("sit");
+	// The character goes through the sitDown clip before it rests as "sit".
+	await expect
+		.poll(async () => {
+			await stepRegionClock(page, 500);
+			return (await player()).pose;
+		})
+		.toBe("sit");
 	await expect(page.locator(".kf-region-task")).toContainText("se repose");
 
 	// Ten real seconds of rest pass more than an hour of game time (a minute an hour when awake).
@@ -51,6 +56,11 @@ test("resting sits the character down and runs time at sleep speed", async ({
 
 	// Another order wakes it.
 	await page.keyboard.press("h");
-	await stepRegionClock(page, 1000);
-	expect((await player()).pose).toBe("idle");
+	// It stands up through the sitUp clip before it idles.
+	await expect
+		.poll(async () => {
+			await stepRegionClock(page, 500);
+			return (await player()).pose;
+		})
+		.toBe("idle");
 });

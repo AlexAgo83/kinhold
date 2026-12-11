@@ -105,6 +105,7 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
+		calm: false,
 		companions: [
 			"pack",
 			"inspect",

@@ -47,10 +47,23 @@ tests, the build, the code map and the secret scan.
   how `tools/boot.browser.spec.ts` went stale: the Low quality preset has used the lite shadows ("Allégées") since the
   three shadow levels landed, and the spec still expected the old "Désactivé". It now asserts the current label, so it
   still protects what it did: choosing Low turns the shadows down and the choice survives a reload.
-- **`tools/client-update.browser.spec.ts` still fails, on a worker with software drawing and with the graphics card
-  alike.** It reaches the last step (load the old build's save from the new build) and waits six minutes for
-  `canvas[data-ready=true]`; the page snapshot is still the home menu with the load dialog open. The trace shows no console
-  error and every request answered 200. The cause is not found; it is not the renderer.
+- **`tools/client-update.browser.spec.ts` was a stale spec, not a game defect.** A click on a saved-game card in the
+  load menu opens the card's actions (Charger, Renommer, Supprimer); only Enter on the focused card loads at once. The
+  spec clicked the card and waited six minutes for a canvas that never came. It, and the three `region` specs that
+  load a save the same way, now click the Charger link (`loadFirstSave` in `tools/region-browser-settings.ts`).
+- **One failing project no longer hides the others.** The projects depend on each other (`pages`, then
+  `model-viewer`, then `region`), and Playwright skips every dependent of a failed project: the single failing spec
+  above kept 48 others from running. `npm run test:browser` (`tools/browser-suite.mjs`, the browser step of
+  `npm run ci`) now runs each project on its own, in the same order, and fails at the end listing the failed projects.
+  `playwright test` with arguments still behaves as before.
+- **Scripted raiders pause the game.** In a browser build without a roam seed a raid arrives on day 1 at about 11 h,
+  and "pause on fight" (on by default) freezes the clock, so any spec that lets game time pass starved or stalled
+  behind it. `installRegionClock` now sets `calm: true` (no scripted dusk pack, no scripted raiders); the loot and
+  capture specs, which are about those fights, pass `calm: false`.
+- **Known remaining failures** (first full run of this slice, on a worker with the graphics card; each fails alone too):
+  `tools/idle-poses.browser.spec.ts:110` (the click on "Homme moyen" in the 375 px Studio leaves the woman selected),
+  `tools/region-hud.browser.spec.ts:266` (the chest test, camera zoom limit), `tools/region-loot.browser.spec.ts:62`
+  (the bag's hover reads empty). They are for the next slice.
 - **Per-test budgets under load.** Run alone, every test of the files below is far inside its budget; a loaded worker
   multiplies the times. Measured on a 12-core worker, worst of three runs, before and after splitting the repository scans
   in thirds and reading the file list once per file: `privacy` 52 ms to 15 to 18 ms per third; `localization` thirds 22 to

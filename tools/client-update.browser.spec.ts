@@ -265,9 +265,20 @@ test("offers the deployed build and reloads with the save created on the old bui
 			.getByRole("link");
 		await expect(slot).toHaveCount(1);
 		await expect(slot).toContainText(savedTime);
+		// A click on the card opens its actions; the Charger link starts the game.
 		await click(page, slot);
+		await click(
+			page,
+			page
+				.getByRole("dialog", { name: "Charger une partie" })
+				.getByRole("link", { name: "Charger", exact: true }),
+		);
 		await expect(page.locator("canvas[data-ready=true]")).toBeFocused();
-		await expect(page.getByRole("button", { name: /^Varn/ })).toBeVisible();
+		await expect(
+			page
+				.getByRole("button", { name: /^Varn/ })
+				.and(page.locator(".kf-base-chip")),
+		).toBeVisible();
 		await expect(oldCanvas).toBeVisible();
 	} finally {
 		deployment.close();

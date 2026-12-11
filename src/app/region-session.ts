@@ -179,6 +179,7 @@ export async function startRegionSession(
 		seed: window.kinfallTestClock
 			? window.kinfallTestClock.roamSeed
 			: Math.floor(Math.random() * 2 ** 32),
+		calm: window.kinfallTestClock?.calm,
 		journal,
 		walk: (index, point) => view?.walkToGround(point, [index]),
 		pause: () => settings.pauseOnFight && setSpeed(0),

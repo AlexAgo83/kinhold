@@ -597,6 +597,7 @@ export function regionPackSession(
 				spawnRoamers(dogs, around, roamSeed, day, roamed, view.walkable);
 				retireRoamers(dogs, around);
 			} else if (
+				!session.calm &&
 				lead &&
 				!packActive(dogs.filter(({ kind }) => !kind)) &&
 				spawnedOn < day &&
@@ -614,6 +615,7 @@ export function regionPackSession(
 			}
 			const band =
 				roamSeed === undefined &&
+				!session.calm &&
 				lead &&
 				!packActive(dogs.filter(({ kind }) => kind))
 					? raiders(day, hourOfDay, lead, raidedOn, distance)

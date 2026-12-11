@@ -34,7 +34,8 @@ async function click(page: Page, locator: Locator) {
 }
 
 async function start(page: Page) {
-	await installRegionClock(page);
+	// The loot walks meet the scripted raiders and the dusk pack.
+	await installRegionClock(page, { calm: false });
 	await page.goto("/");
 	await click(
 		page,
@@ -80,6 +81,15 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 	};
 
 	await test.step("the pointer lights up loot and a member, and lets go of them", async () => {
+		// The camera starts close and the bag can lie under the bottom-right panels: zoom out until it is clear.
+		await page.mouse.move(480, 325);
+		await page.mouse.wheel(0, 500);
+		await expect
+			.poll(async () => {
+				const { x, y } = await spot("abandoned-bag");
+				return x < 600 || y < 400;
+			})
+			.toBe(true);
 		const bag = await spot("abandoned-bag");
 		// The marker over the bag lights it up, and so does the bag itself below the marker.
 		await page.mouse.move(bag.x, bag.y);
