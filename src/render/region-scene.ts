@@ -38,6 +38,7 @@ import { clamp, loadRegion } from "./region-terrain";
 import { detailExtent, type GeneratedTiles } from "./region-tile-source";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
+import { lakeMist } from "./region-water";
 import { followLight } from "./salt-light";
 import { worldLife } from "./world-life";
 
@@ -274,6 +275,8 @@ export async function startRegionScene(
 		looks && ((x, z) => looks.at(x, z)),
 	);
 	light(game.hour(0));
+	const lake = game.generated?.water?.lake;
+	const mist = lake && lakeMist(scene, lake);
 	const rig = createFordCamera(
 		position(),
 		extent.max,
@@ -344,9 +347,10 @@ export async function startRegionScene(
 				pitch: fixed.pitch,
 				distance: fixed.distance,
 			});
-		before = now;
 		const hourNow = game.hour(currentGame);
 		light(hourNow);
+		mist?.(hourNow, now - before);
+		before = now;
 		followLight(groundCooling(hourNow));
 		const target = new Vector3(
 			view.target.x,

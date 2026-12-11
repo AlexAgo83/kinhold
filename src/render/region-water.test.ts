@@ -1,7 +1,12 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { expect, test } from "vitest";
-import { buildTileWater, stillWaterMaterials } from "./region-water";
+import {
+	buildTileWater,
+	lakeMist,
+	mistShare,
+	stillWaterMaterials,
+} from "./region-water";
 
 /** The alpha byte of a sample with no crust and a pool share of `pool` 15ths (salt-ground.ts). */
 const poolByte = (pool: number) => 255 - pool;
@@ -43,5 +48,22 @@ test("a pool hollow and the cold lake each get their own water sheet, and dry gr
 		lake,
 	});
 	expect(dry.meshes).toHaveLength(0);
+	engine.dispose();
+});
+
+test("the mist lies on the cold lake at dawn only", () => {
+	expect(mistShare(3)).toBe(0);
+	expect(mistShare(6.5)).toBe(1);
+	expect(mistShare(8)).toBeGreaterThan(0.3);
+	expect(mistShare(12)).toBe(0);
+	const engine = new NullEngine();
+	const scene = new Scene(engine);
+	const update = lakeMist(scene, { x: 0, y: 0, radius: 100, level: 50 });
+	const mesh = scene.getMeshByName("lake-mist");
+	update(6.5, 16);
+	expect(mesh?.isEnabled()).toBe(true);
+	expect(mesh?.material?.alpha).toBeCloseTo(0.7, 5);
+	update(13, 16);
+	expect(mesh?.isEnabled()).toBe(false);
 	engine.dispose();
 });

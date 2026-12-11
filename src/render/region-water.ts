@@ -1,5 +1,8 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -144,5 +147,69 @@ export function buildTileWater(
 		dispose: () => {
 			for (const mesh of sheets) mesh.dispose();
 		},
+	};
+}
+
+/** The mist off the cold lake: none by day, thickest from 5 h 30 to 7 h 30, gone by 9 h. */
+export function mistShare(hour: number) {
+	const rise = Math.min(Math.max((hour - 4.5) / 1, 0), 1);
+	const fade = Math.min(Math.max((9 - hour) / 1.5, 0), 1);
+	return rise * fade;
+}
+
+/**
+ * Mist lying on the cold lake at dawn: one soft, patchy sheet a couple of metres over the water that drifts
+ * slowly and fades in and out with the hour. Returns the per-frame update, given the game hour.
+ */
+export function lakeMist(scene: Scene, lake: StillLake) {
+	const side = 64;
+	const texels = new Uint8Array(side * side * 4);
+	for (let row = 0; row < side; row++)
+		for (let column = 0; column < side; column++) {
+			const u = (column / (side - 1)) * 2 - 1;
+			const v = (row / (side - 1)) * 2 - 1;
+			// Thin at the shore, in drifting banks over the open water.
+			const edge = Math.max(0, 1 - Math.hypot(u, v) ** 2);
+			const banks =
+				0.55 +
+				0.45 *
+					Math.sin(u * 7 + Math.sin(v * 5) * 1.5) *
+					Math.sin(v * 6 - Math.sin(u * 4));
+			texels.set(
+				[236, 240, 242, Math.round(255 * edge * banks)],
+				(row * side + column) * 4,
+			);
+		}
+	const texture = RawTexture.CreateRGBATexture(
+		texels,
+		side,
+		side,
+		scene,
+		true,
+		false,
+		Texture.TRILINEAR_SAMPLINGMODE,
+	);
+	texture.hasAlpha = true;
+	const material = new StandardMaterial("lake-mist", scene);
+	material.diffuseTexture = texture;
+	material.useAlphaFromDiffuseTexture = true;
+	material.emissiveColor = new Color3(0.8, 0.83, 0.86);
+	material.disableLighting = true;
+	material.backFaceCulling = false;
+	const mesh = CreateGround(
+		"lake-mist",
+		{ width: lake.radius * 2, height: lake.radius * 2 },
+		scene,
+	);
+	mesh.position.set(lake.x, lake.level + 2.5, lake.y);
+	mesh.material = material;
+	mesh.isPickable = false;
+	let drift = 0;
+	return (hour: number, elapsed = 0) => {
+		const share = mistShare(hour);
+		mesh.setEnabled(share > 0.01);
+		material.alpha = 0.7 * share;
+		drift = (drift + elapsed * 0.000004) % 1;
+		texture.uOffset = drift;
 	};
 }
