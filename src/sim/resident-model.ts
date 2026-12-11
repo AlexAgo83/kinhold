@@ -141,12 +141,51 @@ export type Resident = {
 	dead?: Death;
 	/** Game hours (on the clock) this state is brought up to. */
 	clock: number;
+	/** Which of the camp's names it bears: an index into the catalog's resident names, distinct inside a camp. */
+	name: number;
+	/** Its place in the camp, from 0: it fixes where its bed, its standing place and its wood lie round the fire. */
+	index: number;
 };
 
-/** Where its bed, its standing place and its wood lie from the fire. */
-export const bedOf = (at: MapPoint) => ({ x: at.x - 1.8, y: at.y + 0.6 });
-export const standOf = (at: MapPoint) => ({ x: at.x + 1, y: at.y });
-export const woodOf = (at: MapPoint) => ({ x: at.x + 5, y: at.y - 7 });
+/** The most residents a camp holds, and how many names the catalog gives them. */
+export const campMost = 5;
+export const residentNames = 12;
+
+/** A spot round the fire: `degrees` counter-clockwise from the east, `radius` metres out. */
+const round = (at: MapPoint, radius: number, degrees: number): MapPoint => ({
+	x: at.x + Math.cos((degrees * Math.PI) / 180) * radius,
+	y: at.y + Math.sin((degrees * Math.PI) / 180) * radius,
+});
+/** The beds of the residents after the first, on the west half of a wider ring, and their standing places east. */
+const bedTurns = [120, 200, 240, 80];
+const standSpots = [
+	{ radius: 2, degrees: 50 },
+	{ radius: 2, degrees: -50 },
+	{ radius: 1.4, degrees: 100 },
+	{ radius: 1.4, degrees: -100 },
+];
+
+/**
+ * Where its bed, its standing place and its wood lie from the fire. The first resident keeps the places the single one
+ * always had; each other one has its own bed and standing place, so no two share a spot (a test keeps beds 1.9 m and
+ * standing places 1.5 m apart).
+ */
+export const bedOf = (at: MapPoint, index = 0) =>
+	index === 0
+		? { x: at.x - 1.8, y: at.y + 0.6 }
+		: round(at, 3, bedTurns[(index - 1) % bedTurns.length] as number);
+export const standOf = (at: MapPoint, index = 0) => {
+	if (index === 0) return { x: at.x + 1, y: at.y };
+	const spot = standSpots[(index - 1) % standSpots.length] as {
+		radius: number;
+		degrees: number;
+	};
+	return round(at, spot.radius, spot.degrees);
+};
+export const woodOf = (at: MapPoint, index = 0) => ({
+	x: at.x + 5 + index * 0.9,
+	y: at.y - 7,
+});
 
 /** What the world shows of a resident: where it is, what it does, and its fire. */
 export type ResidentView = {
