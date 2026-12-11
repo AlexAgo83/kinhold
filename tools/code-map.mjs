@@ -26,7 +26,7 @@ function testOf(path) {
 }
 
 /** The Markdown lines of the map for a list of repository paths. */
-export function mapLines(paths) {
+function mapLines(paths) {
 	const modules = paths.filter(scanned).toSorted();
 	const owner = new Map();
 	for (const path of modules) {
