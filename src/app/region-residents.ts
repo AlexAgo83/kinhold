@@ -2,27 +2,12 @@ import type { MapPoint } from "../sim/point";
 import {
 	createResident,
 	lit,
-	type Resident,
+	type ResidentView,
 	stepResident,
 } from "../sim/resident";
 
 /** The one resident's seed: it fixes the face, the hair and the starting needs, so a load draws the same person. */
 const seed = 4101;
-
-/** What the world shows of a resident: where it is, what it does, and its fire. */
-export type ResidentView = {
-	x: number;
-	y: number;
-	heading: number;
-	pose: "idle" | "walk" | "work" | "sit" | "lie";
-	fire: MapPoint;
-	lit: boolean;
-	bed: MapPoint;
-	doing: Resident["doing"];
-	reason: string;
-	needs: Resident["needs"];
-	seed: number;
-};
 
 /**
  * The residents of the region (one, so far): nobody at the controls, each keeping itself warm and rested by the

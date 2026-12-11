@@ -4,7 +4,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { ResidentView } from "../app/region-residents";
+import type { ResidentView } from "../sim/resident";
 import { campfire } from "./campfire";
 import type { fordPawnModels } from "./ford-pawns";
 

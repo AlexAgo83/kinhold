@@ -10,6 +10,7 @@ import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
+import { residentSite } from "../sim/resident";
 import { raining } from "../sim/weather";
 import { generateCoarseField } from "../sim/world/coarse-field";
 import {
@@ -495,7 +496,7 @@ export async function startRegionSession(
 	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
 	const residents = regionResidents({
 		hours: () => gameHours(clock.elapsed()),
-		site: view.resident.site,
+		site: residentSite(view.resident.clearing, view.resident.walkable),
 	});
 	function update() {
 		if (!view) return;

@@ -114,6 +114,21 @@ export function createResident(
 	};
 }
 
+/** What the world shows of a resident: where it is, what it does, and its fire. */
+export type ResidentView = {
+	x: number;
+	y: number;
+	heading: number;
+	pose: "idle" | "walk" | "work" | "sit" | "lie";
+	fire: MapPoint;
+	lit: boolean;
+	bed: MapPoint;
+	doing: Doing;
+	reason: string;
+	needs: Resident["needs"];
+	seed: number;
+};
+
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 const hourOf = (hours: number) =>
 	((hours % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY;

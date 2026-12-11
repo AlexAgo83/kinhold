@@ -9,7 +9,6 @@ import type {
 	TravelOrder,
 } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
-import { residentSite } from "../sim/resident";
 import type { CoarseField } from "../sim/world/coarse-field";
 import { finishScale, measureFrames, watchFinishes } from "./bench-off";
 import { resources } from "./bench-resources";
@@ -448,9 +447,10 @@ export async function startRegionScene(
 		showPack: pack.sync,
 		/** The company's campfire: where it is, whether it burns, and the hour of day for its glow. */
 		campfire: fire,
-		/** The resident: the spot of its fire, found beside the arrival clearing, and how to draw it. */
+		/** The resident: the arrival clearing and the ground test for placing its fire, and how to draw it. */
 		resident: {
-			site: residentSite(clearing, (x, y) => tiles.walkable(x, y)),
+			clearing,
+			walkable: (x: number, y: number) => tiles.walkable(x, y),
 			show: resident.show,
 		},
 		blood: pack.blood,
