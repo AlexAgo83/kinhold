@@ -3,7 +3,7 @@ import type { FieldOrder, Gait, GameSpeed } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
 
 export type FordAction =
-	| { type: "camera"; x: number; y: number; turn: number }
+	| { type: "camera"; x: number; y: number; turn: number; fast: boolean }
 	| { type: "select"; point: MapPoint; add?: boolean; double?: boolean }
 	| { type: "command"; point: MapPoint; queue?: boolean; hold?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
@@ -66,6 +66,8 @@ export function bindFordInput(
 	const turn = (code: string) =>
 		code === keys.turnLeft ? -1 : code === keys.turnRight ? 1 : 0;
 	const held = new Set<string>();
+	/** Shift held: the keyboard pan runs at twice the speed. Turning is not affected. */
+	let fast = false;
 	function updateCamera() {
 		let x = 0;
 		let y = 0;
@@ -83,10 +85,19 @@ export function bindFordInput(
 			x: Math.sign(x),
 			y: Math.sign(y),
 			turn: Math.sign(spin),
+			fast,
 		});
 	}
 
+	/** Follows the Shift key on every key event, so a pan key pressed while Shift is already down is fast at once. */
+	function followShift(shift: boolean) {
+		if (shift === fast) return;
+		fast = shift;
+		if (held.size) updateCamera();
+	}
+
 	window.addEventListener("keydown", (event) => {
+		followShift(event.shiftKey === true);
 		const target = event.target;
 		if (
 			event.defaultPrevented ||
@@ -172,11 +183,13 @@ export function bindFordInput(
 		}
 		send(action);
 	});
-	window.addEventListener("keyup", ({ code }) => {
-		if (held.delete(code)) updateCamera();
+	window.addEventListener("keyup", (event) => {
+		followShift(event.shiftKey === true);
+		if (held.delete(event.code)) updateCamera();
 	});
 	window.addEventListener("blur", () => {
 		held.clear();
+		fast = false;
 		updateCamera();
 	});
 
@@ -349,7 +362,7 @@ export function driveFieldCamera(
 ) {
 	switch (action.type) {
 		case "camera":
-			rig.keys(action.x, action.y, action.turn);
+			rig.keys(action.x, action.y, action.turn, action.fast);
 			return true;
 		case "zoom":
 			rig.zoom(action.amount);

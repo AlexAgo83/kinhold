@@ -24,6 +24,26 @@ test("pans at every zoom with held keys and stops when they are released", () =>
 	expect(still.target).toEqual(stopped.target);
 });
 
+test("pans twice as fast while the fast flag (Shift) is held, and turning is unchanged", () => {
+	const travel = (fast: boolean) => {
+		const rig = createFordCamera({ x: 100, y: 100 }, 500, false);
+		settle(rig);
+		rig.keys(1, 0, 0, fast);
+		const moved = settle(rig, 2_000);
+		return Math.hypot(moved.target.x - 100, moved.target.y - 100);
+	};
+	// Both runs start the same, so the ratio is the speed factor once the ease has settled.
+	expect(travel(true) / travel(false)).toBeGreaterThan(1.9);
+	expect(travel(true) / travel(false)).toBeLessThan(2.05);
+	const turned = (fast: boolean) => {
+		const rig = createFordCamera({ x: 50, y: 50 }, 500, false);
+		const start = settle(rig);
+		rig.keys(0, 0, 1, fast);
+		return settle(rig, 500).yaw - start.yaw;
+	};
+	expect(turned(true)).toBeCloseTo(turned(false), 6);
+});
+
 test("turns with keys and drag, zooms smoothly, and never follows anyone by itself", () => {
 	const rig = createFordCamera({ x: 50, y: 50 }, 500, false);
 	const start = settle(rig);

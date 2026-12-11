@@ -39,6 +39,8 @@ describe("region keyboard shortcuts", () => {
 	}
 
 	let keydown: (event: Partial<KeyboardEvent>) => void;
+	let keyup: (event: Partial<KeyboardEvent>) => void;
+	let blur: () => void;
 	const sent: FordAction[] = [];
 
 	beforeEach(() => {
@@ -47,6 +49,8 @@ describe("region keyboard shortcuts", () => {
 		vi.stubGlobal("window", {
 			addEventListener(type: string, handler: typeof keydown) {
 				if (type === "keydown") keydown = handler;
+				if (type === "keyup") keyup = handler;
+				if (type === "blur") blur = handler as unknown as () => void;
 			},
 		});
 		bindFordInput(
@@ -75,6 +79,32 @@ describe("region keyboard shortcuts", () => {
 		});
 		return preventDefault;
 	}
+
+	it("doubles the keyboard pan while Shift is held, in either order, and never sticks", () => {
+		const canvas = new FocusTarget("canvas");
+		const camera = () =>
+			sent.filter((action) => action.type === "camera").at(-1);
+		press("a", "KeyA", canvas);
+		expect(camera()).toMatchObject({ x: -1, fast: false });
+		// Shift goes down while the pan key is held.
+		keydown({
+			key: "Shift",
+			code: "ShiftLeft",
+			shiftKey: true,
+			target: canvas as unknown as EventTarget,
+			preventDefault: vi.fn(),
+		});
+		expect(camera()).toMatchObject({ x: -1, fast: true });
+		keyup({ key: "Shift", code: "ShiftLeft", shiftKey: false });
+		expect(camera()).toMatchObject({ x: -1, fast: false });
+		// A pan key pressed while Shift is already down is fast at once.
+		keyup({ key: "a", code: "KeyA", shiftKey: false });
+		press("a", "KeyA", canvas, { shiftKey: true });
+		expect(camera()).toMatchObject({ x: -1, fast: true });
+		// The window loses focus with Shift down: nothing stays pressed.
+		blur();
+		expect(camera()).toMatchObject({ x: 0, y: 0, turn: 0, fast: false });
+	});
 
 	it("selects the whole company with the A character on different layouts", () => {
 		const canvas = new FocusTarget("canvas");
