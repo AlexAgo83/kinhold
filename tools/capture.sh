@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real-build captures of a pushed branch, light and dark at 1366x768, taken on a remote worker.
 #   tools/capture.sh <branch> <scenario> [out-dir]
-# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, strikes, combat, overlap, follow, cursors, pick, flee, chase, roam, hunt, deer-scale, mass, outnumber, raiders, body, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes, face, colours, skin, helmet-studio, helmet, boots-studio, boots, shirt-studio, shirt, garment-studio:ITEM, garment:ITEM (ITEM an entry of tools/animation/garments.json), arrival, arrival-2). Needs ssh access to the
+# Scenarios live in tools/region-capture.browser.spec.ts (start, hover, pack, inspect, wind, wind-low, melee, strikes, combat, overlap, follow, cursors, pick, flee, chase, roam, hunt, deer-scale, mass, outnumber, raiders, body, dusk, dawn, edge-dusk, edge-dawn, moon-rise, moon-set, wind-default, gust, bushes, plant-pick, face, colours, skin, helmet-studio, helmet, boots-studio, boots, shirt-studio, shirt, garment-studio:ITEM, garment:ITEM (ITEM an entry of tools/animation/garments.json), arrival, arrival-2). Needs ssh access to the
 # worker and its checkout of the repository; set KINFALL_CAPTURE_HOST and KINFALL_CAPTURE_REPO to
 # override the defaults. Chromium draws on the worker's graphics card (KINFALL_GPU=1, see docs/testing.md) and the run
 # stops if WebGL turns out to be software; an empty KINFALL_GPU= falls back to SwiftShader. The test server takes a free
