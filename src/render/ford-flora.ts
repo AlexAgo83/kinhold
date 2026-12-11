@@ -8,7 +8,9 @@ import {
 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { Dressing } from "../sim/world/dressing";
 import { finishScale } from "./bench-off";
+import { extraCandidates, keepChance, plantKind } from "./dressing-tries";
 import { sways, swayWithWind } from "./flora-sway";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
@@ -46,6 +48,11 @@ export type FloraSite = {
 	/** World coordinate of the west and north boundaries. */
 	origin?: number;
 	waterClearance?: number;
+	/**
+	 * How thickly each kind grows at a point, beyond the baked square (the app hands it in: the renderer
+	 * cannot import the generator). Without it every point plants like the meadow.
+	 */
+	dressing?: Dressing;
 };
 
 export const floraChunkSize = 32;
@@ -380,6 +387,7 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		const x0 = col * chunk;
 		const z0 = row * chunk;
 		let instances = 0;
+		const dressed = site.dressing?.at(x0 + chunk / 2, z0 + chunk / 2);
 		for (const [p, model] of models.entries()) {
 			if (only !== undefined && p !== only) continue;
 			const { plant, parts, base } = model;
@@ -397,13 +405,29 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			const tries =
 				Math.floor(perChunk) +
 				(seeded(col, row, p * 7 + 1) < perChunk % 1 ? 1 : 0);
-			for (let i = 0; i < tries; i++) {
+			// Generated ground plants a kind thinner or thicker than the meadow: thinner by dropping some
+			// of the usual candidates, thicker by drawing extra ones. The weight is 1 over the baked square,
+			// where nothing changes: the extra candidates there are never drawn.
+			const kind = plantKind(plant.id);
+			const weight = dressed?.[kind] ?? 1;
+			const peak = site.dressing?.peak[kind] ?? 1;
+			const extra = extraCandidates(
+				perChunk,
+				weight,
+				peak,
+				seeded(col, row, p * 7 + 6),
+			);
+			for (let i = 0; i < tries + extra; i++) {
 				const x = x0 + seeded(col * 131 + i, row, p * 13 + 2) * chunk;
 				const z = z0 + seeded(col, row * 137 + i, p * 17 + 3) * chunk;
 				if (x <= min || z <= min || x >= max || z >= max) continue;
 				if (occupied(x, z) || river(x, z) < (site.waterClearance ?? 4.6))
 					continue;
-				if (seeded(col * 7 + i, row * 11 + i, p * 19 + 4) > plant.where(x, z))
+				if (site.dressing?.blocked(x, z)) continue;
+				if (
+					seeded(col * 7 + i, row * 11 + i, p * 19 + 4) >
+					plant.where(x, z) * keepChance(i, tries, weight, peak)
+				)
 					continue;
 				const r = seeded(i, col * 31 + row, p * 23 + 5);
 				const size = plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r;

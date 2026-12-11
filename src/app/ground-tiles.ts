@@ -1,4 +1,5 @@
 import type { GeneratedTiles } from "../render/region-tile-source";
+import { createDressing } from "../sim/world/dressing";
 import { insidePlan } from "../sim/world/world-plan";
 
 const tileSize = 1024;
@@ -58,6 +59,7 @@ export function createGeneratedTiles(
 	return {
 		around: (baked) => generatedRing(baked, reach),
 		range,
+		dressing: createDressing(seed),
 		generate: (x, z, signal) =>
 			new Promise((resolve, reject) => {
 				if (signal.aborted) {
