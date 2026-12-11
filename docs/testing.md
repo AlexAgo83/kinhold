@@ -105,6 +105,16 @@ draws a few frames a second, so the script waits for the preview to settle
 rather than judging motion.
 
 
+## The camp walkthrough
+
+`tools/region-camp.browser.spec.ts` plays the camp of residents with real mouse and keyboard input, in the `region`
+project: a new game on a pinned world seed (five residents), the camp counted through `data-residents`, a walk away and
+back with right clicks, the evening fire and the residents asleep by their beds, a save loaded again from the home menu
+with the same residents and names, and a dead resident staying dead. The one injection is the stored resident whose torso
+is emptied before the last reload, as the unit tests do; there is no in-game way to kill a resident yet. Clicking a
+resident to see a card is a `test.fixme`: no resident card exists. Run it alone on a GPU worker, with captures:
+`KINFALL_CAPTURE_DIR=<folder> KINFALL_GPU=1 npx playwright test --no-deps --project=region tools/region-camp.browser.spec.ts`.
+
 ## Working notes for a session on this repository
 
 - Missions on Kinhold are supervised and addressed to the session that does them: claim, `git worktree add -B <branch> <scratch>/k<num> origin/main` (node_modules linked), a throttled local check, push the branch, `done --branch`, clean the worktree after the merge. Jarvis counts files outside the announced scope without blocking.
