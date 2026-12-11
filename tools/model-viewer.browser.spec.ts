@@ -50,7 +50,7 @@ test("filters the manifest and reports measured model facts", async ({
 		/^Épineux.*triangles$/,
 		/^Petit épineux.*triangles$/,
 		/^Acacia.*triangles$/,
-		/^Salicorne.*triangles$/,
+		/^Salicorne rouge.*triangles$/,
 		/^Salicorne grise.*triangles$/,
 	]);
 	await expect(canvas).toHaveAttribute("data-model", "fern_02");
