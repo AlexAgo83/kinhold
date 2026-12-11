@@ -58,7 +58,7 @@ One place to find every document of the project. Each kind of knowledge has one 
 
 | Document | What it holds | State |
 |---|---|---|
-| [Code map](map.md) | Generated map of the code, one line per module | Generated |
+| [Code map](map.md) | Generated map of the code, one line per module with the tests beside it | Generated |
 | [Headless balance reports](performance/balancing.md) | Scenario grid, targets, reports, and seed replay | Current |
 | [The Ford content](content.md) | Valley data, actor routines, and seeded simulation | Current |
 | [File length exceptions](file-length-exceptions.md) | Files allowed past the length rule, with the reason | Current |
