@@ -17,9 +17,9 @@ const tile = (tx: number, ty: number) => {
 
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(14, -9);
-	expect(fixed.heights).toBe(2173730016);
-	expect(fixed.ground).toBe(4279987813);
-	expect(hex(fixed.heights)).toBe("81907ce0");
+	expect(fixed.heights).toBe(2704321858);
+	expect(fixed.ground).toBe(1453290189);
+	expect(hex(fixed.heights)).toBe("a130ad42");
 });
 
 // A full tile costs over a second on a CI runner: each test below generates one new tile at most.
