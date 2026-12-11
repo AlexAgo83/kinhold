@@ -35,6 +35,8 @@ type MessageParameters = {
 	hudEventDied: { name: string };
 	hudEventCampRole: { name: string; role: string };
 	hudEventCampDutyRelieved: { name: string };
+	hudEventCampHuntEscaped: { name: string };
+	hudEventCampHuntReturned: { name: string; rations: number };
 	hudEventBitten: { name: string; part: string; lost: number };
 	hudEventAbsorbed: { name: string; part: string; lost: number };
 	hudEventDogSlain: { name: string };

@@ -1,4 +1,5 @@
 import { type Camp, campOf } from "./resident-camp";
+import type { HuntTrip } from "./resident-hunt";
 import {
 	type CampStock,
 	campMost,
@@ -50,7 +51,7 @@ const count = (value: unknown): value is number => number(value) && value >= 0;
 function profileFits(value: unknown) {
 	if (!record(value) || !record(value.health) || !record(value.needs))
 		return false;
-	const { health, needs, wounds } = value;
+	const { health, needs, stats, wounds } = value;
 	return (
 		parts.every((part) => number(health[part])) &&
 		["hunger", "fatigue", "morale"].every((need) => number(needs[need])) &&
@@ -63,7 +64,10 @@ function profileFits(value: unknown) {
 				number(wound.strengthFactor) &&
 				typeof wound.bleeding === "boolean",
 		) &&
-		record(value.stats)
+		record(stats) &&
+		[stats.melee, stats.strength].every(
+			(stat) => record(stat) && number(stat.level),
+		)
 	);
 }
 
@@ -123,9 +127,11 @@ export function restoreResident(saved: unknown): Resident | undefined {
 		: undefined;
 }
 
-/** The first versioned camp data. Earlier saves kept only the residents. */
+/** Camp version 2 keeps outings in progress. Version 1 had only stock and duty history. */
 export type ResidentCampSave = {
-	version: 1;
+	version: 2;
+	hunts: (HuntTrip | null)[];
+	huntAfter: number;
 	stock: CampStock;
 	roles: (ResidentRole | null)[];
 };
@@ -133,7 +139,12 @@ export type ResidentCampSave = {
 export const snapshotCamp = (camp: Camp) => ({
 	residents: camp.residents.map(snapshotResident),
 	residentCamp: {
-		version: 1,
+		version: 2,
+		hunts: camp.residents.map((_, index) => {
+			const hunt = camp.hunts[index];
+			return hunt ? clone(hunt) : null;
+		}),
+		huntAfter: camp.huntAfter,
 		stock: { ...camp.stock },
 		roles: camp.roles.map((role) => role ?? null),
 	} satisfies ResidentCampSave,
@@ -142,10 +153,30 @@ export const snapshotCamp = (camp: Camp) => ({
 const roleFits = (role: unknown): role is ResidentRole | null =>
 	role === null || residentRoles.some((value) => role === value);
 
+function huntFits(hunt: unknown): hunt is HuntTrip {
+	return (
+		record(hunt) &&
+		count(hunt.target) &&
+		Number.isInteger(hunt.target) &&
+		(hunt.band === undefined || number(hunt.band)) &&
+		number(hunt.started) &&
+		count(hunt.ticks) &&
+		Number.isInteger(hunt.ticks) &&
+		count(hunt.nextStrike) &&
+		(hunt.phase === "stalk" ||
+			hunt.phase === "follow" ||
+			hunt.phase === "return") &&
+		count(hunt.rations)
+	);
+}
+
 /** Restores a versioned camp or derives an empty store and assignments for either legacy format. */
 export function restoreCamp(saved: unknown, older?: unknown): Camp | undefined {
 	const data = record(saved) ? saved.residentCamp : undefined;
-	const current = record(data) && data.version === 1 ? data : undefined;
+	const current =
+		record(data) && (data.version === 1 || data.version === 2)
+			? data
+			: undefined;
 	const list =
 		record(saved) && Array.isArray(saved.residents)
 			? saved.residents
@@ -180,5 +211,19 @@ export function restoreCamp(saved: unknown, older?: unknown): Camp | undefined {
 		roles.every(roleFits)
 	)
 		camp.roles = roles.map((role) => role ?? undefined);
+	if (current?.version === 2) {
+		const { hunts, huntAfter } = current;
+		if (count(huntAfter)) camp.huntAfter = huntAfter;
+		if (entries.length === residents.length && Array.isArray(hunts))
+			camp.hunts = residents.map((resident, index) => {
+				const hunt = hunts[index];
+				return huntFits(hunt) &&
+					!resident.dead &&
+					hunt.started <= resident.clock &&
+					hunt.rations <= resident.pack.rations
+					? clone(hunt)
+					: undefined;
+			});
+	}
 	return camp;
 }

@@ -339,14 +339,15 @@ export function regionLootSession(
 		point: MapPoint,
 		items?: readonly LootPiece[],
 		game = false,
+		at = hour,
 	) {
-		const id = `carcass-${dog}-${Math.floor(hour)}`;
+		const id = `carcass-${dog}-${Math.floor(at)}`;
 		if (containers.some((box) => box.id === id)) return;
 		const offset = session.view().placeLoot(id, "meat", point);
 		containers.push(
 			game
-				? gameCarcass(id, dog, offset, hour)
-				: carcass(id, dog, offset, hour, items),
+				? gameCarcass(id, dog, offset, at)
+				: carcass(id, dog, offset, at, items),
 		);
 	}
 
@@ -381,6 +382,16 @@ export function regionLootSession(
 		/** The items lying on the ground within reach, for the sheet's Nearby tab. */
 		nearby: () => piles().flatMap(({ inventory }) => inventory.items),
 		leave,
+		takeGame(dog: number) {
+			const index = containers.findIndex((box) => box.dog === dog);
+			const box = containers[index];
+			if (!box?.skin) return false;
+			containers.splice(index, 1);
+			session.view().removeLoot(box.id);
+			if (skinning?.id === box.id) skinning = undefined;
+			if (opened === box.id) session.hud().panel.close();
+			return true;
+		},
 		/** Called every frame with the game hour. */
 		frame(now: number) {
 			hour = now;

@@ -5,20 +5,6 @@ const icons: Readonly<Record<string, string>> = {
 	gambeson: new URL("../../assets/ui/items/gambeson.webp", import.meta.url)
 		.href,
 	braies: new URL("../../assets/ui/items/braies.webp", import.meta.url).href,
-	leatherMail: new URL(
-		"../../assets/ui/items/leather-mail.webp",
-		import.meta.url,
-	).href,
-	longTrousers: new URL(
-		"../../assets/ui/items/long-trousers.webp",
-		import.meta.url,
-	).href,
-	hempShirt: new URL("../../assets/ui/items/hemp-shirt.webp", import.meta.url)
-		.href,
-	hempBreeches: new URL(
-		"../../assets/ui/items/hemp-breeches.webp",
-		import.meta.url,
-	).href,
 	boots: new URL("../../assets/ui/items/boots.webp", import.meta.url).href,
 	shirt: new URL("../../assets/ui/items/shirt.webp", import.meta.url).href,
 	cloak: new URL("../../assets/ui/items/cloak.webp", import.meta.url).href,
@@ -33,8 +19,6 @@ const icons: Readonly<Record<string, string>> = {
 		import.meta.url,
 	).href,
 	// Rendered from the generated boots by tools/animation/prepare_generated_boot.py.
-	lacedBoots: new URL("../../assets/ui/items/laced-boots.webp", import.meta.url)
-		.href,
 	ridingBoots: new URL(
 		"../../assets/ui/items/riding-boots.webp",
 		import.meta.url,

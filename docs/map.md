@@ -62,6 +62,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-weather.ts](../src/app/region-weather.ts) +test +scenario
 - [src/app/region-wild-loot.ts](../src/app/region-wild-loot.ts) +test
 - [src/app/right-click.ts](../src/app/right-click.ts) +test
+- [src/app/save-rejected-garments.ts](../src/app/save-rejected-garments.ts) +test
 - [src/app/starting-inventory.test.ts](../src/app/starting-inventory.test.ts)
 - [src/app/studio-labels.test.ts](../src/app/studio-labels.test.ts)
 - [src/app/version.ts](../src/app/version.ts)
@@ -115,6 +116,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/figure-preview-bounds.ts](../src/render/figure-preview-bounds.ts)
 - [src/render/figure-proportions.ts](../src/render/figure-proportions.ts) +test
 - [src/render/figure-variety.ts](../src/render/figure-variety.ts) +test
+- [src/render/flora-pending.ts](../src/render/flora-pending.ts) +test
 - [src/render/flora-sway.ts](../src/render/flora-sway.ts) +test
 - [src/render/ford-camera.ts](../src/render/ford-camera.ts) +test
 - [src/render/ford-flora-seat.ts](../src/render/ford-flora-seat.ts) +test
@@ -197,12 +199,14 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/pack-rules.ts](../src/sim/pack-rules.ts)
 - [src/sim/pack-spacing.ts](../src/sim/pack-spacing.ts) +test +scenario
 - [src/sim/pack-stall.ts](../src/sim/pack-stall.ts) +test
+- [src/sim/pack-strike.ts](../src/sim/pack-strike.ts)
 - [src/sim/pack.ts](../src/sim/pack.ts) +scenario
 - [src/sim/point.ts](../src/sim/point.ts)
 - [src/sim/random.ts](../src/sim/random.ts)
 - [src/sim/recruit.ts](../src/sim/recruit.ts) +scenario
 - [src/sim/resident-camp.ts](../src/sim/resident-camp.ts) +test +scenario
 - [src/sim/resident-danger.test.ts](../src/sim/resident-danger.test.ts)
+- [src/sim/resident-hunt.ts](../src/sim/resident-hunt.ts) +test +scenario
 - [src/sim/resident-keeping.scenario.test.ts](../src/sim/resident-keeping.scenario.test.ts)
 - [src/sim/resident-life.ts](../src/sim/resident-life.ts)
 - [src/sim/resident-model.ts](../src/sim/resident-model.ts)

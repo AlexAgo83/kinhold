@@ -4,6 +4,7 @@ import {
 	type LootContainer,
 	type LootPiece,
 } from "../../content/region-loot";
+import type { Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import {
 	lit,
@@ -12,7 +13,13 @@ import {
 	type ResidentView,
 	type ResidentWorld,
 } from "../sim/resident";
-import { type CampEvent, createCamp, stepCamp } from "../sim/resident-camp";
+import {
+	type CampEvent,
+	createCamp,
+	huntingDeer,
+	stepCamp,
+} from "../sim/resident-camp";
+import { huntReach } from "../sim/resident-hunt";
 import { chilly, farFrom, hungry, starving } from "../sim/resident-model";
 import { restoreCamp, snapshotCamp } from "../sim/resident-save";
 import type { InspectedResident } from "../ui/resident-card";
@@ -29,6 +36,7 @@ export function lootPlants(
 	containers: LootContainer[],
 	start: MapPoint,
 	hostiles: () => MapPoint[] = () => [],
+	hunting?: ResidentWorld["hunting"],
 ): ResidentWorld {
 	const plantOf = (box: LootContainer): Plant => ({
 		id: box.id,
@@ -36,6 +44,7 @@ export function lootPlants(
 		at: { x: start.x + box.offset.x, y: start.y + box.offset.y },
 	});
 	return {
+		hunting,
 		threats: (from, reach) =>
 			hostiles().filter(
 				(spot) => Math.hypot(spot.x - from.x, spot.y - from.y) <= reach,
@@ -181,6 +190,15 @@ export function regionResidents(deps: {
 	return {
 		/** What a save keeps of the camp, including its stock and roles. */
 		snapshot: () => (camp ? snapshotCamp(camp) : undefined),
+		huntingDeer: (deer: Dog) => !!camp && huntingDeer(camp, deer),
+		keepsDeer: (deer: Dog) =>
+			!!camp &&
+			!!resident &&
+			deer.kind === "deer" &&
+			((camp.residents.some((body) => !body.dead) &&
+				Math.hypot(deer.x - resident.fireAt.x, deer.y - resident.fireAt.y) <=
+					huntReach) ||
+				huntingDeer(camp, deer)),
 		/** Brings the camp up to the clock and says how to draw each resident; none if the region had no spot. */
 		frames(): ResidentView[] {
 			if (!camp || !resident) return [];

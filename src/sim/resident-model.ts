@@ -7,6 +7,7 @@ import {
 } from "./field-character";
 import { HOURS_PER_DAY } from "./game-clock";
 import type { MapPoint } from "./point";
+import type { HuntingGround } from "./resident-hunt";
 
 /** Wood the resident starts with: enough for the first night and the day after. */
 export const startWood = 8;
@@ -79,6 +80,7 @@ export type ResidentWorld = {
 	pick(id: string, hours: number): number;
 	/** The hostile animals within `reach` metres of a point, where they stand. */
 	threats(from: MapPoint, reach: number): MapPoint[];
+	hunting?: HuntingGround;
 };
 
 /** A world with nothing to pick and nothing to fear. */
@@ -88,14 +90,23 @@ export const barren: ResidentWorld = {
 	threats: () => [],
 };
 
-export const residentRoles = ["fireKeeper", "forager", "woodcutter"] as const;
+export const residentRoles = [
+	"fireKeeper",
+	"forager",
+	"woodcutter",
+	"hunter",
+] as const;
 export type ResidentRole = (typeof residentRoles)[number];
 
 /** Shared food keeps its original form so a withdrawal can still be eaten or cooked. */
 export type CampStock = { wood: number; berries: number; rations: number };
 export const stockFood = (stock: CampStock) => stock.berries + stock.rations;
 
-export type CampWork = { stock: CampStock; role?: ResidentRole };
+export type CampWork = {
+	stock: CampStock;
+	role?: ResidentRole;
+	hunt?: { active: boolean; step(): boolean };
+};
 
 /** What it is doing, with the short reason that put it there. */
 export type Doing =
