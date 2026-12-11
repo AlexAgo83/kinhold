@@ -151,7 +151,9 @@ async function startGame(page: Page) {
 						? 12
 						: scenario?.endsWith("dawn") || scenario === "moon-set"
 							? 5
-							: undefined,
+							: scenario === "biome-evening"
+								? Number(scenarioArg ?? 17)
+								: undefined,
 	});
 	// The playthrough is one story told twice, once a theme: the same companions and the same wild loot in both,
 	// so the fight ends the same way. Chance is seeded; the game's own simulation never reads it.
@@ -718,7 +720,13 @@ const scenarios: Record<
 		),
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
 	"biome-evening": (page, canvas, shot) =>
-		biomeEveningShots(page, canvas, shot, () => faceEast(page, canvas)),
+		biomeEveningShots(
+			page,
+			canvas,
+			shot,
+			() => faceEast(page, canvas),
+			scenarioArg,
+		),
 	"biome-light": (page, canvas, shot) =>
 		biomeLightShots(page, canvas, shot, () => faceEast(page, canvas), "noon"),
 	"biome-light-dusk": (page, canvas, shot) =>
