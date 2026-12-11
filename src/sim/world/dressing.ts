@@ -30,7 +30,7 @@ export const dressingKinds = [
  * Plants that belong to one biome only: unlike the kinds above, which are 1 over the baked square, a species
  * is 0 there and on the meadow, and grows only as far as its biome reaches.
  */
-export const speciesKinds = ["pine"] as const;
+export const speciesKinds = ["pine", "thorn", "acacia"] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
 export type DressingKind = SharedKind | SpeciesKind;
@@ -85,6 +85,9 @@ const profiles: readonly SharedWeights[] = [
 const species: Record<SpeciesKind, readonly number[]> = {
 	// Lanternfell's pine forest.
 	pine: [2.4, 0, 0, 0],
+	// Ochre Steps' thorn scrub, and its rare acacias.
+	thorn: [0, 0, 2.2, 0],
+	acacia: [0, 0, 1.2, 0],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
@@ -97,8 +100,14 @@ const layerPatch = 90;
 const riverClear = 10;
 const roadClear = 3.5;
 
+const noSpecies = () =>
+	Object.fromEntries(speciesKinds.map((kind) => [kind, 0])) as Record<
+		SpeciesKind,
+		number
+	>;
+
 const peakOf = (): DressingWeights => {
-	const peak: DressingWeights = { ...row(0, 0, 0, 0, 0, 0, 0, 0), pine: 0 };
+	const peak = { ...row(0, 0, 0, 0, 0, 0, 0, 0), ...noSpecies() };
 	for (const kind of dressingKinds)
 		for (const profile of profiles)
 			peak[kind] = Math.max(peak[kind], profile[kind] * patchHigh);
@@ -122,7 +131,7 @@ export function createDressing(seed: number): Dressing {
 				patchLow +
 				(patchHigh - patchLow) *
 					valueNoise(seed, layerPatch + index, x / patchSize, y / patchSize);
-			const out: DressingWeights = { ...row(1, 1, 1, 1, 1, 1, 1, 1), pine: 0 };
+			const out = { ...row(1, 1, 1, 1, 1, 1, 1, 1), ...noSpecies() };
 			for (const [index, kind] of dressingKinds.entries()) {
 				let planting = 0;
 				for (let id = 0; id < profiles.length; id++)

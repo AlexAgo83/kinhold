@@ -246,8 +246,119 @@ def pine(variant):
     return f"pine_0{variant + 1}", built, True
 
 
+def thorn_twigs(seed, leaves):
+    """Thorny twigs seen side on: forked grey-brown stems from the bottom middle, thorns, a few small leaves."""
+    rng = random.Random(seed)
+    canvas = Canvas(256, 256)
+    bark = hex_rgb("#6b5a48")
+    tips = []
+
+    def grow(x, y, angle, length, radius, depth):
+        end = (x + math.sin(angle) * length, y + math.cos(angle) * length)
+        end = (min(0.98, max(0.02, end[0])), min(0.98, end[1]))
+        canvas.stroke((x, y), end, radius, radius * 0.6, shade(rng, bark, 0.05))
+        for _ in range(int(length * 30)):
+            t = rng.random()
+            px, py = x + (end[0] - x) * t, y + (end[1] - y) * t
+            side = rng.choice((-1, 1))
+            thorn = (px + side * 0.025, py + rng.uniform(-0.01, 0.02))
+            canvas.stroke((px, py), thorn, 0.9, 0.3, shade(rng, bark, 0.08))
+        if depth == 0:
+            tips.append(end)
+            return
+        for turn in (-1, 1):
+            grow(*end, angle + turn * rng.uniform(0.35, 0.7), length * rng.uniform(0.6, 0.78),
+                 radius * 0.7, depth - 1)
+
+    for _ in range(3):
+        grow(0.5 + rng.uniform(-0.05, 0.05), 0.0, rng.uniform(-0.5, 0.5), 0.32, 2.6, 3)
+    for x, y in tips:
+        for _ in range(9):
+            leaf = (x + rng.uniform(-0.05, 0.05), y + rng.uniform(-0.05, 0.04))
+            canvas.dab(leaf[0] * 256, leaf[1] * 256, rng.uniform(1.2, 2.2), shade(rng, rng.choice(leaves), 0.05))
+    return canvas
+
+
+def thorn(variant):
+    """An Ochre Steps thorn bush: a low dome of crossing twig cards, wider than it is tall."""
+    height, width, cards, seed = [(1.3, 1.9, 22, 61), (0.9, 1.5, 16, 73)][variant]
+    rng = random.Random(seed)
+    leaves = [hex_rgb(c) for c in ("#6f7a45", "#7d8a4c", "#5f6a3c")]
+    twigs = material(f"thorn-twigs-{variant}", thorn_twigs(seed, leaves).image(f"thorn-twigs-{variant}"))
+    built = Builder()
+    for _ in range(cards):
+        a = rng.uniform(0, math.tau)
+        lean = rng.uniform(0.15, 0.95)
+        base = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0, width * 0.15)
+        out = Vector((math.cos(a) * math.sin(lean), math.sin(a) * math.sin(lean), math.cos(lean)))
+        along = out * height * rng.uniform(0.8, 1.1)
+        across = out.cross(Vector((0, 0, 1))).normalized() if lean > 0.05 else Vector((1, 0, 0))
+        built.card(twigs, base, along, across * width * rng.uniform(0.55, 0.75))
+    return f"thorn_0{variant + 1}", built, False
+
+
+def acacia_leaves(seed):
+    """Acacia foliage seen from above: feathery sprays of tiny leaflets in loose rounded clumps."""
+    rng = random.Random(seed)
+    canvas = Canvas(256, 256)
+    greens = [hex_rgb(c) for c in ("#5e7339", "#6d8040", "#788a45", "#53652f")]
+    for _ in range(70):
+        cx, cy = rng.uniform(0.12, 0.88), rng.uniform(0.12, 0.88)
+        if math.hypot(cx - 0.5, cy - 0.5) > 0.4:
+            continue
+        a = rng.uniform(0, math.tau)
+        length = rng.uniform(0.12, 0.2)
+        ex, ey = cx + math.cos(a) * length, cy + math.sin(a) * length
+        canvas.stroke((cx, cy), (ex, ey), 0.8, 0.4, hex_rgb("#4a3f30"))
+        for step in range(22):
+            t = step / 21
+            px, py = cx + (ex - cx) * t, cy + (ey - cy) * t
+            for side in (-1, 1):
+                off = (-math.sin(a) * side * 0.022, math.cos(a) * side * 0.022)
+                canvas.dab((px + off[0]) * 256, (py + off[1]) * 256, rng.uniform(2.2, 3.2),
+                           shade(rng, rng.choice(greens), 0.04))
+    return canvas
+
+
+def acacia(variant):
+    """A rare Ochre Steps acacia: a short leaning trunk forking into limbs under a flat umbrella crown."""
+    height, spread, seed = [(6.2, 7.5, 89)][variant]
+    rng = random.Random(seed)
+    bark = material(f"acacia-bark-{variant}", colour=hex_rgb("#3a2c22"))
+    leaves = material(f"acacia-leaves-{variant}", acacia_leaves(seed).image(f"acacia-leaves-{variant}"))
+    built = Builder()
+    fork = Vector((0.25, 0.1, height * 0.45))
+    built.tube(bark, [Vector((0, 0, 0)), Vector((0.1, 0.05, height * 0.22)), fork], [0.2, 0.16, 0.14])
+    crown = height * 0.88
+    for k in range(3):
+        a = math.tau * k / 3 + rng.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        top = fork + out * spread * 0.32 + Vector((0, 0, crown - fork.z))
+        middle = fork.lerp(top, 0.5) + out * 0.3
+        built.tube(bark, [fork, middle, top], [0.11, 0.08, 0.04], sides=6)
+    # The crown: overlapping, nearly flat leaf cards in two thin layers, a few tilted at the rim for the side view.
+    for layer, z in ((0, crown), (1, crown + 0.35)):
+        for _ in range(40 if layer == 0 else 28):
+            r = spread * 0.5 * math.sqrt(rng.random()) * (0.95 if layer == 0 else 0.75)
+            a = rng.uniform(0, math.tau)
+            centre = Vector((math.cos(a) * r, math.sin(a) * r, z + rng.uniform(-0.15, 0.15)))
+            size = rng.uniform(1.6, 2.4)
+            turn = rng.uniform(0, math.tau)
+            along = Vector((math.cos(turn), math.sin(turn), rng.uniform(-0.12, 0.12))) * size
+            across = Vector((-math.sin(turn), math.cos(turn), 0)) * size
+            built.card(leaves, centre - along / 2, along, across)
+    for _ in range(14):
+        a = rng.uniform(0, math.tau)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        base = out * spread * 0.42 + Vector((0, 0, crown - 0.45))
+        built.card(leaves, base, Vector((0, 0, 0.9)) + out * 0.3, out.cross(Vector((0, 0, 1))) * 1.8)
+    return f"acacia_0{variant + 1}", built, True
+
+
 species = {
     "pine": [lambda: pine(0), lambda: pine(1), lambda: pine(2)],
+    "thorn": [lambda: thorn(0), lambda: thorn(1)],
+    "acacia": [lambda: acacia(0)],
 }
 
 
@@ -302,6 +413,8 @@ def stage(transparent, ground, sun_energy=3.2):
     scene.cycles.device = "CPU"
     scene.cycles.samples = 48
     scene.cycles.use_denoising = False
+    # A dense bush stacks dozens of cut-out cards: past the default 8 layers Cycles draws them black.
+    scene.cycles.transparent_max_bounces = 128
     scene.render.film_transparent = transparent
     scene.view_settings.view_transform = "Standard"
     world = bpy.data.worlds.new("sky")
