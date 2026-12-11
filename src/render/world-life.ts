@@ -1,4 +1,5 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { setFloraWind } from "./flora-sway";
 import { fordLight } from "./ford-light";
@@ -75,7 +76,7 @@ export function worldLife(
 		centre.x = target.x;
 		centre.y = target.y - 1.15;
 		centre.z = target.z;
-		rain?.frame(centre, wind, share);
+		rain?.frame(centre, wind, share, Vector3.Distance(camera.position, target));
 		const levels = particleLevels(hour, wind);
 		// Pollen, dust and fireflies stay down in the rain.
 		for (const kind of ["dust", "pollen", "fireflies"] as const)

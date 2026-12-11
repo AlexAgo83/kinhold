@@ -50,6 +50,17 @@ function streak(scene: Scene) {
 
 const fall = 22;
 const life = 0.55;
+const nearHalf = 10;
+
+/**
+ * How far the layer reaches for a camera `distance` from its target: the half width of the emit box, in
+ * metres, and the factor that grows each streak so a wider, thinner layer still reads. Near the ground it is
+ * the original 20 m square; zoomed out it follows the view, up to a ceiling that keeps the pool visible.
+ */
+export function rainReach(distance: number) {
+	const half = Math.min(90, Math.max(nearHalf, 0.6 * distance));
+	return { half, streak: Math.sqrt(half / nearHalf) };
+}
 
 /**
  * A light layer of falling streaks around the view: one pooled particle system, sized by `cap` and never
@@ -74,20 +85,33 @@ export function regionRain(scene: Scene, cap: number) {
 	system.maxScaleY = 3.5;
 	system.minLifeTime = life * 0.9;
 	system.maxLifeTime = life * 1.1;
-	system.minEmitBox = new Vector3(-10, 0, -10);
-	system.maxEmitBox = new Vector3(10, 0, 10);
+	const low = new Vector3(-nearHalf, 0, -nearHalf);
+	const high = new Vector3(nearHalf, 0, nearHalf);
+	system.minEmitBox = low;
+	system.maxEmitBox = high;
 	system.minEmitPower = fall * 0.9;
 	system.maxEmitPower = fall * 1.1;
 	system.blendMode = ParticleSystem.BLENDMODE_STANDARD;
 	system.emitRate = 0;
 	system.start();
 	return {
-		/** Centres the layer a few metres above a ground point; `share` is the rain share, from 0 to 1. */
+		/**
+		 * Centres the layer a few metres above a ground point; `share` is the rain share, from 0 to 1 and
+		 * `distance` is how far the camera sits from that point, which widens the layer.
+		 */
 		frame(
 			centre: { x: number; y: number; z: number },
 			wind: Wind,
 			share: number,
+			distance = 0,
 		) {
+			const reach = rainReach(distance);
+			low.set(-reach.half, 0, -reach.half);
+			high.set(reach.half, 0, reach.half);
+			system.minScaleX = 0.08 * reach.streak;
+			system.maxScaleX = 0.12 * reach.streak;
+			system.minScaleY = 2.5 * reach.streak;
+			system.maxScaleY = 3.5 * reach.streak;
 			emitter.set(centre.x, centre.y + 8, centre.z);
 			// The streaks lean a little down the wind.
 			const lean = 0.12 + 0.25 * wind.strength;
