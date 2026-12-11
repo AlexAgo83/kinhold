@@ -479,6 +479,17 @@ export function regionPackSession(
 			const dog = dogs[index];
 			if (dog) dog.state = "gone";
 		},
+		/** Where the living hostiles stand (game and the dead excluded): anyone out of the fight keeps away from them. */
+		hostiles: (): MapPoint[] =>
+			dogs
+				.filter(
+					({ kind, state }) =>
+						kind !== "deer" &&
+						state !== "dead" &&
+						state !== "gone" &&
+						state !== "graze",
+				)
+				.map(({ x, y }) => ({ x, y })),
 		/** A raider's body was stripped or dressed: it shows what it still wears. */
 		strip(index: number, gear: NpcGear[]) {
 			const dog = dogs[index];

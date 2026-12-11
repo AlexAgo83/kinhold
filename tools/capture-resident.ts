@@ -4,15 +4,15 @@ import { frameTimes } from "./capture-rain";
 import { stepRegionClock } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 30_000 });
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 type Seen = Point & { visible?: boolean };
-type Player = {
+export type Player = {
 	position: Point;
 	marker: Seen;
 	resident?: Seen;
 	company: { position: Point }[];
 };
-type Resident = {
+export type Resident = {
 	hour: number;
 	doing: string;
 	reason: string;
@@ -23,27 +23,28 @@ type Resident = {
 	hunger: number;
 	pack: { wood: number; berries: number; herbs: number; rations: number };
 	hurt: boolean;
+	dead?: boolean;
 	at: Point;
 };
-type Shot = (
+export type Shot = (
 	name: string,
 	clip?: { x: number; y: number; width: number; height: number },
 ) => Promise<void>;
-const player = async (canvas: Locator) =>
+export const player = async (canvas: Locator) =>
 	JSON.parse((await canvas.getAttribute("data-player")) ?? "null") as Player;
-const resident = async (canvas: Locator) =>
+export const resident = async (canvas: Locator) =>
 	JSON.parse(
 		(await canvas.getAttribute("data-resident")) || "null",
 	) as Resident;
 
 /** Runs the game clock `hours` forward in steps of at most a tenth of an hour, so what happens in between plays. */
-async function pass(page: Page, hours: number) {
+export async function pass(page: Page, hours: number) {
 	for (let left = hours; left > 1e-6; left -= 0.1)
 		await stepRegionClock(page, Math.min(0.1, left) * 60_000);
 }
 
 /** Runs the clock on until the resident's hour fits, a tenth of an hour at a time. */
-async function until(
+export async function until(
 	page: Page,
 	canvas: Locator,
 	done: (now: Resident) => boolean,

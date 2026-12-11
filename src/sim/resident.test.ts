@@ -14,6 +14,7 @@ const bush = (): ResidentWorld & { picked: number } => {
 	const plant: Plant = { id: "bush", at: { x: 60, y: 50 }, kind: "berries" };
 	const world = {
 		picked: 0,
+		threats: () => [],
 		ripe: () => (world.picked === 0 ? [plant] : []),
 		pick: () => {
 			world.picked += 1;

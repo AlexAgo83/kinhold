@@ -1,0 +1,109 @@
+import type { Resident } from "./resident-model";
+
+// What a save keeps of a resident, and how a stored one is read back (docs/design/npc-life.md, step 1).
+
+/** A resident as stored: the same fields, plain data. */
+export type ResidentSave = Resident;
+
+const doings = new Set([
+	"idle",
+	"toFire",
+	"lighting",
+	"toBed",
+	"sleeping",
+	"eating",
+	"cooking",
+	"foraging",
+	"gathering",
+	"treating",
+	"fleeing",
+	"dead",
+]);
+const tasks = new Set(["wood", "forage", "cook", "eat", "treat"]);
+const parts = [
+	"head",
+	"torso",
+	"belly",
+	"leftArm",
+	"rightArm",
+	"leftLeg",
+	"rightLeg",
+];
+
+const record = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null;
+const number = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value);
+const point = (value: unknown) =>
+	record(value) && number(value.x) && number(value.y);
+const count = (value: unknown) => number(value) && value >= 0;
+
+/** Whether a stored profile has the numbers the rules read: health on every part, needs, wounds. */
+function profileFits(value: unknown) {
+	if (!record(value) || !record(value.health) || !record(value.needs))
+		return false;
+	const { health, needs, wounds } = value;
+	return (
+		parts.every((part) => number(health[part])) &&
+		["hunger", "fatigue", "morale"].every((need) => number(needs[need])) &&
+		Array.isArray(wounds) &&
+		wounds.every(
+			(wound) =>
+				record(wound) &&
+				parts.includes(wound.part as string) &&
+				number(wound.healsAt) &&
+				number(wound.strengthFactor) &&
+				typeof wound.bleeding === "boolean",
+		) &&
+		record(value.stats)
+	);
+}
+
+/** A deep copy through JSON: a save holds plain data, and the sim layer has no other clone. */
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** A copy of the resident as a save keeps it. */
+export const snapshotResident = (resident: Resident): ResidentSave =>
+	clone(resident);
+
+/** The resident a save kept, or nothing when what is stored makes no sense: the game then draws it from its seed. */
+export function restoreResident(saved: unknown): Resident | undefined {
+	if (!record(saved)) return undefined;
+	const { pack, fire, lighting, task, dead } = saved;
+	const fits =
+		number(saved.seed) &&
+		number(saved.x) &&
+		number(saved.y) &&
+		number(saved.heading) &&
+		number(saved.warmth) &&
+		number(saved.clock) &&
+		typeof saved.doing === "string" &&
+		doings.has(saved.doing) &&
+		typeof saved.reason === "string" &&
+		["fireAt", "standAt", "bedAt", "woodAt"].every((key) =>
+			point(saved[key]),
+		) &&
+		record(pack) &&
+		["wood", "berries", "herbs", "rations"].every((key) => count(pack[key])) &&
+		profileFits(saved.profile) &&
+		(fire === undefined ||
+			(point(fire) && number((fire as Record<string, unknown>).litAt))) &&
+		(lighting === undefined ||
+			(point(lighting) &&
+				number((lighting as Record<string, unknown>).until))) &&
+		(task === undefined ||
+			(record(task) &&
+				tasks.has(task.kind as string) &&
+				number(task.until) &&
+				(task.plant === undefined ||
+					(record(task.plant) &&
+						typeof task.plant.id === "string" &&
+						point(task.plant.at))))) &&
+		(saved.bitten === undefined || number(saved.bitten)) &&
+		(dead === undefined ||
+			(record(dead) &&
+				number(dead.at) &&
+				(dead.cause === "hunger" || dead.cause === "wounds") &&
+				typeof dead.laid === "boolean"));
+	return fits ? (clone(saved) as Resident) : undefined;
+}

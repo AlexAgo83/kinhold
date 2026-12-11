@@ -50,7 +50,7 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
-import { lootPlants, regionResidents } from "./region-residents";
+import { lootPlants, regionResidents, residentBody } from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -376,6 +376,7 @@ export async function startRegionSession(
 			groups: [...groups],
 			pack: pack.snapshot(),
 			camp: camp.snapshot(),
+			resident: residents.snapshot(),
 		}),
 		containers,
 	});
@@ -500,7 +501,11 @@ export async function startRegionSession(
 	const residents = regionResidents({
 		hours: () => gameHours(clock.elapsed()),
 		site: residentSite(view.resident.clearing, view.resident.walkable),
-		world: lootPlants(containers, view.resident.start),
+		world: lootPlants(containers, view.resident.start, pack.hostiles),
+		saved: loaded?.session?.resident,
+		company: () => view?.placements()[leader]?.position,
+		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
+		died: (at, items) => loot.leave(residentBody, at, items),
 	});
 	function update() {
 		if (!view) return;

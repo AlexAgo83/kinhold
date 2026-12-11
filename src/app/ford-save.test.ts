@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { startingInventory } from "../../content/field-inventory";
+import { createResident, stepResident } from "../sim/resident";
+import { snapshotResident } from "../sim/resident-save";
 import {
 	deleteSave,
 	listSaves,
@@ -357,4 +359,31 @@ test("the camera is kept in a save but never counts as progress", () => {
 	expect(saveProgress({ ...save, camera: { ...camera, x: 1100 } })).toBe(
 		saveProgress({ ...save, camera }),
 	);
+});
+
+test("a resident in the session is kept by a save, and its changes are no progress", () => {
+	const session = {
+		speed: 1 as const,
+		selected: false,
+		others: [],
+		groups: [],
+	};
+	const resident = createResident(4101, { x: 5, y: 5 }, 10);
+	const kept: RegionSave = {
+		...save,
+		session: { ...session, resident: snapshotResident(resident) },
+	};
+	const stored = JSON.parse(JSON.stringify(kept));
+	expect(upgradeSave(stored)?.session?.resident).toEqual(
+		snapshotResident(resident),
+	);
+	stepResident(resident, 14);
+	const later: RegionSave = {
+		...save,
+		session: { ...session, resident: snapshotResident(resident) },
+	};
+	expect(saveProgress(later)).toBe(saveProgress(kept));
+	expect(
+		upgradeSave({ ...stored, session: undefined })?.session,
+	).toBeUndefined();
 });

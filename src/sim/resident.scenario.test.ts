@@ -21,6 +21,7 @@ function meadow(): ResidentWorld & { picks: number } {
 	];
 	const world = {
 		picks: 0,
+		threats: () => [],
 		ripe: (_from: unknown, _reach: number, hours: number) =>
 			plants.filter(({ ripeAt }) => ripeAt <= hours),
 		pick: (id: string, hours: number) => {
@@ -166,6 +167,7 @@ describe("a resident with nothing to pick", () => {
 		const { resident, samples } = live(4101, 8, 8, {
 			ripe: () => [],
 			pick: () => 0,
+			threats: () => [],
 		});
 		expect(Math.min(...samples.map(({ hunger }) => hunger))).toBe(0);
 		expect(resident.profile.health.belly).toBeLessThan(100);

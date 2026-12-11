@@ -33,7 +33,7 @@ const read = async <T>(canvas: Locator, name: string) =>
 const eastEdge = Number(process.env.EAST ?? 3900);
 
 /** Saves the running game from the menu, so the slot can be rewritten and loaded again. */
-async function saveFromMenu(page: Page) {
+export async function saveFromMenu(page: Page) {
 	await page.getByRole("button", { name: /^Menu/ }).click();
 	const pause = page.locator(".kf-pause[open]");
 	await pause.getByRole("button", { name: "Sauvegarder", exact: true }).click();
