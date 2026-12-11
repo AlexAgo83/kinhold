@@ -133,7 +133,8 @@ test("lists and plays every standing pose in the studio", async ({ page }) => {
 			if (!box) throw new Error("Missing studio control.");
 			const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 			const hit = await target.evaluate(
-				(element, { x, y }) => element.contains(document.elementFromPoint(x, y)),
+				(element, { x, y }) =>
+					element.contains(document.elementFromPoint(x, y)),
 				at,
 			);
 			if (hit) {
