@@ -197,12 +197,14 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/pack-rules.ts](../src/sim/pack-rules.ts)
 - [src/sim/pack-spacing.ts](../src/sim/pack-spacing.ts) +test +scenario
 - [src/sim/pack-stall.ts](../src/sim/pack-stall.ts) +test
+- [src/sim/pack-strike.ts](../src/sim/pack-strike.ts)
 - [src/sim/pack.ts](../src/sim/pack.ts) +scenario
 - [src/sim/point.ts](../src/sim/point.ts)
 - [src/sim/random.ts](../src/sim/random.ts)
 - [src/sim/recruit.ts](../src/sim/recruit.ts) +scenario
 - [src/sim/resident-camp.ts](../src/sim/resident-camp.ts) +test +scenario
 - [src/sim/resident-danger.test.ts](../src/sim/resident-danger.test.ts)
+- [src/sim/resident-hunt.ts](../src/sim/resident-hunt.ts) +test +scenario
 - [src/sim/resident-keeping.scenario.test.ts](../src/sim/resident-keeping.scenario.test.ts)
 - [src/sim/resident-life.ts](../src/sim/resident-life.ts)
 - [src/sim/resident-model.ts](../src/sim/resident-model.ts)

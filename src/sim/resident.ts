@@ -197,6 +197,7 @@ export function advance(
 		finish(r, r.task, at, world);
 		r.task = undefined;
 	}
+	if (camp?.hunt?.active && camp.hunt.step()) return;
 	if (camp) shareSupplies(r, camp);
 	// The most urgent lack wins: cold first, then an empty stomach, then sleep, then the day's work.
 	const wants =

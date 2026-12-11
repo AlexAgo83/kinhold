@@ -61,6 +61,9 @@ export function noticeDistance(deer: MapPoint, member: Prey, wind: number) {
 	return notice * gaitNotice[member.gait ?? "walk"] * scent * keen;
 }
 
+export const boltDistance = (deer: MapPoint, member: Prey, wind: number) =>
+	noticeDistance(deer, member, wind) * bolt;
+
 const living = (dog: Dog) => dog.state !== "dead" && dog.state !== "gone";
 
 /**
@@ -97,8 +100,7 @@ export function stepDeer(
 	const distance = near ? gap(deer, near) : Number.POSITIVE_INFINITY;
 	const startled = company.some(
 		(member) =>
-			standing(member) &&
-			gap(deer, member) < noticeDistance(deer, member, wind) * bolt,
+			standing(member) && gap(deer, member) < boltDistance(deer, member, wind),
 	);
 	const band = herd.filter(
 		(other) => other.band === deer.band && living(other),

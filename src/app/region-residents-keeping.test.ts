@@ -170,7 +170,11 @@ describe("regionResidents", () => {
 			saved: initial,
 			changed: (event) =>
 				changed.push(
-					event.kind === "stock" ? event.supply : (event.role ?? "relieved"),
+					event.kind === "stock"
+						? event.supply
+						: event.kind === "role"
+							? (event.role ?? "relieved")
+							: event.kind,
 				),
 		});
 		hours += 0.1;
