@@ -29,8 +29,13 @@ export async function buildRegionHorizon(
 	scene: Scene,
 	region: Region,
 	generated: CoarseField,
+	/** The square the detail tiles cover, baked and generated: the underlay sinks under all of it. */
+	detail: { min: number; max: number } = {
+		min: region.regionMin,
+		max: region.regionMax,
+	},
 ) {
-	const { world, regionMin, regionMax, decodeHeight } = region;
+	const { world, decodeHeight } = region;
 	const baked = new Uint16Array(
 		await (await fetchRegionAsset(world.height)).arrayBuffer(),
 	);
@@ -63,10 +68,10 @@ export async function buildRegionHorizon(
 		const x = planMinX + column * step;
 		const z = planMinY + row * step;
 		const edge = Math.min(
-			x - regionMin,
-			z - regionMin,
-			regionMax - x,
-			regionMax - z,
+			x - detail.min,
+			z - detail.min,
+			detail.max - x,
+			detail.max - z,
 		);
 		return sample(column, row) - world.inset * clamp(edge / step, 0, 1);
 	};

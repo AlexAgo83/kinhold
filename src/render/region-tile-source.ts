@@ -1,0 +1,74 @@
+import type { Region, TilePosition } from "./region-terrain";
+
+/** The ground of one generated tile, in the same layout as a baked tile once decoded. */
+type GeneratedGround = { heights: ArrayBuffer; pixels: ArrayBuffer };
+
+/**
+ * Tiles the app generates instead of fetching (the generator lives in the simulation layer, which
+ * the renderer may only import as types, so the app hands it in).
+ */
+export type GeneratedTiles = {
+	/** Which tiles to generate, given the baked ones. */
+	around(
+		baked: readonly (readonly [number, number])[],
+	): readonly (readonly [number, number])[];
+	/** The metres a stored generated height covers. */
+	range: { min: number; max: number };
+	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
+};
+
+export type StreamedTile = TilePosition & { id: string; generated: boolean };
+
+const key = (x: number, z: number) => `${x}:${z}`;
+
+/** Every tile the streaming may load: the baked ones first, then the generated ones around them. */
+export function tileList(
+	baked: readonly (readonly [number, number])[],
+	generated: readonly (readonly [number, number])[] = [],
+): StreamedTile[] {
+	const seen = new Set<string>();
+	const list: StreamedTile[] = [];
+	for (const [group, isGenerated] of [
+		[baked, false],
+		[generated, true],
+	] as const) {
+		for (const [x, z] of group) {
+			if (seen.has(key(x, z))) continue;
+			seen.add(key(x, z));
+			list.push({ x, z, id: key(x, z), generated: isGenerated });
+		}
+	}
+	return list;
+}
+
+/** How a stored height becomes metres: the region's own range for a baked tile, the generator's otherwise. */
+export function heightDecoder(
+	region: Pick<Region, "decodeHeight">,
+	generated: { min: number; max: number } | undefined,
+) {
+	if (!generated) return region.decodeHeight;
+	const scale = (generated.max - generated.min) / 65535;
+	return (value: number) => generated.min + value * scale;
+}
+
+/** The square, in metres on both axes, that the baked and the generated tiles cover together. */
+export function detailExtent(
+	region: Pick<Region, "regionMin" | "regionMax" | "tileSize" | "tiles">,
+	generated: GeneratedTiles | undefined,
+) {
+	let min = region.regionMin;
+	let max = region.regionMax;
+	for (const [x, z] of generated?.around(region.tiles) ?? []) {
+		min = Math.min(min, x * region.tileSize, z * region.tileSize);
+		max = Math.max(max, (x + 1) * region.tileSize, (z + 1) * region.tileSize);
+	}
+	return { min, max };
+}
+
+/**
+ * The tile index of a coordinate. The company is held to the baked square, so a point exactly on its far
+ * edge belongs to the baked tile behind it, not to the generated tile that starts there.
+ */
+export function tileCell(metres: number, tileSize: number, bakedMax: number) {
+	return Math.floor(metres / tileSize) - (metres === bakedMax ? 1 : 0);
+}

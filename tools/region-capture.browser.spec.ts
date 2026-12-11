@@ -18,6 +18,7 @@ import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import { followShots } from "./capture-follow";
 import { garmentGameShots, garmentStudioShots } from "./capture-garment";
+import { generatedShots } from "./capture-generated-tile";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
@@ -72,6 +73,7 @@ const moving = [
 	"gust",
 	"roam",
 	"rain",
+	"generated",
 ].includes(scenario ?? "");
 
 /** A new game on the low preset (medium for `wind` and `gust`, the default for `wind-default`), in French. */
@@ -589,6 +591,9 @@ const scenarios: Record<
 		await faceWest(page, canvas);
 		await hours(page, 5, [5, 5.5, 6, 6.5, 7], shot, true);
 	},
+	// The east edge of the baked area, looking out over the tiles the generator draws.
+	generated: (page, canvas, shot) =>
+		generatedShots(page, canvas, shot, () => faceEast(page, canvas)),
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),

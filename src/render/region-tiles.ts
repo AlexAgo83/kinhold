@@ -12,9 +12,15 @@ import {
 	detailedStride,
 	type Region,
 	sampleSurface,
-	type TilePosition,
 } from "./region-terrain";
 import { tileDecoder } from "./region-tile-decode";
+import {
+	type GeneratedTiles,
+	heightDecoder,
+	type StreamedTile,
+	tileCell,
+	tileList,
+} from "./region-tile-source";
 
 const loadRadius = 1500;
 const unloadRadius = 2500;
@@ -22,16 +28,24 @@ const capacity = 16;
 const key = (x: number, z: number) => `${x}:${z}`;
 async function loadTile(
 	region: Region,
-	{ x, z }: TilePosition,
+	{ x, z, generated }: StreamedTile,
 	signal: AbortSignal,
 	decode: ReturnType<typeof tileDecoder>,
+	generator: GeneratedTiles | undefined,
 	measure: <T>(update: () => T) => T,
 ) {
-	const { tileSize, decodeHeight } = region;
+	const { tileSize } = region;
+	const decodeHeight = heightDecoder(
+		region,
+		generated ? generator?.range : undefined,
+	);
 	const grid = region.cells + 1;
 	const detailCells = region.cells / detailedStride;
 	const detailStep = tileSize / detailCells;
-	const result = await decode(`tile-${x}-${z}`, grid, signal);
+	const result =
+		generated && generator
+			? await generator.generate(x, z, signal)
+			: await decode(`tile-${x}-${z}`, grid, signal);
 	return measure(() => {
 		const heights = new Uint16Array(result.heights);
 		const pixels = new Uint8Array(result.pixels);
@@ -64,8 +78,7 @@ async function loadTile(
 	});
 }
 
-type Tile = TilePosition & {
-	id: string;
+type Tile = StreamedTile & {
 	controller?: AbortController;
 	retryAt?: number;
 	data?: Awaited<ReturnType<typeof loadTile>>;
@@ -82,19 +95,18 @@ export async function createRegionTiles(
 	measure: <T>(update: () => T) => T,
 	/** Where no tree or rock grows: round the place new games arrive at. */
 	clearing: (x: number, z: number) => boolean = () => false,
+	/** Tiles the app generates beyond the baked area, in place of a fetch. */
+	generator?: GeneratedTiles,
 ) {
 	const { tileSize, regionMax, regionMin } = region;
 	const decode = tileDecoder();
 	function tileAt(x: number, z: number) {
-		const inside = (value: number) =>
-			Math.floor(clamp(value, regionMin, regionMax - 0.001) / tileSize);
-		return key(inside(x), inside(z));
+		return key(
+			tileCell(x, tileSize, regionMax),
+			tileCell(z, tileSize, regionMax),
+		);
 	}
-	const tiles: Tile[] = region.tiles.map(([x, z]) => ({
-		x,
-		z,
-		id: key(x, z),
-	}));
+	const tiles: Tile[] = tileList(region.tiles, generator?.around(region.tiles));
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));
 	const first = byKey.get(tileAt(start.x, start.y));
 	if (!first) throw new Error("Missing start tile");
@@ -103,14 +115,11 @@ export async function createRegionTiles(
 		first,
 		new AbortController().signal,
 		decode,
+		generator,
 		measure,
 	);
-	const height = (x: number, z: number) => {
-		const tile = byKey.get(tileAt(x, z));
-		if (x < regionMin || z < regionMin || x > regionMax || z > regionMax)
-			return horizon.height(x, z);
-		return tile?.data?.height(x, z) ?? horizon.height(x, z);
-	};
+	const height = (x: number, z: number) =>
+		byKey.get(tileAt(x, z))?.data?.height(x, z) ?? horizon.height(x, z);
 	const walkable = (x: number, z: number) =>
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
 	const dress = createRegionFlora(
@@ -201,7 +210,7 @@ export async function createRegionTiles(
 			const controller = new AbortController();
 			tile.controller = controller;
 			pending++;
-			void loadTile(region, tile, controller.signal, decode, measure)
+			void loadTile(region, tile, controller.signal, decode, generator, measure)
 				.then((data) => {
 					if (!controller.signal.aborted) tile.data = data;
 				})

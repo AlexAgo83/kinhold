@@ -36,6 +36,7 @@ import { regionTracks } from "./ambient-music";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
 import { listSaves, type RegionSave, regionId } from "./ford-save";
+import { createGeneratedTiles } from "./ground-tiles";
 import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
 import { newCompany } from "./new-company";
@@ -426,6 +427,7 @@ export async function startRegionSession(
 		dialog.showModal();
 	}
 	let view: Awaited<ReturnType<typeof startRegionScene>>;
+	const coarseWorld = generateCoarseField(broadSeed, 4);
 	try {
 		view = await startRegionScene(
 			canvas,
@@ -442,7 +444,8 @@ export async function startRegionSession(
 			isMotionReduced,
 			() => settings.frameLimit,
 			{
-				world: generateCoarseField(broadSeed, 4),
+				world: coarseWorld,
+				generated: createGeneratedTiles(broadSeed, coarseWorld.range),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),
