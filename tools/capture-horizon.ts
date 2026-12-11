@@ -38,6 +38,16 @@ export async function horizonShots(
 				{ timeout: 120_000 },
 			)
 			.toBeGreaterThan(1);
+		if (name === "lanternfell-3km") {
+			// A saved tilt is not kept on load: tilt the free camera down to the horizon with a real middle drag
+			// upward, as a player would (2 pixels a degree past the lowest tilt, which clamps at 2 degrees).
+			await page.mouse.move(683, 500);
+			await page.mouse.down({ button: "middle" });
+			for (let step = 1; step <= 10; step++)
+				await page.mouse.move(683, 500 - step * 25);
+			await page.mouse.up({ button: "middle" });
+			await page.mouse.move(683, 120);
+		}
 		await page.waitForTimeout(10_000);
 		await shot(`horizon-${name}`);
 	}
