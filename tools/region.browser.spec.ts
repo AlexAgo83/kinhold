@@ -430,7 +430,8 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	const { marker } = await player();
 	await page.mouse.click(marker.x, marker.y);
 	await page.keyboard.press("Space");
-	await page.mouse.click(400, 180, { button: "right" });
+	// Ground ahead of the leader, below the HUD bar that now spans y 145 to 192 (a click at y 180 hit its Menu button).
+	await page.mouse.click(400, 235, { button: "right" });
 	await expect
 		.poll(async () => (await player()).destination?.x)
 		.toBeGreaterThan(4096);
@@ -471,12 +472,12 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 		}
 		await capture(`free-${cardinal}`);
 	}
-	// M shows the land around the character from high above with a pin on it; Escape returns.
+	// M opens the map of the Broad (a dialog; the camera stays where it is); Escape closes it.
+	const map = page.getByRole("dialog", { name: "Carte du Broad" });
 	await page.keyboard.press("KeyM");
-	await expect.poll(async () => (await camera()).distance).toBeGreaterThan(500);
-	await expect(page.locator(".kf-map-pin")).toBeVisible();
+	await expect(map).toBeVisible();
 	await page.keyboard.press("Escape");
-	await expect(page.locator(".kf-map-pin")).toBeHidden();
+	await expect(map).toBeHidden();
 	await expect.poll(async () => (await camera()).distance).toBeLessThan(130);
 });
 
