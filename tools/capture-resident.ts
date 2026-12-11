@@ -1,5 +1,6 @@
 /** A resident through a day with the real mouse: walk to it at dusk, watch it light its fire, sleep by it, wake. */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
+import { frameTimes } from "./capture-rain";
 import { stepRegionClock } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 30_000 });
@@ -19,8 +20,15 @@ type Resident = {
 	lit: boolean;
 	warmth: number;
 	fatigue: number;
+	hunger: number;
+	pack: { wood: number; berries: number; herbs: number; rations: number };
+	hurt: boolean;
 	at: Point;
 };
+type Shot = (
+	name: string,
+	clip?: { x: number; y: number; width: number; height: number },
+) => Promise<void>;
 const player = async (canvas: Locator) =>
 	JSON.parse((await canvas.getAttribute("data-player")) ?? "null") as Player;
 const resident = async (canvas: Locator) =>
@@ -48,11 +56,7 @@ async function until(
 	throw new Error("The hour never came");
 }
 
-export async function residentShots(
-	page: Page,
-	canvas: Locator,
-	shot: (name: string) => Promise<void>,
-) {
+export async function residentShots(page: Page, canvas: Locator, shot: Shot) {
 	await pass(page, 0.02);
 	// Draw back so the clearing and the resident's spot are both in view.
 	await page.mouse.move(683, 384);
@@ -111,4 +115,44 @@ export async function residentShots(
 	console.log(`CHECK resident-morning ${JSON.stringify(morning)}`);
 	expect(morning.doing).not.toBe("sleeping");
 	await shot("resident-6-morning");
+	console.log(
+		`CHECK resident-frames-morning ${JSON.stringify(await frameTimes(page))}`,
+	);
+
+	// By day, with nobody giving orders: it gathers wood, eats and forages. Stay close, and shoot the first time each
+	// job is seen, framed on the resident where it is on screen.
+	const seenDoing = new Set<string>();
+	const jobs: Record<string, string> = {
+		gathering: "resident-7-wood",
+		eating: "resident-8-eating",
+		foraging: "resident-9-foraging",
+	};
+	let last = await resident(canvas);
+	for (let tries = 0; tries < 160 && last.hour < 16.5; tries++) {
+		await pass(page, 0.1);
+		last = await resident(canvas);
+		const name = jobs[last.doing];
+		if (name && !seenDoing.has(last.doing)) {
+			seenDoing.add(last.doing);
+			console.log(`CHECK resident-${last.doing} ${JSON.stringify(last)}`);
+			const on = (await player(canvas)).resident;
+			const clip = on?.visible
+				? {
+						x: Math.max(0, Math.min(on.x - 320, 1366 - 640)),
+						y: Math.max(0, Math.min(on.y - 200, 768 - 400)),
+						width: 640,
+						height: 400,
+					}
+				: undefined;
+			await shot(name, clip);
+		}
+	}
+	console.log(`CHECK resident-day ${JSON.stringify(last)}`);
+	expect([...seenDoing].sort()).toEqual(["eating", "foraging", "gathering"]);
+	// Wood in hand, and food: berries picked or the ration eaten, never starving.
+	expect(last.pack.wood).toBeGreaterThanOrEqual(8);
+	expect(last.hunger).toBeGreaterThan(40);
+	console.log(
+		`CHECK resident-frames-day ${JSON.stringify(await frameTimes(page))}`,
+	);
 }
