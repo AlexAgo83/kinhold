@@ -4,7 +4,7 @@ import { configureFinishes } from "../render/bench-off";
 import { bodyAt } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
 import { orderPathOverlay } from "../render/order-paths";
-import { startRegionScene } from "../render/region-scene";
+import { fieldOfView, startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
@@ -72,7 +72,8 @@ import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
-import { worldMapSession } from "./world-map-session";
+import { cameraOnMap } from "./world-map-camera";
+import { type MapWhere, worldMapSession } from "./world-map-session";
 import { drawWorldSeed } from "./world-seed";
 
 export async function startRegionSession(
@@ -560,9 +561,7 @@ export async function startRegionSession(
 		journal,
 	});
 	// The map of the Broad: the picture of what the company has walked, with the company and its fire on it.
-	const mapWhere: { company?: MapPoint; heading: number; fire?: MapPoint } = {
-		heading: 0,
-	};
+	const mapWhere: MapWhere = { heading: 0 };
 	let mapKeyLabel = "";
 	const worldMap = worldMapSession({
 		translator,
@@ -573,6 +572,14 @@ export async function startRegionSession(
 			mapWhere.company = at?.position;
 			mapWhere.heading = at?.heading ?? 0;
 			mapWhere.fire = camp.shown().at;
+			const ears = view?.listener();
+			mapWhere.camera = ears
+				? cameraOnMap(
+						ears,
+						fieldOfView,
+						canvas.clientWidth / Math.max(1, canvas.clientHeight),
+					)
+				: undefined;
 			return mapWhere;
 		},
 		keyCode: () => settings.keys.map,

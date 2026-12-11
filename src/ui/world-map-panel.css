@@ -135,6 +135,10 @@
 	background: #c9a24a;
 	clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
 }
+.kf-world-map__swatch.is-camera {
+	background: rgba(74, 120, 168, 0.55);
+	clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
 .kf-world-map__swatch.is-camp {
 	width: 12px;
 	margin-inline: 3px;

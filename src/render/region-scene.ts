@@ -43,6 +43,8 @@ import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
 /** Turns where new games arrive in this region (`chooseArrival`). */
+/** The camera's vertical field of view, in radians; the map of the Broad draws its cone from it. */
+export const fieldOfView = 0.93;
 const regionSeed = 1;
 /** How far from the ordered point each member of a group stands, in metres. */
 const formationRadius = 1.6;
@@ -108,7 +110,7 @@ export async function startRegionScene(
 	// The party walks on baked and generated ground alike: its bounds are the square both cover.
 	const extent = detailExtent(region, game.generated);
 	camera.maxZ = region.world.cells * region.world.cell;
-	camera.fov = 0.93;
+	camera.fov = fieldOfView;
 	const horizon = await buildRegionHorizon(scene, region, game.world, extent);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.

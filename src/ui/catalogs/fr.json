@@ -1081,6 +1081,7 @@
 	"worldMapMetres": "{value} m",
 	"worldMapLegend": "Légende",
 	"worldMapLegendCompany": "La compagnie",
+	"worldMapLegendCamera": "Vue de la caméra",
 	"worldMapLegendCamp": "Feu de camp",
 	"worldMapLegendVisited": "Lieu visité",
 	"worldMapLegendHeard": "Lieu connu de réputation",

@@ -20,6 +20,13 @@ import { worldMapPanel } from "../ui/world-map-panel";
 import { placeNames } from "./region-exploring";
 import { computeField, type Field, planExtent } from "./world-field";
 import { biomeLabels } from "./world-legend";
+import {
+	cameraCone,
+	coneMetres,
+	type MapCamera,
+	watchCamera,
+} from "./world-map-camera";
+import { drawCameraCone } from "./world-map-camera-draw";
 import { mapSide, parchment, worldMapImage } from "./world-map-image";
 import {
 	drawMapLabels,
@@ -43,6 +50,8 @@ export type MapWhere = {
 	company?: MapPoint;
 	heading: number;
 	fire?: MapPoint;
+	/** Where the camera stands and which way it looks, if it has a heading. */
+	camera?: MapCamera;
 };
 
 /** The zoom a recentre settles on: about 15 km across the picture area. */
@@ -106,6 +115,7 @@ export function worldMapSession(deps: {
 	let serif = "serif";
 	const seen = { x: Number.NaN, y: Number.NaN, heading: Number.NaN };
 	const seenFire = { x: Number.NaN, y: Number.NaN };
+	const cameraWatch = watchCamera();
 
 	const msg = (key: PlainMessage) => translator.formatMessage(key);
 
@@ -267,12 +277,25 @@ export function worldMapSession(deps: {
 				serif,
 			);
 		}
+		if (where.camera) cone(where.camera);
 		if (where.fire) marker(where.fire);
 		if (where.company) arrow(where.company, where.heading);
 		bar(length);
 		// What a browser test reads: whether the terrain is painted, and where the view stands.
 		canvas.dataset.terrain = image ? "ready" : "loading";
+		if (where.camera)
+			canvas.dataset.cameraCone = `${Math.round(where.camera.x)} ${Math.round(where.camera.y)} ${Math.round(where.camera.yaw * 1000) / 1000}`;
+		else delete canvas.dataset.cameraCone;
 		stage.dataset.view = `${Math.round(view.x)} ${Math.round(view.y)} ${Math.round(view.metresPerPixel * 10) / 10}`;
+	}
+
+	function cone(camera: MapCamera) {
+		if (!context) return;
+		const [tip, edge, other] = cameraCone(
+			camera,
+			coneMetres(view.metresPerPixel),
+		);
+		drawCameraCone(context, [plot(tip), plot(edge), plot(other)], ink);
 	}
 
 	function marker(at: MapPoint) {
@@ -347,7 +370,8 @@ export function worldMapSession(deps: {
 			(at?.y ?? Number.NaN) !== seen.y ||
 			where.heading !== seen.heading ||
 			(fire?.x ?? Number.NaN) !== seenFire.x ||
-			(fire?.y ?? Number.NaN) !== seenFire.y;
+			(fire?.y ?? Number.NaN) !== seenFire.y ||
+			cameraWatch(where.camera);
 		seen.x = at?.x ?? Number.NaN;
 		seen.y = at?.y ?? Number.NaN;
 		seen.heading = where.heading;

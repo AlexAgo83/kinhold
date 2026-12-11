@@ -151,3 +151,80 @@ for (const size of [
 		await expect(game).toBeFocused();
 	});
 }
+
+// The camera on the map: the wedge is drawn from where the camera stands, looks the way the camera looks, and turns when
+// the camera is turned with the middle button. The map says it in `data-camera-cone` as "x y yaw" for a test to read.
+test("the map shows the camera with a view cone that turns with the camera", async ({
+	page,
+}, testInfo) => {
+	await installRegionClock(page);
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	const settings = page.getByRole("dialog", { name: "Réglages" });
+	await setLowQuality(settings);
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.goto("/?region=1");
+	const game = page.locator("canvas[data-ready=true]");
+	await expect(game).toBeFocused();
+	await stepRegionClock(page, 500);
+
+	const map = page.getByRole("dialog", { name: "Carte du Broad" });
+	const picture = map.locator("canvas");
+	const cone = async () => {
+		const [x, y, yaw] = ((await picture.getAttribute("data-camera-cone")) ?? "")
+			.split(" ")
+			.map(Number);
+		return { x: x ?? Number.NaN, y: y ?? Number.NaN, yaw: yaw ?? Number.NaN };
+	};
+	/** The yaw the game itself reports for the camera, folded to the range of an arc tangent. */
+	const gameYaw = async () => {
+		const raw = JSON.parse(
+			(await game.getAttribute("data-camera")) ?? "{}",
+		) as {
+			yaw: number;
+		};
+		return Math.atan2(Math.sin(raw.yaw), Math.cos(raw.yaw));
+	};
+	const turnDifference = (a: number, b: number) =>
+		Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+	await page.keyboard.press("m");
+	await expect(map).toBeVisible();
+	await expect(picture).toHaveAttribute("data-terrain", "ready", {
+		timeout: 60_000,
+	});
+	await expect(map).toContainText("Vue de la caméra");
+	await expect(picture).toHaveAttribute("data-camera-cone", /^-?\d+ -?\d+ /);
+	const before = await cone();
+	// The cone looks where the game's camera looks.
+	expect(turnDifference(before.yaw, await gameYaw())).toBeLessThan(0.05);
+	const shot = async (name: string) => {
+		const body = await page.screenshot();
+		await testInfo.attach(name, { body, contentType: "image/png" });
+		const folder = process.env.KH_MAP_CAPTURES;
+		if (folder) await writeFile(`${folder}/${name}.png`, body);
+	};
+	await shot("map-camera-before");
+	await page.keyboard.press("m");
+	await expect(map).toBeHidden();
+
+	// Turn the camera with the middle button, as a player does.
+	await page.mouse.move(480, 345);
+	await page.mouse.down({ button: "middle" });
+	await page.mouse.move(580, 345, { steps: 4 });
+	await page.mouse.up({ button: "middle" });
+	await stepRegionClock(page, 1500);
+	await expect
+		.poll(async () => turnDifference(await gameYaw(), before.yaw))
+		.toBeGreaterThan(0.4);
+
+	await page.keyboard.press("m");
+	await expect(map).toBeVisible();
+	await expect
+		.poll(async () => turnDifference((await cone()).yaw, before.yaw))
+		.toBeGreaterThan(0.4);
+	const after = await cone();
+	expect(turnDifference(after.yaw, await gameYaw())).toBeLessThan(0.05);
+	await shot("map-camera-after");
+});
