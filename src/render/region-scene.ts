@@ -423,11 +423,6 @@ export async function startRegionScene(
 	return {
 		rig,
 		marker,
-		/** Shows the land around the character from 600 m up, or returns to the view before it. */
-		toggleMap() {
-			// The design's overview range tops out at 600 m; the whole 4 km region is lost in the fog from above.
-			rig.toggleOverview(position(), 600);
-		},
 		lootMarkers,
 		lootNear: near,
 		lootPosition: loot.position,

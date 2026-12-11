@@ -191,7 +191,7 @@ const controls: readonly [PlainMessage, PlainMessage][] = [
 ];
 
 /** The key's label on the player's own layout when the browser can tell it, else its position. */
-async function keyLabel(code: string) {
+export async function keyLabel(code: string) {
 	const keyboard = (
 		navigator as Navigator & {
 			keyboard?: { getLayoutMap(): Promise<Map<string, string>> };
