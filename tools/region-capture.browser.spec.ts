@@ -46,6 +46,7 @@ import { residentShots } from "./capture-resident";
 import { keepingShots } from "./capture-resident-keeping";
 import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
+import { saltNightShots } from "./capture-salt-night";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import { skinShots } from "./capture-skin";
@@ -87,6 +88,7 @@ const moving = [
 	"walk-east",
 	"walk-broad",
 	"biome-walk",
+	"salt-night",
 	"far-camera",
 	"resident",
 	"resident-keeping",
@@ -114,6 +116,7 @@ async function startGame(page: Page) {
 			"arrival-2",
 			"walk-broad",
 			"biome-walk",
+			"salt-night",
 			...playOn,
 		].includes(scenario ?? ""),
 		// The second arrival capture turns the arrival with another seed than the region's own.
@@ -126,9 +129,11 @@ async function startGame(page: Page) {
 				? 17
 				: scenario === "biome-walk"
 					? 7
-					: scenario?.endsWith("dawn") || scenario === "moon-set"
-						? 5
-						: undefined,
+					: scenario === "salt-night"
+						? 12
+						: scenario?.endsWith("dawn") || scenario === "moon-set"
+							? 5
+							: undefined,
 	});
 	// The playthrough is one story told twice, once a theme: the same companions and the same wild loot in both,
 	// so the fight ends the same way. Chance is seeded; the game's own simulation never reads it.
@@ -157,6 +162,7 @@ async function startGame(page: Page) {
 			"resident-keeping",
 			"walk-broad",
 			"biome-walk",
+			"salt-night",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
@@ -638,6 +644,8 @@ const scenarios: Record<
 			() => faceEast(page, canvas),
 			scenarioArg,
 		),
+	"salt-night": (page, canvas, shot) =>
+		saltNightShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
 	"world-seed": (page, canvas, shot) =>
 		seedShots(page, canvas, shot, () => faceEast(page, canvas)),

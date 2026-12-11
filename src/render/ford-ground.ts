@@ -8,6 +8,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
 import { groundNoise, groundSurface } from "./ground-variation";
+import { saltScaleNow, trackSalt } from "./salt-light";
 import { saltTint } from "./salt-tint";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
@@ -57,6 +58,9 @@ export function buildFordGround(
 	const positions: number[] = [];
 	const uvs: number[] = [];
 	const colors: number[] = [];
+	// The vertices that carry salt, so their blue can follow the light (salt-light.ts).
+	const salted: { at: number; chain: number; alpha: number }[] = [];
+	const scale = saltScaleNow();
 	const indices: number[] = [];
 	const warm = Color3.FromHexString("#e2e8cc");
 	const cool = Color3.FromHexString("#c2d1a6");
@@ -75,7 +79,10 @@ export function buildFordGround(
 			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
 		const tint = Color3.Lerp(cool, warm, n);
 		const [r, g, b] = groundSurface(x, z, height, tile?.water);
-		const [sr, sg, sb] = saltTint(tile?.salt?.(x, z) ?? 255);
+		const alpha = tile?.salt?.(x, z) ?? 255;
+		const [sr, sg, sb] = saltTint(alpha, scale);
+		if (alpha < 255)
+			salted.push({ at: index * 4 + 2, chain: tint.b * b, alpha });
 		colors.push(tint.r * r * sr, tint.g * g * sg, tint.b * b * sb, 1);
 		return index;
 	};
@@ -149,7 +156,8 @@ export function buildFordGround(
 		tile?.horizon ? "region-horizon" : resources.ground,
 		scene,
 	);
-	data.applyToMesh(ground);
+	data.applyToMesh(ground, salted.length > 0);
+	if (salted.length > 0) trackSalt(ground, Float32Array.from(colors), salted);
 
 	if (tile?.material) ground.material = tile.material;
 	else {
