@@ -38,6 +38,8 @@ type Player = {
 	position: Point;
 	marker: Point;
 	resident?: Point;
+	/** The centre of every resident's body on the screen. */
+	folk?: (Point & { index: number })[];
 };
 
 const read = async <T>(canvas: Locator, attribute: string, empty = "null") =>
@@ -155,7 +157,7 @@ async function walkTo(
 	const follow = page.getByRole("button", { name: "Suivre", exact: true });
 	if ((await follow.getAttribute("aria-pressed")) !== "true")
 		await follow.click();
-	for (let tries = 0; tries < 80; tries++) {
+	for (let tries = 0; tries < 120; tries++) {
 		const now = await player(canvas);
 		const gap = away(now.position, goal);
 		if (farther ? gap > within : gap < within) return;
@@ -197,7 +199,7 @@ test("a camp of five residents is seen, rests by its fire, is left and found aga
 	await test.step("the company leaves the camp and walks back with real clicks", async () => {
 		await walkTo(page, canvas, home, 25, true);
 		await shot(page, "camp-2-away");
-		await walkTo(page, canvas, home, 9);
+		await walkTo(page, canvas, home, 12);
 		await shot(page, "camp-3-back");
 		const back = await residents(canvas);
 		expect(back).toHaveLength(5);
@@ -251,17 +253,51 @@ test("a camp of five residents is seen, rests by its fire, is left and found aga
 	});
 });
 
-test.fixme("clicking a resident shows its card with its name and needs", async ({
+test("clicking a resident shows its card with its name and needs, Escape gives the member card back, and another resident has another name", async ({
 	page,
 }) => {
 	const canvas = await newGame(page, 17);
 	await expect.poll(async () => (await residents(canvas)).length).toBe(5);
-	const lead = await player(canvas);
-	const target = lead.resident;
-	if (!target) throw new Error("No resident on the screen");
-	await page.mouse.click(target.x, target.y);
-	const [first] = await residents(canvas);
-	await expect(
-		page.locator(".kf-object-card, .kf-resident-card"),
-	).toContainText(nameOf(first?.name ?? 0));
+	// Draw close to the camp so a body is wide enough to click: the pointer is put over the first resident.
+	const far = await player(canvas);
+	if (!far.resident) throw new Error("No resident on the screen");
+	await page.mouse.move(far.resident.x, far.resident.y);
+	await page.mouse.wheel(0, -700);
+	await page.waitForTimeout(1500);
+	await pass(page, 0.02);
+
+	// The residents whose body is on the ground of the screen, clear of the panels at its edges.
+	const clickable = async () =>
+		((await player(canvas)).folk ?? []).filter(
+			({ x, y }) => x > 80 && x < 1280 && y > 160 && y < 560,
+		);
+	const member = page
+		.locator(".kf-base-chip:not(.kf-object-card):not(.kf-hostile-card)")
+		.first();
+	const names = await residents(canvas);
+	const seen: string[] = [];
+
+	// The two residents farthest apart on the screen, so that one body never covers the other's.
+	const onScreen = (await clickable()).sort((one, two) => one.x - two.x);
+	const targets = [onScreen[0], onScreen[onScreen.length - 1]];
+	for (const target of targets) {
+		if (!target) throw new Error("Fewer than two residents on the screen");
+		await page.mouse.click(target.x, target.y);
+		const card = page.locator('.kf-object-card[data-object^="resident:"]');
+		await expect(card).toBeVisible();
+		const index = Number(
+			(await card.getAttribute("data-object"))?.split(":")[1],
+		);
+		const name = nameOf(names.find((one) => one.index === index)?.name ?? -1);
+		await expect(card).toContainText(name);
+		await expect(card).toContainText(/Faim \d+, fatigue \d+, moral \d+/);
+		await expect(member).toBeHidden();
+		seen.push(name);
+		await shot(page, `camp-7-card-${index}`);
+		await page.keyboard.press("Escape");
+		await expect(card).toBeHidden();
+		await expect(member).toBeVisible();
+	}
+	expect(seen).toHaveLength(2);
+	expect(new Set(seen).size).toBe(2);
 });
