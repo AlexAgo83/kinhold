@@ -18,6 +18,7 @@ type MessageParameters = {
 	hudEventRested: { name: string };
 	cardRecruit: { loyalty: number };
 	hudEventRecruitJoined: { name: string };
+	hudEventPlaceVisited: { place: string };
 	hudEventRefusesOrder: { name: string };
 	hudEventBroke: { name: string };
 	hudEventRallied: { name: string };
