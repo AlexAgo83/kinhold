@@ -48,7 +48,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-pack-support.ts](../src/app/region-pack-support.ts) +test
 - [src/app/region-recruit.ts](../src/app/region-recruit.ts) +test
 - [src/app/region-residents-keeping.test.ts](../src/app/region-residents-keeping.test.ts)
-- [src/app/region-residents.ts](../src/app/region-residents.ts) +test
+- [src/app/region-residents.ts](../src/app/region-residents.ts) +test +scenario
 - [src/app/region-saving.ts](../src/app/region-saving.ts)
 - [src/app/region-selection.ts](../src/app/region-selection.ts)
 - [src/app/region-session.ts](../src/app/region-session.ts)
@@ -161,7 +161,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/sky-clouds.ts](../src/render/sky-clouds.ts) +test
 - [src/render/sky-dome.ts](../src/render/sky-dome.ts)
 - [src/render/terrain.ts](../src/render/terrain.ts)
-- [src/render/world-life.ts](../src/render/world-life.ts)
+- [src/render/world-life.ts](../src/render/world-life.ts) +test
 - [src/render/world-particles.ts](../src/render/world-particles.ts) +test
 - [src/render/world-wind.ts](../src/render/world-wind.ts) +test +scenario
 - [src/sim/bodies.ts](../src/sim/bodies.ts)
@@ -289,6 +289,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/region-hud-bottom.css](../src/ui/region-hud-bottom.css)
 - [src/ui/region-hud-panels.ts](../src/ui/region-hud-panels.ts)
 - [src/ui/region-hud.css](../src/ui/region-hud.css)
+- [src/ui/resident-card.ts](../src/ui/resident-card.ts) +test
 - [src/ui/settings-range.ts](../src/ui/settings-range.ts)
 - [src/ui/settings-sound.ts](../src/ui/settings-sound.ts) +test
 - [src/ui/settings-stepper.ts](../src/ui/settings-stepper.ts)
@@ -384,6 +385,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/music/specs/10-thistlewake-high-grass.json](../tools/music/specs/10-thistlewake-high-grass.json)
 - [tools/privacy.test.ts](../tools/privacy.test.ts)
 - [tools/region-browser-settings.ts](../tools/region-browser-settings.ts)
+- [tools/region-camp.browser.spec.ts](../tools/region-camp.browser.spec.ts)
 - [tools/region-capture.browser.spec.ts](../tools/region-capture.browser.spec.ts)
 - [tools/region-character-sheet.browser.spec.ts](../tools/region-character-sheet.browser.spec.ts)
 - [tools/region-company.browser.spec.ts](../tools/region-company.browser.spec.ts)

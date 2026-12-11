@@ -25,7 +25,7 @@ const last = 3;
 const edge = tileSize * (last + 1); // 4096
 const origin = tileSize * first; // -2048
 /** The metres a stored height covers in a generated tile: the generator's own range. */
-const generatedRange = { min: -160, max: 640 };
+const generatedRange = { min: -160, max: 1400 };
 
 const line = (text) => console.log(`CHECK ${text}`);
 const bakedMetres = (value) =>

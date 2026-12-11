@@ -28,9 +28,9 @@ const directory = join(root, "assets", "region", "thistlewake");
 const region = JSON.parse(readFileSync(join(directory, "region.json"), "utf8"));
 const grid = region.cells + 1;
 const cell = region.cell;
-/** The generator stores heights from -160 m (0) to 640 m (65535). */
+/** The generator stores heights from -160 m (0) to 1400 m (65535). */
 const generatedFloor = -160;
-const generatedSpan = 800;
+const generatedSpan = 1560;
 
 function bakedHeights(x, z) {
 	const bytes = readFileSync(join(directory, `tile-${x}-${z}.bin`));

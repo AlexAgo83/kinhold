@@ -260,9 +260,11 @@ export async function startRegionScene(
 			return centre ? [{ id, near: near(id), ...project(centre) }] : [];
 		});
 	let viewDistance = 14;
-	const light = worldLife(scene, () => viewDistance, game);
+	// The region's fog goes in through worldLife: it keeps the density it finds on its first frame as the dry
+	// one, and setting it afterwards left the light's default 0.0042 in force, which turns every slope beyond
+	// about 700 m into one flat band of fog colour.
+	const light = worldLife(scene, () => viewDistance, game, 0.00055);
 	light(game.hour(0));
-	scene.fogDensity = 0.00055;
 	const rig = createFordCamera(
 		position(),
 		extent.max,
@@ -407,6 +409,19 @@ export async function startRegionScene(
 				pose: member.pose,
 			})),
 			resident: ((head) => (head ? project(head) : undefined))(resident.head()),
+			// Every resident's body centre on screen, by its place in the camp, for the browser tests to click.
+			folk: resident.markers(project).flatMap(({ index, body }) => {
+				const part = body.parts[0];
+				return part
+					? [
+							{
+								index,
+								x: (part.a.x + part.b.x) / 2,
+								y: (part.a.y + part.b.y) / 2,
+							},
+						]
+					: [];
+			}),
 			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
@@ -453,6 +468,8 @@ export async function startRegionScene(
 			start: region.start,
 			walkable: (x: number, y: number) => tiles.walkable(x, y),
 			show: resident.show,
+			/** Screen bodies of every resident, to pick one with a click. */
+			markers: () => resident.markers(project),
 		},
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
@@ -532,7 +549,10 @@ export async function startRegionScene(
 					mesh.name === resources.ground ||
 					mesh === horizon.mesh,
 			);
-			return hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
+			return (
+				(hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined) ??
+				loot.plantAt(screen, project)
+			);
 		},
 		/** Plays a loot action on its model; the session writes the journal. */
 		interact: loot.act,

@@ -6,7 +6,11 @@ import {
 	type LootContainer,
 } from "../../content/region-loot";
 import { herbHealing, mealFood } from "../sim/resident";
-import { lootPlants, regionResidents } from "./region-residents";
+import {
+	inspectedResident,
+	lootPlants,
+	regionResidents,
+} from "./region-residents";
 
 const plant = (
 	id: string,
@@ -127,5 +131,22 @@ describe("regionResidents views", () => {
 		dying.frames();
 		expect(died).toHaveLength(1);
 		expect(died[0]?.name).toBe(stored[0].name);
+	});
+});
+
+describe("inspectedResident", () => {
+	it("tells the card about every resident of the camp, with its own name and needs", () => {
+		const camp = regionResidents({
+			hours: () => 12,
+			site: { x: 50, y: 50 },
+			size: 4,
+		});
+		const cards = camp.frames().map(inspectedResident);
+		expect(cards.map(({ index }) => index)).toEqual([0, 1, 2, 3]);
+		expect(new Set(cards.map(({ name }) => name)).size).toBe(4);
+		for (const card of cards) {
+			expect(card.hunger).toBeGreaterThan(0);
+			expect(card.cold).toBe(false);
+		}
 	});
 });

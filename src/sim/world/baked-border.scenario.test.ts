@@ -9,7 +9,7 @@ import { generateTile, tileGrid } from "./tile-field";
 const range = { min: -151.488, max: 388.1420541445211 };
 const bakedMetres = (value: number) =>
 	range.min + (value * (range.max - range.min)) / 65535;
-const generatedMetres = (value: number) => -160 + (value * 800) / 65535;
+const generatedMetres = (value: number) => -160 + (value * 1560) / 65535;
 
 const baked = new Map<string, Uint16Array>();
 function bakedTile(x: number, z: number): Uint16Array {
@@ -142,7 +142,7 @@ test("the apron ends inside the adjacent tile: its far edge still meets the next
 
 test("the blended tile next to the baked square keeps a pinned checksum", () => {
 	// The 8 m copy of tile 4, 1 of seed 7: the blend changes it, so this pins the blend on every engine.
-	expect(checksum(tile(4, 1, COARSE).heights)).toBe(3985788794);
+	expect(checksum(tile(4, 1, COARSE).heights)).toBe(3726898489);
 });
 
 test("the generated ground blend on the baked east edge is the baked one", () => {

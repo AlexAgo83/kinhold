@@ -47,7 +47,7 @@ test("ridges only raise the ground where the highland mask is strong", () => {
 		const high = lanternfell.offset(7, x, y, 90, 1);
 		expect(flat).toBeCloseTo(0, 12);
 		expect(high).toBeGreaterThanOrEqual(-8 - 1e-9);
-		expect(high).toBeLessThanOrEqual(90 + 1e-9);
+		expect(high).toBeLessThanOrEqual(200 + 1e-9);
 		if (high > 10) lifted++;
 	}
 	expect(lifted).toBeGreaterThan(3);

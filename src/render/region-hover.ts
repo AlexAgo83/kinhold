@@ -132,6 +132,7 @@ type Sources = {
 		picks(mesh: AbstractMesh): boolean;
 		pick(mesh: AbstractMesh): string | undefined;
 		kind(id: string): LootKind | undefined;
+		plantAt(screen: MapPoint, project: Project): string | undefined;
 	};
 	/** True for the ground and the horizon, which block the view of what lies behind them. */
 	ground: (mesh: AbstractMesh) => boolean;
@@ -183,7 +184,9 @@ export function hoverTarget(
 		ray(screen),
 		(mesh) => loot.picks(mesh) || ground(mesh),
 	);
-	const id = hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined;
+	const id =
+		(hit?.pickedMesh ? loot.pick(hit.pickedMesh) : undefined) ??
+		loot.plantAt(screen, project);
 	return id === undefined
 		? undefined
 		: {

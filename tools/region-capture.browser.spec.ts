@@ -155,6 +155,7 @@ async function startGame(page: Page) {
 		[
 			...playOn,
 			"bushes",
+			"plant-pick",
 			"roam",
 			"mass",
 			"outnumber",
@@ -427,6 +428,46 @@ async function bushes(
 	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
 }
 
+/**
+ * How much of a plant picks at the browser suite zoom: sweeps the pointer down and across its loot marker,
+ * logs the span the hover holds the plant over, and shoots it hovered at the middle of that span.
+ */
+async function plantPick(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	for (const [id, name] of [
+		["herbs-path", "herbs-pick"],
+		["bush-path", "bush-pick"],
+	] as const) {
+		await closeTo(page, canvas, id);
+		await page.waitForTimeout(1500);
+		const marker = (
+			await read<(Point & { id: string })[]>(canvas, "data-loot")
+		).find((entry) => entry.id === id);
+		if (!marker) throw new Error(`Missing loot ${id}`);
+		const held = async (x: number, y: number) => {
+			await page.mouse.move(x, y);
+			return (await canvas.getAttribute("data-hover")) === id;
+		};
+		const down: number[] = [];
+		for (let y = marker.y - 40; y <= marker.y + 160; y += 4)
+			if (await held(marker.x, y)) down.push(y - marker.y);
+		const middle = marker.y + (down[down.length >> 1] ?? 0);
+		const across: number[] = [];
+		for (let x = marker.x - 120; x <= marker.x + 120; x += 4)
+			if (await held(x, middle)) across.push(x - marker.x);
+		console.log(
+			`${name}: picks ${down.length * 4} px down (${down[0]}..${down.at(-1)} from the marker), ${across.length * 4} px across`,
+		);
+		await held(marker.x, middle);
+		await shot(name);
+		await page.mouse.wheel(0, 900);
+		await page.waitForTimeout(1500);
+	}
+}
+
 // Each scenario takes the shots it wants; add one here for a new change.
 const scenarios: Record<
 	string,
@@ -669,6 +710,7 @@ const scenarios: Record<
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
+	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"arrival-2": (page, canvas, shot) =>

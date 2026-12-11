@@ -14,7 +14,7 @@ const tile = (relief: number[]): TileInfo => ({
 });
 
 test("the window range is the lowest and highest ground of the computed tiles only", () => {
-	// Stored heights run from -160 m (0) to 400 m (65535).
+	// Stored heights run from -160 m (0) to 1400 m (65535).
 	const infos = new Map([
 		[tileKey(1, 0, 0), tile([0, 100, 200, 300])],
 		[tileKey(1, 1, 0), tile([65535, 5, 5, 5])],
@@ -25,9 +25,9 @@ test("the window range is the lowest and highest ground of the computed tiles on
 		{ tx: 1, ty: 0 },
 		{ tx: 2, ty: 0 },
 	];
-	expect(windowRange(infos, 1, tiles)).toEqual({ min: -160, max: 640 });
+	expect(windowRange(infos, 1, tiles)).toEqual({ min: -160, max: 1400 });
 	expect(windowRange(infos, 1, [{ tx: 0, ty: 0 }])?.max).toBeCloseTo(
-		-160 + (300 / 65535) * 800,
+		-160 + (300 / 65535) * 1560,
 		6,
 	);
 	expect(windowRange(infos, 3, tiles)).toBeUndefined();

@@ -33,6 +33,86 @@ export const pawnPickRadius = 4;
 /** World to screen: CSS pixels, depth and whether the point is in view. */
 export type Project = (position: Vector3) => Seen;
 
+/** A plant's outline on screen: its box in CSS pixels and the depth of its nearest corner. */
+export type PlantBox = {
+	id: string;
+	left: number;
+	right: number;
+	top: number;
+	bottom: number;
+	depth: number;
+};
+
+/** Pixels of slack round a plant's box, so a small far bush is still easy to point at. */
+export const plantPickSlack = 6;
+
+/** The screen box of a world box (its two corners), or none when no corner is in view. */
+export function screenBox(
+	id: string,
+	min: Vector3,
+	max: Vector3,
+	project: Project,
+): PlantBox | undefined {
+	const box = {
+		id,
+		left: Infinity,
+		right: -Infinity,
+		top: Infinity,
+		bottom: -Infinity,
+		depth: Infinity,
+	};
+	for (let corner = 0; corner < 8; corner++) {
+		const seen = project(
+			new Vector3(
+				corner & 1 ? max.x : min.x,
+				corner & 2 ? max.y : min.y,
+				corner & 4 ? max.z : min.z,
+			),
+		);
+		if (!seen.visible) continue;
+		box.left = Math.min(box.left, seen.x);
+		box.right = Math.max(box.right, seen.x);
+		box.top = Math.min(box.top, seen.y);
+		box.bottom = Math.max(box.bottom, seen.y);
+		box.depth = Math.min(box.depth, seen.depth);
+	}
+	return box.depth === Infinity ? undefined : box;
+}
+
+/**
+ * The plant whose visible box holds the point, give or take `plantPickSlack`: the one nearest the eye when
+ * several overlap, then the one whose centre is closest.
+ */
+export function plantAt(
+	point: MapPoint,
+	boxes: readonly PlantBox[],
+): string | undefined {
+	let best: PlantBox | undefined;
+	let bestOff = Infinity;
+	for (const box of boxes) {
+		if (
+			point.x < box.left - plantPickSlack ||
+			point.x > box.right + plantPickSlack ||
+			point.y < box.top - plantPickSlack ||
+			point.y > box.bottom + plantPickSlack
+		)
+			continue;
+		const off = Math.hypot(
+			point.x - (box.left + box.right) / 2,
+			point.y - (box.top + box.bottom) / 2,
+		);
+		if (
+			!best ||
+			box.depth < best.depth - 1e-6 ||
+			(Math.abs(box.depth - best.depth) <= 1e-6 && off < bestOff)
+		) {
+			best = box;
+			bestOff = off;
+		}
+	}
+	return best?.id;
+}
+
 export function fieldPicking(
 	canvas: HTMLCanvasElement,
 	scene: Scene,

@@ -13,8 +13,9 @@ import {
 	type ResidentWorld,
 } from "../sim/resident";
 import { createCamp, stepCamp } from "../sim/resident-camp";
-import { farFrom } from "../sim/resident-model";
+import { chilly, farFrom } from "../sim/resident-model";
 import { restoreCamp, snapshotCamp } from "../sim/resident-save";
+import type { InspectedResident } from "../ui/resident-card";
 
 /** The camp's seed: with the world seed it fixes the faces, the hair and the starting needs, so a load draws the same people. */
 const seed = 4101;
@@ -54,22 +55,6 @@ export function lootPlants(
 		},
 	};
 }
-
-/** The catalog keys of the resident names, by the index a resident bears. */
-export const residentNameKeys = [
-	"residentName0",
-	"residentName1",
-	"residentName2",
-	"residentName3",
-	"residentName4",
-	"residentName5",
-	"residentName6",
-	"residentName7",
-	"residentName8",
-	"residentName9",
-	"residentName10",
-	"residentName11",
-] as const;
 
 /** The index a resident's body carries in the loot, where a pack dog's would: no dog has it, so nothing reacts. */
 export const residentBody = 9000;
@@ -219,3 +204,14 @@ export function regionResidents(deps: {
 		},
 	};
 }
+
+/** What the resident card shows of a view: the resident's name, what it does and its needs. */
+export const inspectedResident = (view: ResidentView): InspectedResident => ({
+	index: view.index,
+	name: view.name,
+	doing: view.doing,
+	cold: view.needs.warmth < chilly,
+	hunger: view.needs.hunger,
+	fatigue: view.needs.fatigue,
+	morale: view.needs.morale,
+});

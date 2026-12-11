@@ -31,8 +31,12 @@ export function worldLife(
 		/** How wet the day is, from 0 to 1 (src/app/region-weather.ts); dry when absent. */
 		rain?: () => number;
 	},
+	/** The dry fog density of the place; the light starts from its own default, which this replaces. */
+	fogDensity?: number,
 ) {
 	const light = fordLight(scene, viewDistance);
+	// Set before the first frame: the dry density is read from the scene once, on that first frame.
+	if (fogDensity !== undefined) scene.fogDensity = fogDensity;
 	let particles: ReturnType<typeof worldParticles> | undefined;
 	let capsKey = "";
 	let rain: ReturnType<typeof regionRain> | undefined;
