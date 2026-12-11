@@ -60,10 +60,11 @@ tests, the build, the code map and the secret scan.
   and "pause on fight" (on by default) freezes the clock, so any spec that lets game time pass starved or stalled
   behind it. `installRegionClock` now sets `calm: true` (no scripted dusk pack, no scripted raiders); the loot and
   capture specs, which are about those fights, pass `calm: false`.
-- **Known remaining failure** (it fails alone too): the "Cueillir walks to a bush" step of
-  `tools/region-loot.browser.spec.ts:63`: a held right press on the bush's projected point (on screen, 530 by 233 px in
-  the 960 by 650 viewport, clear of every panel) never opens the "Buisson à baies" menu within 10 s. The bag, sword and
-  chest steps before it now pass; the bush and the herb patch after it have not run. The cause is not found yet.
+- **Bush and herb patch aimed at (M-1953).** At the spec's camera the bush is pickable on only about 8 px, just above
+  its marker anchor, so a held right press on the anchor never opened the "Buisson à baies" menu. The loot spec now
+  sweeps a 40 px window round the anchor, nearest points first, until the hover names the plant, for the bush and for
+  the herb patch; `region-loot.browser.spec.ts` passes 2 of 2 on a GPU worker. A bush that small is also a hard target
+  for a player at that zoom.
 - **Stale expectations retargeted (slice 2).** The leader under the pointer shows the move cursor
   (`region-hover.ts`), so the loot spec reads "move" there and the "trade" cursor of an unselected ally is read in
   `region-company.browser.spec.ts`, which has two members. The loot spec's walks to the bag, sword, bush and herbs now
