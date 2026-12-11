@@ -3,6 +3,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { REAL_MILLISECONDS_PER_HOUR } from "../src/sim/game-clock";
 import { biomeStarts } from "./capture-biome-walk";
 import { frameTimes, reloadAt, saveFromMenu } from "./capture-generated-tile";
 import { click } from "./capture-helmet";
@@ -68,13 +69,15 @@ const degrees = Math.PI / 180;
 
 /**
  * The still water of M-2000 on world seed 11 (`biome-look:salt-pools`, `biome-look:cold-lake`): the company
- * stands west of the water facing east across it, then the free camera's highest view looks down on it.
- * The pools are a block of full pool hollows south west of the salt post; the cold lake's centre moves with
- * the seed, at (1962, 13735) on seed 11 with a shore radius of 707 m.
+ * stands at the edge of the water facing east across it, then the free camera's highest view, tilted down
+ * with a real middle drag, looks over it. The scenario runs at 7 h, when the lake wears its dawn mist, so the
+ * lake is shot again after the test clock is moved on 5 hours, at noon. The pools are a block of full pool
+ * hollows south west of the salt post; the cold lake's centre moves with the seed, at (1962, 13735) on
+ * seed 11 with a shore radius of 707 m.
  */
 const waterSpots = {
-	"salt-pools": { x: 12900, y: -3520 },
-	"cold-lake": { x: 1180, y: 13735 },
+	"salt-pools": { x: 13030, y: -3520 },
+	"cold-lake": { x: 1330, y: 13735 },
 } as const;
 
 async function waterShots(
@@ -99,6 +102,15 @@ async function waterShots(
 	await face();
 	await ready();
 	await shot(`water-${which}-human`);
+	if (which === "cold-lake") {
+		// The test clock drives the game time: move it on 5 hours, from the dawn mist to noon.
+		await page.evaluate((later) => {
+			const clock = window.kinfallTestClock;
+			if (clock) clock.now += later;
+		}, 5 * REAL_MILLISECONDS_PER_HOUR);
+		await page.waitForTimeout(4_000);
+		await shot(`water-${which}-human-noon`);
+	}
 	await reloadAt(page, spot.x, {
 		north: spot.y,
 		seed: 11,
@@ -113,6 +125,14 @@ async function waterShots(
 		},
 	});
 	await ready();
+	// A saved tilt is not kept on load: tilt the free camera down with a real middle drag, as a player would.
+	await page.mouse.move(683, 300);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 10; step++)
+		await page.mouse.move(683, 300 + step * 8);
+	await page.mouse.up({ button: "middle" });
+	await page.mouse.move(683, 120);
+	await page.waitForTimeout(4_000);
 	await shot(`water-${which}-high`);
 }
 
