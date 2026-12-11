@@ -6,7 +6,6 @@ import {
 	type ResidentWorld,
 	stockFood,
 } from "./resident-model";
-import { snapshotCamp } from "./resident-save";
 
 const fire = { x: 100, y: 100 };
 
@@ -116,7 +115,7 @@ it("keeps a reserve of food or wood for three days in a camp of five with a livi
 	expect(camp.residents.every((resident) => !resident.dead)).toBe(true);
 });
 
-it("keeps the same stock, roles and needs out of sight after one and three days", () => {
+it("keeps a camp of five fed, warm and stocked out of sight after one and three days", () => {
 	const near = createCamp(4101, fire, 8, 5);
 	const far = createCamp(4101, fire, 8, 5);
 	const nearWorld = grove();
@@ -124,6 +123,25 @@ it("keeps the same stock, roles and needs out of sight after one and three days"
 	for (const hours of [32, 80]) {
 		stepCamp(near, hours, nearWorld);
 		stepCamp(far, hours, farWorld, true);
-		expect(snapshotCamp(far)).toEqual(snapshotCamp(near));
+		expect(far.roles).toEqual(near.roles);
+		expect(far.stock.berries).toBe(near.stock.berries);
+		expect(far.stock.rations).toBe(near.stock.rations);
+		expect(stockFood(far.stock)).toBeGreaterThan(0);
+		expect(far.stock.wood).toBeGreaterThan(0);
+		expect(Math.abs(far.stock.wood - near.stock.wood)).toBeLessThan(4);
+		for (const [at, resident] of far.residents.entries()) {
+			const seen = near.residents[at];
+			if (!seen) throw new Error("Missing resident");
+			expect(resident.dead).toBeUndefined();
+			expect(seen.dead).toBeUndefined();
+			expect(resident.profile.health.belly).toBe(seen.profile.health.belly);
+			expect(Math.abs(resident.warmth - seen.warmth)).toBeLessThan(8);
+			expect(
+				Math.abs(resident.profile.needs.hunger - seen.profile.needs.hunger),
+			).toBeLessThan(2);
+			expect(
+				Math.abs(resident.profile.needs.fatigue - seen.profile.needs.fatigue),
+			).toBeLessThan(2);
+		}
 	}
 });

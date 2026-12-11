@@ -13,6 +13,7 @@ import {
 	type ResidentRole,
 	type ResidentWorld,
 	residentNames,
+	roleHungerMargin,
 	starving,
 	stockFood,
 } from "./resident-model";
@@ -22,7 +23,7 @@ import {
 export type Camp = {
 	residents: Resident[];
 	stock: CampStock;
-	/** Assignments in resident order. Dead residents and residents relieved of duty have no role. */
+	/** Assignments in resident order, including a fallback keeper when nobody is fit. */
 	roles: (ResidentRole | undefined)[];
 	/** The world of the current step, which each resident's own view of it reads through. */
 	base: ResidentWorld;
@@ -66,14 +67,19 @@ export type CampEvent =
 	| { kind: "stock"; supply: "wood" | "food" | "both" };
 
 /** The first fit resident keeps the fire. Seed order fills the two gathering duties. */
-function assignRoles(residents: Resident[]): Camp["roles"] {
+function assignRoles(
+	residents: Resident[],
+	previous?: Camp["roles"],
+): Camp["roles"] {
 	const fit = residents.filter(
-		(r) => !r.dead && r.profile.needs.hunger >= starving,
+		(r, at) =>
+			!r.dead &&
+			r.profile.needs.hunger >=
+				starving + (previous && !previous[at] ? roleHungerMargin : 0),
 	);
 	const keeper = fit[0] ?? residents.find((r) => !r.dead);
 	const gatherers = fit.slice(1).sort((a, b) => a.seed - b.seed);
 	return residents.map((r) => {
-		if (r.dead) return undefined;
 		if (r === keeper) return "fireKeeper";
 		const rank = gatherers.indexOf(r);
 		if (rank < 0) return undefined;
@@ -144,7 +150,7 @@ function shareFire(camp: Camp) {
 }
 
 /**
- * Advances supply transfers and jobs on the same fine step in and out of sight. Far camps skip hostile checks.
+ * Advances supply transfers and jobs. Far camps take coarser steps and skip hostile checks.
  * A dead resident stays where it fell.
  */
 export function stepCamp(
@@ -155,11 +161,11 @@ export function stepCamp(
 	notify?: (event: CampEvent) => void,
 ) {
 	camp.base = world;
-	const limit = far ? (4000 * farChunk) / chunk : 4000;
+	const step = far ? farChunk : chunk;
 	let steps = 0;
 	while (
 		camp.residents.some((r) => !r.dead && r.clock < hours) &&
-		steps++ < limit
+		steps++ < 4000
 	) {
 		const woodBefore = camp.stock.wood;
 		const foodBefore = stockFood(camp.stock);
@@ -170,7 +176,7 @@ export function stepCamp(
 				die(r, r.clock);
 				return;
 			}
-			const dt = Math.min(chunk, hours - r.clock);
+			const dt = Math.min(step, hours - r.clock);
 			const role = camp.roles[at];
 			advance(
 				r,
@@ -185,7 +191,7 @@ export function stepCamp(
 			r.clock += dt;
 		});
 		shareFire(camp);
-		const roles = assignRoles(camp.residents);
+		const roles = assignRoles(camp.residents, camp.roles);
 		roles.forEach((role, at) => {
 			const resident = camp.residents[at];
 			if (resident && !resident.dead && role !== camp.roles[at])
