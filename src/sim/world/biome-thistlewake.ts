@@ -116,12 +116,12 @@ export const thistlewake: BiomeProfile = {
 			2 *
 			grainSwing;
 		// mask to the power 1.5, without the cost of a general power per sample.
-		// Read on axes turned by 0.65 rad and with two octaves, so the channels wander instead of drawing the
-		// rounded squares of a single value noise on its own grid.
+		// Read on axes turned by 0.65 rad, so the channels run every way instead of drawing the
+		// rounded squares of a value noise along its own grid; one octave keeps the cost to one noise call.
 		const u = (x * ravineCos - y * ravineSin) / ravineScale;
 		const v = (x * ravineSin + y * ravineCos) / ravineScale;
 		const cut =
-			Math.abs(2 * fractalNoise(seed, layerRavine, u, v, 2) - 1) / ravineWidth;
+			Math.abs(2 * valueNoise(seed, layerRavine, u, v) - 1) / ravineWidth;
 		const ravine = cut < 1 ? (1 - cut) * (1 - cut) * ravineDepth * mask : 0;
 		return relief + mask * Math.sqrt(mask) * grain - ravine;
 	},
