@@ -26,6 +26,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/ford-save.ts](../src/app/ford-save.ts) +test
 - [src/app/ground-tile.worker.ts](../src/app/ground-tile.worker.ts)
 - [src/app/ground-tiles.ts](../src/app/ground-tiles.ts) +test
+- [src/app/horizon-fit.scenario.test.ts](../src/app/horizon-fit.scenario.test.ts)
 - [src/app/loot-picture.ts](../src/app/loot-picture.ts) +test
 - [src/app/menu-saves.ts](../src/app/menu-saves.ts)
 - [src/app/new-company.ts](../src/app/new-company.ts)
@@ -139,6 +140,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-flora-fade.ts](../src/render/region-flora-fade.ts)
 - [src/render/region-flora.ts](../src/render/region-flora.ts)
 - [src/render/region-ground.ts](../src/render/region-ground.ts)
+- [src/render/region-horizon-zone.test.ts](../src/render/region-horizon-zone.test.ts)
 - [src/render/region-horizon.ts](../src/render/region-horizon.ts)
 - [src/render/region-hover.ts](../src/render/region-hover.ts)
 - [src/render/region-loot.ts](../src/render/region-loot.ts) +test
@@ -338,6 +340,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-garment.ts](../tools/capture-garment.ts)
 - [tools/capture-generated-tile.ts](../tools/capture-generated-tile.ts)
 - [tools/capture-helmet.ts](../tools/capture-helmet.ts)
+- [tools/capture-horizon.ts](../tools/capture-horizon.ts)
 - [tools/capture-hunt.ts](../tools/capture-hunt.ts)
 - [tools/capture-mass.ts](../tools/capture-mass.ts)
 - [tools/capture-morale.ts](../tools/capture-morale.ts)
