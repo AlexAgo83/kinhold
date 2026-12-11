@@ -28,7 +28,7 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
-import { ravineAt, ravineField } from "./start-drainage";
+import { ravineAt, ravineField, ravineWithin } from "./start-drainage";
 import {
 	carvingValley,
 	startFord,
@@ -136,6 +136,8 @@ type Lattice = {
 	valley?: Float64Array;
 	/** With the start profile, the ravines of the seed on their fine grid (start-drainage.ts). */
 	ravines?: Float64Array;
+	/** Per lattice cell, whether a ravine cuts it: a sample of a cell without one reads no ravine. */
+	ravineCells?: Uint8Array;
 };
 
 /**
@@ -426,6 +428,8 @@ function coarseLattice(
 	const profileActive = profiles.map(() => false);
 	const valley =
 		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
+	const ravines = valley ? ravineField(seed) : undefined;
+	const ravineCells = valley ? new Uint8Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
 	const profiledBiome =
@@ -442,6 +446,8 @@ function coarseLattice(
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
 			if (valley) valley[index] = startValley(seed, x, y);
+			if (ravineCells && ravines)
+				ravineCells[index] = ravineWithin(ravines, x, y, coarseCell) ? 1 : 0;
 			let swing = 0;
 			let tilt = 0;
 			for (let k = 0; k < 4; k++) {
@@ -480,7 +486,8 @@ function coarseLattice(
 		profileRelief,
 		profileActive,
 		valley,
-		ravines: valley ? ravineField(seed) : undefined,
+		ravines,
+		ravineCells,
 	};
 }
 
@@ -613,7 +620,11 @@ function heightAt(
 		// The offset reads no lattice, so the located cell still holds for the next profile.
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
 		// The ravines the water carves through the start hills (start-drainage.ts, M-2035).
-		if (p === defaultProfileCount && lattice.ravines)
+		if (
+			p === defaultProfileCount &&
+			lattice.ravines &&
+			lattice.ravineCells?.[cellAt]
+		)
 			height -= weight * ravineAt(lattice.ravines, x, y);
 	}
 	return height;

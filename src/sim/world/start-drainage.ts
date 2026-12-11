@@ -70,6 +70,26 @@ export function ravineAt(field: Float64Array, x: number, y: number): number {
 	return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv;
 }
 
+/**
+ * Whether any ravine cuts the square from (x, y) to (x + size, y + size): the fine points a bilinear read
+ * of that square touches, one fine cell beyond each side, are looked at.
+ */
+export function ravineWithin(
+	field: Float64Array,
+	x: number,
+	y: number,
+	size: number,
+): boolean {
+	const firstU = Math.max(0, Math.floor((x - first) / fine));
+	const firstV = Math.max(0, Math.floor((y - first) / fine));
+	const lastU = Math.min(fineSide - 1, Math.ceil((x + size - first) / fine));
+	const lastV = Math.min(fineSide - 1, Math.ceil((y + size - first) / fine));
+	for (let v = firstV; v <= lastV; v++)
+		for (let u = firstU; u <= lastU; u++)
+			if ((field[v * fineSide + u] as number) > 0) return true;
+	return false;
+}
+
 function build(seed: number): Float64Array {
 	const count = side * side;
 	const height = new Float64Array(count);
