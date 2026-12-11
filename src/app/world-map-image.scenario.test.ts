@@ -77,6 +77,18 @@ describe("the whole-Broad map of a seed", () => {
 		expect(differing).toBeGreaterThan(500);
 	});
 
+	it("rebuilds the picture only when the walked area has grown", async () => {
+		const map = await mapOf(11);
+		const explored = createExplored();
+		const first = map.compose(explored);
+		expect(map.compose(explored)).toBe(first);
+		const before = first.slice();
+		markExplored(explored, 2560, -2560);
+		const after = map.compose(explored);
+		expect(after).toBe(first);
+		expect(after).not.toEqual(before);
+	});
+
 	it("paints the rivers and the roads of the seed and a relief with light and shade", async () => {
 		const { terrain } = await mapOf(11);
 		let water = 0;

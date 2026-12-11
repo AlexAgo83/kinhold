@@ -11,7 +11,6 @@ import {
 	paintTerrain,
 	parchment,
 	toMapPixel,
-	worldMapImage,
 } from "./world-map-image";
 import { fogSide, paintFog } from "./world-map-image-fog";
 import {
@@ -97,61 +96,53 @@ describe("the terrain of the world map", () => {
 	});
 });
 
+// The fog fixtures, built once outside the timed tests: a blank mask and a mask with one walked tile.
+const walkedTile = createExplored();
+markExplored(walkedTile, 2560, -2560, 0);
+const blankFog = new Float32Array(fogSide * fogSide);
+paintFog(createExplored(), blankFog);
+const walkedFog = new Float32Array(fogSide * fogSide);
+paintFog(walkedTile, walkedFog);
+const fogSideInPixels = 128;
+const groundPixels = paintTerrain(field, 11, fogSideInPixels);
+const blankPicture = new Uint8ClampedArray(fogSideInPixels ** 2 * 4);
+composeFog(groundPixels, blankFog, fogSideInPixels, blankPicture);
+const walkedPicture = new Uint8ClampedArray(fogSideInPixels ** 2 * 4);
+composeFog(groundPixels, walkedFog, fogSideInPixels, walkedPicture);
+
 describe("the fog of exploration", () => {
 	it("hides what was not walked and shows what was, with a soft edge between", () => {
-		const explored = createExplored();
-		markExplored(explored, 2560, -2560, 0);
-		const fog = new Float32Array(fogSide * fogSide);
-		paintFog(explored, fog);
 		const { px, py } = toMapPixel(2560, -2560, fogSide);
-		expect(fog[Math.floor(py) * fogSide + Math.floor(px)]).toBeGreaterThan(
-			0.95,
-		);
-		expect(fog[0]).toBe(0);
-		const between = fog.filter((value) => value > 0.05 && value < 0.95).length;
+		expect(
+			walkedFog[Math.floor(py) * fogSide + Math.floor(px)],
+		).toBeGreaterThan(0.95);
+		expect(walkedFog[0]).toBe(0);
+		expect(blankFog.every((value) => value === 0)).toBe(true);
+		const between = walkedFog.filter(
+			(value) => value > 0.05 && value < 0.95,
+		).length;
 		expect(between).toBeGreaterThan(40);
 		// The edge is feathered: no jump of more than a third between neighbouring samples.
 		let steepest = 0;
-		for (let at = 1; at < fog.length; at++)
+		for (let at = 1; at < walkedFog.length; at++)
 			if (at % fogSide !== 0)
 				steepest = Math.max(
 					steepest,
-					Math.abs((fog[at] ?? 0) - (fog[at - 1] ?? 0)),
+					Math.abs((walkedFog[at] ?? 0) - (walkedFog[at - 1] ?? 0)),
 				);
 		expect(steepest).toBeLessThan(0.34);
 	});
 
 	it("shows the parchment over a blank mask and the terrain over a walked tile", () => {
-		const side = 128;
-		const terrain = paintTerrain(field, 11, side);
-		const out = new Uint8ClampedArray(side * side * 4);
-		const fog = new Float32Array(fogSide * fogSide);
-		const explored = createExplored();
-		paintFog(explored, fog);
-		composeFog(terrain, fog, side, out);
-		expect(pixelAt(out, side, 2560, -2560)).toEqual([...parchment]);
-		markExplored(explored, 2560, -2560, 0);
-		paintFog(explored, fog);
-		composeFog(terrain, fog, side, out);
-		const shown = pixelAt(out, side, 2560, -2560);
-		const ground = pixelAt(terrain, side, 2560, -2560);
+		const side = fogSideInPixels;
+		expect(pixelAt(blankPicture, side, 2560, -2560)).toEqual([...parchment]);
+		const shown = pixelAt(walkedPicture, side, 2560, -2560);
+		const ground = pixelAt(groundPixels, side, 2560, -2560);
 		for (let channel = 0; channel < 3; channel++)
 			expect(
 				Math.abs((shown[channel] ?? 0) - (ground[channel] ?? 0)),
 			).toBeLessThan(3);
-		expect(pixelAt(out, side, 18000, 10000)).toEqual([...parchment]);
-	});
-
-	it("rebuilds the picture only when the walked area has grown", () => {
-		const map = worldMapImage(field, 11, 64);
-		const explored = createExplored();
-		const first = map.compose(explored);
-		expect(first).toBe(map.compose(explored));
-		const before = first.slice();
-		markExplored(explored, 2560, -2560);
-		const after = map.compose(explored);
-		expect(after).toBe(first);
-		expect(after).not.toEqual(before);
+		expect(pixelAt(walkedPicture, side, 18000, 10000)).toEqual([...parchment]);
 	});
 });
 
