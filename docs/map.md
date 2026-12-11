@@ -383,6 +383,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/music/specs/10-thistlewake-high-grass.json](../tools/music/specs/10-thistlewake-high-grass.json)
 - [tools/privacy.test.ts](../tools/privacy.test.ts)
 - [tools/region-browser-settings.ts](../tools/region-browser-settings.ts)
+- [tools/region-camp.browser.spec.ts](../tools/region-camp.browser.spec.ts)
 - [tools/region-capture.browser.spec.ts](../tools/region-capture.browser.spec.ts)
 - [tools/region-character-sheet.browser.spec.ts](../tools/region-character-sheet.browser.spec.ts)
 - [tools/region-company.browser.spec.ts](../tools/region-company.browser.spec.ts)
