@@ -18,6 +18,7 @@ import { colourShots, faceShots } from "./capture-face";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import {
+	biomeEveningShots,
 	biomeLightShots,
 	biomeLookShots,
 	floraStudioShots,
@@ -98,6 +99,7 @@ const moving = [
 	"horizon",
 	"biome-light",
 	"biome-light-dusk",
+	"biome-evening",
 	"salt-night",
 	"far-camera",
 	"resident",
@@ -131,6 +133,7 @@ async function startGame(page: Page) {
 			"horizon",
 			"biome-light",
 			"biome-light-dusk",
+			"biome-evening",
 			"salt-night",
 			...playOn,
 		].includes(scenario ?? ""),
@@ -182,6 +185,7 @@ async function startGame(page: Page) {
 			"horizon",
 			"biome-light",
 			"biome-light-dusk",
+			"biome-evening",
 			"salt-night",
 		].includes(scenario ?? "")
 	)
@@ -713,6 +717,8 @@ const scenarios: Record<
 			scenarioArg,
 		),
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
+	"biome-evening": (page, canvas, shot) =>
+		biomeEveningShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"biome-light": (page, canvas, shot) =>
 		biomeLightShots(page, canvas, shot, () => faceEast(page, canvas), "noon"),
 	"biome-light-dusk": (page, canvas, shot) =>

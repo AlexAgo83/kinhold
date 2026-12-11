@@ -51,6 +51,8 @@ type Reload = {
 	north?: number;
 	/** A camera to save in place of the old one (see CameraView in src/render/ford-camera.ts). */
 	camera?: Record<string, number | boolean>;
+	/** The hour of the day to save, so the game opens at it. */
+	hour?: number;
 };
 
 /**
@@ -59,7 +61,7 @@ type Reload = {
  */
 export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	const id = await page.evaluate(
-		({ east, far, seed, north, camera }) => {
+		({ east, far, seed, north, camera, hour }) => {
 			const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
 			for (const { save } of slots) {
 				for (const member of save.company) {
@@ -70,6 +72,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 				// camera is kept as saved, 3 km from the company: a free camera left behind, as a save would hold it.
 				if (!far) save.camera = camera;
 				if (seed !== undefined) save.worldSeed = seed;
+				if (hour !== undefined) save.hour = hour;
 			}
 			localStorage.setItem("kinfall.saves", JSON.stringify(slots));
 			return slots[0]?.id as string | undefined;
@@ -80,6 +83,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 			seed: options.seed,
 			north: options.north,
 			camera: options.camera,
+			hour: options.hour,
 		},
 	);
 	if (!id) throw new Error("The game was not saved");
