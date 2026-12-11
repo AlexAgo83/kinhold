@@ -49,7 +49,7 @@ const basinDepth = 42;
 
 /** The terraces: the radius of full effect and of the fade, the tread spacing and the cliff band. */
 const townRadius = 520;
-const townFade = 1000;
+const townFade = 700;
 const treadHeight = 6;
 const cliffFrom = 0.45;
 const cliffTo = 0.55;
@@ -116,7 +116,13 @@ export const lanternfell: BiomeProfile = {
 		if (tame > 0) {
 			const steps = base / treadHeight;
 			const tread = Math.floor(steps);
-			const cliff = smoothstep(cliffFrom, cliffTo, steps - tread);
+			// Inside the town the risers are cliffs; in the fade ring around it they spread over the whole tread, so
+			// the weak pull that reaches a massif slope leaves a gentle wave and not a scarp every few metres.
+			const cliff = smoothstep(
+				cliffFrom * tame,
+				1 - (1 - cliffTo) * tame,
+				steps - tread,
+			);
 			offset += tame * (treadHeight * (tread + cliff) - base);
 		}
 		return offset;
