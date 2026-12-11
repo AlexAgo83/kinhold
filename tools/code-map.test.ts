@@ -21,7 +21,9 @@ test("groups a module with the tests beside it and lists the others on their own
 	expect(lines).toContain("- [src/sim/a.ts](../src/sim/a.ts) +test +scenario");
 	expect(lines).toContain("- [src/sim/b.test.ts](../src/sim/b.test.ts)");
 	expect(lines).toContain("- [src/render/c.ts](../src/render/c.ts)");
-	expect(lines).toContain("- [tools/d.browser.spec.ts](../tools/d.browser.spec.ts)");
+	expect(lines).toContain(
+		"- [tools/d.browser.spec.ts](../tools/d.browser.spec.ts)",
+	);
 	expect(lines).toContain("- [tools/e.mjs](../tools/e.mjs) +test");
 });
 

@@ -1,6 +1,5 @@
 // The code map groups a module with the tests that sit beside it, so the file stays short as the code base grows.
-const modulePattern =
-	/\.(?:[cm]?ts|[cm]?js|css|json|ftl|sh)$/;
+const modulePattern = /\.(?:[cm]?ts|[cm]?js|css|json|ftl|sh)$/;
 const scanned = (path) =>
 	(/^(src|server|content|tools)\//.test(path) || /\.config\.ts$/.test(path)) &&
 	modulePattern.test(path);
@@ -20,7 +19,8 @@ function testOf(path) {
 	for (const [kind, suffix] of [...kinds].sort(
 		(a, b) => b[1].length - a[1].length,
 	)) {
-		if (path.endsWith(suffix)) return { kind, stem: path.slice(0, -suffix.length) };
+		if (path.endsWith(suffix))
+			return { kind, stem: path.slice(0, -suffix.length) };
 	}
 	return undefined;
 }
