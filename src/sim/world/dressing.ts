@@ -27,7 +27,7 @@ export const dressingKinds = [
 	"tree",
 ] as const;
 export type DressingKind = (typeof dressingKinds)[number];
-export type DressingWeights = Record<DressingKind, number>;
+type DressingWeights = Record<DressingKind, number>;
 
 export type Dressing = {
 	/**
