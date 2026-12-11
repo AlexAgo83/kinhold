@@ -90,7 +90,7 @@ function gradesOf(seed: number, waters: Waterways): Float64Array {
 					step[sample] = length(dx, dy) / perSegment;
 			}
 		}
-		const grade = limit(raw, step);
+		const grade = limitGrade(raw, step);
 		for (let segment = first; segment <= last; segment++) {
 			const sample = (segment - first) * perSegment;
 			result[segment * 2] = grade[sample] as number;
@@ -103,7 +103,10 @@ function gradesOf(seed: number, waters: Waterways): Float64Array {
 }
 
 /** The profile nearest to `raw` whose climb between two samples stays within the limit (settled by passes). */
-function limit(raw: Float64Array, step: Float64Array): Float64Array {
+export function limitGrade(
+	raw: Float64Array,
+	step: Float64Array,
+): Float64Array {
 	const grade = Float64Array.from(raw);
 	const size = grade.length;
 	// A light smoothing first, so a crest or a noise spike does not set the line.
