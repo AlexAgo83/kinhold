@@ -21,7 +21,6 @@ import type { SheetLoot } from "../ui/character-sheet-model";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showGameOver } from "../ui/game-over";
 import { groundDefaults } from "../ui/ground-menu";
-import { mapPin } from "../ui/map-pin";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
@@ -66,6 +65,7 @@ import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
+import { worldMapSession } from "./world-map-session";
 import { drawWorldSeed } from "./world-seed";
 
 export async function startRegionSession(
@@ -310,6 +310,7 @@ export async function startRegionSession(
 		attach: () => dispatch({ type: "attach" }),
 		centre: () => dispatch({ type: "centre" }),
 		north: () => view?.rig.north(),
+		map: () => worldMap.toggle(),
 		menu: () => {
 			speedBeforeMenu = speed;
 			setSpeed(0);
@@ -419,6 +420,8 @@ export async function startRegionSession(
 				hud.root,
 			);
 			hud.waypointLayer.prepend(orderPaths.root);
+			worldMap.translate(translator);
+			hud.mapKey(mapKeyLabel);
 			hud.journal(events);
 			update();
 			dialog.close();
@@ -519,6 +522,29 @@ export async function startRegionSession(
 				.filter((_, index) => !company[index]?.orders.down)
 				.map(({ position }) => position),
 		journal,
+	});
+	// The map of the Broad: the picture of what the company has walked, with the company and its fire on it.
+	const mapWhere: { company?: MapPoint; heading: number; fire?: MapPoint } = {
+		heading: 0,
+	};
+	let mapKeyLabel = "";
+	const worldMap = worldMapSession({
+		translator,
+		seed: worldSeed,
+		knowledge: exploring.knowledge,
+		where: () => {
+			const at = view?.placements()[leader];
+			mapWhere.company = at?.position;
+			mapWhere.heading = at?.heading ?? 0;
+			mapWhere.fire = camp.shown().at;
+			return mapWhere;
+		},
+		keyCode: () => settings.keys.map,
+		returnFocus: () => canvas.focus({ preventScroll: true }),
+		keyLabelChanged: (label) => {
+			mapKeyLabel = label;
+			hud.mapKey(label);
+		},
 	});
 	function update() {
 		if (!view) return;
@@ -630,7 +656,7 @@ export async function startRegionSession(
 		}
 		switch (action.type) {
 			case "map":
-				view.toggleMap();
+				worldMap.toggle();
 				break;
 			case "attach":
 				view.rig.toggleAttached(view.player());
@@ -750,10 +776,6 @@ export async function startRegionSession(
 					pack.inspect();
 					break;
 				}
-				if (view.rig.overview) {
-					view.toggleMap();
-					break;
-				}
 				if (aiming) {
 					aiming = false;
 					break;
@@ -788,7 +810,6 @@ export async function startRegionSession(
 	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();
 	let performancePaint = -Infinity;
-	const pin = mapPin(canvas);
 	function paint() {
 		const now = performance.now();
 		const sampleTime = clock.now(now);
@@ -819,7 +840,7 @@ export async function startRegionSession(
 		if (lead().orders.down)
 			pick(company.findIndex(({ orders }) => !orders.down));
 		pace();
-		pin(view.rig.overview ? view.marker() : undefined);
+		worldMap.frame();
 		sounds.frame(
 			view,
 			gameHours(elapsed) % HOURS_PER_DAY,

@@ -61,7 +61,26 @@ ground. These are single runs, not a benchmark.
 by a Chromium page with the game's serif) and prints the timings. The mask is `demo` (a made-up walk from the start to
 the furrow market and south), `start`, `all`, `none` or a saved mask of 256 hex digits. Run it on a worker host.
 
-## Left for step 3
+## What step 3 adds
 
-The panel, the key (`,` is already the overview key), the button under the bar, the zoom and pan with the windows
-above, the company, the fire and the scale bar, the closed state, and a real-input test of opening and closing it.
+The panel, in `src/ui/world-map-panel.ts` (the dialog and its words) and `src/app/world-map-session.ts` (the picture, the
+markers, the input). `src/app/world-map-view.ts` holds the view maths, with unit tests.
+
+- **Opening.** The map key (`M` by default, the `,` of an AZERTY keyboard: it is the rebindable `map` action) and the
+  "Carte" button under the top bar toggle a modal dialog; Escape, the key again and the Fermer button close it. The old
+  600 m overview camera on that key is gone: it was lost in the fog from above. The game keeps running while the map is
+  open, and it hands the keyboard back to the canvas when it closes.
+- **The picture.** The terrain of the seed is painted once, on the first opening, in slices of 8 ms so no frame stalls;
+  the fog is recomposed only when the walked area grows. A frame redraws only when the view, the company, its fire, the
+  walked tiles or the known places changed, and the labels are mapped to the screen in place.
+- **Pan and zoom.** A drag moves the ground with the pointer; the wheel and the + and - buttons zoom about the pointer or
+  the middle, from the whole Broad to 16 m a pixel (the picture's pixels are 32 m, so the deepest zoom magnifies twice).
+  Recentre puts the company in the middle at about 15 km across.
+- **Markers.** The company is an arrow that points where it faces, in a dotted ring; the camp fire is an orange dot; a
+  scale bar at the bottom left rounds to 100 m up to 10 km.
+- **Cards.** The share of the Broad walked, the biome the company stands in, the nearest place it knows (visited or only
+  heard of, and how far), and the legend. The words are catalog keys `worldMap*`.
+
+## Left over
+
+The corner compass of the mockup and the place under the pointer are not built: the cards show the nearest known place.

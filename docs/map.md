@@ -71,6 +71,8 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-map-image-labels.ts](../src/app/world-map-image-labels.ts)
 - [src/app/world-map-image-lines.ts](../src/app/world-map-image-lines.ts)
 - [src/app/world-map-image.ts](../src/app/world-map-image.ts) +test +scenario
+- [src/app/world-map-session.ts](../src/app/world-map-session.ts)
+- [src/app/world-map-view.ts](../src/app/world-map-view.ts) +test
 - [src/app/world-map.ts](../src/app/world-map.ts) +test
 - [src/app/world-reading.ts](../src/app/world-reading.ts)
 - [src/app/world-relief.ts](../src/app/world-relief.ts) +test
@@ -275,7 +277,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/loot-panel.ts](../src/ui/loot-panel.ts)
 - [src/ui/loot-selection.ts](../src/ui/loot-selection.ts) +test
 - [src/ui/main-menu.css](../src/ui/main-menu.css)
-- [src/ui/map-pin.ts](../src/ui/map-pin.ts)
 - [src/ui/model-viewer.css](../src/ui/model-viewer.css)
 - [src/ui/motion.css](../src/ui/motion.css)
 - [src/ui/mount-shell.ts](../src/ui/mount-shell.ts)
@@ -298,6 +299,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/studio-transport.ts](../src/ui/studio-transport.ts)
 - [src/ui/tokens.css](../src/ui/tokens.css) +test
 - [src/ui/update-notice.css](../src/ui/update-notice.css)
+- [src/ui/world-map-panel.css](../src/ui/world-map-panel.css)
 - [tools/animation/faces/man-faces.json](../tools/animation/faces/man-faces.json)
 - [tools/animation/faces/woman-faces.json](../tools/animation/faces/woman-faces.json)
 - [tools/animation/garments.json](../tools/animation/garments.json)
@@ -401,6 +403,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/third-party.test.ts](../tools/third-party.test.ts)
 - [tools/update-figure-hashes.mjs](../tools/update-figure-hashes.mjs) +test
 - [tools/world-map-render.mjs](../tools/world-map-render.mjs)
+- [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)

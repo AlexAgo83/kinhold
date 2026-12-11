@@ -48,6 +48,12 @@ type MessageParameters = {
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };
 	hudKeyHint: { label: string; key: string };
+	worldMapExploredShare: { percent: string };
+	worldMapHere: { biome: string };
+	worldMapDistance: { state: string; distance: string };
+	worldMapKm: { value: string };
+	worldMapMetres: { value: string };
+	worldMapHint: { key: string };
 	rosterLabel: { count: number };
 	rosterNext: { count: number };
 	rosterMore: { count: number };
