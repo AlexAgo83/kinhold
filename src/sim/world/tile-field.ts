@@ -2,7 +2,7 @@ import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
 import type { BiomeProfile } from "./biome-profile";
-import { saltmeadow } from "./biome-saltmeadow";
+import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -22,6 +22,7 @@ import {
 	waterways,
 	waterwaysTouch,
 } from "./polylines";
+import { packSalt } from "./salt-ground";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -64,6 +65,7 @@ const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps, saltmeadow];
 const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );
+const saltProfile = profiles.indexOf(saltmeadow);
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
 const latticeSide = tileSize / coarseCell + 3;
@@ -145,6 +147,7 @@ export function generateTile(
 		meetBakedBorder(field, wide, originX, originY, spacing);
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
+	const salty = lattice.profileActive[saltProfile] === true;
 	const run = spacing * 2;
 	for (let row = 0; row < grid; row++) {
 		const y = originY + row * spacing;
@@ -163,11 +166,17 @@ export function generateTile(
 			heights[index] = encodeHeight(height, heightRange);
 			let worn = earth;
 			let bed = 0;
+			if (salty) {
+				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
+				saltAt(lattice, x, y, tx, ty);
+				bed = salt.crust * crustBed;
+			}
 			if (riverSquared && roadSquared) {
 				const road = roadSquared[at] as number;
 				if (road < roadReach * roadReach) worn += (1 - worn) * roadBed(road);
 				const river = riverSquared[at] as number;
-				if (river < bedReach * bedReach) bed = falloff(river, bedReach);
+				if (river < bedReach * bedReach)
+					bed = Math.max(bed, falloff(river, bedReach));
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
 			const red = Math.floor((1 - worn) * (1 - bed) * 255 + 0.5);
@@ -179,7 +188,7 @@ export function generateTile(
 					? Math.floor(worn * 255 + 0.5)
 					: Math.max(255 - blue - red, 0);
 			pixels[index * 4 + 2] = blue;
-			pixels[index * 4 + 3] = 255;
+			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
 		}
 	}
 	// The ground blend meets the baked one the same way the heights do.
@@ -408,6 +417,47 @@ function heightAt(
 	return height;
 }
 
+/** What Saltmeadow does to one sample: the white crust of a pan and the damp edge of a pool, each from 0 to 1. */
+const salt = { crust: 0, pool: 0 };
+
+/** Fills `salt` for a sample of a tile that Saltmeadow reaches. */
+function saltAt(
+	lattice: Lattice,
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+): void {
+	salt.crust = 0;
+	salt.pool = 0;
+	const weight = sampleLattice(
+		lattice.profileWeight[saltProfile] as Float64Array,
+		x,
+		y,
+		tx,
+		ty,
+	);
+	if (weight <= 0) return;
+	const mask = sampleLattice(
+		lattice.profileMask[saltProfile] as Float64Array,
+		x,
+		y,
+		tx,
+		ty,
+	);
+	const relief = sampleLattice(
+		lattice.profileRelief[saltProfile] as Float64Array,
+		x,
+		y,
+		tx,
+		ty,
+	);
+	// A pool is where the slow relief sinks by its depth; the crust is the pan that is not a pool.
+	const pool = Math.min(Math.max(-relief / poolDepth, 0), 1);
+	salt.crust = weight * mask * (1 - pool);
+	salt.pool = weight * pool;
+}
+
 /** The cut of the waterways in a height: a river bed sinks it, a road bed levels it to the coarse ground. */
 function carve(
 	height: number,
@@ -429,6 +479,8 @@ function carve(
 	return carved;
 }
 
+/** How much of the pebble layer a full salt crust lays, from 0 to 1: the pale layer is what makes the pans white. */
+const crustBed = 0.85;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */

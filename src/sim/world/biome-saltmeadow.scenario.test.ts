@@ -58,10 +58,27 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 2531791466, pixels: 511025659 },
-		{ heights: 1054819715, pixels: 4201353837 },
-		{ heights: 2624753891, pixels: 1888512283 },
+		{ heights: 2531791466, pixels: 3237726366 },
+		{ heights: 1054819715, pixels: 3418021334 },
+		{ heights: 2624753891, pixels: 3685920071 },
 	]);
+});
+
+test("a pan wears crust in its alpha byte and the pools wear damp edges, the colour weights are untouched", () => {
+	const { pixels } = tile(...pan);
+	let crust = 0;
+	let pool = 0;
+	for (let index = 0; index < GRID * GRID; index++) {
+		const packed = 255 - (pixels[index * 4 + 3] as number);
+		if (packed >> 4) crust++;
+		if (packed & 15) pool++;
+	}
+	console.log(
+		`CHECK saltmeadow pan samples crust ${crust} pool ${pool} of ${GRID * GRID}`,
+	);
+	expect(crust).toBeGreaterThan(GRID * GRID * 0.5);
+	expect(pool).toBeGreaterThan(0);
+	expect(pool).toBeLessThan(crust);
 });
 
 test("a Saltmeadow tile shares its edge with its neighbour", () => {

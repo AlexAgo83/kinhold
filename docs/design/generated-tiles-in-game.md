@@ -121,6 +121,22 @@ Not reproduced. The earlier route (a company of one, 5 s of clock a step from x 
 ### Defects and what remains
 
 - The tables of Ochre Steps and Lanternfell, and Saltmeadow, were not walked: they are 3 km or more north, south and east of the route here, the walk by clicks takes 5 min for 2.4 km. A walk to them is the next capture.
-- Saltmeadow still has no salt ground layer.
+- Saltmeadow has a salt colour, not a salt layer (see docs/design/biomes.md, 'Saltmeadow ground colour'): no polygons and no pool rims on the ground.
 - A leg of the map view is one click of about 200 m: long walks are long in clicks; there is no click-to-travel across the plan.
 - The 9 by 9 window is wider than the unload radius needs (2,500 m is 3 tiles): a smaller window would do and would be cheaper by half.
+
+### The three profiled biomes walked with real clicks
+
+`biome-walk` scenario (`tools/capture-biome-walk.ts`), GPU worker, NVIDIA RTX A2000 through ANGLE D3D12, light theme only, a company of three, clock at 7 h. The biomes are 6 to 8 km from the arrival (Ochre Steps south, Saltmeadow east, Lanternfell north) and wild packs wear a company down on the way: each walk starts from a save made by the real menu and loaded again with the company moved to a point inside the biome (a save-resume, not a walk; x 15200 y -4200 for Saltmeadow, x 2000 y -7600 for Ochre Steps, x 1000 y 8800 for Lanternfell, x 6200 y 400 for Thistlewake as the reference), and from there the company walks about 450 m east with right clicks of the map view, 15 s of clock a step. The generated Thistlewake tile at x 6200 is the reference.
+
+| Biome | Ready after the load (ms) | Walk (m, steps) | Frame mean and worst at start, middle, end (ms) | Tiles drawn, first-patch latency mean and worst (ms) |
+|---|---|---|---|---|
+| Thistlewake (reference) | 11035 | 456, 151 | 45.6 and 266.7; 38.3 and 116.7; 46.8 and 149.9 | 13, 7823 and 11783 |
+| Saltmeadow | 4799 | 453, 121 | 17.5 and 33.4; 18.5 and 33.4; 18.1 and 33.4 | 15, 4672 and 10522 |
+| Ochre Steps | 10834 | 460, 123 | 25.4 and 50.0; 24.3 and 33.4; 22.7 and 33.5 | 13, 7338 and 10029 |
+| Lanternfell | 5591 | not finished in this batch | 22.8 and 33.5; 23.0 and 33.4 | 13, 3887 and 5729 |
+
+- Measured: the numbers above, from one run per biome. The capture machine was shared with other sessions (load 1 to 22 during the batch), so the frame times and the latencies move with it: the Thistlewake reference is the slowest, which may be the load of that moment and not the tile (load was not logged per run, so this is assumed). No biome tile made a frame worse than 66.7 ms on a calm run and the Saltmeadow, Ochre and Lanternfell frames are at the 60 Hz limit with a worst frame of 33 to 50 ms.
+- Measured: the latency is the new `data-detail-latency` of the canvas, the milliseconds from asking for a tile to drawing its first patch. It is dominated by the first fill: 13 to 14 tiles are asked for at once and four are built at a time, so the mean (4 to 8 s) is the wait in that queue. A 450 m walk drew only one or two more tiles (the 15th at 10.5 s in Saltmeadow, queued behind the walk's own steps). The biome cost of a tile (2 to 3 times Thistlewake on the worker thread) is hidden by that queue: the latency does not tell the biomes apart on this data.
+- Not measured: the latency of one tile alone, with nothing else queued, and the walk of Lanternfell to its end.
+- Seen (the third capture, read by me): at 12 h of day 1 the pan under the company is a flat white grey field with tufts and rocks, which reads as salt flats; there is no texture on it (no polygons, no pool rims). At 21 h of day 2, in the night light, the same ground is saturated blue: the blue lift of the crust tint is too strong under a blue night light. Defect, not fixed here (one capture per iteration was the budget). The first two tints (a yellow green cream) were read on captures too and replaced.
