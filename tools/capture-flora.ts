@@ -31,13 +31,7 @@ export async function biomeLookShots(
 	which: string | undefined,
 ) {
 	if (which && which in waterSpots)
-		return waterShots(
-			page,
-			canvas,
-			shot,
-			face,
-			which as keyof typeof waterSpots,
-		);
+		return waterShots(page, canvas, shot, face, which);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
 	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome ${which}`);
@@ -99,19 +93,26 @@ const degrees = Math.PI / 180;
  * hollows south west of the salt post; the cold lake's centre moves with the seed, at (1962, 13735) on
  * seed 11 with a shore radius of 707 m.
  */
-const waterSpots = {
+const waterSpots: Record<
+	string,
+	{ x: number; y: number; zoom?: number; noon?: boolean }
+> = {
 	"salt-pools": { x: 13030, y: -3520 },
 	"cold-lake": { x: 1330, y: 13735 },
-} as const;
+	// The gorge of the Great river through the Ochre Steps (M-2001), on its floor 60 m west of the river at
+	// (1561, -9669) on seed 11, looking east across it to the far wall; the high view from 150 m, at noon.
+	"ochre-gorge": { x: 1500, y: -9669, zoom: 150, noon: true },
+};
 
 async function waterShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 	face: () => Promise<void>,
-	which: keyof typeof waterSpots,
+	which: string,
 ) {
 	const spot = waterSpots[which];
+	if (!spot) throw new Error(`Unknown water spot ${which}`);
 	const ready = async () => {
 		await expect
 			.poll(
@@ -125,6 +126,14 @@ async function waterShots(
 	await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
 	await face();
 	await ready();
+	if (spot.noon) {
+		// The scenario starts at 7 h: move the test clock on 5 hours, to noon.
+		await page.evaluate((later) => {
+			const clock = window.kinfallTestClock;
+			if (clock) clock.now += later;
+		}, 5 * REAL_MILLISECONDS_PER_HOUR);
+		await page.waitForTimeout(4_000);
+	}
 	await shot(`water-${which}-human`);
 	if (which === "cold-lake") {
 		// The test clock drives the game time: move it on 5 hours, from the dawn mist to noon.
@@ -139,7 +148,7 @@ async function waterShots(
 		north: spot.y,
 		seed: 11,
 		camera: {
-			zoom: 120,
+			zoom: spot.zoom ?? 120,
 			pitch: 58 * degrees,
 			yaw: 90 * degrees,
 			x: spot.x,
