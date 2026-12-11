@@ -6,7 +6,6 @@ import {
 	type ResidentWorld,
 	stockFood,
 } from "./resident-model";
-import { snapshotCamp } from "./resident-save";
 
 const fire = { x: 100, y: 100 };
 
@@ -121,9 +120,28 @@ it("keeps the same stock, roles and needs out of sight after one and three days"
 	const far = createCamp(4101, fire, 8, 5);
 	const nearWorld = grove();
 	const farWorld = grove();
-	for (const hours of [32, 80]) {
-		stepCamp(near, hours, nearWorld);
-		stepCamp(far, hours, farWorld, true);
-		expect(snapshotCamp(far)).toEqual(snapshotCamp(near));
+	const living = (camp: typeof near) =>
+		camp.residents.filter((resident) => !resident.dead).map(({ name }) => name);
+	const allNames = living(near);
+	// Quarter-hour ticks can shift fire and gathering times. Allow 2 wood,
+	// 1 point per body need and 5 warmth points, with exact food counts.
+	for (const elapsed of [24, 72]) {
+		stepCamp(near, 8 + elapsed, nearWorld);
+		stepCamp(far, 8 + elapsed, farWorld, true);
+		expect(living(near)).toEqual(allNames);
+		expect(living(far)).toEqual(living(near));
+		expect(far.roles).toEqual(near.roles);
+		expect(Math.abs(far.stock.wood - near.stock.wood)).toBeLessThanOrEqual(2);
+		expect(far.stock.berries).toBe(near.stock.berries);
+		expect(far.stock.rations).toBe(near.stock.rations);
+		for (const [at, resident] of near.residents.entries()) {
+			const distant = far.residents[at];
+			if (!distant) throw new Error("Missing resident");
+			const a = resident.profile.needs;
+			const b = distant.profile.needs;
+			for (const need of ["hunger", "fatigue", "morale"] as const)
+				expect(Math.abs(a[need] - b[need])).toBeLessThanOrEqual(1);
+			expect(Math.abs(resident.warmth - distant.warmth)).toBeLessThanOrEqual(5);
+		}
 	}
 });

@@ -29,6 +29,8 @@ export const herbHealing = 8;
 export const hungry = 55;
 export const sated = 70;
 export const starving = 30;
+/** A resident must recover this many hunger points above starvation before taking a duty. */
+export const roleHungerMargin = 15;
 /** It forages when its food in hand, counted in hunger points, is under this. */
 export const foodLow = 40;
 /** How far from its fire it goes to pick, in metres. */

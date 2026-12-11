@@ -13,6 +13,7 @@ import {
 	type ResidentRole,
 	type ResidentWorld,
 	residentNames,
+	roleHungerMargin,
 	starving,
 	stockFood,
 } from "./resident-model";
@@ -65,22 +66,38 @@ export type CampEvent =
 	| { kind: "role"; name: number; role?: ResidentRole }
 	| { kind: "stock"; supply: "wood" | "food" | "both" };
 
-/** The first fit resident keeps the fire. Seed order fills the two gathering duties. */
-function assignRoles(residents: Resident[]): Camp["roles"] {
-	const fit = residents.filter(
-		(r) => !r.dead && r.profile.needs.hunger >= starving,
-	);
-	const keeper = fit[0] ?? residents.find((r) => !r.dead);
-	const gatherers = fit.slice(1).sort((a, b) => a.seed - b.seed);
-	return residents.map((r) => {
-		if (r.dead) return undefined;
-		if (r === keeper) return "fireKeeper";
-		const rank = gatherers.indexOf(r);
-		if (rank < 0) return undefined;
-		if (rank === 0) return "forager";
-		if (rank === 1) return "woodcutter";
-		return r.seed % 2 === 0 ? "forager" : "woodcutter";
-	});
+/** Keeps fit residents on duty and fills vacancies in camp order for the fire, seed order for gathering. */
+function assignRoles(
+	residents: Resident[],
+	previous: Camp["roles"] = [],
+): Camp["roles"] {
+	const roles: Camp["roles"] = [];
+	const waiting: { at: number; seed: number }[] = [];
+	let firstFit: number | undefined;
+	for (const [at, resident] of residents.entries()) {
+		const role = previous[at];
+		const threshold =
+			role === undefined ? starving + roleHungerMargin : starving;
+		const eligible =
+			!resident.dead && resident.profile.needs.hunger >= threshold;
+		roles.push(eligible ? role : undefined);
+		if (!eligible) continue;
+		firstFit ??= at;
+		if (role === undefined) waiting.push({ at, seed: resident.seed });
+	}
+	if (!roles.includes("fireKeeper") && firstFit !== undefined)
+		roles[firstFit] = "fireKeeper";
+
+	waiting.sort((a, b) => a.seed - b.seed);
+	for (const { at, seed } of waiting) {
+		if (roles[at] !== undefined) continue;
+		roles[at] = !roles.includes("forager")
+			? "forager"
+			: !roles.includes("woodcutter") || seed % 2 !== 0
+				? "woodcutter"
+				: "forager";
+	}
+	return roles;
 }
 
 /** Wraps residents already made into a camp. */
@@ -144,7 +161,7 @@ function shareFire(camp: Camp) {
 }
 
 /**
- * Advances supply transfers and jobs on the same fine step in and out of sight. Far camps skip hostile checks.
+ * Advances supply transfers and jobs in short steps nearby and coarse steps out of sight. Far camps skip hostile checks.
  * A dead resident stays where it fell.
  */
 export function stepCamp(
@@ -155,6 +172,7 @@ export function stepCamp(
 	notify?: (event: CampEvent) => void,
 ) {
 	camp.base = world;
+	const step = far ? farChunk : chunk;
 	const limit = far ? (4000 * farChunk) / chunk : 4000;
 	let steps = 0;
 	while (
@@ -164,13 +182,17 @@ export function stepCamp(
 		const woodBefore = camp.stock.wood;
 		const foodBefore = stockFood(camp.stock);
 		const lighting = camp.residents.find((r) => !r.dead && r.lighting);
+		// A camp can still light a fire when nobody is fit for duty.
+		const keeper =
+			camp.residents[camp.roles.indexOf("fireKeeper")] ??
+			camp.residents.find((r) => !r.dead);
 		camp.residents.forEach((r, at) => {
 			if (r.dead || r.clock >= hours) return;
 			if (isDead(r.profile)) {
 				die(r, r.clock);
 				return;
 			}
-			const dt = Math.min(chunk, hours - r.clock);
+			const dt = Math.min(step, hours - r.clock);
 			const role = camp.roles[at];
 			advance(
 				r,
@@ -178,14 +200,14 @@ export function stepCamp(
 				dt,
 				camp.worlds[at] as ResidentWorld,
 				far,
-				role === "fireKeeper" && (!lighting || lighting === r),
+				keeper === r && (!lighting || lighting === r),
 				{ stock: camp.stock, role },
 			);
 			if (isDead(r.profile)) die(r, r.clock + dt);
 			r.clock += dt;
 		});
 		shareFire(camp);
-		const roles = assignRoles(camp.residents);
+		const roles = assignRoles(camp.residents, camp.roles);
 		roles.forEach((role, at) => {
 			const resident = camp.residents[at];
 			if (resident && !resident.dead && role !== camp.roles[at])
