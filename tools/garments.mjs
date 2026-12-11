@@ -170,7 +170,9 @@ export function checkGarments(
 			cache.set(file, readFileSync(join(root, file), "utf8"));
 		return cache.get(file);
 	};
-	const pieces = readdirSync(join(root, "tools/animation/pieces")).filter((f) =>
+	// No piece is declared since M-2022 took the five generated garments out, so the folder may be absent.
+	const folder = join(root, "tools/animation/pieces");
+	const pieces = (existsSync(folder) ? readdirSync(folder) : []).filter((f) =>
 		/^(torso|trousers)-.+\.glb$/.test(f),
 	);
 	for (const file of pieces)

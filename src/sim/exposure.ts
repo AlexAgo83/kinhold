@@ -2,9 +2,8 @@
 /** How much cold a night brings, and how much more rain adds, in points of warmth needed. */
 const nightChill = 6;
 const rainChill = 4;
-/** The warmth a worn garment gives, by its family: wool keeps warm, a mail coat less so. */
+/** The warmth a worn garment gives, by its family: wool keeps warm; a generated variant counts as its family. */
 const garmentWarmth: readonly (readonly [string, number])[] = [
-	["tunic-mail", 1],
 	["tunic", 3],
 	["trousers", 2],
 	["boots", 1],
