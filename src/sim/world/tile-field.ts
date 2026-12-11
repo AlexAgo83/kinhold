@@ -435,47 +435,75 @@ function sampleLattice(
 	tx: number,
 	ty: number,
 ): number {
-	const cellX = Math.floor(x / coarseCell);
-	const cellY = Math.floor(y / coarseCell);
-	const fractionX = (x - cellX * coarseCell) / coarseCell;
-	const fractionY = (y - cellY * coarseCell) / coarseCell;
-	const column = cellX - (tx * (tileSize / coarseCell) - latticeOffset);
-	const row = cellY - (ty * (tileSize / coarseCell) - latticeOffset);
-	const at = row * latticeSide + column;
-	const near = lerp(values[at] as number, values[at + 1] as number, fractionX);
+	locate(x, y, tx, ty);
+	return bilinear(values);
+}
+
+// The lattice cell of the sample being read and the place in it, from 0 to 1: filled once a sample by
+// locate, so every array read for that sample skips the same index arithmetic (M-2033).
+let cellAt = 0;
+let cellX = 0;
+let cellY = 0;
+
+function locate(x: number, y: number, tx: number, ty: number): void {
+	const column = Math.floor(x / coarseCell);
+	const row = Math.floor(y / coarseCell);
+	cellX = (x - column * coarseCell) / coarseCell;
+	cellY = (y - row * coarseCell) / coarseCell;
+	cellAt =
+		(row - (ty * (tileSize / coarseCell) - latticeOffset)) * latticeSide +
+		column -
+		(tx * (tileSize / coarseCell) - latticeOffset);
+}
+
+/** The bilinear read of one lattice array in the cell `locate` found. */
+function bilinear(values: Float64Array): number {
+	const at = cellAt;
+	const near = lerp(values[at] as number, values[at + 1] as number, cellX);
 	const far = lerp(
 		values[at + latticeSide] as number,
 		values[at + latticeSide + 1] as number,
-		fractionX,
+		cellX,
 	);
-	return lerp(near, far, fractionY);
+	return lerp(near, far, cellY);
 }
 
-/** Catmull-Rom read of one lattice array at a world point: continuous in value and slope across cells. */
-function sampleLatticeSmooth(
-	values: Float64Array,
-	x: number,
-	y: number,
-	tx: number,
-	ty: number,
-): number {
-	const cellX = Math.floor(x / coarseCell);
-	const cellY = Math.floor(y / coarseCell);
-	const fractionX = (x - cellX * coarseCell) / coarseCell;
-	const fractionY = (y - cellY * coarseCell) / coarseCell;
-	const column = cellX - (tx * (tileSize / coarseCell) - latticeOffset);
-	const row = cellY - (ty * (tileSize / coarseCell) - latticeOffset);
-	const rowAt = (offset: number) => {
-		const at = (row + offset) * latticeSide + column;
-		return catmullRom(
-			values[at - 1] as number,
-			values[at] as number,
-			values[at + 1] as number,
-			values[at + 2] as number,
-			fractionX,
-		);
-	};
-	return catmullRom(rowAt(-1), rowAt(0), rowAt(1), rowAt(2), fractionY);
+/** Catmull-Rom read of one lattice array in the cell `locate` found: continuous in value and slope across cells. */
+function smooth(values: Float64Array): number {
+	const t = cellX;
+	let at = cellAt - latticeSide;
+	const a = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const b = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const c = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	at += latticeSide;
+	const d = catmullRom(
+		values[at - 1] as number,
+		values[at] as number,
+		values[at + 1] as number,
+		values[at + 2] as number,
+		t,
+	);
+	return catmullRom(a, b, c, d, cellY);
 }
 
 function catmullRom(a: number, b: number, c: number, d: number, t: number) {
@@ -495,8 +523,9 @@ function heightAt(
 	ty: number,
 	lattice: Lattice,
 ): number {
-	const base = sampleLattice(lattice.height, x, y, tx, ty);
-	const swing = sampleLattice(lattice.amplitude, x, y, tx, ty);
+	locate(x, y, tx, ty);
+	const base = bilinear(lattice.height);
+	const swing = bilinear(lattice.amplitude);
 	let height = base;
 	if (swing !== 0)
 		height +=
@@ -512,21 +541,9 @@ function heightAt(
 			2;
 	for (let p = 0; p < lattice.profileCount; p++) {
 		if (!lattice.profileActive[p]) continue;
-		const weight = sampleLattice(
-			lattice.profileWeight[p] as Float64Array,
-			x,
-			y,
-			tx,
-			ty,
-		);
+		const weight = bilinear(lattice.profileWeight[p] as Float64Array);
 		if (weight <= 0) continue;
-		const mask = sampleLattice(
-			lattice.profileMask[p] as Float64Array,
-			x,
-			y,
-			tx,
-			ty,
-		);
+		const mask = bilinear(lattice.profileMask[p] as Float64Array);
 		const profile = profiles[p] as BiomeProfile;
 		const reliefs = lattice.profileRelief[p] as Float64Array;
 		// The Thistlewake relief is read with a smooth curve: a bilinear read of its swells drew the facets of
@@ -534,8 +551,9 @@ function heightAt(
 		const relief = !profile.relief
 			? 0
 			: p === defaultProfileCount
-				? sampleLatticeSmooth(reliefs, x, y, tx, ty)
-				: sampleLattice(reliefs, x, y, tx, ty);
+				? smooth(reliefs)
+				: bilinear(reliefs);
+		// The offset reads no lattice, so the located cell still holds for the next profile.
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
 	}
 	return height;

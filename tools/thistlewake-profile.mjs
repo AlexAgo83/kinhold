@@ -176,6 +176,12 @@ const timings = [];
 const plainTimings = [];
 /** Milliseconds summed over every tile, per stage of the generation (generateTile's `mark`). */
 const stages = {};
+// One untimed tile each way per seed first: the first calls pay the compilation and each seed's waterways,
+// which would land on whichever run came first.
+for (const seed of seeds) {
+	generateTile(seed, 1, 1, 2, { startProfile: true });
+	generateTile(seed, 1, 1, 2);
+}
 for (const [x, z] of tiles) {
 	const bakedZ = bakedHeights(x, z);
 	shade(bakedZ, `baked-${x}_${z}`);
@@ -211,15 +217,17 @@ for (const [x, z] of tiles) {
 	}
 }
 const mean = timings.reduce((sum, value) => sum + value, 0) / timings.length;
+const median = (values) =>
+	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 line(
-	`generation cost per tile: mean ${mean.toFixed(0)} ms, max ${Math.max(...timings).toFixed(0)} ms over ${timings.length} tiles`,
+	`generation cost per tile: mean ${mean.toFixed(0)} ms, median ${median(timings).toFixed(0)} ms, max ${Math.max(...timings).toFixed(0)} ms over ${timings.length} tiles`,
 );
 for (const [stage, total] of Object.entries(stages))
 	line(
 		`stage ${stage}: mean ${(total / timings.length).toFixed(0)} ms per tile`,
 	);
 line(
-	`without the profile: mean ${(plainTimings.reduce((sum, value) => sum + value, 0) / plainTimings.length).toFixed(0)} ms per tile`,
+	`without the profile: mean ${(plainTimings.reduce((sum, value) => sum + value, 0) / plainTimings.length).toFixed(0)} ms, median ${median(plainTimings).toFixed(0)} ms per tile`,
 );
 line(`${failures} measure(s) outside the ${tolerance * 100} percent tolerance`);
 await server.close();
