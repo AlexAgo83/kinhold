@@ -386,6 +386,17 @@ test("the view cone lengthens with a higher camera and a closer map", async ({
 		return { far, near };
 	};
 
+	if (process.env.KH_MAP_CAPTURES)
+		// The card that draws the captures, to prove they are not software rendered.
+		console.log(
+			`CHECK renderer ${await page.evaluate(() => {
+				const gl = document.createElement("canvas").getContext("webgl2");
+				const info = gl?.getExtension("WEBGL_debug_renderer_info");
+				return info
+					? gl?.getParameter(info.UNMASKED_RENDERER_WEBGL)
+					: "unknown";
+			})}`,
+		);
 	const low = await lengths("low");
 	const startZoom = await cameraZoom();
 	// Raise the camera with the wheel over the game, as a player does.
