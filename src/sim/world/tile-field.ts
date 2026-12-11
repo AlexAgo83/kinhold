@@ -125,6 +125,11 @@ type Lattice = {
 	profileRelief: Float64Array[];
 	/** Per profile: whether its biome has any weight in this tile, so other tiles skip its cost. */
 	profileActive: boolean[];
+	/**
+	 * With the start profile, how much of the Thistlewake hills the valley along the river across the start
+	 * square leaves at the lattice points (start-river.ts): below 1 within 320 m of the river.
+	 */
+	valley?: Float64Array;
 };
 
 /**
@@ -199,26 +204,30 @@ export function generateTile(
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
 			if (riverSquared && roadSquared) {
-				const river = startRiver
-					? Math.min(
-							riverDistanceSquared(waters, x, y),
-							startRiverDistanceSquared(seed, x, y),
-						)
-					: riverDistanceSquared(waters, x, y);
+				// heightAt left the cell of this sample located: where every corner of it lies beyond the
+				// valley (320 m), the sample is beyond the river's carving reach (100 m), so its search is skipped.
+				const river =
+					startRiver && lattice.valley && bilinear(lattice.valley) < 1
+						? Math.min(
+								riverDistanceSquared(waters, x, y),
+								startRiverDistanceSquared(seed, x, y),
+							)
+						: riverDistanceSquared(waters, x, y);
 				const road = roadDistanceSquared(waters, x, y);
 				riverSquared[at] = river;
 				roadSquared[at] = road;
 				// At the ford the channel is shallow enough to wade.
-				const depth = startRiver
-					? channelDepth *
-						(fordDepth +
-							(1 - fordDepth) *
-								smoothstep(
-									fordReach,
-									fordFade,
-									Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2),
-								))
-					: channelDepth;
+				const depth =
+					startRiver && river < channelReach * channelReach
+						? channelDepth *
+							(fordDepth +
+								(1 - fordDepth) *
+									smoothstep(
+										fordReach,
+										fordFade,
+										Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2),
+									))
+						: channelDepth;
 				height = carve(height, lattice, x, y, tx, ty, river, road, depth);
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
@@ -405,6 +414,8 @@ function coarseLattice(
 	const profileMask = profiles.map(() => new Float64Array(count));
 	const profileRelief = profiles.map(() => new Float64Array(count));
 	const profileActive = profiles.map(() => false);
+	const valley =
+		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
 	const profiledBiome =
@@ -420,6 +431,7 @@ function coarseLattice(
 			const weights = biomeWeightsAt(seed, x, y);
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
+			if (valley) valley[index] = startValley(seed, x, y);
 			let swing = 0;
 			let tilt = 0;
 			for (let k = 0; k < 4; k++) {
@@ -443,7 +455,7 @@ function coarseLattice(
 							profile.relief(seed, x, y, mask) *
 							// The Thistlewake hills open into a valley along the river across the start
 							// square; the grain and the ravines stay on its floor (M-2033).
-							(p === defaultProfileCount ? startValley(seed, x, y) : 1);
+							(p === defaultProfileCount ? (valley?.[index] ?? 1) : 1);
 				}
 			}
 		}
@@ -457,6 +469,7 @@ function coarseLattice(
 		profileMask,
 		profileRelief,
 		profileActive,
+		valley,
 	};
 }
 
