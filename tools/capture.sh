@@ -21,7 +21,12 @@ status=0
 ssh "$host" "$shell" >"$log" <<REMOTE || status=$?
 set -e
 cd ~/$repo
-git fetch -q origin "$branch" && git checkout -qf FETCH_HEAD && npm ci >/dev/null 2>&1
+# One command a line: set -e does not stop on a failure inside an && list, and a branch that no
+# longer exists would otherwise be captured from whatever the checkout held before.
+git fetch -q origin "$branch"
+git checkout -qf FETCH_HEAD
+echo "CHECK capture commit \$(git log --oneline -1)" >&2
+npm ci >/dev/null 2>&1
 rm -rf captures
 # The worker's card lock, where it is installed, keeps two GPU runs from sharing the card.
 gpu=""; [ -x ~/.local/bin/jarvis-gpu ] && gpu="\$HOME/.local/bin/jarvis-gpu --"
