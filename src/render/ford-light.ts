@@ -259,6 +259,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		});
 	}
 
+	let discKey = "";
 	return (hour: number, rain = 0, look?: BiomeLook) => {
 		const light = daylightAt(hour);
 		const wet = rainLook(rain);
@@ -269,6 +270,15 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		ambient.intensity = light.ambient * (1 - 0.5 * (1 - wet.light));
 		ambient.diffuse = light.ambientColour.multiply(biome.ambient);
 		if (grading) gradeCurves(grading, biome.grade);
+		// The sun's disc takes the colour of its light and the biome's sun, repainted when it moves visibly.
+		const disc = light.sunColour.multiply(biome.sun);
+		const top = Math.max(disc.r, disc.g, disc.b, 1e-6);
+		disc.scaleInPlace(1 / top);
+		const key = [disc.r, disc.g, disc.b].map((v) => Math.round(v * 40)).join();
+		if (key !== discKey) {
+			discKey = key;
+			bodies.sun.paint(disc);
+		}
 		// By day the fog takes the biome's colour; the night keeps the engine's own.
 		const fog = Color3.Lerp(
 			light.fog,
@@ -290,7 +300,9 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		][]) {
 			const { toward, shown } = sky[name];
 			body.position.copyFrom(toward.scale(far));
-			body.scaling.setAll(far / skyDistance);
+			// The sun swells a little and takes the evening's colour as it sets.
+			const swell = name === "sun" ? 1 + 0.5 * light.dusk : 1;
+			body.scaling.setAll((far / skyDistance) * swell);
 			// Cloud cover dims a disc that passes behind it.
 			body.visibility = shown * (1 - clouds.coverToward(toward));
 			body.setEnabled(body.visibility > 0.01);
@@ -313,12 +325,25 @@ function skyBody(
 ) {
 	const texture = new DynamicTexture(name, 128, scene, true);
 	const context = texture.getContext();
-	const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-	for (const [at, colour] of stops) gradient.addColorStop(at, colour);
-	context.fillStyle = gradient;
-	context.fillRect(0, 0, 128, 128);
 	texture.hasAlpha = true;
-	texture.update();
+	// Paints the disc, its colours multiplied by a tint (white keeps them).
+	const paint = (tint: Color3) => {
+		const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+		for (const [at, colour] of stops) {
+			const [r = 0, g = 0, b = 0, a = 1] = (colour.match(/[\d.]+/g) ?? []).map(
+				Number,
+			);
+			gradient.addColorStop(
+				at,
+				`rgba(${Math.round(r * tint.r)},${Math.round(g * tint.g)},${Math.round(b * tint.b)},${a})`,
+			);
+		}
+		context.clearRect(0, 0, 128, 128);
+		context.fillStyle = gradient;
+		context.fillRect(0, 0, 128, 128);
+		texture.update();
+	};
+	paint(Color3.White());
 	const plane = CreatePlane(name, { size }, scene);
 	const material = new StandardMaterial(name, scene);
 	material.emissiveTexture = texture;
@@ -333,7 +358,7 @@ function skyBody(
 	plane.isPickable = false;
 	// Drawn before the cloud layer, so the clouds pass over it.
 	plane.alphaIndex = 0;
-	return plane;
+	return Object.assign(plane, { paint });
 }
 
 const day = {
@@ -342,6 +367,7 @@ const day = {
 	moon: Color3.FromHexString("#a9bcf0"),
 	skyDay: Color3.FromHexString("#b9cbe6"),
 	skyNight: Color3.FromHexString("#7f95c8"),
+	skyDusk: Color3.FromHexString("#e6b48c"),
 	fogDay: Color3.FromHexString("#cfdbe6"),
 	fogDusk: Color3.FromHexString("#d6a982"),
 	fogNight: Color3.FromHexString("#3a4660"),
@@ -414,7 +440,11 @@ export function daylightAt(hour: number) {
 		: smooth(-handOver, 0.6, up);
 	// Night stays readable: the sky dims to moonlight, never to black.
 	const daylight = smooth(-0.2, 0.25, sunUp);
-	const dusk = smooth(0.35, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
+	// The evening starts warming from 16 h (the sun 30 degrees up) and peaks as the sun meets the horizon.
+	const dusk = smooth(0.55, 0, Math.abs(sunUp)) * smooth(-0.3, 0, sunUp);
+	// Around sunset the ground would lose most of its light in under an hour: the glowing sky lifts it,
+	// most just after sunset, and gives it back to the night values once the sun is 27 degrees down (20 h).
+	const twilight = smooth(-0.45, -0.2, sunUp) * smooth(0.2, -0.05, sunUp);
 	const direction = lightDirection(arc);
 	const sun = sunIsUp ? 2.4 * rise : 1.1 * rise;
 	// What the ground loses when the body is low, given back as sky fill so dawn and dusk never go black.
@@ -423,11 +453,17 @@ export function daylightAt(hour: number) {
 		direction,
 		sun,
 		sunColour: sunIsUp
-			? Color3.Lerp(day.sunLow, day.sunHigh, smooth(0, 0.5, up))
+			? Color3.Lerp(day.sunLow, day.sunHigh, smooth(0.15, 0.85, up))
 			: day.moon.clone(),
 		// Around the hand-over the light is dim: the sky's glow makes up for it.
-		ambient: lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise) + fill,
-		ambientColour: Color3.Lerp(day.skyNight, day.skyDay, daylight),
+		ambient:
+			lerp(0.42, 0.55, daylight) + 0.3 * (1 - rise) + fill + 0.45 * twilight,
+		// The evening sky glows warm: its fill turns gold with the dusk instead of staying blue.
+		ambientColour: Color3.Lerp(
+			Color3.Lerp(day.skyNight, day.skyDay, daylight),
+			day.skyDusk,
+			0.7 * dusk,
+		),
 		// The photographed sky lights models (PBR) but not the ground: kept high, it lit the figures evenly from
 		// every side, day and night, so they looked flat while the ground followed the sun. It now stays a
 		// small fill that dims with the day, and the sun and the sky light shape the figures as they do the ground.

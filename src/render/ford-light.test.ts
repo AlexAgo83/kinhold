@@ -143,3 +143,29 @@ test("the light on the ground is as warm as noon at noon and much cooler under t
 	for (const hour of [21, 23, 2, 4])
 		expect(groundCooling(hour)).toBeGreaterThan(1.3);
 });
+
+test("the evening warms from 16 h, stays readable through sunset and leaves the night as it was", () => {
+	const ground = (hour: number) => {
+		const light = daylightAt(hour);
+		const lit = Math.max(0, -light.direction.y) * light.sun;
+		return (["r", "g", "b"] as const).map(
+			(c) => light.sunColour[c] * lit + light.ambientColour[c] * light.ambient,
+		);
+	};
+	const warmth = (hour: number) => {
+		const [r, , b] = ground(hour);
+		return (r as number) / (b as number);
+	};
+	// Measured before the retune: 1.26 at 15 h and 17 h alike, 0.92 at 18 h (blue sky fill), 0.64 at 19 h.
+	expect(warmth(17)).toBeGreaterThan(1.5);
+	expect(warmth(18)).toBeGreaterThan(1.3);
+	expect(warmth(17)).toBeGreaterThan(warmth(15));
+	// The ground light never drops under the night's own from 15 h to 21 h (0.36 at 19 h before).
+	for (let hour = 15; hour <= 21; hour += 0.25)
+		expect(Math.min(...ground(hour))).toBeGreaterThan(0.45);
+	// 20 h onward is the night it was: 0.57, 0.65, 0.85 before and after.
+	const [r, g, b] = ground(20);
+	expect(r).toBeCloseTo(0.57, 2);
+	expect(g).toBeCloseTo(0.65, 2);
+	expect(b).toBeCloseTo(0.85, 2);
+});
