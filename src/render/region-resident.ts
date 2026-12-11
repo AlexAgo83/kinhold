@@ -83,6 +83,9 @@ export function regionResident(
 			lit: view.lit,
 			warmth: Math.round(view.needs.warmth),
 			fatigue: Math.round(view.needs.fatigue),
+			hunger: Math.round(view.needs.hunger),
+			pack: view.pack,
+			hurt: view.hurt,
 			at: { x: Math.round(view.x * 10) / 10, y: Math.round(view.y * 10) / 10 },
 		});
 	};

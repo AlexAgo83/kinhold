@@ -141,3 +141,19 @@ Acceptance: over three game days at speed with no player action, the NPC is aliv
 - **Wood**: it starts with 40 pieces and gathers none. Gathering is a later slice.
 - **Not saved.** A save keeps nothing of it yet (slice 3): a load makes it again from its seed, at the hour the game loads at.
 - **Proof**: `src/sim/resident.scenario.test.ts` (three days from 08:00: warmth never under 30, a fire at dusk and asleep by its bed each night, awake and rested in the morning, identical replay), `src/sim/resident.test.ts`, `src/app/region-residents.test.ts`, and the `resident` capture (walk to it with the mouse at dusk, the fire, the night, the morning).
+
+### Slice 2 as built: it eats, picks, gathers wood and heals
+
+The same files; the body is now a member's. `Resident.profile` is a `FieldProfile` (drawn from the raider's seed): hunger, fatigue and morale pass by `passNeeds`, wounds heal by their own `healsAt`, and herbs treat them through `useSupply`. Only warmth is the resident's own. No second health model exists.
+
+- **Eating.** Hunger falls an hour as a member's does. Under 55 by day it eats: berries first, else a ration, cooked at its lit fire (45) or eaten raw when the fire is out (30); under 30 it eats at any hour, ahead of bed. It starts at hunger 70 with two rations.
+- **Forage.** When the food in hand (a handful of berries 8, a ration 30) is under 40 it picks the nearest ripe bush within 70 m of its fire, three handfuls a bush. It picks the real bushes of the region (`lootPlants`): the same containers the company picks, so the player and the resident share them and the existing loot session grows a bush back a day after it is emptied. With a wound and no herbs it goes for the nearest herb patch instead.
+- **Wood.** It starts with 8 pieces and gathers six a trip, 0.6 h at a fixed wood spot 9 m from its fire, whenever it holds fewer than 14 by day. A member's gather order gives a piece on arrival; the resident takes a tenth of an hour a piece. No tree is modelled, as none is for a member.
+- **Healing.** A wound heals by its clock, half an hour faster each hour asleep or by a lit fire; with an empty stomach it does not heal; a cut bleeds one point an hour until herbs stop it (the first herb a bandage would). Herbs take eight hours off the slowest wound. Nothing wounds it in game yet: danger is slice 3, so healing is proved by the scenario test (a cut on day 2).
+- **Day jobs**, in order, each short and finished before the next decision: eat, treat, forage, gather. All stop an hour before dusk, when the fire comes first as before. Each carries its reason on the canvas (`hungry, eating berries`, `food running low, foraging`, `wood running low, gathering`).
+- **The bed defect of slice 1 is fixed.** By day it walks to its standing place beside the fire when it has nothing else to do, so it no longer stays on the bed after waking.
+- **Hunting is out of scope** (slice 3 or later): the food is berries and rations. Without any plant in reach it eventually starves (a scenario test shows it).
+- **Not saved.** Still re-drawn from its seed at load; the plants it picked stay picked in the region's save as the loot is saved.
+- **Proof**: `src/sim/resident.scenario.test.ts` (five days from 08:00 on a meadow of three plants: alive, warm, hunger never under 10, belly whole, wood in hand, foraging, gathering and eating seen, a fire and sleep each night, off its bed each morning, a cut on day 2 stops bleeding and heals, identical replay; and a barren world where it starves), the unit tests, and the real-input `resident` capture (dusk, night, morning, then wood, a meal and foraging by day).
+
+Known defects: the resident does not flee or fight, so a wild pack can reach it (slice 3); it cooks nothing but rations; foraging reads the region's bushes without knowing the player is nearby; slice 3 must save the resident, its pack and its fire.

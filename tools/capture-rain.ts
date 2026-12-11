@@ -5,7 +5,7 @@ import { loadAt } from "./capture-exposure";
 const expect = assertion.configure({ timeout: 30_000 });
 
 /** The mean and worst frame time over a few seconds of the real page, in milliseconds. */
-async function frameTimes(page: Page) {
+export async function frameTimes(page: Page) {
 	return page.evaluate(
 		() =>
 			new Promise<{ mean: number; worst: number; frames: number }>((done) => {
