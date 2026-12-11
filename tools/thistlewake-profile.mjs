@@ -170,6 +170,8 @@ function shade(z, name) {
 	);
 }
 
+const median = (values) =>
+	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const keys = ["relief", "slope", "curvature", "block64", "drainage"];
 let failures = 0;
 const timings = [];
@@ -208,11 +210,24 @@ for (const [x, z] of tiles) {
 			last = now;
 		};
 		const made = generateTile(seed, x, z, 2, { startProfile: true, mark });
-		timings.push(performance.now() - started);
-		// The same tile without the profile, for what the profile itself costs.
-		const plain = performance.now();
-		generateTile(seed, x, z, 2);
-		plainTimings.push(performance.now() - plain);
+		// Two more runs each with and without the profile: one tile's cost is the median of three, so a
+		// river tile can be read against the budget on its own.
+		const own = [performance.now() - started];
+		const plainOwn = [];
+		for (let run = 0; run < 3; run++) {
+			if (run > 0) {
+				const again = performance.now();
+				generateTile(seed, x, z, 2, { startProfile: true });
+				own.push(performance.now() - again);
+			}
+			// The same tile without the profile, for what the profile itself costs.
+			const plain = performance.now();
+			generateTile(seed, x, z, 2);
+			plainOwn.push(performance.now() - plain);
+		}
+		timings.push(median(own));
+		plainTimings.push(median(plainOwn));
+		const cost = `cost ${median(own).toFixed(0)} ms, ${median(plainOwn).toFixed(0)} ms without the profile`;
 		const madeZ = generatedHeights(made.heights);
 		shade(madeZ, `generated-${x}_${z}-seed-${seed}`);
 		const got = measure(madeZ);
@@ -222,13 +237,11 @@ for (const [x, z] of tiles) {
 		);
 		failures += outside.length;
 		line(
-			`generated tile ${x},${z} seed ${seed}: ${keys.map((key, at) => `${key} ${got[key].toFixed(3)} (x${ratios[at].toFixed(2)})`).join(", ")}${outside.length ? `  OUT: ${outside.join(" ")}` : "  within tolerance"}`,
+			`generated tile ${x},${z} seed ${seed}: ${keys.map((key, at) => `${key} ${got[key].toFixed(3)} (x${ratios[at].toFixed(2)})`).join(", ")}, ${cost}${outside.length ? `  OUT: ${outside.join(" ")}` : "  within tolerance"}`,
 		);
 	}
 }
 const mean = timings.reduce((sum, value) => sum + value, 0) / timings.length;
-const median = (values) =>
-	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 line(
 	`generation cost per tile: mean ${mean.toFixed(0)} ms, median ${median(timings).toFixed(0)} ms, max ${Math.max(...timings).toFixed(0)} ms over ${timings.length} tiles`,
 );
