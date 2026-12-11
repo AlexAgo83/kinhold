@@ -57,6 +57,7 @@ import { saltNightShots } from "./capture-salt-night";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import { skinShots } from "./capture-skin";
+import { captureThemes } from "./capture-themes.mjs";
 import { walkBroadShots } from "./capture-walk-broad";
 import {
 	installRegionClock,
@@ -155,8 +156,8 @@ async function startGame(page: Page) {
 								? Number(scenarioArg ?? 17)
 								: undefined,
 	});
-	// The playthrough is one story told twice, once a theme: the same companions and the same wild loot in both,
-	// so the fight ends the same way. Chance is seeded; the game's own simulation never reads it.
+	// Each theme gets the same companions and wild loot so the playthrough fight ends the same way.
+	// Chance is seeded; the game's own simulation never reads it.
 	if (scenario === "playthrough")
 		await page.addInitScript(() => {
 			let state = 20261208;
@@ -778,7 +779,7 @@ async function arrivalShots(
 // Driving to the edge of the map and stepping the clock through dusk take longer than a plain scene.
 test.setTimeout(600_000);
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of captureThemes()) {
 	test(`${scenario ?? "capture"} in the ${theme} theme`, async ({
 		browser,
 	}) => {

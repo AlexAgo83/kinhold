@@ -361,6 +361,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-settings.ts](../tools/capture-settings.ts)
 - [tools/capture-sheet.ts](../tools/capture-sheet.ts)
 - [tools/capture-skin.ts](../tools/capture-skin.ts)
+- [tools/capture-themes.mjs](../tools/capture-themes.mjs) +test
 - [tools/capture-walk-broad.ts](../tools/capture-walk-broad.ts)
 - [tools/capture.sh](../tools/capture.sh)
 - [tools/character-creator.browser.spec.ts](../tools/character-creator.browser.spec.ts)

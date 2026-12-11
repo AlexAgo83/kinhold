@@ -25,6 +25,14 @@ const steps = [
 		"--",
 		"tools/architecture.test.ts",
 	],
+	[
+		"Capture themes",
+		process.execPath,
+		npm,
+		"test",
+		"--",
+		"tools/capture-themes.test.ts",
+	],
 	["Privacy", process.execPath, npm, "test", "--", "tools/privacy.test.ts"],
 	[
 		"Localization and asset licenses",
