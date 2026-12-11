@@ -49,6 +49,8 @@ export async function bootsStudioShots(
 			page.getByRole("button", { name: "Équipement", exact: true }),
 		);
 		const slot = page.getByRole("group", { name: "Bottes", exact: true });
+		// The whole equipment list, to read which garment variants the Studio offers.
+		await shot(`boots-studio-${body}-equipment`);
 		for (const [stage, label] of boots) {
 			await click(page, slot.getByLabel(label, { exact: true }));
 			await expect(slot.getByLabel(label, { exact: true })).toBeChecked();
