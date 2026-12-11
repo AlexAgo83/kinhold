@@ -179,7 +179,8 @@ export function worldMapSession(deps: {
 		const share = tiles / (tileColumns * tileRows);
 		const percent = new Intl.NumberFormat(translator.locale, {
 			style: "percent",
-			maximumFractionDigits: 0,
+			// A company that has just arrived has walked a tile or two: "0 %" would read as nothing.
+			maximumFractionDigits: share < 0.1 ? 1 : 0,
 		}).format(share);
 		const length = (metres: number) => {
 			const { unit, value } = distanceParts(metres);
@@ -372,7 +373,9 @@ export function worldMapSession(deps: {
 	}
 
 	stage.addEventListener("pointerdown", (event) => {
-		if (event.button !== 0) return;
+		// The zoom buttons sit on the picture: pressing one must not start a drag, which would capture its click.
+		if (event.button !== 0 || (event.target as Element).closest("button"))
+			return;
 		dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
 		stage.setPointerCapture(event.pointerId);
 		stage.classList.add("is-dragging");
