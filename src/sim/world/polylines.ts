@@ -1,4 +1,3 @@
-import { bakedRiverExits, type RiverExit } from "./baked-border";
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
@@ -23,14 +22,24 @@ const bakedMax = 4096;
 
 type Line = readonly Point[];
 
+/** A point where the Great river leaves the start square, with the unit direction it leaves in. */
+export type RiverExit = { x: number; y: number; dx: number; dy: number };
+
 type Exit = RiverExit;
 
 /**
- * The baked river enters the square at the north border and leaves at the south one on these two
- * points, with the direction it leaves in (read from the baked region by tools/bake-border.mjs); the
- * plan's other lines are cut where they cross the border.
+ * Where the Great river crosses the south and the north border of the start square, and the unit
+ * direction (`dx`, `dy`) it leaves the square in. They are fixed here (M-2033), so the river outside
+ * the square and the river generated across it (start-river.ts) meet on the same points whatever the
+ * square holds; they are the points where the baked river crosses the border, which tools/bake-border.mjs
+ * still reads from the baked region and a test compares with these.
  */
-const [southExit, northExit] = bakedRiverExits;
+export const riverExits: readonly [RiverExit, RiverExit] = [
+	{ x: 283.84, y: -2048, dx: -0.2054, dy: -0.9787 },
+	{ x: 1797.68, y: 4096, dx: 0.2923, dy: 0.9563 },
+];
+
+const [southExit, northExit] = riverExits;
 
 // The Great river, north of the baked square.
 const greatRiverNorth: Line = [
@@ -131,7 +140,7 @@ export const roadReach = 14;
 const gridCell = 512;
 const gridSide = (planMaxX - planMinX) / gridCell;
 
-type Index = {
+export type Index = {
 	/** Four numbers per segment: ax, ay, bx, by. */
 	segments: Float64Array;
 	/** Per grid cell, the segments that lie within the reach of any point of the cell. */
@@ -266,7 +275,7 @@ function cellOf(value: number, origin: number): number {
 	return cell < 0 ? 0 : Math.min(cell, gridSide - 1);
 }
 
-function anyCell(
+export function anyCell(
 	index: Index,
 	minX: number,
 	minY: number,
@@ -281,7 +290,7 @@ function anyCell(
 	return false;
 }
 
-function nearest(index: Index, x: number, y: number): number {
+export function nearest(index: Index, x: number, y: number): number {
 	const list =
 		index.cells[cellOf(y, planMinY) * gridSide + cellOf(x, planMinX)];
 	if (!list) return Number.POSITIVE_INFINITY;
@@ -360,7 +369,7 @@ function bendAtExits(
 }
 
 /** The points of every line of one kind after the moves, and the segments between them. */
-function buildIndex(
+export function buildIndex(
 	seed: number,
 	lines: readonly Line[],
 	firstLine: number,
