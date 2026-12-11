@@ -115,6 +115,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/figure-preview-bounds.ts](../src/render/figure-preview-bounds.ts)
 - [src/render/figure-proportions.ts](../src/render/figure-proportions.ts) +test
 - [src/render/figure-variety.ts](../src/render/figure-variety.ts) +test
+- [src/render/flora-pending.ts](../src/render/flora-pending.ts) +test
 - [src/render/flora-sway.ts](../src/render/flora-sway.ts) +test
 - [src/render/ford-camera.ts](../src/render/ford-camera.ts) +test
 - [src/render/ford-flora-seat.ts](../src/render/ford-flora-seat.ts) +test

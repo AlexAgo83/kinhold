@@ -61,8 +61,8 @@ export async function waitFloraBuilt(
  * fixed sleep is the ceiling. A page without that canvas (a creator or Studio screen) keeps the plain sleep.
  */
 export async function settleFrames(page: Page, ceiling: number) {
-	const found = await page.evaluate(() =>
-		document.querySelector(".kf-base-canvas[data-camera]") !== null,
+	const found = await page.evaluate(
+		() => document.querySelector(".kf-base-canvas[data-camera]") !== null,
 	);
 	if (!found) return page.waitForTimeout(ceiling);
 	await page.evaluate(

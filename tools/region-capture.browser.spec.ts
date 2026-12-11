@@ -29,8 +29,8 @@ import {
 	dressingShots,
 	farCameraShots,
 	generatedShots,
-	settleFrames,
 	seedShots,
+	settleFrames,
 	walkEastShots,
 } from "./capture-generated-tile";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
