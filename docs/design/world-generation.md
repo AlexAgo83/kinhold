@@ -227,3 +227,17 @@ The knobs, doubled: the Lanternfell coarse amplitude `240 * relief^2` is `480 * 
 **Rivers and roads of the plan** (coarse field, one segment is about 256 m, measured with the same seeds): the slope along the Lanternfell rivers went from a median of 1.1 degrees (max 7.1) to 2.2 degrees (max 13.2), the Lanternfell roads from 1.0 (max 6.1) to 2.2 (max 9.8), the Ochre rivers and roads from a median 0.4 to 1.1 degrees (max 2.6 to 5.9); no segment is over 15 degrees. The fine ground, the mesas and the ravines cut across these routes at a finer scale than the coarse field and was not measured.
 
 **Saves.** A game that already stands in Lanternfell or the Ochre Steps sees different ground there after this change: heights are a pure function of the seed, so a camp built on the old slope may now sit on a cliff or in a hollow. The Thistlewake start square, which is baked, does not move.
+
+## Biome relief 2: Lanternfell massifs (M-1985)
+
+Lanternfell grows from hills into massifs. Knobs, old to new: coarse amplitude `480 * relief^2` becomes `1250 * relief^2` (`coarse-field.ts`); `crestHeight` 90 becomes 200 (`biome-lantern.ts`); the stored range max 640 becomes 1400 in `coarse-field.ts`, `tile-field.ts`, `src/app/world-field.ts` and `src/app/world-relief.ts` (the min stays -160). Other biomes keep their formulas, so their heights stay the same in metres; only the encoded integers change, so every pinned height checksum was re-pinned (pixel checksums did not move, except Lanternfell's).
+
+Quantisation step of the stored Uint16: 0.0122 m (800 m span) becomes 0.0238 m (1560 m span), far below what a person can see.
+
+Measured (`node tools/biome-relief.mjs`, 12 tiles x 3 seeds), main then now: Lanternfell relief median 112.7 to 246.2 m, max 172.8 to 401.3 m; share above 35 degrees median 0.70 to 14.07 percent, max 13.6 to 39.7 percent; altitude 121..453 to 158..961 m; tile cost about 265 ms. Ochre, Thistlewake and Saltmeadow real heights are identical inside their areas (worst difference 0.018 m, quantisation). Tiles in the blend zone along the Lanternfell border do change, up to about 177 m, because the blend now carries the taller Lanternfell ground.
+
+Re-pinned height checksums: coarse field seed 7, the fixed tile (`world-tiles`, `tile-field`), the coarse tile golden, Thistlewake tiles (0,0) and (-1,0), the Ochre ravine tile, the pinned river tile, the baked-border blended tile, three Lanternfell tiles (heights and pixels) and three Saltmeadow tiles (heights only).
+
+Slopes on plan routes through Lanternfell (3 seeds, 124 river and 157 road segments, coarse field): rivers median 2.2 to 5.3 degrees, max 13.2 to 30.2; roads median 1.8 to 4.3, max 9.8 to 22.8. A few road segments pass 20 degrees; they are a known defect, not lowered here.
+
+Saves: camps already placed in Lanternfell see different ground under them.

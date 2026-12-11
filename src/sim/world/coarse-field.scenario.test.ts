@@ -13,7 +13,7 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 	expect(differs).toBe(true);
 });
 
-const PINNED_HEIGHTS = 3812266992;
+const PINNED_HEIGHTS = 1022796599;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {

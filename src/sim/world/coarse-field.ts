@@ -84,7 +84,7 @@ export function biomeWeightsAt(
 function biomeHeight(id: BiomeId, relief: number, detail: number): number {
 	switch (id) {
 		case "lanternfell":
-			return 100 + 480 * relief * relief + 30 * detail;
+			return 100 + 1250 * relief * relief + 30 * detail;
 		case "saltmeadow":
 			return -5 + 12 * relief;
 		case "ochre-steps": {
@@ -133,7 +133,7 @@ export function encodeHeight(height: number, range: HeightRange): number {
 }
 
 /** The metres a stored height covers: a little wider than the baked region's range. */
-const generatedHeightRange: HeightRange = { min: -160, max: 640 };
+const generatedHeightRange: HeightRange = { min: -160, max: 1400 };
 
 export type CoarseField = {
 	seed: number;

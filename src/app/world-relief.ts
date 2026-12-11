@@ -4,7 +4,7 @@ import { clamp, relief, tileSize } from "./world-map";
 import { type Tile, type TileInfo, tileKey } from "./world-tiles";
 
 /** The metres a stored tile height covers (the generator's own range, see `heightRange` of tile-field.ts). */
-export const storedRange = { min: -160, max: 640 } as const;
+export const storedRange = { min: -160, max: 1400 } as const;
 const metresOf = (raw: number) =>
 	storedRange.min + (raw / 65535) * (storedRange.max - storedRange.min);
 

@@ -20,7 +20,7 @@ import {
 import { relief } from "./world-map";
 
 /** The metres a stored height covers here: wide enough for the generated and the baked heights. */
-const fieldRange: HeightRange = { min: -200, max: 600 };
+const fieldRange: HeightRange = { min: -200, max: 1400 };
 /** The baked map wins inside its area and fades into the generated one over this margin (as the horizon does). */
 export const pinMargin = 1024;
 export const planExtent = planMaxX - planMinX;

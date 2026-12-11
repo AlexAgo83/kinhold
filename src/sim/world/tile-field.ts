@@ -46,7 +46,7 @@ const baseSpacing = 2;
 export const tileGrid = tileSize / baseSpacing + 1;
 
 /** The metres a stored height covers: the same range as the coarse field. */
-const heightRange: HeightRange = { min: -160, max: 640 };
+const heightRange: HeightRange = { min: -160, max: 1400 };
 
 const layerDetail = 5;
 /** Wavelength of the coarsest detail octave, in metres; each further octave halves it. */
