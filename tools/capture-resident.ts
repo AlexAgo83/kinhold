@@ -4,7 +4,7 @@ import { frameTimes } from "./capture-rain";
 import { stepRegionClock } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 30_000 });
-export type Point = { x: number; y: number };
+type Point = { x: number; y: number };
 type Seen = Point & { visible?: boolean };
 export type Player = {
 	position: Point;
