@@ -59,12 +59,12 @@ test("draws the faces and the sheet figure, and keeps the bottom band apart at e
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await start(page);
-	const card = page.locator(".kf-base-chip");
+	const card = page.locator("button.kf-base-chip");
 	const stances = page.getByRole("toolbar", { name: "Allure" });
 	const company = page.getByRole("group", { name: /^Compagnie/ });
 	const journal = page.locator(".kf-hud-journal");
 	// A flat frame or an initial on a neutral ground shows a handful of colours; a drawn face or figure shows many.
-	const face = page.locator(".kf-base-chip img.kf-base-face__image");
+	const face = page.locator("button.kf-base-chip img.kf-base-face__image");
 	await expect.poll(() => face.isVisible(), { timeout: 90_000 }).toBe(true);
 	expect(await colourCount(face)).toBeGreaterThan(40);
 	const tile = page

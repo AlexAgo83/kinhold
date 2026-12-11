@@ -65,7 +65,7 @@ async function start(page: Page) {
 
 function bands(page: Page) {
 	return {
-		card: page.locator(".kf-base-chip"),
+		card: page.locator("button.kf-base-chip"),
 		stances: page.getByRole("toolbar", { name: "Allure" }),
 		company: page.getByRole("group", { name: /^Compagnie/ }),
 		journal: page.locator(".kf-hud-journal"),

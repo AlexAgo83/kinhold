@@ -8,6 +8,8 @@ interface Window {
 		companions?: boolean;
 		/** The hour a new game starts at, so a test can reach dawn or dusk without crossing the day. */
 		hour?: number;
+		/** No scripted dusk pack and no scripted raiders: a scenario about something else is not paused by a fight. */
+		calm?: boolean;
 		/** The world seed of a new game's wandering bands: without one, browser tests keep the scripted pack and raiders. */
 		roamSeed?: number;
 		/** The world seed of a new game's generated Broad: without one it is drawn, so a test can compare two worlds. */

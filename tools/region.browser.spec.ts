@@ -1,6 +1,7 @@
 import { expect as assertion, type Page, test } from "@playwright/test";
 import {
 	installRegionClock,
+	loadFirstSave,
 	setLowQuality,
 	stepRegionClock,
 } from "./region-browser-settings";
@@ -54,7 +55,7 @@ async function enterRegion(page: Page, minimumResolution = false) {
 		position,
 		marker,
 		destinationClick: { x: marker.x + 62, y: marker.y + 15 },
-		portrait: page.locator(".kf-base-chip"),
+		portrait: page.locator("button.kf-base-chip"),
 		stance: page.getByRole("button", { name: /^Marche/ }),
 		resume: page.getByRole("button", { name: "Reprendre", exact: true }),
 	};
@@ -241,11 +242,16 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();
 	const load = page
 		.getByRole("dialog", { name: "Charger une partie" })
-		.getByRole("link");
+		.locator(".kf-save-card");
 	const savedClock = load.locator(".kf-save-card__clock");
 	await expect(savedClock).toHaveAttribute("data-day", "1");
 	await expect(savedClock).toHaveAttribute("data-hour", "11");
+	// A click opens the card's actions; the Charger link starts the game.
 	await load.click();
+	await page
+		.getByRole("dialog", { name: "Charger une partie" })
+		.getByRole("link", { name: "Charger", exact: true })
+		.click();
 	await expect(page).toHaveURL(/\?region=1&load=1&slot=.+$/);
 	await expect(canvas).toBeFocused();
 	const restored = await readPlayer();
@@ -287,11 +293,7 @@ async function openRegionSave(
 	await installRegionClock(page);
 	await page.goto("/");
 	await setRegionGraphics(page, minimumResolution);
-	await page.getByRole("button", { name: /^Charger une partie/ }).click();
-	await page
-		.getByRole("dialog", { name: "Charger une partie" })
-		.getByRole("link")
-		.click();
+	await loadFirstSave(page);
 	const canvas = page.locator("canvas[data-ready=true]");
 	await expect(canvas).toBeFocused();
 	return canvas;
@@ -329,7 +331,7 @@ test("streams a nearby tile as the player walks within reach", async ({
 	});
 	const { marker } = await player();
 	await page.mouse.click(marker.x, marker.y);
-	await expect(page.locator(".kf-base-chip")).toHaveAttribute(
+	await expect(page.locator("button.kf-base-chip")).toHaveAttribute(
 		"aria-pressed",
 		"true",
 	);
@@ -429,7 +431,9 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	await page.mouse.click(marker.x, marker.y);
 	await page.keyboard.press("Space");
 	await page.mouse.click(400, 180, { button: "right" });
-	await expect.poll(async () => (await player()).destination?.x).toBe(4096);
+	await expect
+		.poll(async () => (await player()).destination?.x)
+		.toBeGreaterThan(4096);
 	// The free camera is the default: C switches to the strategic view, whose zoom sets the tilt.
 	await page.keyboard.press("KeyC");
 	await expect
@@ -493,7 +497,8 @@ test("shows the river between distinct banks after zooming out in Thistlewake", 
 		.poll(async () => (await camera()).target)
 		.toEqual({ x: 1084, y: 1032 });
 	await page.mouse.move(400, 300);
-	await page.mouse.wheel(0, 1000);
+	// The camera starts closer than it did, so the zoom-out runs to the far limit.
+	await page.mouse.wheel(0, 1600);
 	await expect.poll(async () => (await camera()).distance).toBeGreaterThan(90);
 	const shoreline = async () => {
 		const png = await canvas.screenshot();

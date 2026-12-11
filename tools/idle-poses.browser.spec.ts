@@ -121,7 +121,10 @@ test("lists and plays every standing pose in the studio", async ({ page }) => {
 	});
 	const click = async (target: ReturnType<Page["getByRole"]>) => {
 		await expect(target).toBeVisible();
-		await target.scrollIntoViewIfNeeded();
+		// Centre it: at this width the facts panel sits over the foot of the list, and the nearest scroll leaves a row under it.
+		await target.evaluate((element) =>
+			element.scrollIntoView({ block: "center" }),
+		);
 		const box = await target.boundingBox();
 		if (!box) throw new Error("Missing studio control.");
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

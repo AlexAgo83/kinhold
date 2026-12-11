@@ -76,9 +76,15 @@ test("filters the manifest and reports measured model facts", async ({
 	expect(triangles).toBeGreaterThan(0);
 	const fact = new Intl.NumberFormat("fr").format(triangles);
 	await expect(page.locator(".kf-models__facts dd").first()).toHaveText(fact);
-	await expect(rows.filter({ hasText: "Homme moyen" })).toContainText(
-		`${fact} triangles`,
+	// The list counts the model file; the preview adds the hair, beard and face it carries, so it is never below it.
+	const listed = Number(
+		(await rows.filter({ hasText: "Homme moyen" }).textContent())
+			?.match(/([\d\s\u00a0\u202f]+)\s*triangles/)?.[1]
+			?.replace(/\D/g, ""),
 	);
+	expect(listed).toBeGreaterThan(0);
+	expect(triangles).toBeGreaterThanOrEqual(listed);
+	expect(triangles).toBeLessThan(listed * 1.1);
 	await expect(rows.filter({ hasText: "Homme moyen" })).toContainText(
 		/\d+ animations/,
 	);
@@ -261,7 +267,7 @@ test("lists the game's objects and shows each with the region's own model", asyn
 		await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
 		await mouseClick(page, page.getByRole("button", { name: "Objets" }));
 		const rows = page.locator(".kf-models__row");
-		await expect(rows).toHaveCount(13);
+		await expect(rows).toHaveCount(16);
 		await mouseClick(page, rows.filter({ hasText: "Épée courte" }));
 		await expect(canvas).toHaveAttribute("data-model", "object-sword");
 		const meat = rows.filter({ hasText: "Viande crue" });
