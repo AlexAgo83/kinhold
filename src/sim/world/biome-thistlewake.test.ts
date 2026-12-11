@@ -9,8 +9,9 @@ test("the hilliness is full around the ford and falls to a gentle prairie far fr
 	expect(thistlewake.mask(7, fordX, fordY)).toBeGreaterThan(0.95);
 	expect(thistlewake.mask(7, fordX + 600, fordY - 400)).toBeGreaterThan(0.9);
 	const far = thistlewake.mask(7, fordX + 9000, fordY);
-	expect(far).toBeGreaterThan(0.1);
-	expect(far).toBeLessThan(0.14);
+	// The prairie keeps 0.22 of the hilliness (M-1999: 0.12 left the calm baked tiles too flat).
+	expect(far).toBeGreaterThan(0.2);
+	expect(far).toBeLessThan(0.24);
 });
 
 test("the mask stays within 0 and 1 and the edge of the hill country moves with the seed", () => {
@@ -38,8 +39,9 @@ test("the hills are valleys and ridges of a few hundred metres, scaled by the hi
 		high = Math.max(high, relief);
 	}
 	expect(high - low).toBeGreaterThan(40);
-	expect(Math.abs(high)).toBeLessThanOrEqual(150 + 1e-9);
-	expect(Math.abs(low)).toBeLessThanOrEqual(150 + 1e-9);
+	// Half the 330 m swing of the hills either way.
+	expect(Math.abs(high)).toBeLessThanOrEqual(165 + 1e-9);
+	expect(Math.abs(low)).toBeLessThanOrEqual(165 + 1e-9);
 	// The prairie keeps little of them.
 	const gentle = thistlewake.relief?.(7, fordX + 120, fordY, 0.12) ?? 0;
 	const full = thistlewake.relief?.(7, fordX + 120, fordY, 1) ?? 0;

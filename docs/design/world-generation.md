@@ -208,6 +208,34 @@ Thistlewake used to have no biome profile, so the generator gave a smooth plain 
 
 What the next slice must fix: channels for the drainage (it sits at 20 to 45 percent of the baked network on the hilly tiles, which noise alone does not give), the stability of the extent mask (the calm tile 2,-1 gets 141 m of relief under seed 1234 against 31 m baked), the slope of the hilly tiles (40 to 50 percent high on tile 1,1), the cost per tile, and a capture comparison with the baked tile on a GPU worker.
 
+### Tuning against the baked square (M-1999)
+
+Swept one change at a time with the same tool, then measured on a worker host (two runs):
+
+- **The 60 m folds went.** Their ridged gullies left a hollow in every fold, and a D8 flow that does not fill pits stops in each: without them the drainage of the hilly tiles went from 0.2 to 0.4 of the baked network to 0.5 to 0.9, and one noise call per 2 m sample is saved.
+- **The hills are creased, not ridged.** The valley floors follow the middle isoline of the noise (`|2n - 1|`), a connected line, where the ridged noise left round hollows. The floor is rounded (softness 0.06): a sharp V, sampled on the 32 m lattice, drew steps along every floor in the hillshade.
+- **The hill country is shorter and steadier.** It fades from 900 m to 1600 m from the ford with a 60 m wander (was 1100 m to 2300 m and 250 m), so the calm tile 2,-1 no longer takes hills under some seeds (seed 1234: relief 4.58 times baked before, 0.97 after).
+- **The prairie has swells.** It keeps 0.22 of the hilliness (was 0.12) and 16 m swells at 220 m in the slow relief, so the calm tiles have the baked slope instead of half of it.
+- **The grain is finer and lower:** 0.75 m at 4.6 m (was 1.1 m at 6 m), fading as the hilliness to the power 1.45.
+
+| Tile | Seed | relief | slope | curvature | 64 m blocks | drainage |
+|---|---|---|---|---|---|---|
+| 1,1 | 7 | 0.94 | 1.18 | 0.87 | 1.19 | 1.17 |
+| 1,1 | 11 | 0.94 | 0.94 | 0.90 | 0.79 | 0.62 |
+| 1,1 | 1234 | 0.94 | 0.86 | 0.89 | 0.77 | 0.67 |
+| 0,0 | 7 | 0.94 | 0.90 | 0.81 | 1.06 | 1.08 |
+| 0,0 | 11 | 0.80 | 0.75 | 0.80 | 0.86 | 0.98 |
+| 0,0 | 1234 | 1.10 | 0.92 | 0.83 | 1.03 | 1.26 |
+| 2,-1 | 7 | 1.12 | 1.10 | 0.91 | 1.22 | 0.81 |
+| 2,-1 | 11 | 1.15 | 1.06 | 0.90 | 1.16 | 0.87 |
+| 2,-1 | 1234 | 0.97 | 1.06 | 0.90 | 1.18 | 0.84 |
+
+3 of 45 measures are outside the tolerance, all drainage and all near its edge (0.62, 0.67, 1.26), against 21 before. The sharp crease reached 1 of 45 but drew the steps; the rounder 0.12 gave 6. Generation costs 176 to 187 ms per tile on that worker (max 219), against 237 to 259 ms for the previous profile on the same host, still above the 23 to 105 ms budget.
+
+`node tools/thistlewake-profile.mjs --shade DIR` writes a hillshade of every baked and generated tile (257 x 257 grey PGM, light from the north-west). [The sheet](thistlewake-profile-hillshades.png) shows tiles 1,1, 0,0 and 2,-1 from top to bottom; in each row the baked tile, then seed 7 before and after, then seed 1234 before and after. Read side by side, the numbers do not tell the whole story: the baked hills are cut by branching gullies a few metres deep, which neither profile draws (the old one drew a maze of square folds, the new one smooth slopes with a fine grain), and the prairie swells show the facets of the 32 m lattice. A straight step on tile 0,0, along one row and one column of the field, is there before and after the change and does not come from the profile.
+
+Still to do: branching gullies (an erosion-like pass, which noise alone does not give), the cost per tile, the lattice facets of the swells, then part B, the generated river and ford anchored across the square. The river and the ford wait until the ground matches.
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:

@@ -3,11 +3,14 @@
 // D8 flow at 4 m. The baked tiles are read from assets/region/thistlewake with their own height range; the generated tiles
 // come from the world generator, which has no baked data. Every measure is printed with the CHECK prefix.
 //
-//   node tools/thistlewake-profile.mjs [--seeds 7,11,1234] [--tiles 1:1,0:0,2:-1] [--tolerance 0.25]
+//   node tools/thistlewake-profile.mjs [--seeds 7,11,1234] [--tiles 1:1,0:0,2:-1] [--tolerance 0.25] [--shade DIR]
+//
+// With --shade, every baked and generated tile is also written to DIR as a hillshade (light from the north-west, 4 m a
+// pixel, 257 x 257 grey PGM), to compare the shapes side by side.
 //
 // It reads and computes only: run it on a worker host, never on a developer workstation. The exit code is 1 when a generated
 // measure is outside the tolerance of the baked one, so the script can guard the profile.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -21,6 +24,7 @@ const tiles = argument("tiles", "1:1,0:0,2:-1")
 	.split(",")
 	.map((pair) => pair.split(":").map(Number));
 const tolerance = Number(argument("tolerance", "0.25"));
+const shadeDir = argument("shade", "");
 const line = (text) => console.log(`CHECK ${text}`);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -145,11 +149,34 @@ const { generateTile } = await server.ssrLoadModule(
 	"/src/sim/world/tile-field.ts",
 );
 
+/** A hillshade of the tile at 4 m a pixel, written as a binary PGM, the same light and scale for every tile. */
+function shade(z, name) {
+	if (!shadeDir) return;
+	const side = (grid - 1) / 2 + 1;
+	const pixels = Buffer.alloc(side * side);
+	for (let j = 0; j < side; j++)
+		for (let i = 0; i < side; i++) {
+			const at = Math.min(j * 2, grid - 2) * grid + Math.min(i * 2, grid - 2);
+			const dx = (z[at + 1] - z[at]) / cell;
+			const dy = (z[at + grid] - z[at]) / cell;
+			// Light from the north-west and above: the dot product with the surface normal.
+			const lit =
+				(-dx * -0.5 + -dy * -0.5 + 0.7) / Math.sqrt(dx * dx + dy * dy + 1);
+			pixels[j * side + i] = Math.max(0, Math.min(255, Math.round(lit * 255)));
+		}
+	writeFileSync(
+		join(shadeDir, `${name}.pgm`),
+		Buffer.concat([Buffer.from(`P5 ${side} ${side} 255\n`), pixels]),
+	);
+}
+
 const keys = ["relief", "slope", "curvature", "block64", "drainage"];
 let failures = 0;
 const timings = [];
 for (const [x, z] of tiles) {
-	const baked = measure(bakedHeights(x, z));
+	const bakedZ = bakedHeights(x, z);
+	shade(bakedZ, `baked-${x}_${z}`);
+	const baked = measure(bakedZ);
 	line(
 		`baked tile ${x},${z}: ${keys.map((key) => `${key} ${baked[key].toFixed(3)}`).join(", ")}`,
 	);
@@ -157,7 +184,9 @@ for (const [x, z] of tiles) {
 		const started = performance.now();
 		const made = generateTile(seed, x, z, 2, { startProfile: true });
 		timings.push(performance.now() - started);
-		const got = measure(generatedHeights(made.heights));
+		const madeZ = generatedHeights(made.heights);
+		shade(madeZ, `generated-${x}_${z}-seed-${seed}`);
+		const got = measure(madeZ);
 		const ratios = keys.map((key) => got[key] / baked[key]);
 		const outside = keys.filter(
 			(_key, at) => Math.abs(ratios[at] - 1) > tolerance,
