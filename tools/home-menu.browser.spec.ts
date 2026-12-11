@@ -62,20 +62,46 @@ function menu(page: Page) {
 	return { home, openLoad, load, openSettings, settings };
 }
 
-for (const viewport of [{ width: 1440, height: 900 }]) {
+test.describe(() => {
+	const viewport = { width: 1440, height: 900 };
+	test.use({ viewport });
+
 	test(`opens save cards and returns home at ${viewport.width}px`, async ({
 		page,
 	}) => {
-		await page.setViewportSize(viewport);
 		const { home, openLoad, load, openSettings, settings } = menu(page);
-		const capture = (screen: string, theme: (typeof pageThemes)[number]) =>
-			captureTheme(page, theme, {
+		const capture = async (
+			screen: string,
+			theme: (typeof pageThemes)[number],
+		) => {
+			const options = {
 				path: join(
 					".jarvis-artifacts",
 					`menu-${screen}-${viewport.width}x${viewport.height}-${theme}.png`,
 				),
-				animations: "disabled",
-			});
+				animations: "disabled" as const,
+			};
+			try {
+				await captureTheme(page, theme, options);
+			} catch (error) {
+				if (
+					!(error instanceof Error) ||
+					!error.message.includes("Unable to capture screenshot")
+				)
+					throw error;
+				// Chromium can miss the compositor surface during a visual update.
+				await page.bringToFront();
+				await page.evaluate(
+					() =>
+						new Promise<void>((resolve) => {
+							requestAnimationFrame(() =>
+								requestAnimationFrame(() => resolve()),
+							);
+						}),
+				);
+				await captureTheme(page, theme, options);
+			}
+		};
 		await expect(home.getByRole("link", { name: /^Continuer/ })).toHaveText(
 			/Maëlle, jour 4, 14 h, près du gué/,
 		);
@@ -140,7 +166,7 @@ for (const viewport of [{ width: 1440, height: 900 }]) {
 		await expect(settings).toBeHidden();
 		await expect(openSettings).toBeFocused();
 	});
-}
+});
 
 test("persists quality after two mouse steps and one keyboard step", async ({
 	page,

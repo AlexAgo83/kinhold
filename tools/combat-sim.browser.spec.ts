@@ -3,7 +3,7 @@ import { captureTheme, pageThemes, setPageTheme } from "./capture-themes.mjs";
 
 test.use({ locale: "fr-CA", viewport: { width: 1366, height: 768 } });
 
-const folder = process.env.KINFALL_CAPTURE_DIR ?? "captures";
+const folder = process.env.KINFALL_CAPTURE_DIR ?? ".jarvis-artifacts/captures";
 
 test("the Studio's Combat tab fights a battle out in both themes", async ({
 	page,
