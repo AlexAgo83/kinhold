@@ -49,6 +49,7 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
+import { regionResidents } from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -491,6 +492,11 @@ export async function startRegionSession(
 		hud.fail();
 		return;
 	}
+	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
+	const residents = regionResidents({
+		hours: () => gameHours(clock.elapsed()),
+		site: view.resident.site,
+	});
 	function update() {
 		if (!view) return;
 		const body = lead().card.condition();
@@ -770,6 +776,11 @@ export async function startRegionSession(
 		camp.frame();
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
+		view.resident.show(
+			residents.frame(),
+			gameHours(elapsed) % HOURS_PER_DAY,
+			isMotionReduced(),
+		);
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));
