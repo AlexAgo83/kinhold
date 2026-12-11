@@ -67,6 +67,10 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-field.ts](../src/app/world-field.ts) +test +scenario
 - [src/app/world-frame.ts](../src/app/world-frame.ts)
 - [src/app/world-legend.ts](../src/app/world-legend.ts)
+- [src/app/world-map-image-fog.ts](../src/app/world-map-image-fog.ts)
+- [src/app/world-map-image-labels.ts](../src/app/world-map-image-labels.ts)
+- [src/app/world-map-image-lines.ts](../src/app/world-map-image-lines.ts)
+- [src/app/world-map-image.ts](../src/app/world-map-image.ts) +test +scenario
 - [src/app/world-map.ts](../src/app/world-map.ts) +test
 - [src/app/world-reading.ts](../src/app/world-reading.ts)
 - [src/app/world-relief.ts](../src/app/world-relief.ts) +test
@@ -396,6 +400,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/test-budget-reporter.ts](../tools/test-budget-reporter.ts)
 - [tools/third-party.test.ts](../tools/third-party.test.ts)
 - [tools/update-figure-hashes.mjs](../tools/update-figure-hashes.mjs) +test
+- [tools/world-map-render.mjs](../tools/world-map-render.mjs)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)

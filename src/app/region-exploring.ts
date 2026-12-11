@@ -11,7 +11,7 @@ import type { PlainMessage } from "../ui/catalogs/format-message";
 import type { JournalEntry } from "../ui/region-hud-panels";
 
 /** The catalog name of each place of the plan. */
-const placeNames = {
+export const placeNames = {
 	lanternfell: "worldPlaceLanternfell",
 	"furrow-market": "worldPlaceFurrowMarket",
 	"salt-post": "worldPlaceSaltPost",
