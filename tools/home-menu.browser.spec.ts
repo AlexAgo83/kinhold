@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { captureTheme, pageThemes, setPageTheme } from "./capture-themes.mjs";
 
 test.use({ locale: "fr-CA", reducedMotion: "reduce", colorScheme: "light" });
 
@@ -61,20 +62,46 @@ function menu(page: Page) {
 	return { home, openLoad, load, openSettings, settings };
 }
 
-for (const viewport of [{ width: 1440, height: 900 }]) {
+test.describe(() => {
+	const viewport = { width: 1440, height: 900 };
+	test.use({ viewport });
+
 	test(`opens save cards and returns home at ${viewport.width}px`, async ({
 		page,
 	}) => {
-		await page.setViewportSize(viewport);
 		const { home, openLoad, load, openSettings, settings } = menu(page);
-		const capture = (screen: string, theme: string) =>
-			page.screenshot({
+		const capture = async (
+			screen: string,
+			theme: (typeof pageThemes)[number],
+		) => {
+			const options = {
 				path: join(
 					".jarvis-artifacts",
 					`menu-${screen}-${viewport.width}x${viewport.height}-${theme}.png`,
 				),
-				animations: "disabled",
-			});
+				animations: "disabled" as const,
+			};
+			try {
+				await captureTheme(page, theme, options);
+			} catch (error) {
+				if (
+					!(error instanceof Error) ||
+					!error.message.includes("Unable to capture screenshot")
+				)
+					throw error;
+				// Chromium can miss the compositor surface during a visual update.
+				await page.bringToFront();
+				await page.evaluate(
+					() =>
+						new Promise<void>((resolve) => {
+							requestAnimationFrame(() =>
+								requestAnimationFrame(() => resolve()),
+							);
+						}),
+				);
+				await captureTheme(page, theme, options);
+			}
+		};
 		await expect(home.getByRole("link", { name: /^Continuer/ })).toHaveText(
 			/Maëlle, jour 4, 14 h, près du gué/,
 		);
@@ -82,45 +109,64 @@ for (const viewport of [{ width: 1440, height: 900 }]) {
 			home.getByRole("button", { name: /^Multijoueur/ }),
 		).toBeDisabled();
 		await expect(openLoad).toHaveText(/3 sauvegardes/);
-		for (const theme of ["parchment", "dusk"]) {
-			if (theme === "dusk")
-				await mouseClick(
-					page,
-					page.getByRole("button", { name: "Crépuscule", exact: true }),
-				);
-			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-			await capture("home", theme);
-			await mouseClick(page, openLoad);
-			const cards = load.getByRole("link");
-			await expect(cards).toHaveCount(3);
-			await expect(cards.first()).toContainText("Jour 4, 14 h");
-			await expect(cards.first()).toContainText(
-				"Sauvegarde automatique, il y a",
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"parchment",
+		);
+		await capture("home", "parchment");
+		await mouseClick(
+			page,
+			page.getByRole("button", { name: "Crépuscule", exact: true }),
+		);
+		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
+		await capture("home", "dusk");
+		await mouseClick(
+			page,
+			page.getByRole("button", { name: "Parchemin", exact: true }),
+		);
+
+		// Save metadata, dialog controls and focus restoration are independent of the theme.
+		await mouseClick(page, openLoad);
+		const cards = load.getByRole("link");
+		await expect(cards).toHaveCount(3);
+		await expect(cards.first()).toContainText("Jour 4, 14 h");
+		await expect(cards.first()).toContainText("Sauvegarde automatique, il y a");
+		await expect(cards.nth(1)).toContainText("Sauvegarde manuelle, hier");
+		await expect(load.locator("[data-light]")).toHaveCount(3);
+		for (const [index, light] of ["day", "dusk", "night"].entries())
+			await expect(cards.nth(index).locator("[data-light]")).toHaveAttribute(
+				"data-light",
+				light,
 			);
-			await expect(cards.nth(1)).toContainText("Sauvegarde manuelle, hier");
-			await expect(load.locator("[data-light]")).toHaveCount(3);
-			for (const [index, light] of ["day", "dusk", "night"].entries())
-				await expect(cards.nth(index).locator("[data-light]")).toHaveAttribute(
-					"data-light",
-					light,
-				);
+		for (const theme of pageThemes) {
+			await setPageTheme(page, theme);
+			await expect(load).toBeVisible();
 			await capture("load", theme);
-			await mouseClick(
-				page,
-				load.getByRole("button", { name: "Retour à l'accueil" }),
-			);
-			await expect(load).toBeHidden();
-			await expect(openLoad).toBeFocused();
-			await mouseClick(page, openSettings);
-			await expect(settings.getByRole("tab")).toHaveCount(4);
-			await expect(settings.locator("select")).toHaveCount(0);
-			await capture("settings", theme);
-			await page.keyboard.press("Escape");
-			await expect(settings).toBeHidden();
-			await expect(openSettings).toBeFocused();
 		}
+		await setPageTheme(page, "parchment");
+		await mouseClick(
+			page,
+			load.getByRole("button", { name: "Retour à l'accueil" }),
+		);
+		await expect(load).toBeHidden();
+		await expect(openLoad).toBeFocused();
+		await mouseClick(page, openSettings);
+		await expect(settings.getByRole("tab")).toHaveCount(4);
+		await expect(settings.locator("select")).toHaveCount(0);
+		await expect(settings).toBeVisible();
+		await capture("settings", "parchment");
+		await mouseClick(
+			page,
+			settings.getByRole("button", { name: "Valeur suivante pour Thème" }),
+		);
+		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
+		await expect(settings).toBeVisible();
+		await capture("settings", "dusk");
+		await page.keyboard.press("Escape");
+		await expect(settings).toBeHidden();
+		await expect(openSettings).toBeFocused();
 	});
-}
+});
 
 test("persists quality after two mouse steps and one keyboard step", async ({
 	page,

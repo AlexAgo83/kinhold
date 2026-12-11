@@ -13,3 +13,29 @@ export function captureThemes() {
 	}
 	return [...themes];
 }
+
+export const pageThemes = /** @type {const} */ (["parchment", "dusk"]);
+
+/** @param {(typeof pageThemes)[number]} theme */
+export function capturesPageTheme(theme) {
+	return captureThemes().includes(theme === "parchment" ? "light" : "dark");
+}
+
+/**
+ * @param {import("@playwright/test").Page} page
+ * @param {(typeof pageThemes)[number]} theme
+ */
+export async function setPageTheme(page, theme) {
+	await page.evaluate((value) => {
+		document.documentElement.dataset.theme = value;
+	}, theme);
+}
+
+/**
+ * @param {import("@playwright/test").Page} page
+ * @param {(typeof pageThemes)[number]} theme
+ * @param {import("@playwright/test").PageScreenshotOptions & {path: string}} options
+ */
+export async function captureTheme(page, theme, options) {
+	if (capturesPageTheme(theme)) await page.screenshot(options);
+}
