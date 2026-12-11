@@ -8,6 +8,7 @@ import { fieldOfView, startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
 import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
+import type { Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
 import { residentSite } from "../sim/resident";
@@ -188,6 +189,8 @@ export async function startRegionSession(
 			? window.kinfallTestClock.roamSeed
 			: Math.floor(Math.random() * 2 ** 32),
 		calm: window.kinfallTestClock?.calm,
+		deerManaged: (deer: Dog): boolean => residents.huntingDeer(deer),
+		keepsDeer: (deer: Dog): boolean => residents.keepsDeer(deer),
 		journal,
 		walk: (index, point) => view?.walkToGround(point, [index]),
 		pause: () => settings.pauseOnFight && setSpeed(0),
@@ -523,7 +526,12 @@ export async function startRegionSession(
 			campSize,
 		),
 		size: campSize,
-		world: lootPlants(containers, view.resident.start, pack.hostiles),
+		world: lootPlants(containers, view.resident.start, pack.hostiles, {
+			animals: pack.huntingAnimals,
+			wind: (hours) => windAt(hours).direction,
+			died: (index, deer, hours) => loot.leave(index, deer, [], true, hours),
+			take: loot.takeGame,
+		}),
 		saved: loaded?.session,
 		savedOlder: loaded?.session?.resident,
 		company: () => view?.placements()[leader]?.position,
@@ -549,6 +557,15 @@ export async function startRegionSession(
 				return;
 			}
 			const nameKey = residentNameKeys[event.name] ?? "residentName0";
+			if (event.kind === "huntEscaped" || event.kind === "huntReturned") {
+				journal((msg) => {
+					const name = msg(nameKey);
+					return event.kind === "huntEscaped"
+						? msg("hudEventCampHuntEscaped", { name })
+						: msg("hudEventCampHuntReturned", { name, rations: event.rations });
+				}, at);
+				return;
+			}
 			const roleKey = event.role && residentRoleKeys[event.role];
 			journal(
 				(msg) =>
