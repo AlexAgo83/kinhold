@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { places } from "./world/world-plan";
 import {
 	createPlaceStates,
 	heardAtStart,
@@ -7,7 +8,6 @@ import {
 	visitPlaces,
 	visitReach,
 } from "./world-places";
-import { places } from "./world/world-plan";
 
 describe("the places the company knows", () => {
 	it("hears the three nearest places beyond the baked square from the start, and knows no other", () => {

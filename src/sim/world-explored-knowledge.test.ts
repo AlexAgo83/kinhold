@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { exploredCount } from "./world-explored";
 import {
 	createKnowledge,
 	knowledgeFromSave,
 	knowledgeToSave,
 	walkTo,
 } from "./world-explored-knowledge";
-import { exploredCount } from "./world-explored";
 
 describe("what the company knows of the Broad", () => {
 	it("walking marks tiles and reports the places newly visited", () => {

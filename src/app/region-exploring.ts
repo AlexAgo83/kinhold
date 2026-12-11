@@ -1,4 +1,5 @@
 import type { MapPoint } from "../sim/point";
+import type { Place } from "../sim/world/world-plan";
 import {
 	createKnowledge,
 	knowledgeFromSave,
@@ -6,7 +7,6 @@ import {
 	type WorldKnowledgeSave,
 	walkTo,
 } from "../sim/world-explored-knowledge";
-import type { Place } from "../sim/world/world-plan";
 import type { PlainMessage } from "../ui/catalogs/format-message";
 import type { JournalEntry } from "../ui/region-hud-panels";
 

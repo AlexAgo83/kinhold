@@ -1,3 +1,4 @@
+import type { Place } from "./world/world-plan";
 import {
 	createExplored,
 	type Explored,
@@ -14,7 +15,6 @@ import {
 	placesToSave,
 	visitPlaces,
 } from "./world-places";
-import type { Place } from "./world/world-plan";
 
 /** What the company knows of the Broad: the tiles it has walked and the places it has heard of or visited. */
 export type WorldKnowledge = { explored: Explored; places: PlaceStates };
