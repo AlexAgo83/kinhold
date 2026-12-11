@@ -4,7 +4,14 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { biomeStarts } from "./capture-biome-walk";
-import { frameTimes, reloadAt, saveFromMenu } from "./capture-generated-tile";
+import {
+	frameTimes,
+	reloadAt,
+	saveFromMenu,
+	settleFrames,
+	timed,
+	waitFloraBuilt,
+} from "./capture-generated-tile";
 import { click } from "./capture-helmet";
 
 const french = JSON.parse(
@@ -25,21 +32,33 @@ export async function biomeLookShots(
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
 	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome ${which}`);
-	await saveFromMenu(page);
-	await reloadAt(page, start.x, { feet: true, north: start.y });
+	await timed(`biome-look ${biome} save`, () => saveFromMenu(page));
+	await timed(`biome-look ${biome} reload`, () =>
+		reloadAt(page, start.x, { feet: true, north: start.y }),
+	);
 	await face();
-	await expect
-		.poll(async () => Number(await canvas.getAttribute("data-detail-tiles")), {
-			timeout: 120_000,
-		})
-		.toBeGreaterThan(1);
-	// The plants are built a few at a time after the ground: give the last of them time to appear.
-	await page.waitForTimeout(10_000);
-	const frames = await frameTimes(page);
+	await timed(`biome-look ${biome} ground`, () =>
+		expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1),
+	);
+	// The plants are built a few at a time after the ground: wait until the renderer has none left to build
+	// (the old 10 s sleep is the ceiling).
+	await timed(`biome-look ${biome} plants`, () =>
+		waitFloraBuilt(page, canvas, 10_000),
+	);
+	const frames = await timed(`biome-look ${biome} frames`, () =>
+		frameTimes(page),
+	);
 	console.log(
 		`CHECK biome-look ${biome} frame mean ${frames.mean.toFixed(1)} worst ${frames.worst.toFixed(1)}`,
 	);
-	await shot(`biome-look-${biome}-east`);
+	await timed(`biome-look ${biome} east shot`, () =>
+		shot(`biome-look-${biome}-east`),
+	);
 	const { width, height } = { width: 1366, height: 768 };
 	for (const [side, pixels] of [
 		["left", -260],
@@ -51,8 +70,13 @@ export async function biomeLookShots(
 			await page.mouse.move(width / 2 + (pixels * step) / 10, height - 180);
 		await page.mouse.up({ button: "middle" });
 		await page.mouse.move(683, 120);
-		await page.waitForTimeout(4000);
-		await shot(`biome-look-${biome}-${side}`);
+		await timed(`biome-look ${biome} ${side} turn`, async () => {
+			await waitFloraBuilt(page, canvas, 4000);
+			await settleFrames(page, 4000);
+		});
+		await timed(`biome-look ${biome} ${side} shot`, () =>
+			shot(`biome-look-${biome}-${side}`),
+		);
 	}
 }
 
@@ -75,23 +99,35 @@ export async function biomeLightShots(
 	face: () => Promise<void>,
 	when: "noon" | "dusk",
 ) {
-	await saveFromMenu(page);
+	const began = Date.now();
+	await timed("biome-light save", () => saveFromMenu(page));
 	for (const [biome, spot] of Object.entries(lightSpots)) {
-		await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+		await timed(`biome-light ${biome} reload`, () =>
+			reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 }),
+		);
 		await face();
-		await expect
-			.poll(
-				async () => Number(await canvas.getAttribute("data-detail-tiles")),
-				{ timeout: 120_000 },
-			)
-			.toBeGreaterThan(1);
-		await page.waitForTimeout(10_000);
-		const frames = await frameTimes(page);
+		await timed(`biome-light ${biome} ground`, () =>
+			expect
+				.poll(
+					async () => Number(await canvas.getAttribute("data-detail-tiles")),
+					{ timeout: 120_000 },
+				)
+				.toBeGreaterThan(1),
+		);
+		await timed(`biome-light ${biome} plants`, () =>
+			waitFloraBuilt(page, canvas, 10_000),
+		);
+		const frames = await timed(`biome-light ${biome} frames`, () =>
+			frameTimes(page),
+		);
 		console.log(
 			`CHECK biome-light ${biome} ${when} frame mean ${frames.mean.toFixed(1)} worst ${frames.worst.toFixed(1)}`,
 		);
-		await shot(`biome-light-${biome}-${when}`);
+		await timed(`biome-light ${biome} shot`, () =>
+			shot(`biome-light-${biome}-${when}`),
+		);
 	}
+	console.log(`CHECK step biome-light total ${Date.now() - began} ms`);
 }
 
 /**
@@ -109,7 +145,9 @@ export async function biomeEveningShots(
 	await saveFromMenu(page);
 	for (const biome of ["ochre", "lantern"] as const) {
 		const spot = lightSpots[biome];
-		await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+		await timed(`biome-evening ${biome} reload`, () =>
+			reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 }),
+		);
 		await face();
 		await expect
 			.poll(
@@ -117,7 +155,7 @@ export async function biomeEveningShots(
 				{ timeout: 120_000 },
 			)
 			.toBeGreaterThan(1);
-		await page.waitForTimeout(6_000);
+		await waitFloraBuilt(page, canvas, 6_000);
 		await shot(`biome-evening-${biome}-${hour ?? 17}h`);
 	}
 }

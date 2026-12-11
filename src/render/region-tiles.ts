@@ -173,6 +173,7 @@ export async function createRegionTiles(
 	let revision = 0;
 	let live = 0;
 	canvas.dataset.detailTiles = "0";
+	canvas.dataset.floraPending = "true";
 	// What the streaming holds, for the browser tests and the notes: tiles loading, loaded or built,
 	// and the bytes of their stored heights and ground weights (the meshes and textures come on top).
 	const reportHeld = () => {
@@ -383,8 +384,13 @@ export async function createRegionTiles(
 		height,
 		updateDetail,
 		stream,
-		dress: (x: number, y: number, z: number, deadline: number) =>
-			dress(x, y, z, height(x, z), revision, deadline),
+		dress: (x: number, y: number, z: number, deadline: number) => {
+			dress(x, y, z, height(x, z), revision, deadline);
+			// For the captures and tests: plants are still being built until this reads false.
+			const pending = String(dress.pending(revision));
+			if (canvas.dataset.floraPending !== pending)
+				canvas.dataset.floraPending = pending;
+		},
 		walkable,
 	};
 }
