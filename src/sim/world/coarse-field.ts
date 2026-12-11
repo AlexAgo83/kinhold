@@ -1,6 +1,7 @@
 import { smoothstep } from "./biome-profile";
 import { fractalNoise } from "./noise";
 import {
+	anyCell,
 	falloff,
 	riverDistanceSquared,
 	riverReach,
@@ -214,7 +215,10 @@ export function generateCoarseField(
 			const y = planMinY + row * coarseCell * stride;
 			const index = row * side + column;
 			const blend = biomeWeightsAt(seed, x, y);
-			heights[index] = encodeHeight(coarseHeightAt(seed, x, y, blend), range);
+			const own = coarseHeightAt(seed, x, y, blend);
+			const height =
+				stride > 1 ? underGorge(seed, x, y, stride, own, blend) : own;
+			heights[index] = encodeHeight(height, range);
 			for (let k = 0; k < 4; k++)
 				weights[index * 4 + k] = Math.floor((blend[k] as number) * 255 + 0.5);
 		}
@@ -231,6 +235,31 @@ export function generateCoarseField(
 		heights,
 		weights,
 	};
+}
+
+/**
+ * A sample of a field coarser than 32 m near the Ochre gorge (M-2001). The gorge is narrower than such a
+ * field's cells, so a sample beside it stands above its floor and the distant mesh drawn from the field
+ * would cover the gorge. Within reach of the river, the sample is held at most at the gorge bed one cell
+ * further south: the bed falls southwards, so that is the lowest the floor goes within the sample's cells.
+ */
+function underGorge(
+	seed: number,
+	x: number,
+	y: number,
+	stride: number,
+	height: number,
+	blend: readonly number[],
+): number {
+	const cell = coarseCell * stride;
+	const reach = cell * 1.5 + gorgeEdge;
+	if (y - cell >= gorgeStartY || (blend[ochreIndex] as number) <= 0)
+		return height;
+	const waters = waterways(seed);
+	if (!anyCell(waters.rivers, x - reach, y - reach, x + reach, y + reach))
+		return height;
+	if (riverDistanceSquared(waters, x, y) >= reach * reach) return height;
+	return Math.min(height, gorgeTop - gorgeFall * (gorgeStartY - (y - cell)));
 }
 
 /**

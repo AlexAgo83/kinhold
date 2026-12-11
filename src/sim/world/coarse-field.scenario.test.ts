@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { checksum } from "./checksum";
 import { coarseHeightAt, generateCoarseField } from "./coarse-field";
+import { waterways } from "./polylines";
 
 test("the coarse field gives the same bytes for the same seed and others for another", () => {
 	const a = generateCoarseField(7, 32);
@@ -13,8 +14,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 	expect(differs).toBe(true);
 });
 
-// Re-pinned by M-2001: the gorge of the Great river through the Ochre Steps.
-const PINNED_HEIGHTS = 3238250333;
+// Re-pinned by M-2001: the gorge of the Great river through the Ochre Steps, and a coarser field kept under it.
+const PINNED_HEIGHTS = 1906435725;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
@@ -22,4 +23,32 @@ test("the coarse field is pinned: any change of the algorithm changes these chec
 	expect(field.side).toBe(33);
 	expect(checksum(field.heights)).toBe(PINNED_HEIGHTS);
 	expect(checksum(field.weights)).toBe(PINNED_WEIGHTS);
+});
+
+test("the 128 m field the distant mesh draws stays under the floor of the Ochre gorge", () => {
+	// The gorge is narrower than a 128 m cell: read at its corners and blended, the field must not stand
+	// above the 32 m ground along the river, or the distant mesh covers the gorge (M-2001).
+	const seed = 7;
+	const field = generateCoarseField(seed, 4);
+	const decode = (value: number) =>
+		field.range.min + value * ((field.range.max - field.range.min) / 65535);
+	const segments = waterways(seed).rivers.segments;
+	let checked = 0;
+	for (let k = 0; k < segments.length / 4; k++) {
+		const x = segments[k * 4] as number;
+		const y = segments[k * 4 + 1] as number;
+		if (y > -6000 || y < -15000) continue;
+		const u = (x - field.minX) / field.cell;
+		const v = (y - field.minY) / field.cell;
+		const c = Math.floor(u);
+		const r = Math.floor(v);
+		const at = (cc: number, rr: number) =>
+			decode(field.heights[rr * field.side + cc] ?? 0);
+		const blended =
+			(at(c, r) * (1 - (u - c)) + at(c + 1, r) * (u - c)) * (1 - (v - r)) +
+			(at(c, r + 1) * (1 - (u - c)) + at(c + 1, r + 1) * (u - c)) * (v - r);
+		expect(blended).toBeLessThanOrEqual(coarseHeightAt(seed, x, y) + 0.05);
+		checked++;
+	}
+	expect(checked).toBeGreaterThan(20);
 });
