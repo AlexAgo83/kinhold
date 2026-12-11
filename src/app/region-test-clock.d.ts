@@ -10,6 +10,8 @@ interface Window {
 		hour?: number;
 		/** The world seed of a new game's wandering bands: without one, browser tests keep the scripted pack and raiders. */
 		roamSeed?: number;
+		/** The world seed of a new game's generated Broad: without one it is drawn, so a test can compare two worlds. */
+		worldSeed?: number;
 		/** Turns where a new game arrives (`chooseArrival`), so a capture can show two arrivals. */
 		arrivalSeed?: number;
 		/** A new game starts at the region's start by the river, as before arrivals were chosen: the swim test. */
