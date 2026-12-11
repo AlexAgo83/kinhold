@@ -19,10 +19,13 @@ test("a biome's own species is absent from the baked square and other biomes and
 		[0, 0],
 		[4096, 4096],
 		[6000, 1000],
-		[19000, -8000],
 	] as const)
 		for (const kind of speciesKinds)
 			expect(dressing.at(x, y)[kind]).toBeLessThan(0.05);
+	// Far in Saltmeadow only its own glasswort grows.
+	for (const kind of speciesKinds)
+		if (kind !== "glasswort")
+			expect(dressing.at(19000, -8000)[kind]).toBeLessThan(0.05);
 	// Deep in Lanternfell the pines grow at least as thickly as the shared trees.
 	const lantern = dressing.at(-6000, 14000);
 	expect(lantern.pine).toBeGreaterThan(1.6);
@@ -33,6 +36,13 @@ test("a biome's own species is absent from the baked square and other biomes and
 	expect(ochre.thorn).toBeGreaterThan(1.5);
 	expect(ochre.acacia).toBeGreaterThan(0.8);
 	expect(ochre.pine).toBeLessThan(0.05);
+	expect(ochre.glasswort).toBeLessThan(0.05);
+	// Deep in Saltmeadow the glasswort is thick and none of the other biomes' species grows.
+	const salt = dressing.at(15200, -4200);
+	console.log(`CHECK saltmeadow glasswort ${salt.glasswort.toFixed(2)}`);
+	expect(salt.glasswort).toBeGreaterThan(1.2);
+	expect(salt.glasswort).toBeLessThanOrEqual(dressing.peak.glasswort);
+	expect(salt.thorn + salt.pine + salt.acacia).toBeLessThan(0.05);
 });
 
 test("a point of Thistlewake beyond the apron plants like the meadow within the patchiness", () => {

@@ -222,10 +222,63 @@ def acacia(variant):
     return f"acacia_0{variant + 1}", built, True
 
 
+def glasswort_stems(seed, colours):
+    """Glasswort stems seen side on: a few thick, upright, jointed succulent stems from the bottom middle,
+    each segment a swollen bead with a dark joint ring, branching in short opposite pairs like a candelabrum."""
+    rng = random.Random(seed)
+    canvas = Canvas(256, 256)
+    joint_dark = 0.55
+
+    def grow(x, y, angle, segments, size, radius, depth):
+        colour = shade(rng, rng.choice(colours), 0.06)
+        for segment in range(segments):
+            angle += rng.uniform(-0.06, 0.06)
+            end = (x + math.sin(angle) * size, y + math.cos(angle) * size)
+            end = (min(0.96, max(0.04, end[0])), min(0.95, end[1]))
+            mid = ((x + end[0]) / 2, (y + end[1]) / 2)
+            canvas.stroke((x, y), mid, radius * 0.85, radius * 1.1, colour)
+            canvas.stroke(mid, end, radius * 1.1, radius * 0.9, shade(rng, colour, 0.03))
+            canvas.dab(end[0] * 256, end[1] * 256, radius * 0.9, tuple(c * joint_dark for c in colour))
+            if depth > 0 and segment in (1, 3):
+                for turn in (-1, 1):
+                    grow(*end, angle + turn * rng.uniform(0.6, 0.9), max(2, segments - segment - 2),
+                         size * 0.85, radius * 0.8, depth - 1)
+            x, y = end
+        canvas.dab(x * 256, y * 256, radius * 1.05, shade(rng, colour, 0.05))
+
+    for _ in range(3):
+        grow(0.5 + rng.uniform(-0.1, 0.1), 0.0, rng.uniform(-0.25, 0.25), rng.randint(6, 8), 0.11, 6.0, 1)
+    return canvas
+
+
+def glasswort(variant):
+    """A Saltmeadow glasswort tuft: a low clump of upright jointed red stems; the second variant is the
+    grey-green tuft of the edges, only its tips turning red."""
+    height, width, cards, seed, tones = [
+        (0.38, 0.5, 9, 83, ("#a3322b", "#b8463a", "#8e2a2a", "#c25a3c")),
+        (0.3, 0.45, 8, 97, ("#7f8a6a", "#8f9478", "#a14a3a", "#76806a")),
+    ][variant]
+    rng = random.Random(seed)
+    stems = material(f"glasswort-stems-{variant}",
+                     glasswort_stems(seed, [hex_rgb(c) for c in tones]).image(f"glasswort-stems-{variant}"))
+    built = Builder()
+    for _ in range(cards):
+        a = rng.uniform(0, math.tau)
+        lean = rng.uniform(0.0, 0.45)
+        base = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0, width * 0.2)
+        out = Vector((math.cos(a) * math.sin(lean), math.sin(a) * math.sin(lean), math.cos(lean)))
+        along = out * height * rng.uniform(0.85, 1.1)
+        across = Vector((-math.sin(a), math.cos(a), 0))
+        built.card(stems, base, along, across * width * rng.uniform(0.6, 0.8))
+    return f"glasswort_0{variant + 1}", built, False
+
+
+
 species = {
     "pine": [lambda: pine(0), lambda: pine(1), lambda: pine(2)],
     "thorn": [lambda: thorn(0), lambda: thorn(1)],
     "acacia": [lambda: acacia(0)],
+    "glasswort": [lambda: glasswort(0), lambda: glasswort(1)],
 }
 
 

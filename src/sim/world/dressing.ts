@@ -30,7 +30,7 @@ export const dressingKinds = [
  * Plants that belong to one biome only: unlike the kinds above, which are 1 over the baked square, a species
  * is 0 there and on the meadow, and grows only as far as its biome reaches.
  */
-export const speciesKinds = ["pine", "thorn", "acacia"] as const;
+export const speciesKinds = ["pine", "thorn", "acacia", "glasswort"] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
 export type DressingKind = SharedKind | SpeciesKind;
@@ -88,6 +88,8 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	// Ochre Steps' thorn scrub, and its rare acacias.
 	thorn: [0, 0, 2.2, 0],
 	acacia: [0, 0, 1.2, 0],
+	// Saltmeadow's glasswort tufts.
+	glasswort: [0, 2.2, 0, 0],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
