@@ -60,13 +60,17 @@ tests, the build, the code map and the secret scan.
   and "pause on fight" (on by default) freezes the clock, so any spec that lets game time pass starved or stalled
   behind it. `installRegionClock` now sets `calm: true` (no scripted dusk pack, no scripted raiders); the loot and
   capture specs, which are about those fights, pass `calm: false`.
-- **Known remaining failures** (each fails alone too): `tools/idle-poses.browser.spec.ts:110` (the click on "Homme
-  moyen" in the 375 px Studio leaves the woman selected) and the "Fouiller walks to the bag" step of
-  `tools/region-loot.browser.spec.ts:62` (the walk to the bag never opens the loot panel within 20 game seconds). The
-  hover, cursor and card steps of that spec now pass.
+- **Known remaining failure** (it fails alone too): the "Cueillir walks to a bush" step of
+  `tools/region-loot.browser.spec.ts:63`: a held right press on the bush's projected point (on screen, 530 by 233 px in
+  the 960 by 650 viewport, clear of every panel) never opens the "Buisson à baies" menu within 10 s. The bag, sword and
+  chest steps before it now pass; the bush and the herb patch after it have not run. The cause is not found yet.
 - **Stale expectations retargeted (slice 2).** The leader under the pointer shows the move cursor
   (`region-hover.ts`), so the loot spec reads "move" there and the "trade" cursor of an unselected ally is read in
-  `region-company.browser.spec.ts`, which has two members. The chest zoom in `region-hud.browser.spec.ts` is read against
+  `region-company.browser.spec.ts`, which has two members. The loot spec's walks to the bag, sword, bush and herbs now
+  run calm (the raider's body test keeps the scripted raiders): "pause on fight" froze the clock the first time they
+  showed, so the walk to the bag never progressed. In the 375 px Studio the facts panel covers the model's row at every
+  scroll position, so `idle-poses.browser.spec.ts` selects it from the keyboard when no scroll position gives a hit.
+  The chest zoom in `region-hud.browser.spec.ts` is read against
   where the camera started (each wheel notch scales the distance by `exp(0.0015 * delta)`), not against a fixed 22 m
   from an older start distance. The Studio list counts the model file (115,147 triangles for the man) and the preview
   adds the generated hammered helmet that `addGeneratedHelmets` seats on every average-outfit figure (2,873), so the two
