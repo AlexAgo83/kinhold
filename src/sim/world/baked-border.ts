@@ -2,10 +2,11 @@ import { bakedBorderData } from "./baked-border-data";
 
 /**
  * The border of Thistlewake's baked square, as the generator's boundary condition: generated ground
- * next to the baked area takes the baked edge heights and gives them up over `apronReach` metres, so
- * the two meet without a step (world-generation.md, "Edge of the baked area"). The heights come from
- * the baked tiles themselves (tools/bake-border.mjs) and the blend is a pure function of the world
- * position, so two generated tiles agree on their shared edge exactly as they do without it.
+ * next to the baked area takes the baked edge heights and the baked edge ground blend and gives them
+ * up over `apronReach` metres, so the two meet without a step or a colour seam (world-generation.md,
+ * "Edge of the baked area"). The data come from the baked tiles themselves (tools/bake-border.mjs)
+ * and the blend is a pure function of the world position, so two generated tiles agree on their
+ * shared edge exactly as they do without it.
  */
 const { min, max, spacing, range } = bakedBorderData;
 const sampleCount = (max - min) / spacing + 1;
@@ -16,9 +17,9 @@ export const apronReach = 768;
 const alphabet =
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/** Decodes base64 text of little-endian uint16 values (the simulation layer has no `atob`). */
-function decode(text: string): Uint16Array {
-	const bytes = new Uint8Array(sampleCount * 2);
+/** Decodes base64 text into `length` bytes (the simulation layer has no `atob`). */
+function bytesOf(text: string, length: number): Uint8Array {
+	const bytes = new Uint8Array(length);
 	let bits = 0;
 	let held = 0;
 	let written = 0;
@@ -32,6 +33,12 @@ function decode(text: string): Uint16Array {
 			bytes[written++] = (bits >> held) & 255;
 		}
 	}
+	return bytes;
+}
+
+/** Decodes base64 text of little-endian uint16 values. */
+function decode(text: string): Uint16Array {
+	const bytes = bytesOf(text, sampleCount * 2);
 	const values = new Uint16Array(sampleCount);
 	for (let index = 0; index < sampleCount; index++)
 		values[index] =
@@ -43,6 +50,24 @@ const west = decode(bakedBorderData.west);
 const east = decode(bakedBorderData.east);
 const south = decode(bakedBorderData.south);
 const north = decode(bakedBorderData.north);
+/** The ground blend along each side: the earth weight then the pebbles weight, a byte each. */
+const mixWest = bytesOf(bakedBorderData.mix.west, sampleCount * 2);
+const mixEast = bytesOf(bakedBorderData.mix.east, sampleCount * 2);
+const mixSouth = bytesOf(bakedBorderData.mix.south, sampleCount * 2);
+const mixNorth = bytesOf(bakedBorderData.mix.north, sampleCount * 2);
+
+/** A point where the baked river leaves the square, with the unit direction it leaves in. */
+export type RiverExit = { x: number; y: number; dx: number; dy: number };
+
+/**
+ * Where the baked river crosses the south and the north border, and the unit direction (`dx`, `dy`)
+ * it leaves the square in, so the generated river can start on the same point and bend away from the
+ * same heading instead of kinking at the border.
+ */
+export const bakedRiverExits: readonly [RiverExit, RiverExit] = [
+	bakedBorderData.riverExits[0] as RiverExit,
+	bakedBorderData.riverExits[1] as RiverExit,
+];
 
 /** The baked height, in metres, at the border sample `index` of a side. */
 function metres(side: Uint16Array, index: number): number {
@@ -80,6 +105,9 @@ type BorderPoint = {
 	y: number;
 	/** The baked height at that border point, in metres. */
 	height: number;
+	/** The baked earth and pebbles weights of the ground blend at that border point, 0 to 255. */
+	earth: number;
+	pebbles: number;
 };
 
 const clamp = (value: number) => Math.min(Math.max(value, min), max);
@@ -106,18 +134,32 @@ export function borderPoint(x: number, y: number): BorderPoint {
 	}
 	const dx = x - borderX;
 	const dy = y - borderY;
-	let height: number;
-	if (borderX === max)
-		height = metres(east, Math.round((borderY - min) / spacing));
-	else if (borderX === min)
-		height = metres(west, Math.round((borderY - min) / spacing));
-	else if (borderY === max)
-		height = metres(north, Math.round((borderX - min) / spacing));
-	else height = metres(south, Math.round((borderX - min) / spacing));
+	let side: Uint16Array;
+	let ground: Uint8Array;
+	let index: number;
+	if (borderX === max) {
+		side = east;
+		ground = mixEast;
+		index = Math.round((borderY - min) / spacing);
+	} else if (borderX === min) {
+		side = west;
+		ground = mixWest;
+		index = Math.round((borderY - min) / spacing);
+	} else if (borderY === max) {
+		side = north;
+		ground = mixNorth;
+		index = Math.round((borderX - min) / spacing);
+	} else {
+		side = south;
+		ground = mixSouth;
+		index = Math.round((borderX - min) / spacing);
+	}
 	return {
 		distanceSquared: outsideX || outsideY ? dx * dx + dy * dy : 0,
 		x: borderX,
 		y: borderY,
-		height,
+		height: metres(side, index),
+		earth: ground[index * 2] as number,
+		pebbles: ground[index * 2 + 1] as number,
 	};
 }

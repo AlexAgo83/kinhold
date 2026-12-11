@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { apronReach, borderPoint, touchesApron } from "./baked-border";
+import {
+	apronReach,
+	bakedRiverExits,
+	borderPoint,
+	touchesApron,
+} from "./baked-border";
 
 const tile = 1024;
 /** The baked square of Thistlewake, in metres on both axes. */
@@ -54,4 +59,24 @@ test("only tiles next to the baked square need the blend", () => {
 
 test("the apron is narrower than a tile, so no tile two away from the square needs it", () => {
 	expect(apronReach).toBeLessThan(tile);
+});
+
+test("the border carries the baked ground blend: weights are bytes and a river crossing is pebbles", () => {
+	const point = borderPoint(bakedSquare.min, 0);
+	expect(point.earth).toBeGreaterThanOrEqual(0);
+	expect(point.earth + point.pebbles).toBeLessThanOrEqual(255);
+	// The baked river leaves the square at the south border, on the pebbles of its own bed.
+	const [south, north] = bakedRiverExits;
+	expect(borderPoint(south.x, south.y - 1).pebbles).toBeGreaterThan(100);
+	expect(borderPoint(north.x, north.y + 1).pebbles).toBeGreaterThan(100);
+});
+
+test("the baked river exits point away from the square", () => {
+	const [south, north] = bakedRiverExits;
+	expect(south.y).toBe(bakedSquare.min);
+	expect(north.y).toBe(bakedSquare.max);
+	expect(south.dy).toBeLessThan(0);
+	expect(north.dy).toBeGreaterThan(0);
+	expect(south.dx ** 2 + south.dy ** 2).toBeCloseTo(1, 3);
+	expect(north.dx ** 2 + north.dy ** 2).toBeCloseTo(1, 3);
 });
