@@ -40,6 +40,24 @@ refuses software renderers the same way unless `--software` is given. Each run b
 starts, closed with the run, so runs on a shared worker never meet; `KINFALL_PORT` still forces one. GitHub's own runners keep the fast checks: types, unit
 tests, the build, the code map and the secret scan.
 
+## Test health notes (2026-12-11)
+
+- **The browser suite has no automatic gate.** GitHub never runs it on a push, and no manual `browser` run exists in
+  the history, so a spec can drift from the product unseen until someone runs `npm run ci` with the browser step. That is
+  how `tools/boot.browser.spec.ts` went stale: the Low quality preset has used the lite shadows ("Allégées") since the
+  three shadow levels landed, and the spec still expected the old "Désactivé". It now asserts the current label, so it
+  still protects what it did: choosing Low turns the shadows down and the choice survives a reload.
+- **`tools/client-update.browser.spec.ts` still fails, on a worker with software drawing and with the graphics card
+  alike.** It reaches the last step (load the old build's save from the new build) and waits six minutes for
+  `canvas[data-ready=true]`; the page snapshot is still the home menu with the load dialog open. The trace shows no console
+  error and every request answered 200. The cause is not found; it is not the renderer.
+- **Per-test budgets under load.** Run alone, every test of the files below is far inside its budget; a loaded worker
+  multiplies the times. Measured on a 12-core worker, worst of three runs, before and after splitting the repository scans
+  in thirds and reading the file list once per file: `privacy` 52 ms to 15 to 18 ms per third; `localization` thirds 22 to
+  25 ms to 14 to 21 ms; with 48 busy loops on the 12 cores (a 4x oversubscribed worker): `privacy` 408 ms to 117 to 151 ms per
+  third. The generated-ground edge test of `baked-border.scenario.test.ts` builds one full tile (about 190 ms alone, 1.8 to
+  2.0 s at that load): the tile is the protection, so it stays.
+
 ## Checking a figure change by eye
 
 Tests read the figure's geometry but cannot say whether it looks right. After

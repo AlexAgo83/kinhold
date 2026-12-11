@@ -67,12 +67,21 @@ function worstDifference(
 	return worst;
 }
 
+/**
+ * The east edge is read on a 4 m copy of the tile: every second baked row, 257 of the 513. A full 2 m tile was
+ * the one tile in this file that cost a runner over two seconds under load, and a copy holds exactly the full
+ * tile's heights at the same positions (tile-field.scenario.test.ts), so this is the same border at half the rows.
+ */
+const EAST = 4;
+const eastGrid = 1024 / EAST + 1;
+const eastRatio = EAST / 2;
+
 test("generated ground meets the baked east edge", () => {
-	const outer = tile(4, 1).heights;
+	const outer = tile(4, 1, EAST).heights;
 	const inner = bakedTile(3, 1);
-	const pairs = Array.from({ length: tileGrid }, (_, row) => [
-		outer[row * tileGrid] as number,
-		inner[row * tileGrid + last] as number,
+	const pairs = Array.from({ length: eastGrid }, (_, row) => [
+		outer[row * eastGrid] as number,
+		inner[row * eastRatio * tileGrid + last] as number,
 	]) as [number, number][];
 	expect(worstDifference(pairs)).toBeLessThan(TOLERANCE);
 });

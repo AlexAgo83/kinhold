@@ -46,44 +46,56 @@ function isPrivateAddress(text: string): boolean {
 	);
 }
 
-test("keeps private identifiers out of repository files", () => {
-	const terms = existsSync(termsPath)
-		? readFileSync(termsPath, "utf8")
-				.split(/\r?\n/)
-				.map((term) => term.trim().toLowerCase())
-				.filter(Boolean)
-		: [];
-	const violations: string[] = [];
-	const prefix = Buffer.alloc(4096);
-	for (const path of repositoryFiles()) {
-		// A NUL byte identifies a binary. Check the prefix first to avoid reading large assets.
-		const descriptor = openSync(path, "r");
-		let bytes: Buffer;
-		try {
-			const length = readSync(descriptor, prefix, 0, prefix.length, 0);
-			const first = prefix.subarray(0, length);
-			bytes =
-				length < prefix.length || first.includes(0)
-					? first
-					: readFileSync(descriptor);
-		} finally {
-			closeSync(descriptor);
+// The file list is read once for the whole file, and the scan runs in thirds: each test stays far inside its budget
+// when a worker is loaded, and every repository file is checked by exactly one third.
+const files = repositoryFiles();
+const terms = existsSync(termsPath)
+	? readFileSync(termsPath, "utf8")
+			.split(/\r?\n/)
+			.map((term) => term.trim().toLowerCase())
+			.filter(Boolean)
+	: [];
+
+test.each([
+	[0, 3],
+	[1, 3],
+	[2, 3],
+] as const)(
+	"keeps private identifiers out of repository files (part %i of %i)",
+	(part, parts) => {
+		const violations: string[] = [];
+		const prefix = Buffer.alloc(4096);
+		for (const [index, path] of files.entries()) {
+			if (index % parts !== part) continue;
+			// A NUL byte identifies a binary. Check the prefix first to avoid reading large assets.
+			const descriptor = openSync(path, "r");
+			let bytes: Buffer;
+			try {
+				const length = readSync(descriptor, prefix, 0, prefix.length, 0);
+				const first = prefix.subarray(0, length);
+				bytes =
+					length < prefix.length || first.includes(0)
+						? first
+						: readFileSync(descriptor);
+			} finally {
+				closeSync(descriptor);
+			}
+			const text = bytes.includes(0)
+				? path
+				: `${path}\n${bytes.toString("utf8")}`;
+			const findings = [
+				homePath.test(text) && "absolute home path",
+				// Cheap substring checks first: the full patterns are the slow part of the scan.
+				privateDomainHint.test(text) &&
+					privateDomain.test(text) &&
+					"private network name",
+				text.includes("@") && emailAddress.test(text) && "email address",
+				isPrivateAddress(text) && "private network address",
+				terms.some((term) => text.toLowerCase().includes(term)) &&
+					"local private term",
+			].filter(Boolean);
+			if (findings.length) violations.push(`${path}: ${findings.join(", ")}`);
 		}
-		const text = bytes.includes(0)
-			? path
-			: `${path}\n${bytes.toString("utf8")}`;
-		const findings = [
-			homePath.test(text) && "absolute home path",
-			// Cheap substring checks first: the full patterns are the slow part of the scan.
-			privateDomainHint.test(text) &&
-				privateDomain.test(text) &&
-				"private network name",
-			text.includes("@") && emailAddress.test(text) && "email address",
-			isPrivateAddress(text) && "private network address",
-			terms.some((term) => text.toLowerCase().includes(term)) &&
-				"local private term",
-		].filter(Boolean);
-		if (findings.length) violations.push(`${path}: ${findings.join(", ")}`);
-	}
-	expect(violations).toEqual([]);
-});
+		expect(violations).toEqual([]);
+	},
+);
