@@ -48,11 +48,12 @@ export function worldLife(
 	let frozen = 0;
 	const centre = { x: 0, y: 0, z: 0 };
 	let look: BiomeLook | undefined;
-	let lookFrom = { x: Number.NaN, z: Number.NaN };
+	// Far away at first, so the first frame reads the look (a NaN would never compare above 8 m).
+	let lookFrom = { x: Number.POSITIVE_INFINITY, z: 0 };
 	return (hour: number) => {
 		const share = game.rain?.() ?? 0;
-		// The look is read where the camera looks, again once it has moved 8 m: borders fade as it crosses them.
-		const seen = (scene.activeCamera as TargetCamera | null)?.getTarget?.();
+		// The look is read where the camera stands, again once it has moved 8 m: borders fade as it crosses them.
+		const seen = scene.activeCamera?.position;
 		if (
 			lookAt &&
 			seen &&
