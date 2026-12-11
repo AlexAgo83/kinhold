@@ -15,6 +15,7 @@ import { resources } from "./bench-resources";
 import { campfire } from "./campfire";
 import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
+import { groundCooling } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
 import { loadGameItems, loadModel } from "./model-assets";
 import { projectOrderPaths } from "./order-paths";
@@ -37,6 +38,7 @@ import { clamp, loadRegion } from "./region-terrain";
 import { detailExtent, type GeneratedTiles } from "./region-tile-source";
 import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
+import { followLight } from "./salt-light";
 import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
@@ -332,7 +334,9 @@ export async function startRegionScene(
 				distance: fixed.distance,
 			});
 		before = now;
-		light(game.hour(currentGame));
+		const hourNow = game.hour(currentGame);
+		light(hourNow);
+		followLight(groundCooling(hourNow));
 		const target = new Vector3(
 			view.target.x,
 			// Over deep water the view follows the swimmer at the surface, not the river bed.

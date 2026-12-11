@@ -1,6 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { expect, test } from "vitest";
-import { daylightAt, leaving, skyBodies } from "./ford-light";
+import { daylightAt, groundCooling, leaving, skyBodies } from "./ford-light";
 
 // The light at every minute of one day, computed once for the tests below.
 const minutes = Array.from({ length: 24 * 60 + 1 }, (_, minute) =>
@@ -136,4 +136,10 @@ test("a pass leaves out the meshes named, from its layer on, reusing one list", 
 	expect(list(2, meshes, 2)).toBe(far);
 	expect(far?.map(({ name }) => name)).toEqual(["ground-cover-1"]);
 	expect(list(1, null, 0)).toBeNull();
+});
+
+test("the light on the ground is as warm as noon at noon and much cooler under the moon", () => {
+	expect(groundCooling(12)).toBeCloseTo(1, 9);
+	for (const hour of [21, 23, 2, 4])
+		expect(groundCooling(hour)).toBeGreaterThan(1.3);
 });
