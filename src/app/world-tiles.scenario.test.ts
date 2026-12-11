@@ -16,23 +16,23 @@ const tile = (tx: number, ty: number) => {
 };
 
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
-	const fixed = tile(14, -9);
-	expect(fixed.heights).toBe(2704321858);
-	expect(fixed.ground).toBe(1453290189);
-	expect(hex(fixed.heights)).toBe("a130ad42");
+	const fixed = tile(8, 0);
+	expect(fixed.heights).toBe(895238082);
+	expect(fixed.ground).toBe(202872371);
+	expect(hex(fixed.heights)).toBe("355c3fc2");
 });
 
 // A full tile costs over a second on a CI runner: each test below generates one new tile at most.
 test("the east neighbour agrees on the whole shared edge, heights and ground", () => {
-	const fixed = tile(14, -9);
-	const next = tile(15, -9);
+	const fixed = tile(8, 0);
+	const next = tile(9, 0);
 	expect(fixed.east.heights).toHaveLength(513);
 	expect(sameEdge(fixed.east, next.west)).toBe(true);
 });
 
 test("the north neighbour agrees on the whole shared edge and a wrong pair does not", () => {
-	const fixed = tile(14, -9);
-	const above = tile(14, -8);
+	const fixed = tile(8, 0);
+	const above = tile(8, 1);
 	expect(sameEdge(fixed.north, above.south)).toBe(true);
 	expect(sameEdge(fixed.east, above.west)).toBe(false);
 });
@@ -45,7 +45,7 @@ test("a coarse tile keeps the edges of the tile it came from", () => {
 });
 
 test("the relief kept for the Tile relief layer is every second sample of the tile", () => {
-	const fixed = tile(14, -9);
+	const fixed = tile(8, 0);
 	expect(fixed.relief).toHaveLength(257 * 257);
 	// Its south row, north row and east column are the same ground as the edges the Seams layer keeps.
 	for (let index = 0; index < 257; index++) {

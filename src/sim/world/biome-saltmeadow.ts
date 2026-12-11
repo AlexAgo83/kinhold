@@ -67,35 +67,16 @@ export const saltmeadow: BiomeProfile = {
 		);
 	},
 
-	offset(seed, x, y, _base, mask) {
-		const lagoonDx = x - (lagoonX + anchorShift * shift(seed, 0));
-		const lagoonDy = y - (lagoonY + anchorShift * shift(seed, 1));
-		const hollow =
-			1 -
-			smoothstep(
-				bedRadius * bedRadius,
-				rimRadius * rimRadius,
-				lagoonDx * lagoonDx + lagoonDy * lagoonDy,
-			);
-		let offset = -hollow * lagoonDepth;
-		const calm = 1 - hollow;
+	relief(seed, x, y, mask) {
+		// Pools and dunes vary over 100 m or more: the tile reads them back from the 32 m lattice.
+		let relief = 0;
 		if (mask > 0) {
-			// Pans: a flat crust cut by cracks, with shallow pools in the hollows of a slow noise.
-			const crack =
-				1 -
-				Math.abs(
-					2 *
-						fractalNoise(seed, layerCrack, x / crackScale, y / crackScale, 2) -
-						1,
-				);
-			offset -=
-				calm * mask * crackDepth * smoothstep(crackFrom, crackTo, crack);
 			const pool = smoothstep(
 				poolFrom,
 				poolTo,
-				fractalNoise(seed, layerPool, x / poolScale, y / poolScale, 2),
+				fractalNoise(seed, layerPool, x / poolScale, y / poolScale, 1),
 			);
-			offset -= calm * mask * pool * poolDepth;
+			relief -= mask * pool * poolDepth;
 		}
 		if (mask < 1) {
 			// Dunes: long ridges where the pans give way to the neighbouring ground.
@@ -104,13 +85,44 @@ export const saltmeadow: BiomeProfile = {
 				layerDune,
 				x / duneAlong + y / duneAcross,
 				y / duneAlong - x / duneAcross,
-				2,
+				1,
 			);
-			offset +=
-				calm *
+			relief +=
 				(1 - mask) *
 				duneHeight *
 				smoothstep(duneFrom, duneTo, 1 - Math.abs(2 * wave - 1));
+		}
+		return relief;
+	},
+
+	offset(seed, x, y, _base, mask, relief = 0) {
+		// The anchor moves by at most anchorShift: far from the lagoon the seed shift is not needed.
+		const reach = rimRadius + anchorShift;
+		let hollow = 0;
+		if (Math.abs(x - lagoonX) < reach && Math.abs(y - lagoonY) < reach) {
+			const lagoonDx = x - (lagoonX + anchorShift * shift(seed, 0));
+			const lagoonDy = y - (lagoonY + anchorShift * shift(seed, 1));
+			hollow =
+				1 -
+				smoothstep(
+					bedRadius * bedRadius,
+					rimRadius * rimRadius,
+					lagoonDx * lagoonDx + lagoonDy * lagoonDy,
+				);
+		}
+		const calm = 1 - hollow;
+		let offset = calm * relief - hollow * lagoonDepth;
+		if (mask > 0) {
+			// Pans: a flat crust cut by a network of cracks.
+			const crack =
+				1 -
+				Math.abs(
+					2 *
+						fractalNoise(seed, layerCrack, x / crackScale, y / crackScale, 1) -
+						1,
+				);
+			offset -=
+				calm * mask * crackDepth * smoothstep(crackFrom, crackTo, crack);
 		}
 		return offset;
 	},

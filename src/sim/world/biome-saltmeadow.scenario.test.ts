@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { saltmeadow } from "./biome-saltmeadow";
 import { checksum } from "./checksum";
 import { generateTile } from "./tile-field";
 
@@ -57,9 +58,9 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 1077818740, pixels: 448074943 },
-		{ heights: 3120115758, pixels: 4201353837 },
-		{ heights: 688963314, pixels: 4065452359 },
+		{ heights: 2531791466, pixels: 511025659 },
+		{ heights: 1054819715, pixels: 4201353837 },
+		{ heights: 2624753891, pixels: 1888512283 },
 	]);
 });
 
@@ -84,19 +85,30 @@ test("the ground is white: more bare earth than meadow on the pans", () => {
 	expect(earth).toBeGreaterThan(meadow);
 });
 
-test("at the full 2 m spacing a pan carries a network of cracks a few centimetres deep", () => {
-	const full = generateTile(7, ...pan, 2);
-	const grid = 513;
+test("a coarse copy of a Saltmeadow tile holds the very same heights as the finer one at the same positions", () => {
+	const fine = generateTile(7, ...pan, 8);
+	const coarse = tile(...pan);
+	for (let row = 0; row < GRID; row++)
+		for (let column = 0; column < GRID; column++)
+			expect(coarse.heights[row * GRID + column]).toBe(
+				fine.heights[row * 2 * 129 + column * 2],
+			);
+});
+
+test("at the 2 m spacing of a real tile a pan carries a network of cracks a few centimetres deep", () => {
+	// The profile read along 513 samples of a pan row, as the tile generator reads it, without paying a full tile.
+	const y = -9 * 1024 + 500;
+	const heights: number[] = [];
+	for (let column = 0; column < 513; column++) {
+		const x = pan[0] * 1024 + column * 2;
+		heights.push(saltmeadow.offset(7, x, y, 50, 1, 0));
+	}
 	let cracks = 0;
-	for (let row = 0; row < grid; row += 4)
-		for (let column = 1; column < grid - 1; column++) {
-			const at = row * grid + column;
-			const around =
-				((full.heights[at - 1] as number) + (full.heights[at + 1] as number)) /
-				2;
-			// Three steps of 560 m over 65535, about 2.6 cm, below the line through the neighbours.
-			if (around - (full.heights[at] as number) >= 3) cracks++;
-		}
-	console.log(`CHECK saltmeadow crack samples ${cracks}`);
-	expect(cracks).toBeGreaterThan(500);
+	for (let column = 1; column < 512; column++) {
+		const around =
+			((heights[column - 1] as number) + (heights[column + 1] as number)) / 2;
+		if (around - (heights[column] as number) >= 0.026) cracks++;
+	}
+	console.log(`CHECK saltmeadow crack samples in one row ${cracks} of 511`);
+	expect(cracks).toBeGreaterThan(20);
 });

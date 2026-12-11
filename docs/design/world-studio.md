@@ -43,8 +43,8 @@ view centre when none is selected), nearest first, in a Web Worker (`world-tile.
 
 - **Checksum** colours each computed tile by the checksum of its heights (equal tiles share a colour, any change of the
   generator moves it) and, when the tile is wide enough on screen, prints the heights and ground checksums in hex. The
-  reading shows both for the selected tile. They are the values the generator's golden tests pin (seed 7, tile 14,
-  -9: heights `a130ad42`).
+  reading shows both for the selected tile. They are the values the generator's golden tests pin (seed 7, tile 8,
+  0: heights `355c3fc2`).
 - **Seams** draws, for each pair of neighbouring generated tiles in the window, the shared edge as a green line when
   heights and ground are identical byte for byte, and a red line when they are not. A generated tile beside a baked one
   is drawn as a dashed blue line (the baked-to-generated border): it is shown as such and not compared, since the baked

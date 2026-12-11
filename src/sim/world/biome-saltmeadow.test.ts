@@ -1,6 +1,17 @@
 import { expect, test } from "vitest";
 import { saltmeadow } from "./biome-saltmeadow";
 
+/** The offset at a point with the slow relief read at that same point instead of on the lattice. */
+const at = (seed: number, x: number, y: number, base: number, mask: number) =>
+	saltmeadow.offset(
+		seed,
+		x,
+		y,
+		base,
+		mask,
+		saltmeadow.relief?.(seed, x, y, mask) ?? 0,
+	);
+
 test("the pan mask stays within 0 and 1 and moves with the seed", () => {
 	const along = (seed: number) => {
 		const values: number[] = [];
@@ -24,13 +35,7 @@ test("a pan is level to within its cracks and pools, and never rises", () => {
 	let hollowed = 0;
 	for (let step = 0; step < 400; step++) {
 		// Far from the lagoon, so only the crust and the pools act.
-		const offset = saltmeadow.offset(
-			7,
-			18000 + step * 37,
-			-9000 + step * 11,
-			50,
-			1,
-		);
+		const offset = at(7, 18000 + step * 37, -9000 + step * 11, 50, 1);
 		lowest = Math.min(lowest, offset);
 		highest = Math.max(highest, offset);
 		if (offset < -0.3) hollowed++;
@@ -47,8 +52,8 @@ test("cracks cut the crust a few centimetres, and only in a pan", () => {
 	for (let step = 0; step < 600; step++) {
 		const x = 19000 + step * 1.9;
 		const y = -12000 + step * 0.7;
-		const pan = saltmeadow.offset(7, x, y, 50, 1);
-		expect(saltmeadow.offset(7, x, y, 50, 0)).toBeGreaterThanOrEqual(0);
+		const pan = at(7, x, y, 50, 1);
+		expect(at(7, x, y, 50, 0)).toBeGreaterThanOrEqual(0);
 		if (pan < 0 && pan > -0.3) cracked++;
 		deepest = Math.min(deepest, pan);
 	}
@@ -61,8 +66,8 @@ test("dunes rise only where the pans give way, to a few metres", () => {
 	for (let step = 0; step < 400; step++) {
 		const x = 19000 + step * 53;
 		const y = -9000 + step * 29;
-		expect(saltmeadow.offset(7, x, y, 50, 1)).toBeLessThanOrEqual(0);
-		const dune = saltmeadow.offset(7, x, y, 50, 0);
+		expect(at(7, x, y, 50, 1)).toBeLessThanOrEqual(0);
+		const dune = at(7, x, y, 50, 0);
 		expect(dune).toBeLessThanOrEqual(3.2 + 1e-9);
 		highest = Math.max(highest, dune);
 	}
@@ -74,22 +79,16 @@ test("the lagoon hollows the ground by its depth at the centre and not at all fa
 	let deepest = 0;
 	for (let step = 0; step < 21; step++)
 		for (let other = 0; other < 21; other++) {
-			const offset = saltmeadow.offset(
-				7,
-				14000 + step * 35,
-				-2900 + other * 35,
-				50,
-				0.5,
-			);
+			const offset = at(7, 14000 + step * 35, -2900 + other * 35, 50, 0.5);
 			if (offset < deepest) deepest = offset;
 		}
 	expect(deepest).toBeLessThan(-1.2);
 	expect(deepest).toBeGreaterThanOrEqual(-1.4 - 0.5 - 1e-9);
-	expect(saltmeadow.offset(7, 14336, -1300, 50, 0)).toBeGreaterThanOrEqual(0);
+	expect(at(7, 14336, -1300, 50, 0)).toBeGreaterThanOrEqual(0);
 });
 
 test("the same inputs give the same offset, whatever was asked in between", () => {
-	const first = saltmeadow.offset(7, 15500, -3000, 40, 0.7);
-	saltmeadow.offset(9, 100, 100, 30, 0.5);
-	expect(saltmeadow.offset(7, 15500, -3000, 40, 0.7)).toBe(first);
+	const first = at(7, 15500, -3000, 40, 0.7);
+	at(9, 100, 100, 30, 0.5);
+	expect(at(7, 15500, -3000, 40, 0.7)).toBe(first);
 });

@@ -10,17 +10,20 @@ const GRID = 129;
 const SMALL_SPACING = 16;
 const SMALL_GRID = 65;
 
-/** The full 513 x 513 tile of seed 7 at tile 14, -9, built once for the tests that read it. */
+/**
+ * The full 513 x 513 tile of seed 7 at tile 8, 0, built once for the tests that read it. It is pure Thistlewake, so
+ * its cost does not move with the biome profiles (a profiled tile costs up to twice as much on a CI runner).
+ */
 let fullTile: Tile | undefined;
 function fixedFullTile(): Tile {
-	fullTile ??= generateTile(7, 14, -9);
+	fullTile ??= generateTile(7, 8, 0);
 	return fullTile;
 }
 
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
-	heights: 2122344796,
-	pixels: 3113715183,
+	heights: 1987740170,
+	pixels: 3080993843,
 };
 
 type Tile = ReturnType<typeof generateTile>;
@@ -105,7 +108,7 @@ test("the corner sample of four tiles is the same in all of them", () => {
 
 test("a coarse copy of a tile holds the very same heights as the full tile at the same positions", () => {
 	const full = fixedFullTile();
-	const coarse = generateTile(7, 14, -9, 16);
+	const coarse = generateTile(7, 8, 0, 16);
 	const stride = 8;
 	for (let row = 0; row < 65; row++) {
 		for (let column = 0; column < 65; column++) {
@@ -119,8 +122,8 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(2704321858);
-	expect(checksum(tile.pixels)).toBe(1453290189);
+	expect(checksum(tile.heights)).toBe(895238082);
+	expect(checksum(tile.pixels)).toBe(202872371);
 	let low = 65535;
 	let high = 0;
 	for (const value of tile.heights) {
