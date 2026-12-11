@@ -95,14 +95,28 @@ const degrees = Math.PI / 180;
  */
 const waterSpots: Record<
 	string,
-	{ x: number; y: number; zoom?: number; noon?: boolean; highX?: number }
+	{
+		x: number;
+		y: number;
+		zoom?: number;
+		noon?: boolean;
+		highX?: number;
+		highYaw?: number;
+	}
 > = {
 	"salt-pools": { x: 13030, y: -3520 },
 	"cold-lake": { x: 1330, y: 13735 },
 	// The gorge of the Great river through the Ochre Steps (M-2001): the river runs at (1561, -9669) on seed
-	// 11; the company stands on the west rim, 260 m from it, looking east down into the gorge; the high view
-	// from 150 m over the river. Both at noon.
-	"ochre-gorge": { x: 1300, y: -9669, zoom: 150, noon: true, highX: 1561 },
+	// 11 in a gorge about 60 m deep from x 1450 to 1700; the company stands on the west lip looking east across
+	// it to the far wall; the high view from 150 m over the river looks north along it. Both at noon.
+	"ochre-gorge": {
+		x: 1440,
+		y: -9669,
+		zoom: 150,
+		noon: true,
+		highX: 1561,
+		highYaw: 0,
+	},
 };
 
 async function waterShots(
@@ -154,7 +168,7 @@ async function waterShots(
 		camera: {
 			zoom: spot.zoom ?? 120,
 			pitch: 58 * degrees,
-			yaw: 90 * degrees,
+			yaw: spot.highYaw ?? 90 * degrees,
 			x: highX,
 			y: spot.y,
 			free: true,
