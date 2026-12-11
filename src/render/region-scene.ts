@@ -409,6 +409,19 @@ export async function startRegionScene(
 				pose: member.pose,
 			})),
 			resident: ((head) => (head ? project(head) : undefined))(resident.head()),
+			// Every resident's body centre on screen, by its place in the camp, for the browser tests to click.
+			folk: resident.markers(project).flatMap(({ index, body }) => {
+				const part = body.parts[0];
+				return part
+					? [
+							{
+								index,
+								x: (part.a.x + part.b.x) / 2,
+								y: (part.a.y + part.b.y) / 2,
+							},
+						]
+					: [];
+			}),
 			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
