@@ -47,8 +47,10 @@ test("the look moves a little at a time across the apron and across a biome bord
 			[4096 + 900, 1000],
 		],
 		[
-			[-6000, -2000],
-			[-6000, 14000],
+			// The stretch where the look turns from its southern biome to Lanternfell (y 5440 to 7660 on seed 7),
+			// so the test reads 250 points every 20 m instead of 800 that do not change.
+			[-6000, 4000],
+			[-6000, 9000],
 		],
 	] as const) {
 		let last = looks.at(from[0], from[1]);
