@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { gradeWeight, limitGrade, maxGrade } from "./road-grade";
 import { roadGradeReach } from "./polylines";
+import { gradeWeight, limitGrade, maxGrade } from "./road-grade";
 
 const steps = (count: number) => new Float64Array(count).fill(10);
 
@@ -8,7 +8,9 @@ test("a gentle profile stays what the ground is, lightly smoothed", () => {
 	const raw = Float64Array.from({ length: 12 }, (_, k) => 100 + k * 1.5);
 	const grade = limitGrade(raw, steps(11));
 	for (let k = 1; k < raw.length - 1; k++)
-		expect(Math.abs((grade[k] as number) - (raw[k] as number))).toBeLessThan(0.5);
+		expect(Math.abs((grade[k] as number) - (raw[k] as number))).toBeLessThan(
+			0.5,
+		);
 });
 
 test("a steep climb is limited to the grade between every two samples", () => {

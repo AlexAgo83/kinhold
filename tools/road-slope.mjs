@@ -142,6 +142,8 @@ for (const seed of seeds.slice(0, 1))
 	for (const [name, list] of Object.entries(others))
 		for (const [tx, ty] of list) {
 			const made = field.generateTile(seed, tx, ty, 2).heights;
-			line(`other ${name} seed ${seed} tile ${tx},${ty} heights hash ${hash(made)}`);
+			line(
+				`other ${name} seed ${seed} tile ${tx},${ty} heights hash ${hash(made)}`,
+			);
 		}
 await server.close();

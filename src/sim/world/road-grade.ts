@@ -1,6 +1,6 @@
+import { lanternfell } from "./biome-lantern";
 import { smoothstep } from "./biome-profile";
 import { biomeWeightsAt, coarseHeightAt } from "./coarse-field";
-import { lanternfell } from "./biome-lantern";
 import {
 	type RoadHit,
 	roadGradeReach,
@@ -48,8 +48,7 @@ function highland(seed: number, x: number, y: number): number {
 	if (weight <= 0) return base;
 	return (
 		base +
-		weight *
-			lanternfell.offset(seed, x, y, base, lanternfell.mask(seed, x, y))
+		weight * lanternfell.offset(seed, x, y, base, lanternfell.mask(seed, x, y))
 	);
 }
 
@@ -86,8 +85,7 @@ function gradesOf(seed: number, waters: Waterways): Float64Array {
 						ax + (dx * k) / perSegment,
 						ay + (dy * k) / perSegment,
 					);
-				if (k < perSegment)
-					step[sample] = length(dx, dy) / perSegment;
+				if (k < perSegment) step[sample] = length(dx, dy) / perSegment;
 			}
 		}
 		const grade = limitGrade(raw, step);
@@ -119,12 +117,18 @@ export function limitGrade(
 		for (let k = 1; k < size; k++) {
 			const reach = maxGrade * (step[k - 1] as number);
 			const before = grade[k - 1] as number;
-			grade[k] = Math.min(Math.max(grade[k] as number, before - reach), before + reach);
+			grade[k] = Math.min(
+				Math.max(grade[k] as number, before - reach),
+				before + reach,
+			);
 		}
 		for (let k = size - 2; k >= 0; k--) {
 			const reach = maxGrade * (step[k] as number);
 			const after = grade[k + 1] as number;
-			grade[k] = Math.min(Math.max(grade[k] as number, after - reach), after + reach);
+			grade[k] = Math.min(
+				Math.max(grade[k] as number, after - reach),
+				after + reach,
+			);
 		}
 	}
 	return grade;
@@ -146,6 +150,10 @@ export function gradedHeight(
 export function gradeWeight(distanceSquared: number): number {
 	return (
 		1 -
-		smoothstep(bedHalf * bedHalf, roadGradeReach * roadGradeReach, distanceSquared)
+		smoothstep(
+			bedHalf * bedHalf,
+			roadGradeReach * roadGradeReach,
+			distanceSquared,
+		)
 	);
 }
