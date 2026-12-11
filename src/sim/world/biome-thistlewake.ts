@@ -51,6 +51,9 @@ const midSwing = 4;
 const ravineScale = 300;
 const ravineDepth = 4;
 const ravineWidth = 0.15;
+/** The cosine and sine of the turn of the ravine axes (0.65 rad). */
+const ravineCos = 0.7960837985490559;
+const ravineSin = 0.6051864057360395;
 /** How round the floor of a crease is: a sharp V shows as steps between the 32 m lattice points. */
 const creaseSoftness = 0.06;
 /** The swells of the prairie, where the hills have gone: wavelength and amplitude in metres. */
@@ -113,10 +116,12 @@ export const thistlewake: BiomeProfile = {
 			2 *
 			grainSwing;
 		// mask to the power 1.5, without the cost of a general power per sample.
+		// Read on axes turned by 0.65 rad and with two octaves, so the channels wander instead of drawing the
+		// rounded squares of a single value noise on its own grid.
+		const u = (x * ravineCos - y * ravineSin) / ravineScale;
+		const v = (x * ravineSin + y * ravineCos) / ravineScale;
 		const cut =
-			Math.abs(
-				2 * valueNoise(seed, layerRavine, x / ravineScale, y / ravineScale) - 1,
-			) / ravineWidth;
+			Math.abs(2 * fractalNoise(seed, layerRavine, u, v, 2) - 1) / ravineWidth;
 		const ravine = cut < 1 ? (1 - cut) * (1 - cut) * ravineDepth * mask : 0;
 		return relief + mask * Math.sqrt(mask) * grain - ravine;
 	},

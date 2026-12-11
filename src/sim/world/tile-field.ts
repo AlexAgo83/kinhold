@@ -82,8 +82,10 @@ const lanternProfile = profiles.indexOf(lanternfell);
 const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
-const latticeSide = tileSize / coarseCell + 3;
-const latticeOffset = 1;
+// Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
+// points across, one more than the bilinear read (M-2033).
+const latticeSide = tileSize / coarseCell + 5;
+const latticeOffset = 2;
 
 export type GeneratedTile = {
 	heights: Uint16Array;
@@ -449,6 +451,42 @@ function sampleLattice(
 	return lerp(near, far, fractionY);
 }
 
+/** Catmull-Rom read of one lattice array at a world point: continuous in value and slope across cells. */
+function sampleLatticeSmooth(
+	values: Float64Array,
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+): number {
+	const cellX = Math.floor(x / coarseCell);
+	const cellY = Math.floor(y / coarseCell);
+	const fractionX = (x - cellX * coarseCell) / coarseCell;
+	const fractionY = (y - cellY * coarseCell) / coarseCell;
+	const column = cellX - (tx * (tileSize / coarseCell) - latticeOffset);
+	const row = cellY - (ty * (tileSize / coarseCell) - latticeOffset);
+	const rowAt = (offset: number) => {
+		const at = (row + offset) * latticeSide + column;
+		return catmullRom(
+			values[at - 1] as number,
+			values[at] as number,
+			values[at + 1] as number,
+			values[at + 2] as number,
+			fractionX,
+		);
+	};
+	return catmullRom(rowAt(-1), rowAt(0), rowAt(1), rowAt(2), fractionY);
+}
+
+function catmullRom(a: number, b: number, c: number, d: number, t: number) {
+	return (
+		b +
+		0.5 *
+			t *
+			(c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+	);
+}
+
 function heightAt(
 	seed: number,
 	x: number,
@@ -490,9 +528,14 @@ function heightAt(
 			ty,
 		);
 		const profile = profiles[p] as BiomeProfile;
-		const relief = profile.relief
-			? sampleLattice(lattice.profileRelief[p] as Float64Array, x, y, tx, ty)
-			: 0;
+		const reliefs = lattice.profileRelief[p] as Float64Array;
+		// The Thistlewake relief is read with a smooth curve: a bilinear read of its swells drew the facets of
+		// the 32 m lattice in the hillshade (M-2033). The other biomes keep their bilinear read.
+		const relief = !profile.relief
+			? 0
+			: p === defaultProfileCount
+				? sampleLatticeSmooth(reliefs, x, y, tx, ty)
+				: sampleLattice(reliefs, x, y, tx, ty);
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
 	}
 	return height;
