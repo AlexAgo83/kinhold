@@ -64,7 +64,7 @@ export function panBy(
 	dy: number,
 	viewport: Viewport,
 ) {
-	view.x -= dx * view.metresPerPixel;
+	view.x += dx * view.metresPerPixel;
 	view.y += dy * view.metresPerPixel;
 	return clampView(view, viewport);
 }
@@ -85,7 +85,7 @@ export function zoomAt(
 	return clampView(view, viewport);
 }
 
-/** The pixel of the picture area a plan point falls on, from its top left corner. */
+/** The pixel of the picture area a plan point falls on, with east to the left and north up. */
 export function toScreen(
 	view: MapView,
 	viewport: Viewport,
@@ -93,7 +93,7 @@ export function toScreen(
 	y: number,
 ) {
 	return {
-		x: viewport.width / 2 + (x - view.x) / view.metresPerPixel,
+		x: viewport.width / 2 - (x - view.x) / view.metresPerPixel,
 		y: viewport.height / 2 - (y - view.y) / view.metresPerPixel,
 	};
 }
@@ -106,7 +106,7 @@ export function toPlan(
 	py: number,
 ) {
 	return {
-		x: view.x + (px - viewport.width / 2) * view.metresPerPixel,
+		x: view.x - (px - viewport.width / 2) * view.metresPerPixel,
 		y: view.y - (py - viewport.height / 2) * view.metresPerPixel,
 	};
 }

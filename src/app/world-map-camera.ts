@@ -46,7 +46,7 @@ export function coneMetres(metresPerPixel: number) {
 	return coneLength * metresPerPixel;
 }
 
-/** The three corners of the view cone in the plan: the camera, then the left and the right edge `metres` away. */
+/** The cone's corners in plan metres, ordered from the camera to its left and right edges as seen in the game. */
 export function cameraCone(
 	camera: MapCamera,
 	metres: number,
@@ -57,8 +57,8 @@ export function cameraCone(
 	});
 	return [
 		{ x: camera.x, y: camera.y },
-		edge(camera.yaw - camera.halfAngle),
 		edge(camera.yaw + camera.halfAngle),
+		edge(camera.yaw - camera.halfAngle),
 	];
 }
 
