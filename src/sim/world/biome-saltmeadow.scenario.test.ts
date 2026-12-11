@@ -22,11 +22,11 @@ function tile(tx: number, ty: number) {
 	return found;
 }
 
-/** Metres between the lowest and the highest sample, from the stored heights (560 m over 65535 steps). */
+/** Metres between the lowest and the highest sample, from the stored heights (800 m over 65535 steps). */
 function range(tx: number, ty: number): number {
 	const sorted = Array.from(tile(tx, ty).heights).sort((a, b) => a - b);
 	return (
-		(((sorted[sorted.length - 1] as number) - (sorted[0] as number)) * 560) /
+		(((sorted[sorted.length - 1] as number) - (sorted[0] as number)) * 800) /
 		65535
 	);
 }
@@ -37,7 +37,7 @@ function sink(tx: number, ty: number): number {
 	return (
 		(((sorted[Math.floor(sorted.length / 2)] as number) -
 			(sorted[0] as number)) *
-			560) /
+			800) /
 		65535
 	);
 }
@@ -58,9 +58,9 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 2531791466, pixels: 3237726366 },
-		{ heights: 1054819715, pixels: 3418021334 },
-		{ heights: 2624753891, pixels: 3685920071 },
+		{ heights: 1820420590, pixels: 3237726366 },
+		{ heights: 2066736466, pixels: 3418021334 },
+		{ heights: 2407814673, pixels: 3685920071 },
 	]);
 });
 

@@ -46,7 +46,7 @@ const fadeSquared = fadeWidth * fadeWidth;
 
 /** The ground level of the lowest mesa tread and the height of one step, in metres. */
 const treadFloor = 20;
-const stepHeight = 13;
+const stepHeight = 26;
 /** Where in a step the cliff begins and ends, as fractions of the step. */
 const cliffFrom = 0.38;
 const cliffTo = 0.62;
@@ -60,7 +60,7 @@ const ravineScale = 640;
 const slotFrom = 0.8;
 const slotTo = 0.93;
 /** How deep the slots go at the heart of a field, and the broad floor sink around them. */
-const slotDepth = 64;
+const slotDepth = 128;
 const floorSink = 10;
 
 export const ochreSteps: BiomeProfile = {

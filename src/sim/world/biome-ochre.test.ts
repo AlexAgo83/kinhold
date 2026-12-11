@@ -52,7 +52,7 @@ test("a ravine mask only ever lowers the ground, and by at most the slot depth a
 		const flat = ochreSteps.offset(7, x, y, base, 0);
 		const carved = ochreSteps.offset(7, x, y, base, 1);
 		expect(carved).toBeLessThanOrEqual(flat);
-		expect(flat - carved).toBeLessThanOrEqual(74 + 1e-9);
+		expect(flat - carved).toBeLessThanOrEqual(138 + 1e-9);
 	}
 });
 

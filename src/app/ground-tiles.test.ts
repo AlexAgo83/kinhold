@@ -94,10 +94,10 @@ test("heights decode with the generator's range for a generated tile", () => {
 	expect(baked(7)).toBe(7);
 	const made = heightDecoder(
 		{ decodeHeight: (v: number) => v },
-		{ min: -160, max: 400 },
+		{ min: -160, max: 640 },
 	);
 	expect(made(0)).toBe(-160);
-	expect(made(65535)).toBe(400);
+	expect(made(65535)).toBe(640);
 });
 
 test("generated ground weights become the renderer's earth and pebble fractions", () => {
