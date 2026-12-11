@@ -50,7 +50,7 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
-import { regionResidents } from "./region-residents";
+import { lootPlants, regionResidents } from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -500,6 +500,7 @@ export async function startRegionSession(
 	const residents = regionResidents({
 		hours: () => gameHours(clock.elapsed()),
 		site: residentSite(view.resident.clearing, view.resident.walkable),
+		world: lootPlants(containers, view.resident.start),
 	});
 	function update() {
 		if (!view) return;
