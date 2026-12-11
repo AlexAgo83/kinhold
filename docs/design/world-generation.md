@@ -135,7 +135,7 @@ The bench is `node tools/bench-world-tile.mjs [--tiles 5] [--engines chromium,we
 3. **L2 tile generator and bench.** Stateless tiles with seam tests, plugged into the decode worker for non-baked tiles, with the timing bench.
 4. **Biome profiles**, one mission per biome, Ochre Steps first because it differs most from Thistlewake and tests the profile mechanism hardest; then Lanternfell, then Saltmeadow.
 5. **General polyline rivers and roads**, including the tributary and the Long Road, replacing the one-valued river. Done: see "Rivers and roads" below.
-6. **L3 dressing for generated tiles**, deriving the fixed seeds of ground variation and flora from the world seed.
+6. **L3 dressing for generated tiles** (done for plants: `src/sim/world/dressing.ts`, see generated-tiles-in-game.md), deriving the planting of each kind from the world seed, the biome and the distance from the baked square. Pebbles and ground tint remain.
 7. **Save format (built).** The world seed is drawn at a new game (`src/app/world-seed.ts`, pinned by a browser test through `kinfallTestClock.worldSeed`), kept in the save (format version 9, field `worldSeed`) and put back on loading; a version 8 save has none and loads with seed 1, the world every game had before, so it does not change. A seed outside 0 to 2^32 - 1 in a damaged save falls back to 1 without costing the save. The studio opens on the seed of the latest save. See [generated-tiles-in-game.md](generated-tiles-in-game.md).
 8. **Society (L5)**, following [npc-life.md](npc-life.md), only after steps 1 to 7.
 

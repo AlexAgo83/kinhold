@@ -1,3 +1,4 @@
+import type { Dressing } from "../sim/world/dressing";
 import type { Region, TilePosition } from "./region-terrain";
 
 /** The ground of one generated tile, in the same layout as a baked tile once decoded. */
@@ -15,6 +16,8 @@ export type GeneratedTiles = {
 	/** The metres a stored generated height covers. */
 	range: { min: number; max: number };
 	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
+	/** How thickly each kind of plant grows on the generated ground (see the simulation's dressing). */
+	dressing?: Dressing;
 };
 
 export type StreamedTile = TilePosition & { id: string; generated: boolean };

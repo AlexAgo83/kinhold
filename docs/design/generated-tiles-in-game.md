@@ -16,7 +16,7 @@ Status of step 3 of [world-generation.md](world-generation.md) once the stateles
 
 1. **The generated ground, its colour and its river did not meet the baked ones. Fixed in the border missions.** At the border of the baked square the baked heights were 153 to 165 m and the generated ones beside it 68 to 78 m on five rows; over nine positions on each side the step reached 114 m (east 96, west 103, north 82, south 114, seed 7). The generator now takes the baked border heights as a boundary condition and gives them up over 768 m (see "Edge of the baked area" in [world-generation.md](world-generation.md)); the step on the same 36 positions is 0.0 m. Still unmeasured on a capture: how the 768 m ramp looks from the ground. The ground colour and the river are fixed in the following border mission (step 3c of world-generation.md): the generated river did continue from the baked exit point (pebbles peak within 6 m of it), what differed was its pebbles weight (255 against about 180) and, on the south side, its heading.
 2. **The company could not walk into the generated area. Fixed in the walk mission** (see "Where the baked square bounded the party" below). It stops at the edge of the generated ring, 2 tiles (2,048 m) beyond the baked square; widening the streaming moves that edge.
-3. **No dressing outside the baked square.** Flora and surface details are not drawn on generated tiles (step 6, L3 dressing).
+3. **No dressing outside the baked square. Fixed in the dressing mission** (see "Dressing of generated ground" below). Plants, rocks, stumps and trees are scattered on generated ground by the same rules as in the baked square, thicker or thinner by biome. What is still missing: the pebbles and ground tint details, and the Saltmeadow profile, so the Saltmeadow plant mix is the planned one on ground that has no biome shape yet.
 4. **A camera restored far from the company never lifted the loading screen. Fixed in the walk mission.** The loading card waits for `groundDrawn` in `src/render/region-scene.ts`, which resolved only when a built patch was drawn; a save whose camera is far from the company (a free camera left behind) never had one in view. The gate now also lifts after a frame once patches exist when none of them is in the camera frustum. Reproduced and fixed with the `far-camera` scenario: on the sources of main the loading card was still up at the 120 s limit, on the branch the game loaded in 6.6 to 7.7 s (same save, same worker).
 
 ## Evidence
@@ -59,7 +59,7 @@ Left on purpose:
 |---|---|
 | `region-scene.ts` arrival `inside` | a new game arrives 30 m inside the baked square, in Thistlewake |
 | `region-river.ts` `startGround.inside` | wild loot is laid out round the arrival, inside the baked square |
-| `region-tiles.ts` flora `side` and `origin` | plants grow inside the baked square only: no dressing outside it, defect 3 |
+| `region-tiles.ts` flora `side` and `origin` | plants grow on every tile that has ground, baked or generated (the detail extent) |
 | `region-horizon.ts` default extent | only used when no detail extent is passed; the scene passes the full one |
 
 ## Walking east, played with real input
@@ -71,3 +71,17 @@ The `walk-east` scenario of `tools/region-capture.browser.spec.ts` (`tools/captu
 - Frame time (mean over 120 frames at x 4400): 16.5 ms (the worker load was about 22 at the start of the run, other sessions).
 - Light and dark captures differ byte for byte only by the drifting dust motes: the interface does not change with the capture theme, so no theme difference is claimed.
 - What the captures show: the company standing on meadow, the camera following it, selected. On baked ground just before the border the grass is dense and dark; at x 4400 only sparse light tufts grow (no dressing on generated tiles).
+
+## Dressing of generated ground
+
+The flora scatter (`src/render/ford-flora.ts`) is a pure function of the position, the ground blend of the tile and the river; it was clamped to the baked square. It now covers the whole detail extent (baked plus generated tiles), so every tile that has ground is dressed with the meadow planting.
+
+`src/sim/world/dressing.ts` (L3) says how much more or less of each plant kind a point takes: grass, flower, weed, fern, shrub, rock, wood and tree. The multiplier is a pure function of the world seed and the position: the biome weights of the point against a per-biome table (Lanternfell ferny and wooded, Saltmeadow flowery and treeless, Ochre Steps bare stone and dead wood), a slow seeded patchiness (0.7 to 1.3, cells of 220 m), and a blend with the meadow planting over the 768 m apron next to the baked square. The multiplier is exactly 1 over the baked square and on its edge, so the baked planting is unchanged and there is no wall at x 4096. The app builds it per world seed in `createGeneratedTiles` and hands it to the renderer inside `GeneratedTiles` (the renderer imports only its type).
+
+The scatter follows the weight per kind (`src/render/dressing-tries.ts`): below 1 it keeps that share of the usual candidates; above 1 it draws extra candidates in proportion to the excess, sized by the kind's `peak`, and keeps them by it. Plants never grow in a river channel (10 m of a generated river line) or on a road bed (3.5 m); inside the baked square its own river rules stay.
+
+Measured (GPU worker, NVIDIA card, the `dressing` scenario of the capture spec, the company teleported to x 3900, 4400, 4800 and 5600 with the camera facing east; the same route on `main` for comparison): the mean frame time is 16.4 to 16.8 ms before and after, vsync bound at 60 Hz, so the cost is below what this measure resolves; worst frames of 33 ms occur at the first stop on both sides, and twice after on the new build (4400 and 4800, light and dark runs differ). The captures show, at x 5600, dark shrubs and stumps on the ground and tree silhouettes at the horizon where `main` has grass tufts only; at x 4800 the same kinds fade in.
+
+Not measured: the cost of building a chunk (the dressing is evaluated once per chunk and model, a handful of noise reads); a walk with real clicks beyond x 4400 (the capture route's last leg does not finish beyond x 4547 on `main` either, the walk then stops short of the stop at 4700, a limit of the route, not of the dressing).
+
+Open: the ground tint beyond the apron is the generator's, more ochre than the baked meadow green (visible in the captures at x 4800 and 5600); pebbles are not dressed; water and lakes do not exist yet, so nothing keeps plants out of a lake basin.
