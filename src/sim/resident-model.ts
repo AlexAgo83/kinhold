@@ -204,6 +204,9 @@ export type ResidentView = {
 	/** Dead: it lies where it fell, with no fire. */
 	dead: boolean;
 	seed: number;
+	/** Its catalog name (an index) and its place in the camp, from 0. */
+	name: number;
+	index: number;
 };
 
 export const clamp = (value: number) =>

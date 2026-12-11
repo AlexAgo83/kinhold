@@ -11,6 +11,7 @@ import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
 import { residentSite } from "../sim/resident";
+import { campSizeOf } from "../sim/resident-camp";
 import { raining } from "../sim/weather";
 import { generateCoarseField } from "../sim/world/coarse-field";
 import {
@@ -50,7 +51,12 @@ import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
-import { lootPlants, regionResidents, residentBody } from "./region-residents";
+import {
+	lootPlants,
+	regionResidents,
+	residentBody,
+	residentNameKeys,
+} from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
 	chosenMembers,
@@ -504,15 +510,41 @@ export async function startRegionSession(
 		return;
 	}
 	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
+	const campSize = campSizeOf(worldSeed);
 	const residents = regionResidents({
 		hours: () => gameHours(clock.elapsed()),
-		site: residentSite(view.resident.clearing, view.resident.walkable),
+		site: residentSite(
+			view.resident.clearing,
+			view.resident.walkable,
+			campSize,
+		),
+		size: campSize,
 		world: lootPlants(containers, view.resident.start, pack.hostiles),
 		saved: loaded?.session?.residents,
 		savedOlder: loaded?.session?.resident,
 		company: () => view?.placements()[leader]?.position,
 		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
-		died: (at, items, index) => loot.leave(residentBody + index, at, items),
+		died: (at, items, index, name) => {
+			loot.leave(residentBody + index, at, items);
+			journal(
+				(msg) =>
+					msg("hudEventDied", {
+						name: msg(residentNameKeys[name] ?? "residentName0"),
+					}),
+				at,
+			);
+		},
+		starving: (name) => {
+			const place = view?.placements()[leader]?.position;
+			if (place)
+				journal(
+					(msg) =>
+						msg("hudEventStarving", {
+							name: msg(residentNameKeys[name] ?? "residentName0"),
+						}),
+					place,
+				);
+		},
 	});
 	// What the company has walked of the Broad and which places it has reached: only the members who stand count.
 	const exploring = regionExploring({
@@ -823,7 +855,7 @@ export async function startRegionSession(
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
 		view.resident.show(
-			residents.frame(),
+			residents.frames(),
 			gameHours(elapsed) % HOURS_PER_DAY,
 			isMotionReduced(),
 		);
