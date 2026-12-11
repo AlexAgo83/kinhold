@@ -95,13 +95,14 @@ const degrees = Math.PI / 180;
  */
 const waterSpots: Record<
 	string,
-	{ x: number; y: number; zoom?: number; noon?: boolean }
+	{ x: number; y: number; zoom?: number; noon?: boolean; highX?: number }
 > = {
 	"salt-pools": { x: 13030, y: -3520 },
 	"cold-lake": { x: 1330, y: 13735 },
-	// The gorge of the Great river through the Ochre Steps (M-2001), on its floor 60 m west of the river at
-	// (1561, -9669) on seed 11, looking east across it to the far wall; the high view from 150 m, at noon.
-	"ochre-gorge": { x: 1500, y: -9669, zoom: 150, noon: true },
+	// The gorge of the Great river through the Ochre Steps (M-2001): the river runs at (1561, -9669) on seed
+	// 11; the company stands on the west rim, 260 m from it, looking east down into the gorge; the high view
+	// from 150 m over the river. Both at noon.
+	"ochre-gorge": { x: 1300, y: -9669, zoom: 150, noon: true, highX: 1561 },
 };
 
 async function waterShots(
@@ -124,16 +125,18 @@ async function waterShots(
 	};
 	await saveFromMenu(page);
 	await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
-	await face();
-	await ready();
-	if (spot.noon) {
-		// The scenario starts at 7 h: move the test clock on 5 hours, to noon.
+	// A load starts the day at 7 h again: a noon spot moves the test clock on 5 hours after each load.
+	const noon = async () => {
+		if (!spot.noon) return;
 		await page.evaluate((later) => {
 			const clock = window.kinfallTestClock;
 			if (clock) clock.now += later;
 		}, 5 * REAL_MILLISECONDS_PER_HOUR);
 		await page.waitForTimeout(4_000);
-	}
+	};
+	await face();
+	await ready();
+	await noon();
 	await shot(`water-${which}-human`);
 	if (which === "cold-lake") {
 		// The test clock drives the game time: move it on 5 hours, from the dawn mist to noon.
@@ -144,20 +147,22 @@ async function waterShots(
 		await page.waitForTimeout(4_000);
 		await shot(`water-${which}-human-noon`);
 	}
-	await reloadAt(page, spot.x, {
+	const highX = spot.highX ?? spot.x;
+	await reloadAt(page, highX, {
 		north: spot.y,
 		seed: 11,
 		camera: {
 			zoom: spot.zoom ?? 120,
 			pitch: 58 * degrees,
 			yaw: 90 * degrees,
-			x: spot.x,
+			x: highX,
 			y: spot.y,
 			free: true,
 			attached: false,
 		},
 	});
 	await ready();
+	await noon();
 	// A saved tilt is not kept on load: raise the free camera's view towards the far shore with a real middle drag
 	// upward, as a player would.
 	await page.mouse.move(683, 400);
