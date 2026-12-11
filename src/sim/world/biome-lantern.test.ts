@@ -66,6 +66,16 @@ test("the town terraces pull the ground onto 6 m treads", () => {
 	expect(onTread / total).toBeGreaterThan(0.6);
 });
 
+test("no terrace reaches the massif slopes beyond the town's fade", () => {
+	// The anchor moves by at most 300 m: a point 1000 m east of the plan anchor is at least 700 m from the town, where
+	// the fade ends. A tread there would be a scarp every few metres on a massif face (the parallel yellow bands).
+	for (let step = 0; step < 60; step++) {
+		const base = 40 + step * 17.3;
+		expect(lanternfell.offset(7, 4062, 12288, base, 0)).toBeCloseTo(0, 9);
+		expect(lanternfell.offset(11, 4062, 12288, base, 0)).toBeCloseTo(0, 9);
+	}
+});
+
 test("the same inputs give the same offset, whatever was asked in between", () => {
 	const first = lanternfell.offset(7, 2500, 13000, 70, 0.8);
 	lanternfell.offset(9, 100, 100, 30, 0.5);
