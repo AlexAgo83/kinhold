@@ -11,6 +11,12 @@ KH_THEMES=light,dark tools/capture.sh <pushed-branch> <scenario> [out-dir]
 set it to `dark` for dark captures, or use `light,dark` for both. The same setting applies to direct
 runs of the region capture spec and to `tools/bench-region.mjs` with `--captures` or `--captures-only`.
 
+Waits follow the renderer instead of fixed sleeps, with the old sleep kept as the ceiling: the plant waits
+read `data-flora-pending` on the canvas (false once no plant is left to build), and the camera and shot waits
+read two animation frames with an unchanged `data-camera`. `capture.sh` runs `npm ci` only when
+`package-lock.json` changed since the last install on the worker. The biome sheets print `CHECK step ...`
+lines with the duration of each step.
+
 The script checks the branch out on a remote worker (Citadel by default; `KINFALL_CAPTURE_HOST`,
 `KINFALL_CAPTURE_REPO` and `KINFALL_CAPTURE_SHELL` override the host, the checkout and the shell),
 runs `tools/region-capture.browser.spec.ts` with `KINFALL_CAPTURE=<scenario>`, and copies the PNG files
