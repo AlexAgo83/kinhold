@@ -2,8 +2,10 @@ import { beforeAll, expect, test } from "vitest";
 import {
 	berries,
 	crop,
+	gameCarcass,
 	type LootContainer,
 	regionLoot,
+	skinCarcass,
 } from "../../content/region-loot";
 import type { Fruit } from "../render/bush-variation";
 import type { Inventory } from "../sim/inventory";
@@ -342,4 +344,18 @@ test("a save holding the same item twice loads with one copy", () => {
 	expect(containers[2]?.inventory.items.map(({ id }) => id)).toEqual([
 		"dropped-sword-sword",
 	]);
+});
+
+test("camp butchery removes whole game and leaves a skinned deer to the company", () => {
+	const whole = gameCarcass("whole-deer", 2, { x: 1, y: 1 }, 8);
+	const skinned = skinCarcass(
+		gameCarcass("skinned-deer", 3, { x: 2, y: 1 }, 8),
+	);
+	const { loot, containers, positions } = ground(pack(), [whole, skinned]);
+
+	expect(loot.takeGame(3)).toBe(false);
+	expect(loot.takeGame(2)).toBe(true);
+	expect(loot.takeGame(2)).toBe(false);
+	expect(containers).toEqual([skinned]);
+	expect([...positions.keys()]).toEqual([skinned.id]);
 });

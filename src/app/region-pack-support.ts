@@ -138,6 +138,8 @@ export type PackHooks = {
 	seed?: number;
 	/** Browser tests only: neither the scripted dusk pack nor the scripted raiders come. */
 	calm?: boolean;
+	deerManaged?: (deer: Dog) => boolean;
+	keepsDeer?: (deer: Dog) => boolean;
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;
 	/** Walks one member to a point. */
 	walk: (index: number, point: MapPoint) => void;

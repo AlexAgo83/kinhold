@@ -126,7 +126,6 @@ test.each(generatedModels.filter(({ id }) => id.endsWith("-outfit")))(
 				"garment-tunic",
 				"garment-trousers",
 				"garment-boots",
-				"garment-boots-laced",
 				"garment-boots-riding",
 				"garment-shirt@tunic",
 				"garment-cloak",

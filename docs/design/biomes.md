@@ -93,7 +93,23 @@ Operator decision, 2026-12-02. The year of about 150 in-game days has four seaso
 
 ## Lanternfell ground profile
 
-The generated Lanternfell ground (`src/sim/world/biome-lantern.ts`) adds three shapes to the coarse field, weighted by the biome weight so borders blend. Ridges: domain-warped ridged noise raises steep pine slopes where a slow highland band is strong and leaves plateaus where it is weak. Basin: a round hollow about 42 m deep at the cold lake of the plan, so a lake bed exists for water later. Terraces: within about 500 m of the lantern town the ground is pulled onto 6 m treads. The lake and the town move with the seed by up to 300 m. The ground blend leans towards bare earth (0.35 instead of 0.15), which reads as grey rock and dark soil under the cold palette.
+The generated Lanternfell ground (`src/sim/world/biome-lantern.ts`) adds three shapes to the coarse field, weighted by the biome weight so borders blend. Ridges: domain-warped ridged noise raises steep pine slopes where a slow highland band is strong and leaves plateaus where it is weak. Basin: a round hollow at the cold lake of the plan, pulled onto one flat bed that the lake fills (see "Still water" above). Terraces: within about 500 m of the lantern town the ground is pulled onto 6 m treads. The lake and the town move with the seed by up to 300 m. The ground blend leans towards bare earth (0.35 instead of 0.15), which reads as grey rock and dark soil under the cold palette.
+
+## Still water: Saltmeadow's pools and Lanternfell's cold lake
+
+Both are drawn by `src/render/region-water.ts`, per generated tile, the way the river is: a sheet that runs
+into the relief so the ground draws the shore (a dry corner of a wet cell drops just under the ground and
+the depth test cuts the sheet at the bank). A Saltmeadow pool fills its hollow to 8 cm below the brim; how
+far down the hollow a sample lies is the pool share already packed in the ground's alpha byte, times the
+pool depth (0.45 m), so the pools need no new data. They are a pale, glossy sheet that mirrors the glare.
+
+The cold lake is worked out by the simulation (`coldLake` in `biome-lantern.ts`). The coarse ground under
+its basin is not level (up to about 120 m of fall across it on seed 1), so the basin pulls the ground onto
+one flat bed 42 m below the lowest coarse ground of its shore circle, and the water fills it up to that
+lowest shore less 3 m. `biome-lantern.scenario.test.ts` measures it on seeds 1, 7 and 11: 0.94, 0.92 and
+1.18 km2 of water, 26 to 30 m deep, the shore at least 0.9 m above the water everywhere, and no ground
+under the level within 200 m past the drawn radius. The water is dark and cold. At dawn a soft, patchy mist lies
+1.5 m over its open water (`lakeMist`): it rises from 4 h 30, is thickest from 5 h 30 to 7 h 30 and is gone by 9 h.
 
 ## Planting by biome on generated ground
 

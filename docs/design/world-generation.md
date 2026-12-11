@@ -236,6 +236,33 @@ Swept one change at a time with the same tool, then measured on a worker host (t
 
 Still to do: branching gullies (an erosion-like pass, which noise alone does not give), the cost per tile, the lattice facets of the swells, then part B, the generated river and ford anchored across the square. The river and the ford wait until the ground matches.
 
+### Ravines, cost and the river across the square (M-2033)
+
+Same tool and tiles, the start profile on (`startProfile`, still off by default: every pinned checksum holds).
+
+- **Cost.** `generateTile` takes an optional `mark(stage)` callback and the tool prints a `CHECK` line per stage (lattice, heights, height-border, ground, ground-border) and the same tile without the profile, after one untimed tile of each seed. A CPU profile put most of the profile's cost in the lattice reads, not in the noise: each 2 m sample redid the cell arithmetic for four arrays and the smooth read built a closure per call. The cell is now located once per sample. Where the profile owns the ground, its relief and grain replace the four octaves of generic detail, and a 4 m middle relief at 200 m moves onto the 32 m lattice. Without the river, a profiled tile then cost 244 to 247 ms on one capped core against 260 to 293 ms for the same tile without the profile (416 against 333 before).
+- **Facets.** The Thistlewake relief is read with a Catmull-Rom curve instead of a bilinear one, so the prairie swells no longer show the 32 m lattice. The lattice keeps two points beyond the tile for it; the other biomes keep their bilinear read.
+- **Ravines.** Channels 4 m deep at full hilliness along the middle isoline of a 300 m noise, read on axes turned by 0.65 rad so they do not draw the rounded squares of a value noise along its grid. They branch and join, but they are noise, not carved by a flow: the baked gullies, a few metres deep and finely branched, are still richer.
+- **The river and the ford (part B).** The river exits are fixed constants (`riverExits` in `polylines.ts`) instead of values read from the baked data; a test checks they are still where the baked river crosses the border. `start-river.ts` draws the Great river across the square: from the south exit along its own direction, bending to the ford and on to the north exit, with a wander that fades to nothing at both exits and at the ford, so it meets the generated river outside without a kink. The ford moves with the seed by at most 85 m from (1030, 1030). The channel keeps 15 percent of its 5 m depth within 25 m of the ford and reaches its full depth at 90 m. The hills open into a 320 m valley along the river: the slow relief gives way on its floor, the grain and the ravines stay. A 2 m sample searches the river only where a corner of its lattice cell lies within the valley.
+
+| Tile | Seed | relief | slope | curvature | 64 m blocks | drainage |
+|---|---|---|---|---|---|---|
+| 1,1 | 7 | 0.81 | 1.05 | 0.89 | 1.01 | 0.70 |
+| 1,1 | 11 | 0.86 | 0.82 | 0.91 | 0.61 | 0.17 |
+| 1,1 | 1234 | 0.91 | 0.97 | 0.89 | 0.91 | 0.77 |
+| 0,0 | 7 | 0.95 | 1.12 | 0.82 | 1.30 | 1.04 |
+| 0,0 | 11 | 0.92 | 0.99 | 0.81 | 1.12 | 1.02 |
+| 0,0 | 1234 | 1.06 | 0.91 | 0.84 | 0.94 | 0.95 |
+| 2,-1 | 7 | 1.09 | 1.12 | 0.80 | 1.24 | 0.91 |
+| 2,-1 | 11 | 1.23 | 1.08 | 0.79 | 1.18 | 0.91 |
+| 2,-1 | 1234 | 1.01 | 1.09 | 0.79 | 1.22 | 0.99 |
+
+4 of 45 measures are outside the tolerance, all on the two tiles the river crosses: the drainage of tile 1,1 under seeds 7 and 11 (0.70 and 0.17), its 64 m blocks under seed 11 (0.61), and the 64 m blocks of tile 0,0 under seed 7 (1.30). Before the river the table had 2 out (the drainage of tile 1,1, 0.54 and 0.59). On the valley floor the D8 flow, which does not fill pits, stops in the hollows of the grain; a floor falling 12 or 24 m towards the river did not change the count.
+
+Cost on a worker host, two runs under some load: 151 and 158 ms per profiled tile against 108 and 126 ms without the profile; on the idle host before the last change, 115 ms against 91 ms. The remaining difference is the river: the profiled tiles carry a river that the same tiles without the profile do not, and a tile with a river costs about a quarter more anywhere in the world (see the cost of the waterways above). The profile itself is now cheaper than the generic detail it replaces. The 105 ms budget therefore holds for a tile without the river and not yet for a tile with it.
+
+[The sheet](thistlewake-start-river-hillshades.png) shows tiles 1,1, 0,0 and 2,-1 from top to bottom: the baked tile, seed 7 at the end of M-1999, then seeds 7, 11 and 1234 now. The river and its valley cross tiles 1,1 and 0,0; the ravines run every way; the prairie of tile 2,-1 has no facets left. Only hillshades compare baked and generated tiles so far: the game cannot show a generated start square yet, so no in-game capture pair exists.
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:

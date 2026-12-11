@@ -3,17 +3,23 @@ import {
 	cameraCone,
 	cameraOnMap,
 	coneMetres,
+	farthestReach,
+	groundReach,
 	halfAngleOf,
+	longestCone,
 	type MapCamera,
+	nearestReach,
+	shortestCone,
 	watchCamera,
 } from "./world-map-camera";
 import { toScreen } from "./world-map-view";
 
-const at = (yaw: number, halfAngle = 0.5): MapCamera => ({
+const at = (yaw: number, halfAngle = 0.5, reach = 600): MapCamera => ({
 	x: 100,
 	y: 200,
 	yaw,
 	halfAngle,
+	reach,
 });
 
 describe("the camera cone on the map", () => {
@@ -55,9 +61,25 @@ describe("the camera cone on the map", () => {
 			expect(Math.hypot(edge.x - apex.x, edge.y - apex.y)).toBeCloseTo(250, 6);
 	});
 
-	it("keeps its size on the screen: the metres follow the zoom", () => {
-		expect(coneMetres(48)).toBeCloseTo(coneMetres(24) * 2, 9);
-		expect(coneMetres(24)).toBeGreaterThan(coneMetres(12));
+	it("stands for the ground the camera sees: zooming in grows it on the map, a higher camera lengthens it", () => {
+		const pixels = (camera: MapCamera, metresPerPixel: number) =>
+			coneMetres(camera, metresPerPixel) / metresPerPixel;
+		// The same ground at twice the zoom is twice as many pixels.
+		expect(pixels(at(0), 4)).toBeCloseTo(pixels(at(0), 8) * 2, 9);
+		expect(coneMetres(at(0), 4)).toBeCloseTo(600, 9);
+		const low = groundReach(10, 18, 0.93);
+		const high = groundReach(20, 36, 0.93);
+		expect(high).toBeCloseTo(low * 2, 6);
+		expect(high).toBeGreaterThan(low);
+	});
+
+	it("keeps the ground and the cone between their bounds", () => {
+		// A view whose top reaches the horizon sees the far plain; one looking almost straight down a few steps.
+		expect(groundReach(2, 40, 0.93)).toBe(farthestReach);
+		expect(groundReach(5, 0.5, 0.93)).toBe(nearestReach);
+		// The widest zoom keeps a readable cone, the closest one never fills the map.
+		expect(coneMetres(at(0, 0.5, 30), 50) / 50).toBe(shortestCone);
+		expect(coneMetres(at(0, 0.5, 2000), 1) / 1).toBe(longestCone);
 	});
 
 	it("widens with the field of view and the picture's shape", () => {
@@ -70,7 +92,11 @@ describe("the camera cone on the map", () => {
 
 	it("reads the camera bearing from the way it looks, and has none looking straight down", () => {
 		const looking = (forward: [number, number, number]) =>
-			cameraOnMap({ position: [10, 50, 30], forward }, 0.93, 16 / 9);
+			cameraOnMap(
+				{ position: [10, 50, 30], forward, target: [10, 0, 80] },
+				0.93,
+				16 / 9,
+			);
 		expect(looking([0, -0.3, 1])?.yaw).toBeCloseTo(0, 9);
 		expect(looking([1, -0.3, 0])?.yaw).toBeCloseTo(Math.PI / 2, 9);
 		expect(looking([0, -0.3, -1])?.yaw).toBeCloseTo(Math.PI, 9);

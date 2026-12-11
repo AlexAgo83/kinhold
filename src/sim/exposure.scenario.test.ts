@@ -2,13 +2,13 @@ import { expect, test } from "vitest";
 import { exposure, warmth } from "./exposure";
 
 const shirt = ["shirt"];
-const dressed = ["shirt", "tunic", "trousers", "boots-laced"];
+const dressed = ["shirt", "tunic", "trousers", "boots-riding"];
 const cloaked = [...dressed, "cloak", "hood"];
 
-test("worn wool keeps warm, a mail coat less so", () => {
+test("worn wool keeps warm, and a generated variant as much as its family", () => {
 	expect(warmth(shirt)).toBe(1);
 	expect(warmth(dressed)).toBe(7);
-	expect(warmth(["tunic-mail"])).toBeLessThan(warmth(["tunic"]));
+	expect(warmth(["boots-riding"])).toBe(warmth(["boots"]));
 	expect(warmth(["sword:rightHand", "pack"])).toBe(0);
 });
 

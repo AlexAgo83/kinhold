@@ -1,6 +1,7 @@
 import type { BiomeLooks } from "../sim/world/biome-look";
 import type { Dressing } from "../sim/world/dressing";
 import type { Region, TilePosition } from "./region-terrain";
+import type { StillWater } from "./region-water";
 
 /** The ground of one generated tile, in the same layout as a baked tile once decoded. */
 type GeneratedGround = { heights: ArrayBuffer; pixels: ArrayBuffer };
@@ -21,6 +22,8 @@ export type GeneratedTiles = {
 	dressing?: Dressing;
 	/** How each biome is lit and tinted (see the simulation's biome look). */
 	look?: BiomeLooks;
+	/** Saltmeadow's pools and Lanternfell's cold lake (see region-water.ts). */
+	water?: StillWater;
 };
 
 export type StreamedTile = TilePosition & { id: string; generated: boolean };

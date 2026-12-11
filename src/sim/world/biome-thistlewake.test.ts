@@ -42,10 +42,16 @@ test("the hills are valleys and ridges of a few hundred metres, scaled by the hi
 	// Half the 330 m swing of the hills either way.
 	expect(Math.abs(high)).toBeLessThanOrEqual(165 + 1e-9);
 	expect(Math.abs(low)).toBeLessThanOrEqual(165 + 1e-9);
-	// The prairie keeps little of them.
-	const gentle = thistlewake.relief?.(7, fordX + 120, fordY, 0.12) ?? 0;
-	const full = thistlewake.relief?.(7, fordX + 120, fordY, 1) ?? 0;
-	expect(Math.abs(gentle)).toBeLessThan(Math.abs(full) * 0.1 + 1e-9);
+	// The prairie keeps little of them: along the same line its swells and middle relief (M-1999, M-2033)
+	// span well under a third of what the hills span.
+	let gentleLow = Number.POSITIVE_INFINITY;
+	let gentleHigh = Number.NEGATIVE_INFINITY;
+	for (let step = 0; step < 60; step++) {
+		const relief = thistlewake.relief?.(7, fordX + step * 60, fordY, 0.12) ?? 0;
+		gentleLow = Math.min(gentleLow, relief);
+		gentleHigh = Math.max(gentleHigh, relief);
+	}
+	expect(gentleHigh - gentleLow).toBeLessThan((high - low) / 3);
 });
 
 test("the eroded grain is small and fades with the hilliness", () => {

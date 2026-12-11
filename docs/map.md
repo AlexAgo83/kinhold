@@ -62,6 +62,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-weather.ts](../src/app/region-weather.ts) +test +scenario
 - [src/app/region-wild-loot.ts](../src/app/region-wild-loot.ts) +test
 - [src/app/right-click.ts](../src/app/right-click.ts) +test
+- [src/app/save-rejected-garments.ts](../src/app/save-rejected-garments.ts) +test
 - [src/app/starting-inventory.test.ts](../src/app/starting-inventory.test.ts)
 - [src/app/studio-labels.test.ts](../src/app/studio-labels.test.ts)
 - [src/app/version.ts](../src/app/version.ts)
@@ -115,6 +116,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/figure-preview-bounds.ts](../src/render/figure-preview-bounds.ts)
 - [src/render/figure-proportions.ts](../src/render/figure-proportions.ts) +test
 - [src/render/figure-variety.ts](../src/render/figure-variety.ts) +test
+- [src/render/flora-pending.ts](../src/render/flora-pending.ts) +test
 - [src/render/flora-sway.ts](../src/render/flora-sway.ts) +test
 - [src/render/ford-camera.ts](../src/render/ford-camera.ts) +test
 - [src/render/ford-flora-seat.ts](../src/render/ford-flora-seat.ts) +test
@@ -158,6 +160,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-tile-source.ts](../src/render/region-tile-source.ts)
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
 - [src/render/region-timing.ts](../src/render/region-timing.ts) +test
+- [src/render/region-water.ts](../src/render/region-water.ts) +test
 - [src/render/salt-light.ts](../src/render/salt-light.ts) +test
 - [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
 - [src/render/skin-layers.ts](../src/render/skin-layers.ts)
@@ -197,12 +200,14 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/pack-rules.ts](../src/sim/pack-rules.ts)
 - [src/sim/pack-spacing.ts](../src/sim/pack-spacing.ts) +test +scenario
 - [src/sim/pack-stall.ts](../src/sim/pack-stall.ts) +test
+- [src/sim/pack-strike.ts](../src/sim/pack-strike.ts)
 - [src/sim/pack.ts](../src/sim/pack.ts) +scenario
 - [src/sim/point.ts](../src/sim/point.ts)
 - [src/sim/random.ts](../src/sim/random.ts)
 - [src/sim/recruit.ts](../src/sim/recruit.ts) +scenario
 - [src/sim/resident-camp.ts](../src/sim/resident-camp.ts) +test +scenario
 - [src/sim/resident-danger.test.ts](../src/sim/resident-danger.test.ts)
+- [src/sim/resident-hunt.ts](../src/sim/resident-hunt.ts) +test +scenario
 - [src/sim/resident-keeping.scenario.test.ts](../src/sim/resident-keeping.scenario.test.ts)
 - [src/sim/resident-life.ts](../src/sim/resident-life.ts)
 - [src/sim/resident-model.ts](../src/sim/resident-model.ts)
@@ -231,6 +236,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
 - [src/sim/world/road-grade.ts](../src/sim/world/road-grade.ts) +test
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
+- [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
 - [src/sim/wounds.ts](../src/sim/wounds.ts) +test +scenario

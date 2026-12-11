@@ -23,6 +23,7 @@ import {
 	tileList,
 	tileWindow,
 } from "./region-tile-source";
+import { buildTileWater, stillWaterMaterials } from "./region-water";
 
 const loadRadius = 1500;
 const unloadRadius = 2500;
@@ -111,6 +112,7 @@ type Tile = StreamedTile & {
 	requestedAt?: number;
 	data?: Awaited<ReturnType<typeof loadTile>>;
 	ground?: ReturnType<typeof buildRegionGround>;
+	water?: ReturnType<typeof buildTileWater>;
 };
 
 export async function createRegionTiles(
@@ -154,6 +156,8 @@ export async function createRegionTiles(
 	const walkable = (x: number, z: number) =>
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
 	const look = generator?.look;
+	const water = generator?.water;
+	const waterMaterials = water && stillWaterMaterials(scene);
 	const dress = createRegionFlora(
 		scene,
 		{
@@ -173,6 +177,7 @@ export async function createRegionTiles(
 	let revision = 0;
 	let live = 0;
 	canvas.dataset.detailTiles = "0";
+	canvas.dataset.floraPending = "true";
 	// What the streaming holds, for the browser tests and the notes: tiles loading, loaded or built,
 	// and the bytes of their stored heights and ground weights (the meshes and textures come on top).
 	const reportHeld = () => {
@@ -211,6 +216,8 @@ export async function createRegionTiles(
 		if (tile.ground) {
 			tile.ground.dispose();
 			tile.ground = undefined;
+			tile.water?.dispose();
+			tile.water = undefined;
 			live--;
 			report();
 		}
@@ -330,6 +337,17 @@ export async function createRegionTiles(
 			data.salt,
 			look && ((x, z) => look.at(x, z).ground),
 		);
+		if (water && waterMaterials)
+			tile.water = buildTileWater(
+				scene,
+				waterMaterials,
+				tile.x * tileSize,
+				tile.z * tileSize,
+				tileSize,
+				data.height,
+				data.salt,
+				water,
+			);
 		live++;
 		report();
 	}
@@ -383,8 +401,13 @@ export async function createRegionTiles(
 		height,
 		updateDetail,
 		stream,
-		dress: (x: number, y: number, z: number, deadline: number) =>
-			dress(x, y, z, height(x, z), revision, deadline),
+		dress: (x: number, y: number, z: number, deadline: number) => {
+			dress(x, y, z, height(x, z), revision, deadline);
+			// For the captures and tests: plants are still being built until this reads false.
+			const pending = String(dress.pending(revision));
+			if (canvas.dataset.floraPending !== pending)
+				canvas.dataset.floraPending = pending;
+		},
 		walkable,
 	};
 }

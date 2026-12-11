@@ -5,6 +5,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { benchOff, finishScale } from "./bench-off";
+import { floraPending } from "./flora-pending";
 import { type FloraSite, floraChunkSize, prepareFordFlora } from "./ford-flora";
 import { type FloraEye, RegionFloraFade } from "./region-flora-fade";
 import { patchDistance } from "./region-ground";
@@ -92,6 +93,7 @@ export function createRegionFlora(
 	const eye: FloraEye = { x: 0, z: 0, altitude: 0 };
 	const cards = treeCards(scene, eye);
 	let flora: Awaited<ReturnType<typeof prepareFordFlora>> | undefined;
+	let preparing = !benchOff("flora");
 	if (!benchOff("flora")) {
 		void prepareFordFlora(scene, site)
 			.then((value) => {
@@ -108,8 +110,12 @@ export function createRegionFlora(
 					}
 				}
 				flora = value;
+				preparing = false;
 			})
-			.catch((error: unknown) => console.error(error));
+			.catch((error: unknown) => {
+				preparing = false;
+				console.error(error);
+			});
 	}
 	let density = finishScale("vegetation");
 	let jobs: Batch[] = [];
@@ -271,7 +277,7 @@ export function createRegionFlora(
 			.map(({ batch }) => batch);
 	}
 
-	return (
+	const dress = (
 		x: number,
 		y: number,
 		z: number,
@@ -314,4 +320,15 @@ export function createRegionFlora(
 			}
 		}
 	};
+	return Object.assign(dress, {
+		/** True while plants are still to appear: the models load, the plan is stale or a build is queued. */
+		pending: (revision: number) =>
+			floraPending({
+				preparing,
+				enabled: density > 0,
+				planned: last?.revision,
+				revision,
+				queued: jobs.length,
+			}),
+	});
 }

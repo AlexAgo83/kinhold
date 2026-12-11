@@ -131,7 +131,7 @@ export function drawWeapon(
 	showGear(outfit);
 }
 
-/** A garment is covered by its own name or by a generated variant of it (`tunic` by `tunic-shirt`). */
+/** A garment is covered by its own name or by a generated variant of it (`tunic` by a `tunic-<variant>`). */
 function covers(worn: ReadonlySet<string>, cover: string) {
 	return (
 		worn.has(cover) || [...worn].some((name) => name.startsWith(`${cover}-`))
@@ -184,12 +184,12 @@ export function wear(
 		[...worn].filter((entry) => entry.includes(":")),
 	);
 	showGear(outfit);
-	// A generated boot (`boots-laced`, `boots-riding`) covers the bare foot, and its shaft the calf as the original
+	// A generated boot (`boots-riding`) covers the bare foot, and its shaft the calf as the original
 	// does; above it the shaft clears the leg skin (tools/animation/figure_boots.py).
 	const booted = [...worn].some((name) => name.startsWith("boots-"));
-	// A generated trousers variant (`trousers-breeches`) covers the legs as the original does.
+	// A generated trousers variant (`trousers-<variant>`) covers the legs as the original does.
 	const trousered = [...worn].some((name) => /^trousers(-|$)/.test(name));
-	// A generated tunic variant (`tunic-shirt`) hides the torso skin as the tunic does; the sleeves token
+	// A generated tunic variant (`tunic-<variant>`) hides the torso skin as the tunic does; the sleeves token
 	// stands for the tunic's own long sleeves, which a short-sleeved variant does not have.
 	const tunicked = [...worn].some((name) => /^tunic(-|$)/.test(name));
 	for (const { node, under } of outfit.skins) {

@@ -133,10 +133,10 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_helmet.py -
 
 ## Generated boot variants
 
-Two boots generated with InstantMesh from their illustrations (prompts `16-icon-boot-a` and `16-icon-boot-b`) are variants of the boots slot: `garment-boots-laced`, a laced work boot, and `garment-boots-riding`, a tall buckled riding boot. Unlike the helmet they are skinned, so they are part of the figure build rather than loaded beside it. `tools/animation/prepare_generated_boot.py` turns one generated right boot into `tools/animation/boots/boot-<variant>.glb` and renders its icon:
+A boot generated with InstantMesh from its illustration (prompt `16-icon-boot-b`) is a variant of the boots slot: `garment-boots-riding`, a tall buckled riding boot. A laced work boot (`garment-boots-laced`, prompt `16-icon-boot-a`) was built the same way and taken out of the game on 2026-12-11 with the other rejected generated garments (see "Adding a generated garment"). Unlike the helmet they are skinned, so they are part of the figure build rather than loaded beside it. `tools/animation/prepare_generated_boot.py` turns one generated right boot into `tools/animation/boots/boot-<variant>.glb` and renders its icon:
 
 ```sh
-blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- SOURCE.glb tools/animation/boots/boot-laced.glb assets/ui/items/laced-boots.webp
+blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- SOURCE.glb tools/animation/boots/boot-riding.glb assets/ui/items/riding-boots.webp
 ```
 
 - It drops the generator's loose fragments (pieces under 2 % of the largest one's vertices), which otherwise float beside the ankle once worn. It stands the boot on its sole, toe along -Y, the toe being the lower end of its length, and scales it to 1 m long. It is decimated to 2,900 triangles (the riding boot, prepared at 3,000, kept 2,994: a variant adds no triangles beyond it) and its colour rebaked on fresh UVs at 512 pixels, as for the helmet.
@@ -150,7 +150,7 @@ blender -b --python-exit-code 1 -P tools/animation/prepare_generated_boot.py -- 
 - At rest the shaft is widened ring by ring, up to 1.3 times, until it clears the leg skin it leaves by 6 mm, and its collar is shifted onto the leg with one move eased in from the ankle. One scale and one shift keep the boot whole: pushing vertices out one by one, or centring each ring on its own, tore the shaft and let the skin through.
 - Every boots variant hides the bare foot (`skin-boots`) and the calf panel the figure's own boots hide (`skin-boots+calf`, split from the foot for this). That panel reaches down to the heel: widening the laced boot's foot to clear it made the boot a third longer than the figure's own and pushed it forward of the ankle, so a tall boot's fitting leaves it out.
 - Known limits: the crossing check still reports both boots' rims touching the shins and the trousers near the knee, and the cloak's hem brushing a boot in a carrying gait: these are listed, not refused. In the walk, the edge of the hidden calf panel can show for a moment at the front of the shin above either boot's cuff.
-- In game the `lacedBoots` and `ridingBoots` items show them; chests can hold either.
+- In game the `ridingBoots` item shows it; chests can hold one.
 - Their licence is the helmet's: InstantMesh runs the Zero123++ and nvdiffrast weights under non-commercial terms.
 
 ## Rebuilding the figures with generated garments
@@ -169,10 +169,12 @@ With `--sheet`, `render_piece_sheet.py` (Blender 4.2) writes one contact sheet p
 
 ## Adding a generated garment
 
+On 2026-12-11 the operator rejected the five generated garments (hemp shirt, leather and mail armour, hemp breeches, cloth trousers and laced boots) and M-2022 took them out of the game: their pieces, icons, items, rows and loot entries are gone, and a save that held them drops them on load (save version 10, `src/app/save-rejected-garments.ts`). No torso or trousers piece is declared now, so `node tools/garments.mjs write` has no neighbouring generated row to insert next to: the rows of the first new garment are written by hand, then `check` keeps them complete.
+
 1. Generate the piece (InstantMesh on a build host), prepare it with `tools/animation/prepare_generated_piece.py KIND SOURCE.glb OUT.glb ICON.webp [TURN]` and put the GLB in `tools/animation/pieces/<kind>-<variant>.glb` (`torso` or `trousers`) and the icon in `assets/ui/items/<kebab item>.webp`.
 2. Declare it once in `tools/animation/garments.json`: kind, variant, item id, garment key (`tunic-<variant>`, `trousers-<variant>`), slot, size, grams, protection per body part, English and French names and description, wild loot flag.
 3. `node tools/garments.mjs write` inserts the missing rows (inventory item and garment maps, protection, item label, item icon, wild loot, both catalogs, the THIRD_PARTY icon row) next to a neighbouring generated item and never rewrites an existing one; `node tools/garments.mjs check` lists every place still lacking one. The check also runs in the test suite on the real repository, so a piece without its rows fails CI.
 4. `KINFALL_BUILD_HOST=user@host tools/build-figures.sh --sheet` rebuilds both figures, prints the piece checks, rewrites the figure hashes and renders the contact sheets to read.
-5. `tools/capture.sh <branch> garment-studio:<item>` and `garment:<item>` (the Studio, then the game with real clicks) capture it on both bodies; `shirt-studio` and `shirt` stay the hemp shirt.
+5. `tools/capture.sh <branch> garment-studio:<item>` and `garment:<item>` (the Studio, then the game with real clicks) capture it on both bodies; `shirt-studio` and `shirt` take the first declared garment.
 
 Add a test row in `src/render/figure-equipment.test.ts` only when the garment brings a new covering rule.
