@@ -183,3 +183,27 @@ The generated tiles are no longer a ring of 2 tiles round the baked square: ever
 The generated ground blend carries one more thing for Saltmeadow tiles: the salt in the alpha byte (255 elsewhere), read by the renderer as a vertex colour, and the crust of a pan lays the pale pebble layer in the weights; the golden checksums of the Saltmeadow tiles changed for that reason (their heights did not) and those of Thistlewake, Ochre Steps and Lanternfell tiles did not. The first-patch latency of a streamed tile is exposed as `data-detail-latency`. The walks of the three profiled biomes are in docs/design/generated-tiles-in-game.md.
 
 The company's exploration of the Broad (walked tiles and the places it has heard of or visited) is kept in the save beside the seed: see [world-map.md](world-map.md).
+
+## Thistlewake profile (M-1951, stage 1 of generating the start area)
+
+Thistlewake used to have no biome profile, so the generator gave a smooth plain where the baked start square is hill country. `src/sim/world/biome-thistlewake.ts` adds one: the mask is the hilliness, full around the ford and falling to a gentle prairie with the distance (its reach wandering with the seed), and below it the hills and valleys of a few hundred metres (slow relief), the gullies of the valley sides and the eroded grain of a few metres.
+
+**It is off by default.** `generateTile(seed, tx, ty, spacing, { startProfile: true })` turns it on; without the option every tile is byte for byte what it was, which the unchanged pinned checksums prove (Thistlewake is the default biome, so the profile would otherwise change every generated tile beyond the baked square). Nothing in the game passes the option yet: baked data stays the default, with no save or render change.
+
+`node tools/thistlewake-profile.mjs` (run on a worker host) compares baked and generated tiles with the option on, on relief per kilometre, mean slope, curvature at 2 m, relief in 64 m blocks and the drainage cells of a D8 flow at 4 m. Measured on tiles 1,1, 0,0 and 2,-1 with seeds 7, 11 and 1234, ratio generated over baked, target 0.75 to 1.25:
+
+| Tile | Seed | relief | slope | curvature | 64 m blocks | drainage |
+|---|---|---|---|---|---|---|
+| 1,1 | 7 | 0.93 | 1.53 | 1.03 | 1.42 | 0.35 |
+| 1,1 | 11 | 0.91 | 1.39 | 1.05 | 1.16 | 0.22 |
+| 1,1 | 1234 | 1.00 | 1.39 | 1.05 | 1.14 | 0.20 |
+| 0,0 | 7 | 0.97 | 1.16 | 0.95 | 1.18 | 0.39 |
+| 0,0 | 11 | 0.57 | 1.05 | 0.95 | 0.97 | 0.24 |
+| 0,0 | 1234 | 1.07 | 1.17 | 0.96 | 1.14 | 0.38 |
+| 2,-1 | 7 | 2.22 | 0.85 | 0.86 | 0.91 | 0.66 |
+| 2,-1 | 11 | 1.44 | 0.70 | 0.85 | 0.68 | 0.47 |
+| 2,-1 | 1234 | 4.58 | 1.50 | 1.71 | 1.50 | 0.89 |
+
+21 of 45 measures are outside the tolerance. Generation costs about 180 ms per tile on a worker (204 ms at most), against about 94 ms without the profile and the 23 to 105 ms budget. No capture of a generated tile against the baked one has been taken yet, and no river channel is carved.
+
+What the next slice must fix: channels for the drainage (it sits at 20 to 45 percent of the baked network on the hilly tiles, which noise alone does not give), the stability of the extent mask (the calm tile 2,-1 gets 141 m of relief under seed 1234 against 31 m baked), the slope of the hilly tiles (40 to 50 percent high on tile 1,1), the cost per tile, and a capture comparison with the baked tile on a GPU worker.
