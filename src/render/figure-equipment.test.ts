@@ -110,7 +110,7 @@ test("a generated tunic variant hides the torso skin like the tunic and leaves t
 		return mesh;
 	};
 	const tunic = part("garment-tunic");
-	const variant = part("garment-tunic-shirt");
+	const variant = part("garment-tunic-padded");
 	const torso = part("skin-tunic+shirt");
 	// Her arms sit under the tunic's long sleeves or an undershirt, not under a short-sleeved variant.
 	const arms = part("skin-sleeves+shirt");
@@ -120,18 +120,18 @@ test("a generated tunic variant hides the torso skin like the tunic and leaves t
 		[tunic, variant, torso, arms, under].map((mesh) => mesh.isEnabled());
 	wear(outfit, new Set(["tunic", "shirt"]));
 	expect(state()).toEqual([true, false, false, false, false]);
-	wear(outfit, new Set(["tunic-shirt"]));
+	wear(outfit, new Set(["tunic-padded"]));
 	expect(state()).toEqual([false, true, false, true, false]);
 	// The undershirt's body is covered by the variant as by the tunic.
-	wear(outfit, new Set(["tunic-shirt", "shirt"]));
+	wear(outfit, new Set(["tunic-padded", "shirt"]));
 	expect(state()).toEqual([false, true, false, false, false]);
 	wear(outfit, new Set(["shirt"]));
 	expect(state()).toEqual([false, false, false, false, true]);
 	wear(outfit, new Set());
 	expect(state()).toEqual([false, false, true, true, false]);
-	// Another variant, the leather and mail armour, hides the same skin.
-	const mail = part("garment-tunic-mail");
-	wear(outfit, new Set(["tunic-mail"]));
+	// Any other variant of the tunic hides the same skin.
+	const mail = part("garment-tunic-scale");
+	wear(outfit, new Set(["tunic-scale"]));
 	expect([mail, tunic, torso, arms].map((mesh) => mesh.isEnabled())).toEqual([
 		true,
 		false,
@@ -259,14 +259,14 @@ test("covers the limbs only where each equipped shell reaches", () => {
 				[false, false, false, false],
 			],
 			// A generated trousers variant covers the legs like the original.
-			[["trousers-breeches"], [true, false, false, true]],
-			[["trousers-long"], [true, false, false, true]],
+			[["trousers-wool"], [true, false, false, true]],
+			[["trousers-short"], [true, false, false, true]],
 			[
-				["boots", "trousers-breeches"],
+				["boots", "trousers-wool"],
 				[false, false, false, false],
 			],
 			// A generated boot covers the bare foot; its shaft clears the leg skin, which stays.
-			[["boots-laced"], [true, true, true, false]],
+			[["boots-riding"], [true, true, true, false]],
 			[
 				["boots-riding", "trousers"],
 				[true, false, false, false],
@@ -275,11 +275,10 @@ test("covers the limbs only where each equipped shell reaches", () => {
 			wear(outfit, new Set<string>(worn));
 			expect(visible(skinNodes.slice(0, 4)), worn.join(",")).toEqual(expected);
 		}
-		// The calf under a tall boot: hidden by the original and both generated boots, whose shafts reach it.
+		// The calf under a tall boot: hidden by the original and the generated boot, whose shaft reaches it.
 		for (const [boots, shown] of [
 			["boots", false],
 			["boots-riding", false],
-			["boots-laced", false],
 		] as const) {
 			wear(outfit, new Set([boots]));
 			expect(calf.isEnabled(), boots).toBe(shown);

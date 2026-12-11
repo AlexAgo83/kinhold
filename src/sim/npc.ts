@@ -34,7 +34,7 @@ const kits: Record<
 		["rightHand", ["knife", "knife", "sword"]],
 		["under", ["shirt"]],
 		["legs", ["braies"]],
-		["feet", ["", "boots", "lacedBoots"]],
+		["feet", ["", "boots", "boots"]],
 		["head", ["", "", "hood"]],
 	],
 	2: [
@@ -42,7 +42,7 @@ const kits: Record<
 		["under", ["shirt"]],
 		["torso", ["", "gambeson"]],
 		["legs", ["braies"]],
-		["feet", ["boots", "lacedBoots", "ridingBoots"]],
+		["feet", ["boots", "boots", "ridingBoots"]],
 		["head", ["", "hood", "helmet"]],
 		["back", ["", "cloak"]],
 	],

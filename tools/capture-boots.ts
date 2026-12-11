@@ -9,7 +9,6 @@ import { click, type Item, orbit, type Slot } from "./capture-helmet";
 
 const boots = [
 	["before", "Bottes", "boots"],
-	["laced", "Brodequins", "lacedBoots"],
 	["riding", "Bottes de cavalier", "ridingBoots"],
 ] as const;
 

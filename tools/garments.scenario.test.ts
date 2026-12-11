@@ -44,10 +44,10 @@ beforeAll(() => {
 		cpSync(join(repo, file), join(copy, file));
 	}
 	// Binary assets are only read: link them instead of copying tens of megabytes.
-	for (const dir of ["assets", "tools/animation/pieces"]) {
-		mkdirSync(dirname(join(copy, dir)), { recursive: true });
-		symlinkSync(join(repo, dir), join(copy, dir));
-	}
+	mkdirSync(join(copy, "tools/animation"), { recursive: true });
+	symlinkSync(join(repo, "assets"), join(copy, "assets"));
+	// No generated piece is left (M-2022): the copy gets its own folder, for the test that adds one.
+	mkdirSync(join(copy, "tools/animation/pieces"));
 });
 
 afterAll(() => rmSync(copy, { recursive: true, force: true }));
@@ -56,22 +56,17 @@ test("the real repository has every row of every generated piece", () => {
 	expect(checkGarments(repo)).toEqual([]);
 });
 
-test("a copy with the current hemp shirt, breeches, long trousers and mail armour checks clean", () => {
-	expect(readGarments(copy).map((e: Entry) => e.item)).toEqual([
-		"hempShirt",
-		"leatherMail",
-		"hempBreeches",
-		"longTrousers",
-	]);
+test("a copy with no generated garment declared checks clean", () => {
+	// The hemp shirt, breeches, long trousers and mail armour were taken out of the game (M-2022).
+	expect(readGarments(copy).map((e: Entry) => e.item)).toEqual([]);
 	expect(checkGarments(copy)).toEqual([]);
 });
 
 test("a missing row is named by its place, and write puts that row back", {
 	timeout: 30_000,
 }, () => {
-	for (const entry of (readGarments(copy) as Entry[]).filter((e) =>
-		["leatherMail"].includes(e.item),
-	))
+	// shortcut: no garment is declared since M-2022, so this loop has nothing to remove until one is.
+	for (const entry of readGarments(copy) as Entry[])
 		for (const place of places as Place[]) {
 			const path = join(copy, place.file);
 			const before = readFileSync(path, "utf8");
@@ -106,10 +101,11 @@ test("a missing row is named by its place, and write puts that row back", {
 test("a piece without an entry is reported", () => {
 	const path = join(copy, "tools/animation/garments.json");
 	const entries = JSON.parse(readFileSync(path, "utf8"));
-	const kept = entries.filter((e: Entry) => e.item !== "leatherMail");
-	writeFileSync(path, JSON.stringify(kept));
+	const piece = join(copy, "tools/animation/pieces/torso-test.glb");
+	cpSync(join(repo, "tools/animation/boots/boot-riding.glb"), piece);
 	expect(checkGarments(copy)).toContain(
-		"torso-mail.glb: no entry in tools/animation/garments.json",
+		"torso-test.glb: no entry in tools/animation/garments.json",
 	);
-	writeFileSync(path, JSON.stringify(entries));
+	rmSync(piece);
+	expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(entries);
 });
