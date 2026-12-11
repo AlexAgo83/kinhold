@@ -86,6 +86,15 @@ export const barren: ResidentWorld = {
 	threats: () => [],
 };
 
+export const residentRoles = ["fireKeeper", "forager", "woodcutter"] as const;
+export type ResidentRole = (typeof residentRoles)[number];
+
+/** Shared food keeps its original form so a withdrawal can still be eaten or cooked. */
+export type CampStock = { wood: number; berries: number; rations: number };
+export const stockFood = (stock: CampStock) => stock.berries + stock.rations;
+
+export type CampWork = { stock: CampStock; role?: ResidentRole };
+
 /** What it is doing, with the short reason that put it there. */
 export type Doing =
 	| "idle"
@@ -200,6 +209,8 @@ export type ResidentView = {
 	reason: string;
 	needs: Resident["profile"]["needs"] & { warmth: number };
 	pack: Resident["pack"];
+	role?: ResidentRole;
+	stock: CampStock;
 	hurt: boolean;
 	/** Dead: it lies where it fell, with no fire. */
 	dead: boolean;
@@ -233,8 +244,12 @@ export function walk(resident: Resident, to: MapPoint, metres: number) {
 }
 
 /** The food it carries, counted in hunger points. */
-export const foodInHand = ({ pack }: Resident) =>
-	pack.berries * mealFood.berries + pack.rations * mealFood.ration;
+export const foodValue = ({
+	berries,
+	rations,
+}: Pick<CampStock, "berries" | "rations">) =>
+	berries * mealFood.berries + rations * mealFood.ration;
+export const foodInHand = ({ pack }: Resident) => foodValue(pack);
 
 export const woundOpen = (r: Resident, at: number) =>
 	worstWound(r.profile, at) !== undefined;

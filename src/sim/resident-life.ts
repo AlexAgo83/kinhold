@@ -8,6 +8,7 @@ import {
 } from "./field-character";
 import type { MapPoint } from "./point";
 import {
+	type CampWork,
 	clamp,
 	cookHours,
 	type Doing,
@@ -17,6 +18,7 @@ import {
 	fireGain,
 	foodInHand,
 	foodLow,
+	foodValue,
 	forageReach,
 	herbHealing,
 	hourOf,
@@ -33,6 +35,7 @@ import {
 	rainLoss,
 	restHealing,
 	sated,
+	startRations,
 	type Task,
 	walk,
 	woodHours,
@@ -114,6 +117,42 @@ export function finish(
 	}
 }
 
+/** Keep a personal reserve and draw from camp before looking for a new job. */
+export function shareSupplies(r: Resident, { stock }: CampWork) {
+	const { pack } = r;
+	const wood = Math.max(0, pack.wood - woodLow - woodTrip);
+	pack.wood -= wood;
+	stock.wood += wood;
+	const rations = Math.max(0, pack.rations - startRations);
+	pack.rations -= rations;
+	stock.rations += rations;
+	const reserve = startRations * mealFood.ration;
+	const berries = Math.min(
+		pack.berries,
+		Math.max(0, Math.floor((foodInHand(r) - reserve) / mealFood.berries)),
+	);
+	pack.berries -= berries;
+	stock.berries += berries;
+
+	const drawWood = Math.min(stock.wood, Math.max(0, woodLow - pack.wood));
+	pack.wood += drawWood;
+	stock.wood -= drawWood;
+	if (foodInHand(r) >= foodLow) return;
+
+	const drawBerries = Math.min(
+		stock.berries,
+		Math.ceil((reserve - foodInHand(r)) / mealFood.berries),
+	);
+	pack.berries += drawBerries;
+	stock.berries -= drawBerries;
+	const drawRations = Math.min(
+		stock.rations,
+		Math.max(0, Math.ceil((foodLow - foodInHand(r)) / mealFood.ration)),
+	);
+	pack.rations += drawRations;
+	stock.rations -= drawRations;
+}
+
 const nearest = (r: Resident, plants: Plant[]) =>
 	plants.reduce<Plant | undefined>(
 		(best, plant) =>
@@ -147,6 +186,7 @@ export function dayWork(
 	at: number,
 	dt: number,
 	world: ResidentWorld,
+	camp?: CampWork,
 ) {
 	const p = r.profile;
 	const burns = lit(r, at);
@@ -179,11 +219,16 @@ export function dayWork(
 		r.task = { kind: "treat", until: at + eatHours };
 		return true;
 	}
-	const wanted: Plant["kind"] | undefined =
-		woundOpen(r, at) && r.pack.herbs === 0
-			? "herbs"
-			: foodInHand(r) < foodLow
-				? "berries"
+	const forager = camp?.role === "forager";
+	const foodNeeded =
+		foodInHand(r) < foodLow || (forager && foodValue(camp.stock) < foodLow);
+	const needsHerbs = woundOpen(r, at) && r.pack.herbs === 0;
+	const wanted: Plant["kind"] | undefined = needsHerbs
+		? "herbs"
+		: foodNeeded
+			? "berries"
+			: forager && r.pack.herbs === 0
+				? "herbs"
 				: undefined;
 	if (wanted) {
 		const plant = nearest(
@@ -200,7 +245,9 @@ export function dayWork(
 				at,
 				"foraging",
 				wanted === "herbs"
-					? "wounded, looking for herbs"
+					? needsHerbs
+						? "wounded, looking for herbs"
+						: "looking for herbs"
 					: "food running low, foraging",
 				{ kind: "forage", plant },
 				pickHours,
@@ -208,7 +255,10 @@ export function dayWork(
 			return true;
 		}
 	}
-	if (r.pack.wood < woodLow) {
+	if (
+		r.pack.wood < woodLow ||
+		(camp?.role === "woodcutter" && camp.stock.wood < woodTrip)
+	) {
 		work(
 			r,
 			r.woodAt,

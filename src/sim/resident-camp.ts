@@ -5,18 +5,25 @@ import { seededRandom } from "./random";
 import { advance, createResident, die } from "./resident";
 import {
 	barren,
+	type CampStock,
 	campMost,
 	chunk,
 	farChunk,
 	type Resident,
+	type ResidentRole,
 	type ResidentWorld,
 	residentNames,
+	starving,
+	stockFood,
 } from "./resident-model";
 
-// A camp: the residents round one fire, each with its own needs, bed, pack and life (docs/design/npc-life.md).
+// A camp shares a fire and supplies (docs/design/npc-life.md).
 
 export type Camp = {
 	residents: Resident[];
+	stock: CampStock;
+	/** Assignments in resident order. Dead residents and residents relieved of duty have no role. */
+	roles: (ResidentRole | undefined)[];
 	/** The world of the current step, which each resident's own view of it reads through. */
 	base: ResidentWorld;
 	/** One view of the world a resident, made once: the base world, without the plants another resident is walking to. */
@@ -54,9 +61,37 @@ const claimed = (camp: Camp, mine: number, id: string) =>
 			other.task.plant?.id === id,
 	);
 
+export type CampEvent =
+	| { kind: "role"; name: number; role?: ResidentRole }
+	| { kind: "stock"; supply: "wood" | "food" | "both" };
+
+/** The first fit resident keeps the fire. Seed order fills the two gathering duties. */
+function assignRoles(residents: Resident[]): Camp["roles"] {
+	const fit = residents.filter(
+		(r) => !r.dead && r.profile.needs.hunger >= starving,
+	);
+	const keeper = fit[0] ?? residents.find((r) => !r.dead);
+	const gatherers = fit.slice(1).sort((a, b) => a.seed - b.seed);
+	return residents.map((r) => {
+		if (r.dead) return undefined;
+		if (r === keeper) return "fireKeeper";
+		const rank = gatherers.indexOf(r);
+		if (rank < 0) return undefined;
+		if (rank === 0) return "forager";
+		if (rank === 1) return "woodcutter";
+		return r.seed % 2 === 0 ? "forager" : "woodcutter";
+	});
+}
+
 /** Wraps residents already made into a camp. */
 export function campOf(residents: Resident[]): Camp {
-	const camp: Camp = { residents, base: barren, worlds: [] };
+	const camp: Camp = {
+		residents,
+		stock: { wood: 0, berries: 0, rations: 0 },
+		roles: assignRoles(residents),
+		base: barren,
+		worlds: [],
+	};
 	camp.worlds = residents.map((_, mine) => ({
 		ripe: (from, reach, hours) =>
 			camp.base
@@ -109,38 +144,61 @@ function shareFire(camp: Camp) {
 }
 
 /**
- * Brings every resident up to `hours`, in the same short steps and in turn, so a fire one lights warms the others in
- * the step that follows. Out of sight the steps are the longer `farChunk`. A dead resident stays where it fell.
+ * Advances supply transfers and jobs on the same fine step in and out of sight. Far camps skip hostile checks.
+ * A dead resident stays where it fell.
  */
 export function stepCamp(
 	camp: Camp,
 	hours: number,
 	world: ResidentWorld = barren,
 	far = false,
+	notify?: (event: CampEvent) => void,
 ) {
 	camp.base = world;
-	const step = far ? farChunk : chunk;
+	const limit = far ? (4000 * farChunk) / chunk : 4000;
 	let steps = 0;
-	while (camp.residents.some((r) => r.clock < hours) && steps++ < 4000) {
-		// Only the first resident still alive and not already lighting may light the fire.
-		const keeper = camp.residents.findIndex((r) => !r.dead);
+	while (
+		camp.residents.some((r) => !r.dead && r.clock < hours) &&
+		steps++ < limit
+	) {
+		const woodBefore = camp.stock.wood;
+		const foodBefore = stockFood(camp.stock);
+		const lighting = camp.residents.find((r) => !r.dead && r.lighting);
 		camp.residents.forEach((r, at) => {
-			if (r.clock >= hours) return;
-			const dt = Math.min(step, hours - r.clock);
-			if (!r.dead) {
-				advance(
-					r,
-					r.clock,
-					dt,
-					camp.worlds[at] as ResidentWorld,
-					far,
-					at === keeper,
-				);
-				if (isDead(r.profile)) die(r, r.clock + dt);
+			if (r.dead || r.clock >= hours) return;
+			if (isDead(r.profile)) {
+				die(r, r.clock);
+				return;
 			}
+			const dt = Math.min(chunk, hours - r.clock);
+			const role = camp.roles[at];
+			advance(
+				r,
+				r.clock,
+				dt,
+				camp.worlds[at] as ResidentWorld,
+				far,
+				role === "fireKeeper" && (!lighting || lighting === r),
+				{ stock: camp.stock, role },
+			);
+			if (isDead(r.profile)) die(r, r.clock + dt);
 			r.clock += dt;
 		});
 		shareFire(camp);
+		const roles = assignRoles(camp.residents);
+		roles.forEach((role, at) => {
+			const resident = camp.residents[at];
+			if (resident && !resident.dead && role !== camp.roles[at])
+				notify?.({ kind: "role", name: resident.name, role });
+		});
+		camp.roles = roles;
+		const woodGone = woodBefore > 0 && camp.stock.wood === 0;
+		const foodGone = foodBefore > 0 && stockFood(camp.stock) === 0;
+		if (woodGone || foodGone)
+			notify?.({
+				kind: "stock",
+				supply: woodGone && foodGone ? "both" : woodGone ? "wood" : "food",
+			});
 	}
 	for (const r of camp.residents) r.clock = Math.max(r.clock, hours);
 }

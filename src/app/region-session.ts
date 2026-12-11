@@ -26,7 +26,7 @@ import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
-import { residentNameKeys } from "../ui/resident-card";
+import { residentNameKeys, residentRoleKeys } from "../ui/resident-card";
 import {
 	finishesOff,
 	loadSettings,
@@ -387,7 +387,7 @@ export async function startRegionSession(
 			groups: [...groups],
 			pack: pack.snapshot(),
 			camp: camp.snapshot(),
-			residents: residents.snapshot(),
+			...residents.snapshot(),
 			explored: exploring.snapshot(),
 		}),
 		containers,
@@ -524,7 +524,7 @@ export async function startRegionSession(
 		),
 		size: campSize,
 		world: lootPlants(containers, view.resident.start, pack.hostiles),
-		saved: loaded?.session?.residents,
+		saved: loaded?.session,
 		savedOlder: loaded?.session?.resident,
 		company: () => view?.placements()[leader]?.position,
 		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
@@ -535,6 +535,29 @@ export async function startRegionSession(
 					msg("hudEventDied", {
 						name: msg(residentNameKeys[name] ?? "residentName0"),
 					}),
+				at,
+			);
+		},
+		changed: (event, at) => {
+			if (event.kind === "stock") {
+				const message = {
+					wood: "hudEventCampOutOfWood",
+					food: "hudEventCampOutOfFood",
+					both: "hudEventCampOutOfSupplies",
+				} as const;
+				journal((msg) => msg(message[event.supply]), at);
+				return;
+			}
+			const nameKey = residentNameKeys[event.name] ?? "residentName0";
+			const roleKey = event.role && residentRoleKeys[event.role];
+			journal(
+				(msg) =>
+					roleKey
+						? msg("hudEventCampRole", {
+								name: msg(nameKey),
+								role: msg(roleKey),
+							})
+						: msg("hudEventCampDutyRelieved", { name: msg(nameKey) }),
 				at,
 			);
 		},

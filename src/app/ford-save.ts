@@ -6,7 +6,7 @@ import type { GameSpeed, OrdersSave } from "../sim/field-orders";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
-import type { ResidentSave } from "../sim/resident-save";
+import type { ResidentCampSave, ResidentSave } from "../sim/resident-save";
 import type { WorldKnowledgeSave } from "../sim/world-explored-knowledge";
 import { withColours } from "../ui/character-colours";
 import type { Character } from "../ui/character-creator";
@@ -41,8 +41,10 @@ export type SessionSave = {
 	pack?: PackSave;
 	/** The campfire, if one was lit; older saves have none. */
 	camp?: CampSave;
-	/** The residents of the camp: what each carries, its needs, its fire and whether it lives; older saves have none. */
+	/** The residents of the camp, in camp order. */
 	residents?: ResidentSave[];
+	/** The versioned stock and assignments for the camp. */
+	residentCamp?: ResidentCampSave;
 	/** The one resident of the saves before the camp: read back as a camp of one, no longer written. */
 	resident?: ResidentSave;
 	/** The tiles of the Broad the company has walked and the places it has heard of or visited; older saves have none. */
@@ -404,6 +406,7 @@ export function saveProgress({ camera: _, ...snapshot }: RegionSave) {
 			...snapshot.session,
 			resident: undefined,
 			residents: undefined,
+			residentCamp: undefined,
 		},
 		company: snapshot.company.map(({ sheet, ...member }) => ({
 			...member,

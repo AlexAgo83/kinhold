@@ -1,5 +1,12 @@
 import { type Camp, campOf } from "./resident-camp";
-import { campMost, type Resident, residentNames } from "./resident-model";
+import {
+	type CampStock,
+	campMost,
+	type Resident,
+	type ResidentRole,
+	residentNames,
+	residentRoles,
+} from "./resident-model";
 
 // What a save keeps of a resident, and how a stored one is read back (docs/design/npc-life.md, step 1).
 
@@ -37,7 +44,7 @@ const number = (value: unknown): value is number =>
 	typeof value === "number" && Number.isFinite(value);
 const point = (value: unknown) =>
 	record(value) && number(value.x) && number(value.y);
-const count = (value: unknown) => number(value) && value >= 0;
+const count = (value: unknown): value is number => number(value) && value >= 0;
 
 /** Whether a stored profile has the numbers the rules read: health on every part, needs, wounds. */
 function profileFits(value: unknown) {
@@ -116,23 +123,62 @@ export function restoreResident(saved: unknown): Resident | undefined {
 		: undefined;
 }
 
-/** A copy of every resident of the camp as a save keeps them. */
-export const snapshotCamp = (camp: Camp): ResidentSave[] =>
-	camp.residents.map(snapshotResident);
+/** The first versioned camp data. Earlier saves kept only the residents. */
+export type ResidentCampSave = {
+	version: 1;
+	stock: CampStock;
+	roles: (ResidentRole | null)[];
+};
 
-/**
- * The camp a save kept: the list of residents, or the one resident of an older save as a camp of one. An entry that
- * makes no sense is left out, the others kept; none left means nothing, and the game then draws the camp again.
- */
+export const snapshotCamp = (camp: Camp) => ({
+	residents: camp.residents.map(snapshotResident),
+	residentCamp: {
+		version: 1,
+		stock: { ...camp.stock },
+		roles: camp.roles.map((role) => role ?? null),
+	} satisfies ResidentCampSave,
+});
+
+const roleFits = (role: unknown): role is ResidentRole | null =>
+	role === null || residentRoles.some((value) => role === value);
+
+/** Restores a versioned camp or derives an empty store and assignments for either legacy format. */
 export function restoreCamp(saved: unknown, older?: unknown): Camp | undefined {
-	const list = Array.isArray(saved)
-		? saved
-		: older === undefined
-			? []
-			: [older];
-	const residents = list
-		.slice(0, campMost)
-		.map(restoreResident)
-		.filter((resident): resident is Resident => resident !== undefined);
-	return residents.length > 0 ? campOf(residents) : undefined;
+	const data = record(saved) ? saved.residentCamp : undefined;
+	const current = record(data) && data.version === 1 ? data : undefined;
+	const list =
+		record(saved) && Array.isArray(saved.residents)
+			? saved.residents
+			: Array.isArray(saved)
+				? saved
+				: older === undefined
+					? []
+					: [older];
+	const entries = list.slice(0, campMost).map(restoreResident);
+	const residents = entries.filter(
+		(resident): resident is Resident => resident !== undefined,
+	);
+	if (residents.length === 0) return undefined;
+	const camp = campOf(residents);
+	const stock = current?.stock;
+	if (
+		record(stock) &&
+		count(stock.wood) &&
+		count(stock.berries) &&
+		count(stock.rations)
+	)
+		camp.stock = {
+			wood: stock.wood,
+			berries: stock.berries,
+			rations: stock.rations,
+		};
+	const roles = current?.roles;
+	if (
+		entries.length === residents.length &&
+		Array.isArray(roles) &&
+		roles.length === residents.length &&
+		roles.every(roleFits)
+	)
+		camp.roles = roles.map((role) => role ?? undefined);
+	return camp;
 }
