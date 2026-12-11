@@ -1,13 +1,15 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
+import { biomeWeightsAt, coarseHeightAt } from "./coarse-field";
 import { fractalNoise } from "./noise";
+import { biomeIds } from "./world-plan";
 
 /**
  * Lanternfell: cool highlands of pine slopes and ridges (docs/design/biomes.md).
  *
  * Three things shape the ground on top of the coarse field. Ridges: ridged noise, domain-warped so
  * the crests wind, raises steep pine slopes where the highland band of the mask is strong and leaves
- * plateaus where it is weak. A basin: a round hollow where the plan puts the cold lake, deep enough
- * for a lake bed that water can fill later. Terraces: around the lantern town the ground is pulled
+ * plateaus where it is weak. A basin: a round hollow where the plan puts the cold lake, pulled onto
+ * one flat bed that the lake fills (`coldLake`). Terraces: around the lantern town the ground is pulled
  * onto short flat treads, as in the Ochre Steps but lower and softer. The lake and the town move
  * with the seed by up to about 300 m, within the kilometre the plan allows.
  */
@@ -112,7 +114,8 @@ export const lanternfell: BiomeProfile = {
 				mask *
 				(crestHeight * smoothstep(crestFrom, crestTo, ridge) - footSink);
 		}
-		offset -= hollow * basinDepth;
+		// The basin pulls the ground onto one flat bed, so the lake it holds has an even depth.
+		if (hollow > 0) offset += hollow * (coldLake(seed).bed - base);
 		if (tame > 0) {
 			const steps = base / treadHeight;
 			const tread = Math.floor(steps);
@@ -128,6 +131,94 @@ export const lanternfell: BiomeProfile = {
 		return offset;
 	},
 };
+
+/** Where the cold lake's shore may reach, as a share of the basin hollow, and its margin below the lowest shore. */
+const shoreHollow = 0.45;
+const shoreMargin = 3;
+
+/** Sixteen directions round a circle (cos and sin of k * 22.5 degrees), since the kit has no trigonometry. */
+const ring = [
+	[1, 0],
+	[0.92388, 0.382683],
+	[0.707107, 0.707107],
+	[0.382683, 0.92388],
+	[0, 1],
+	[-0.382683, 0.92388],
+	[-0.707107, 0.707107],
+	[-0.92388, 0.382683],
+	[-1, 0],
+	[-0.92388, -0.382683],
+	[-0.707107, -0.707107],
+	[-0.382683, -0.92388],
+	[0, -1],
+	[0.382683, -0.92388],
+	[0.707107, -0.707107],
+	[0.92388, -0.382683],
+] as const;
+
+/**
+ * The cold lake of a world: its centre, the radius within which its water may lie and the level of its
+ * flat surface. The coarse ground under the basin is not level, so the basin pulls it onto one flat bed
+ * `basinDepth` below the lowest coarse ground of the shore circle (where the hollow falls to
+ * `shoreHollow`), and the water fills it up to that lowest shore, less a margin for the fine relief: the
+ * water never stands above its shore, and outside `radius` it is never drawn (biome-lantern.scenario.test.ts).
+ */
+export function coldLake(seed: number): ColdLake {
+	const known = lakes.get(seed);
+	if (known) return known;
+	const x = lakeX + anchorShift * shift(seed, 0);
+	const y = lakeY + anchorShift * shift(seed, 1);
+	const lantern = biomeIds.indexOf("lanternfell");
+	// Where the hollow falls to `shoreHollow`, solved on the squared smoothstep of the basin.
+	const t = shoreT(1 - shoreHollow);
+	const radius = Math.sqrt(
+		bedRadius * bedRadius + t * (rimRadius * rimRadius - bedRadius * bedRadius),
+	);
+	const shores = ring.map(([dx, dy]) => {
+		const px = x + dx * radius;
+		const py = y + dy * radius;
+		const weights = biomeWeightsAt(seed, px, py);
+		return {
+			base: coarseHeightAt(seed, px, py, weights),
+			share: weights[lantern] as number,
+		};
+	});
+	// The bed lies `basinDepth` below the lowest coarse ground of the shore circle.
+	const bed = Math.min(...shores.map((shore) => shore.base)) - basinDepth;
+	let level = Number.POSITIVE_INFINITY;
+	for (const { base, share } of shores) {
+		// At the shore the ground is part way down to the bed, and the ridges there lose part of their foot.
+		const shore =
+			base +
+			share * (shoreHollow * (bed - base) - (1 - shoreHollow) * footSink);
+		level = Math.min(level, shore - shoreMargin);
+	}
+	const lake = { x, y, radius, bed, level };
+	lakes.set(seed, lake);
+	return lake;
+}
+
+type ColdLake = {
+	x: number;
+	y: number;
+	radius: number;
+	bed: number;
+	level: number;
+};
+/** Each world's lake, worked out once: every Lanternfell sample near the basin reads its bed. */
+const lakes = new Map<number, ColdLake>();
+
+/** The fraction t in [0, 1] where t * t * (3 - 2 * t) equals `value`, by bisection (exact operations only). */
+function shoreT(value: number): number {
+	let low = 0;
+	let high = 1;
+	for (let i = 0; i < 40; i++) {
+		const mid = (low + high) / 2;
+		if (mid * mid * (3 - 2 * mid) < value) low = mid;
+		else high = mid;
+	}
+	return (low + high) / 2;
+}
 
 /** A seed-dependent shift in [-1, 1) for one anchor coordinate. */
 function shift(seed: number, which: number): number {

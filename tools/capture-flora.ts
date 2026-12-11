@@ -22,6 +22,14 @@ export async function biomeLookShots(
 	face: () => Promise<void>,
 	which: string | undefined,
 ) {
+	if (which && which in waterSpots)
+		return waterShots(
+			page,
+			canvas,
+			shot,
+			face,
+			which as keyof typeof waterSpots,
+		);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
 	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome ${which}`);
@@ -54,6 +62,58 @@ export async function biomeLookShots(
 		await page.waitForTimeout(4000);
 		await shot(`biome-look-${biome}-${side}`);
 	}
+}
+
+const degrees = Math.PI / 180;
+
+/**
+ * The still water of M-2000 on world seed 11 (`biome-look:salt-pools`, `biome-look:cold-lake`): the company
+ * stands west of the water facing east across it, then the free camera's highest view looks down on it.
+ * The pools are a block of full pool hollows south west of the salt post; the cold lake's centre moves with
+ * the seed, at (1962, 13735) on seed 11 with a shore radius of 707 m.
+ */
+const waterSpots = {
+	"salt-pools": { x: 12900, y: -3520 },
+	"cold-lake": { x: 1180, y: 13735 },
+} as const;
+
+async function waterShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+	which: keyof typeof waterSpots,
+) {
+	const spot = waterSpots[which];
+	const ready = async () => {
+		await expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1);
+		await page.waitForTimeout(10_000);
+	};
+	await saveFromMenu(page);
+	await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+	await face();
+	await ready();
+	await shot(`water-${which}-human`);
+	await reloadAt(page, spot.x, {
+		north: spot.y,
+		seed: 11,
+		camera: {
+			zoom: 120,
+			pitch: 58 * degrees,
+			yaw: 90 * degrees,
+			x: spot.x,
+			y: spot.y,
+			free: true,
+			attached: false,
+		},
+	});
+	await ready();
+	await shot(`water-${which}-high`);
 }
 
 /** The study spots of the biome light (seed 11), the same as the operator-approved mockups. */
