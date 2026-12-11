@@ -132,10 +132,17 @@ test("a generation error from the worker rejects the request with its message", 
 	await expect(failing).rejects.toThrow("boom");
 });
 
-test("a point on the far edge of the baked square belongs to the baked tile behind it", () => {
+test("a point on the far edge of the square the tiles cover belongs to the last tile behind it", () => {
 	expect(tileCell(4096, 1024, 4096)).toBe(3);
 	expect(tileCell(4095.9, 1024, 4096)).toBe(3);
 	expect(tileCell(4096.1, 1024, 4096)).toBe(4);
 	expect(tileCell(-2048, 1024, 4096)).toBe(-2);
 	expect(tileCell(0, 1024, 4096)).toBe(0);
+});
+
+test("with generated tiles the party may stand on the baked edge: it belongs to the generated tile beside it", () => {
+	// The square covers baked and generated tiles (x -4096 to 6144): only its own far edge is held back.
+	expect(tileCell(4096, 1024, 6144)).toBe(4);
+	expect(tileCell(6144, 1024, 6144)).toBe(5);
+	expect(tileCell(-4096, 1024, 6144)).toBe(-4);
 });
