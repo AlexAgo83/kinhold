@@ -178,7 +178,17 @@ const plainTimings = [];
 const stages = {};
 // One untimed tile each way per seed first: the first calls pay the compilation and each seed's waterways,
 // which would land on whichever run came first.
+// The ravines are routed once per seed (start-drainage.ts), when the first profiled tile is built: that one-off
+// cost is timed here, apart from the cost per tile.
+const { ravineField } = await server.ssrLoadModule(
+	"/src/sim/world/start-drainage.ts",
+);
 for (const seed of seeds) {
+	const started = performance.now();
+	ravineField(seed);
+	line(
+		`ravine routing, once per seed ${seed}: ${(performance.now() - started).toFixed(0)} ms`,
+	);
 	generateTile(seed, 1, 1, 2, { startProfile: true });
 	generateTile(seed, 1, 1, 2);
 }

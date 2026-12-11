@@ -28,6 +28,7 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
+import { ravineAt, ravineField } from "./start-drainage";
 import {
 	startFord,
 	startRiverDistanceSquared,
@@ -130,6 +131,8 @@ type Lattice = {
 	 * square leaves at the lattice points (start-river.ts): below 1 within 320 m of the river.
 	 */
 	valley?: Float64Array;
+	/** With the start profile, the ravines of the seed on their fine grid (start-drainage.ts). */
+	ravines?: Float64Array;
 };
 
 /**
@@ -455,7 +458,7 @@ function coarseLattice(
 						(profileRelief[p] as Float64Array)[index] =
 							profile.relief(seed, x, y, mask) *
 							// The Thistlewake hills open into a valley along the river across the start
-							// square; the grain and the ravines stay on its floor (M-2033).
+							// square; the grain stays on its floor (M-2033).
 							(p === defaultProfileCount ? (valley?.[index] ?? 1) : 1);
 				}
 			}
@@ -471,6 +474,7 @@ function coarseLattice(
 		profileRelief,
 		profileActive,
 		valley,
+		ravines: valley ? ravineField(seed) : undefined,
 	};
 }
 
@@ -602,6 +606,9 @@ function heightAt(
 				: bilinear(reliefs);
 		// The offset reads no lattice, so the located cell still holds for the next profile.
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
+		// The ravines the water carves through the start hills (start-drainage.ts, M-2035).
+		if (p === defaultProfileCount && lattice.ravines)
+			height -= weight * ravineAt(lattice.ravines, x, y);
 	}
 	return height;
 }
