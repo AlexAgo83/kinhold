@@ -65,9 +65,7 @@ import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
-
-/** Until saves carry a world seed (step 7 of docs/design/world-generation.md) the generated Broad has one. */
-const broadSeed = 1;
+import { drawWorldSeed } from "./world-seed";
 
 export async function startRegionSession(
 	canvas: HTMLCanvasElement,
@@ -133,6 +131,10 @@ export async function startRegionSession(
 	if (!first) throw new Error("A region session needs a company member.");
 	// The roster index of the member the player controls.
 	let leader = loaded?.selected ?? 0;
+	// The generated Broad beyond the baked area: a new game draws its seed, a save puts back the one it kept.
+	const worldSeed = loaded?.worldSeed ?? drawWorldSeed();
+	// Browser tests read it here; the player never sees it outside the studio.
+	canvas.dataset.worldSeed = String(worldSeed);
 	const lead = () => company[leader] ?? first;
 	const containers = loaded?.loot ? structuredClone(loaded.loot) : regionLoot();
 	uniqueItems(
@@ -364,6 +366,7 @@ export async function startRegionSession(
 		view: () => view,
 		time,
 		leader: () => leader,
+		worldSeed,
 		camera: () => view?.rig.view(),
 		game: () => ({
 			// A save is made from the menu, which paused the game: keep the speed it paused.
@@ -429,7 +432,7 @@ export async function startRegionSession(
 		dialog.showModal();
 	}
 	let view: Awaited<ReturnType<typeof startRegionScene>>;
-	const coarseWorld = generateCoarseField(broadSeed, 4);
+	const coarseWorld = generateCoarseField(worldSeed, 4);
 	try {
 		view = await startRegionScene(
 			canvas,
@@ -447,7 +450,7 @@ export async function startRegionSession(
 			() => settings.frameLimit,
 			{
 				world: coarseWorld,
-				generated: createGeneratedTiles(broadSeed, coarseWorld.range),
+				generated: createGeneratedTiles(worldSeed, coarseWorld.range),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),

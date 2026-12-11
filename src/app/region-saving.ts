@@ -20,6 +20,7 @@ export function regionSaving(session: {
 	};
 	time: () => { day: number; hour: number };
 	leader: () => number;
+	worldSeed: number;
 	camera: () => CameraView | undefined;
 	game: () => SessionSave;
 	containers: LootContainer[];
@@ -31,6 +32,7 @@ export function regionSaving(session: {
 			session.view().placements(),
 			session.time(),
 			session.leader(),
+			session.worldSeed,
 			session.containers,
 			session.camera(),
 			session.game(),
