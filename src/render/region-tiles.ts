@@ -23,6 +23,7 @@ import {
 	tileList,
 	tileWindow,
 } from "./region-tile-source";
+import { buildTileWater, stillWaterMaterials } from "./region-water";
 
 const loadRadius = 1500;
 const unloadRadius = 2500;
@@ -111,6 +112,7 @@ type Tile = StreamedTile & {
 	requestedAt?: number;
 	data?: Awaited<ReturnType<typeof loadTile>>;
 	ground?: ReturnType<typeof buildRegionGround>;
+	water?: ReturnType<typeof buildTileWater>;
 };
 
 export async function createRegionTiles(
@@ -154,6 +156,8 @@ export async function createRegionTiles(
 	const walkable = (x: number, z: number) =>
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
 	const look = generator?.look;
+	const water = generator?.water;
+	const waterMaterials = water && stillWaterMaterials(scene);
 	const dress = createRegionFlora(
 		scene,
 		{
@@ -212,6 +216,8 @@ export async function createRegionTiles(
 		if (tile.ground) {
 			tile.ground.dispose();
 			tile.ground = undefined;
+			tile.water?.dispose();
+			tile.water = undefined;
 			live--;
 			report();
 		}
@@ -331,6 +337,17 @@ export async function createRegionTiles(
 			data.salt,
 			look && ((x, z) => look.at(x, z).ground),
 		);
+		if (water && waterMaterials)
+			tile.water = buildTileWater(
+				scene,
+				waterMaterials,
+				tile.x * tileSize,
+				tile.z * tileSize,
+				tileSize,
+				data.height,
+				data.salt,
+				water,
+			);
 		live++;
 		report();
 	}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { lanternfell } from "./biome-lantern";
+import { coldLake, lanternfell } from "./biome-lantern";
 import { smoothstep } from "./biome-profile";
 
 test("the highland mask stays within 0 and 1 and moves with the seed", () => {
@@ -19,22 +19,16 @@ test("the highland mask stays within 0 and 1 and moves with the seed", () => {
 	expect(Math.min(...one)).toBeLessThan(0.1);
 });
 
-test("the cold lake basin sinks the ground by its depth at the centre and not at all far away", () => {
+test("the cold lake basin pulls the ground onto its flat bed at the centre and not at all far away", () => {
+	const lake = coldLake(7);
+	// At the lake's centre any coarse height is pulled all the way down to the bed, which lies under the water.
+	for (const base of [lake.bed + 30, lake.bed + 120])
+		expect(base + lanternfell.offset(7, lake.x, lake.y, base, 0)).toBeCloseTo(
+			lake.bed,
+			9,
+		);
+	expect(lake.level).toBeGreaterThan(lake.bed + 15);
 	// The anchor moves by at most 300 m, so a point a kilometre and a half away is outside the rim.
-	let deepest = 0;
-	for (let step = 0; step < 21; step++)
-		for (let other = 0; other < 21; other++) {
-			const offset = lanternfell.offset(
-				7,
-				1700 + step * 35,
-				13500 + other * 35,
-				60,
-				0,
-			);
-			if (offset < deepest) deepest = offset;
-		}
-	expect(deepest).toBeLessThan(-35);
-	expect(deepest).toBeGreaterThanOrEqual(-42 - 1e-9);
 	expect(lanternfell.offset(7, 2048, 15800, 60, 0)).toBeCloseTo(0, 12);
 });
 

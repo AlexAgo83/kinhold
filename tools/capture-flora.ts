@@ -3,6 +3,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { REAL_MILLISECONDS_PER_HOUR } from "../src/sim/game-clock";
 import { biomeStarts } from "./capture-biome-walk";
 import {
 	frameTimes,
@@ -29,6 +30,14 @@ export async function biomeLookShots(
 	face: () => Promise<void>,
 	which: string | undefined,
 ) {
+	if (which && which in waterSpots)
+		return waterShots(
+			page,
+			canvas,
+			shot,
+			face,
+			which as keyof typeof waterSpots,
+		);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
 	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome ${which}`);
@@ -78,6 +87,78 @@ export async function biomeLookShots(
 			shot(`biome-look-${biome}-${side}`),
 		);
 	}
+}
+
+const degrees = Math.PI / 180;
+
+/**
+ * The still water of M-2000 on world seed 11 (`biome-look:salt-pools`, `biome-look:cold-lake`): the company
+ * stands at the edge of the water facing east across it, then the free camera's highest view, tilted down
+ * with a real middle drag, looks over it. The scenario runs at 7 h, when the lake wears its dawn mist, so the
+ * lake is shot again after the test clock is moved on 5 hours, at noon. The pools are a block of full pool
+ * hollows south west of the salt post; the cold lake's centre moves with the seed, at (1962, 13735) on
+ * seed 11 with a shore radius of 707 m.
+ */
+const waterSpots = {
+	"salt-pools": { x: 13030, y: -3520 },
+	"cold-lake": { x: 1330, y: 13735 },
+} as const;
+
+async function waterShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+	which: keyof typeof waterSpots,
+) {
+	const spot = waterSpots[which];
+	const ready = async () => {
+		await expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1);
+		await page.waitForTimeout(10_000);
+	};
+	await saveFromMenu(page);
+	await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+	await face();
+	await ready();
+	await shot(`water-${which}-human`);
+	if (which === "cold-lake") {
+		// The test clock drives the game time: move it on 5 hours, from the dawn mist to noon.
+		await page.evaluate((later) => {
+			const clock = window.kinfallTestClock;
+			if (clock) clock.now += later;
+		}, 5 * REAL_MILLISECONDS_PER_HOUR);
+		await page.waitForTimeout(4_000);
+		await shot(`water-${which}-human-noon`);
+	}
+	await reloadAt(page, spot.x, {
+		north: spot.y,
+		seed: 11,
+		camera: {
+			zoom: 120,
+			pitch: 58 * degrees,
+			yaw: 90 * degrees,
+			x: spot.x,
+			y: spot.y,
+			free: true,
+			attached: false,
+		},
+	});
+	await ready();
+	// A saved tilt is not kept on load: raise the free camera's view towards the far shore with a real middle drag
+	// upward, as a player would.
+	await page.mouse.move(683, 400);
+	await page.mouse.down({ button: "middle" });
+	for (let step = 1; step <= 10; step++)
+		await page.mouse.move(683, 400 - step * 6);
+	await page.mouse.up({ button: "middle" });
+	await page.mouse.move(683, 120);
+	await page.waitForTimeout(4_000);
+	await shot(`water-${which}-high`);
 }
 
 /** The study spots of the biome light (seed 11), the same as the operator-approved mockups. */
