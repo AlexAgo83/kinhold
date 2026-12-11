@@ -8,6 +8,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
 import { groundNoise, groundSurface } from "./ground-variation";
+import { saltTint } from "./salt-tint";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
 export type GroundMix = (x: number, z: number) => [number, number, number];
@@ -43,6 +44,8 @@ export function buildFordGround(
 		material?: TerrainMaterial;
 		/** Distance from the river's centre line, to green the banks. */
 		water?: (x: number, z: number) => number;
+		/** The alpha byte of the generated ground blend at a point (see salt-tint.ts). */
+		salt?: (x: number, z: number) => number;
 	},
 ) {
 	// A region tile sits at its own origin, samples heights in world space across its borders for
@@ -72,7 +75,8 @@ export function buildFordGround(
 			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
 		const tint = Color3.Lerp(cool, warm, n);
 		const [r, g, b] = groundSurface(x, z, height, tile?.water);
-		colors.push(tint.r * r, tint.g * g, tint.b * b, 1);
+		const [sr, sg, sb] = saltTint(tile?.salt?.(x, z) ?? 255);
+		colors.push(tint.r * r * sr, tint.g * g * sg, tint.b * b * sb, 1);
 		return index;
 	};
 	const edgeSteps = patch?.edgeSteps ?? 1;

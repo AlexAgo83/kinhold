@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { biomeWalkShots } from "./capture-biome-walk";
 import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
 import { campShots } from "./capture-camp";
@@ -85,6 +86,7 @@ const moving = [
 	"generated",
 	"walk-east",
 	"walk-broad",
+	"biome-walk",
 	"far-camera",
 	"resident",
 	"resident-keeping",
@@ -111,6 +113,7 @@ async function startGame(page: Page) {
 			"arrival",
 			"arrival-2",
 			"walk-broad",
+			"biome-walk",
 			...playOn,
 		].includes(scenario ?? ""),
 		// The second arrival capture turns the arrival with another seed than the region's own.
@@ -121,9 +124,11 @@ async function startGame(page: Page) {
 			scenario === "resident" ||
 			scenario === "resident-keeping"
 				? 17
-				: scenario?.endsWith("dawn") || scenario === "moon-set"
-					? 5
-					: undefined,
+				: scenario === "biome-walk"
+					? 7
+					: scenario?.endsWith("dawn") || scenario === "moon-set"
+						? 5
+						: undefined,
 	});
 	// The playthrough is one story told twice, once a theme: the same companions and the same wild loot in both,
 	// so the fight ends the same way. Chance is seeded; the game's own simulation never reads it.
@@ -151,6 +156,7 @@ async function startGame(page: Page) {
 			"resident",
 			"resident-keeping",
 			"walk-broad",
+			"biome-walk",
 		].includes(scenario ?? "")
 	)
 		await page.addInitScript(() => {
@@ -624,6 +630,14 @@ const scenarios: Record<
 		walkEastShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"walk-broad": (page, canvas, shot) =>
 		walkBroadShots(page, canvas, shot, () => faceEast(page, canvas)),
+	"biome-walk": (page, canvas, shot) =>
+		biomeWalkShots(
+			page,
+			canvas,
+			shot,
+			() => faceEast(page, canvas),
+			scenarioArg,
+		),
 	"far-camera": (page, canvas, shot) => farCameraShots(page, canvas, shot),
 	"world-seed": (page, canvas, shot) =>
 		seedShots(page, canvas, shot, () => faceEast(page, canvas)),

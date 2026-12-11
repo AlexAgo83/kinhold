@@ -32,6 +32,8 @@ export function buildRegionGround(
 	mix: Texture,
 	camera: MapPoint,
 	river: (x: number, z: number) => number,
+	/** The alpha byte of the generated ground blend at a point, where it carries salt. */
+	salt?: (x: number, z: number) => number,
 ) {
 	const { tileSize, cells } = region;
 	const across = 4;
@@ -55,6 +57,7 @@ export function buildRegionGround(
 			edgeHeight,
 			material: detail ? nearMaterial : farMaterial,
 			water: river,
+			salt,
 			patch: {
 				u: (x - tileX) / tileSize,
 				v: (z - tileZ) / tileSize,

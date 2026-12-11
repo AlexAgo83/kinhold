@@ -78,9 +78,26 @@ async function loadTile(
 			const rock = (pixels[at + 2] ?? 0) / 255;
 			return [(1 - earth) * (1 - rock), earth * (1 - rock), rock];
 		};
+		// Saltmeadow's salt rides in the alpha byte of a generated tile (salt-tint.ts).
+		const salt = generated
+			? (worldX: number, worldZ: number) => {
+					const col = clamp(
+						Math.round(worldX / region.cell) - x * region.cells,
+						0,
+						region.cells,
+					);
+					const row = clamp(
+						Math.round(worldZ / region.cell) - z * region.cells,
+						0,
+						region.cells,
+					);
+					return pixels[(row * grid + col) * 4 + 3] ?? 255;
+				}
+			: undefined;
 		return {
 			height,
 			mix,
+			salt,
 			pixels,
 			bytes: heights.byteLength + pixels.byteLength,
 		};
@@ -90,6 +107,8 @@ async function loadTile(
 type Tile = StreamedTile & {
 	controller?: AbortController;
 	retryAt?: number;
+	/** When the tile was asked for, until its first patch is drawn. */
+	requestedAt?: number;
 	data?: Awaited<ReturnType<typeof loadTile>>;
 	ground?: ReturnType<typeof buildRegionGround>;
 };
@@ -160,6 +179,17 @@ export async function createRegionTiles(
 		for (const tile of held) bytes += tile.data?.bytes ?? 0;
 		canvas.dataset.detailHeldBytes = String(bytes);
 	};
+	// The milliseconds from asking for a tile to drawing its first patch, for the notes and the captures.
+	const latencies: number[] = [];
+	const reportLatency = (milliseconds: number) => {
+		latencies.push(milliseconds);
+		canvas.dataset.detailLatency = JSON.stringify({
+			tiles: latencies.length,
+			mean: latencies.reduce((sum, time) => sum + time, 0) / latencies.length,
+			worst: Math.max(...latencies),
+			last: milliseconds,
+		});
+	};
 	const report = () => {
 		revision++;
 		reportHeld();
@@ -174,6 +204,7 @@ export async function createRegionTiles(
 		tile.controller = undefined;
 		tile.data = undefined;
 		tile.retryAt = undefined;
+		tile.requestedAt = undefined;
 		held.delete(tile);
 		if (tile.ground) {
 			tile.ground.dispose();
@@ -244,6 +275,7 @@ export async function createRegionTiles(
 			if (tile.data || tile.controller || (tile.retryAt ?? 0) > now) continue;
 			const controller = new AbortController();
 			tile.controller = controller;
+			tile.requestedAt = now;
 			held.add(tile);
 			pending++;
 			void loadTile(region, tile, controller.signal, decode, generator, measure)
@@ -293,6 +325,7 @@ export async function createRegionTiles(
 			mix,
 			camera,
 			river,
+			data.salt,
 		);
 		live++;
 		report();
@@ -334,6 +367,10 @@ export async function createRegionTiles(
 			if (patch) {
 				built.push(patch);
 				revision++;
+				if (tile.requestedAt !== undefined) {
+					reportLatency(performance.now() - tile.requestedAt);
+					tile.requestedAt = undefined;
+				}
 			}
 		}
 		return built;
