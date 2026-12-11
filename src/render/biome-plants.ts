@@ -43,6 +43,19 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		reach: 90,
 		where: (x: number, z: number) => clumps(x, z, 24, 52 + n, 0.35),
 	})),
+	// Saltmeadow's glasswort: red tufts in clumps over the pans, the grey-green ones fewer.
+	...(
+		[
+			[1, 0.03, 0.8, 1.3],
+			[2, 0.018, 0.8, 1.2],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `glasswort_0${n}`,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 60,
+		where: (x: number, z: number) => clumps(x, z, 16, 60 + n, 0.3),
+	})),
 	{
 		id: "acacia_01",
 		tree: true,

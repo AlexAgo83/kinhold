@@ -29,6 +29,8 @@ const kinds: Record<string, DressingKind> = {
 	thorn_01: "thorn",
 	thorn_02: "thorn",
 	acacia_01: "acacia",
+	glasswort_01: "glasswort",
+	glasswort_02: "glasswort",
 };
 
 /** The kinds that belong to one biome only (the renderer may import only the simulation's types). */
@@ -36,6 +38,7 @@ const species: Record<SpeciesKind, true> = {
 	pine: true,
 	thorn: true,
 	acacia: true,
+	glasswort: true,
 };
 
 /** Whether a kind is one biome's own species, absent wherever no dressing is given. */
