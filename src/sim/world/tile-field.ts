@@ -3,6 +3,7 @@ import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
 import type { BiomeProfile } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
+import { thistlewake } from "./biome-thistlewake";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -61,7 +62,12 @@ const earthLean: readonly number[] = [0.35, 0.6, 0.45, 0.05];
  * The biome profiles that shape the fine ground. Each one adds metres where its biome has weight
  * (see biome-profile.ts); a biome without a profile keeps the plain detail noise.
  */
-const profiles: readonly BiomeProfile[] = [lanternfell, ochreSteps, saltmeadow];
+const profiles: readonly BiomeProfile[] = [
+	lanternfell,
+	ochreSteps,
+	saltmeadow,
+	thistlewake,
+];
 const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );
