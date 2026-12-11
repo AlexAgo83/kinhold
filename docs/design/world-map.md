@@ -1,8 +1,8 @@
 # World map
 
 Decided by the operator on 2026-12-11, after seeing the mockups below: the map of the Broad is a **fog of exploration**.
-Only what the company has walked is drawn ("le monde se mérite à pied"). This is step 1 of 3: the data kept in the
-game and in the save. Step 2 draws the map, step 3 adds the panel with its pan, zoom and key.
+Only what the company has walked is drawn ("le monde se mérite à pied"). Step 1 keeps the data in the game and in the save, step 2 draws the
+map (this note, below), step 3 adds the panel with its pan, zoom and key.
 
 ![The whole Broad, partly explored](world-map/map-A-1366x768-fr.png)
 
@@ -28,7 +28,59 @@ the baked square's outline would not be drawn in the game.
   starts with nothing explored but the tile the company arrives in, which the first frame marks. A damaged field is
   replaced by the start knowledge, never costing the save. Walking on is progress, so an unsaved walk shows as unsaved.
 
-## Left for steps 2 and 3
+## What step 2 draws
 
-The relief, river and road layers drawn once per seed, the fog and its edge, the panel, the key (`,` is already the
-overview key), the zoom and pan, and a real-input test of opening and closing it.
+The picture, in `src/app/world-map-image*.ts`. It is pixels and a list of labels; nothing puts them on a screen yet.
+
+- **Terrain, painted once per seed.** `paintTerrain` takes the 128 m coarse field of the seed (`computeField` of the
+  World tab, stride 4) and paints the whole plan at 1,024 by 1,024 pixels, 32 m to a pixel (the finest cell of the field,
+  4 MB as RGBA). Each pixel blends the four biome colours by their weights, tints the high ground towards pale stone and
+  multiplies by a hillshade lit from the north west; the rivers and the roads of the seed (`waterways(seed)`) are
+  stroked over it, the roads dashed on a pale casing. A window of the plan and a baked height map to pin in can be passed
+  for the zoomed windows of step 3; the baked square itself is not outlined, as the mockup says.
+- **Fog, rebuilt only when the walked area grows.** `paintFog` turns the 32 by 32 explored tiles into a 256 by 256
+  mask (eight samples to a tile), feathers it with two box blurs and bends the edge with a little value noise so it does
+  not follow the tile grid. `composeFog` mixes terrain and parchment by that mask into one reused buffer. Exploring only
+  adds tiles, so the number of tiles explored is the key: `worldMapImage(field, seed).compose(explored)` returns the
+  same buffer, untouched when nothing was added.
+- **Labels, drawn by the panel.** `mapLabels` lists the four biome names (spaced capitals, faint until their ground has
+  been walked) and the places the company has heard of (dotted ring, italic name) or visited (filled dot, bold name),
+  with their pixel positions; `drawMapLabels` paints them on any 2D context. The company, its fire and the scale bar are
+  step 3, which has the position and the camp: `toMapPixel` maps a plan point to a pixel of the picture.
+
+### Cost, measured
+
+On a worker host (Node 22, one core, a lightly loaded host), for seeds 11 and 1: the 128 m field 78 to 89 ms, the
+terrain 42 to 49 ms, the first composition 39 to 50 ms, a recomposition after a new tile 36 to 41 ms, a composition with
+nothing new under 1 ms. The terrain and the field are paid once per seed, and the fog only when the company reaches new
+ground. These are single runs, not a benchmark.
+
+### Seeing it
+
+`node tools/world-map-render.mjs --seeds 11,1 --mask demo --out captures` writes one PNG per seed (the labels are drawn
+by a Chromium page with the game's serif) and prints the timings. The mask is `demo` (a made-up walk from the start to
+the furrow market and south), `start`, `all`, `none` or a saved mask of 256 hex digits. Run it on a worker host.
+
+## What step 3 adds
+
+The panel, in `src/ui/world-map-panel.ts` (the dialog and its words) and `src/app/world-map-session.ts` (the picture, the
+markers, the input). `src/app/world-map-view.ts` holds the view maths, with unit tests.
+
+- **Opening.** The map key (`M` by default, the `,` of an AZERTY keyboard: it is the rebindable `map` action) and the
+  "Carte" button under the top bar toggle a modal dialog; Escape, the key again and the Fermer button close it. The old
+  600 m overview camera on that key is gone: it was lost in the fog from above. The game keeps running while the map is
+  open, and it hands the keyboard back to the canvas when it closes.
+- **The picture.** The terrain of the seed is painted once, on the first opening, in slices of 8 ms so no frame stalls;
+  the fog is recomposed only when the walked area grows. A frame redraws only when the view, the company, its fire, the
+  walked tiles or the known places changed, and the labels are mapped to the screen in place.
+- **Pan and zoom.** A drag moves the ground with the pointer; the wheel and the + and - buttons zoom about the pointer or
+  the middle, from the whole Broad to 16 m a pixel (the picture's pixels are 32 m, so the deepest zoom magnifies twice).
+  Recentre puts the company in the middle at about 15 km across.
+- **Markers.** The company is an arrow that points where it faces, in a dotted ring; the camp fire is an orange dot; a
+  scale bar at the bottom left rounds to 100 m up to 10 km.
+- **Cards.** The share of the Broad walked, the biome the company stands in, the nearest place it knows (visited or only
+  heard of, and how far), and the legend. The words are catalog keys `worldMap*`.
+
+## Left over
+
+The corner compass of the mockup and the place under the pointer are not built: the cards show the nearest known place.

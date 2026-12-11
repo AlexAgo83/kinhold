@@ -1,7 +1,7 @@
 {
 	"entry": [
 		"tools/{bake-border,bench-region,bench-scenes,bench-world-border,bench-world-tile,figure-captures}.mjs",
-		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets}.mjs",
+		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
 		"tools/gpu-guard.ts"
 	],
 	"project": ["src/**/*.ts", "tools/**/*.{ts,mjs}", "*.config.ts"]

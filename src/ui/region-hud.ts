@@ -64,6 +64,8 @@ export function mountRegionHud(
 		centre(): void;
 		north(): void;
 		menu(): void;
+		/** Opens or closes the map of the Broad. */
+		map(): void;
 		stance(stance: Stance): void;
 		combatStance(stance: CombatStance): void;
 		ground(action: GroundAction): void;
@@ -186,6 +188,15 @@ export function mountRegionHud(
 	menu.append(element("kbd", "kf-key", formatMessage("hudEscapeKey")));
 	menu.setAttribute("aria-haspopup", "dialog");
 	menu.setAttribute("aria-keyshortcuts", "Escape");
+	// The map button sits under the bar, in its own small panel.
+	const map = button("worldMapOpen", actions.map);
+	map.classList.add("kf-hud-map", "kf-hud-panel", "kf-paper");
+	map.prepend(
+		icon(18, path("M3 5l4-2 6 2 4-2v12l-4 2-6-2-4 2ZM7 3v12m6-10v12")),
+	);
+	const mapKey = element("kbd", "kf-key");
+	map.append(mapKey);
+	map.setAttribute("aria-keyshortcuts", "M");
 	const rule = () => element("span", "kf-hud-bar__rule");
 	hud.controls.classList.add("kf-hud-panel", "kf-paper");
 	camera.append(modes, rule(), centre, north, rule(), menu);
@@ -193,7 +204,7 @@ export function mountRegionHud(
 	let compass = Number.NaN;
 	const performance = performancePanel(translator);
 	hud.top.prepend(camera);
-	hud.top.append(performance.root);
+	hud.top.append(performance.root, map);
 
 	const bottom = element("div", "kf-region-bottom");
 	const card = hud.portrait(name ?? formatMessage("varn"), actions.select);
@@ -258,6 +269,14 @@ export function mountRegionHud(
 		},
 		loot,
 		ground,
+		/** The map key's label on the player's layout, shown on the map button. */
+		mapKey(label: string) {
+			mapKey.textContent = label;
+			map.title = formatMessage("hudKeyHint", {
+				label: formatMessage("worldMapTitle"),
+				key: label,
+			});
+		},
 		closePanel() {
 			if (ground.close()) return true;
 			if (loot.close()) return true;
