@@ -34,7 +34,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Lanternfell: cool highlands, a town of lanterns
 - Relief: plateaus and ridges, cold lakes, a terraced town.
-- Vegetation: pines, heather, lichen on rock.
+- Vegetation: pines, heather, lichen on rock. The pines are Kinhold's own (three variants built in Blender by `tools/animation/flora_species.py`) and grow only in Lanternfell; heather and lichen are not modelled yet.
 - Weather: fog, drizzle, first snows.
 - Wildlife: wolves, deer, raptors.
 - In play: timber, shelter, spill trade; long nights.

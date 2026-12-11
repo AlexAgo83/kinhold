@@ -92,6 +92,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/main.ts](../src/main.ts)
 - [src/render/bench-off.ts](../src/render/bench-off.ts)
 - [src/render/bench-resources.ts](../src/render/bench-resources.ts)
+- [src/render/biome-plants.ts](../src/render/biome-plants.ts)
 - [src/render/body-shapes.ts](../src/render/body-shapes.ts) +test
 - [src/render/bush-variation.ts](../src/render/bush-variation.ts) +test
 - [src/render/campfire.ts](../src/render/campfire.ts)
@@ -328,6 +329,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-face.ts](../tools/capture-face.ts)
 - [tools/capture-fight.ts](../tools/capture-fight.ts)
 - [tools/capture-flee.ts](../tools/capture-flee.ts)
+- [tools/capture-flora.ts](../tools/capture-flora.ts)
 - [tools/capture-follow.ts](../tools/capture-follow.ts)
 - [tools/capture-garment.ts](../tools/capture-garment.ts)
 - [tools/capture-generated-tile.ts](../tools/capture-generated-tile.ts)

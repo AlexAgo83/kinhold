@@ -19,15 +19,15 @@ import { stepRegionClock } from "./region-browser-settings";
 const expect = assertion.configure({ timeout: 120_000 });
 
 /** Where each biome walk starts (metres, plan frame) and how far east it goes: 450 m, about 8 game hours of stepping from the 7 h start. */
-const starts = {
+export const biomeStarts = {
 	saltmeadow: { x: 15200, y: -4200, goal: 15650 },
 	ochre: { x: 2000, y: -7600, goal: 2450 },
 	lantern: { x: 1000, y: 8800, goal: 1450 },
 	thistlewake: { x: 6200, y: 400, goal: 6650 },
 } as const;
 
-type BiomeWalk = keyof typeof starts;
-const biomeWalks = Object.keys(starts) as BiomeWalk[];
+type BiomeWalk = keyof typeof biomeStarts;
+const biomeWalks = Object.keys(biomeStarts) as BiomeWalk[];
 
 const detailLatency = async (canvas: Locator) =>
 	(await canvas.getAttribute("data-detail-latency")) ?? "none";
@@ -40,7 +40,7 @@ export async function biomeWalkShots(
 	which: string | undefined,
 ) {
 	const biome = (which ?? "saltmeadow") as BiomeWalk;
-	const start = starts[biome];
+	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome walk ${which}`);
 	await saveFromMenu(page);
 	const loading = Date.now();

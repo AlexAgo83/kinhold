@@ -1,0 +1,32 @@
+import type { Plant } from "./ford-flora";
+
+/** A noise mask in 0..1 that gathers plants in clumps (ford-flora's own). */
+type Clumps = (
+	x: number,
+	z: number,
+	scale: number,
+	seed: number,
+	cut: number,
+) => number;
+
+/**
+ * The plants that belong to one biome: none on the baked meadow, and only as far as the dressing of
+ * generated ground plants their kind (see dressing-tries' species).
+ */
+export const biomePlants = (clumps: Clumps): Plant[] =>
+	// Lanternfell's pines: a forest wherever the highland's dressing plants them.
+	(
+		[
+			[1, 0.002, 1.05, 1.45],
+			[2, 0.0016, 1.0, 1.4],
+			[3, 0.0012, 1.1, 1.4],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `pine_0${n}`,
+		tree: true,
+		density,
+		scale: [low, high],
+		reach: 300,
+		sink: 0.1,
+		where: (x, z) => clumps(x, z, 70, 48 + n, 0.2),
+	}));
