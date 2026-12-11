@@ -21,11 +21,14 @@ import {
 	type StreamedTile,
 	tileCell,
 	tileList,
+	tileWindow,
 } from "./region-tile-source";
 
 const loadRadius = 1500;
 const unloadRadius = 2500;
 const capacity = 16;
+/** Tiles round the player's tile that the streaming looks at: enough to cover the unload radius. */
+const lookRadius = 4;
 const key = (x: number, z: number) => `${x}:${z}`;
 async function loadTile(
 	region: Region,
@@ -75,7 +78,12 @@ async function loadTile(
 			const rock = (pixels[at + 2] ?? 0) / 255;
 			return [(1 - earth) * (1 - rock), earth * (1 - rock), rock];
 		};
-		return { height, mix, pixels };
+		return {
+			height,
+			mix,
+			pixels,
+			bytes: heights.byteLength + pixels.byteLength,
+		};
 	});
 }
 
@@ -108,8 +116,12 @@ export async function createRegionTiles(
 	}
 	const tiles: Tile[] = tileList(region.tiles, generator?.around(region.tiles));
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));
+	// The tiles loading, loaded or built: the only ones the streaming has anything to do with besides
+	// those round the player, so the list of every tile of the Broad is never walked per frame.
+	const held = new Set<Tile>();
 	const first = byKey.get(tileAt(start.x, start.y));
 	if (!first) throw new Error("Missing start tile");
+	held.add(first);
 	first.data = await loadTile(
 		region,
 		first,
@@ -140,10 +152,19 @@ export async function createRegionTiles(
 	let revision = 0;
 	let live = 0;
 	canvas.dataset.detailTiles = "0";
+	// What the streaming holds, for the browser tests and the notes: tiles loading, loaded or built,
+	// and the bytes of their stored heights and ground weights (the meshes and textures come on top).
+	const reportHeld = () => {
+		canvas.dataset.detailHeld = String(held.size);
+		let bytes = 0;
+		for (const tile of held) bytes += tile.data?.bytes ?? 0;
+		canvas.dataset.detailHeldBytes = String(bytes);
+	};
 	const report = () => {
 		revision++;
+		reportHeld();
 		canvas.dataset.detailTiles = String(live);
-		canvas.dataset.detailTileIds = tiles
+		canvas.dataset.detailTileIds = [...held]
 			.filter((tile) => tile.ground)
 			.map((tile) => tile.id)
 			.join(" ");
@@ -153,6 +174,7 @@ export async function createRegionTiles(
 		tile.controller = undefined;
 		tile.data = undefined;
 		tile.retryAt = undefined;
+		held.delete(tile);
 		if (tile.ground) {
 			tile.ground.dispose();
 			tile.ground = undefined;
@@ -172,7 +194,16 @@ export async function createRegionTiles(
 		const dz = player.y - (lastPlayer?.y ?? player.y);
 		const movement = Math.hypot(dx, dz);
 		lastPlayer = player;
-		ranked = tiles
+		const near = new Set(held);
+		for (const id of tileWindow(
+			tileCell(player.x, tileSize, farEdge),
+			tileCell(player.y, tileSize, farEdge),
+			lookRadius,
+		)) {
+			const tile = byKey.get(id);
+			if (tile) near.add(tile);
+		}
+		ranked = [...near]
 			.map((tile) => ({ tile, gap: gapTo(player, tile) }))
 			.sort((a, b) => a.gap - b.gap);
 		const nearby = ranked
@@ -205,12 +236,15 @@ export async function createRegionTiles(
 		}
 	}
 	function requestTiles(now: number) {
-		let pending = tiles.filter((tile) => tile.controller && !tile.data).length;
+		let pending = [...held].filter(
+			(tile) => tile.controller && !tile.data,
+		).length;
 		for (const tile of wanted) {
 			if (pending === 4) break;
 			if (tile.data || tile.controller || (tile.retryAt ?? 0) > now) continue;
 			const controller = new AbortController();
 			tile.controller = controller;
+			held.add(tile);
 			pending++;
 			void loadTile(region, tile, controller.signal, decode, generator, measure)
 				.then((data) => {
@@ -269,7 +303,7 @@ export async function createRegionTiles(
 			Math.hypot(camera.x - lastCamera.x, camera.y - lastCamera.y) >= 8
 		) {
 			lastCamera = camera;
-			for (const tile of tiles) tile.ground?.update(camera);
+			for (const tile of held) tile.ground?.update(camera);
 		}
 		return lastCamera;
 	}

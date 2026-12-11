@@ -2,20 +2,20 @@
 
 Status of step 3 of [world-generation.md](world-generation.md) once the stateless tile generator is plugged into the tile streaming.
 
-**What ships:** generated tiles stream and render beyond the baked edge. The party walks onto generated ground, up to the edge of the generated ring (2 tiles beyond the baked square).
+**What ships:** generated tiles stream and render beyond the baked edge. The party walks onto generated ground anywhere in the plan: every tile of the plan is generated on demand and streamed in a window round the party.
 
 ## How it is wired
 
 - The renderer may only import the simulation as types, so the app generates: `src/app/ground-tiles.ts` owns a worker (`ground-tile.worker.ts`) that runs `generateTile` and hands back `{heights, pixels}` in the layout of a baked tile (`world-tile-mix.ts` converts the generated layer weights to the renderer's earth and rock fractions).
 - `src/render/region-tile-source.ts` decides, tile by tile, whether a tile is baked (fetched and decoded) or generated (asked of the injected `GeneratedTiles`). Baked tiles are unchanged. The seed is the world seed of the session (see below), no longer a constant.
-- The generated ring is the tiles within 2 of the baked square that lie inside the plan (64 tiles: 100 within reach minus the 36 baked).
+- The generated tiles are every tile of the plan outside the baked square (`generatedRing` with no reach: 32 by 32 tiles minus the 36 baked, 988 tiles). It is a list of what may be built; the streaming builds the nearest ones only (see "Streaming over the whole plan" below). A `reach` in tiles still limits the list, for tests.
 - A point exactly on the far edge of the baked square belongs to the baked tile behind it (`tileCell`): the company is held at that edge, and without this rule it stood on generated ground 85 m below the baked ground.
 - If the worker stops, every waiting request fails and the streaming retries as it does for a failed fetch.
 
 ## Known defects (listed, not fixed here)
 
 1. **The generated ground, its colour and its river did not meet the baked ones. Fixed in the border missions.** At the border of the baked square the baked heights were 153 to 165 m and the generated ones beside it 68 to 78 m on five rows; over nine positions on each side the step reached 114 m (east 96, west 103, north 82, south 114, seed 7). The generator now takes the baked border heights as a boundary condition and gives them up over 768 m (see "Edge of the baked area" in [world-generation.md](world-generation.md)); the step on the same 36 positions is 0.0 m. Still unmeasured on a capture: how the 768 m ramp looks from the ground. The ground colour and the river are fixed in the following border mission (step 3c of world-generation.md): the generated river did continue from the baked exit point (pebbles peak within 6 m of it), what differed was its pebbles weight (255 against about 180) and, on the south side, its heading.
-2. **The company could not walk into the generated area. Fixed in the walk mission** (see "Where the baked square bounded the party" below). It stops at the edge of the generated ring, 2 tiles (2,048 m) beyond the baked square; widening the streaming moves that edge.
+2. **The company could not walk into the generated area. Fixed in the walk mission and the streaming mission** (see "Where the baked square bounded the party" below). It first stopped at the edge of a ring of 2 tiles (2,048 m) beyond the baked square; the tiles are now streamed over the whole plan and the party walks as far as the plan goes.
 3. **No dressing outside the baked square. Fixed in the dressing mission** (see "Dressing of generated ground" below). Plants, rocks, stumps and trees are scattered on generated ground by the same rules as in the baked square, thicker or thinner by biome. What is still missing: the pebbles and ground tint details.
 4. **A camera restored far from the company never lifted the loading screen. Fixed in the walk mission.** The loading card waits for `groundDrawn` in `src/render/region-scene.ts`, which resolved only when a built patch was drawn; a save whose camera is far from the company (a free camera left behind) never had one in view. The gate now also lifts after a frame once patches exist when none of them is in the camera frustum. Reproduced and fixed with the `far-camera` scenario: on the sources of main the loading card was still up at the 120 s limit, on the branch the game loaded in 6.6 to 7.7 s (same save, same worker).
 
@@ -41,7 +41,7 @@ Measured by `tools/bench-world-border.mjs` (nine positions on each of the four s
 
 Eleven places used the baked square (`regionMin`, `regionMax`) or its far edge to bound a position, a spawn, a camera or a tile lookup. The simulation has none: it asks the renderer whether a point is `walkable` (a built ground patch), so it follows the streaming.
 
-Changed, now bounded by the square the baked and generated tiles cover together (`detailExtent`, x and y from -4096 to 6144):
+Changed, now bounded by the square the baked and generated tiles cover together (`detailExtent`, now x and y from -16384 to 22528, the plan; it was -4096 to 6144 for the 2 tile ring):
 
 | Where | What it bounds |
 |---|---|
@@ -85,3 +85,42 @@ Measured (GPU worker, NVIDIA card, the `dressing` scenario of the capture spec, 
 Not measured: the cost of building a chunk (the dressing is evaluated once per chunk and model, a handful of noise reads); a walk with real clicks beyond x 4400 (the capture route's last leg does not finish beyond x 4547 on `main` either, the walk then stops short of the stop at 4700, a limit of the route, not of the dressing).
 
 Open: the ground tint beyond the apron is the generator's, more ochre than the baked meadow green (visible in the captures at x 4800 and 5600); pebbles are not dressed; water and lakes do not exist yet, so nothing keeps plants out of a lake basin.
+
+## Streaming over the whole plan
+
+The ring of 2 tiles is gone: `generatedRing` lists every tile of the plan outside the baked square and `createRegionTiles` (`src/render/region-tiles.ts`) decides which to build. The window and the limits did not change, only the list got long.
+
+- **Window.** Tiles within 1,500 m of the party (the nearest 16) are built; a tile further than 2,500 m is released; two tiles 256 m ahead in the direction of travel are prefetched; at most four requests are in flight (one worker, in order). The camera of the map view does not ask for tiles: only the party does.
+- **Cost of the long list.** A tile list of 988 entries is never walked per frame: the ranking looks at the 9 by 9 tiles round the party's tile (`tileWindow`) plus the tiles already loading, loaded or built (`held`), about 100 tiles instead of 1,024.
+- **Memory held.** Measured on a walk of 2.4 km (see below): 16 tiles built and held at once, 24.1 MB of stored heights and ground weights (1.5 MB a tile, 526 KB of heights and 1.05 MB of weights); 25.6 MB at the most when a 17th tile had arrived and not yet displaced one. The meshes and the mix textures (one 513 by 513 texture a tile) come on top and are not counted; `data-detail-held` and `data-detail-held-bytes` on the canvas report the first two.
+- **Never held by far tiles.** The load gate still waits for the ground under the party and the camera only, so a saved game anywhere in the plan loads: a reload at x 7606 was ready after 5.5 s, a reload at x 6051 on the old ring after 5.2 s (whole page load, one run each).
+- **Unbuilt ground.** The party still waits at the edge of the built ground while the next tile builds (`walkable` is false where no ground is built).
+- **Dressing and horizon.** Plants, rocks and trees follow the tiles as before; the underlay of the horizon sinks under the whole plan now, where a tile is not built the distant ground shows at its generated height.
+
+### Evidence of the walk
+
+`walk-broad` scenario of `tools/region-capture.browser.spec.ts` (`tools/capture-walk-broad.ts`), GPU worker, NVIDIA RTX A2000 through ANGLE D3D12, light theme only. The company of three starts at x 5200 and walks east with real right clicks on the map view (`M`, one click about 200 m ahead, 15 s of game clock a step) to x 7606, 1.5 km beyond the old limit of x 6144; at the end the game is saved from the menu and loaded again where the company stands.
+
+| Stop | Branch: x, steps, tiles built, frame mean and worst (ms) | Main, same route |
+|---|---|---|
+| start (x 5200) | 19.1 and 50.1 | 19.1 and 66.7 |
+| x 5600 | 5618, 20 steps, 15 built, 19.4 and 33.4 | 5602, 20 steps, 11 built, 19.0 and 33.4 |
+| x 6050 | 6051, 66 steps, 16 built, 21.9 and 33.5 | 6051, 67 steps, 11 built, 17.5 and 33.5 |
+| x 6700 | 6703, 124 steps, 16 built, 21.7 and 33.4 | not reachable |
+| x 7600 | 7606, 230 steps, 16 built, 18.6 and 33.4 | not reachable |
+
+- Measured: the walk reached x 7606 in 230 steps (5 min of wall time on a calm worker, load 1.4); it took 66 and 67 steps to x 6050 on the branch and on main, so building tiles ahead did not slow the walk. Frame mean 18.6 to 21.9 ms on the branch and 17.5 to 19.0 ms on main on the first stops, 1 to 3 ms apart; the worst frames are 33.4 ms (two frames of 60 Hz) in both. One run each: the difference between the two is within what this measure shows, the cost of streaming is not isolated by it.
+- Measured: held tiles stayed at 15 to 17, 22.6 to 25.6 MB.
+- Not measured: the time a tile takes between its request and its first drawn patch while walking, and the time to first ground at a new place apart from the reload above.
+- Seen on the captures: the company standing on a rainy meadow at x 6703 with tufts, a tree and rocks at the horizon; after the reload at x 7606 the same meadow under the company at 19 h of day 3.
+
+### Why the earlier walk stopped at x 4547
+
+Not reproduced. The earlier route (a company of one, 5 s of clock a step from x 3900) walked on to x 5981 here before a wild pack downed the leader on day 3, a stop that the capture did not tell from a blocked path. Two things can stop such a route: the 600 step budget of the old one (5 s of clock a step is 3 m of walking), and a fight, which cancels the order (in the first run of this mission the legs ordered shorter and shorter distances between x 5915 and 6002 while the members were bleeding; read so, not proven). The walk now steps 15 s and brings the company.
+
+### Defects and what remains
+
+- The tables of Ochre Steps and Lanternfell, and Saltmeadow, were not walked: they are 3 km or more north, south and east of the route here, the walk by clicks takes 5 min for 2.4 km. A walk to them is the next capture.
+- Saltmeadow still has no salt ground layer.
+- A leg of the map view is one click of about 200 m: long walks are long in clicks; there is no click-to-travel across the plan.
+- The 9 by 9 window is wider than the unload radius needs (2,500 m is 3 tiles): a smaller window would do and would be cheaper by half.

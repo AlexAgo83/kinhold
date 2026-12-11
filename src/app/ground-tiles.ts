@@ -1,23 +1,44 @@
 import type { GeneratedTiles } from "../render/region-tile-source";
 import { createDressing } from "../sim/world/dressing";
-import { insidePlan } from "../sim/world/world-plan";
+import {
+	insidePlan,
+	planMinY,
+	tileColumns,
+	tileMinX,
+	tileRows,
+} from "../sim/world/world-plan";
 
 const tileSize = 1024;
 
 /**
- * The tiles to generate around the baked ones: every tile within `reach` tiles of the baked square
- * that lies inside the plan, baked tiles excluded.
+ * The tiles to generate around the baked ones: every tile within `reach` tiles of the baked square, or
+ * with no `reach` every tile of the plan, that lies inside the plan, baked tiles excluded. The streaming
+ * decides which of them are built at any time; this is only what may be built.
  */
 export function generatedRing(
 	baked: readonly (readonly [number, number])[],
-	reach: number,
+	reach?: number,
 ): [number, number][] {
 	const bakedSet = new Set(baked.map(([x, z]) => `${x}:${z}`));
 	const xs = baked.map(([x]) => x);
 	const zs = baked.map(([, z]) => z);
+	const first = (low: number, plan: number) =>
+		reach === undefined ? plan : Math.max(plan, low - reach);
+	const last = (high: number, plan: number) =>
+		reach === undefined ? plan : Math.min(plan, high + reach);
+	const columns = tileMinX;
+	const rows = planMinY / tileSize;
 	const ring: [number, number][] = [];
-	for (let x = Math.min(...xs) - reach; x <= Math.max(...xs) + reach; x++) {
-		for (let z = Math.min(...zs) - reach; z <= Math.max(...zs) + reach; z++) {
+	for (
+		let x = first(Math.min(...xs), columns);
+		x <= last(Math.max(...xs), columns + tileColumns - 1);
+		x++
+	) {
+		for (
+			let z = first(Math.min(...zs), rows);
+			z <= last(Math.max(...zs), rows + tileRows - 1);
+			z++
+		) {
 			if (bakedSet.has(`${x}:${z}`)) continue;
 			if (!insidePlan((x + 0.5) * tileSize, (z + 0.5) * tileSize)) continue;
 			ring.push([x, z]);
@@ -37,8 +58,16 @@ type Reply =
 export function createGeneratedTiles(
 	seed: number,
 	range: { min: number; max: number },
-	reach = 2,
+	/** How many tiles beyond the baked square may be generated: the whole plan when left out. */
+	reach?: number,
 ): GeneratedTiles {
+	// The extent and the streaming both ask for the list: compute it once per set of baked tiles.
+	let listed:
+		| {
+				baked: readonly (readonly [number, number])[];
+				tiles: [number, number][];
+		  }
+		| undefined;
 	let worker: Worker | undefined;
 	const pending = new Map<number, (reply: Reply) => void>();
 	let serial = 0;
@@ -57,7 +86,11 @@ export function createGeneratedTiles(
 		return worker;
 	};
 	return {
-		around: (baked) => generatedRing(baked, reach),
+		around: (baked) => {
+			if (listed?.baked !== baked)
+				listed = { baked, tiles: generatedRing(baked, reach) };
+			return listed.tiles;
+		},
 		range,
 		dressing: createDressing(seed),
 		generate: (x, z, signal) =>
