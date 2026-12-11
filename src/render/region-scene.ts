@@ -450,6 +450,8 @@ export async function startRegionScene(
 		/** The resident: the arrival clearing and the ground test for placing its fire, and how to draw it. */
 		resident: {
 			clearing,
+			/** The region start, from which the loot's offsets are measured. */
+			start: region.start,
 			walkable: (x: number, y: number) => tiles.walkable(x, y),
 			show: resident.show,
 		},
