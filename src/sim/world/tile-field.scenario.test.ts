@@ -122,8 +122,8 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(4074682096);
-	expect(checksum(tile.pixels)).toBe(1767663341);
+	expect(checksum(tile.heights)).toBe(895238082);
+	expect(checksum(tile.pixels)).toBe(202872371);
 	let low = 65535;
 	let high = 0;
 	for (const value of tile.heights) {
@@ -173,14 +173,12 @@ test("a fixed coarse tile keeps its golden checksums", () => {
 	}).toEqual(GOLDEN);
 });
 
-test("Thistlewake tiles keep their pinned checksums with the Thistlewake profile", () => {
-	// Pinned again when Thistlewake gained its own profile (M-1951): before it these tiles were byte for byte what
-	// the generator made before any profile existed. The tiles of the Ochre Steps and the Lanternfell kept
-	// their golden checksums through that change, which is what shows the profile adds nothing where its biome
-	// has no weight.
+test("tiles away from the Ochre Steps are exactly what they were before the biome profiles", () => {
+	// Checksums taken from the generator before the profile mechanism existed: a profile adds nothing
+	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
-		[0, 0, 718905881, 2226135837],
-		[-1, 0, 3422346821, 588258371],
+		[0, 0, 799439475, 504674773],
+		[-1, 0, 237438976, 1596604463],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
 		const tile = generateTile(7, tx, ty, SMALL_SPACING);

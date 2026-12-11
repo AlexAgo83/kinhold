@@ -68,6 +68,8 @@ const profiles: readonly BiomeProfile[] = [
 	saltmeadow,
 	thistlewake,
 ];
+/** How many of `profiles` a tile uses by default: Thistlewake's profile is last and opt in (see `TileOptions`). */
+const defaultProfileCount = profiles.indexOf(thistlewake);
 const profileBiome: readonly number[] = profiles.map((profile) =>
 	biomeIds.indexOf(profile.id),
 );
@@ -82,7 +84,18 @@ export type GeneratedTile = {
 	pixels: Uint8Array;
 };
 
+/** Options of a generated tile. */
+export type TileOptions = {
+	/**
+	 * Shapes the Thistlewake ground with its biome profile (M-1951, stage 1 of generating the start area).
+	 * Off by default, so every tile is what it was before the profile existed.
+	 */
+	startProfile?: boolean;
+};
+
 type Lattice = {
+	/** How many of the profiles this tile uses. */
+	profileCount: number;
 	height: Float64Array;
 	amplitude: Float64Array;
 	lean: Float64Array;
@@ -106,6 +119,7 @@ export function generateTile(
 	tx: number,
 	ty: number,
 	spacing = baseSpacing,
+	options: TileOptions = {},
 ): GeneratedTile {
 	// A margin of one sample on each side must stay inside the lattice: spacings 2, 4, 8 and 16.
 	if (spacing < baseSpacing || spacing > 16 || tileSize % spacing !== 0)
@@ -113,7 +127,12 @@ export function generateTile(
 	const grid = tileSize / spacing + 1;
 	const originX = tx * tileSize;
 	const originY = ty * tileSize;
-	const lattice = coarseLattice(seed, tx, ty);
+	const lattice = coarseLattice(
+		seed,
+		tx,
+		ty,
+		options.startProfile ? profiles.length : defaultProfileCount,
+	);
 	const waters = waterways(seed);
 	// A tile with no river or road within reach skips every water test and stays byte for byte what
 	// it was before the waterways existed.
@@ -298,7 +317,12 @@ function meetBakedBorder(
 }
 
 /** The coarse heights, detail amplitudes and earth lean at the lattice points the tile reads. */
-function coarseLattice(seed: number, tx: number, ty: number): Lattice {
+function coarseLattice(
+	seed: number,
+	tx: number,
+	ty: number,
+	profileCount: number,
+): Lattice {
 	const count = latticeSide * latticeSide;
 	const height = new Float64Array(count);
 	const amplitude = new Float64Array(count);
@@ -324,7 +348,7 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 			}
 			amplitude[index] = swing;
 			lean[index] = tilt;
-			for (let p = 0; p < profiles.length; p++) {
+			for (let p = 0; p < profileCount; p++) {
 				const weight = weights[profileBiome[p] as number] as number;
 				(profileWeight[p] as Float64Array)[index] = weight;
 				// A mask matters only where its biome has weight: skip its cost elsewhere.
@@ -345,6 +369,7 @@ function coarseLattice(seed: number, tx: number, ty: number): Lattice {
 		}
 	}
 	return {
+		profileCount,
 		height,
 		amplitude,
 		lean,
@@ -397,7 +422,7 @@ function heightAt(
 		detailOctaves,
 	);
 	let height = base + swing * (detail - 0.5) * 2;
-	for (let p = 0; p < profiles.length; p++) {
+	for (let p = 0; p < lattice.profileCount; p++) {
 		if (!lattice.profileActive[p]) continue;
 		const weight = sampleLattice(
 			lattice.profileWeight[p] as Float64Array,

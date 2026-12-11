@@ -155,7 +155,7 @@ for (const [x, z] of tiles) {
 	);
 	for (const seed of seeds) {
 		const started = performance.now();
-		const made = generateTile(seed, x, z);
+		const made = generateTile(seed, x, z, 2, { startProfile: true });
 		timings.push(performance.now() - started);
 		const got = measure(generatedHeights(made.heights));
 		const ratios = keys.map((key) => got[key] / baked[key]);
