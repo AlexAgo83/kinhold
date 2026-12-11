@@ -453,6 +453,8 @@ export async function startRegionScene(
 			start: region.start,
 			walkable: (x: number, y: number) => tiles.walkable(x, y),
 			show: resident.show,
+			/** Screen bodies of every resident, to pick one with a click. */
+			markers: () => resident.markers(project),
 		},
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),

@@ -26,6 +26,7 @@ import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
+import { residentNameKeys } from "../ui/resident-card";
 import {
 	finishesOff,
 	loadSettings,
@@ -52,10 +53,10 @@ import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
 import {
+	inspectedResident,
 	lootPlants,
 	regionResidents,
 	residentBody,
-	residentNameKeys,
 } from "./region-residents";
 import { regionSaving } from "./region-saving";
 import {
@@ -511,6 +512,8 @@ export async function startRegionSession(
 	}
 	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
 	const campSize = campSizeOf(worldSeed);
+	/** The resident whose card shows, by its place in the camp, until another click or Escape. */
+	let watched: number | undefined;
 	const residents = regionResidents({
 		hours: () => gameHours(clock.elapsed()),
 		site: residentSite(
@@ -737,6 +740,19 @@ export async function startRegionSession(
 						? (view.lootAt(action.point) ?? lyingAt(action.point))
 						: undefined,
 				);
+				// A resident under the pointer, with no member or hostile in front of it, is looked at like a hostile.
+				const folk = view.resident.markers();
+				const near = bodyAt(
+					action.point,
+					folk.map(({ body }) => body),
+					pawnPickRadius,
+				);
+				watched = nearest < 0 && near >= 0 ? folk[near]?.index : undefined;
+				if (watched !== undefined) {
+					hud.loot.select(undefined);
+					pack.inspect(undefined);
+					break;
+				}
 				// A hostile is only looked at: the members stay selected and get no order.
 				const dog = nearest >= members.length ? nearest - members.length : -1;
 				pack.inspect(dog < 0 ? undefined : dog);
@@ -801,6 +817,10 @@ export async function startRegionSession(
 				break;
 			case "cancel":
 				if (hud.closePanel()) return;
+				if (watched !== undefined) {
+					watched = undefined;
+					break;
+				}
 				if (hud.loot.selected) {
 					hud.loot.select();
 					break;
@@ -854,11 +874,14 @@ export async function startRegionSession(
 		exploring.frame();
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
+		const folk = residents.frames();
 		view.resident.show(
-			residents.frames(),
+			folk,
 			gameHours(elapsed) % HOURS_PER_DAY,
 			isMotionReduced(),
 		);
+		const watching = folk.find(({ index }) => index === watched);
+		hud.inspectResident(watching && inspectedResident(watching));
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.frame(gameHours(elapsed));

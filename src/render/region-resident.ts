@@ -6,6 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ResidentView } from "../sim/resident";
 import { campfire } from "./campfire";
+import { bodyOnScreen, type Project } from "./field-picking";
 import type { fordPawnModels } from "./ford-pawns";
 
 /** What a resident wears: a shirt, braies and boots, as the raiders' plainest. */
@@ -126,6 +127,20 @@ export function regionResident(
 	};
 	return {
 		show,
+		/** Every resident's body on screen, by its place in the camp, to pick one by clicking. */
+		markers: (project: Project) =>
+			root.isEnabled()
+				? [...figures.entries()].map(([index, { node }]) => ({
+						index,
+						body: bodyOnScreen(
+							scene,
+							project,
+							node.position,
+							node.rotation.y,
+							"man",
+						),
+					}))
+				: [],
 		/** The head of the first resident, for the captures to point at. */
 		head: () =>
 			root.isEnabled() && figures.get(0)
