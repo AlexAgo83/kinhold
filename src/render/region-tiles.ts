@@ -153,6 +153,7 @@ export async function createRegionTiles(
 		byKey.get(tileAt(x, z))?.data?.height(x, z) ?? horizon.height(x, z);
 	const walkable = (x: number, z: number) =>
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
+	const look = generator?.look;
 	const dress = createRegionFlora(
 		scene,
 		{
@@ -165,6 +166,7 @@ export async function createRegionTiles(
 			origin: detailMin,
 			waterClearance: 6.5,
 			dressing: generator?.dressing,
+			look,
 		},
 		walkable,
 	);
@@ -326,6 +328,7 @@ export async function createRegionTiles(
 			camera,
 			river,
 			data.salt,
+			look && ((x, z) => look.at(x, z).ground),
 		);
 		live++;
 		report();

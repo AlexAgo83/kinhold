@@ -8,6 +8,7 @@ import {
 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { BiomeLooks } from "../sim/world/biome-look";
 import type { Dressing } from "../sim/world/dressing";
 import { finishScale } from "./bench-off";
 import {
@@ -59,6 +60,8 @@ export type FloraSite = {
 	 * cannot import the generator). Without it every point plants like the meadow.
 	 */
 	dressing?: Dressing;
+	/** How each biome tints its plants and rocks (see the simulation's biome look). */
+	look?: BiomeLooks;
 };
 
 export const floraChunkSize = 32;
