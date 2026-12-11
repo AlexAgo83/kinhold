@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createCamp, stepCamp } from "./resident-camp";
-import type { Plant, ResidentWorld } from "./resident-model";
+import {
+	chunk,
+	type Plant,
+	type ResidentWorld,
+	stockFood,
+} from "./resident-model";
+import { snapshotCamp } from "./resident-save";
 
 const fire = { x: 100, y: 100 };
 
@@ -65,4 +71,59 @@ describe("a camp over days", () => {
 			new Set(camp.residents.map((r) => `${r.bedAt.x},${r.bedAt.y}`)).size,
 		).toBe(5);
 	});
+});
+
+/** Enough ripe bushes for five residents, each growing back one day after it is picked. */
+function grove(): ResidentWorld {
+	const plants: Plant[] = Array.from({ length: 16 }, (_, index) => ({
+		id: String(index),
+		at: { x: 85 + index * 2, y: 120 },
+		kind: "berries",
+	}));
+	const ripeAt = new Map<string, number>();
+	return {
+		ripe: (_from, _reach, hours) =>
+			plants.filter(({ id }) => (ripeAt.get(id) ?? 0) <= hours),
+		pick(id, hours) {
+			if ((ripeAt.get(id) ?? 0) > hours) return 0;
+			ripeAt.set(id, hours + 24);
+			return 3;
+		},
+		threats: () => [],
+	};
+}
+
+it("keeps a reserve of food or wood for three days in a camp of five with a living forager", () => {
+	const camp = createCamp(4101, fire, 8, 5);
+	const world = grove();
+	stepCamp(camp, 14, world);
+	expect(camp.stock.wood).toBeGreaterThan(0);
+	expect(camp.stock.berries).toBeGreaterThan(0);
+	let emptySince: number | undefined;
+	let withoutForager = false;
+	for (let tick = 1; tick <= 72 / chunk; tick++) {
+		const hours = 14 + tick * chunk;
+		stepCamp(camp, hours, world);
+		const hasForager = camp.roles.some(
+			(role, at) => role === "forager" && !camp.residents[at]?.dead,
+		);
+		if (!hasForager) withoutForager = true;
+		if (hasForager && camp.stock.wood === 0 && stockFood(camp.stock) === 0)
+			emptySince ??= hours;
+	}
+	expect(withoutForager).toBe(false);
+	expect(emptySince).toBeUndefined();
+	expect(camp.residents.every((resident) => !resident.dead)).toBe(true);
+});
+
+it("keeps the same stock, roles and needs out of sight after one and three days", () => {
+	const near = createCamp(4101, fire, 8, 5);
+	const far = createCamp(4101, fire, 8, 5);
+	const nearWorld = grove();
+	const farWorld = grove();
+	for (const hours of [32, 80]) {
+		stepCamp(near, hours, nearWorld);
+		stepCamp(far, hours, farWorld, true);
+		expect(snapshotCamp(far)).toEqual(snapshotCamp(near));
+	}
 });

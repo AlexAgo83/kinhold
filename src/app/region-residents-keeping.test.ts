@@ -21,10 +21,10 @@ describe("regionResidents", () => {
 
 	it("draws it again from its seed when the stored one makes no sense", () => {
 		const made = regionResidents({ hours: () => 12, site, saved: { x: 1 } });
-		expect(made.snapshot()?.[0]?.x).toBeCloseTo(site.x + 1, 5);
+		expect(made.snapshot()?.residents[0]?.x).toBeCloseTo(site.x + 1, 5);
 	});
 
-	it("follows it in coarse steps when the company is far, and in fine steps when it is near", () => {
+	it("advances the same camp jobs far from the company and nearby", () => {
 		const run = (company: { x: number; y: number }) => {
 			let hours = 12;
 			const residents = regionResidents({
@@ -34,14 +34,12 @@ describe("regionResidents", () => {
 			});
 			hours = 12.5;
 			residents.frame();
-			return residents.snapshot()?.[0];
+			return residents.snapshot();
 		};
-		// One far step covers the half hour in two coarse ones: the near run takes 25 fine ones and ends elsewhere.
 		const far = run({ x: 900, y: 900 });
 		const near = run({ x: 100, y: 105 });
-		expect(far?.clock).toBeCloseTo(12.5, 5);
-		expect(near?.clock).toBeCloseTo(12.5, 5);
-		expect(far?.doing).toBeDefined();
+		expect(far?.residents[0]?.clock).toBeCloseTo(12.5, 5);
+		expect(far).toEqual(near);
 	});
 
 	it("lays its body once when it dies, with what it carried and wore", () => {
@@ -56,8 +54,8 @@ describe("regionResidents", () => {
 		const first = residents.frame();
 		expect(first?.dead).toBe(false);
 		const stored = residents.snapshot();
-		if (!stored?.[0]) throw new Error("no resident");
-		stored[0].profile.health.torso = 0;
+		if (!stored?.residents[0]) throw new Error("no resident");
+		stored.residents[0].profile.health.torso = 0;
 		const dying = regionResidents({
 			hours: () => hours,
 			site,
@@ -71,7 +69,7 @@ describe("regionResidents", () => {
 		expect(view?.pose).toBe("lie");
 		expect(view?.lit).toBe(false);
 		expect(bodies).toHaveLength(1);
-		expect(dying.snapshot()?.[0]?.dead?.laid).toBe(true);
+		expect(dying.snapshot()?.residents[0]?.dead?.laid).toBe(true);
 		expect(residentBody).toBeGreaterThan(100);
 	});
 
@@ -81,16 +79,16 @@ describe("regionResidents", () => {
 		hours = 14;
 		camp.frame();
 		const stored = JSON.parse(JSON.stringify(camp.snapshot()));
-		expect(stored).toHaveLength(3);
+		expect(stored.residents).toHaveLength(3);
 		const again = regionResidents({ hours: () => hours, site, saved: stored });
 		expect(again.snapshot()).toEqual(camp.snapshot());
 		const older = regionResidents({
 			hours: () => hours,
 			site,
 			size: 3,
-			savedOlder: stored[0],
+			savedOlder: stored.residents[0],
 		});
-		expect(older.snapshot()).toHaveLength(1);
+		expect(older.snapshot()?.residents).toHaveLength(1);
 	});
 
 	it("lays each body under its own place in the camp", () => {
@@ -104,7 +102,7 @@ describe("regionResidents", () => {
 		});
 		camp.frame();
 		const stored = JSON.parse(JSON.stringify(camp.snapshot()));
-		for (const one of stored) one.profile.health.torso = 0;
+		for (const one of stored.residents) one.profile.health.torso = 0;
 		const dying = regionResidents({
 			hours: () => hours,
 			site,
@@ -114,6 +112,38 @@ describe("regionResidents", () => {
 		hours = 12.2;
 		dying.frame();
 		expect(places.sort()).toEqual([0, 1]);
+	});
+
+	it("reports stock depletion and role changes once across repeated frames", () => {
+		let hours = 12;
+		const initial = regionResidents({
+			hours: () => hours,
+			site,
+			size: 3,
+		}).snapshot();
+		const [keeper, successor] = initial?.residents ?? [];
+		if (!initial || !keeper || !successor) throw new Error("Missing camp");
+		keeper.profile.health.torso = 0;
+		successor.pack.rations = 0;
+		initial.residentCamp.stock = { wood: 1, berries: 2, rations: 0 };
+		const changed: string[] = [];
+		const camp = regionResidents({
+			hours: () => hours,
+			site,
+			saved: initial,
+			changed: (event) =>
+				changed.push(
+					event.kind === "stock" ? event.supply : (event.role ?? "relieved"),
+				),
+		});
+		hours += 0.1;
+		camp.frames();
+		const first = [...changed];
+		expect(first.filter((event) => event === "fireKeeper")).toHaveLength(1);
+		expect(first.filter((event) => event === "both")).toHaveLength(1);
+		hours += 0.1;
+		camp.frames();
+		expect(changed).toEqual(first);
 	});
 
 	it("leaves what it carries and the clothes it wears, all things the item table knows", () => {

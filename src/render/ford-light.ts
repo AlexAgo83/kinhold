@@ -23,7 +23,9 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import type { BiomeLook } from "../sim/world/biome-look";
 import { resources } from "./bench-resources";
+import { biomeLight, gradeCurves } from "./biome-light";
 import { rainLook } from "./region-rain";
 import { skyDome } from "./sky-dome";
 
@@ -181,6 +183,8 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	scene.onNewMeshAddedObservable.add(register);
 
 	const camera = scene.activeCamera;
+	// The colour grading the biome look moves, once the post-process pipeline exists.
+	let grading: Parameters<typeof gradeCurves>[0] | undefined;
 	if (camera) {
 		const pipeline = new DefaultRenderingPipeline("ford-grade", true, scene, [
 			camera,
@@ -192,6 +196,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		pipeline.bloomKernel = 48;
 		pipeline.imageProcessingEnabled = true;
 		const grade = pipeline.imageProcessing;
+		grading = grade;
 		grade.toneMappingEnabled = true;
 		grade.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
 		grade.exposure = 1.05;
@@ -254,27 +259,31 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		});
 	}
 
-	return (hour: number, rain = 0) => {
+	return (hour: number, rain = 0, look?: BiomeLook) => {
 		const light = daylightAt(hour);
 		const wet = rainLook(rain);
+		const biome = biomeLight(look, light.dusk);
 		sun.direction.copyFrom(light.direction);
 		sun.intensity = light.sun * wet.light;
-		sun.diffuse = light.sunColour;
+		sun.diffuse = light.sunColour.multiply(biome.sun);
 		ambient.intensity = light.ambient * (1 - 0.5 * (1 - wet.light));
-		ambient.diffuse = light.ambientColour;
+		ambient.diffuse = light.ambientColour.multiply(biome.ambient);
+		if (grading) gradeCurves(grading, biome.grade);
+		// By day the fog takes the biome's colour; the night keeps the engine's own.
+		const fog = Color3.Lerp(
+			light.fog,
+			biome.fog,
+			biome.fogShare * light.daylight,
+		);
 		scene.environmentIntensity = light.environment;
 		backdrop.level = light.sky * wet.sky;
 		// Rain pulls the fog to a flat grey as dark as the hour's own.
-		const grey = (light.fog.r + light.fog.g + light.fog.b) / 3;
-		scene.fogColor = Color3.Lerp(
-			light.fog,
-			rainGrey.set(grey, grey, grey),
-			wet.grey,
-		);
+		const grey = (fog.r + fog.g + fog.b) / 3;
+		scene.fogColor = Color3.Lerp(fog, rainGrey.set(grey, grey, grey), wet.grey);
 		const sky = skyBodies(hour);
 		// The discs hang just inside the far plane: any ground or horizon drawn in front of them hides them.
 		const far = (scene.activeCamera?.maxZ ?? skyDistance / 0.97) * 0.97;
-		clouds.update(far, light.fog);
+		clouds.update(far, fog);
 		for (const [name, body] of Object.entries(bodies) as [
 			"sun" | "moon",
 			typeof bodies.sun,
@@ -424,6 +433,8 @@ export function daylightAt(hour: number) {
 		// small fill that dims with the day, and the sun and the sky light shape the figures as they do the ground.
 		environment: lerp(0.06, 0.3, daylight),
 		sky: lerp(0.35, 1, daylight),
+		daylight,
+		dusk,
 		fog: Color3.Lerp(
 			Color3.Lerp(day.fogNight, day.fogDay, daylight),
 			day.fogDusk,

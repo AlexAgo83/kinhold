@@ -47,6 +47,8 @@ export function buildFordGround(
 		water?: (x: number, z: number) => number;
 		/** The alpha byte of the generated ground blend at a point (see salt-tint.ts). */
 		salt?: (x: number, z: number) => number;
+		/** The biome's ground colour multiplier at a point (see biome-light.ts). */
+		tint?: (x: number, z: number) => readonly [number, number, number];
 	},
 ) {
 	// A region tile sits at its own origin, samples heights in world space across its borders for
@@ -78,7 +80,11 @@ export function buildFordGround(
 			0.3 * groundNoise(z + 5.7, x * 1.07 + 13.9, 23, 12) +
 			0.2 * groundNoise(x * 0.97 + 3.1, z + 29.3, 7, 13);
 		const tint = Color3.Lerp(cool, warm, n);
-		const [r, g, b] = groundSurface(x, z, height, tile?.water);
+		const [gr, gg, gb] = groundSurface(x, z, height, tile?.water);
+		const [br, bg, bb] = tile?.tint?.(x, z) ?? [1, 1, 1];
+		const r = gr * br;
+		const g = gg * bg;
+		const b = gb * bb;
 		const alpha = tile?.salt?.(x, z) ?? 255;
 		const [sr, sg, sb] = saltTint(alpha, scale);
 		if (alpha < 255)

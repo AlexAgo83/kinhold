@@ -1,3 +1,4 @@
+import type { BiomeLooks } from "../sim/world/biome-look";
 import type { Dressing } from "../sim/world/dressing";
 import type { Region, TilePosition } from "./region-terrain";
 
@@ -18,6 +19,8 @@ export type GeneratedTiles = {
 	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
 	/** How thickly each kind of plant grows on the generated ground (see the simulation's dressing). */
 	dressing?: Dressing;
+	/** How each biome is lit and tinted (see the simulation's biome look). */
+	look?: BiomeLooks;
 };
 
 export type StreamedTile = TilePosition & { id: string; generated: boolean };

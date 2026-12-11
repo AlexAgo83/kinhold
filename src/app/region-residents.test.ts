@@ -105,8 +105,8 @@ describe("regionResidents views", () => {
 			size: 2,
 		});
 		const stored = JSON.parse(JSON.stringify(base.snapshot()));
-		stored[1].profile.needs.hunger = 10;
-		stored[1].pack = { wood: 20, berries: 0, herbs: 0, rations: 0 };
+		stored.residents[1].profile.needs.hunger = 10;
+		stored.residents[1].pack = { wood: 20, berries: 0, herbs: 0, rations: 0 };
 		const camp = regionResidents({
 			hours: () => hours,
 			site: { x: 50, y: 50 },
@@ -118,8 +118,8 @@ describe("regionResidents views", () => {
 		camp.frames();
 		hours = 12.2;
 		camp.frames();
-		expect(starving).toEqual([stored[1].name]);
-		stored[0].profile.health.torso = 0;
+		expect(starving).toEqual([stored.residents[1].name]);
+		stored.residents[0].profile.health.torso = 0;
 		const dying = regionResidents({
 			hours: () => hours,
 			site: { x: 50, y: 50 },
@@ -130,7 +130,7 @@ describe("regionResidents views", () => {
 		dying.frames();
 		dying.frames();
 		expect(died).toHaveLength(1);
-		expect(died[0]?.name).toBe(stored[0].name);
+		expect(died[0]?.name).toBe(stored.residents[0].name);
 	});
 });
 

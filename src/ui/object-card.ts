@@ -7,6 +7,7 @@ export type ShownObject = {
 	name: string;
 	/** One line: what it holds, or whether it is ripe. */
 	summary: string;
+	detail?: string;
 	actions: readonly (readonly [label: string, run: () => void])[];
 	/** Stands in until the model's picture lands, and stays when there is none. */
 	icon: () => SVGElement;
@@ -31,9 +32,10 @@ export function objectCard({ formatMessage }: Translator) {
 	const head = element("span", "kf-base-chip-head");
 	head.append(title);
 	const summary = element("span", "kf-region-task");
+	const detail = element("span", "kf-region-task");
 	const actions = element("span", "kf-object-card__actions");
 	const text = element("span", "kf-base-chip-text");
-	text.append(head, summary, actions);
+	text.append(head, summary, detail, actions);
 	root.append(portrait, text);
 	let shown = "";
 	return {
@@ -45,7 +47,7 @@ export function objectCard({ formatMessage }: Translator) {
 				shown = "";
 				return;
 			}
-			const label = `${object.id}:${object.name}:${object.summary}:${object.actions.map(([text]) => text)}`;
+			const label = `${object.id}:${object.name}:${object.summary}:${object.detail ?? ""}:${object.actions.map(([text]) => text)}`;
 			if (label !== shown) {
 				if (!shown.startsWith(`${object.id}:`))
 					mark.replaceChildren(object.icon());
@@ -53,6 +55,8 @@ export function objectCard({ formatMessage }: Translator) {
 				root.dataset.object = object.id;
 				title.textContent = object.name;
 				summary.textContent = object.summary;
+				detail.textContent = object.detail ?? "";
+				detail.hidden = object.detail === undefined;
 				actions.replaceChildren(
 					...object.actions.map(([text, run]) => {
 						const button = element("button", "kf-btn kf-base-btn", text);

@@ -4,13 +4,14 @@ import { isDead } from "./field-character";
 import { npcRaider } from "./npc";
 import type { MapPoint } from "./point";
 import { seededRandom } from "./random";
-import { dayWork, finish, live } from "./resident-life";
+import { dayWork, finish, live, shareSupplies } from "./resident-life";
 import {
 	alarm,
 	barren,
 	bedOf,
 	biteEvery,
 	biteStrength,
+	type CampWork,
 	caught,
 	chilly,
 	chillyAsleep,
@@ -162,6 +163,7 @@ export function advance(
 	world: ResidentWorld,
 	far: boolean,
 	lights = true,
+	camp?: CampWork,
 ) {
 	const hour = hourOf(at);
 	let burns = lit(r, at);
@@ -195,6 +197,7 @@ export function advance(
 		finish(r, r.task, at, world);
 		r.task = undefined;
 	}
+	if (camp) shareSupplies(r, camp);
 	// The most urgent lack wins: cold first, then an empty stomach, then sleep, then the day's work.
 	const wants =
 		!burns &&
@@ -228,7 +231,7 @@ export function advance(
 		if (r.doing === "sleeping") r.heading = Math.PI / 2;
 		return;
 	}
-	if (hour < workUntil && dayWork(r, at, dt, world)) return;
+	if (hour < workUntil && dayWork(r, at, dt, world, camp)) return;
 	r.doing = "idle";
 	r.reason = burns
 		? "warm, by its fire"

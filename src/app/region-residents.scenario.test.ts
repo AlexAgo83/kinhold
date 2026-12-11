@@ -19,7 +19,7 @@ it("keeps the card on the same resident through a day, and says when it dies", (
 	}
 	expect(doings.size).toBeGreaterThan(2);
 	const stored = JSON.parse(JSON.stringify(camp.snapshot()));
-	stored[1].profile.health.torso = 0;
+	stored.residents[1].profile.health.torso = 0;
 	const later = regionResidents({
 		hours: () => hours,
 		site: { x: 50, y: 50 },

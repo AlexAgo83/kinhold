@@ -265,7 +265,14 @@ export async function startRegionScene(
 	// The region's fog goes in through worldLife: it keeps the density it finds on its first frame as the dry
 	// one, and setting it afterwards left the light's default 0.0042 in force, which turns every slope beyond
 	// about 700 m into one flat band of fog colour.
-	const light = worldLife(scene, () => viewDistance, game, 0.00055);
+	const looks = game.generated?.look;
+	const light = worldLife(
+		scene,
+		() => viewDistance,
+		game,
+		0.00055,
+		looks && ((x, z) => looks.at(x, z)),
+	);
 	light(game.hour(0));
 	const rig = createFordCamera(
 		position(),

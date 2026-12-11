@@ -17,6 +17,12 @@ export const residentNameKeys = [
 	"residentName11",
 ] as const;
 
+export const residentRoleKeys = {
+	fireKeeper: "residentRoleFireKeeper",
+	forager: "residentRoleForager",
+	woodcutter: "residentRoleWoodcutter",
+} as const;
+
 const doings = {
 	idle: "residentDoingIdle",
 	toFire: "residentDoingToFire",
@@ -39,6 +45,8 @@ export type InspectedResident = {
 	/** The index of its catalog name. */
 	name: number;
 	doing: keyof typeof doings;
+	role?: keyof typeof residentRoleKeys;
+	stock: { wood: number; berries: number; rations: number };
 	cold: boolean;
 	hunger: number;
 	fatigue: number;
@@ -60,7 +68,7 @@ const person = () => {
 
 /**
  * The resident as the object card shows it (the card of a chest or a plant, in the member card's place): its name, and
- * one line with what it does, whether it is warm and its three needs. A dead resident has only what it was doing.
+ * its role, needs and the camp stock.
  */
 export function shownResident(
 	target: InspectedResident,
@@ -68,9 +76,18 @@ export function shownResident(
 ): ShownObject {
 	const name = formatMessage(residentNameKeys[target.name] ?? "residentName0");
 	const doing = formatMessage(doings[target.doing]);
+	const role = target.role
+		? residentRoleKeys[target.role]
+		: "residentRoleOffDuty";
 	return {
 		id: `resident:${target.index}`,
-		name,
+		name:
+			target.doing === "dead"
+				? name
+				: formatMessage("residentNameAndRole", {
+						name,
+						role: formatMessage(role),
+					}),
 		summary:
 			target.doing === "dead"
 				? doing
@@ -83,6 +100,10 @@ export function shownResident(
 						fatigue: Math.round(target.fatigue),
 						morale: Math.round(target.morale),
 					}),
+		detail: formatMessage("residentCampStock", {
+			wood: target.stock.wood,
+			food: target.stock.berries + target.stock.rations,
+		}),
 		actions: [],
 		icon: person,
 	};
