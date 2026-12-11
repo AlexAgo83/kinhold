@@ -47,7 +47,10 @@ test("resting sits the character down and runs time at sleep speed", async ({
 			return (await player()).pose;
 		})
 		.toBe("sit");
-	await expect(page.locator(".kf-region-task")).toContainText("se repose");
+	// The selected object card also carries a (hidden, empty) `.kf-region-task`: read the character's own chip.
+	await expect(
+		page.locator(".kf-base-chip:not(.kf-object-card) .kf-region-task"),
+	).toContainText("se repose");
 
 	// Ten real seconds of rest pass more than an hour of game time (a minute an hour when awake).
 	const before = await gameTime();
