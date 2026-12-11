@@ -179,7 +179,8 @@ export function worldMapSession(deps: {
 		const share = tiles / (tileColumns * tileRows);
 		const percent = new Intl.NumberFormat(translator.locale, {
 			style: "percent",
-			maximumFractionDigits: 0,
+			// A company that has just arrived has walked a tile or two: "0 %" would read as nothing.
+			maximumFractionDigits: share < 0.1 ? 1 : 0,
 		}).format(share);
 		const length = (metres: number) => {
 			const { unit, value } = distanceParts(metres);
