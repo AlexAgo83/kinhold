@@ -6,6 +6,7 @@ import type { GameSpeed, OrdersSave } from "../sim/field-orders";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
+import type { ResidentSave } from "../sim/resident-save";
 import { withColours } from "../ui/character-colours";
 import type { Character } from "../ui/character-creator";
 import { faceSettings } from "../ui/character-face";
@@ -39,6 +40,8 @@ export type SessionSave = {
 	pack?: PackSave;
 	/** The campfire, if one was lit; older saves have none. */
 	camp?: CampSave;
+	/** The resident by its own fire: what it carries, its needs, its fire and whether it lives; older saves have none. */
+	resident?: ResidentSave;
 };
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
@@ -391,6 +394,8 @@ export function saveProgress({ camera: _, ...snapshot }: RegionSave) {
 	// The camera moves all the time and is no progress: it is left out of the comparison.
 	return JSON.stringify({
 		...snapshot,
+		// The resident moves with the clock and is no progress either: the elapsed time already counts.
+		session: snapshot.session && { ...snapshot.session, resident: undefined },
 		company: snapshot.company.map(({ sheet, ...member }) => ({
 			...member,
 			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },

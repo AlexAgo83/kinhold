@@ -42,6 +42,7 @@ import { raiderShots } from "./capture-raiders";
 import { rainShots } from "./capture-rain";
 import { recruitShots } from "./capture-recruit";
 import { residentShots } from "./capture-resident";
+import { keepingShots } from "./capture-resident-keeping";
 import { restShots } from "./capture-rest";
 import { roamShots } from "./capture-roam";
 import { settingsShots } from "./capture-settings";
@@ -86,6 +87,7 @@ const moving = [
 	"walk-broad",
 	"far-camera",
 	"resident",
+	"resident-keeping",
 	"world-seed",
 	"dressing",
 ].includes(scenario ?? "");
@@ -116,7 +118,8 @@ async function startGame(page: Page) {
 		hour:
 			scenario?.endsWith("dusk") ||
 			scenario === "moon-rise" ||
-			scenario === "resident"
+			scenario === "resident" ||
+			scenario === "resident-keeping"
 				? 17
 				: scenario?.endsWith("dawn") || scenario === "moon-set"
 					? 5
@@ -146,6 +149,7 @@ async function startGame(page: Page) {
 			"orders",
 			"morale",
 			"resident",
+			"resident-keeping",
 			"walk-broad",
 		].includes(scenario ?? "")
 	)
@@ -546,6 +550,7 @@ const scenarios: Record<
 	camp: (page, canvas, shot) => campShots(page, canvas, shot),
 	// The resident: walk to it at dusk, its fire, its night by the bed, the morning.
 	resident: (page, canvas, shot) => residentShots(page, canvas, shot),
+	"resident-keeping": (page, canvas, shot) => keepingShots(page, canvas, shot),
 	// A cold night, then rain, with one member in a shirt and one dressed: their cards say how they stand.
 	exposure: (page, canvas, shot) => exposureShots(page, canvas, shot),
 	rain: (page, canvas, shot) => rainShots(page, canvas, shot),
