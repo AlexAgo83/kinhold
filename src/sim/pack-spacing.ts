@@ -14,7 +14,13 @@ const standing = (dog: Dog) =>
 	dog.state !== "dead" && dog.state !== "gone" && dog.state !== "flee";
 
 /** A hostile's body: a raider is a man, any other is a wolf. */
-const bodyOf = (dog: Dog): Body => ({ ...dog, wolf: dog.kind !== "bandit" });
+// Only what a body is made of: a copy of the whole hostile each field step cost more than the overlaps.
+const bodyOf = (dog: Dog): Body => ({
+	x: dog.x,
+	y: dog.y,
+	heading: dog.heading,
+	wolf: dog.kind !== "bandit",
+});
 
 /**
  * Keeps hostiles from standing in one another or in a member, by their real size (see `bodies`): every pair
