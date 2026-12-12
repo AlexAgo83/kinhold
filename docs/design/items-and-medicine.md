@@ -97,3 +97,9 @@ Detailed part-by-part smithing, damage conversion, crafting artifacts, more than
 3. At least 30% of maimed characters stay in the active squad with a prosthesis.
 4. Infection causes under 10% of deaths when a doctor is present, and over 40% when none is.
 5. Each artifact is used at least once in half of 20-hour playtests.
+
+## Equipment by category and wild loot on the whole map (M-2122, M-2115)
+
+- **Equipment.** Each body category has at least three kinds: back (short cloak, fur mantle), under (long tunic, padded undershirt), torso (jerkin, brigandine), belt (rope, leather, pouch belt; no look), legs (wool trousers, leather chausses), hands (mittens, gauntlets), pack (satchel, frame rucksack) and feet (sandals). Each has its definition in `content/field-inventory.ts`, labels in both catalogs and a protection value. Weapons (axe, mace) and tools (hatchet, sickle) wait: combat knows only the sword and the knife.
+- **Looks.** A new kind that has no model of its own wears the garment of a base kind: `src/sim/item-looks.ts` is the table, copied per layer into `figure-equipment.ts` (render) and `item-icons.ts` (ui); `equipment-variety.test.ts` keeps the copies equal and checks the categories.
+- **Wild loot.** Berry bushes, herbs and chests are laid on the whole map by `src/app/wild-cells.ts` (a cell of 64 m for plants, 320 m for chests, a deterministic chance per cell) and streamed around the leader by `region-wild-stream.ts` (laid at 240 m, shown at 280 m, dropped at 360 m). The density per biome is still to come.
