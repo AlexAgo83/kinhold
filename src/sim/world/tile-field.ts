@@ -263,16 +263,20 @@ export function generateTile(
 					road,
 					channelDepth,
 				);
-				// The river across the start square is cut down to its bed, which only falls downstream and keeps
-				// the ford shallow enough to wade (startBedAt); ground already under the bed is left as it is.
+				// The floor of the river across the start square is laid on its bed (startBedAt), which falls all the
+				// way downstream: cut through a swell, raised over a hollow, so no pond is left behind either.
+
 				if (start < channelReach * channelReach)
-					height -= Math.max(0, height - bed) * falloff(start, channelReach);
+					height += (bed - height) * falloff(start, channelReach);
 				const nearer = Math.min(outer, start);
 				if (
 					water &&
 					nearer < channelReach * channelReach &&
-					// Only in the channel the river cut: a dip of the valley floor beside it holds no water.
-					uncut - height > channelCut &&
+					// Only in the channel: where another river cut the ground, or within half the start river's
+					// reach, whose floor is laid on its bed; a dip of the valley floor beside a river holds no water.
+					(start <= outer
+						? falloff(start, channelReach) > 0.5
+						: uncut - height > channelCut) &&
 					row >= 1 &&
 					column >= 1 &&
 					row <= grid &&
@@ -285,13 +289,14 @@ export function generateTile(
 						2;
 					// The start river fills its share of the channel over its bed, shallow at the ford; another river
 					// its share below the ground it was cut from. The renderer draws it only where it is over the ground.
-					// Never over the ground the channel was cut from: the water stays between its banks.
-					water[index] = Math.min(
+					// Another river's water never stands over the ground it was cut from, so it stays between its banks.
+					water[index] =
 						start <= outer
 							? bed + riverFill * startChannelDepth(seed, x, y, channelDepth)
-							: uncut - (1 - riverFill) * channelDepth,
-						uncut - channelCut,
-					);
+							: Math.min(
+									uncut - (1 - riverFill) * channelDepth,
+									uncut - channelCut,
+								);
 					water[index + 1] = Math.sqrt(nearer);
 				}
 			}

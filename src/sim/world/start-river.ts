@@ -128,7 +128,7 @@ type Bed = { x: Float64Array; y: Float64Array; height: Float64Array };
 
 /**
  * The bed under the river across the start square, in metres, at the point of its line nearest (x, y): the
- * channel's depth below the coarse ground, but never higher than anywhere upstream. Cut along a line drawn
+ * channel's depth below the coarse ground, fitted to fall all the way downstream. Cut along a line drawn
  * across the ground, the channel rose with the ground over every swell and held a pond behind it, and the
  * shallow ford dammed it (M-2035). The water runs from the higher exit to the lower one.
  */
@@ -191,15 +191,30 @@ function bedOf(seed: number, line: Point[], full: number): Bed {
 			startChannelDepth(seed, x, y, full)
 		);
 	});
-	// Downstream from the higher end, the bed only falls.
-	const down = (raw[0] as number) >= (raw[raw.length - 1] as number) ? 1 : -1;
-	const height = Float64Array.from(raw);
-	for (
-		let k = down > 0 ? 1 : height.length - 2;
-		k >= 0 && k < height.length;
-		k += down
-	)
-		height[k] = Math.min(height[k] as number, height[k - down] as number);
+	// Downstream from the higher end the bed only falls, as near the ground as it can: the closest falling
+	// profile (pool adjacent violators) cuts through a swell and fills the hollow behind it by as much, where
+	// keeping only the lowest point upstream cut up to 8.5 m into the ground at the ford of seed 11.
+	const down = (raw[0] as number) >= (raw[raw.length - 1] as number);
+	const ordered = down ? raw : [...raw].reverse();
+	const means: number[] = [];
+	const counts: number[] = [];
+	for (const value of ordered) {
+		let mean = value;
+		let count = 1;
+		while (means.length && (means[means.length - 1] as number) < mean) {
+			const before = counts.pop() as number;
+			mean =
+				((means.pop() as number) * before + mean * count) / (before + count);
+			count += before;
+		}
+		means.push(mean);
+		counts.push(count);
+	}
+	const fitted: number[] = [];
+	means.forEach((mean, at) => {
+		for (let k = 0; k < (counts[at] as number); k++) fitted.push(mean);
+	});
+	const height = Float64Array.from(down ? fitted : fitted.reverse());
 	return { x: Float64Array.from(xs), y: Float64Array.from(ys), height };
 }
 
