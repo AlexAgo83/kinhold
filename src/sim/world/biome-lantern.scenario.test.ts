@@ -12,46 +12,38 @@ const town: [number, number] = [3, 12];
 const highland: [number, number] = [-7, 12];
 
 const cache = new Map<string, ReturnType<typeof generateTile>>();
-function tile(tx: number, ty: number) {
-	const key = `${tx},${ty}`;
+function tile(tx: number, ty: number, seed = 7) {
+	const key = `${seed},${tx},${ty}`;
 	let found = cache.get(key);
 	if (!found) {
-		found = generateTile(7, tx, ty, SPACING);
+		found = generateTile(seed, tx, ty, SPACING);
 		cache.set(key, found);
 	}
 	return found;
 }
 
-/** Metres between the lowest sample and the median, from the stored heights (1560 m over 65535 steps). */
-function spread(tx: number, ty: number): number {
-	const sorted = Array.from(tile(tx, ty).heights).sort((a, b) => a - b);
-	return (
-		(((sorted[Math.floor(sorted.length / 2)] as number) -
-			(sorted[0] as number)) *
-			1560) /
-		65535
-	);
-}
-
-function range(tx: number, ty: number): number {
-	const sorted = Array.from(tile(tx, ty).heights).sort((a, b) => a - b);
-	return (
-		(((sorted[sorted.length - 1] as number) - (sorted[0] as number)) * 1560) /
-		65535
-	);
+/** Metres from the lowest sample to the median and maximum. */
+function relief(tx: number, ty: number) {
+	const sorted = tile(tx, ty).heights.slice().sort();
+	const low = sorted[0] as number;
+	const median = sorted[Math.floor(sorted.length / 2)] as number;
+	const high = sorted[sorted.length - 1] as number;
+	return {
+		spread: ((median - low) * 1560) / 65535,
+		range: ((high - low) * 1560) / 65535,
+	};
 }
 
 test("the lake tile holds a basin and the highland tile holds ridges", () => {
-	console.log(`CHECK lanternfell spread lake ${spread(...lake).toFixed(1)} m`);
-	console.log(`CHECK lanternfell spread town ${spread(...town).toFixed(1)} m`);
-	console.log(
-		`CHECK lanternfell spread highland ${spread(...highland).toFixed(1)} m`,
-	);
-	expect(spread(...lake)).toBeGreaterThan(20);
-	console.log(
-		`CHECK lanternfell range highland ${range(...highland).toFixed(1)} m`,
-	);
-	expect(range(...highland)).toBeGreaterThan(40);
+	const basin = relief(...lake);
+	const terraces = relief(...town);
+	const ridge = relief(...highland);
+	console.log(`CHECK lanternfell spread lake ${basin.spread.toFixed(1)} m`);
+	console.log(`CHECK lanternfell spread town ${terraces.spread.toFixed(1)} m`);
+	console.log(`CHECK lanternfell spread highland ${ridge.spread.toFixed(1)} m`);
+	expect(basin.spread).toBeGreaterThan(20);
+	console.log(`CHECK lanternfell range highland ${ridge.range.toFixed(1)} m`);
+	expect(ridge.range).toBeGreaterThan(40);
 });
 
 test("the Lanternfell tiles keep their golden checksums", () => {
@@ -107,7 +99,7 @@ test.each([1, 7, 11])(
 				ty <= Math.floor((lake.y + 900) / size);
 				ty++
 			) {
-				const { heights } = generateTile(seed, tx, ty, SPACING);
+				const { heights } = tile(tx, ty, seed);
 				for (let row = 0; row < GRID; row++)
 					for (let column = 0; column < GRID; column++) {
 						const reach = Math.hypot(

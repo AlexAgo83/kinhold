@@ -83,8 +83,6 @@ test("switches depth of field from the settings and keeps the choice", async ({
 	});
 	await previousQuality.click();
 	await previousQuality.click();
-	const advanced = settings.getByText("Graphismes avancés", { exact: true });
-	await advanced.click();
 	const depth = settings.getByRole("group", {
 		name: "Profondeur de champ",
 		exact: true,
@@ -104,7 +102,6 @@ test("switches depth of field from the settings and keeps the choice", async ({
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page.reload();
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();
-	await advanced.click();
 	await expect(disabled).toBeVisible();
 });
 

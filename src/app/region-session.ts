@@ -435,6 +435,7 @@ export async function startRegionSession(
 	function openSettings() {
 		const dialog = settingsDialog(translator, settings, preferences, () => {
 			applyGraphics();
+			view?.rig.setControls(settings.camera);
 			if (settings.language === translator.locale) return;
 			translator = createTranslator([settings.language]);
 			pause.translate(translator);
@@ -502,6 +503,7 @@ export async function startRegionSession(
 				hour: () => gameHours() % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				camera: moved ? undefined : loaded?.camera,
+				cameraControls: settings.camera,
 				sheetOpen: () => sheetOpen,
 				frame: () => frame(),
 				selected: () => leader,

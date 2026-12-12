@@ -12,12 +12,12 @@ const clamp = (value: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, value));
 
 /** Strategic view: closer means lower, farther means more from above. */
-function strategicPitch(distance: number) {
-	const d = clamp(distance, minimum, maximum);
+function strategicPitch(distance: number, limit: number) {
+	const d = clamp(distance, minimum, limit);
 	return (
 		(d < fieldLimit
 			? 22 + 33 * ((d - minimum) / (fieldLimit - minimum)) ** 1.6
-			: 55 + (20 * (d - fieldLimit)) / (maximum - fieldLimit)) * degrees
+			: 55 + (20 * (d - fieldLimit)) / (limit - fieldLimit)) * degrees
 	);
 }
 
@@ -51,12 +51,21 @@ export function createFordCamera(
 	let holdCentre = false;
 	// Free view, the default: the player tilts, down to the horizon. Strategic view: the zoom sets the tilt.
 	let free = true;
-	let pitch = strategicPitch(distance);
+	let speedMultiplier = 1;
+	let zoomMultiplier = 1;
+	const zoomLimit = () => maximum * zoomMultiplier;
+	let pitch = strategicPitch(distance, zoomLimit());
 	let freePitch = pitch;
 	let needsFrame = true;
 	// The view to return to while the map shows the whole region from high above.
 	let overview:
-		| { focus: MapPoint; zoomGoal: number; free: boolean; attached: boolean }
+		| {
+				focus: MapPoint;
+				zoomGoal: number;
+				free: boolean;
+				attached: boolean;
+				height: number;
+		  }
 		| undefined;
 
 	function move(dx: number, dy: number) {
@@ -124,7 +133,7 @@ export function createFordCamera(
 				};
 			if (saved.free === false) free = false;
 			if (number(saved.zoom)) {
-				zoomGoal = clamp(saved.zoom, free ? freeMinimum : minimum, maximum);
+				zoomGoal = clamp(saved.zoom, free ? freeMinimum : minimum, zoomLimit());
 				distance = zoomGoal;
 			}
 			if (number(saved.yaw)) yaw = yawGoal = saved.yaw;
@@ -145,9 +154,9 @@ export function createFordCamera(
 				snap = { from: { ...focus }, to: overview.focus, time: 0 };
 				overview = undefined;
 			} else {
-				overview = { focus: { ...focus }, zoomGoal, free, attached };
+				overview = { focus: { ...focus }, zoomGoal, free, attached, height };
 				attached = false;
-				zoomGoal = height;
+				zoomGoal = height * zoomMultiplier;
 				snap = { from: { ...focus }, to: { ...centre }, time: 0 };
 			}
 			velocity = { x: 0, y: 0 };
@@ -158,20 +167,32 @@ export function createFordCamera(
 			if (overview) return;
 			free = !free;
 			freePitch = pitch;
-			if (!free) zoomGoal = clamp(zoomGoal, minimum, maximum);
+			if (!free) zoomGoal = clamp(zoomGoal, minimum, zoomLimit());
 			needsFrame = true;
 		},
 		setReducedMotion(value: boolean) {
 			reducedMotion = value;
 		},
 		setAutomatic(_value: boolean) {},
+		setControls({ speed, zoomOut }: { speed: number; zoomOut: number }) {
+			speedMultiplier = speed;
+			if (zoomMultiplier === zoomOut) return;
+			zoomMultiplier = zoomOut;
+			if (overview) {
+				overview.zoomGoal = Math.min(overview.zoomGoal, zoomLimit());
+				zoomGoal = overview.height * zoomMultiplier;
+			} else {
+				zoomGoal = Math.min(zoomGoal, zoomLimit());
+			}
+			needsFrame = true;
+		},
 		/** Wheel or pinch: positive zooms out. */
 		zoom(amount: number) {
 			if (overview) return;
 			zoomGoal = clamp(
 				zoomGoal * Math.exp(amount * 0.0015),
 				free ? freeMinimum : minimum,
-				maximum,
+				zoomLimit(),
 			);
 			needsFrame = true;
 		},
@@ -184,7 +205,8 @@ export function createFordCamera(
 		},
 		/** Drag or two-finger pan in pixels: the ground follows the pointer. */
 		pan(dx: number, dy: number, viewHeight: number) {
-			const scale = (distance * 1.1) / Math.max(1, viewHeight);
+			const scale =
+				(distance * 1.1 * speedMultiplier) / Math.max(1, viewHeight);
 			move(-dx * scale, -dy * scale);
 		},
 		/** Held keys: x right, y up (screen), turn clockwise; each -1, 0 or 1. `fast` doubles the pan speed (Shift). */
@@ -219,7 +241,8 @@ export function createFordCamera(
 			let trailing = false;
 			const seconds = Math.min(0.05, ms / 1000);
 			// Keyboard pan with a short ease in and out, faster when zoomed out.
-			const speed = (3 + distance * 0.5) * (keys.fast ? fastPan : 1);
+			const speed =
+				(3 + distance * 0.5) * (keys.fast ? fastPan : 1) * speedMultiplier;
 			const ease = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.08);
 			velocity = {
 				x: velocity.x + (keys.x * speed - velocity.x) * ease,
@@ -256,7 +279,7 @@ export function createFordCamera(
 					focus = { ...character };
 				trailing = focus.x !== character.x || focus.y !== character.y;
 			}
-			const strategic = strategicPitch(distance);
+			const strategic = strategicPitch(distance, zoomLimit());
 			const pitchGoal = overview ? 80 * degrees : free ? freePitch : strategic;
 			const previousPitch = pitch;
 			pitch += (pitchGoal - pitch) * blend;

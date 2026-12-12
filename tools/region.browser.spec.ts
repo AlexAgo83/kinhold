@@ -213,8 +213,6 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	});
 	await openSettings.click();
 	const settings = page.getByRole("dialog", { name: "Réglages" });
-	const advanced = settings.getByText("Graphismes avancés", { exact: true });
-	await advanced.click();
 	const resolution = settings.getByLabel("Échelle de résolution");
 	await resolution.press("Home");
 	await expect(resolution).toHaveValue("0.5");
@@ -236,7 +234,6 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await expect(page).toHaveURL("/");
 	await page.reload();
 	await openSettings.click();
-	await advanced.click();
 	await expect(resolution).toHaveValue("0.5");
 	await settings.getByRole("button", { name: "Fermer" }).click();
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();

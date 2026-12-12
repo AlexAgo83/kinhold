@@ -10,7 +10,7 @@ import {
 	encodeHeight,
 	type HeightRange,
 } from "./coarse-field";
-import { fractalNoise } from "./noise";
+import { fillFractalNoiseGrid } from "./noise";
 import {
 	bedReach,
 	channelReach,
@@ -27,7 +27,12 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
-import { ravineAt, ravineField, ravineWithin } from "./start-drainage";
+import {
+	ravineAt,
+	ravineField,
+	ravineGridTouches,
+	ravineWithin,
+} from "./start-drainage";
 import {
 	carvingValley,
 	startBedAt,
@@ -230,6 +235,19 @@ export function generateTile(
 	// neighbours in the next tile and the two tiles agree on it.
 	const wide = grid + 2;
 	const field = new Float64Array(wide * wide);
+	// Store the detail noise in the height buffer and replace each sample as its height is built.
+	if (lattice.amplitude.some((swing) => swing !== 0))
+		fillFractalNoiseGrid(
+			field,
+			seed,
+			layerDetail,
+			originX,
+			originY,
+			spacing,
+			wide,
+			detailScale,
+			detailOctaves,
+		);
 	// Squared distances to the nearest river and road, kept for the ground colours.
 	const riverSquared = wet ? new Float64Array(wide * wide) : undefined;
 	const roadSquared = wet ? new Float64Array(wide * wide) : undefined;
@@ -245,7 +263,7 @@ export function generateTile(
 		for (let column = 0; column < wide; column++) {
 			const x = originX + (column - 1) * spacing;
 			const at = row * wide + column;
-			let height = heightAt(seed, x, y, tx, ty, lattice);
+			let height = heightAt(seed, x, y, tx, ty, lattice, field[at] as number);
 			const uncut = height;
 			if (riverSquared && roadSquared) {
 				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
@@ -257,7 +275,7 @@ export function generateTile(
 					bilinear(lattice.valley as Float64Array) <= searchValley
 						? startRiverDistanceSquared(seed, x, y)
 						: Number.POSITIVE_INFINITY;
-				// Its bed, read while the cell is still located (carve may locate it again for a road).
+				// Its bed, read in the cell located by heightAt.
 				const bed =
 					start < channelReach * channelReach && lattice.bed
 						? bilinear(lattice.bed)
@@ -266,17 +284,7 @@ export function generateTile(
 				const road = roadDistanceSquared(waters, x, y);
 				riverSquared[at] = Math.min(outer, start);
 				roadSquared[at] = road;
-				height = carve(
-					height,
-					lattice,
-					x,
-					y,
-					tx,
-					ty,
-					outer,
-					road,
-					channelDepth,
-				);
+				height = carve(height, lattice, outer, road, channelDepth);
 				// The floor of the river across the start square is laid on its bed (startBedAt), which falls all the
 				// way downstream: cut through a swell, raised over a hollow, so no pond is left behind either.
 
@@ -316,13 +324,8 @@ export function generateTile(
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
 				const share =
-					sampleLattice(
-						lattice.profileWeight[lanternProfile] as Float64Array,
-						x,
-						y,
-						tx,
-						ty,
-					) * gradeWeight(roadHitSpot.distanceSquared);
+					bilinear(lattice.profileWeight[lanternProfile] as Float64Array) *
+					gradeWeight(roadHitSpot.distanceSquared);
 				if (share > 0)
 					height += (gradedHeight(seed, waters, roadHitSpot) - height) * share;
 			}
@@ -354,10 +357,10 @@ export function generateTile(
 			const slopeY =
 				((field[at + wide] as number) - (field[at - wide] as number)) / run;
 			const x = originX + column * spacing;
-			const lean = sampleLattice(lattice.lean, x, y, tx, ty);
+			locate(x, y, tx, ty);
+			const lean = bilinear(lattice.lean);
 			const meadowWeight =
-				meadowEven ??
-				sampleLattice(meadowLattice as Float64Array, x, y, tx, ty);
+				meadowEven ?? bilinear(meadowLattice as Float64Array);
 			const rate = steepRate + (thistleSteepRate - steepRate) * meadowWeight;
 			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * rate, 1);
 			const earth = Math.min(lean + steep * (1 - lean), 1);
@@ -367,7 +370,7 @@ export function generateTile(
 			let bed = 0;
 			if (salty) {
 				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
-				saltAt(lattice, x, y, tx, ty);
+				saltAt(lattice);
 				bed = salt.crust * crustBed;
 			}
 			if (riverSquared && roadSquared) {
@@ -409,10 +412,21 @@ function coarseLattice(
 	const profileMask = profiles.map(() => new Float64Array(count));
 	const profileRelief = profiles.map(() => new Float64Array(count));
 	const profileActive = profiles.map(() => false);
+	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
+	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	const valley =
 		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
-	const ravines = valley ? ravineField(seed) : undefined;
-	const ravineCells = valley ? new Uint8Array(count) : undefined;
+	const ravines =
+		valley &&
+		ravineGridTouches(
+			firstX * coarseCell,
+			firstY * coarseCell,
+			(firstX + latticeSide) * coarseCell,
+			(firstY + latticeSide) * coarseCell,
+		)
+			? ravineField(seed)
+			: undefined;
+	const ravineCells = ravines ? new Uint8Array(count) : undefined;
 	const bed = valley ? new Float64Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
@@ -420,8 +434,6 @@ function coarseLattice(
 		profileCount > defaultProfileCount
 			? (profileBiome[defaultProfileCount] as number)
 			: -1;
-	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
-	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
 	for (let row = 0; row < latticeSide; row++) {
 		for (let column = 0; column < latticeSide; column++) {
 			const x = (firstX + column) * coarseCell;
@@ -477,18 +489,6 @@ function coarseLattice(
 		ravineCells,
 		bed,
 	};
-}
-
-/** Bilinear read of one lattice array at a world point; the position is split on world cells. */
-function sampleLattice(
-	values: Float64Array,
-	x: number,
-	y: number,
-	tx: number,
-	ty: number,
-): number {
-	locate(x, y, tx, ty);
-	return bilinear(values);
 }
 
 // The lattice cell of the sample being read and the place in it, from 0 to 1: filled once a sample by
@@ -669,23 +669,13 @@ function heightAt(
 	tx: number,
 	ty: number,
 	lattice: Lattice,
+	detail: number,
 ): number {
 	locate(x, y, tx, ty);
 	const base = bilinear(lattice.height);
 	const swing = bilinear(lattice.amplitude);
 	let height = base;
-	if (swing !== 0)
-		height +=
-			swing *
-			(fractalNoise(
-				seed,
-				layerDetail,
-				x / detailScale,
-				y / detailScale,
-				detailOctaves,
-			) -
-				0.5) *
-			2;
+	if (swing !== 0) height += swing * (detail - 0.5) * 2;
 	for (let p = 0; p < lattice.profileCount; p++) {
 		if (!lattice.profileActive[p]) continue;
 		const weight = bilinear(lattice.profileWeight[p] as Float64Array);
@@ -728,38 +718,14 @@ function heightAt(
 /** What Saltmeadow does to one sample: the white crust of a pan and the damp edge of a pool, each from 0 to 1. */
 const salt = { crust: 0, pool: 0 };
 
-/** Fills `salt` for a sample of a tile that Saltmeadow reaches. */
-function saltAt(
-	lattice: Lattice,
-	x: number,
-	y: number,
-	tx: number,
-	ty: number,
-): void {
+/** Fills `salt` for the located sample of a tile that Saltmeadow reaches. */
+function saltAt(lattice: Lattice): void {
 	salt.crust = 0;
 	salt.pool = 0;
-	const weight = sampleLattice(
-		lattice.profileWeight[saltProfile] as Float64Array,
-		x,
-		y,
-		tx,
-		ty,
-	);
+	const weight = bilinear(lattice.profileWeight[saltProfile] as Float64Array);
 	if (weight <= 0) return;
-	const mask = sampleLattice(
-		lattice.profileMask[saltProfile] as Float64Array,
-		x,
-		y,
-		tx,
-		ty,
-	);
-	const relief = sampleLattice(
-		lattice.profileRelief[saltProfile] as Float64Array,
-		x,
-		y,
-		tx,
-		ty,
-	);
+	const mask = bilinear(lattice.profileMask[saltProfile] as Float64Array);
+	const relief = bilinear(lattice.profileRelief[saltProfile] as Float64Array);
 	// A pool is where the slow relief sinks by its depth; the crust is the pan that is not a pool.
 	const pool = Math.min(Math.max(-relief / poolDepth, 0), 1);
 	salt.crust = weight * mask * (1 - pool);
@@ -770,17 +736,13 @@ function saltAt(
 function carve(
 	height: number,
 	lattice: Lattice,
-	x: number,
-	y: number,
-	tx: number,
-	ty: number,
 	river: number,
 	road: number,
 	depth: number,
 ): number {
 	let carved = height;
 	if (road < roadReach * roadReach) {
-		const base = sampleLattice(lattice.height, x, y, tx, ty);
+		const base = bilinear(lattice.height);
 		carved += (base - carved) * roadBed(road);
 	}
 	if (river < channelReach * channelReach)

@@ -44,10 +44,7 @@ export async function setLowQuality(
 	await previousQuality.click();
 	await previousQuality.click();
 	await expect(quality).toContainText("Basse");
-	await settings.getByText("Graphismes avancés", { exact: true }).click();
-	const vegetation = settings.getByLabel(
-		"Densité de la végétation (prochaine partie)",
-	);
+	const vegetation = settings.getByLabel("Densité de la végétation");
 	await vegetation.press("Home");
 	await expect(vegetation).toHaveValue("0.25");
 	if (minimumResolution) {
