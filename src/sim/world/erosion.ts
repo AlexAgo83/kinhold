@@ -192,7 +192,7 @@ function stroke(
 }
 
 /** The eight neighbours of a cell, as row and column steps. */
-export const steps = [
+const steps = [
 	[-1, -1],
 	[-1, 0],
 	[-1, 1],
