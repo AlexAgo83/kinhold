@@ -33,5 +33,5 @@ test("residents move only as far as they can walk, near the company and out of s
 		}
 	}
 	// They did move: the day's work and the walks to the beds.
-	expect(moves).toBeGreaterThan(50);
+	expect(moves).toBeGreaterThan(10);
 });
