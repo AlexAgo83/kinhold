@@ -1,6 +1,6 @@
 {
 	"entry": [
-		"tools/{bake-border,bench-region,bench-scenes,bench-world-border,bench-world-tile,biome-relief,figure-captures,road-slope,thistlewake-profile}.mjs",
+		"tools/{bake-border,bench-region,bench-scenes,bench-world-border,bench-world-tile,biome-relief,figure-captures,flora-density,road-slope,thistlewake-profile}.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
 		"tools/gpu-guard.ts"
 	],
