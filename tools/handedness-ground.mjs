@@ -31,7 +31,7 @@ const views = wanted
 	? allViews.filter(({ name }) => wanted.includes(name))
 	: allViews;
 
-// KH_MODES picks the renders (default mirrored,standard); the others take the ground detail apart for diagnosis.
+// KH_MODES picks the renders, separated by semicolons (default mirrored;standard); the others take the ground detail apart for diagnosis.
 const modeQueries = {
 	mirrored: "",
 	standard: "&handedness=standard",
@@ -44,7 +44,7 @@ for (const sx of ["1", "-1"])
 		for (const sz of ["1", "-1"])
 			modeQueries[`map:${sx},${sy},${sz}`] =
 				`&handedness=standard&groundDebug=map:${sx},${sy},${sz}`;
-const modes = (process.env.KH_MODES ?? "mirrored,standard").split(",");
+const modes = (process.env.KH_MODES ?? "mirrored;standard").split(";");
 
 const vite = await createServer({
 	root: fileURLToPath(new URL("../", import.meta.url)),
