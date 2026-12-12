@@ -4,8 +4,12 @@ import { fractalNoise } from "./noise";
 import {
 	anyCell,
 	falloff,
+	type RoadHit,
+	fade,
 	riverDistanceSquared,
+	riverHit,
 	riverReach,
+	riverSegments,
 	valleyReach,
 	waterways,
 } from "./polylines";
@@ -106,12 +110,90 @@ function biomeHeight(id: BiomeId, relief: number, detail: number): number {
 	}
 }
 
-/** The generated height of the coarse field at a point of the plan frame, in metres. */
+/**
+ * The generated height of the coarse field at a point of the plan frame, in metres: the ground with its
+ * valleys and gorge (`groundHeightAt`), cut or filled to the bed of any river near it (`riverBeds`).
+ */
 export function coarseHeightAt(
 	seed: number,
 	x: number,
 	y: number,
 	weights = biomeWeightsAt(seed, x, y),
+): number {
+	const height = groundHeightAt(seed, x, y, weights);
+	const waters = waterways(seed);
+	if (!riverHit(waters, x, y, nearHit)) return height;
+	const share = riverBedShare(nearHit.distanceSquared) * fade(x, y);
+	if (share <= 0) return height;
+	const beds = riverBeds(seed);
+	const bed =
+		(beds.start[nearHit.segment] as number) +
+		((beds.end[nearHit.segment] as number) -
+			(beds.start[nearHit.segment] as number)) *
+			nearHit.t;
+	return height + (bed - height) * share;
+}
+
+const nearHit: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
+
+/** How much of the river's bed a point takes: all of it on the floor of the channel, none past its walls. */
+function riverBedShare(distanceSquared: number): number {
+	if (distanceSquared >= bedEdge * bedEdge) return 0;
+	return 1 - smoothstep(bedFloor, bedEdge, Math.sqrt(distanceSquared));
+}
+
+/** The floor of a river's corridor and where its walls end, in metres either side of the line. */
+const bedFloor = 30;
+const bedEdge = 96;
+/** The least a river falls per metre of its course, so that no stretch of bed is quite flat. */
+const bedFall = 0.0004;
+
+type RiverBeds = { start: Float64Array; end: Float64Array };
+const bedCache = new Map<number, RiverBeds>();
+
+/**
+ * The bed of every river, per segment (the height at its start and at its end): it only falls downstream
+ * (every line runs downstream in the order of its points). From its source on, a bed follows the ground
+ * of the river's own line while that falls, and keeps falling by `bedFall` per metre where the ground
+ * rises, so a river never climbs a hill: it cuts through it (a gorge) instead.
+ */
+export function riverBeds(seed: number): RiverBeds {
+	const known = bedCache.get(seed);
+	if (known) return known;
+	const segments = riverSegments(waterways(seed));
+	const count = segments.length / 4;
+	const start = new Float64Array(count);
+	const end = new Float64Array(count);
+	for (let k = 0; k < count; k++) {
+		const ax = segments[k * 4] as number;
+		const ay = segments[k * 4 + 1] as number;
+		const bx = segments[k * 4 + 2] as number;
+		const by = segments[k * 4 + 3] as number;
+		const joined =
+			k > 0 &&
+			segments[k * 4 - 2] === ax &&
+			segments[k * 4 - 1] === ay;
+		start[k] = joined
+			? (end[k - 1] as number)
+			: groundHeightAt(seed, ax, ay, biomeWeightsAt(seed, ax, ay));
+		const length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+		end[k] = Math.min(
+			(start[k] as number) - bedFall * length,
+			groundHeightAt(seed, bx, by, biomeWeightsAt(seed, bx, by)),
+		);
+	}
+	if (bedCache.size >= 4) bedCache.delete(bedCache.keys().next().value as number);
+	const built = { start, end };
+	bedCache.set(seed, built);
+	return built;
+}
+
+/** The ground of the coarse field at a point, before any river bed is laid. */
+function groundHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	weights: [number, number, number, number],
 ): number {
 	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
 	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);

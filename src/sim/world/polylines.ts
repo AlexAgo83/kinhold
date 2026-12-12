@@ -208,7 +208,26 @@ export function roadHit(
 	y: number,
 	hit: RoadHit,
 ): boolean {
-	const index = waters.wideRoads;
+	return hitOf(waters.wideRoads, roadGradeReach, x, y, hit);
+}
+
+/** Fills `hit` with the nearest river segment within `riverReach` of a point; false when there is none. */
+export function riverHit(
+	waters: Waterways,
+	x: number,
+	y: number,
+	hit: RoadHit,
+): boolean {
+	return hitOf(waters.rivers, riverReach, x, y, hit);
+}
+
+function hitOf(
+	index: Index,
+	reach: number,
+	x: number,
+	y: number,
+	hit: RoadHit,
+): boolean {
 	const list =
 		index.cells[cellOf(y, planMinY) * gridSide + cellOf(x, planMinX)];
 	if (!list) return false;
@@ -234,7 +253,12 @@ export function roadHit(
 		}
 	}
 	hit.distanceSquared = best;
-	return best < roadGradeReach * roadGradeReach;
+	return best < reach * reach;
+}
+
+/** The river segments, four numbers each (ax, ay, bx, by), one after another along a line, downstream last. */
+export function riverSegments(waters: Waterways): Float64Array {
+	return waters.rivers.segments;
 }
 
 /** The road segments, four numbers each (ax, ay, bx, by), in the order of the lines: one after another along a line. */
@@ -311,7 +335,7 @@ export function nearest(index: Index, x: number, y: number): number {
 }
 
 /** How strongly the moves apply at a point: nothing on the baked square, full beyond 2 km of it. */
-function fade(x: number, y: number): number {
+export function fade(x: number, y: number): number {
 	const dx =
 		x < startSquareMin
 			? startSquareMin - x
