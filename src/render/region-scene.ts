@@ -23,7 +23,7 @@ import { projectOrderPaths } from "./order-paths";
 import { arrivalClearing, chooseArrival } from "./region-arrival";
 import { buildRegionHorizon } from "./region-horizon";
 import { hoverTarget, regionHover } from "./region-hover";
-import { regionLootModels } from "./region-loot";
+import { type LootKind, regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { regionPack } from "./region-pack";
 import { profileRegion } from "./region-profile";
@@ -210,8 +210,9 @@ export async function startRegionScene(
 	const marker = () => lead().marker(project);
 	const position = () => lead().position();
 	const placement = () => lead().placement();
+	const lootGround = startGround(region, height, startArea.river, arrival);
 	game.layWildLoot?.(
-		startGround(region, height, startArea.river, arrival),
+		lootGround,
 		arrival
 			? { x: arrival.x - region.start.x, y: arrival.y - region.start.y }
 			: { x: 0, y: 0 },
@@ -478,12 +479,15 @@ export async function startRegionScene(
 		lootNear: near,
 		lootPosition: loot.position,
 		removeLoot: loot.remove,
+		/** Where the region starts on the map, and the ground its loot may lie on (in metres from that start). */
+		regionStart: region.start,
+		lootGround,
 		lootRipe: loot.ripe,
 		placeLoot(
 			id: string,
 			item: string,
 			spot?: MapPoint,
-			kind: "item" | "carcass" = spot ? "carcass" : "item",
+			kind: LootKind = spot ? "carcass" : "item",
 		) {
 			// Half a metre in front of the character, where it stays in reach and in sight.
 			const { position: at, heading } = placement();
