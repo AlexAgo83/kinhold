@@ -12,7 +12,7 @@ import { chestStock, wild } from "./region-wild-loot";
 export const plantCell = 64;
 export const chestCell = 320;
 /** Chances a plant cell holds a berry bush and an herb patch, and a chest cell holds a chest. */
-export const chance = { bush: 0.45, herbs: 0.35, chest: 0.5 };
+const chance = { bush: 0.45, herbs: 0.35, chest: 0.5 };
 
 /** The id marker every loot box of a cell carries, which the streaming tells wild boxes apart by. */
 export const cellMark = "-cell-";
@@ -42,10 +42,13 @@ export function wildCell(
 	const random = streamOf(seed, cx, cy, kind === "plants" ? 0x51 : 0xc4);
 	const spot = (): MapPoint | undefined => {
 		for (let attempt = 0; attempt < 8; attempt++) {
-			const at = {
-				x: Math.round((cx + random()) * size * 10) / 10,
-				y: Math.round((cy + random()) * size * 10) / 10,
-			};
+			// Rounded to a tenth, kept inside the cell it was drawn for.
+			const inside = (index: number) =>
+				Math.min(
+					Math.round((index + random()) * size * 10) / 10,
+					(index + 1) * size - 0.1,
+				);
+			const at = { x: inside(cx), y: inside(cy) };
 			if (between(at, { x: 0, y: 0 }) <= wild.radius) continue;
 			if (fits(at)) return at;
 		}
@@ -57,7 +60,8 @@ export function wildCell(
 			const drawn = random() < chance[plant];
 			const offset = drawn ? spot() : undefined;
 			const id = `${plant}${cellMark}${cx}_${cy}`;
-			if (offset) loot.push({ id, kind: plant, offset, inventory: crop(id, plant) });
+			if (offset)
+				loot.push({ id, kind: plant, offset, inventory: crop(id, plant) });
 		}
 		return loot;
 	}

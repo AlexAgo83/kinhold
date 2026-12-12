@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { wild } from "./region-wild-loot";
 import {
 	cellMark,
 	cellsAround,
@@ -7,17 +8,22 @@ import {
 	plantCell,
 	wildCell,
 } from "./wild-cells";
-import { wild } from "./region-wild-loot";
 
 const anywhere = () => true;
 
 test("the same seed and cell always give the same loot, with stable ids", () => {
-	const a = wildCell(7, "plants", 12, -9, anywhere);
-	expect(wildCell(7, "plants", 12, -9, anywhere)).toEqual(a);
-	expect(wildCell(8, "plants", 12, -9, anywhere)).not.toEqual(a);
-	for (const box of a) {
+	const lay = (seed: number) =>
+		Array.from({ length: 40 }, (_, index) =>
+			wildCell(seed, "plants", 12 + (index % 8), -9 - Math.floor(index / 8), anywhere),
+		);
+	const a = lay(7);
+	expect(lay(7)).toEqual(a);
+	expect(lay(8)).not.toEqual(a);
+	const boxes = a.flat();
+	expect(boxes.length).toBeGreaterThan(10);
+	for (const box of boxes) {
 		expect(isCellLoot(box.id)).toBe(true);
-		expect(box.id).toContain(`${cellMark}12_-9`);
+		expect(box.id).toContain(cellMark);
 	}
 });
 

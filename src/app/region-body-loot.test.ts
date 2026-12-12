@@ -33,6 +33,8 @@ function searched(limit = 30_000) {
 				lootNear: () => true,
 				lootPosition: () => body.offset,
 				player: () => ({ x: 0, y: 0 }),
+			regionStart: { x: 0, y: 0 },
+			lootGround: { height: () => 0, river: () => 100, inside: () => true },
 				removeLoot: () => {},
 				lootRipe: () => {},
 				interact: () => {},

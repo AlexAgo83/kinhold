@@ -25,8 +25,8 @@ import type { MapPoint } from "../sim/point";
 import type { Translator } from "../ui/catalogs/format-message";
 import { itemLabels } from "../ui/item-labels";
 import type { LootAction, LootMarker, lootHud } from "../ui/loot-hud";
-import type { groundFits } from "./region-wild-loot";
 import type { JournalEntry } from "../ui/region-hud-panels";
+import type { groundFits } from "./region-wild-loot";
 
 type LootView = {
 	lootMarkers(): (Omit<LootMarker, "kind" | "item"> & { id: string })[];
