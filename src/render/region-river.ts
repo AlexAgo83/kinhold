@@ -65,7 +65,12 @@ function nearestFlow(path: Region["river"], x: number, z: number) {
 	return { distance: best, surface, point };
 }
 
+/** One current texture per scene: the baked river and the generated rivers' sheets share it and its flow. */
+const currents = new WeakMap<Scene, Texture>();
+
 function currentTexture(scene: Scene) {
+	const known = currents.get(scene);
+	if (known) return known;
 	const width = 64;
 	const length = 128;
 	const texels = new Uint8Array(width * length * 4);
@@ -95,19 +100,40 @@ function currentTexture(scene: Scene) {
 	);
 	texture.wrapU = Texture.CLAMP_ADDRESSMODE;
 	texture.wrapV = Texture.WRAP_ADDRESSMODE;
+	currents.set(scene, texture);
 	return texture;
 }
 
-/** The channel metadata records the carved flow line and surface elevation from the erosion pass. */
-export function buildRegionRiver(scene: Scene, path: Region["river"]) {
+/**
+ * The river's water: one look for the baked river and the generated rivers alike (region-water.ts draws
+ * the generated ones), its current read across the channel (u, 0.5 on the line, 1 at the edge) and along it.
+ */
+export function riverMaterial(scene: Scene) {
 	const material = new StandardMaterial("river", scene);
-	const current = currentTexture(scene);
-	material.diffuseTexture = current;
+	material.diffuseTexture = currentTexture(scene);
 	material.emissiveColor.set(0.025, 0.085, 0.11);
 	material.specularColor.set(0.1, 0.14, 0.16);
 	material.specularPower = 64;
 	material.alpha = 0.8;
 	material.backFaceCulling = false;
+	return material;
+}
+
+/** Moves the current of every river of the scene downstream: the per-frame update. */
+export function riverFlow(scene: Scene) {
+	const current = currentTexture(scene);
+	let flow = 0;
+	return (elapsed: number, reducedMotion: boolean) => {
+		if (reducedMotion) return;
+		// Subtract distance in the texture lookup to carry ripples towards lower elevations (+Z).
+		flow = (flow + elapsed * 0.00015) % 1;
+		current.vOffset = -flow;
+	};
+}
+
+/** The channel metadata records the carved flow line and surface elevation from the erosion pass. */
+export function buildRegionRiver(scene: Scene, path: Region["river"]) {
+	const material = riverMaterial(scene);
 
 	// Use a cross section at each map sample. The ribbon extends into the
 	// generated banks so the relief itself determines the wet shoreline.
@@ -157,13 +183,7 @@ export function buildRegionRiver(scene: Scene, path: Region["river"]) {
 		mesh.isPickable = false;
 		mesh.freezeWorldMatrix();
 	}
-	let flow = 0;
-	return (elapsed: number, reducedMotion: boolean) => {
-		if (reducedMotion) return;
-		// Subtract distance in the texture lookup to carry ripples towards lower elevations (+Z).
-		flow = (flow + elapsed * 0.00015) % 1;
-		current.vOffset = -flow;
-	};
+	return riverFlow(scene);
 }
 
 /** The terrain in metres from where a new game's company arrives: what its wild loot is laid on. */

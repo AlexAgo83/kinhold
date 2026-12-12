@@ -17,7 +17,12 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
 		const tile = generateTile(seed, x, z, undefined, { startProfile });
 		const heights = tile.heights.buffer as ArrayBuffer;
 		const pixels = rendererMix(tile.pixels).buffer as ArrayBuffer;
-		self.postMessage({ id, heights, pixels }, { transfer: [heights, pixels] });
+		// The rivers' water levels ride along where a river reaches the tile (tile-field.ts).
+		const water = tile.water?.buffer as ArrayBuffer | undefined;
+		self.postMessage(
+			{ id, heights, pixels, water },
+			{ transfer: water ? [heights, pixels, water] : [heights, pixels] },
+		);
 	} catch (error) {
 		self.postMessage({ id, error: String(error) });
 	}

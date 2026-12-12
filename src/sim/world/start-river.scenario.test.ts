@@ -21,3 +21,29 @@ test("with the start profile a tile at the ford has a river bed", () => {
 	expect(bed(plain.pixels)).toBe(0);
 	expect(bed(profiled.pixels)).toBeGreaterThan(20);
 });
+
+test("the river across the start square carries water over its bed, shallow at the ford, on every seed", () => {
+	for (const seed of [7, 11, 1234]) {
+		const ford = startFord(seed);
+		const tx = Math.floor(ford.x / 1024);
+		const ty = Math.floor(ford.y / 1024);
+		const { water } = generateTile(seed, tx, ty, 8, { startProfile: true });
+		expect(water).toBeDefined();
+		const side = 1024 / 8 + 1;
+		let wet = 0;
+		for (let at = 0; at < side * side; at++)
+			if (!Number.isNaN(water?.[at * 2])) wet++;
+		// The ford may lie near the edge of its tile, so the river may cross only part of it.
+		expect(wet).toBeGreaterThan(40);
+		// At the ford the water stands within a metre of the line's nearest sample: wadeable.
+		const column = Math.round((ford.x - tx * 1024) / 8);
+		const row = Math.round((ford.y - ty * 1024) / 8);
+		let nearest = Number.POSITIVE_INFINITY;
+		for (let v = row - 2; v <= row + 2; v++)
+			for (let u = column - 2; u <= column + 2; u++) {
+				const across = water?.[(v * side + u) * 2 + 1] ?? Number.NaN;
+				if (across < nearest) nearest = across;
+			}
+		expect(nearest).toBeLessThan(12);
+	}
+});

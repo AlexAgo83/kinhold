@@ -53,7 +53,12 @@ export function generatedRing(
 }
 
 type Reply =
-	| { id: number; heights: ArrayBuffer; pixels: ArrayBuffer }
+	| {
+			id: number;
+			heights: ArrayBuffer;
+			pixels: ArrayBuffer;
+			water?: ArrayBuffer;
+	  }
 	| { id: number; error: string };
 
 /**

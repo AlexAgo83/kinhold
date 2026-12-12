@@ -30,6 +30,7 @@ import { regionResident } from "./region-resident";
 import {
 	buildRegionRiver,
 	riverDistance,
+	riverFlow,
 	riverPoint,
 	riverSurface,
 	startGround,
@@ -176,7 +177,7 @@ export async function startRegionScene(
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = bakedSquare
 		? buildRegionRiver(scene, region.river)
-		: () => undefined;
+		: riverFlow(scene);
 	// The player's character: the creator's look on its base body, walking where it is sent.
 	const [woman, man, wolf, deer, spoils] = await Promise.all([
 		loadModel(scene, "woman-average-outfit"),

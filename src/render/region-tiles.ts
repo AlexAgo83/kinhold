@@ -100,6 +100,11 @@ async function loadTile(
 			mix,
 			salt,
 			pixels,
+			// The rivers' water of a generated tile (region-water.ts draws it).
+			river:
+				"water" in result && result.water instanceof ArrayBuffer
+					? new Float32Array(result.water)
+					: undefined,
 			bytes: heights.byteLength + pixels.byteLength,
 		};
 	});
@@ -350,6 +355,7 @@ export async function createRegionTiles(
 				data.height,
 				data.salt,
 				water,
+				data.river,
 			);
 		live++;
 		report();
