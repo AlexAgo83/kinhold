@@ -16,7 +16,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 
 // Re-pinned by M-2001: the gorge of the Great river through the Ochre Steps, and a coarser field kept under it.
 // Re-pinned by M-2005: a coarser field carries the slow hills of Thistlewake (horizonHeightAt).
-const PINNED_HEIGHTS = 2454373245;
+// Re-pinned by M-2049: the horizon follows the whole slow relief of Thistlewake, swells included.
+const PINNED_HEIGHTS = 160675398;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
@@ -52,4 +53,17 @@ test("the 128 m field the distant mesh draws stays under the floor of the Ochre 
 		checked++;
 	}
 	expect(checked).toBeGreaterThan(20);
+});
+
+test("the field of the distant horizon (one sample every 128 m, as region-session builds it) is built in a bounded time", () => {
+	// It samples the whole slow relief of Thistlewake since M-2049: the cost is printed for each build.
+	for (const seed of [7, 11]) {
+		const start = performance.now();
+		generateCoarseField(seed, 4);
+		const spent = performance.now() - start;
+		console.log(
+			`CHECK horizon field seed ${seed} built in ${spent.toFixed(0)} ms`,
+		);
+		expect(spent).toBeLessThan(1000);
+	}
 });

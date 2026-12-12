@@ -65,7 +65,7 @@ const grainBoost = 1.15;
  * cells can follow. Its creases go deeper than its crests rise, so the ground lies below the coarse field on
  * average; the distant horizon adds it (coarse-field.ts) so as not to stand over the hills' floors (M-2005).
  */
-export function thistlewakeHills(
+function thistlewakeHills(
 	seed: number,
 	x: number,
 	y: number,
@@ -78,6 +78,24 @@ export function thistlewakeHills(
 	const centred = 2 * noise - 1;
 	const crease = Math.sqrt(centred * centred + creaseSoftness * creaseSoftness);
 	return mask ** hillReach * hillSwing * (crease - 0.5);
+}
+
+/** The slow relief of the profile: hills, prairie swells and the mid-scale roll; the distant horizon follows it. */
+export function thistlewakeRelief(
+	seed: number,
+	x: number,
+	y: number,
+	mask: number,
+): number {
+	const swell =
+		(fractalNoise(seed, layerSwell, x / swellScale, y / swellScale, 2) - 0.5) *
+		2 *
+		swellSwing;
+	const mid =
+		(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
+		2 *
+		midSwing;
+	return thistlewakeHills(seed, x, y, mask) + (1 - mask) * swell + mid;
 }
 
 export const thistlewake: BiomeProfile = {
@@ -96,18 +114,7 @@ export const thistlewake: BiomeProfile = {
 		return prairie + (1 - prairie) * hill;
 	},
 
-	relief(seed, x, y, mask) {
-		const swell =
-			(fractalNoise(seed, layerSwell, x / swellScale, y / swellScale, 2) -
-				0.5) *
-			2 *
-			swellSwing;
-		const mid =
-			(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
-			2 *
-			midSwing;
-		return thistlewakeHills(seed, x, y, mask) + (1 - mask) * swell + mid;
-	},
+	relief: thistlewakeRelief,
 
 	offset(seed, x, y, _base, mask, relief = 0) {
 		// One octave keeps the cost of the 2 m samples low. The 60 m gullies this used to add left a hollow in

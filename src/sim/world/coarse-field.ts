@@ -1,5 +1,5 @@
 import { smoothstep } from "./biome-profile";
-import { thistlewakeHills } from "./biome-thistlewake";
+import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
 import { fractalNoise } from "./noise";
 import {
 	anyCell,
@@ -253,7 +253,13 @@ export function horizonHeightAt(
 	blend: readonly number[] = biomeWeightsAt(seed, x, y),
 ): number {
 	const hills = blend[thistlewakeIndex] as number;
-	const height = hills > 0 ? own + hills * thistlewakeHills(seed, x, y) : own;
+	// The whole slow relief, swells included: with the hills alone the horizon stayed up to 16 m under the
+	// swells' crests (M-2049).
+	const height =
+		hills > 0
+			? own +
+				hills * thistlewakeRelief(seed, x, y, thistlewake.mask(seed, x, y))
+			: own;
 	return underGorge(seed, x, y, stride, height, blend);
 }
 
