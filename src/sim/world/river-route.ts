@@ -1,11 +1,11 @@
 import type { Point } from "./world-plan";
 
-/** The ground a river is routed over: height in metres at a point of the plan frame, with no river cut in. */
-export type Relief = (x: number, y: number) => number;
+/** The ground a river is routed over: height in metres at the lattice node (column, row) of an absolute 256 m lattice, with no river cut in. */
+export type Relief = (column: number, row: number) => number;
 
-const lattice = 128;
+export const lattice = 256;
 /** How far either side of the straight line between two control points a river may be routed, in metres. */
-const corridor = 1536;
+const corridor = 1280;
 /** Metres of cost per metre of climb: a river goes round a hill rather than over it, up to a long detour. */
 const climbCost = 60;
 /** The least a metre of river costs, so that a long descent does not pay for a detour. */
@@ -29,26 +29,14 @@ const steps: readonly (readonly [number, number])[] = [
  * show. Deterministic: ties are broken by node number.
  */
 export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
-	const minX = Math.min(from[0], to[0]) - corridor;
-	const minY = Math.min(from[1], to[1]) - corridor;
-	const width =
-		Math.ceil((Math.max(from[0], to[0]) + corridor - minX) / lattice) + 1;
-	const height =
-		Math.ceil((Math.max(from[1], to[1]) + corridor - minY) / lattice) + 1;
-	const heights = new Float64Array(width * height).fill(Number.NaN);
-	const heightOf = (node: number) => {
-		let value = heights[node] as number;
-		if (Number.isNaN(value)) {
-			value = relief(
-				minX + (node % width) * lattice,
-				minY + Math.floor(node / width) * lattice,
-			);
-			heights[node] = value;
-		}
-		return value;
-	};
-	const column = (x: number) => Math.round((x - minX) / lattice);
-	const row = (y: number) => Math.round((y - minY) / lattice);
+	const firstColumn = Math.floor((Math.min(from[0], to[0]) - corridor) / lattice);
+	const firstRow = Math.floor((Math.min(from[1], to[1]) - corridor) / lattice);
+	const width = Math.ceil((Math.max(from[0], to[0]) + corridor) / lattice) - firstColumn + 1;
+	const height = Math.ceil((Math.max(from[1], to[1]) + corridor) / lattice) - firstRow + 1;
+	const heightOf = (node: number) =>
+		relief(firstColumn + (node % width), firstRow + Math.floor(node / width));
+	const column = (x: number) => Math.round(x / lattice) - firstColumn;
+	const row = (y: number) => Math.round(y / lattice) - firstRow;
 	const start = row(from[1]) * width + column(from[0]);
 	const goal = row(to[1]) * width + column(to[0]);
 	const cost = new Float64Array(width * height).fill(Number.POSITIVE_INFINITY);

@@ -1,7 +1,7 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
-import { routeRiver } from "./river-route";
+import { lattice, routeRiver } from "./river-route";
 import { startSquareMax, startSquareMin } from "./start-square";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
@@ -440,6 +440,8 @@ export function buildIndex(
 	routed = false,
 ): Index {
 	const list: number[] = [];
+	// The ground of the routing lattice, asked for once per node whichever leg needs it.
+	const lattices = new Map<number, number>();
 	lines.forEach((line, lineNumber) => {
 		const shifted = line.map(([x, y], point): Point => {
 			const strength = fade(x, y) * shiftReach * 2;
@@ -452,6 +454,15 @@ export function buildIndex(
 		const joined = exits.get(line);
 		const bent = joined ? bendAtExits(shifted, joined) : shifted;
 		const relief = riverRelief;
+		const ground = (column: number, row: number) => {
+			const key = (column + 4096) * 8192 + (row + 4096);
+			let value = lattices.get(key);
+			if (value === undefined) {
+				value = relief?.(seed, column * lattice, row * lattice) ?? 0;
+				lattices.set(key, value);
+			}
+			return value;
+		};
 		// A river is routed round the hills between two control points away from the start square.
 		const moved =
 			routed && relief
@@ -464,7 +475,7 @@ export function buildIndex(
 							!nearLake(next)
 							? [
 									point,
-									...routeRiver(point, next, (x, y) => relief(seed, x, y)),
+									...routeRiver(point, next, ground),
 								]
 							: [point];
 					})
