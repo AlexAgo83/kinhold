@@ -1,4 +1,5 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
+import { gorgeShare } from "./coarse-field";
 import { fractalNoise } from "./noise";
 import {
 	insidePolygon,
@@ -89,7 +90,13 @@ export const ochreSteps: BiomeProfile = {
 		return best;
 	},
 
-	offset(seed, x, y, base, mask) {
+	// The share of the river's gorge floor at the lattice points (coarse-field.ts): the steps and the
+	// slots give way on it, so the river keeps the bed the coarse field cut for it (M-2001).
+	relief(seed, x, y) {
+		return gorgeShare(seed, x, y);
+	},
+
+	offset(seed, x, y, base, mask, gorge = 0) {
 		// The steps follow the contours of a slow noise, so a tread appears even where the coarse
 		// field is nearly level.
 		const lift =
@@ -112,6 +119,6 @@ export const ochreSteps: BiomeProfile = {
 			offset -=
 				mask * (floorSink + slotDepth * smoothstep(slotFrom, slotTo, ridge));
 		}
-		return offset;
+		return offset * (1 - gorge);
 	},
 };

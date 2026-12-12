@@ -1,5 +1,7 @@
+import { smoothstep } from "./biome-profile";
 import { fractalNoise } from "./noise";
 import {
+	anyCell,
 	falloff,
 	riverDistanceSquared,
 	riverReach,
@@ -117,13 +119,60 @@ export function coarseHeightAt(
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
 	const river = riverDistanceSquared(waterways(seed), x, y);
-	if (river < riverReach * riverReach)
+	if (river < riverReach * riverReach) {
 		height -= valleyDepth * falloff(river, valleyReach);
+		height = cutGorge(height, river, y, weights[ochreIndex] as number);
+	}
 	return height;
+}
+
+/**
+ * How much of the gorge floor a point is on, from 0 beyond its walls to 1 on its floor (the river's
+ * own share of the cut, without the Ochre weight): the Ochre Steps profile lays no mesa steps there,
+ * so the river does not climb them.
+ */
+export function gorgeShare(seed: number, x: number, y: number): number {
+	if (y >= gorgeStartY) return 0;
+	const river = riverDistanceSquared(waterways(seed), x, y);
+	if (river >= gorgeEdge * gorgeEdge) return 0;
+	return 1 - smoothstep(gorgeFloor, gorgeEdge, Math.sqrt(river));
+}
+
+/** Where the Ochre Steps sit in the biome weights. */
+const ochreIndex = biomeIds.indexOf("ochre-steps");
+
+/**
+ * The gorge of the Great river through the Ochre Steps (broad-plan.md: "where the river sinks into a
+ * gorge", M-2001). The mesas rise 60 to 100 m above the level the river enters them at, so instead of
+ * climbing them the river keeps a bed that only falls downstream: it starts at `gorgeTop` metres where
+ * the river comes south of `gorgeStartY` and falls `gorgeFall` metres per metre southwards, the way the
+ * river runs there. Ground above the bed is cut down to it on a floor `gorgeFloor` metres either side of
+ * the river, with walls out to `gorgeEdge`; ground below it is left as it is. The cut comes in with the
+ * Ochre weight, full from a weight of `gorgeBlend`, so it fades at the edge of the biome.
+ */
+function cutGorge(
+	height: number,
+	riverSquared: number,
+	y: number,
+	ochre: number,
+): number {
+	if (ochre <= 0 || y >= gorgeStartY) return height;
+	const bed = gorgeTop - gorgeFall * (gorgeStartY - y);
+	if (height <= bed) return height;
+	const share =
+		smoothstep(0, gorgeBlend, ochre) *
+		(1 - smoothstep(gorgeFloor, gorgeEdge, Math.sqrt(riverSquared)));
+	return height - (height - bed) * share;
 }
 
 /** How deep the valley of a river sinks below the surrounding ground at the coarse scale, in metres. */
 const valleyDepth = 6;
+const gorgeStartY = -5000;
+const gorgeTop = 78;
+const gorgeFall = 0.003;
+const gorgeFloor = 30;
+const gorgeEdge = 96;
+const gorgeBlend = 0.3;
 
 export function encodeHeight(height: number, range: HeightRange): number {
 	const value = Math.floor(
@@ -166,7 +215,10 @@ export function generateCoarseField(
 			const y = planMinY + row * coarseCell * stride;
 			const index = row * side + column;
 			const blend = biomeWeightsAt(seed, x, y);
-			heights[index] = encodeHeight(coarseHeightAt(seed, x, y, blend), range);
+			const own = coarseHeightAt(seed, x, y, blend);
+			const height =
+				stride > 1 ? underGorge(seed, x, y, stride, own, blend) : own;
+			heights[index] = encodeHeight(height, range);
 			for (let k = 0; k < 4; k++)
 				weights[index * 4 + k] = Math.floor((blend[k] as number) * 255 + 0.5);
 		}
@@ -183,6 +235,31 @@ export function generateCoarseField(
 		heights,
 		weights,
 	};
+}
+
+/**
+ * A sample of a field coarser than 32 m near the Ochre gorge (M-2001). The gorge is narrower than such a
+ * field's cells, so a sample beside it stands above its floor and the distant mesh drawn from the field
+ * would cover the gorge. Within reach of the river, the sample is held at most at the gorge bed one cell
+ * further south: the bed falls southwards, so that is the lowest the floor goes within the sample's cells.
+ */
+function underGorge(
+	seed: number,
+	x: number,
+	y: number,
+	stride: number,
+	height: number,
+	blend: readonly number[],
+): number {
+	const cell = coarseCell * stride;
+	const reach = cell * 1.5 + gorgeEdge;
+	if (y - cell >= gorgeStartY || (blend[ochreIndex] as number) <= 0)
+		return height;
+	const waters = waterways(seed);
+	if (!anyCell(waters.rivers, x - reach, y - reach, x + reach, y + reach))
+		return height;
+	if (riverDistanceSquared(waters, x, y) >= reach * reach) return height;
+	return Math.min(height, gorgeTop - gorgeFall * (gorgeStartY - (y - cell)));
 }
 
 /**
