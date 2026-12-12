@@ -8,6 +8,7 @@ import {
 } from "./field-character";
 import type { MapPoint } from "./point";
 import {
+	type CampStock,
 	type CampWork,
 	clamp,
 	cookHours,
@@ -26,6 +27,7 @@ import {
 	isBedtime,
 	lit,
 	mealFood,
+	potMost,
 	nightLoss,
 	type Plant,
 	pace,
@@ -81,9 +83,29 @@ export function finish(
 	task: Task,
 	at: number,
 	world: ResidentWorld,
+	stock?: CampStock,
 ) {
 	const p = r.profile;
 	switch (task.kind) {
+		case "stew":
+			// The camp cook cooks a ration for the others, never past what the store holds.
+			if (stock)
+				stock.pot = Math.min(
+					potMost,
+					(stock.pot ?? 0) + 1,
+					stock.rations,
+				);
+			break;
+		case "serve":
+			if (r.pack.rations > 0) {
+				r.pack.rations -= 1;
+				const hot = stock && (stock.pot ?? 0) > 0;
+				if (hot && stock) stock.pot = (stock.pot ?? 0) - 1;
+				p.needs.hunger = clamp(
+					p.needs.hunger + (hot ? mealFood.hotMeal : mealFood.ration),
+				);
+			}
+			break;
 		case "wood":
 			r.pack.wood += woodTrip;
 			break;
@@ -157,6 +179,8 @@ export function shareSupplies(
 	);
 	pack.rations += drawRations;
 	stock.rations -= drawRations;
+	// What was taken from the store may have been cooked: the pot never holds more than the store.
+	if (stock.pot !== undefined) stock.pot = Math.min(stock.pot, stock.rations);
 }
 
 const nearest = (r: Resident, plants: Plant[]) =>
@@ -198,7 +222,11 @@ export function dayWork(
 	const burns = lit(r, at);
 	const step = pace * dt;
 	if (p.needs.hunger < hungry && foodInHand(r) > 0) {
-		if (r.pack.berries === 0 && burns) {
+		if (r.pack.berries === 0 && burns && (camp?.stock.pot ?? 0) > 0) {
+			r.doing = "eating";
+			r.reason = "hungry, eating the ration the cook left hot";
+			r.task = { kind: "serve", until: at + eatHours };
+		} else if (r.pack.berries === 0 && burns) {
 			work(
 				r,
 				r.standAt,
@@ -226,6 +254,23 @@ export function dayWork(
 		return true;
 	}
 	if (camp?.hunt && !camp.hunt.active && camp.hunt.step()) return true;
+	if (
+		camp?.role === "cook" &&
+		burns &&
+		(camp.stock.pot ?? 0) < Math.min(potMost, camp.stock.rations)
+	) {
+		work(
+			r,
+			r.standAt,
+			step,
+			at,
+			"cooking",
+			"cooking a ration for the camp",
+			{ kind: "stew" },
+			cookHours,
+		);
+		return true;
+	}
 	const forager = camp?.role === "forager";
 	const foodNeeded =
 		foodInHand(r) < foodLow || (forager && foodValue(camp.stock) < foodLow);

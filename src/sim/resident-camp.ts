@@ -182,7 +182,11 @@ function assignRoles(
 		else {
 			const { seed } = residents[index] as Resident;
 			roles[index] =
-				rank === 0 || (rank > 1 && seed % 2 === 0) ? "forager" : "woodcutter";
+				rank === 2
+					? "cook"
+					: rank === 0 || (rank > 2 && seed % 2 === 0)
+						? "forager"
+						: "woodcutter";
 			rank++;
 		}
 	}

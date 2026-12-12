@@ -194,7 +194,7 @@ export function advance(
 	// A job under way is finished before the next lack is looked at: they are all short.
 	if (r.task) {
 		if (at < r.task.until) return;
-		finish(r, r.task, at, world);
+		finish(r, r.task, at, world, camp?.stock);
 		r.task = undefined;
 	}
 	if (camp?.hunt?.active && camp.hunt.step()) return;
