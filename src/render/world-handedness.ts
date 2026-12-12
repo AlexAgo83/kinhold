@@ -25,6 +25,6 @@ export function worldHandedness(
  */
 export function faceGround(mesh: Mesh, handedness = worldHandedness()) {
 	if (handedness === "standard")
-		mesh.overrideMaterialSideOrientation = Material.ClockWiseSideOrientation;
+		mesh.overrideMaterialSideOrientation = Material.CounterClockWiseSideOrientation;
 	return mesh;
 }

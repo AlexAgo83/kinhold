@@ -17,12 +17,16 @@ if (existsSync("/usr/lib/wsl/lib")) {
 	process.env.MESA_D3D12_DEFAULT_ADAPTER_NAME ||= "NVIDIA";
 }
 // Facing north (yaw 0) from the start, then the same ground from higher, over a seam of two tiles, and the horizon.
-const views = [
+const allViews = [
 	{ name: "arrival", at: { x: 512, y: 400 }, zoom: 22, pitch: 38 },
 	{ name: "ford-overview", at: { x: 512, y: 400 }, zoom: 90, pitch: 62 },
 	{ name: "seam", at: { x: 1024, y: 400 }, zoom: 40, pitch: 55 },
 	{ name: "horizon", at: { x: 6200, y: 400 }, zoom: 120, pitch: 58, yaw: 90 },
 ];
+
+// KH_VIEWS=arrival,seam runs only those views.
+const wanted = process.env.KH_VIEWS?.split(",");
+const views = wanted ? allViews.filter(({ name }) => wanted.includes(name)) : allViews;
 
 const vite = await createServer({
 	root: fileURLToPath(new URL("../", import.meta.url)),
