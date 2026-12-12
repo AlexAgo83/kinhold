@@ -1,24 +1,20 @@
 // Compares the generated ground of Thistlewake with the baked ground, tile by tile, on the measures that tell a plain from
 // a hill country: relief per kilometre, mean slope, curvature at 2 m, relief inside 64 m blocks and the drainage cells of a
-// D8 flow at 4 m. The baked tiles are read from assets/region/thistlewake with their own height range; the generated tiles
-// come from the world generator, which has no baked data. Every measure is printed with the CHECK prefix.
+// D8 flow at 4 m. The baked measures are those of the baked tiles 1,1, 0,0 and 2,-1, stored before the baked square was
+// deleted (M-2067, tools/reference/thistlewake-baked.json); the generated tiles come from the world generator. Every
+// measure is printed with the CHECK prefix.
 //
 //   node tools/thistlewake-profile.mjs [--seeds 7,11,1234] [--tiles 1:1,0:0,2:-1] [--tolerance 0.25] [--shade DIR]
 //
-// With --shade, every baked and generated tile is also written to DIR as a hillshade (light from the north-west, 4 m a
+// With --shade, every generated tile is also written to DIR as a hillshade (light from the north-west, 4 m a
 // pixel, 257 x 257 grey PGM), to compare the shapes side by side.
 //
 // It reads and computes only: run it on a worker host, never on a developer workstation. The exit code is 1 when a generated
 // measure is outside the tolerance of the baked one, so the script can guard the profile.
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "vite";
-import {
-	bakedDirectory,
-	bakedPresent,
-	readReference,
-	saveReference,
-} from "./baked-reference.mjs";
+import { bakedReference } from "./baked-reference.mjs";
 
 const argument = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`);
@@ -30,32 +26,14 @@ const tiles = argument("tiles", "1:1,0:0,2:-1")
 	.map((pair) => pair.split(":").map(Number));
 const tolerance = Number(argument("tolerance", "0.25"));
 const shadeDir = argument("shade", "");
-const save = process.argv.includes("--save-reference");
 const line = (text) => console.log(`CHECK ${text}`);
 
-const directory = bakedDirectory;
-// Without the baked square (deleted by M-2067) its measures come from tools/reference.
-const reference = bakedPresent ? undefined : readReference();
-const region = bakedPresent
-	? JSON.parse(readFileSync(join(directory, "region.json"), "utf8"))
-	: reference.grid;
-const grid = region.cells + 1;
-const cell = region.cell;
-const stored = {};
+// The baked square was deleted by M-2067: its measures are the stored reference.
+const grid = bakedReference.grid.cells + 1;
+const cell = bakedReference.grid.cell;
 /** The generator stores heights from -160 m (0) to 1400 m (65535). */
 const generatedFloor = -160;
 const generatedSpan = 1560;
-
-function bakedHeights(x, z) {
-	const bytes = readFileSync(join(directory, `tile-${x}-${z}.bin`));
-	const raw = new Uint16Array(
-		bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
-	);
-	const out = new Float64Array(raw.length);
-	for (let i = 0; i < raw.length; i++)
-		out[i] = region.min + (raw[i] / 65535) * (region.max - region.min);
-	return out;
-}
 
 function generatedHeights(heights) {
 	const out = new Float64Array(heights.length);
@@ -205,13 +183,8 @@ for (const seed of seeds) {
 	generateTile(seed, 1, 1, 2);
 }
 for (const [x, z] of tiles) {
-	let baked = reference?.profile[`${x}:${z}`];
-	if (!baked) {
-		const bakedZ = bakedHeights(x, z);
-		shade(bakedZ, `baked-${x}_${z}`);
-		baked = measure(bakedZ);
-	}
-	stored[`${x}:${z}`] = baked;
+	const baked = bakedReference.profile[`${x}:${z}`];
+	if (!baked) throw new Error(`No stored baked measures for tile ${x},${z}`);
 	line(
 		`baked tile ${x},${z}: ${keys.map((key) => `${key} ${baked[key].toFixed(3)}`).join(", ")}`,
 	);
@@ -266,10 +239,6 @@ for (const [stage, total] of Object.entries(stages))
 line(
 	`without the profile: mean ${(plainTimings.reduce((sum, value) => sum + value, 0) / plainTimings.length).toFixed(0)} ms, median ${median(plainTimings).toFixed(0)} ms per tile`,
 );
-if (save && bakedPresent) {
-	saveReference("grid", { cells: region.cells, cell: region.cell });
-	saveReference("profile", stored);
-}
 line(`${failures} measure(s) outside the ${tolerance * 100} percent tolerance`);
 await server.close();
 process.exit(failures ? 1 : 0);

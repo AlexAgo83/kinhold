@@ -1,4 +1,3 @@
-import { apronReach, borderPoint } from "./baked-border";
 import { smoothstep } from "./biome-profile";
 import { biomeWeightsAt } from "./coarse-field";
 import { valueNoise } from "./noise";
@@ -7,6 +6,7 @@ import {
 	roadDistanceSquared,
 	waterways,
 } from "./polylines";
+import { startBlend, startSquareDistance } from "./start-square";
 
 /**
  * L3 of the procedural Broad: how thickly each kind of plant grows at a point (world-generation.md,
@@ -127,8 +127,7 @@ export function createDressing(seed: number): Dressing {
 		peak,
 		at(x, y) {
 			const biome = biomeWeightsAt(seed, x, y);
-			const away = Math.sqrt(borderPoint(x, y).distanceSquared);
-			const reach = smoothstep(0, apronReach, away);
+			const reach = smoothstep(0, startBlend, startSquareDistance(x, y));
 			const patch = (index: number) =>
 				patchLow +
 				(patchHigh - patchLow) *
@@ -150,8 +149,8 @@ export function createDressing(seed: number): Dressing {
 			return out;
 		},
 		blocked(x, y) {
-			// The baked square keeps the planting its own river and roads were drawn for.
-			if (borderPoint(x, y).distanceSquared === 0) return false;
+			// The start square plants by its own river (the start river), not by the plan's waterways.
+			if (startSquareDistance(x, y) === 0) return false;
 			waters ??= waterways(seed);
 			return (
 				riverDistanceSquared(waters, x, y) < riverClear * riverClear ||
