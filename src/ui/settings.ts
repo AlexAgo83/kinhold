@@ -14,6 +14,13 @@ import {
 	loadCamera,
 } from "./settings-camera";
 import {
+	loadPlaylist,
+	type PlaylistControls,
+	type PlaylistSettings,
+	type PlaylistTrack,
+	playlistControls,
+} from "./settings-playlist";
+import {
 	displaySettings,
 	gameSettings,
 	presets,
@@ -78,6 +85,7 @@ export type Settings = {
 	pauseOnFight: boolean;
 	jumpToAttacked: boolean;
 	sound: SoundLevels;
+	playlist: PlaylistSettings;
 	camera: CameraSettings;
 };
 
@@ -85,7 +93,10 @@ const key = "kinfall.settings";
 // The Ford's own language switch already stores the language here.
 const languageKey = "kinfall.ford.language";
 
-export function loadSettings(fallback: Translator["locale"]): Settings {
+export function loadSettings(
+	fallback: Translator["locale"],
+	playlistTracks?: readonly PlaylistTrack[],
+): Settings {
 	let stored: Partial<Settings> = {};
 	let language: string | null = null;
 	try {
@@ -114,6 +125,7 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 		pauseOnFight: stored.pauseOnFight !== false,
 		jumpToAttacked: stored.jumpToAttacked === true,
 		sound: loadSound(stored.sound),
+		playlist: loadPlaylist(stored.playlist, playlistTracks),
 		camera: loadCamera(stored.camera),
 	};
 }
@@ -253,6 +265,7 @@ export function settingsDialog(
 	translator: Translator,
 	settings: Settings,
 	preferences: ReturnType<typeof fordPreferences>,
+	playback: PlaylistControls,
 	onChange: (settings: Settings) => void,
 ) {
 	initializeMotion();
@@ -315,6 +328,14 @@ export function settingsDialog(
 	touches.append(bindings.list);
 	refresh.push(...bindings.refresh);
 	refresh.push(...soundControls(translator, settings.sound, sound, change));
+	const playlist = playlistControls(
+		translator,
+		settings.playlist,
+		playback,
+		sound,
+		change,
+	);
+	refresh.push(playlist.refresh);
 	gameSettings(game, translator, settings, change, refresh);
 
 	const footer = element("footer", "kf-settings__footer");
@@ -328,6 +349,7 @@ export function settingsDialog(
 		settings.pauseOnFight = true;
 		settings.jumpToAttacked = false;
 		Object.assign(settings.sound, defaultSound);
+		Object.assign(settings.playlist, loadPlaylist());
 		Object.assign(settings.camera, defaultCamera);
 		preferences.set("scale", 100);
 		preferences.set("theme", "system");
@@ -344,9 +366,16 @@ export function settingsDialog(
 	// Preferences can change while the dialog is closed (the home theme buttons,
 	// the game clock), so every control is read again each time it opens.
 	const open = dialog.showModal.bind(dialog);
+	let unwatch: (() => void) | undefined;
 	dialog.showModal = () => {
+		if (dialog.open) return;
 		for (const update of refresh) update();
 		open();
+		unwatch = playlist.watch();
 	};
+	dialog.addEventListener("close", () => {
+		unwatch?.();
+		playlist.stopPreview();
+	});
 	return dialog;
 }

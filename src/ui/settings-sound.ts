@@ -1,5 +1,6 @@
 import type { Translator } from "./catalogs/format-message";
 import { rangeRow } from "./settings-range";
+import { settingsSection } from "./settings-sections";
 import { stepper } from "./settings-stepper";
 
 /** Volumes from 0 to 1, and whether sound keeps playing while the game is hidden. */
@@ -29,7 +30,7 @@ export const loadSound = (stored?: Partial<SoundLevels>): SoundLevels => ({
 	background: stored?.background === true,
 });
 
-/** Fills the Sound tab: a slider per volume and the background switch. Returns the refresh callbacks. */
+/** Builds the volume sliders and the background switch. Returns the refresh callbacks. */
 export function soundControls(
 	translator: Translator,
 	sound: SoundLevels,
@@ -73,6 +74,7 @@ export function soundControls(
 		},
 		"settingsSoundBackgroundHint",
 	);
-	panel.append(...rows.map(({ root }) => root), background.root);
+	const volumes = settingsSection(panel, translator, "settingsVolumes");
+	volumes.append(...rows.map(({ root }) => root), background.root);
 	return [...rows.map(({ update }) => update), background.update];
 }

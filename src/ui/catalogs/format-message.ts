@@ -114,6 +114,10 @@ type MessageParameters = {
 	menuSaveCount: { count: number };
 	settingsPrevious: { label: string };
 	settingsBinding: { label: string; value: string };
+	settingsPlaylistCount: { total: number; enabled: number };
+	settingsPlaylistGroupCount: { total: number; enabled: number };
+	settingsPlaylistCurrent: { title: string };
+	settingsPlaylistPreviewLabel: { action: string; title: string };
 	settingsNext: { label: string };
 	fordPace: { speed: string };
 	fordSeed: { seed: string };

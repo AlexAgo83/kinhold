@@ -34,14 +34,14 @@ export function regionSounds(
 	biome: string,
 	hour: () => number,
 ) {
-	const cycle = startRegion(biome, hour);
+	let cue: FightCue | undefined;
+	const cycle = startRegion(biome, hour, () => cue !== undefined);
 	const pickFightTrack = fightTrackPicker(fightTracks);
 	const sounds = ambience(audio);
 	const effects = soundEffects(audio);
 	effects.clickButtons();
 	const walked: { at: Vector; travelled: number }[] = [];
 	let ground = 0;
-	let cue: FightCue | undefined;
 	return {
 		/** Called every frame with the scene, the time of day and how close a fight is. */
 		frame(

@@ -12,6 +12,7 @@ import {
 import "./main-menu.css";
 import { newsCard } from "./news-card";
 import { type Settings, saveSettings, settingsDialog } from "./settings";
+import type { PlaylistControls } from "./settings-playlist";
 import { settingButton } from "./settings-stepper";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
@@ -28,8 +29,9 @@ export function mountMainMenu(
 	preferences: ReturnType<typeof fordPreferences>,
 	saves: readonly MenuSave[],
 	saveActions: SaveActions,
+	playback: PlaylistControls,
 	updates?: UpdateControls,
-	/** Applies a change of volume at once. */
+	/** Applies changes to music and volume at once. */
 	soundChanged?: () => void,
 	beforeLeave?: () => void,
 ) {
@@ -50,6 +52,7 @@ export function mountMainMenu(
 		translator,
 		settings,
 		preferences,
+		playback,
 		() => {
 			if (settings.language !== translator.locale) {
 				beforeLeave?.();

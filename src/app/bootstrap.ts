@@ -6,7 +6,7 @@ import { mountMainMenu } from "../ui/main-menu";
 import { initializeMotion } from "../ui/motion";
 import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
-import { screenAudio } from "./ambient-music";
+import { playlistTracks, screenAudio } from "./ambient-music";
 import { startClientUpdates } from "./client-update";
 import { deleteSave, listSaves, readSlot, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
@@ -19,10 +19,14 @@ export function bootstrap(): void {
 		query.get("viewer") === "1";
 	const region = query.get("region") === "1";
 	const creator = query.get("new") === "1";
-	const settings = loadSettings(createTranslator(navigator.languages).locale);
+	const settings = loadSettings(
+		createTranslator(navigator.languages).locale,
+		playlistTracks,
+	);
 	const soundtrack = screenAudio(
 		() => settings.sound,
 		studio ? "other" : region ? "region" : creator ? "other" : "home",
+		() => settings.playlist,
 	);
 	if (studio) {
 		void Promise.all([
@@ -126,8 +130,9 @@ export function bootstrap(): void {
 		preferences,
 		menuSaves(),
 		{ remove: deleteSave, rename: renameSave },
+		soundtrack.playlist,
 		updates,
-		soundtrack.audio.apply,
+		soundtrack.apply,
 		soundtrack.save,
 	);
 }

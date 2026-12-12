@@ -88,7 +88,7 @@ export async function startRegionSession(
 	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
 	function applyGraphics() {
-		soundtrack.audio.apply();
+		soundtrack.apply();
 		const { graphics } = settings;
 		configureFinishes({
 			off: finishesOff(graphics),
@@ -440,7 +440,7 @@ export async function startRegionSession(
 	});
 	pause.translate(translator);
 	function openSettings() {
-		const dialog = settingsDialog(translator, settings, preferences, () => {
+		const onChange = () => {
 			applyGraphics();
 			view?.rig.setControls(settings.camera);
 			if (settings.language === translator.locale) return;
@@ -463,7 +463,14 @@ export async function startRegionSession(
 			update();
 			dialog.close();
 			openSettings();
-		});
+		};
+		const dialog = settingsDialog(
+			translator,
+			settings,
+			preferences,
+			soundtrack.playlist,
+			onChange,
+		);
 		dialog.addEventListener("close", () => {
 			dialog.remove();
 			if (

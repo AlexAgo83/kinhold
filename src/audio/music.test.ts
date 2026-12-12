@@ -11,6 +11,7 @@ test.each([
 		const source = Object.assign(new EventTarget(), {
 			start: vi.fn(),
 			connect: vi.fn(),
+			loop: false,
 		});
 		const gain = {
 			setValueAtTime: vi.fn(),
@@ -43,6 +44,16 @@ test.each([
 				track: "track",
 				position: (expectedOffset ?? 0) + 2,
 			});
+			if (expectedOffset !== undefined) {
+				music.setLoop(true);
+				expect(source.loop).toBe(true);
+				context.currentTime += duration;
+				expect(music.snapshot()?.position).toBe(expectedOffset + 2);
+				music.setLoop(false);
+				expect(source.loop).toBe(false);
+				context.currentTime += 3;
+				expect(music.snapshot()?.position).toBe(expectedOffset + 5);
+			}
 		} finally {
 			vi.unstubAllGlobals();
 		}

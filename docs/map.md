@@ -317,6 +317,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/region-hud.css](../src/ui/region-hud.css)
 - [src/ui/resident-card.ts](../src/ui/resident-card.ts) +test
 - [src/ui/settings-camera.ts](../src/ui/settings-camera.ts)
+- [src/ui/settings-playlist.ts](../src/ui/settings-playlist.ts) +test
 - [src/ui/settings-range.ts](../src/ui/settings-range.ts)
 - [src/ui/settings-sections.ts](../src/ui/settings-sections.ts)
 - [src/ui/settings-sound.ts](../src/ui/settings-sound.ts) +test
@@ -457,6 +458,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/road-slope.mjs](../tools/road-slope.mjs)
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
 - [tools/service-worker.js](../tools/service-worker.js)
+- [tools/settings-playlist.browser.spec.ts](../tools/settings-playlist.browser.spec.ts)
 - [tools/test-budget-reporter.ts](../tools/test-budget-reporter.ts)
 - [tools/third-party.test.ts](../tools/third-party.test.ts)
 - [tools/thistlewake-profile.mjs](../tools/thistlewake-profile.mjs)
