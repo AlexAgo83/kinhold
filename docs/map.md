@@ -18,6 +18,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/combat-sim-canvas.ts](../src/app/combat-sim-canvas.ts)
 - [src/app/combat-sim-view.ts](../src/app/combat-sim-view.ts)
 - [src/app/combat-sim.css](../src/app/combat-sim.css) +scenario
+- [src/app/equipment-variety.test.ts](../src/app/equipment-variety.test.ts)
 - [src/app/field-bandaging.test.ts](../src/app/field-bandaging.test.ts)
 - [src/app/field-character-session.ts](../src/app/field-character-session.ts) +test
 - [src/app/field-cooking.test.ts](../src/app/field-cooking.test.ts)
@@ -198,6 +199,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/field-training.ts](../src/sim/field-training.ts)
 - [src/sim/game-clock.ts](../src/sim/game-clock.ts) +test
 - [src/sim/inventory.ts](../src/sim/inventory.ts) +test
+- [src/sim/item-looks.ts](../src/sim/item-looks.ts)
 - [src/sim/item-protection.ts](../src/sim/item-protection.ts)
 - [src/sim/morale.ts](../src/sim/morale.ts) +scenario
 - [src/sim/npc.ts](../src/sim/npc.ts) +test

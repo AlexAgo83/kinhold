@@ -33,12 +33,30 @@ const icons: Readonly<Record<string, string>> = {
 	bone: new URL("../../assets/ui/items/bone.webp", import.meta.url).href,
 };
 
+/** A kind without a picture of its own shows the one of the kind it derives from (copy of src/sim/item-looks.ts, held to it by src/app/item-looks.test.ts). */
+export const iconLooks: Readonly<Record<string, string>> = {
+	shortCloak: "cloak",
+	furMantle: "cloak",
+	longTunic: "shirt",
+	paddedUndershirt: "shirt",
+	jerkin: "gambeson",
+	brigandine: "gambeson",
+	woolTrousers: "braies",
+	leatherChausses: "braies",
+	mittens: "gloves",
+	gauntlets: "gloves",
+	satchel: "pack",
+	frameRucksack: "pack",
+	sandals: "boots",
+};
+const lookOf = (kind: string) => iconLooks[kind] ?? kind;
+
 // A plain bundle for a kind without a picture, such as one a newer build added.
 const bundle = "M5 8h14v11H5zM5 8l3-4h8l3 4M10 12h4";
 
 /** The item's picture, decorative beside its written name: its rendered icon, or a line bundle. */
 export function itemIcon(kind: string): Element[] {
-	const src = icons[kind];
+	const src = icons[lookOf(kind)];
 	if (!src) {
 		const drawn = icon(24, path(bundle));
 		drawn.classList.add("kf-item-icon", "kf-item-icon--line");

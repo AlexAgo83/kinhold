@@ -12,6 +12,27 @@ import { headFrame, layerSkin } from "./skin-layers";
 import type { SkinLayers } from "./skin-paint";
 
 /**
+ * A kind without a model of its own is drawn as the kind it derives from; the table is the one of
+ * src/sim/item-looks.ts, which src/app/item-looks.test.ts holds this copy to (render may not import it).
+ */
+export const modelLooks: Readonly<Record<string, string>> = {
+	shortCloak: "cloak",
+	furMantle: "cloak",
+	longTunic: "shirt",
+	paddedUndershirt: "shirt",
+	jerkin: "gambeson",
+	brigandine: "gambeson",
+	woolTrousers: "braies",
+	leatherChausses: "braies",
+	mittens: "gloves",
+	gauntlets: "gloves",
+	satchel: "pack",
+	frameRucksack: "pack",
+	sandals: "boots",
+};
+const lookOf = (kind: string) => modelLooks[kind] ?? kind;
+
+/**
  * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the
  * origin and the helmet above the head, so they stay out of the bounds that scale and ground it.
  */
@@ -150,9 +171,16 @@ export type WearStyle = [
 ];
 export function wear(
 	outfit: ReturnType<typeof outfitNodes>,
-	worn: ReadonlySet<string>,
+	wornKinds: ReadonlySet<string>,
 	...[head, hair, beard, face]: WearStyle
 ) {
+	// A derived kind (a short cape, a jerkin) is drawn as the kind it derives from, any `:slot` suffix kept.
+	const worn = new Set(
+		[...wornKinds].map((name) => {
+			const [kind = name, ...rest] = name.split(":");
+			return [lookOf(kind), ...rest].join(":");
+		}),
+	);
 	for (const [name, node] of outfit.garments) {
 		// `shirt@tunic` is the part of the shirt the tunic covers; `pack+cloak` the pack worn over the cloak.
 		const [shell = name, cover] = name.split("@");
