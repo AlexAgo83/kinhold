@@ -43,10 +43,20 @@ test("the shipped soundtracks keep their group, biome and fight role", () => {
 		).toBe("thistlewake");
 	expect(placeTracks.map(({ id }) => id)).toContain("close-ambient");
 	expect(ambientAll.map(({ id }) => id)).not.toContain("close-ambient");
-	for (const biome of ["lanternfell", "saltmeadow", "ochre-steps"])
-		expect(regionTracks(biome)).toEqual([]);
+	// The second Suno batch: four subjects, two takes each, per biome, two of them for the day and two for the night.
+	for (const biome of ["lanternfell", "saltmeadow", "ochre-steps"]) {
+		const own = regionTracks(biome);
+		expect(own).toHaveLength(8);
+		expect(own.filter(({ moment }) => moment === "day")).toHaveLength(4);
+		expect(own.filter(({ moment }) => moment === "night")).toHaveLength(4);
+		for (const { id } of own)
+			expect(id.startsWith(biome.split("-")[0] ?? "")).toBe(true);
+	}
 	for (const { id, role } of fight)
 		expect(fightTracks.find((track) => track.id === id)?.role).toBe(role);
+	// Ford tension, combat and aftermath each have two more subjects of two takes.
+	for (const role of ["tension", "combat", "aftermath"])
+		expect(fightTracks.filter((track) => track.role === role)).toHaveLength(5);
 });
 
 test("every track has a supported moment and Thistlewake tracks have assigned moments", () => {

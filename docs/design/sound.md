@@ -60,6 +60,13 @@ The Close ambience ships as `03-close-ambient-1`, a place track for the Close in
 
 Ambient tracks are listed by biome and moment (operator decision, 2026-12-12). Thistlewake's exploration, ford and high grass tracks are tagged for day, and evening and hearth for night. The prompts for the four later subjects are in `tools/music/specs/`: `07-thistlewake-evening`, `08-thistlewake-ford`, `09-thistlewake-hearth` and `10-thistlewake-high-grass`. They asked for D Mixolydian or D Dorian around 70 bpm. Their first takes, generated on 2026-12-07, ship as `assets/audio/thistlewake-evening.opus`, `thistlewake-ford.opus`, `thistlewake-hearth.opus` and `thistlewake-high-grass.opus` (Opus 72 kbit/s), each listed in THIRD_PARTY.md.
 
+The second Suno batch (2026-12-12, model V6, operator decision: every take is kept) adds 18 subjects, two takes each, 36 tracks in `assets/audio` named `<subject>-1.opus` and `<subject>-2.opus` (Opus 72 kbit/s), their prompts in `tools/music/specs/11-*.json` to `28-*.json` and each listed in THIRD_PARTY.md:
+
+- The Ford fight layers gain two families each, listed in the `fight` group of `src/audio/tracks.ts`: tension `ford-tension-2` and `ford-tension-3`, combat `ford-combat-2` and `ford-combat-3`, aftermath `ford-aftermath-2` and `ford-aftermath-3`.
+- The other three biomes get their first ambient tracks, in the `ambient` group, each with its biome and moment: Lanternfell by day `lanternfell-day-highlands` and `lanternfell-day-fog`, by night `lanternfell-night-lanterns` and `lanternfell-night-snow`; Saltmeadow by day `saltmeadow-day-glare` and `saltmeadow-day-mirage`, by night `saltmeadow-night-pools` and `saltmeadow-night-dome`; the Ochre Steps by day `ochre-day-mesas` and `ochre-day-dust`, by night `ochre-night-canyon` and `ochre-night-embers`.
+
+They add 63.2 MiB to `assets/audio` (16.5 to 79.7 MiB). Which take plays where and when is chosen by the playback code, not by this list.
+
 Shared key and tempo are what the prompts asked for, not a measured property of the tracks; check them when the layers are wired into the game.
 
 The audio files are not stored in Git; they stay with the generation records until the asset store exists.
