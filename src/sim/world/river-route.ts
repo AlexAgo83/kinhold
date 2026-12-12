@@ -10,6 +10,8 @@ const corridor = 640;
 const climbCost = 60;
 /** The least a metre of river costs, so that a long descent does not pay for a detour. */
 const downhillFloor = 0.7;
+/** A road pays for the square of its grade, both ways: it follows the contours and takes a gentle slope, a hill only where it must. */
+const roadGrade = 40;
 
 const steps: readonly (readonly [number, number])[] = [
 	[1, 0],
@@ -23,12 +25,17 @@ const steps: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * The inner points of the least-cost path a river takes from `from` to `to` (excluded), over a 128 m
+ * The inner points of the least-cost path a river (or, with `road`, a road) takes from `from` to `to` (excluded), over a 128 m
  * lattice of the ground: climbing is dear and going downhill is cheap, so the river follows the valleys and
  * only crosses a ridge where it is lowest. The path is smoothed twice so that the lattice steps do not
  * show. Deterministic: ties are broken by node number.
  */
-export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
+export function routeRiver(
+	from: Point,
+	to: Point,
+	relief: Relief,
+	road = false,
+): Point[] {
 	const firstColumn = Math.floor(
 		(Math.min(from[0], to[0]) - corridor) / lattice,
 	);
@@ -102,7 +109,11 @@ export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
 			const next = nr * width + nc;
 			const run = dc !== 0 && dr !== 0 ? lattice * Math.SQRT2 : lattice;
 			const climb = heightOf(next) - heightOf(node);
-			const step = climb > 0 ? run + climb * climbCost : run * downhillFloor;
+			const step = road
+				? run + (climb * climb * roadGrade) / run
+				: climb > 0
+					? run + climb * climbCost
+					: run * downhillFloor;
 			const total = (cost[node] as number) + step;
 			if (total < (cost[next] as number)) {
 				cost[next] = total;

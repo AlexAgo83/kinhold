@@ -25,7 +25,7 @@ const stride = 32;
 
 // Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
 beforeAll(() => {
-	waterways(7);
+	for (const seed of [1, 7, 12345]) waterways(seed);
 });
 
 describe("the World tab's generated field", () => {

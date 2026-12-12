@@ -58,7 +58,7 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 3387328290, pixels: 3237726366 },
+		{ heights: 1778411679, pixels: 5826190 },
 		{ heights: 290459075, pixels: 3418021334 },
 		{ heights: 2357668122, pixels: 3685920071 },
 	]);

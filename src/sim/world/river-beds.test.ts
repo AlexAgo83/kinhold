@@ -1,8 +1,13 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { coarseHeightAt, nearLake, riverBeds } from "./coarse-field";
 import { fade, riverSegments, waterways } from "./polylines";
 
 const seeds = [1, 7, 12345];
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	for (const seed of seeds) waterways(seed);
+});
 
 test.each(seeds)(
 	"the bed of every river falls away from its divide, in both directions (seed %i)",

@@ -167,6 +167,8 @@ export function waterways(seed: number): Waterways {
 			riverLines.length,
 			wanderRoad,
 			roadReach,
+			false,
+			true,
 		),
 		wideRoads: buildIndex(
 			seed,
@@ -174,6 +176,8 @@ export function waterways(seed: number): Waterways {
 			riverLines.length,
 			wanderRoad,
 			roadGradeReach,
+			false,
+			true,
 		),
 	};
 	if (cache.size >= 4) cache.delete(cache.keys().next().value as number);
@@ -431,6 +435,9 @@ export function useRiverRelief(
 	riverRelief = relief;
 }
 
+/** The routed course of each line, kept because roads are indexed twice (road reach and grade reach) from the same routes. */
+const routedLines = new Map<string, Point[]>();
+
 export function buildIndex(
 	seed: number,
 	lines: readonly Line[],
@@ -438,6 +445,7 @@ export function buildIndex(
 	wander: number,
 	reach: number,
 	routed = false,
+	road = false,
 ): Index {
 	const list: number[] = [];
 	// The ground of the routing lattice, asked for once per node whichever leg needs it.
@@ -464,8 +472,11 @@ export function buildIndex(
 			return value;
 		};
 		// A river is routed round the hills between two control points away from the start square.
+		const routeKey = `${seed}:${firstLine + lineNumber}:${road ? 1 : 0}`;
+		const routedBefore = routed || road ? routedLines.get(routeKey) : undefined;
 		const moved =
-			routed && relief
+			routedBefore ??
+			((routed || road) && relief
 				? bent.flatMap((point, at): Point[] => {
 						const next = bent[at + 1];
 						return next &&
@@ -473,10 +484,14 @@ export function buildIndex(
 							fade(next[0], next[1]) >= 1 &&
 							!nearLake(point) &&
 							!nearLake(next)
-							? [point, ...routeRiver(point, next, ground)]
+							? [point, ...routeRiver(point, next, ground, road)]
 							: [point];
 					})
-				: bent;
+				: bent);
+		if (routed || road) {
+			if (routedLines.size >= 64) routedLines.clear();
+			routedLines.set(routeKey, moved);
+		}
 		let previous = moved[0] as Point;
 		for (let point = 1; point < moved.length; point++) {
 			const [ax, ay] = moved[point - 1] as Point;
