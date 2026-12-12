@@ -30,6 +30,7 @@ export async function startPairShots(
 	shot: (name: string) => Promise<void>,
 	face: () => Promise<void>,
 	save: () => Promise<void>,
+	only?: string,
 ) {
 	const ready = async () => {
 		await expect
@@ -49,7 +50,7 @@ export async function startPairShots(
 		await page.waitForTimeout(4_000);
 	};
 	await save();
-	for (const ford of spots)
+	for (const ford of spots.filter((spot) => !only || spot.name === only))
 		for (const side of ["baked", "generated"] as const) {
 			const bakedStart = side === "baked";
 			await reloadAt(page, ford.x - 40, {
