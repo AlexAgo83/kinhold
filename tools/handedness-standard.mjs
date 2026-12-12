@@ -5,6 +5,7 @@
  * tile at interior, diagonal and seam samples, in both. `npm run handedness:standard` exits 1 on a miss.
  */
 import { fileURLToPath } from "node:url";
+import { Ray } from "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
@@ -106,20 +107,8 @@ try {
 		ground.computeWorldMatrix(true);
 		ground.refreshBoundingInfo();
 		const rayHeight = (x, z) => {
-			const origin = new Vector3(x, 500, z);
-			const hit = scene.pickWithRay(
-				{
-					origin,
-					direction: new Vector3(0, -1, 0),
-					length: 1000,
-					intersectsMesh: (mesh, fastCheck) =>
-						mesh.intersects(
-							{ origin, direction: new Vector3(0, -1, 0), length: 1000 },
-							fastCheck,
-						),
-				},
-				(mesh) => mesh === ground,
-			);
+			const ray = new Ray(new Vector3(x, 500, z), new Vector3(0, -1, 0), 1000);
+			const hit = scene.pickWithRay(ray, (mesh) => mesh === ground);
 			return hit?.hit ? hit.pickedPoint.y : Number.NaN;
 		};
 		const samples = {
