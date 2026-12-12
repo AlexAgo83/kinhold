@@ -259,7 +259,16 @@ export async function startRegionScene(
 	const lootMarkers = () =>
 		loot.ids().flatMap((id) => {
 			const centre = loot.centre(id);
-			return centre ? [{ id, near: near(id), ...project(centre) }] : [];
+			return centre
+				? [
+						{
+							id,
+							near: near(id),
+							distance: Vector3.Distance(camera.position, centre),
+							...project(centre),
+						},
+					]
+				: [];
 		});
 	let viewDistance = 14;
 	// The region's fog goes in through worldLife: it keeps the density it finds on its first frame as the dry
