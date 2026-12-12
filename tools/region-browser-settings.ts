@@ -365,7 +365,10 @@ export async function checkSettingsFit(page: Page) {
 
 	// The game has its own document. Keep it open for the entire in-game matrix.
 	await viewport(1366, 768, 1);
+	const fixedTime = new Date();
 	await page.clock.install();
+	// Keep the pause target stable while the game and test advance performance time.
+	await page.clock.setFixedTime(fixedTime);
 	await page.goto("/?region=1");
 	const canvas = page.locator("canvas[data-ready=true]");
 	await assertion(canvas).toBeFocused();
@@ -382,7 +385,7 @@ export async function checkSettingsFit(page: Page) {
 			for (const theme of settingsThemes) {
 				await readSettings("pause", width, height, 1, [theme], [scale]);
 				await stepRegionClock(page, 16);
-				await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+				await page.clock.pauseAt(fixedTime);
 				for (const tab of await settings.getByRole("tab").all()) {
 					await tab.dispatchEvent("click");
 					const name = (await tab.getAttribute("id"))
@@ -406,7 +409,7 @@ export async function checkSettingsFit(page: Page) {
 
 	// Pause animation frames after the real region and menu are ready. Resizing
 	// the viewport then measures DOM layout without redrawing the WebGL scene.
-	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+	await page.clock.pauseAt(fixedTime);
 	await settingsMatrix("pause");
 
 	await viewport(1366, 768, 1);
@@ -421,7 +424,7 @@ export async function checkSettingsFit(page: Page) {
 	await assertion(canvas).toBeFocused();
 	await page.keyboard.press("i");
 	await assertion(page.locator(".kf-sheet[open]")).toBeVisible();
-	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+	await page.clock.pauseAt(fixedTime);
 	await checkGameDialog(page.locator(".kf-sheet[open]"), "sheet");
 	assertion(failures, "Dialog matrix failures").toEqual([]);
 }
