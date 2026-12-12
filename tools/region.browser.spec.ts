@@ -239,11 +239,11 @@ test("saves and reloads a moved character and keeps region settings", async ({
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();
 	const load = page
 		.getByRole("dialog", { name: "Charger une partie" })
-		.locator(".kf-save-card");
-	const savedClock = load.locator(".kf-save-card__clock");
+		.locator(".kf-save-row");
+	const savedClock = load.locator(".kf-save-row__clock");
 	await expect(savedClock).toHaveAttribute("data-day", "1");
 	await expect(savedClock).toHaveAttribute("data-hour", "11");
-	// A click opens the card's actions; the Charger link starts the game.
+	// A click selects the row; the Charger link of its detail starts the game.
 	await load.click();
 	await page
 		.getByRole("dialog", { name: "Charger une partie" })

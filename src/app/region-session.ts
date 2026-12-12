@@ -81,6 +81,8 @@ export async function startRegionSession(
 	translator: Translator,
 	updates: UpdateControls | undefined,
 	loaded?: RegionSave,
+	/** Seconds played in the loaded save before this session. */
+	playedBefore?: number,
 ) {
 	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
@@ -394,6 +396,7 @@ export async function startRegionSession(
 	const orderPaths = orderPathOverlay();
 	hud.waypointLayer.prepend(orderPaths.root);
 	const saving = regionSaving({
+		playedBefore,
 		company,
 		view: () => view,
 		time,

@@ -341,5 +341,12 @@ export function settingsDialog(
 	footer.append(defaults, close);
 	dialog.append(rail, body, footer);
 	for (const update of refresh) update();
+	// Preferences can change while the dialog is closed (the home theme buttons,
+	// the game clock), so every control is read again each time it opens.
+	const open = dialog.showModal.bind(dialog);
+	dialog.showModal = () => {
+		for (const update of refresh) update();
+		open();
+	};
 	return dialog;
 }

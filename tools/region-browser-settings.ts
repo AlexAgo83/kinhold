@@ -56,13 +56,13 @@ export async function setLowQuality(
 }
 
 /**
- * Loads the first saved game from the home menu the way a player does: a click on a card opens its actions
- * (Charger, Renommer, Supprimer), and the Charger link starts the game. Only Enter on a card loads it at once.
+ * Loads the first saved game from the home menu the way a player does: a click on a row selects it and shows
+ * its detail (Charger, Renommer, Supprimer), and the Charger link starts the game. Enter on a row loads it at once.
  */
 export async function loadFirstSave(page: Page) {
 	await page.getByRole("button", { name: /^Charger une partie/ }).click();
 	const saves = page.getByRole("dialog", { name: "Charger une partie" });
-	await saves.locator(".kf-save-card").first().click();
+	await saves.locator(".kf-save-row").first().click();
 	await saves.getByRole("link", { name: "Charger", exact: true }).click();
 }
 

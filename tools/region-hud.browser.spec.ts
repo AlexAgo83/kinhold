@@ -471,13 +471,13 @@ test("pauses with the game state, lists saves and opens settings beside the menu
 	await expect(pause).toBeHidden();
 	await click(page, page.getByRole("button", { name: /^Menu/ }));
 	await expect(pause).toContainText(/Sauvegardée /);
-	// The load list is the main menu's: one card for the save just made.
+	// The load list is the main menu's: one row for the save just made.
 	await click(
 		page,
 		pause.getByRole("button", { name: "Charger une partie", exact: true }),
 	);
 	const saves = page.getByRole("dialog", { name: "Charger une partie" });
-	await expect(saves.getByRole("link")).toHaveCount(1);
+	await expect(saves.getByRole("navigation").getByRole("link")).toHaveCount(1);
 	await click(
 		page,
 		saves.getByRole("button", { name: "Retour à l'accueil", exact: true }),

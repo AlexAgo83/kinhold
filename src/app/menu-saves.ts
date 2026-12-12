@@ -7,6 +7,9 @@ export function menuSaves(): MenuSave[] {
 		...slot,
 		name: label ?? save.company[save.selected]?.character?.name,
 		renamable: slot.id !== "legacy",
+		members: save.company.flatMap(({ character }) =>
+			character?.name ? [character.name.charAt(0).toLocaleUpperCase()] : [],
+		),
 		day: save.day,
 		hour: save.hour,
 	}));
