@@ -22,6 +22,7 @@ const fordY = 1030;
 const layerReach = 20;
 const layerHill = 21;
 const layerGrain = 23;
+const layerGrainTurned = 26;
 const layerSwell = 24;
 const layerMid = 25;
 
@@ -50,13 +51,21 @@ const swellSwing = 16;
 /** The grain of the eroded ground; it fades as the hilliness to the power 1.5. */
 const grainScale = 4.6;
 const grainSwing = 0.75;
+/** The turns of the grain's two lattices (about 31 and -53 degrees), and how much finer the second is. */
+const grainCos = 0.857;
+const grainSin = 0.515;
+const grainCos2 = 0.602;
+const grainSin2 = -0.799;
+const grainRatio = 1.2;
+/** The two lattices summed vary less than one: this gives the grain back its slope, not its curvature. */
+const grainBoost = 1.15;
 
 /**
  * The hills and valleys of the Thistlewake relief, in metres: the slow part of it, which a field of 128 m
  * cells can follow. Its creases go deeper than its crests rise, so the ground lies below the coarse field on
  * average; the distant horizon adds it (coarse-field.ts) so as not to stand over the hills' floors (M-2005).
  */
-export function thistlewakeHills(
+function thistlewakeHills(
 	seed: number,
 	x: number,
 	y: number,
@@ -69,6 +78,24 @@ export function thistlewakeHills(
 	const centred = 2 * noise - 1;
 	const crease = Math.sqrt(centred * centred + creaseSoftness * creaseSoftness);
 	return mask ** hillReach * hillSwing * (crease - 0.5);
+}
+
+/** The slow relief of the profile: hills, prairie swells and the mid-scale roll; the distant horizon follows it. */
+export function thistlewakeRelief(
+	seed: number,
+	x: number,
+	y: number,
+	mask: number,
+): number {
+	const swell =
+		(fractalNoise(seed, layerSwell, x / swellScale, y / swellScale, 2) - 0.5) *
+		2 *
+		swellSwing;
+	const mid =
+		(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
+		2 *
+		midSwing;
+	return thistlewakeHills(seed, x, y, mask) + (1 - mask) * swell + mid;
 }
 
 export const thistlewake: BiomeProfile = {
@@ -87,26 +114,31 @@ export const thistlewake: BiomeProfile = {
 		return prairie + (1 - prairie) * hill;
 	},
 
-	relief(seed, x, y, mask) {
-		const swell =
-			(fractalNoise(seed, layerSwell, x / swellScale, y / swellScale, 2) -
-				0.5) *
-			2 *
-			swellSwing;
-		const mid =
-			(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
-			2 *
-			midSwing;
-		return thistlewakeHills(seed, x, y, mask) + (1 - mask) * swell + mid;
-	},
+	relief: thistlewakeRelief,
 
 	offset(seed, x, y, _base, mask, relief = 0) {
 		// One octave keeps the cost of the 2 m samples low. The 60 m gullies this used to add left a hollow in
 		// every fold, which cut the drainage to a fifth of the baked one: they are gone (M-1999).
+		// Two lattices turned against the axes and against each other, of unlike sizes: one value noise on the
+		// axes drew square cells and figures of eight in the ground's colour, which follows its slope (M-2049).
+		const u = x / grainScale;
+		const v = y / grainScale;
 		const grain =
-			(valueNoise(seed, layerGrain, x / grainScale, y / grainScale) - 0.5) *
-			2 *
-			grainSwing;
+			(valueNoise(
+				seed,
+				layerGrain,
+				u * grainCos - v * grainSin,
+				u * grainSin + v * grainCos,
+			) +
+				valueNoise(
+					seed,
+					layerGrainTurned,
+					(u * grainCos2 - v * grainSin2) * grainRatio,
+					(u * grainSin2 + v * grainCos2) * grainRatio,
+				) -
+				1) *
+			grainSwing *
+			grainBoost;
 		// mask to the power 1.5, without the cost of a general power per sample. The ravines are carved by the
 		// water on the lattice (start-drainage.ts, M-2035), so the 2 m samples pay no noise for them.
 		return relief + mask * Math.sqrt(mask) * grain;

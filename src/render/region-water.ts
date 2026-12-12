@@ -130,6 +130,31 @@ export function buildTileWater(
 				kind[at] = 1;
 			}
 		}
+	// The dry corners of a wet cell carry the water's level on, flat, where it is under the ground: the ground
+	// then cuts the sheet along its own contour. Dropped under the ground, they drew the shore along the
+	// diagonals of the 8 m cells, a staircase (M-2049). Where the ground dips under that level they stay under it.
+	const shore = surface.slice();
+	for (let row = 0; row < side; row++)
+		for (let column = 0; column < side; column++) {
+			const at = row * side + column;
+			if (kind[at] !== 0) continue;
+			let level = 0;
+			let count = 0;
+			for (let dr = -1; dr <= 1; dr++)
+				for (let dc = -1; dc <= 1; dc++) {
+					const r = row + dr;
+					const c = column + dc;
+					if (r < 0 || c < 0 || r >= side || c >= side) continue;
+					const near = r * side + c;
+					if (kind[near] === 0) continue;
+					level += surface[near] as number;
+					count++;
+				}
+			if (!count) continue;
+			level /= count;
+			if (level <= (surface[at] as number) + sink) shore[at] = level;
+		}
+	surface.set(shore);
 	const sheets: Mesh[] = [];
 	for (const wanted of [1, 2, 3] as const) {
 		const indices: number[] = [];

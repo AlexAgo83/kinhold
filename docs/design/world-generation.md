@@ -303,6 +303,32 @@ Operator decision (2026-12-11): the Thistlewake start square is generated from t
 - **Old saves.** Version 10 saves stood on the baked square. They load as version 11, marked `moved`: the company arrives at the generated arrival as a new game would (one code path), its orders and saved camera are dropped with the places they pointed at, and the campfire, the residents and the pack move by the leader's own move (`moveSession`), so the camp stays round the company. Inventories, needs, wounds and stock are kept. The journal says the land has changed and the camp followed. Loot left on the ground keeps its old offsets from the start.
 - **Horizon.** The Thistlewake profile now reaches every Thistlewake tile in game. Its creases go deeper than its crests rise: on tile 6,0 the ground lay 8 to 12 m under the coarse field on average, and up to 17.7 m, over the 15 m the horizon sinks under the detail tiles. The horizon's field adds the profile's slow hills (`horizonHeightAt`): the horizon then stands at most 7 m over the ground and lies on it on average (-0.5 to 0.1 m on seeds 1, 7 and 11), but its 128 m cells cannot hold the 220 m swells, so it stays up to 10 m under their crests; the horizon test checks the mean within 5 m and the lowest point within the swells' 16 m swing there, instead of 5 m at every point.
 
+### Grain, shore and the plateau of tile 1,1 (M-2049)
+
+- **Grain without a grid.** The 4.6 m grain was one value noise on the axes, whose cells drew square patches and figures of eight in the ground's colour, which follows the slope. It is now the sum of two value noises on lattices turned against each other and 1.2 times apart in size, scaled by 1.15 so the sum keeps the slope of one noise. A first try 1.47 times apart raised the 2 m curvature to 1.24 to 1.29 times the baked one; at 1.2 it stays at 0.78 to 0.89.
+- **The horizon back on the ground.** The distant horizon added only the slow hills of the profile, so its 128 m samples stayed up to 16 m under the 220 m swells. It now adds the whole slow relief (`thistlewakeRelief`: hills, swells and the mid roll): on tile 6,0 the horizon stands within 1 m of the ground on seeds 1, 7 and 11 (mean -0.1 to 0.0 m), and the horizon test holds Thistlewake to the 5 m bound of every point again, as Saltmeadow. Building the horizon field (stride 4) took 297 to 312 ms after the change and 309 to 405 ms before on the same desktop under a CPU quota, a printed `CHECK horizon field` line in `coarse-field.scenario.test.ts` (1142 ms on a worker under a load of 34 to 41, so the line is printed, not bounded).
+- **A shore that follows the ground.** A river's water was drawn on whole 8 m cells, and the dry corners of an edge cell sank under their ground, so the shore ran along cell diagonals in steps. A dry corner beside a wet one now takes the mean level of its wet neighbours when its ground stands above it: the sheet stays flat and the ground cuts it along its own contour (`region-water.ts`, tested).
+
+Measured on a worker host, under a load of 27 to 37 (ratios to the baked tile):
+
+| Tile | Seed | relief | slope | curvature | 64 m blocks | drainage |
+|---|---|---|---|---|---|---|
+| 1,1 | 7 | 0.81 | 0.97 | 0.85 | 0.98 | 0.95 |
+| 1,1 | 11 | 0.84 | 0.77 | 0.89 | 0.63 | 0.22 |
+| 1,1 | 1234 | 0.91 | 0.89 | 0.87 | 0.89 | 1.03 |
+| 0,0 | 7 | 0.93 | 1.07 | 0.79 | 1.28 | 1.20 |
+| 0,0 | 11 | 0.90 | 0.92 | 0.78 | 1.09 | 1.14 |
+| 0,0 | 1234 | 1.06 | 0.88 | 0.82 | 0.94 | 1.10 |
+| 2,-1 | 7 | 1.09 | 1.13 | 0.78 | 1.26 | 0.88 |
+| 2,-1 | 11 | 1.23 | 1.08 | 0.78 | 1.19 | 0.93 |
+| 2,-1 | 1234 | 1.01 | 1.10 | 0.78 | 1.22 | 0.96 |
+
+4 of 45 measures are outside the tolerance: the plateau of tile 1,1 on seed 11 (64 m blocks 0.63, drainage 0.22) and the 64 m blocks of seed 7 on tiles 0,0 and 2,-1 (1.28, 1.26). The costs of that run (127 to 224 ms per tile; heights 152 ms, ground 39 ms) are not a measure of the profile: the host was loaded.
+
+Captures (`biome-look:start-pair-<place>`, a worker host with an NVIDIA card, light theme), read by eye, not measured: on the fords of seeds 7 and 11 the generated shore follows the ground in curves, with no step along the 8 m cells, where the baked square shows a sharp bend in its river; no square patch shows in the ground's colour from 150 m on any of the three seeds or on the plateau, whose colour reads as round blotches. Two defects seen there are not from this change and stay open: on seed 1234 a flat, untextured khaki surface covers the ground west of the ford and the river's sheet shows over a crest behind it (the same surface is on the M-2005 arrival captures, and the horizon change does not move it); and the generated plateau shows no plants in the human view, where the baked one has them.
+
+Five changes were measured against the plateau and none moved its drainage past 0.29: creases on the broad crests of the hills, a valley floor falling 4 percent towards the river, a creased grain (curvature 1.5 to 1.7 times baked), finer folds on the broad crease floors, and ravine nodes moved off the lattice. Read on the hillshades, the cause is not a parameter: the baked hills are cut by a branching network of gullies every 30 to 60 m, and the generated ones are smooth slopes with a grain. Seeds 7 and 1234 drain because their slopes are steady; the plateau of seed 11 drains only through such a network. The straight lines at right angles on the seed 11 hillshade do not move with the ravine nodes; where they come from is not checked. Bringing the plateau in band needs an erosion pass at that scale, a step of its own.
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:

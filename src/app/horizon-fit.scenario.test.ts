@@ -124,20 +124,14 @@ test.each([1, 7, 11])(
 				);
 				// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
 				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(15);
-				// Where the coarse field is the tiles' own level (Saltmeadow) the horizon lies on them.
-				if (name === "saltmeadow")
+				// Where the coarse field is the tiles' own level (Saltmeadow), or follows their profile's slow relief
+				// (Thistlewake, horizonHeightAt), the horizon lies on them.
+				if (name === "saltmeadow" || name === "thistlewake-east")
 					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
 						-5,
 					);
-				// Thistlewake's tiles carry its profile since the generated start (M-2005): the horizon follows its
-				// hills (horizonHeightAt) and lies on the ground on average, but its 128 m cells cannot hold the
-				// 220 m swells, so it stays under their crests by at most their 16 m swing.
-				if (name === "thistlewake-east") {
+				if (name === "thistlewake-east")
 					expect(Math.abs(mean(after)), `${name} seed ${seed}`).toBeLessThan(5);
-					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
-						-16,
-					);
-				}
 				// shortcut: Lanternfell's relief profile (biome-profile.ts) is not in the coarse field, so its peaks
 				// stand up to 160 m over the horizon (seed 7); a horizon sampling the profile would show them whole.
 				if (name === "lanternfell")
