@@ -165,6 +165,7 @@
 	"residentRoleFireKeeper": "Fire keeper",
 	"residentRoleForager": "Forager",
 	"residentRoleWoodcutter": "Woodcutter",
+	"residentRoleCook": "Cook",
 	"residentRoleHunter": "Hunter",
 	"residentRoleOffDuty": "Off duty",
 	"residentNameAndRole": "{name} · {role}",

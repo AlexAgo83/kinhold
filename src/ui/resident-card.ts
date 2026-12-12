@@ -22,6 +22,7 @@ export const residentRoleKeys = {
 	forager: "residentRoleForager",
 	woodcutter: "residentRoleWoodcutter",
 	hunter: "residentRoleHunter",
+	cook: "residentRoleCook",
 } as const;
 
 const doings = {
