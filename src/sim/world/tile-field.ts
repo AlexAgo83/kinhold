@@ -109,7 +109,7 @@ export type GeneratedTile = {
 };
 
 /** The spacing of the water levels of a tile, in metres: the step of the renderer's water sheets. */
-export const waterStep = 8;
+const waterStep = 8;
 /** How much of its channel's depth a river fills: the rest is the bank above the water. */
 const riverFill = 0.6;
 /** How deep the river must have cut a sample, in metres, for water to stand there. */
