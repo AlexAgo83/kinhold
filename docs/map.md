@@ -174,6 +174,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/sky-clouds.ts](../src/render/sky-clouds.ts) +test
 - [src/render/sky-dome.ts](../src/render/sky-dome.ts)
 - [src/render/terrain.ts](../src/render/terrain.ts)
+- [src/render/world-handedness.ts](../src/render/world-handedness.ts) +test
 - [src/render/world-life.ts](../src/render/world-life.ts) +test
 - [src/render/world-particles.ts](../src/render/world-particles.ts) +test
 - [src/render/world-wind.ts](../src/render/world-wind.ts) +test +scenario
@@ -397,6 +398,8 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/generate-map.mjs](../tools/generate-map.mjs)
 - [tools/generate-ui-tokens.mjs](../tools/generate-ui-tokens.mjs)
 - [tools/gpu-guard.ts](../tools/gpu-guard.ts)
+- [tools/handedness-ground.mjs](../tools/handedness-ground.mjs)
+- [tools/handedness-standard.mjs](../tools/handedness-standard.mjs)
 - [tools/home-menu.browser.spec.ts](../tools/home-menu.browser.spec.ts)
 - [tools/idle-poses.browser.spec.ts](../tools/idle-poses.browser.spec.ts)
 - [tools/install-gitleaks.sh](../tools/install-gitleaks.sh)

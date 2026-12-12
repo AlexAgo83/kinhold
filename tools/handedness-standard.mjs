@@ -5,8 +5,8 @@
  * tile at interior, diagonal and seam samples, in both. `npm run handedness:standard` exits 1 on a miss.
  */
 import { fileURLToPath } from "node:url";
-import { Ray } from "@babylonjs/core/Culling/ray.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
+import { Ray } from "@babylonjs/core/Culling/ray.js";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -94,15 +94,31 @@ try {
 			);
 		}
 		const eastWanted = rightHanded ? 300.67 : 699.33;
-		expectWithin(`${handedness} 100 m east, screen x`, screens.east.x, eastWanted, 0.1);
-		expectWithin(`${handedness} 100 m north, screen y`, screens.north.y, 211.87, 0.1);
+		expectWithin(
+			`${handedness} 100 m east, screen x`,
+			screens.east.x,
+			eastWanted,
+			0.1,
+		);
+		expectWithin(
+			`${handedness} 100 m north, screen y`,
+			screens.north.y,
+			211.87,
+			0.1,
+		);
 
 		// (b) A ground tile through the real builder: the height a ray from above finds, against the height field.
-		const hill = (x, z) => 6 * Math.sin(x / 31) + 4 * Math.cos(z / 23) + 0.02 * x;
+		const hill = (x, z) =>
+			6 * Math.sin(x / 31) + 4 * Math.cos(z / 23) + 0.02 * x;
 		const side = 64;
 		const segments = 16;
 		const step = side / segments;
-		const tile = { x: 1024, z: 400, segments, material: new StandardMaterial("ground", scene) };
+		const tile = {
+			x: 1024,
+			z: 400,
+			segments,
+			material: new StandardMaterial("ground", scene),
+		};
 		const ground = buildFordGround(scene, side, hill, {}, tile);
 		ground.computeWorldMatrix(true);
 		ground.refreshBoundingInfo();
@@ -117,7 +133,10 @@ try {
 			diagonal: [
 				tile.x + 3.5 * step,
 				tile.z + 3.5 * step,
-				(x, z) => (hill(x + step / 2, z - step / 2) + hill(x - step / 2, z + step / 2)) / 2,
+				(x, z) =>
+					(hill(x + step / 2, z - step / 2) +
+						hill(x - step / 2, z + step / 2)) /
+					2,
 			],
 			// The shared edge with the next tile to the east: the last column of this tile.
 			seam: [tile.x + side, tile.z + 9 * step, (x, z) => hill(x, z)],

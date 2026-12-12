@@ -26,7 +26,9 @@ const allViews = [
 
 // KH_VIEWS=arrival,seam runs only those views.
 const wanted = process.env.KH_VIEWS?.split(",");
-const views = wanted ? allViews.filter(({ name }) => wanted.includes(name)) : allViews;
+const views = wanted
+	? allViews.filter(({ name }) => wanted.includes(name))
+	: allViews;
 
 const vite = await createServer({
 	root: fileURLToPath(new URL("../", import.meta.url)),
@@ -66,7 +68,9 @@ try {
 
 	// One saved game, with a fixed world seed, that every view loads.
 	await page.goto(base);
-	await page.getByRole("link", { name: "Nouvelle partie", exact: true }).click();
+	await page
+		.getByRole("link", { name: "Nouvelle partie", exact: true })
+		.click();
 	await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Avel");
 	await page.getByRole("button", { name: "Commencer la partie" }).click();
 	await page.locator("canvas[data-ready=true]").waitFor({ timeout: 120_000 });
@@ -80,7 +84,9 @@ try {
 		for (const { name, at, zoom, pitch, yaw = 0 } of views) {
 			const id = await page.evaluate(
 				({ at, zoom, pitch, yaw }) => {
-					const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
+					const slots = JSON.parse(
+						localStorage.getItem("kinfall.saves") ?? "[]",
+					);
 					for (const { save } of slots) {
 						for (const member of save.company) {
 							member.position.x = at.x;
@@ -104,7 +110,9 @@ try {
 			);
 			const query = handedness === "standard" ? "&handedness=standard" : "";
 			await page.goto(`${base}?region=1&load=1&slot=${id}${query}`);
-			await page.locator(".kf-loading").waitFor({ state: "hidden", timeout: 120_000 });
+			await page
+				.locator(".kf-loading")
+				.waitFor({ state: "hidden", timeout: 120_000 });
 			const canvas = page.locator(".kf-base-canvas[data-ready=true]");
 			await canvas.waitFor({ timeout: 60_000 });
 			// The ground tiles stream in after the first frame: wait for the detail tiles, then let the frames settle.
@@ -114,7 +122,9 @@ try {
 			}
 			await page.waitForTimeout(8000);
 			const file = `handedness-${handedness}-${name}.png`;
-			const png = await page.screenshot({ path: fileURLToPath(new URL(file, out)) });
+			const png = await page.screenshot({
+				path: fileURLToPath(new URL(file, out)),
+			});
 			shots[`${handedness}/${name}`] = png.toString("base64");
 		}
 	}
@@ -148,13 +158,17 @@ try {
 						const m = (y * width + (width - 1 - x)) * 4;
 						let worst = 0;
 						for (let channel = 0; channel < 3; channel++) {
-							const d = Math.abs(standard.data[s + channel] - mirrored.data[m + channel]);
+							const d = Math.abs(
+								standard.data[s + channel] - mirrored.data[m + channel],
+							);
 							worst = Math.max(worst, d);
 							sumDiff += d;
 						}
 						if (worst > 40) different++;
-						if (standard.data[s + 1] > standard.data[s + 2] + 15) groundStandard++;
-						if (mirrored.data[m + 1] > mirrored.data[m + 2] + 15) groundMirrored++;
+						if (standard.data[s + 1] > standard.data[s + 2] + 15)
+							groundStandard++;
+						if (mirrored.data[m + 1] > mirrored.data[m + 2] + 15)
+							groundMirrored++;
 						counted++;
 					}
 				return {
@@ -164,7 +178,11 @@ try {
 					coverageStandard: groundStandard / counted,
 				};
 			},
-			{ a: shots[`mirrored/${name}`], b: shots[`standard/${name}`], lowerShare },
+			{
+				a: shots[`mirrored/${name}`],
+				b: shots[`standard/${name}`],
+				lowerShare,
+			},
 		);
 		check(
 			`view ${name}: lower half, ${(result.share * 100).toFixed(2)} % of pixels differ by more than 40/255 from the mirrored render reflected, mean channel difference ${result.mean.toFixed(2)}`,
@@ -172,7 +190,8 @@ try {
 		check(
 			`view ${name}: ground coverage of the lower half, mirrored reflected ${(result.coverageMirrored * 100).toFixed(2)} %, standard ${(result.coverageStandard * 100).toFixed(2)} %, gap ${(Math.abs(result.coverageMirrored - result.coverageStandard) * 100).toFixed(2)} points`,
 		);
-		if (Math.abs(result.coverageMirrored - result.coverageStandard) > 0.02) failed = true;
+		if (Math.abs(result.coverageMirrored - result.coverageStandard) > 0.02)
+			failed = true;
 		writeFileSync(
 			fileURLToPath(new URL(`handedness-${name}.json`, out)),
 			JSON.stringify({ view: name, ...result }),
