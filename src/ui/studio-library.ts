@@ -157,6 +157,7 @@ export function studioLibrary<Id extends string>(
 		for (const [key, button] of buttons)
 			button.setAttribute("aria-pressed", String(category === key));
 		select(render());
+		rows.scrollTop = 0;
 	}
 
 	for (const [key, [label, , drawing]] of Object.entries(categories)) {
@@ -173,6 +174,7 @@ export function studioLibrary<Id extends string>(
 	rail.append(home);
 	search.oninput = () => {
 		render();
+		rows.scrollTop = 0;
 	};
 	return { rail, root, title, start: () => changeCategory("characters") };
 }

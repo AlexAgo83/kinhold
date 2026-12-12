@@ -7,14 +7,25 @@ import { element } from "./dom";
 import "./design-system";
 import type { fordPreferences } from "./ford-preferences";
 import { initializeMotion, setReducedMotion } from "./motion";
-import { rangeRow } from "./settings-range";
+import {
+	type CameraSettings,
+	cameraControls,
+	defaultCamera,
+	loadCamera,
+} from "./settings-camera";
+import {
+	displaySettings,
+	gameSettings,
+	presets,
+	settingsSection,
+} from "./settings-sections";
 import {
 	defaultSound,
 	loadSound,
 	type SoundLevels,
 	soundControls,
 } from "./settings-sound";
-import { settingButton, stepper } from "./settings-stepper";
+import { settingButton } from "./settings-stepper";
 import "./settings.css";
 
 export type Graphics = {
@@ -67,46 +78,9 @@ export type Settings = {
 	pauseOnFight: boolean;
 	jumpToAttacked: boolean;
 	sound: SoundLevels;
+	camera: CameraSettings;
 };
 
-const presets: Record<Exclude<Graphics["preset"], "custom">, Graphics> = {
-	low: {
-		preset: "low",
-		shadows: "lite",
-		occlusion: false,
-		bloom: false,
-		depthOfField: false,
-		vegetation: 0.5,
-		blur: 1,
-		resolution: 0.75,
-	},
-	medium: {
-		preset: "medium",
-		shadows: "full",
-		occlusion: false,
-		bloom: true,
-		depthOfField: true,
-		vegetation: 0.75,
-		blur: 1,
-		resolution: 1,
-	},
-	high: {
-		preset: "high",
-		shadows: "full",
-		occlusion: true,
-		bloom: true,
-		depthOfField: true,
-		vegetation: 1,
-		blur: 1,
-		resolution: 1,
-	},
-};
-const presetNames = {
-	low: "settingsPresetLow",
-	medium: "settingsPresetMedium",
-	high: "settingsPresetHigh",
-	custom: "settingsPresetCustom",
-} as const;
 const key = "kinfall.settings";
 // The Ford's own language switch already stores the language here.
 const languageKey = "kinfall.ford.language";
@@ -140,6 +114,7 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 		pauseOnFight: stored.pauseOnFight !== false,
 		jumpToAttacked: stored.jumpToAttacked === true,
 		sound: loadSound(stored.sound),
+		camera: loadCamera(stored.camera),
 	};
 }
 
@@ -282,9 +257,6 @@ export function settingsDialog(
 ) {
 	initializeMotion();
 	const { formatMessage } = translator;
-	const percent = new Intl.NumberFormat(translator.locale, {
-		style: "percent",
-	});
 	const dialog = element("dialog", "kf-settings kf-paper");
 	dialog.setAttribute("aria-label", formatMessage("settingsTitle"));
 	const rail = element("div", "kf-settings__rail");
@@ -328,202 +300,26 @@ export function settingsDialog(
 	const input = tab("settingsControls");
 	const sound = tab("settingsSound");
 	const game = tab("settingsGame");
-	const toggleOptions = [
-		[false, formatMessage("settingsOff")],
-		[true, formatMessage("settingsOn")],
-	] as const;
-	function choice<Value>(
-		panel: HTMLElement,
-		label: PlainMessage,
-		options: readonly (readonly [Value, string])[],
-		get: () => Value,
-		set: (value: Value) => void,
-		hint?: PlainMessage,
-	) {
-		const row = stepper(
-			translator,
-			label,
-			options,
-			get,
-			(value) => {
-				set(value);
-				change();
-			},
-			hint,
-		);
-		refresh.push(row.update);
-		panel.append(row.root);
-	}
-	const presetOptions = (["low", "medium", "high", "custom"] as const).map(
-		(preset) => [preset, formatMessage(presetNames[preset])] as const,
-	);
-	let custom = { ...settings.graphics, preset: "custom" as const };
-	choice(
+	const resetCustom = displaySettings(
 		display,
-		"settingsPreset",
-		presetOptions,
-		() => settings.graphics.preset,
-		(value) => {
-			settings.graphics = { ...(value === "custom" ? custom : presets[value]) };
-		},
-		"settingsQualityHint",
+		translator,
+		settings,
+		preferences,
+		change,
+		refresh,
 	);
-	const scales = Array.from({ length: 16 }, (_, index) => 75 + index * 5);
-	choice(
-		display,
-		"settingsScale",
-		scales.map((value) => [value, percent.format(value / 100)]),
-		() => preferences.values.scale,
-		(value) => preferences.set("scale", value),
-		"settingsScaleHint",
-	);
-	choice(
-		display,
-		"theme",
-		[
-			["system", formatMessage("settingsThemeAuto")],
-			["parchment", formatMessage("settingsThemeParchment")],
-			["dusk", formatMessage("settingsThemeDusk")],
-		] as const,
-		() => preferences.values.theme,
-		(value) => preferences.set("theme", value),
-		"settingsThemeHint",
-	);
-	choice(
-		display,
-		"settingsFrameLimit",
-		[30, 60, 120, 0].map((value) => [
-			value,
-			value
-				? new Intl.NumberFormat(translator.locale).format(value)
-				: formatMessage("settingsFrameUnlimited"),
-		]),
-		() => settings.frameLimit,
-		(value) => {
-			settings.frameLimit = value;
-		},
-		"settingsFrameLimitHint",
-	);
-	choice(
-		display,
-		"settingsPerformance",
-		[
-			[false, formatMessage("settingsHidden")],
-			[true, formatMessage("settingsShown")],
-		] as const,
-		() => settings.performancePanel,
-		(value) => {
-			settings.performancePanel = value;
-		},
-		"settingsPerformanceHint",
-	);
-	for (const [name, label, hint] of [
-		["pauseOnFight", "settingsPauseOnFight", "settingsPauseOnFightHint"],
-		["jumpToAttacked", "settingsJumpToAttacked", "settingsJumpToAttackedHint"],
-	] as const) {
-		const row = element("label", "kf-settings__row");
-		const description = element("span", "kf-settings__description");
-		const title = element("strong", "", formatMessage(label));
-		const detail = element("small", "", formatMessage(hint));
-		title.id = `label-${name}`;
-		detail.id = `hint-${name}`;
-		const box = element("input");
-		box.type = "checkbox";
-		box.setAttribute("aria-labelledby", title.id);
-		box.setAttribute("aria-describedby", detail.id);
-		box.addEventListener("change", () => {
-			settings[name] = box.checked;
-			change();
-		});
-		refresh.push(() => {
-			box.checked = settings[name];
-		});
-		description.append(title, detail);
-		row.append(description, box);
-		display.append(row);
-	}
-	choice(
-		display,
-		"settingsAnimations",
-		[
-			[false, formatMessage("settingsAnimationsAll")],
-			[true, formatMessage("settingsAnimationsReduced")],
-		] as const,
-		() => document.documentElement.hasAttribute("data-reduce-motion"),
-		(value) => setReducedMotion(value),
-		"settingsAnimationsHint",
-	);
-
-	const advanced = element("details", "kf-settings__advanced");
-	advanced.append(element("summary", "", formatMessage("settingsAdvanced")));
-	const tune = (values: Partial<Graphics>) => {
-		custom = { ...settings.graphics, ...values, preset: "custom" };
-		settings.graphics = custom;
-	};
-	choice(
-		advanced,
-		"settingsShadows",
-		[
-			["off", formatMessage("settingsShadowsOff")],
-			["lite", formatMessage("settingsShadowsLite")],
-			["full", formatMessage("settingsShadowsFull")],
-		] as const,
-		() => settings.graphics.shadows,
-		(value) => tune({ shadows: value }),
-		"settingsShadowsHint",
-	);
-	for (const [name, label] of [
-		["occlusion", "settingsOcclusion"],
-		["bloom", "settingsBloom"],
-		["depthOfField", "settingsDepthOfField"],
-	] as const)
-		choice(
-			advanced,
-			label,
-			toggleOptions,
-			() => settings.graphics[name],
-			(value) => tune({ [name]: value }),
-		);
-	for (const [name, label, min, max] of [
-		["vegetation", "settingsVegetation", 0.25, 1],
-		["blur", "settingsBlur", 0.25, 2],
-		["resolution", "settingsResolution", 0.5, 1],
-	] as const) {
-		const row = rangeRow(
-			formatMessage(label),
-			[min, max, 0.05],
-			percent.format,
-			() => settings.graphics[name],
-			(value) => {
-				tune({ [name]: value });
-				change();
-			},
-		);
-		advanced.append(row.root);
-		refresh.push(row.update);
-	}
-	display.append(advanced);
-
+	const camera = settingsSection(input, translator, "settingsCameraSection");
+	refresh.push(...cameraControls(translator, settings.camera, camera, change));
+	const touches = settingsSection(input, translator, "settingsKeysSection");
 	const bindings = keyControls(translator, settings, dialog, change);
-	input.append(bindings.list);
+	touches.append(bindings.list);
 	refresh.push(...bindings.refresh);
 	refresh.push(...soundControls(translator, settings.sound, sound, change));
-	choice(
-		game,
-		"language",
-		[
-			["fr", formatMessage("french")],
-			["en", formatMessage("english")],
-		] as const,
-		() => settings.language,
-		(value) => {
-			settings.language = value;
-		},
-	);
+	gameSettings(game, translator, settings, change, refresh);
 
 	const footer = element("footer", "kf-settings__footer");
 	const defaults = settingButton(formatMessage("settingsDefaults"), () => {
-		custom = { ...presets.high, preset: "custom" };
+		resetCustom();
 		settings.graphics = { ...presets.high };
 		Object.assign(settings.keys, defaultKeys);
 		settings.frameLimit = 60;
@@ -532,6 +328,7 @@ export function settingsDialog(
 		settings.pauseOnFight = true;
 		settings.jumpToAttacked = false;
 		Object.assign(settings.sound, defaultSound);
+		Object.assign(settings.camera, defaultCamera);
 		preferences.set("scale", 100);
 		preferences.set("theme", "system");
 		setReducedMotion(false);
