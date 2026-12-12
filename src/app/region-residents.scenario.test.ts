@@ -49,8 +49,18 @@ it("keeps the card on the same resident through a day, and says when it dies", (
 	expect(inspectedResident(later.frames()[1] as never).doing).toBe("dead");
 });
 
-it("replays ten hours of a camp, fire and raid in the same order at x1 and in an x10 burst", () => {
-	const simulate = (speed: 1 | 10) => {
+// Ten hours of a camp, fire and raid, run once per speed and shared by the tests below.
+const replays = new Map<number, ReturnType<typeof simulate>>();
+const replay = (speed: 1 | 10) => {
+	let result = replays.get(speed);
+	if (!result) {
+		result = simulate(speed);
+		replays.set(speed, result);
+	}
+	return result;
+};
+
+function simulate(speed: 1 | 10) {
 		const clock = regionTime(17);
 		clock.start(0);
 		clock.setSpeed(speed, 0);
@@ -179,13 +189,18 @@ it("replays ten hours of a camp, fire and raid in the same order at x1 and in an
 				.snapshot()
 				.dogs.map(({ health, state }) => ({ health, state })),
 		};
-	};
+}
 
-	const normal = simulate(1);
-	const fast = simulate(10);
+it("replays ten hours of a camp at x1 with its bandits, fire lit and fire out", () => {
+	const normal = replay(1);
 	expect(normal.events).toContain("hudEventBanditsSeen");
 	expect(normal.events).toContain("hudEventFireLit");
 	expect(normal.events).toContain("hudEventFireOut");
+});
+
+it("replays ten hours of a camp, fire and raid in the same order at x1 and in an x10 burst", () => {
+	const normal = replay(1);
+	const fast = replay(10);
 	expect(fast.events).toEqual(normal.events);
 	expect(fast.calendar).toEqual({ day: 2, hour: 3 });
 	expect(fast.calendar).toEqual(normal.calendar);
