@@ -16,7 +16,8 @@ const SMALL_GRID = 65;
  */
 let fullTile: Tile | undefined;
 function fixedFullTile(): Tile {
-	fullTile ??= generateTile(7, 8, 0);
+	// Pinned as it was before the generated start area (M-2005), which reaches this tile of Thistlewake.
+	fullTile ??= generateTile(7, 8, 0, undefined, { startProfile: false });
 	return fullTile;
 }
 
@@ -69,7 +70,8 @@ function coarseTile(tx: number, ty: number): Tile {
 	const key = `${tx},${ty}`;
 	let tile = coarseTiles.get(key);
 	if (!tile) {
-		tile = generateTile(7, tx, ty, SPACING);
+		// Pinned as they were before the biome profiles: the generated start area (M-2005) switched off.
+		tile = generateTile(7, tx, ty, SPACING, { startProfile: false });
 		coarseTiles.set(key, tile);
 	}
 	return tile;
@@ -108,7 +110,7 @@ test("the corner sample of four tiles is the same in all of them", () => {
 
 test("a coarse copy of a tile holds the very same heights as the full tile at the same positions", () => {
 	const full = fixedFullTile();
-	const coarse = generateTile(7, 8, 0, 16);
+	const coarse = generateTile(7, 8, 0, 16, { startProfile: false });
 	const stride = 8;
 	for (let row = 0; row < 65; row++) {
 		for (let column = 0; column < 65; column++) {
@@ -181,7 +183,10 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 		[-1, 0, 2720321255, 1596604463],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
-		const tile = generateTile(7, tx, ty, SMALL_SPACING);
+		// As they were before the generated start area (M-2005), which reshapes these two Thistlewake tiles.
+		const tile = generateTile(7, tx, ty, SMALL_SPACING, {
+			startProfile: false,
+		});
 		expect(checksum(tile.heights), `heights at tile ${tx}, ${ty}`).toBe(
 			heights,
 		);

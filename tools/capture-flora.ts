@@ -14,7 +14,7 @@ import {
 	waitFloraBuilt,
 } from "./capture-generated-tile";
 import { click } from "./capture-helmet";
-import { startPairShots } from "./capture-start-pair";
+import { arrivalPairShots, startPairShots } from "./capture-start-pair";
 
 const french = JSON.parse(
 	readFileSync(new URL("../src/ui/catalogs/fr.json", import.meta.url), "utf8"),
@@ -33,6 +33,8 @@ export async function biomeLookShots(
 ) {
 	if (which === "start-pair")
 		return startPairShots(page, canvas, shot, face, () => saveFromMenu(page));
+	if (which === "arrival-pair")
+		return arrivalPairShots(page, canvas, shot, face, () => saveFromMenu(page));
 	if (which && which in waterSpots)
 		return waterShots(page, canvas, shot, face, which);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;

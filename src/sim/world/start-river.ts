@@ -95,7 +95,14 @@ function half(
  * The line indexed twice: within the carving reach for every 2 m sample, within the valley for the lattice;
  * and the line itself, for its bed.
  */
-type StartRiver = { carve: Index; valley: Index; line: Point[]; bed?: Bed };
+type StartRiver = {
+	carve: Index;
+	valley: Index;
+	line: Point[];
+	/** The bed, set for the channel depth `bedFull`: another depth sets it again. */
+	bed?: Bed;
+	bedFull?: number;
+};
 
 /** The share of the channel's depth left at the ford, and how far its shallows reach, in metres. */
 const fordDepth = 0.15;
@@ -124,6 +131,21 @@ export function startChannelDepth(
 	);
 }
 
+/** The point of the river's line nearest its ford where the channel has its full depth: deep enough to swim. */
+export function startDeepWater(seed: number): { x: number; y: number } {
+	const ford = startFord(seed);
+	let best = { x: ford.x, y: ford.y };
+	let nearest = Number.POSITIVE_INFINITY;
+	for (const [x, y] of startRiver(seed).line) {
+		const distance = Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2);
+		if (distance >= fordFade && distance < nearest) {
+			nearest = distance;
+			best = { x, y };
+		}
+	}
+	return best;
+}
+
 /** The bed of the river along its line: points every `bedStep` metres and the bed height at each. */
 type Bed = { x: Float64Array; y: Float64Array; height: Float64Array };
 
@@ -139,8 +161,24 @@ export function startBedAt(
 	y: number,
 	full: number,
 ): number {
+	return startRiverNear(seed, x, y, full).bed;
+}
+
+/**
+ * The point of the start river's line nearest (x, y): how far it is, in metres, at any distance (the
+ * indexes stop at the valley's edge), and the bed there. What a new game's arrival reads of the river.
+ */
+export function startRiverNear(
+	seed: number,
+	x: number,
+	y: number,
+	full: number,
+): { distance: number; bed: number } {
 	const river = startRiver(seed);
-	river.bed ??= bedOf(seed, river.line, full);
+	if (!river.bed || river.bedFull !== full) {
+		river.bed = bedOf(seed, river.line, full);
+		river.bedFull = full;
+	}
 	const { x: xs, y: ys, height } = river.bed;
 	let best = Number.POSITIVE_INFINITY;
 	let bed = 0;
@@ -164,7 +202,7 @@ export function startBedAt(
 				((height[k + 1] as number) - (height[k] as number)) * t;
 		}
 	}
-	return bed;
+	return { distance: Math.sqrt(best), bed };
 }
 
 function bedOf(seed: number, line: Point[], full: number): Bed {

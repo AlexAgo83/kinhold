@@ -9,7 +9,7 @@ test("with the start profile a tile at the ford has a river bed", () => {
 	const ty = Math.floor(ford.y / 1024);
 	const spacing = 8;
 	const grid = 1024 / spacing + 1;
-	const plain = generateTile(seed, tx, ty, spacing);
+	const plain = generateTile(seed, tx, ty, spacing, { startProfile: false });
 	const profiled = generateTile(seed, tx, ty, spacing, { startProfile: true });
 	const bed = (pixels: Uint8Array) => {
 		let count = 0;

@@ -58,7 +58,7 @@ export type SessionSave = {
 
 /** The current save format. Each older version has one upgrade step below, so old saves keep loading. */
 export type RegionSave = {
-	version: 10;
+	version: 11;
 	scene: "region";
 	region: typeof regionId;
 	day: number;
@@ -74,10 +74,18 @@ export type RegionSave = {
 	session?: SessionSave;
 	/** The seed of the generated world beyond the baked area, drawn at a new game; older saves have the default. */
 	worldSeed: number;
+	/**
+	 * Saved on the baked start square, before the start was generated (M-2005): once loaded, the company arrives
+	 * at the generated arrival as a new game would, and its camp moves with it (`moveSession` in save-moved.ts).
+	 */
+	moved?: true;
 };
 
+/** Version 10 was saved on the baked start square, where version 11 stands on the generated start. */
+type RegionSaveV10 = Omit<RegionSave, "version" | "moved"> & { version: 10 };
+
 /** Version 9 could hold the five generated garments taken out of the game (save-rejected-garments.ts). */
-type RegionSaveV9 = Omit<RegionSave, "version"> & { version: 9 };
+type RegionSaveV9 = Omit<RegionSaveV10, "version"> & { version: 9 };
 
 /** Version 8 had no world seed, where version 9 keeps one: an older save keeps the world it always had. */
 type RegionSaveV8 = Omit<RegionSave, "version" | "worldSeed"> & { version: 8 };
@@ -121,6 +129,7 @@ const companionOffsets = [
 export function upgradeSave(stored: unknown): RegionSave | null {
 	let save = stored as
 		| RegionSave
+		| RegionSaveV10
 		| RegionSaveV9
 		| RegionSaveV8
 		| RegionSaveV7
@@ -189,6 +198,7 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 		save = { ...save, version: 9, worldSeed: defaultWorldSeed };
 	if (save?.version === 9)
 		save = { ...withoutRejectedGarments(save), version: 10 };
+	if (save?.version === 10) save = { ...save, version: 11, moved: true };
 	if (!validSave(save as RegionSave | null)) return null;
 	const valid = save as RegionSave;
 	// Face settings, colours and skin layers come from the player's storage: keep the known ones, clamped, whatever the
@@ -245,7 +255,7 @@ const slotsKey = "kinfall.saves";
 
 function validSave(save: RegionSave | null): save is RegionSave {
 	if (
-		save?.version === 10 &&
+		save?.version === 11 &&
 		save.scene === "region" &&
 		save.region === regionId &&
 		Array.isArray(save.company) &&
@@ -442,7 +452,7 @@ export function snapshot(
 	game?: SessionSave,
 ): RegionSave {
 	return {
-		version: 10,
+		version: 11,
 		scene: "region",
 		region: regionId,
 		...time,

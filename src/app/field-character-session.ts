@@ -155,9 +155,10 @@ export function fieldCharacterSession(
 			);
 			shake(profile, comfort.morale);
 		}
-		// Cold nights and rain wear down a member left out in them, as they stand at this hour.
-		const weather = weatherOn(now);
-		if (hours > 0 && weather.fatigue > 0) {
+		// Cold nights and rain wear down a member left out in them, as they stand at this hour. Read only when
+		// time has passed: a member is settled several times a field step, and the worn garments cost.
+		const weather = hours > 0 ? weatherOn(now) : undefined;
+		if (weather && weather.fatigue > 0) {
 			profile.needs.fatigue = Math.min(
 				100,
 				profile.needs.fatigue + weather.fatigue * hours,

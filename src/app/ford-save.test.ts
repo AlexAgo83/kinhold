@@ -21,7 +21,7 @@ import {
 } from "./ford-save";
 
 const save: RegionSave = {
-	version: 10,
+	version: 11,
 	worldSeed: 1234,
 	scene: "region",
 	region: "thistlewake",
@@ -47,7 +47,7 @@ const version3 = { ...save, version: 3 };
 
 test("a version 2 save upgrades to the leader and two generated companions beside them", () => {
 	const upgraded = upgradeSave(version2);
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(upgraded?.selected).toBe(0);
 	expect(upgraded?.company).toHaveLength(3);
 	expect(upgraded?.company[0]).toEqual(save.company[0]);
@@ -64,7 +64,7 @@ test("a version 3 save of one character gains two companions within three metres
 	const old = { ...version3, company: [leader] };
 	const upgraded = upgradeSave(old);
 	if (!upgraded) throw new Error("Expected an upgraded save");
-	expect(upgraded.version).toBe(10);
+	expect(upgraded.version).toBe(11);
 	expect(upgraded.company).toHaveLength(3);
 	expect(upgraded.company[0]).toEqual({
 		...leader,
@@ -106,7 +106,7 @@ test("a version 4 save wraps each character's scripted wound in a list", () => {
 		],
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(upgraded?.company[0]?.sheet?.profile.wounds).toEqual([
 		{ ...wound, bleeding: false },
 	]);
@@ -121,7 +121,7 @@ test("a version 5 save gives each character the modelled face, and face settings
 		company: [{ ...save.company[0], character }, save.company[0]],
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(upgraded?.company[0]?.character?.face).toEqual({});
 	expect(upgraded?.company[1]?.character).toBeNull();
 	const stored = {
@@ -153,7 +153,7 @@ test("a version 6 save turns each old hair tone index into the same colour, and 
 		})),
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(
 		upgraded?.company.map(({ character }) => character?.hairColour),
 	).toEqual(["#38281d", "#815835", undefined]);
@@ -195,7 +195,7 @@ test("a version 7 save turns each old skin tone index into the closest palette t
 		})),
 	};
 	const upgraded = upgradeSave(old);
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(
 		upgraded?.company.map(({ character }) => character?.skinColour),
 	).toEqual(["#e9c09e", "#c08d7a", "#a87553", undefined]);
@@ -242,7 +242,7 @@ test("a new game saves and loads outside a secure context, where randomUUID is m
 test("a version 8 save has no world seed and keeps the default world it always had", () => {
 	const { worldSeed: _, ...kept } = save;
 	const upgraded = upgradeSave({ ...kept, version: 8 });
-	expect(upgraded?.version).toBe(10);
+	expect(upgraded?.version).toBe(11);
 	expect(upgraded?.worldSeed).toBe(1);
 	expect(upgraded?.company).toEqual(save.company);
 });

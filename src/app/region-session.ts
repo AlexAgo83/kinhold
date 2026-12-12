@@ -71,6 +71,7 @@ import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
 import { rightClick } from "./right-click";
+import { moveSession } from "./save-moved";
 import { cameraOnMap } from "./world-map-camera";
 import { type MapWhere, worldMapSession } from "./world-map-session";
 import { drawWorldSeed } from "./world-seed";
@@ -129,8 +130,12 @@ export async function startRegionSession(
 		journal,
 		warm: (index: number) => warmth(index),
 	};
+	// A save from the baked start square (M-2005) arrives where a new game would: its places are left behind.
+	const moved = loaded?.moved === true;
 	const company = regionCompany(
-		loaded?.company ?? newCompany(),
+		moved && loaded
+			? loaded.company.map(({ position: _, heading: __, ...member }) => member)
+			: (loaded?.company ?? newCompany()),
 		startingHour,
 		gameHours,
 		companyHooks,
@@ -470,7 +475,8 @@ export async function startRegionSession(
 					worldSeed,
 					coarseWorld.range,
 					undefined,
-					new URLSearchParams(location.search).get("start") === "generated",
+					// The generated start is the game's start (M-2005); `?start=baked` keeps the baked square.
+					new URLSearchParams(location.search).get("start") !== "baked",
 				),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
@@ -486,7 +492,7 @@ export async function startRegionSession(
 					}),
 				hour: () => gameHours() % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
-				camera: loaded?.camera,
+				camera: moved ? undefined : loaded?.camera,
 				sheetOpen: () => sheetOpen,
 				frame: () => frame(),
 				selected: () => leader,
@@ -521,6 +527,13 @@ export async function startRegionSession(
 		hud.fail();
 		return;
 	}
+	// The camp of a save from the baked square moves by the leader's move to the generated arrival.
+	const savedLeader = loaded?.company[loaded.selected]?.position;
+	const arrivedAt = view.placements()[leader]?.position;
+	const session =
+		moved && savedLeader && arrivedAt
+			? moveSession(loaded?.session, savedLeader, arrivedAt)
+			: loaded?.session;
 	// A resident keeps itself by its own fire beside the arrival clearing (docs/design/npc-life.md); a load draws it again.
 	const campSize = campSizeOf(worldSeed);
 	/** The resident whose card shows, by its place in the camp, until another click or Escape. */
@@ -539,8 +552,8 @@ export async function startRegionSession(
 			died: (index, deer, hours) => loot.leave(index, deer, [], true, hours),
 			take: loot.takeGame,
 		}),
-		saved: loaded?.session,
-		savedOlder: loaded?.session?.resident,
+		saved: session,
+		savedOlder: session?.resident,
 		company: () => view?.placements()[leader]?.position,
 		// Dead, it lies as a raider's body would: searched, its things taken, and kept by the save with the loot.
 		died: (at, items, index, name) => {
@@ -893,10 +906,12 @@ export async function startRegionSession(
 		update();
 	}
 	if (loaded) {
-		loaded.company.forEach((saved, index) => {
-			if (saved.orders) company[index]?.orders.restore(saved.orders);
-		});
-		const game = loaded.session;
+		// Orders toward the places left behind are dropped with them.
+		if (!moved)
+			loaded.company.forEach((saved, index) => {
+				if (saved.orders) company[index]?.orders.restore(saved.orders);
+			});
+		const game = session;
 		if (game) {
 			pack.restore(game.pack ?? {});
 			camp.restore(game.camp);
@@ -913,7 +928,8 @@ export async function startRegionSession(
 	clock.start();
 	// The fresh clock runs at speed 1: give it the speed a save restored (a game saved paused loads paused).
 	if (clockSpeed !== 1) clock.setSpeed(clockSpeed);
-	record("arrived", view.player());
+	if (moved) journal((msg) => msg("hudEventMoved"), view.player());
+	else record("arrived", view.player());
 	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();
 	let companyLost = false;

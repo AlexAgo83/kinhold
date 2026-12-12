@@ -79,8 +79,9 @@ const upgraded = () => {
 	return save;
 };
 
-test("a version 9 save loads as version 10", () => {
-	expect(upgraded().version).toBe(10);
+test("a version 9 save loads as version 11, moved to the generated start", () => {
+	expect(upgraded().version).toBe(11);
+	expect(upgraded().moved).toBe(true);
 });
 
 test("a rejected item in a member's pack grid is dropped and the kept ones stay where they were", () => {
