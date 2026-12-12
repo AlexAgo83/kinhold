@@ -9,9 +9,15 @@ const notice = (dog: Dog) => (dog.kind === "bandit" ? 14 : 18);
 /** A sneaking member is seen at half the distance, a running one from further off. */
 const gaitNotice: Record<Gait, number> = { sneak: 0.5, walk: 1, run: 1.4 };
 
-/** How close a member walking at `gait` comes before a wanderer turns on them; another hostile at the walking distance. */
-export const aggro = (dog: Dog, gait: Gait = "walk") =>
-	notice(dog) * gaitNotice[gait];
+/** The share of the noticing distance a level 100 Stealth takes off: level 1 is almost unchanged. */
+const stealthCut = 0.4;
+
+/**
+ * How close a member walking at `gait` comes before a wanderer turns on them; another hostile at the walking
+ * distance. The member's Stealth level (1 to 100) shortens it.
+ */
+export const aggro = (dog: Dog, gait: Gait = "walk", stealth = 1) =>
+	notice(dog) * gaitNotice[gait] * (1 - (stealthCut * stealth) / 100);
 
 const gap = (a: MapPoint, b: MapPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 

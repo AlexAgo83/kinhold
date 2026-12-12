@@ -23,6 +23,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/field-cooking.test.ts](../src/app/field-cooking.test.ts)
 - [src/app/field-exposure.test.ts](../src/app/field-exposure.test.ts)
 - [src/app/field-medicine.test.ts](../src/app/field-medicine.test.ts)
+- [src/app/field-stealth.test.ts](../src/app/field-stealth.test.ts)
 - [src/app/fighter-bodies.test.ts](../src/app/fighter-bodies.test.ts)
 - [src/app/ford-input.ts](../src/app/ford-input.ts) +test
 - [src/app/ford-save-snapshot.ts](../src/app/ford-save-snapshot.ts)

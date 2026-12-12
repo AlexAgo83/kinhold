@@ -97,19 +97,22 @@ test("a wanderer roams while no one is near, and stays on walkable ground", () =
 
 test("a wanderer turns on a member within its noticing distance, nearer for one who sneaks", () => {
 	const [wolf] = findBand(5, 0, true) as [Dog];
-	expect(aggro(wolf, "sneak")).toBeLessThan(aggro(wolf, "walk"));
-	expect(aggro(wolf, "walk")).toBeLessThan(aggro(wolf, "run"));
+	// The members of this test are scouts, so their Stealth level shortens the distance too.
+	const level = member(0, 0, "walk").profile.stats.stealth.level;
+	const aggroOf = (gait: Gait) => aggro(wolf, gait, level);
+	expect(aggroOf("sneak")).toBeLessThan(aggroOf("walk"));
+	expect(aggroOf("walk")).toBeLessThan(aggroOf("run"));
 	const meet = (gait: Gait, distance: number) => {
 		const dog: Dog = { ...wolf, band: 1, bound: undefined, rest: undefined };
 		const prey = member(dog.x + distance, dog.y, gait);
 		stepPack([dog], [prey], 1, 0.1, seededRandom(2), 12, [0]);
 		return dog.state;
 	};
-	const between = (aggro(wolf, "sneak") + aggro(wolf, "walk")) / 2;
+	const between = (aggroOf("sneak") + aggroOf("walk")) / 2;
 	expect(meet("walk", between)).toBe("chase");
 	expect(meet("sneak", between)).toBe("roam");
-	expect(meet("run", aggro(wolf, "run") - 0.5)).toBe("chase");
-	expect(meet("walk", aggro(wolf, "walk") + 0.5)).toBe("roam");
+	expect(meet("run", aggroOf("run") - 0.5)).toBe("chase");
+	expect(meet("walk", aggroOf("walk") + 0.5)).toBe("roam");
 });
 
 test("wandering wolves and raiders that meet fight each other until one side gives way", () => {
@@ -130,4 +133,13 @@ test("wandering wolves and raiders that meet fight each other until one side giv
 		true,
 	);
 	expect(over()).toBe(true);
+});
+
+test("a higher Stealth level shortens the distance a wanderer notices a member from", () => {
+	const [wolf] = findBand(5, 0, true) as [Dog];
+	expect(aggro(wolf, "walk", 100)).toBeCloseTo(aggro(wolf, "walk", 0) * 0.6);
+	expect(aggro(wolf, "walk", 100)).toBeLessThan(aggro(wolf, "walk", 1));
+	// Level 1 is almost unchanged, and it is the default.
+	expect(aggro(wolf, "walk", 1)).toBe(aggro(wolf, "walk"));
+	expect(aggro(wolf, "walk", 1) / aggro(wolf, "walk", 0)).toBeGreaterThan(0.99);
 });
