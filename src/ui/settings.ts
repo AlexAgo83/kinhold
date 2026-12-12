@@ -84,6 +84,8 @@ export type Settings = {
 	/** Stop the clock at the first sighting or blow in an encounter. */
 	pauseOnFight: boolean;
 	jumpToAttacked: boolean;
+	/** A new game starts with the player and two companions; off, with the player alone. */
+	startWithThree: boolean;
 	sound: SoundLevels;
 	playlist: PlaylistSettings;
 	camera: CameraSettings;
@@ -124,6 +126,7 @@ export function loadSettings(
 		performancePanel: stored.performancePanel === true,
 		pauseOnFight: stored.pauseOnFight !== false,
 		jumpToAttacked: stored.jumpToAttacked === true,
+		startWithThree: stored.startWithThree === true,
 		sound: loadSound(stored.sound),
 		playlist: loadPlaylist(stored.playlist, playlistTracks),
 		camera: loadCamera(stored.camera),
@@ -348,6 +351,7 @@ export function settingsDialog(
 		settings.performancePanel = false;
 		settings.pauseOnFight = true;
 		settings.jumpToAttacked = false;
+		settings.startWithThree = false;
 		Object.assign(settings.sound, defaultSound);
 		Object.assign(settings.playlist, loadPlaylist());
 		Object.assign(settings.camera, defaultCamera);

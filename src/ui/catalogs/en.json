@@ -984,6 +984,8 @@
 	"combatFleeKey": "U",
 	"markFight": "In a fight",
 	"markDown": "Down",
+	"settingsStartWithThree": "Start with 3 characters",
+	"settingsStartWithThreeHint": "Starts a new game with the player and two companions. Off, the player starts alone. Saved games keep their company.",
 	"settingsPauseOnFight": "Pause when attacked",
 	"settingsPauseOnFightHint": "Stop time once per encounter when hostiles are spotted or a unit is hit.",
 	"settingsJumpToAttacked": "Centre the camera on the attacked unit",

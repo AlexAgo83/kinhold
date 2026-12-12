@@ -984,6 +984,8 @@
 	"combatFleeKey": "U",
 	"markFight": "Au combat",
 	"markDown": "À terre",
+	"settingsStartWithThree": "Démarrer à 3",
+	"settingsStartWithThreeHint": "Une nouvelle partie commence avec le joueur et deux compagnons. Désactivé, le joueur commence seul. Les parties sauvegardées gardent leur groupe.",
 	"settingsPauseOnFight": "Pause quand on est attaqué",
 	"settingsPauseOnFightHint": "Arrête le temps une fois par rencontre quand des ennemis sont repérés ou qu’une unité reçoit un coup.",
 	"settingsJumpToAttacked": "Centrer la caméra sur l'unité attaquée",

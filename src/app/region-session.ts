@@ -140,7 +140,7 @@ export async function startRegionSession(
 	const company = regionCompany(
 		moved && loaded
 			? loaded.company.map(({ position: _, heading: __, ...member }) => member)
-			: (loaded?.company ?? newCompany()),
+			: (loaded?.company ?? newCompany(settings.startWithThree)),
 		startingHour,
 		gameHours,
 		companyHooks,

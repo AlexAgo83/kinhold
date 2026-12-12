@@ -2,6 +2,7 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { type SkinLayers, withColours } from "./character-colours";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
+import { loadSettings } from "./settings";
 import { creatorPreviewPane } from "./character-creator-preview";
 import type { FaceSettings } from "./character-face";
 import type { SheetIdentity } from "./character-sheet-model";
@@ -121,6 +122,10 @@ export function mountCharacterCreator(
 	const families = creatorFamilies(translator, character, preview, load);
 	const group = creatorMembers(translator, members, choose, reroll);
 	pane.root.append(group.root);
+	// The group tabs and the companion button show only when a new game starts with three.
+	const withCompanions = loadSettings(translator.locale).startWithThree;
+	group.root.hidden = !withCompanions;
+	group.again.hidden = !withCompanions;
 	const identity = element("section", "kf-creator__identity kf-paper");
 	const details = element("div", "kf-creator__details");
 

@@ -273,11 +273,12 @@ export function gameSettings(
 		},
 	);
 
-	const combat = settingsSection(panel, translator, "settingsCombatSection");
-	for (const [name, label, hint] of [
-		["pauseOnFight", "settingsPauseOnFight", "settingsPauseOnFightHint"],
-		["jumpToAttacked", "settingsJumpToAttacked", "settingsJumpToAttackedHint"],
-	] as const) {
+	const toggle = (
+		section: HTMLElement,
+		name: "pauseOnFight" | "jumpToAttacked" | "startWithThree",
+		label: Parameters<typeof formatMessage>[0],
+		hint: Parameters<typeof formatMessage>[0],
+	) => {
 		const row = element("label", "kf-settings__row");
 		const description = element("span", "kf-settings__description");
 		const title = element("strong", "", formatMessage(label));
@@ -297,6 +298,16 @@ export function gameSettings(
 		});
 		description.append(title, detail);
 		row.append(description, box);
-		combat.append(row);
-	}
+		section.append(row);
+	};
+	toggle(
+		general,
+		"startWithThree",
+		"settingsStartWithThree",
+		"settingsStartWithThreeHint",
+	);
+
+	const combat = settingsSection(panel, translator, "settingsCombatSection");
+	toggle(combat, "pauseOnFight", "settingsPauseOnFight", "settingsPauseOnFightHint");
+	toggle(combat, "jumpToAttacked", "settingsJumpToAttacked", "settingsJumpToAttackedHint");
 }
