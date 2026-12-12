@@ -58,7 +58,6 @@ export function fixGroundBump(
 		`map=vec3(${sx}.*map.x,${sy}.*map.y,${sz}.*map.z);return normalize(TBN*map);`,
 	);
 	bumpFixed = true;
-	console.info(`CHECK ground bump signs ${sx} ${sy} ${sz}`);
 }
 
 /** The `groundDebug` value of the page URL (capture tool only): "raw" keeps the shader, "nobump" drops the detail normals. */
@@ -73,5 +72,5 @@ export function groundFlag(
 	name: string,
 	search = typeof location === "undefined" ? "" : location.search,
 ) {
-	return (groundDebug(search) ?? "").split("+").includes(name);
+	return (groundDebug(search) ?? "").split(/[+ ]/).includes(name);
 }
