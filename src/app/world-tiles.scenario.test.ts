@@ -6,6 +6,7 @@ import { hex, sameEdge, tileInfo } from "./world-tiles";
 // The tiles of seed 7 as the game generates them. The generator's golden test pins tile 8,0 without the
 // generated start (tile-field.scenario.test.ts); the studio reads it as the game does, with it (M-2005).
 // Re-pinned by M-2049: the grain of the Thistlewake profile on two turned lattices.
+// Ground re-pinned by M-2064: Thistlewake's meadow wears to earth at a gentler slope (heights unchanged).
 const cache = new Map<string, ReturnType<typeof tileInfo>>();
 const tile = (tx: number, ty: number) => {
 	const key = `${tx}|${ty}`;
@@ -20,7 +21,7 @@ const tile = (tx: number, ty: number) => {
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
 	expect(fixed.heights).toBe(3434414436);
-	expect(fixed.ground).toBe(4048041973);
+	expect(fixed.ground).toBe(2098616393);
 	expect(hex(fixed.heights)).toBe("ccb50164");
 });
 
