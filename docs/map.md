@@ -308,6 +308,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/loading.css](../src/ui/loading.css)
 - [src/ui/loot-hud.css](../src/ui/loot-hud.css)
 - [src/ui/loot-panel.ts](../src/ui/loot-panel.ts)
+- [src/ui/loot-reveal.ts](../src/ui/loot-reveal.ts) +test
 - [src/ui/loot-selection.ts](../src/ui/loot-selection.ts) +test
 - [src/ui/main-menu.css](../src/ui/main-menu.css)
 - [src/ui/model-viewer.css](../src/ui/model-viewer.css)

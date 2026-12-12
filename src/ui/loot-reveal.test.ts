@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { doublePress, markerRange, revealKey, withinRange } from "./loot-reveal";
+import {
+	doublePress,
+	markerRange,
+	revealKey,
+	withinRange,
+} from "./loot-reveal";
 
 test("markers show up to 500 metres from the camera and not beyond", () => {
 	expect(markerRange).toBe(500);
