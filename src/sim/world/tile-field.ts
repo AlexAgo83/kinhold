@@ -1,7 +1,7 @@
 import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
-import type { BiomeProfile } from "./biome-profile";
+import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import { thistlewake } from "./biome-thistlewake";
 import {
@@ -95,6 +95,10 @@ const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 // Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
 // points across, one more than the bilinear read (M-2033).
 const latticeSide = tileSize / coarseCell + 5;
+/** The cut of a ravine or gully, in metres, under which the grain is calmed out on its floor (M-2056). */
+const calmCut = 0.6;
+/** How much of the grain the floor of a ravine or gully loses. */
+const calmShare = 0.6;
 /** Beyond this much of the hills kept at every corner of its cell, a sample is out of the start river's reach. */
 const searchValley = carvingValley(coarseCell * Math.SQRT2);
 const latticeOffset = 2;
@@ -320,6 +324,7 @@ export function generateTile(
 			field[at] = height;
 		}
 	}
+	if (water) holdUnderBanks(water, waterSide, field, wide, waterEvery);
 	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
@@ -588,6 +593,42 @@ function locate(x: number, y: number, tx: number, ty: number): void {
 		(tx * (tileSize / coarseCell) - latticeOffset);
 }
 
+/**
+ * Lowers each water point to the ground of its dry neighbours where it stands over them: a channel along a
+ * hollow of the valley floor held its water metres above the dry bank beside it, and the renderer drew a
+ * sheet hanging over that bank (M-2056). The points on the tile's edge are left as they are, so the two
+ * tiles that share them agree.
+ */
+function holdUnderBanks(
+	water: Float32Array,
+	side: number,
+	field: Float64Array,
+	wide: number,
+	every: number,
+) {
+	const ground = (r: number, c: number) =>
+		field[(1 + r * every) * wide + 1 + c * every] as number;
+	for (let r = 1; r < side - 1; r++)
+		for (let c = 1; c < side - 1; c++) {
+			const at = (r * side + c) * 2;
+			let level = water[at] as number;
+			if (Number.isNaN(level)) continue;
+			for (const [dr, dc] of banks) {
+				if (!Number.isNaN(water[((r + dr) * side + c + dc) * 2] as number))
+					continue;
+				level = Math.min(level, ground(r + dr, c + dc));
+			}
+			water[at] = level;
+		}
+}
+
+const banks = [
+	[0, 1],
+	[1, 0],
+	[0, -1],
+	[-1, 0],
+] as const;
+
 /** The bilinear read of one lattice array in the cell `locate` found. */
 function bilinear(values: Float64Array): number {
 	const at = cellAt;
@@ -741,15 +782,27 @@ function heightAt(
 			: p === defaultProfileCount
 				? smooth(reliefs)
 				: bilinear(reliefs);
-		// The offset reads no lattice, so the located cell still holds for the next profile.
-		height += weight * profile.offset(seed, x, y, base, mask, relief);
-		// The ravines the water carves through the start hills (start-drainage.ts, M-2035).
-		if (
+		// The ravines the water carves through the start hills (start-drainage.ts, M-2035), and the gullies
+		// between them (erosion.ts, M-2056). The grain is calmed on their floors: a bump of it left a pit there.
+		const cut =
 			p === defaultProfileCount &&
 			lattice.ravines &&
 			lattice.ravineCells?.[cellAt]
-		)
-			height -= weight * ravineAt(lattice.ravines, x, y);
+				? ravineAt(lattice.ravines, x, y)
+				: 0;
+		// The offset reads no lattice, so the located cell still holds for the next profile.
+		height +=
+			weight *
+			(profile.offset(
+				seed,
+				x,
+				y,
+				base,
+				mask,
+				relief,
+				cut > 0 ? 1 - calmShare * smoothstep(0, calmCut, cut) : 1,
+			) -
+				cut);
 	}
 	return height;
 }

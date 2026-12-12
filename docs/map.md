@@ -235,6 +235,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/determinism.scenario.test.ts](../src/sim/world/determinism.scenario.test.ts)
 - [src/sim/world/determinism.test.ts](../src/sim/world/determinism.test.ts)
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
+- [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
@@ -242,6 +243,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
 - [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
+- [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
 - [src/sim/wounds.ts](../src/sim/wounds.ts) +test +scenario

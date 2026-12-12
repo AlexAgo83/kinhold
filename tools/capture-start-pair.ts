@@ -39,7 +39,9 @@ export async function startPairShots(
 				{ timeout: 120_000 },
 			)
 			.toBeGreaterThan(1);
-		await waitFloraBuilt(page, canvas, 10_000);
+		// The plants of a far place take longer than 10 s to build on the capture host: the shots of M-2049 were
+		// taken before them (flora pending), which read as a ground without plants.
+		await waitFloraBuilt(page, canvas, 60_000);
 	};
 	// A load starts the day at 7 h again: the test clock is moved on 5 hours after each load.
 	const noon = async () => {
@@ -62,6 +64,10 @@ export async function startPairShots(
 			await face();
 			await ready();
 			await noon();
+			// The flora wait gives up silently: say whether the plants were built when the shot was taken.
+			console.log(
+				`CHECK start-pair ${ford.name} ${side} flora pending ${await canvas.getAttribute("data-flora-pending")}`,
+			);
 			await shot(`start-${ford.name}-${side}-human`);
 			await reloadAt(page, ford.x, {
 				north: ford.y,
@@ -111,7 +117,9 @@ export async function arrivalPairShots(
 				{ timeout: 120_000 },
 			)
 			.toBeGreaterThan(1);
-		await waitFloraBuilt(page, canvas, 10_000);
+		// The plants of a far place take longer than 10 s to build on the capture host: the shots of M-2049 were
+		// taken before them (flora pending), which read as a ground without plants.
+		await waitFloraBuilt(page, canvas, 60_000);
 	};
 	const noon = async () => {
 		await page.evaluate((later) => {

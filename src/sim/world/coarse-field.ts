@@ -9,6 +9,7 @@ import {
 	valleyReach,
 	waterways,
 } from "./polylines";
+import { startValley } from "./start-river";
 import {
 	type BiomeId,
 	biomeIds,
@@ -254,11 +255,14 @@ export function horizonHeightAt(
 ): number {
 	const hills = blend[thistlewakeIndex] as number;
 	// The whole slow relief, swells included: with the hills alone the horizon stayed up to 16 m under the
-	// swells' crests (M-2049).
+	// swells' crests (M-2049). The hills open into the start river's valley as on the tiles: a horizon holding
+	// them whole stood over the valley floor and showed through it as a flat untextured sheet (M-2056).
 	const height =
 		hills > 0
 			? own +
-				hills * thistlewakeRelief(seed, x, y, thistlewake.mask(seed, x, y))
+				hills *
+					thistlewakeRelief(seed, x, y, thistlewake.mask(seed, x, y)) *
+					startValley(seed, x, y)
 			: own;
 	return underGorge(seed, x, y, stride, height, blend);
 }
