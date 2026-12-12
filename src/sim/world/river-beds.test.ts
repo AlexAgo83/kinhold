@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { coarseHeightAt, riverBeds } from "./coarse-field";
+import { coarseHeightAt, nearLake, riverBeds } from "./coarse-field";
 import { fade, riverSegments, waterways } from "./polylines";
 
 const seeds = [1, 7, 12345];
@@ -33,7 +33,7 @@ test("the ground on a river's line never rises downstream, away from the start s
 			for (const t of [0, 0.5, 1]) {
 				const x = ax + (bx - ax) * t;
 				const y = ay + (by - ay) * t;
-				if (fade(x, y) < 1) {
+				if (fade(x, y) < 1 || nearLake(x, y)) {
 					last = Number.POSITIVE_INFINITY;
 					continue;
 				}

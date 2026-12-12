@@ -6,6 +6,7 @@ import {
 	fade,
 	falloff,
 	type RoadHit,
+	useRiverRelief,
 	riverDistanceSquared,
 	riverHit,
 	riverHitWithin,
@@ -142,7 +143,7 @@ export function coarseHeightAt(
  * would let the lake run out. The lake itself takes the river in.
  */
 const lakeClear = 1500;
-function nearLake(x: number, y: number): boolean {
+export function nearLake(x: number, y: number): boolean {
 	const dx = x - 2048;
 	const dy = y - 13825;
 	return dx * dx + dy * dy < lakeClear * lakeClear;
@@ -201,12 +202,12 @@ export function riverBeds(seed: number): RiverBeds {
 	return built;
 }
 
-/** The ground of the coarse field at a point, before any river bed is laid. */
-function groundHeightAt(
+/** The ground of the coarse field at a point with no river in it: what the rivers are routed over. */
+function reliefHeightAt(
 	seed: number,
 	x: number,
 	y: number,
-	weights: [number, number, number, number],
+	weights: readonly number[],
 ): number {
 	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
 	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);
@@ -215,6 +216,21 @@ function groundHeightAt(
 		height +=
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
+	return height;
+}
+
+useRiverRelief((seed, x, y) =>
+	reliefHeightAt(seed, x, y, biomeWeightsAt(seed, x, y)),
+);
+
+/** The ground of the coarse field at a point, before any river bed is laid. */
+function groundHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	weights: [number, number, number, number],
+): number {
+	let height = reliefHeightAt(seed, x, y, weights);
 	const river = riverDistanceSquared(waterways(seed), x, y);
 	if (river < riverReach * riverReach) {
 		height -= valleyDepth * falloff(river, valleyReach);

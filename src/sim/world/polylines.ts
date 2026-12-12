@@ -2,6 +2,7 @@ import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
 import { startSquareMax, startSquareMin } from "./start-square";
+import { routeRiver } from "./river-route";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -159,7 +160,7 @@ export function waterways(seed: number): Waterways {
 	const known = cache.get(seed);
 	if (known) return known;
 	const built = {
-		rivers: buildIndex(seed, riverLines, 0, wanderRiver, riverReach),
+		rivers: buildIndex(seed, riverLines, 0, wanderRiver, riverReach, true),
 		roads: buildIndex(
 			seed,
 			roadLines,
@@ -411,12 +412,19 @@ function bendAtExits(
 }
 
 /** The points of every line of one kind after the moves, and the segments between them. */
+/** The ground rivers are routed over, set by coarse-field.ts (which owns the relief, and imports this file). */
+let riverRelief: ((seed: number, x: number, y: number) => number) | undefined;
+export function useRiverRelief(relief: (seed: number, x: number, y: number) => number) {
+	riverRelief = relief;
+}
+
 export function buildIndex(
 	seed: number,
 	lines: readonly Line[],
 	firstLine: number,
 	wander: number,
 	reach: number,
+	routed = false,
 ): Index {
 	const list: number[] = [];
 	lines.forEach((line, lineNumber) => {
@@ -429,7 +437,18 @@ export function buildIndex(
 			];
 		});
 		const joined = exits.get(line);
-		const moved = joined ? bendAtExits(shifted, joined) : shifted;
+		const bent = joined ? bendAtExits(shifted, joined) : shifted;
+		const relief = riverRelief;
+		// A river is routed round the hills between two control points away from the start square.
+		const moved =
+			routed && relief
+				? bent.flatMap((point, at): Point[] => {
+						const next = bent[at + 1];
+						return next && fade(point[0], point[1]) >= 1 && fade(next[0], next[1]) >= 1
+							? [point, ...routeRiver(point, next, (x, y) => relief(seed, x, y))]
+							: [point];
+					})
+				: bent;
 		let previous = moved[0] as Point;
 		for (let point = 1; point < moved.length; point++) {
 			const [ax, ay] = moved[point - 1] as Point;
