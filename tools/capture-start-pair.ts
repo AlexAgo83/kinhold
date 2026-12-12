@@ -1,16 +1,27 @@
 /**
  * The baked start square against the generated one (M-2035, `biome-look:start-pair`): the same save is
- * loaded twice on world seed 11, once with the developer setting `?start=baked`, which draws the baked
+ * loaded twice at each place compared, once with the developer setting `?start=baked`, which draws the baked
  * square in place of the generated start, and once as the game ships since M-2005, on the generated start. Each
- * time the company stands 40 m west of the ford of seed 11 facing east (the human view), then the free
- * camera looks east over the ford from 150 m; both at noon.
+ * time the company stands 40 m west of the place facing east (the human view), then the free
+ * camera looks east over it from 150 m; both at noon.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { REAL_MILLISECONDS_PER_HOUR } from "../src/sim/game-clock";
+import { startFord } from "../src/sim/world/start-river";
 import { read, reloadAt, waitFloraBuilt } from "./capture-generated-tile";
 
-/** The ford of seed 11 (startFord in src/sim/world/start-river.ts), within 25 m of the baked one. */
-const ford = { x: 1048, y: 1016 };
+/**
+ * The places compared (M-2049): the ford of world seeds 7, 11 and 1234, where the river's shore and the grain
+ * show, and the plateau of tile 1,1 (512 to 1024 m) on seed 11, the one tile whose drainage stays out of band.
+ */
+const spots = [
+	...[7, 11, 1234].map((seed) => ({
+		seed,
+		name: `${seed}`,
+		...startFord(seed),
+	})),
+	{ seed: 11, name: "11-plateau", x: 800, y: 768 },
+];
 const degrees = Math.PI / 180;
 
 export async function startPairShots(
@@ -38,44 +49,45 @@ export async function startPairShots(
 		await page.waitForTimeout(4_000);
 	};
 	await save();
-	for (const side of ["baked", "generated"] as const) {
-		const bakedStart = side === "baked";
-		await reloadAt(page, ford.x - 40, {
-			feet: true,
-			north: ford.y,
-			seed: 11,
-			bakedStart,
-		});
-		await face();
-		await ready();
-		await noon();
-		await shot(`start-${side}-human`);
-		await reloadAt(page, ford.x, {
-			north: ford.y,
-			seed: 11,
-			bakedStart,
-			camera: {
-				zoom: 150,
-				pitch: 58 * degrees,
-				yaw: 90 * degrees,
-				x: ford.x,
-				y: ford.y,
-				free: true,
-				attached: false,
-			},
-		});
-		await ready();
-		await noon();
-		// A saved tilt is not kept on load: raise the view with a real middle drag upward, as a player would.
-		await page.mouse.move(683, 400);
-		await page.mouse.down({ button: "middle" });
-		for (let step = 1; step <= 10; step++)
-			await page.mouse.move(683, 400 - step * 6);
-		await page.mouse.up({ button: "middle" });
-		await page.mouse.move(683, 120);
-		await page.waitForTimeout(4_000);
-		await shot(`start-${side}-high`);
-	}
+	for (const ford of spots)
+		for (const side of ["baked", "generated"] as const) {
+			const bakedStart = side === "baked";
+			await reloadAt(page, ford.x - 40, {
+				feet: true,
+				north: ford.y,
+				seed: ford.seed,
+				bakedStart,
+			});
+			await face();
+			await ready();
+			await noon();
+			await shot(`start-${ford.name}-${side}-human`);
+			await reloadAt(page, ford.x, {
+				north: ford.y,
+				seed: ford.seed,
+				bakedStart,
+				camera: {
+					zoom: 150,
+					pitch: 58 * degrees,
+					yaw: 90 * degrees,
+					x: ford.x,
+					y: ford.y,
+					free: true,
+					attached: false,
+				},
+			});
+			await ready();
+			await noon();
+			// A saved tilt is not kept on load: raise the view with a real middle drag upward, as a player would.
+			await page.mouse.move(683, 400);
+			await page.mouse.down({ button: "middle" });
+			for (let step = 1; step <= 10; step++)
+				await page.mouse.move(683, 400 - step * 6);
+			await page.mouse.up({ button: "middle" });
+			await page.mouse.move(683, 120);
+			await page.waitForTimeout(4_000);
+			await shot(`start-${ford.name}-${side}-high`);
+		}
 }
 
 /**
