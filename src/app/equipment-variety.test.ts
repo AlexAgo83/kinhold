@@ -2,9 +2,9 @@ import { expect, test } from "vitest";
 import { fieldItems } from "../../content/field-inventory";
 import { modelLooks } from "../render/figure-equipment";
 import { lookAlike, lookOf } from "../sim/item-looks";
-import { iconLooks } from "../ui/item-icons";
 import en from "../ui/catalogs/en.json";
 import fr from "../ui/catalogs/fr.json";
+import { iconLooks } from "../ui/item-icons";
 import { itemLabels } from "../ui/item-labels";
 
 /** The worn categories that have their three kinds (weapons and tools follow: they need combat support). */
