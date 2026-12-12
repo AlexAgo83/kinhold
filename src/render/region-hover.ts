@@ -149,7 +149,17 @@ type Sources = {
 export function hoverTarget(
 	screen: MapPoint,
 	markerId: string | undefined,
-	{ scene, members, leader, project, ray, loot, ground, dogs, residents }: Sources,
+	{
+		scene,
+		members,
+		leader,
+		project,
+		ray,
+		loot,
+		ground,
+		dogs,
+		residents,
+	}: Sources,
 ): Hovered | undefined {
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
