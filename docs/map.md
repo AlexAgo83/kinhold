@@ -97,8 +97,10 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/audio/audio-engine.ts](../src/audio/audio-engine.ts)
 - [src/audio/effects.ts](../src/audio/effects.ts)
 - [src/audio/fight-music.ts](../src/audio/fight-music.ts) +test
-- [src/audio/music.ts](../src/audio/music.ts)
+- [src/audio/music-resume.ts](../src/audio/music-resume.ts) +test
+- [src/audio/music.ts](../src/audio/music.ts) +test
 - [src/audio/playlist.ts](../src/audio/playlist.ts) +test
+- [src/audio/tracks.ts](../src/audio/tracks.ts) +test
 - [src/main.ts](../src/main.ts)
 - [src/render/bench-off.ts](../src/render/bench-off.ts)
 - [src/render/bench-resources.ts](../src/render/bench-resources.ts)

@@ -2,16 +2,23 @@ import { expect, test, vi } from "vitest";
 import { audioEngine } from "../audio/audio-engine";
 import { musicPlayer } from "../audio/music";
 import { ambientPlaylist } from "../audio/playlist";
-import { playAmbient } from "./ambient-music";
+import { ambientAll, homeTracks } from "../audio/tracks";
+import { playAmbient, startAmbientMusic } from "./ambient-music";
 
 /** A player whose tracks end at once: `missing` ones fail to load. */
 function fakeMusic(missing: Set<string>, limit: number) {
 	const played: string[] = [];
 	return {
 		played,
-		play(url: string, _loop?: boolean, then?: (played: boolean) => void) {
+		play(
+			url: string,
+			_loop?: boolean,
+			then?: (played: boolean) => void,
+			options?: { started?: () => void },
+		) {
 			if (played.length >= limit) return;
 			played.push(url);
+			if (!missing.has(url)) options?.started?.();
 			then?.(!missing.has(url));
 		},
 	};
@@ -42,6 +49,47 @@ test("when no track can load, the playlist runs dry instead of looping", () => {
 	const music = fakeMusic(new Set(tracks), 100);
 	playAmbient(music as never, ambientPlaylist(tracks, random), true);
 	expect([...music.played].sort()).toEqual(tracks);
+});
+
+test("the first home visit starts the main theme and the second starts ambient music", () => {
+	const values = new Map<string, string>();
+	const storage = {
+		getItem: (key: string) => values.get(key) ?? null,
+		setItem: (key: string, value: string) => values.set(key, value),
+		removeItem: (key: string) => values.delete(key),
+	};
+	const first = fakeMusic(new Set(), 2);
+	const second = fakeMusic(new Set(), 1);
+	startAmbientMusic(first as never, storage, undefined, true, () => 0);
+	startAmbientMusic(second as never, storage, undefined, true, () => 0);
+	expect(first.played).toEqual([homeTracks[0]?.file, ambientAll[0]?.file]);
+	expect(second.played).toEqual([ambientAll[0]?.file]);
+});
+
+test("after a resume the ambient cycle excludes the previous track", () => {
+	const first = ambientAll[0];
+	if (!first) throw new Error("Missing ambient track");
+	const music = fakeMusic(new Set(), 10);
+	startAmbientMusic(
+		music as never,
+		undefined,
+		{ track: first.id, position: 15 },
+		false,
+		() => 0,
+	);
+	expect(music.played[0]).toBe(first.file);
+	for (let index = 1; index < music.played.length; index++)
+		expect(music.played[index]).not.toBe(music.played[index - 1]);
+});
+
+test("a failed track cannot trigger an immediate repeat of the only playable track", () => {
+	const [first, ...missing] = ambientAll;
+	const failures = new Set(missing.map(({ file }) => file));
+	const music = fakeMusic(failures, 20);
+	startAmbientMusic(music as never, undefined, undefined, false, () => 0);
+	expect(music.played.filter((file) => !failures.has(file))).toEqual([
+		first?.file,
+	]);
 });
 
 test("music continues after the audio clock is interrupted during ambient and combat playback", async () => {

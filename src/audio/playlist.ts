@@ -5,20 +5,30 @@
 export function ambientPlaylist(
 	tracks: readonly string[],
 	random: () => number,
+	options?: { previous?: string; repeatLast?: boolean },
 ) {
 	const left = [...tracks];
-	let last: string | undefined;
+	let last = options?.previous;
+	let beforeLast: string | undefined;
 	return {
 		/** The next track, or undefined once none is left. */
 		next() {
-			const choices = left.length > 1 ? left.filter((t) => t !== last) : left;
-			last = choices[Math.floor(random() * choices.length)];
-			return last;
+			const choices =
+				left.length > 1 || options?.repeatLast === false
+					? left.filter((track) => track !== last)
+					: left;
+			const track = choices[Math.floor(random() * choices.length)];
+			if (track !== undefined) {
+				beforeLast = last;
+				last = track;
+			}
+			return track;
 		},
 		/** Leaves out a track that failed to load. */
 		drop(track: string) {
 			const index = left.indexOf(track);
 			if (index >= 0) left.splice(index, 1);
+			if (track === last) last = beforeLast;
 		},
 	};
 }

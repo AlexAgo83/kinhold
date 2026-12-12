@@ -8,6 +8,7 @@ export function showGameOver(
 	{ formatMessage: msg }: Translator,
 	day: number,
 	canLoad: boolean,
+	beforeLeave?: () => void,
 ) {
 	const dialog = element("dialog", "kf-pause kf-paper kf-game-over");
 	const title = element("h2", "", msg("gameOverTitle"));
@@ -17,11 +18,13 @@ export function showGameOver(
 	if (canLoad)
 		actions.append(
 			settingButton(msg("gameOverLoad"), () => {
+				beforeLeave?.();
 				location.href = "/?region=1&load=1";
 			}),
 		);
 	actions.append(
 		settingButton(msg("gameOverMenu"), () => {
+			beforeLeave?.();
 			location.href = "/";
 		}),
 	);

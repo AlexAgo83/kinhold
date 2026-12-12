@@ -47,7 +47,12 @@ export function audioEngine(levels: () => SoundLevels) {
 			return;
 		}
 		if (typeof AudioContext === "undefined") return;
-		const context = new AudioContext();
+		let context: AudioContext;
+		try {
+			context = new AudioContext();
+		} catch {
+			return;
+		}
 		const master = context.createGain();
 		master.connect(context.destination);
 		const bus = () => {

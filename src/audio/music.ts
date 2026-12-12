@@ -1,12 +1,28 @@
 import type { AudioEngine } from "./audio-engine";
+import { type MusicSnapshot, resumeOffset } from "./music-resume";
+
+type StartOptions = { offset?: number; started?: () => void };
 
 /** Plays one music track at a time on the music bus, fading in and out. */
 export function musicPlayer(engine: AudioEngine) {
 	const buffers = new Map<string, Promise<AudioBuffer | undefined>>();
 	let wanted:
-		| { url: string; loop: boolean; then?: (played: boolean) => void }
+		| {
+				url: string;
+				loop: boolean;
+				then?: (played: boolean) => void;
+				options?: StartOptions;
+		  }
 		| undefined;
-	let playing: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+	let playing:
+		| {
+				source: AudioBufferSourceNode;
+				gain: GainNode;
+				track: string;
+				startedAt: number;
+				offset: number;
+		  }
+		| undefined;
 	const load = (context: AudioContext, url: string) => {
 		let buffer = buffers.get(url);
 		if (!buffer) {
@@ -43,9 +59,14 @@ export function musicPlayer(engine: AudioEngine) {
 		}
 		fadeOut(2);
 		const { context, destination } = output;
+		const offset = resumeOffset(buffer.duration, target.options?.offset);
+		const time = context.currentTime;
 		const gain = context.createGain();
-		gain.gain.setValueAtTime(0, context.currentTime);
-		gain.gain.linearRampToValueAtTime(1, context.currentTime + 3);
+		gain.gain.setValueAtTime(0, time);
+		gain.gain.linearRampToValueAtTime(
+			1,
+			time + (offset === undefined ? 3 : 1.5),
+		);
 		gain.connect(destination);
 		const source = context.createBufferSource();
 		source.buffer = buffer;
@@ -58,8 +79,16 @@ export function musicPlayer(engine: AudioEngine) {
 			wanted = undefined;
 			target.then?.(true);
 		});
-		source.start();
-		playing = { source, gain };
+		if (offset === undefined) source.start();
+		else source.start(0, offset);
+		playing = {
+			source,
+			gain,
+			track: target.url,
+			startedAt: time,
+			offset: offset ?? 0,
+		};
+		target.options?.started?.();
 	}
 	engine.onStart(() => void begin());
 	return {
@@ -67,9 +96,29 @@ export function musicPlayer(engine: AudioEngine) {
 		 * Starts a track, once audio has started; the current one fades out. `then` hears whether it played
 		 * to its end (true) or could not load (false).
 		 */
-		play(url: string, loop = false, then?: (played: boolean) => void) {
-			wanted = { url, loop, then };
+		play(
+			url: string,
+			loop = false,
+			then?: (played: boolean) => void,
+			options?: StartOptions,
+		) {
+			wanted = { url, loop, then, options };
 			void begin();
+		},
+		/** The current track URL and its position on the audio clock, in seconds. */
+		snapshot(): MusicSnapshot | undefined {
+			if (!playing) return;
+			const { track, gain, source, startedAt, offset } = playing;
+			const elapsed =
+				Math.max(0, gain.context.currentTime - startedAt) + offset;
+			const duration = source.buffer?.duration;
+			const position =
+				duration && Number.isFinite(duration)
+					? source.loop
+						? elapsed % duration
+						: Math.min(elapsed, duration)
+					: elapsed;
+			return { track, position };
 		},
 		/** Lowers the track under an important sound, then brings it back. */
 		duck(depth = 0.4, seconds = 1.2) {
