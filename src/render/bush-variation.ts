@@ -87,8 +87,11 @@ export function berrySpots(seed: number, count: number) {
 	}));
 }
 
+/** The most an herb patch reaches from its centre on the ground, in metres: a berry bush's crown reaches 0.5 or more. */
+export const herbPatchRadius = 0.45;
+
 /**
- * An herb patch, a metre across: a fern or a weed at its heart, a flowering celandine, a weed, and a second
+ * An herb patch, under a metre across: a fern or a weed at its heart, a flowering celandine, a weed, and a second
  * celandine when the heart is the lighter weed, so a patch stays inside the triangle budget.
  */
 export function herbLook(id: string) {
@@ -98,12 +101,17 @@ export function herbLook(id: string) {
 	if (heart === "weed_plant_02") models.push("celandine_01");
 	const plants = models.map((model, index) => {
 		const turn = index * 2.399 + random() * 0.8;
-		const reach = index === 0 ? 0 : 0.18 + random() * 0.32;
+		const reach = index === 0 ? 0 : 0.05 + random() * 0.1;
 		return {
 			model,
 			x: Math.cos(turn) * reach,
 			z: Math.sin(turn) * reach,
-			height: flowering(model) ? 0.3 + random() * 0.2 : 0.4 + random() * 0.35,
+			height: flowering(model) ? 0.25 + random() * 0.15 : 0.3 + random() * 0.15,
+			/**
+			 * How wide the plant is drawn, in metres: the files are sprays metres across, so the plant is squeezed to
+			 * this, and a patch stays inside `herbPatchRadius`, within a berry bush's footprint.
+			 */
+			width: index === 0 ? 0.5 + random() * 0.15 : 0.28 + random() * 0.1,
 			turn: random() * Math.PI * 2,
 		};
 	});

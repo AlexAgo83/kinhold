@@ -198,7 +198,7 @@ export function herbPatch(scene: Scene, root: TransformNode) {
 			spot.position.set(spec.x, 0, spec.z);
 			spot.rotation.y = spec.turn;
 			if (flowering(spec.model)) flowers.push(spot);
-			await plant(scene, spot, spec.model, spec.height, look.tint);
+			await plant(scene, spot, spec.model, spec.height, look.tint, spec.width);
 		}),
 	)
 		.then(show)
