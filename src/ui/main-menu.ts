@@ -41,7 +41,6 @@ export function mountMainMenu(
 	const heading = element("header", "kf-menu__heading");
 	heading.append(
 		element("h1", "kf-menu__title", formatMessage("menuGameName")),
-		element("p", "kf-menu__subtitle", formatMessage("menuSubtitle")),
 	);
 	const nav = element("nav", "kf-menu__list kf-paper");
 	nav.setAttribute("aria-label", formatMessage("menuGameName"));

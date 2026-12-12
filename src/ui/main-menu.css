@@ -41,11 +41,11 @@
 }
 
 .kf-menu__content {
-	padding: 76px clamp(20px, 6.7vw, 96px) var(--space-6);
+	padding: 92px clamp(20px, 6.7vw, 96px) 0;
 }
 
 .kf-menu__heading {
-	margin-bottom: 60px;
+	margin-bottom: 78px;
 	text-shadow: 0 2px 6px #161510a8;
 }
 
@@ -53,11 +53,6 @@
 	margin: 0;
 	font: 700 112px / 1 var(--font-display);
 	animation: kf-menu-title 900ms var(--ease-ink) both;
-}
-
-.kf-menu__subtitle {
-	margin: var(--space-1) 0 0;
-	font: italic 600 26px / 1.15 var(--font-display);
 }
 
 .kf-menu__list {
@@ -128,12 +123,12 @@
 
 .kf-menu__footer {
 	--menu-footer-inset: clamp(20px, 3.4vw, 48px);
+	box-sizing: border-box;
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--space-2) var(--space-6);
-	min-height: 68px;
-	margin-top: var(--space-6);
+	min-height: min(80px, 8vh);
 	padding: 0 var(--menu-footer-inset) var(--space-3) clamp(20px, 6.7vw, 96px);
 	font: var(--type-label);
 }
@@ -289,10 +284,6 @@
 
 	.kf-menu__title {
 		font-size: clamp(52px, 16vw, 78px);
-	}
-
-	.kf-menu__subtitle {
-		font-size: 22px;
 	}
 
 	.kf-menu__footer {
