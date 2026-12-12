@@ -15,6 +15,8 @@ import { settingButton, stepper } from "./settings-stepper";
 export type Preview = {
 	frame(mode: "face" | "body"): void;
 	rotate(radians: number): void;
+	zoom(level: number): void;
+	onZoom(listener: (level: number) => void): void;
 	hour(hour: number): void;
 	show(
 		id: "woman-average-outfit" | "man-average-outfit",
