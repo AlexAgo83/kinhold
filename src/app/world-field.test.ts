@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll } from "vitest";
+import { waterways } from "../sim/world/polylines";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import {
 	biomeColours,
@@ -21,6 +22,11 @@ const instant = (stop = () => false, budget = 1e9): Slicing => {
 };
 // 33 x 33 samples, 1,024 m apart: the whole Broad at a test-sized cost.
 const stride = 32;
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	waterways(7);
+});
 
 describe("the World tab's generated field", () => {
 	it("yields between slices and stops a stale job", async () => {

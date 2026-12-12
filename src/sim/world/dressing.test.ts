@@ -1,8 +1,13 @@
-import { expect, test } from "vitest";
+import { expect, test, beforeAll } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
-import { riverExits } from "./polylines";
+import { riverExits, waterways } from "./polylines";
 
 const dressing = createDressing(7);
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	waterways(7);
+});
 
 test("the baked square and its edge plant like the meadow, exactly", () => {
 	for (const [x, y] of [

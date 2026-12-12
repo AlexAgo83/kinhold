@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vitest";
+import { describe, expect, it, test, beforeAll } from "vitest";
 import {
 	biomeWeightsAt,
 	coarseCell,
@@ -12,6 +12,11 @@ import { waterways } from "./polylines";
 import { biomeAt, biomeIds, places } from "./world-plan";
 
 const range = { min: -151.488, max: 388.142 };
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	waterways(7);
+});
 
 describe("the coarse field", () => {
 	it("covers the plan frame at 32 m", () => {
