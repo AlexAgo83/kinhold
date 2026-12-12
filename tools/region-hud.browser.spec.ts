@@ -387,10 +387,10 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		const dots = page.locator(".kf-hud-waypoint");
 		await expect(dots).toHaveText(["1", "2"]);
 		const route = page
-			.locator('.kf-hud-waypoints g[opacity="0.6"] path')
+			.locator('.kf-hud-waypoints g[opacity="1"] path')
 			.last();
 		await expect(route).toHaveAttribute("d", /^M[^LM]+L[^LM]+L[^LM]+$/);
-		await expect(route).toHaveCSS("stroke-dasharray", "none");
+		await expect(route).toHaveAttribute("stroke-dasharray", "0.1 17");
 		await expect(performance).toContainText(/Médiane .* ms · p95 .* ms/);
 		await expect(performance).toContainText(/CPU .* ms · GPU/);
 		await expect(performance.getByRole("rowheader")).toHaveText([
@@ -417,7 +417,7 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await page.mouse.click(marker.x + 123, marker.y + 55, { button: "right" });
 		const routes = waypoints.locator("svg g");
 		await expect(routes).toHaveCount(3);
-		await expect(waypoints.locator('g[opacity="0.35"]')).toHaveCount(2);
+		await expect(waypoints.locator('g[opacity="0.55"]')).toHaveCount(2);
 		await expect(routes.last()).toHaveAttribute("opacity", "0.6");
 		await expect(waypoints.locator(".kf-hud-waypoint")).toHaveText([
 			"1",

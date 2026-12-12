@@ -376,15 +376,21 @@
 		animation: none;
 	}
 }
+/* The destination: a thin ring lying on the ground, flattened by the camera's pitch, with its stop number faint inside. */
 .kf-hud-waypoint {
 	position: absolute;
 	display: grid;
 	place-items: center;
-	width: 22px;
-	height: 22px;
-	border: 2px solid var(--ink);
+	width: 44px;
+	height: 18px;
+	border: 1.5px solid rgba(246, 239, 216, 0.85);
 	border-radius: 50%;
-	background: var(--surface-100);
+	background: rgba(246, 239, 216, 0.1);
+	box-shadow: 1px 2px 0 rgba(28, 21, 12, 0.22), inset 0 0 0 5px rgba(28, 21, 12, 0.04);
+	color: rgba(246, 239, 216, 0.95);
+	font-size: 10px;
+	line-height: 1;
+	text-shadow: 0 1px 1px rgba(28, 21, 12, 0.6);
 	transform: translate(-50%, -50%);
 }
 @media (max-width: 900px) {
