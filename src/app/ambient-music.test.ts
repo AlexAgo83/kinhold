@@ -7,6 +7,7 @@ import {
 	homeTracks,
 	tracks as manifest,
 	placeTracks,
+	regionTracks,
 } from "../audio/tracks";
 import {
 	playAmbient,
@@ -121,7 +122,10 @@ test("the Close plays in the home cycle only", () => {
 	);
 	expect(home.played).toEqual([close.file, ambientAll.at(-1)?.file]);
 	expect(other.played).toEqual([ambientAll.at(-1)?.file]);
-	expect(region.played).toEqual([]);
+	// The Close never plays in a region; Saltmeadow plays its own tracks, which are not the Close.
+	expect(region.played).not.toContain(close.file);
+	const saltmeadow = regionTracks("saltmeadow").map(({ file }) => file);
+	for (const file of region.played) expect(saltmeadow).toContain(file);
 });
 
 test("the region keeps playing at a moment change and uses one cycle across moments and fights", () => {

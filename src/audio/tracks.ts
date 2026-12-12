@@ -62,14 +62,14 @@ const entries: readonly Entry[] = [
 	{ id: "saltmeadow-night-pools-2", title: "Saltmeadow Pools (take 2)", group: "ambient", biome: "saltmeadow", moment: "night" },
 	{ id: "saltmeadow-night-dome-1", title: "Saltmeadow Pale Dome (take 1)", group: "ambient", biome: "saltmeadow", moment: "night" },
 	{ id: "saltmeadow-night-dome-2", title: "Saltmeadow Pale Dome (take 2)", group: "ambient", biome: "saltmeadow", moment: "night" },
-	{ id: "ochre-day-mesas-1", title: "Ochre Steps Mesas (take 1)", group: "ambient", biome: "ochre", moment: "day" },
-	{ id: "ochre-day-mesas-2", title: "Ochre Steps Mesas (take 2)", group: "ambient", biome: "ochre", moment: "day" },
-	{ id: "ochre-day-dust-1", title: "Ochre Steps Dust Wind (take 1)", group: "ambient", biome: "ochre", moment: "day" },
-	{ id: "ochre-day-dust-2", title: "Ochre Steps Dust Wind (take 2)", group: "ambient", biome: "ochre", moment: "day" },
-	{ id: "ochre-night-canyon-1", title: "Ochre Steps Canyon Night (take 1)", group: "ambient", biome: "ochre", moment: "night" },
-	{ id: "ochre-night-canyon-2", title: "Ochre Steps Canyon Night (take 2)", group: "ambient", biome: "ochre", moment: "night" },
-	{ id: "ochre-night-embers-1", title: "Ochre Steps Cold Embers (take 1)", group: "ambient", biome: "ochre", moment: "night" },
-	{ id: "ochre-night-embers-2", title: "Ochre Steps Cold Embers (take 2)", group: "ambient", biome: "ochre", moment: "night" },
+	{ id: "ochre-day-mesas-1", title: "Ochre Steps Mesas (take 1)", group: "ambient", biome: "ochre-steps", moment: "day" },
+	{ id: "ochre-day-mesas-2", title: "Ochre Steps Mesas (take 2)", group: "ambient", biome: "ochre-steps", moment: "day" },
+	{ id: "ochre-day-dust-1", title: "Ochre Steps Dust Wind (take 1)", group: "ambient", biome: "ochre-steps", moment: "day" },
+	{ id: "ochre-day-dust-2", title: "Ochre Steps Dust Wind (take 2)", group: "ambient", biome: "ochre-steps", moment: "day" },
+	{ id: "ochre-night-canyon-1", title: "Ochre Steps Canyon Night (take 1)", group: "ambient", biome: "ochre-steps", moment: "night" },
+	{ id: "ochre-night-canyon-2", title: "Ochre Steps Canyon Night (take 2)", group: "ambient", biome: "ochre-steps", moment: "night" },
+	{ id: "ochre-night-embers-1", title: "Ochre Steps Cold Embers (take 1)", group: "ambient", biome: "ochre-steps", moment: "night" },
+	{ id: "ochre-night-embers-2", title: "Ochre Steps Cold Embers (take 2)", group: "ambient", biome: "ochre-steps", moment: "night" },
 ];
 
 export const tracks: readonly Track[] = entries.map((entry) => ({
