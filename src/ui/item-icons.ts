@@ -1,4 +1,4 @@
-import { lookOf } from "../../content/item-looks";
+import { lookOf } from "../sim/item-looks";
 import { element, icon, path } from "./dom";
 
 // Rendered from the figure's garment pieces and carried items by tools/animation/render_item_icons.py.

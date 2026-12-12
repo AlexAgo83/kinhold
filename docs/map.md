@@ -6,6 +6,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 
 - [content/carcass.test.ts](../content/carcass.test.ts)
 - [content/field-inventory.ts](../content/field-inventory.ts)
+- [content/item-looks.ts](../content/item-looks.ts)
 - [content/region-loot.ts](../content/region-loot.ts)
 - [playwright.config.ts](../playwright.config.ts)
 - [src/app/alert-trigger.ts](../src/app/alert-trigger.ts) +test
@@ -290,6 +291,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/controls.css](../src/ui/controls.css)
 - [src/ui/design-system.ts](../src/ui/design-system.ts)
 - [src/ui/dom.ts](../src/ui/dom.ts)
+- [src/ui/equipment-variety.test.ts](../src/ui/equipment-variety.test.ts)
 - [src/ui/field-hud.ts](../src/ui/field-hud.ts)
 - [src/ui/fonts.css](../src/ui/fonts.css)
 - [src/ui/ford-base.css](../src/ui/ford-base.css)

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fieldItems } from "../../content/field-inventory";
-import { lookAlike, lookOf } from "../../content/item-looks";
+import { lookAlike, lookOf } from "../sim/item-looks";
 import en from "./catalogs/en.json";
 import fr from "./catalogs/fr.json";
 import { itemLabels } from "./item-labels";

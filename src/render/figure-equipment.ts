@@ -1,7 +1,7 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { lookOf } from "../../content/item-looks";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { lookOf } from "../sim/item-looks";
 import { type FaceShape, shapeFace } from "./face-shape";
 import {
 	bodyHairColour,
