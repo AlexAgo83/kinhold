@@ -1,20 +1,19 @@
 // Compares the planting of the generated start area with the baked square's, kind by kind (grass, flowers, weeds, ferns,
 // shrubs, rocks, wood, trees). Both use the same plant rules (src/render/ford-plants.ts): each plant is at home in
 // proportion to the meadow share of the ground mix, its clumps and the river banks, and none grows within the water
-// clearance of the river. The baked side reads the mix maps of assets/region/thistlewake and the baked river; the
-// generated side reads the generated tiles and the start river of each seed. Printed per hectare (a 100 m square), with
-// the patchiness of each kind (spread of its count between the 100 m squares, over its mean). Every line has the
+// clearance of the river. The baked side is the planting measured on the baked square (its mix maps and its river)
+// before it was deleted (M-2067, tools/reference/thistlewake-baked.json); the generated side reads the generated
+// tiles and the start river of each seed. Printed per hectare (a 100 m square), with the patchiness of each kind (spread of its count between the 100 m squares, over its mean). Every line has the
 // CHECK prefix.
 //
 //   node tools/flora-density.mjs [--seeds 7,11,1234] [--tiles 0:0,1:0,0:1,1:1] [--tolerance 0.25]
 //
 // It reads and computes only: run it on a worker host, never on a developer workstation. The exit code is 1 when a kind
 // of a seed is outside the tolerance of the baked density.
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { readBakedMix } from "./baked-ground.mjs";
+import { bakedReference } from "./baked-reference.mjs";
 
 const option = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`);
@@ -27,9 +26,8 @@ const tiles = option("tiles", "0:0,1:0,0:1,1:1")
 const tolerance = Number(option("tolerance", "0.25"));
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = join(root, "assets", "region", "thistlewake");
-const region = JSON.parse(readFileSync(join(directory, "region.json"), "utf8"));
-const tileSize = region.cells * region.cell;
+// The baked square was deleted by M-2067: its planting is the stored reference.
+const tileSize = bakedReference.grid.cells * bakedReference.grid.cell;
 /** Metres between the points read, and the side of the squares the patchiness is read over. */
 const step = 4;
 const block = 100;
@@ -45,9 +43,6 @@ const server = await createServer({
 const { fordPlants } = await server.ssrLoadModule("/src/render/ford-plants.ts");
 const { plantKind, isSpecies } = await server.ssrLoadModule(
 	"/src/render/dressing-tries.ts",
-);
-const { riverDistance } = await server.ssrLoadModule(
-	"/src/render/region-river.ts",
 );
 const { generateTile, startWaterAt } = await server.ssrLoadModule(
 	"/src/sim/world/tile-field.ts",
@@ -117,20 +112,7 @@ function count(mixOf, river) {
 	return out;
 }
 
-const baked = count(
-	(tx, tz) => {
-		const { data, channels, width } = readBakedMix(directory, tx, tz);
-		return mixReader(
-			data,
-			channels,
-			width,
-			tx * tileSize,
-			tz * tileSize,
-			region.cell,
-		);
-	},
-	(x, z) => riverDistance(region.river, x, z),
-);
+const baked = new Map(Object.entries(bakedReference.flora));
 for (const [kind, { perHectare, patchiness }] of baked)
 	console.log(
 		`CHECK flora baked ${kind}: ${perHectare.toFixed(1)} per hectare, patchiness ${patchiness.toFixed(2)}`,

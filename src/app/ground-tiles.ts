@@ -16,19 +16,16 @@ import {
 const tileSize = 1024;
 
 /**
- * The tiles to generate around the baked ones: every tile within `reach` tiles of the baked square, or
- * with no `reach` every tile of the plan, that lies inside the plan, baked tiles excluded. The streaming
- * decides which of them are built at any time; this is only what may be built.
+ * The tiles to generate: the start square's and every tile within `reach` tiles of it, or with no `reach`
+ * every tile of the plan, that lies inside the plan. The streaming decides which of them are built at any
+ * time; this is only what may be built.
  */
 export function generatedRing(
-	baked: readonly (readonly [number, number])[],
+	square: readonly (readonly [number, number])[],
 	reach?: number,
-	/** Generate the baked tiles too, in place of the baked square (the generated start, M-2035). */
-	withBaked = false,
 ): [number, number][] {
-	const bakedSet = new Set(withBaked ? [] : baked.map(([x, z]) => `${x}:${z}`));
-	const xs = baked.map(([x]) => x);
-	const zs = baked.map(([, z]) => z);
+	const xs = square.map(([x]) => x);
+	const zs = square.map(([, z]) => z);
 	const first = (low: number, plan: number) =>
 		reach === undefined ? plan : Math.max(plan, low - reach);
 	const last = (high: number, plan: number) =>
@@ -46,7 +43,6 @@ export function generatedRing(
 			z <= last(Math.max(...zs), rows + tileRows - 1);
 			z++
 		) {
-			if (bakedSet.has(`${x}:${z}`)) continue;
 			if (!insidePlan((x + 0.5) * tileSize, (z + 0.5) * tileSize)) continue;
 			ring.push([x, z]);
 		}
@@ -70,18 +66,13 @@ type Reply =
 export function createGeneratedTiles(
 	seed: number,
 	range: { min: number; max: number },
-	/** How many tiles beyond the baked square may be generated: the whole plan when left out. */
+	/** How many tiles beyond the start square may be generated: the whole plan when left out. */
 	reach?: number,
-	/**
-	 * Generate the start square too, with the Thistlewake start profile, in place of the baked one: the
-	 * game's start since M-2005; `?start=baked` keeps the baked square, to compare the two.
-	 */
-	startProfile = true,
 ): GeneratedTiles {
-	// The extent and the streaming both ask for the list: compute it once per set of baked tiles.
+	// The extent and the streaming both ask for the list: compute it once per start square.
 	let listed:
 		| {
-				baked: readonly (readonly [number, number])[];
+				square: readonly (readonly [number, number])[];
 				tiles: [number, number][];
 		  }
 		| undefined;
@@ -103,14 +94,13 @@ export function createGeneratedTiles(
 		return worker;
 	};
 	return {
-		around: (baked) => {
-			if (listed?.baked !== baked)
-				listed = { baked, tiles: generatedRing(baked, reach, startProfile) };
+		around: (square) => {
+			if (listed?.square !== square)
+				listed = { square, tiles: generatedRing(square, reach) };
 			return listed.tiles;
 		},
 		range,
-		replacesBaked: startProfile,
-		start: startProfile ? startArea(seed) : undefined,
+		start: startArea(seed),
 		dressing: createDressing(seed),
 		look: createBiomeLook(seed),
 		water: { poolDepth, lake: coldLake(seed) },
@@ -131,7 +121,7 @@ export function createGeneratedTiles(
 				const abort = () => finish({ id, error: "Generated tile cancelled" });
 				pending.set(id, finish);
 				signal.addEventListener("abort", abort, { once: true });
-				start().postMessage({ id, seed, x, z, startProfile });
+				start().postMessage({ id, seed, x, z });
 			}),
 	};
 }
@@ -145,6 +135,10 @@ export function startArea(seed: number): StartArea {
 			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet.
 			const { distance, level } = startWaterAt(seed, x, y);
 			return distance < 12 ? level : Number.NEGATIVE_INFINITY;
+		},
+		sound: (x, y) => {
+			const { x: nearX, y: nearY, level } = startWaterAt(seed, x, y);
+			return [nearX, level, nearY] as const;
 		},
 		deep: startDeepWater(seed),
 	};

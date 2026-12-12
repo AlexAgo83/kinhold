@@ -67,16 +67,7 @@ export function paintTiles(
 		context.lineWidth = 5;
 		for (const seam of computed.seams) {
 			context.strokeStyle =
-				seam.state === "differs"
-					? "#e0302a"
-					: seam.state === "baked"
-						? dusk
-							? "#7fd0ff"
-							: "#0a4a8a"
-						: dusk
-							? "#5fe08a"
-							: "#1f8a3a";
-			context.setLineDash(seam.state === "baked" ? [8, 6] : []);
+				seam.state === "differs" ? "#e0302a" : dusk ? "#5fe08a" : "#1f8a3a";
 			const from = toPixels(view, seam.from.x, seam.from.y);
 			const to = toPixels(view, seam.to.x, seam.to.y);
 			context.beginPath();

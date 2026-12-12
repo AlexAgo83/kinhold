@@ -486,13 +486,7 @@ export async function startRegionSession(
 			() => settings.frameLimit,
 			{
 				world: coarseWorld,
-				generated: createGeneratedTiles(
-					worldSeed,
-					coarseWorld.range,
-					undefined,
-					// The generated start is the game's start (M-2005); `?start=baked` keeps the baked square.
-					new URLSearchParams(location.search).get("start") !== "baked",
-				),
+				generated: createGeneratedTiles(worldSeed, coarseWorld.range),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),

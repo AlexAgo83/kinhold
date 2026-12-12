@@ -14,11 +14,11 @@ Thistlewake is the hinge of the four biomes in [biomes.md](biomes.md): Lanternfe
 
 The illustration is the target layout (north up, about 6 km across). Mood views: [the ford at dawn](thistlewake-ford-dawn.jpg) and [the hills at dusk](thistlewake-hills-dusk.jpg). They set tone and perspective, they are not captures.
 
-Coordinates are metres, `x` east and `y` north, in the frame of `start` in `assets/region/thistlewake/region.json`. The detailed area spans x and y from -2048 to 4096. The ford stays at the current start (1030, 1030), so existing saves stay valid. Anchors are approximate: snap each to suitable ground within 100 m.
+Coordinates are metres, `x` east and `y` north, in the frame of the region's `start` (`src/render/region-terrain.ts`). The detailed area spans x and y from -2048 to 4096. The ford stays at the current start (1030, 1030), so existing saves stay valid. Anchors are approximate: snap each to suitable ground within 100 m.
 
 ### Relief
 
-The terrain is regenerated with `tools/terrain/erosion.py` so that each quarter has its own shape:
+The terrain was regenerated with `tools/terrain/erosion.py` (deleted with the baked square in M-2067) so that each quarter has its own shape:
 
 | Zone | Where | Shape |
 |---|---|---|

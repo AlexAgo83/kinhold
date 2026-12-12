@@ -7,7 +7,6 @@ import {
 	encodeHeight,
 	gorgeShare,
 	outlineShift,
-	pinHeight,
 } from "./coarse-field";
 import { waterways } from "./polylines";
 import { biomeAt, biomeIds, places } from "./world-plan";
@@ -53,13 +52,6 @@ describe("the coarse field", () => {
 		expect(encodeHeight(range.max, range)).toBe(65535);
 		expect(encodeHeight(-1000, range)).toBe(0);
 		expect(encodeHeight(1000, range)).toBe(65535);
-	});
-
-	it("pins to baked data inside the margin and to generated data at the edge", () => {
-		expect(pinHeight(10, 50, 0, 1000)).toBe(10);
-		expect(pinHeight(10, 50, 500, 1000)).toBe(30);
-		expect(pinHeight(10, 50, 1000, 1000)).toBe(50);
-		expect(pinHeight(10, 50, 5000, 1000)).toBe(50);
 	});
 });
 

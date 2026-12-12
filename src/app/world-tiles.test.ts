@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import {
 	checksumColour,
-	generatedTiles,
 	hex,
 	sameEdge,
 	seamsOf,
@@ -19,12 +18,10 @@ test("the window is the nearest tiles first, clipped to the Broad", () => {
 	expect(corner.every(({ tx, ty }) => tx >= -10 && ty >= -16)).toBe(true);
 });
 
-test("a window around the baked area leaves the baked tiles out of the generated ones", () => {
+test("a window over the start square generates its tiles like any other", () => {
 	const around = windowTiles({ tx: 4, ty: 0 });
-	const generated = generatedTiles(around);
-	expect(generated.length).toBeLessThan(around.length);
-	expect(generated.some(({ tx }) => tx === 3)).toBe(false);
-	expect(generated.some(({ tx }) => tx === 4)).toBe(true);
+	expect(around.some(({ tx }) => tx === 3)).toBe(true);
+	expect(around.some(({ tx }) => tx === 4)).toBe(true);
 });
 
 test("the checksum reads as eight hex digits and equal values share a colour", () => {
@@ -47,7 +44,7 @@ const info = (east: number, west: number): TileInfo => ({
 	south: edge(0),
 });
 
-test("a seam is red when the shared edges differ, green when they match, and baked beside a baked tile", () => {
+test("a seam is red when the shared edges differ, green when they match, and drawn only beside a computed tile", () => {
 	expect(sameEdge(edge(1), edge(1))).toBe(true);
 	expect(sameEdge(edge(1), edge(2))).toBe(false);
 	const infos = new Map<string, TileInfo>([
@@ -63,8 +60,7 @@ test("a seam is red when the shared edges differ, green when they match, and bak
 		seams.find((seam) => seam.from.x === x && seam.to.x === x);
 	expect(vertical(11 * 1024)?.state).toBe("same");
 	expect(vertical(12 * 1024)?.state).toBe("differs");
-	// A tile next to the baked area (tile 4 touches baked tile 3) reports the baked border.
-	const next = new Map([[tileKey(1, 4, 0), info(0, 0)]]);
-	const border = seamsOf(next, 1, [{ tx: 4, ty: 0 }]);
-	expect(border.some(({ state }) => state === "baked")).toBe(true);
+	// A tile in the start square has no seam with a neighbour not computed yet.
+	const alone = new Map([[tileKey(1, 3, 0), info(0, 0)]]);
+	expect(seamsOf(alone, 1, [{ tx: 3, ty: 0 }])).toEqual([]);
 });

@@ -12,6 +12,8 @@ export type StartArea = {
 	river(x: number, y: number): number;
 	/** The level of the start river's water at a point, in metres; minus infinity where it is not drawn. */
 	water(x: number, y: number): number;
+	/** The point of the river nearest (x, y), at its water's level: where it is heard from. */
+	sound(x: number, y: number): readonly [number, number, number];
 	/** The nearest point of the river past the ford's shallows: browser tests swim there. */
 	deep: { x: number; y: number };
 };
@@ -28,17 +30,15 @@ type GeneratedGround = {
  * the renderer may only import as types, so the app hands it in).
  */
 export type GeneratedTiles = {
-	/** Which tiles to generate, given the baked ones. */
+	/** Which tiles to generate, given the start square's. */
 	around(
-		baked: readonly (readonly [number, number])[],
+		square: readonly (readonly [number, number])[],
 	): readonly (readonly [number, number])[];
 	/** The metres a stored generated height covers. */
 	range: { min: number; max: number };
 	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
-	/** The generated tiles stand in for the baked square too: no baked tile is loaded. */
-	replacesBaked?: boolean;
-	/** With the generated start, what the arrival and the ford read of it (the simulation's start area). */
-	start?: StartArea;
+	/** What the arrival and the ford read of the start square (the simulation's start area). */
+	start: StartArea;
 	/** How thickly each kind of plant grows on the generated ground (see the simulation's dressing). */
 	dressing?: Dressing;
 	/** How each biome is lit and tinted (see the simulation's biome look). */
@@ -47,26 +47,20 @@ export type GeneratedTiles = {
 	water?: StillWater;
 };
 
-export type StreamedTile = TilePosition & { id: string; generated: boolean };
+export type StreamedTile = TilePosition & { id: string };
 
 const key = (x: number, z: number) => `${x}:${z}`;
 
-/** Every tile the streaming may load: the baked ones first, then the generated ones around them. */
+/** Every tile the streaming may load, once each. */
 export function tileList(
-	baked: readonly (readonly [number, number])[],
-	generated: readonly (readonly [number, number])[] = [],
+	tiles: readonly (readonly [number, number])[],
 ): StreamedTile[] {
 	const seen = new Set<string>();
 	const list: StreamedTile[] = [];
-	for (const [group, isGenerated] of [
-		[baked, false],
-		[generated, true],
-	] as const) {
-		for (const [x, z] of group) {
-			if (seen.has(key(x, z))) continue;
-			seen.add(key(x, z));
-			list.push({ x, z, id: key(x, z), generated: isGenerated });
-		}
+	for (const [x, z] of tiles) {
+		if (seen.has(key(x, z))) continue;
+		seen.add(key(x, z));
+		list.push({ x, z, id: key(x, z) });
 	}
 	return list;
 }
@@ -80,24 +74,20 @@ export function tileWindow(x: number, z: number, radius: number): string[] {
 	return ids;
 }
 
-/** How a stored height becomes metres: the region's own range for a baked tile, the generator's otherwise. */
-export function heightDecoder(
-	region: Pick<Region, "decodeHeight">,
-	generated: { min: number; max: number } | undefined,
-) {
-	if (!generated) return region.decodeHeight;
+/** How a stored height becomes metres, over the generator's range. */
+export function heightDecoder(generated: { min: number; max: number }) {
 	const scale = (generated.max - generated.min) / 65535;
 	return (value: number) => generated.min + value * scale;
 }
 
-/** The square, in metres on both axes, that the baked and the generated tiles cover together. */
+/** The square, in metres on both axes, that the start square and the generated tiles cover together. */
 export function detailExtent(
 	region: Pick<Region, "regionMin" | "regionMax" | "tileSize" | "tiles">,
-	generated: GeneratedTiles | undefined,
+	generated: Pick<GeneratedTiles, "around">,
 ) {
 	let min = region.regionMin;
 	let max = region.regionMax;
-	for (const [x, z] of generated?.around(region.tiles) ?? []) {
+	for (const [x, z] of generated.around(region.tiles)) {
 		min = Math.min(min, x * region.tileSize, z * region.tileSize);
 		max = Math.max(max, (x + 1) * region.tileSize, (z + 1) * region.tileSize);
 	}

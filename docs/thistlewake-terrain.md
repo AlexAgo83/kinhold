@@ -1,17 +1,15 @@
 # Thistlewake terrain
 
-Use the following command to generate the terrain offline with seed 7.
+Since M-2067 Thistlewake's ground is generated like the rest of the Broad: the start square (tiles -2 to 3 on both
+axes, x and y from -2048 to 4096, the start at 1030, 1030 so old saves stay valid) is made by the tile generator with
+Thistlewake's start profile and its own river ([world-generation.md](design/world-generation.md)). The offline baker
+(`tools/terrain/erosion.py`) and the baked assets it wrote (`assets/region/thistlewake/`: 36 tiles of 513 × 513 samples at
+2 m, the 32 m coarse map `world.bin` and `world.png`, `region.json`) are deleted. The measures the generated start was
+tuned against (relief, slope, curvature and drainage of three tiles, plants per hectare by kind) are kept in
+`tools/reference/thistlewake-baked.json`, which `tools/thistlewake-profile.mjs` and `tools/flora-density.mjs` read.
 
-```sh
-NUMBA_CACHE_DIR=.cache/terrain uv run --with numpy==2.5.5 --with numba==0.68.1 --with pillow==13.0.0 python tools/terrain/erosion.py --world assets/region/thistlewake 7
-npm exec -- biome format --write assets/region/thistlewake/region.json
-```
-
-The world spans 32,768 m per side. `world.bin` contains 1,025 × 1,025 little-endian uint16 heights at 32 m spacing. `world.png` contains coarse RGB ground blend weights, including the riverbed. Rain and thermal erosion shape the base field. The generator extends Thistlewake's original channel through this field and samples it to carve the detailed river.
-
-The 36 tiles run from grid position −2 through 3 on both axes. Each spans 1,024 m. The existing Thistlewake coordinates and starting position are preserved for saved games. The detailed area spans 6,144 m per side. Each tile uses 513 × 513 little-endian uint16 samples at 2 m spacing and an RGB blend map of the same dimensions. Each independently eroded tile has a 64-cell apron. The generator blends the aprons, then splits and quantizes the shared field. Both height and colour borders therefore repeat the same samples. All height files share the scale in `region.json`. The JSON also records the tile grid, the world assets, the starting point and the detailed river ribbon.
-
-The renderer draws the terrain at two scales. Its distant mesh takes every fourth sample of the world map, meets the edge of the detailed terrain, and sits below the detail inside that boundary. Nearby detailed tiles load according to the shortest distance from the player to each tile. After 2,500 m a tile is evicted. If the scene reaches 16 tiles, it evicts the farthest retained tile outside the 1,500 m load radius before admitting a closer one. Vegetation instances are attached to the owning tile.
+The renderer draws the terrain at two scales. Its distant mesh takes the generated coarse field (128 m cells), meets the
+edge of the detailed terrain, and sits 15 m below the detail inside that boundary. Nearby generated tiles load according to the shortest distance from the player to each tile. After 2,500 m a tile is evicted. If the scene reaches 16 tiles, it evicts the farthest retained tile outside the 1,500 m load radius before admitting a closer one. Vegetation instances are attached to the owning tile.
 
 Over the photographic layers, every ground vertex carries a colour that breaks the repetition (`src/render/ground-variation.ts`), built in layers from fixed seeds:
 

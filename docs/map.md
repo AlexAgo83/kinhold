@@ -148,7 +148,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-flora-fade.ts](../src/render/region-flora-fade.ts)
 - [src/render/region-flora.ts](../src/render/region-flora.ts)
 - [src/render/region-ground.ts](../src/render/region-ground.ts)
-- [src/render/region-horizon-zone.test.ts](../src/render/region-horizon-zone.test.ts)
 - [src/render/region-horizon.ts](../src/render/region-horizon.ts)
 - [src/render/region-hover.ts](../src/render/region-hover.ts)
 - [src/render/region-loot.ts](../src/render/region-loot.ts) +test
@@ -160,8 +159,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-river.ts](../src/render/region-river.ts)
 - [src/render/region-scene.ts](../src/render/region-scene.ts)
 - [src/render/region-terrain.ts](../src/render/region-terrain.ts)
-- [src/render/region-tile-decode.ts](../src/render/region-tile-decode.ts)
-- [src/render/region-tile-decode.worker.ts](../src/render/region-tile-decode.worker.ts)
 - [src/render/region-tile-source.ts](../src/render/region-tile-source.ts)
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
 - [src/render/region-timing.ts](../src/render/region-timing.ts) +test
@@ -223,8 +220,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world-explored-knowledge.ts](../src/sim/world-explored-knowledge.ts) +test
 - [src/sim/world-explored.ts](../src/sim/world-explored.ts) +test
 - [src/sim/world-places.ts](../src/sim/world-places.ts) +test
-- [src/sim/world/baked-border-data.ts](../src/sim/world/baked-border-data.ts)
-- [src/sim/world/baked-border.ts](../src/sim/world/baked-border.ts) +test +scenario
 - [src/sim/world/biome-lantern.ts](../src/sim/world/biome-lantern.ts) +test +scenario
 - [src/sim/world/biome-look.ts](../src/sim/world/biome-look.ts) +test
 - [src/sim/world/biome-ochre.ts](../src/sim/world/biome-ochre.ts) +test
@@ -245,6 +240,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-meadow.scenario.test.ts](../src/sim/world/start-meadow.scenario.test.ts)
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
+- [src/sim/world/start-square.ts](../src/sim/world/start-square.ts) +test
 - [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
@@ -330,11 +326,9 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/animation/faces/woman-faces.json](../tools/animation/faces/woman-faces.json)
 - [tools/animation/garments.json](../tools/animation/garments.json)
 - [tools/architecture.test.ts](../tools/architecture.test.ts)
-- [tools/bake-border.mjs](../tools/bake-border.mjs)
-- [tools/baked-ground.mjs](../tools/baked-ground.mjs)
+- [tools/baked-reference.mjs](../tools/baked-reference.mjs)
 - [tools/bench-region.mjs](../tools/bench-region.mjs)
 - [tools/bench-scenes.mjs](../tools/bench-scenes.mjs)
-- [tools/bench-world-border.mjs](../tools/bench-world-border.mjs)
 - [tools/bench-world-tile.mjs](../tools/bench-world-tile.mjs)
 - [tools/biome-relief.mjs](../tools/biome-relief.mjs)
 - [tools/boot.browser.spec.ts](../tools/boot.browser.spec.ts)
@@ -410,6 +404,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/music/specs/09-thistlewake-hearth.json](../tools/music/specs/09-thistlewake-hearth.json)
 - [tools/music/specs/10-thistlewake-high-grass.json](../tools/music/specs/10-thistlewake-high-grass.json)
 - [tools/privacy.test.ts](../tools/privacy.test.ts)
+- [tools/reference/thistlewake-baked.json](../tools/reference/thistlewake-baked.json)
 - [tools/region-browser-settings.ts](../tools/region-browser-settings.ts)
 - [tools/region-camp.browser.spec.ts](../tools/region-camp.browser.spec.ts)
 - [tools/region-capture.browser.spec.ts](../tools/region-capture.browser.spec.ts)

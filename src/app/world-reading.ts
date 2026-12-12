@@ -13,9 +13,7 @@ export function tileReading(
 	format: (metres: number) => string,
 ) {
 	const info = infos.get(tileKey(seed, selected.tx, selected.ty));
-	const compared = seamsOf(infos, seed, window).filter(
-		({ state }) => state !== "baked",
-	);
+	const compared = seamsOf(infos, seed, window);
 	const red = compared.filter(({ state }) => state === "differs").length;
 	return {
 		heights: info ? hex(info.heights) : "",

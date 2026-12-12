@@ -1,4 +1,4 @@
-/** Generated tiles with real input: from the baked area to its east edge, looking out over generated ground. */
+/** Generated tiles with real input: from the start square to its east edge, looking out over the tiles beyond it. */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
 import { stepRegionClock } from "./region-browser-settings";
 
@@ -87,7 +87,7 @@ export async function settleFrames(page: Page, ceiling: number) {
 export const read = async <T>(canvas: Locator, name: string) =>
 	JSON.parse((await canvas.getAttribute(name)) ?? "null") as T;
 
-/** Where the company stands for the shots, in metres: near the east edge of the baked area (x 4096)*/
+/** Where the company stands for the shots, in metres: near the east edge of the start square (x 4096). */
 const eastEdge = Number(process.env.EAST ?? 3900);
 
 /** Saves the running game from the menu, so the slot can be rewritten and loaded again. */
@@ -109,8 +109,6 @@ type Reload = {
 	north?: number;
 	/** A camera to save in place of the old one (see CameraView in src/render/ford-camera.ts). */
 	camera?: Record<string, number | boolean>;
-	/** Draw the baked start square in place of the generated start (`?start=baked`), to compare them. */
-	bakedStart?: boolean;
 };
 
 /**
@@ -144,7 +142,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	);
 	if (!id) throw new Error("The game was not saved");
 	await page.goto(
-		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}${options.bakedStart ? "&start=baked" : ""}`,
+		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}`,
 	);
 	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
 	const loaded = page.locator(".kf-base-canvas[data-ready=true]");
@@ -153,7 +151,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 		await page.keyboard.press("Space");
 }
 
-/** Saves from the menu, then loads the game at the east edge of the baked area. */
+/** Saves from the menu, then loads the game at the east edge of the start square. */
 export async function loadAtEast(page: Page, options: Reload = {}) {
 	await saveFromMenu(page);
 	await reloadAt(page, eastEdge, options);
@@ -171,7 +169,7 @@ export async function generatedShots(
 	await face();
 	const player = await read<{ position: { x: number } }>(canvas, "data-player");
 	console.log(`CHECK generated party at x ${player.position.x.toFixed(0)}`);
-	// A generated tile is streamed in: its id sits outside the baked square (tile 4 and beyond east).
+	// A generated tile is streamed in: its id sits outside the start square (tile 4 and beyond east).
 	const waited = Date.now();
 	const none = process.env.KINFALL_EXPECT_NO_GENERATED === "1";
 	if (!none)
@@ -214,7 +212,7 @@ export async function farCameraShots(
 }
 
 /**
- * The company walks east across the edge of the baked area onto generated ground, ordered with a real right
+ * The company walks east across the edge of the start square onto the ground beyond it, ordered with a real right
  * click and stepped on the test clock: four shots (before, at the border, on generated ground, 300 m beyond).
  */
 export async function walkEastShots(
@@ -334,8 +332,8 @@ async function frameDifference(page: Page, one: Buffer, other: Buffer) {
 }
 
 /**
- * The world seed of a game: a new game draws one and the save keeps it; the same place under two seeds differs
- * beyond the baked area; the first seed put back by a reload gives the same ground again.
+ * The world seed of a game: a new game draws one and the save keeps it; the same place under two seeds differs,
+ * in the start square and beyond it; the first seed put back by a reload gives the same ground again.
  */
 export async function seedShots(
 	page: Page,
@@ -375,8 +373,8 @@ export async function seedShots(
 		);
 		return bytes;
 	};
-	const bakedA = await look("seed-1-baked-a", 1500, seedA);
-	const bakedB = await look("seed-2-baked-b", 1500, seedB);
+	const startA = await look("seed-1-start-a", 1500, seedA);
+	const startB = await look("seed-2-start-b", 1500, seedB);
 	const beyondA = await look("seed-3-beyond-a", 4300, seedA);
 	const beyondB = await look("seed-4-beyond-b", 4300, seedB);
 	const beyondAgain = await look("seed-5-beyond-a-again", 4300, seedA);
@@ -387,7 +385,7 @@ export async function seedShots(
 		);
 		return gap;
 	};
-	await report("baked area, seed A against seed B", bakedA, bakedB);
+	await report("start square, seed A against seed B", startA, startB);
 	await report("beyond the border, seed A against seed B", beyondA, beyondB);
 	const again = await report(
 		"beyond the border, seed A against seed A after a reload",
@@ -415,7 +413,7 @@ export async function dressingShots(
 ) {
 	await saveFromMenu(page);
 	for (const [name, east] of [
-		["dressing-1-baked", 3900],
+		["dressing-1-start", 3900],
 		["dressing-2-border", 4400],
 		["dressing-3-apron", 4800],
 		["dressing-4-meadow", 5600],

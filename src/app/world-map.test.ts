@@ -3,7 +3,7 @@ import {
 	broad,
 	clampView,
 	fitScale,
-	isBaked,
+	isStart,
 	regionName,
 	relief,
 	tileIndex,
@@ -23,13 +23,13 @@ describe("the World tab's map", () => {
 		expect(regionName(0, 16384)).toBeUndefined();
 	});
 
-	it("counts the 1,024 m tiles and which of them are baked", () => {
+	it("counts the 1,024 m tiles and which of them make the start square", () => {
 		expect(tileIndex(-1)).toBe(-1);
 		expect(tileIndex(1030)).toBe(1);
-		expect(isBaked(-2, -2)).toBe(true);
-		expect(isBaked(3, 3)).toBe(true);
-		expect(isBaked(4, 0)).toBe(false);
-		expect(isBaked(0, -3)).toBe(false);
+		expect(isStart(-2, -2)).toBe(true);
+		expect(isStart(3, 3)).toBe(true);
+		expect(isStart(4, 0)).toBe(false);
+		expect(isStart(0, -3)).toBe(false);
 	});
 
 	it("converts between metres and pixels, north up", () => {

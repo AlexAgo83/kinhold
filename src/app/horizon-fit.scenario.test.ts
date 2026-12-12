@@ -1,65 +1,14 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { bakedZone } from "../render/region-horizon";
-import {
-	coarseCell,
-	coarseHeightAt,
-	horizonHeightAt,
-	pinHeight,
-} from "../sim/world/coarse-field";
+import { coarseCell, horizonHeightAt } from "../sim/world/coarse-field";
 import { generateTile } from "../sim/world/tile-field";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 
 /**
  * How far the distant horizon stands from the ground of the generated tiles, on the same points: the
  * horizon is drawn from the coarse field (128 m cells), the tiles from the full generator. Before M-1998
- * the baked coarse map (world.bin) won over the whole 32 km it spans; now only the baked detail tiles do.
+ * a baked coarse map (world.bin) won over the whole 32 km it spans, then only the baked detail tiles did;
+ * since M-2067 the horizon is the generated field everywhere.
  */
-const region = JSON.parse(
-	readFileSync(
-		new URL("../../assets/region/thistlewake/region.json", import.meta.url),
-		"utf8",
-	),
-) as {
-	min: number;
-	max: number;
-	cells: number;
-	cell: number;
-	tiles: [number, number][];
-	world: { origin: number; cells: number; cell: number };
-};
-const tileSize = region.cells * region.cell;
-const zone = bakedZone({
-	regionMin: Math.min(...region.tiles.flat()) * tileSize,
-	regionMax: (Math.max(...region.tiles.flat()) + 1) * tileSize,
-});
-const { world } = region;
-const baked = new Uint16Array(
-	readFileSync(
-		new URL("../../assets/region/thistlewake/world.bin", import.meta.url),
-	).buffer.slice(0),
-);
-const decodeBaked = (value: number) =>
-	region.min + value * ((region.max - region.min) / 65535);
-const worldMin = world.origin;
-const worldMax = world.origin + world.cells * world.cell;
-const insideWorld = (x: number, z: number) =>
-	Math.min(x - worldMin, z - worldMin, worldMax - x, worldMax - z);
-const bakedAt = (x: number, z: number) => {
-	const u = (x - world.origin) / world.cell;
-	const v = (z - world.origin) / world.cell;
-	const c = Math.floor(u);
-	const r = Math.floor(v);
-	const at = (cc: number, rr: number) =>
-		decodeBaked(baked[rr * (world.cells + 1) + cc] ?? 0);
-	const fu = u - c;
-	const fv = v - r;
-	return (
-		(at(c, r) * (1 - fu) + at(c + 1, r) * fu) * (1 - fv) +
-		(at(c, r + 1) * (1 - fu) + at(c + 1, r + 1) * fu) * fv
-	);
-};
-
 const spots = {
 	"thistlewake-east": { x: 6200, y: 400 },
 	lanternfell: { x: 1000, y: 8800 },
@@ -68,7 +17,7 @@ const spots = {
 } as const;
 
 test.each([1, 7, 11])(
-	"on seed %i the horizon follows the generated ground beyond the baked tiles, within the coarse field's own error",
+	"on seed %i the horizon follows the generated ground beyond the start square, within the coarse field's own error",
 	(seed) => {
 		{
 			// The horizon's coarse field (generateCoarseField with stride 4: 128 m cells), read only at the four
@@ -92,7 +41,6 @@ test.each([1, 7, 11])(
 				const tx = Math.floor(spot.x / 1024);
 				const ty = Math.floor(spot.y / 1024);
 				const tile = generateTile(seed, tx, ty, 16);
-				const before: number[] = [];
 				const after: number[] = [];
 				// 16 points of the tile, every 256 m.
 				for (let row = 0; row < 4; row++)
@@ -102,25 +50,14 @@ test.each([1, 7, 11])(
 						const ground =
 							-160 +
 							(tile.heights[row * 16 * 65 + column * 16] ?? 0) * (1560 / 65535);
-						const old = pinHeight(
-							made(x, z),
-							bakedAt(x, z),
-							insideWorld(x, z),
-							1024,
-						);
-						const now =
-							zone(x, z) > 0
-								? pinHeight(made(x, z), bakedAt(x, z), zone(x, z), 1024)
-								: made(x, z);
-						before.push(old - ground);
-						after.push(now - ground);
+						after.push(made(x, z) - ground);
 					}
 				const span = (values: number[]) =>
 					`${Math.min(...values).toFixed(0)}..${Math.max(...values).toFixed(0)}`;
 				const mean = (values: number[]) =>
 					values.reduce((sum, value) => sum + value, 0) / values.length;
 				console.log(
-					`CHECK horizon-fit seed ${seed} ${name} before ${span(before)} m after ${span(after)} m, mean ${mean(after).toFixed(1)} m`,
+					`CHECK horizon-fit seed ${seed} ${name} ${span(after)} m, mean ${mean(after).toFixed(1)} m`,
 				);
 				// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
 				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(15);

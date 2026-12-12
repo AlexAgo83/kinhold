@@ -173,7 +173,7 @@ export function startRiverNear(
 	x: number,
 	y: number,
 	full: number,
-): { distance: number; bed: number } {
+): { distance: number; bed: number; x: number; y: number } {
 	const river = startRiver(seed);
 	if (!river.bed || river.bedFull !== full) {
 		river.bed = bedOf(seed, river.line, full);
@@ -182,6 +182,8 @@ export function startRiverNear(
 	const { x: xs, y: ys, height } = river.bed;
 	let best = Number.POSITIVE_INFINITY;
 	let bed = 0;
+	let nearX = x;
+	let nearY = y;
 	for (let k = 0; k + 1 < xs.length; k++) {
 		const ax = xs[k] as number;
 		const ay = ys[k] as number;
@@ -197,12 +199,14 @@ export function startRiverNear(
 		const squared = dx * dx + dy * dy;
 		if (squared < best) {
 			best = squared;
+			nearX = x - dx;
+			nearY = y - dy;
 			bed =
 				(height[k] as number) +
 				((height[k + 1] as number) - (height[k] as number)) * t;
 		}
 	}
-	return { distance: Math.sqrt(best), bed };
+	return { distance: Math.sqrt(best), bed, x: nearX, y: nearY };
 }
 
 function bedOf(seed: number, line: Point[], full: number): Bed {

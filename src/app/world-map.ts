@@ -9,8 +9,8 @@ export const broad = {
 } as const;
 export const tileSize = 1024;
 export const regionSize = 8192;
-/** Tiles of Thistlewake's baked detail, on both axes. */
-export const bakedTiles = { min: -2, max: 3 } as const;
+/** Tiles of the start square, on both axes (start-square.ts in the simulation). */
+export const startTiles = { min: -2, max: 3 } as const;
 /** The canvas backing size; the page scales it with CSS. */
 export const canvasSize = 1024;
 
@@ -25,11 +25,11 @@ export const clamp = (n: number, min: number, max: number) =>
 
 export const tileIndex = (metres: number) => Math.floor(metres / tileSize);
 
-export const isBaked = (tx: number, ty: number) =>
-	tx >= bakedTiles.min &&
-	tx <= bakedTiles.max &&
-	ty >= bakedTiles.min &&
-	ty <= bakedTiles.max;
+export const isStart = (tx: number, ty: number) =>
+	tx >= startTiles.min &&
+	tx <= startTiles.max &&
+	ty >= startTiles.min &&
+	ty <= startTiles.max;
 
 /** The planning region of a point (columns A to D west to east, rows 1 to 4 north to south), if it lies in the Broad. */
 export function regionName(x: number, y: number): string | undefined {

@@ -1,12 +1,6 @@
 // The tiles the World tab has computed for the Checksum and Seams layers: a cache and a queue, fed by a
 // function that turns (seed, tile) into what the tab keeps of it. The real one runs in a worker.
-import {
-	generatedTiles,
-	type Tile,
-	type TileInfo,
-	tileKey,
-	windowTiles,
-} from "./world-tiles";
+import { type Tile, type TileInfo, tileKey, windowTiles } from "./world-tiles";
 
 export type Compute = (
 	seed: number,
@@ -87,7 +81,7 @@ export function tileStore(compute: Compute, changed: () => void) {
 		/** Ask for the window around `centre` for `seed`; the queue follows the newest request. */
 		request(seed: number, centre: Tile) {
 			failed = false;
-			wanted = { seed, tiles: generatedTiles(windowTiles(centre)) };
+			wanted = { seed, tiles: windowTiles(centre) };
 			void pump();
 		},
 		/** How many of the wanted tiles are computed, and how many are wanted. */

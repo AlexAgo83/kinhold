@@ -8,7 +8,7 @@ The Broad is 32,768 m per side (about 1,074 km²), north up. The map is generate
 
 ## Frame
 
-Coordinates are metres, `x` east and `y` north, in the same frame as `start` in `assets/region/thistlewake/region.json`, so saved positions stay valid. The world spans x from -10240 to 22528 and y from -16384 to 16384. Thistlewake, the starting region, is the 8 × 8 km square x from -3072 to 5120 and y from -3072 to 5120; the ford stays at the current start (1030, 1030).
+Coordinates are metres, `x` east and `y` north, in the same frame as the region's `start` (`src/render/region-terrain.ts`), so saved positions stay valid. The world spans x from -10240 to 22528 and y from -16384 to 16384. Thistlewake, the starting region, is the 8 × 8 km square x from -3072 to 5120 and y from -3072 to 5120; the ford stays at the current start (1030, 1030).
 
 In `broad-plan.svg` (900 × 900, the map from 30 to 870), one pixel is 8192 / 210 = 39.01 m: `x = -3072 + (px - 213.75) × 39.01`, `y = 5120 - (py - 318.75) × 39.01`. The coordinates below come from that conversion; treat them as the layout, and let the generator vary shapes around them from the seed within about 1 km.
 

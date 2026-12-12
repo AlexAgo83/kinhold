@@ -4,15 +4,12 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { CoarseField } from "../sim/world/coarse-field";
 import { buildFordGround } from "./ford-ground";
-import {
-	clamp,
-	fetchRegionAsset,
-	type Region,
-	sampleSurface,
-} from "./region-terrain";
+import { clamp, type Region, sampleSurface } from "./region-terrain";
 
-/** The baked coarse map wins inside its area and fades into the generated one over this margin. */
-const pinMargin = 1024;
+/** Metres the underlay sinks under the detail square, so the detail ground always covers it. */
+const inset = 15;
+/** Metres a texel of the horizon's ground mix covers. */
+const mixCell = 32;
 /** Ground weights (meadow, path, bed) of the generated biomes, in `biomeIds` order. */
 const biomeGround = [
 	[0.35, 0.15, 0.5],
@@ -22,58 +19,28 @@ const biomeGround = [
 ] as const;
 
 /**
- * Metres from a point to the edge of the baked zone, negative outside it. The zone is the square of the
- * baked detail tiles, not the baked coarse map: that older map spans most of the Broad (about 32 km) and
- * its heights, kept under generated tiles, lifted the horizon up to 127 m over the ground of Thistlewake
- * and sank it 700 m under the massifs of Lanternfell. Beyond the baked tiles the generated coarse field
- * is the ground the tiles are made from.
- */
-export function bakedZone(region: Pick<Region, "regionMin" | "regionMax">) {
-	const { regionMin: min, regionMax: max } = region;
-	return (x: number, z: number) => Math.min(x - min, z - min, max - x, max - z);
-}
-
-/**
- * The distant ground of the whole Broad. The generated coarse field comes from the app layer (the
- * render layer may import simulation types only); the baked coarse map wins inside its area.
+ * The distant ground of the whole Broad: the generated coarse field, which comes from the app layer (the
+ * render layer may import simulation types only). Until M-2067 a baked coarse map was pinned over the
+ * baked square.
  */
 export async function buildRegionHorizon(
 	scene: Scene,
 	region: Region,
 	generated: CoarseField,
-	/** The square the detail tiles cover, baked and generated: the underlay sinks under all of it. */
+	/** The square the detail tiles cover: the underlay sinks under all of it. */
 	detail: { min: number; max: number } = {
 		min: region.regionMin,
 		max: region.regionMax,
 	},
-	/** Pin the horizon to the baked coarse map over the baked square; off when the square is generated. */
-	pinBaked = true,
 ) {
-	const { world, decodeHeight } = region;
-	const baked = new Uint16Array(
-		await (await fetchRegionAsset(world.height)).arrayBuffer(),
-	);
 	const { minX: planMinX, minY: planMinY, cell: step } = generated;
 	const planSide = generated.extent;
 	const segments = planSide / step;
 	const { range } = generated;
 	const decodeMade = (value: number) =>
 		range.min + value * ((range.max - range.min) / 65535);
-	const insideBaked = pinBaked ? bakedZone(region) : () => 0;
-	const sample = (column: number, row: number) => {
-		const x = planMinX + column * step;
-		const z = planMinY + row * step;
-		const made = decodeMade(
-			generated.heights[row * generated.side + column] ?? 0,
-		);
-		const inside = insideBaked(x, z);
-		if (inside <= 0) return made;
-		const index =
-			((z - world.origin) / world.cell) * (world.cells + 1) +
-			(x - world.origin) / world.cell;
-		const t = Math.min(inside / pinMargin, 1);
-		return made + (decodeHeight(baked[index] ?? 0) - made) * t;
-	};
+	const sample = (column: number, row: number) =>
+		decodeMade(generated.heights[row * generated.side + column] ?? 0);
 	const underlay = (column: number, row: number) => {
 		const x = planMinX + column * step;
 		const z = planMinY + row * step;
@@ -83,7 +50,7 @@ export async function buildRegionHorizon(
 			detail.max - x,
 			detail.max - z,
 		);
-		return sample(column, row) - world.inset * clamp(edge / step, 0, 1);
+		return sample(column, row) - inset * clamp(edge / step, 0, 1);
 	};
 
 	const at = (field: typeof sample) => (x: number, z: number) =>
@@ -95,7 +62,7 @@ export async function buildRegionHorizon(
 		);
 	const height = at(underlay);
 	const edgeHeight = at(sample);
-	const mix = await paintMix(scene, region, generated, insideBaked);
+	const mix = paintMix(scene, generated);
 	const mesh = buildFordGround(scene, planSide, height, mix, {
 		x: planMinX,
 		z: planMinY,
@@ -108,55 +75,19 @@ export async function buildRegionHorizon(
 }
 
 /**
- * The ground mix of the whole plan frame: the baked colour map inside the baked area, the weights of
- * the generated biomes outside it, and a fade between them over the pin margin. Texture rows run
- * opposite to the ground's v coordinate, as in `paintMix` of ford-ground.ts.
+ * The ground mix of the whole plan frame: the weights of the generated biomes. Texture rows run opposite
+ * to the ground's v coordinate, as in `paintMix` of ford-ground.ts.
  */
-async function paintMix(
-	scene: Scene,
-	region: Region,
-	generated: CoarseField,
-	insideBaked: (x: number, z: number) => number,
-) {
-	const { world } = region;
-	const bitmap = await createImageBitmap(
-		await (await fetchRegionAsset(world.colour)).blob(),
-		{ premultiplyAlpha: "none", colorSpaceConversion: "none" },
-	);
-	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-	const context = canvas.getContext("2d");
-	if (!context) throw new Error("Could not read the coarse colour map");
-	context.drawImage(bitmap, 0, 0);
-	const colours = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
-	const bakedSide = world.cells * world.cell;
-	const size = generated.extent / world.cell + 1;
+function paintMix(scene: Scene, generated: CoarseField) {
+	const size = generated.extent / mixCell + 1;
 	const pixels = new Uint8Array(size * size * 4);
 	const gridSide = generated.side;
 	const gridStep = generated.cell;
 	for (let v = 0; v < size; v++) {
 		for (let u = 0; u < size; u++) {
-			const x = generated.minX + (u + 0.5) * world.cell;
-			const z = generated.minY + (v + 0.5) * world.cell;
-			const made = generatedGround(generated, gridSide, gridStep, x, z);
-			const inside = insideBaked(x, z);
-			let [r, g, b] = made;
-			if (inside > 0) {
-				const col = Math.min(
-					bitmap.width - 1,
-					Math.floor(((x - world.origin) / bakedSide) * bitmap.width),
-				);
-				const row = Math.min(
-					bitmap.height - 1,
-					bitmap.height -
-						1 -
-						Math.floor(((z - world.origin) / bakedSide) * bitmap.height),
-				);
-				const k = (row * bitmap.width + col) * 4;
-				const t = clamp(inside / pinMargin, 0, 1);
-				r += ((colours[k] ?? 0) - r) * t;
-				g += ((colours[k + 1] ?? 0) - g) * t;
-				b += ((colours[k + 2] ?? 0) - b) * t;
-			}
+			const x = generated.minX + (u + 0.5) * mixCell;
+			const z = generated.minY + (v + 0.5) * mixCell;
+			const [r, g, b] = generatedGround(generated, gridSide, gridStep, x, z);
 			pixels.set(
 				[Math.round(r), Math.round(g), Math.round(b), 255],
 				((size - 1 - v) * size + u) * 4,

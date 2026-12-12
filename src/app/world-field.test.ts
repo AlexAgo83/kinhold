@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import {
-	type Baked,
 	biomeColours,
 	biomePixels,
 	computeField,
 	dominantBiome,
 	type Field,
-	pinMargin,
-	pinnedMetres,
 	type Slicing,
 } from "./world-field";
 
@@ -36,18 +33,6 @@ describe("the World tab's generated field", () => {
 		};
 		expect(await computeField(1, stride, slicing)).toBeUndefined();
 		expect(pauses).toBe(3);
-	});
-
-	it("pins the baked height inside its area and fades it out over the margin", () => {
-		const baked: Baked = {
-			origin: 0,
-			extent: 10000,
-			heightAt: () => 100,
-		};
-		expect(pinnedMetres(10, -5, 5000, baked)).toBe(10);
-		expect(pinnedMetres(10, 5000, 5000, baked)).toBe(100);
-		expect(pinnedMetres(10, pinMargin / 2, 5000, baked)).toBeCloseTo(55);
-		expect(pinnedMetres(10, 5000, 5000, undefined)).toBe(10);
 	});
 
 	it("paints biome colours north up and names the dominant biome", () => {

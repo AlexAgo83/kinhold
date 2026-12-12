@@ -81,8 +81,8 @@ tests, the build, the code map and the secret scan.
   multiplies the times. Measured on a 12-core worker, worst of three runs, before and after splitting the repository scans
   in thirds and reading the file list once per file: `privacy` 52 ms to 15 to 18 ms per third; `localization` thirds 22 to
   25 ms to 14 to 21 ms; with 48 busy loops on the 12 cores (a 4x oversubscribed worker): `privacy` 408 ms to 117 to 151 ms per
-  third. The generated-ground edge test of `baked-border.scenario.test.ts` builds one full tile (about 190 ms alone, 1.8 to
-  2.0 s at that load): the tile is the protection, so it stays.
+  third. The generated-ground edge test of `baked-border.scenario.test.ts` (deleted with the baked border in M-2067)
+  built one full tile (about 190 ms alone, 1.8 to 2.0 s at that load).
 
 ## Checking a figure change by eye
 

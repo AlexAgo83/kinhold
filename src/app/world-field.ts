@@ -1,14 +1,12 @@
-// The generated side of the World tab: the coarse field of a seed computed in slices, pinned to the baked
-// map the way the distant horizon is, and painted as height or biome images.
+// The generated side of the World tab: the coarse field of a seed computed in slices, painted as height or
+// biome images.
 
-import type { Region } from "../render/region-terrain";
 import {
 	biomeWeightsAt,
 	coarseCell,
 	coarseHeightAt,
 	encodeHeight,
 	type HeightRange,
-	pinHeight,
 } from "../sim/world/coarse-field";
 import {
 	type BiomeId,
@@ -19,10 +17,8 @@ import {
 } from "../sim/world/world-plan";
 import { relief } from "./world-map";
 
-/** The metres a stored height covers here: wide enough for the generated and the baked heights. */
+/** The metres a stored height covers here: wide enough for every generated height. */
 const fieldRange: HeightRange = { min: -200, max: 1400 };
-/** The baked map wins inside its area and fades into the generated one over this margin (as the horizon does). */
-export const pinMargin = 1024;
 export const planExtent = planMaxX - planMinX;
 
 export type Field = {
@@ -113,98 +109,27 @@ async function computeFields(
 	}
 }
 
-/** The baked coarse map as the tab reads it: metres at plan-frame coordinates. */
-export type Baked = {
-	origin: number;
-	extent: number;
-	heightAt: (x: number, y: number) => number | undefined;
-};
-
-/** The baked coarse map of a loaded region as plan-frame metres. */
-export function bakedMapOf(region: Region, data: Uint16Array): Baked {
-	const { world } = region;
-	const count = world.cells + 1;
-	return {
-		origin: world.origin,
-		extent: world.cells * world.cell,
-		heightAt(x, y) {
-			const column = Math.round((x - world.origin) / world.cell);
-			const line = Math.round((y - world.origin) / world.cell);
-			if (column < 0 || line < 0 || column >= count || line >= count)
-				return undefined;
-			return region.decodeHeight(data[line * count + column] ?? 0);
-		},
-	};
-}
-
-/** The pinned height of a generated value at a point: the baked map wins inside its area and fades out over the margin. */
-export function pinnedMetres(
-	generated: number,
-	x: number,
-	y: number,
-	baked: Baked | undefined,
-) {
-	if (!baked) return generated;
-	const inside = Math.min(
-		x - baked.origin,
-		y - baked.origin,
-		baked.origin + baked.extent - x,
-		baked.origin + baked.extent - y,
-	);
-	const made = inside > 0 ? baked.heightAt(x, y) : undefined;
-	return made === undefined
-		? generated
-		: pinHeight(generated, made, inside, pinMargin);
-}
-
-/** The pinned height in metres at a point, from the nearest sample of a field. */
-export function pinnedMetresAt(
-	field: Field,
-	x: number,
-	y: number,
-	baked: Baked | undefined,
-) {
+/** The height in metres at a point, from the nearest sample of a field. */
+export function metresAt(field: Field, x: number, y: number) {
 	const column = Math.round((x - planMinX) / field.cell);
 	const row = Math.round((y - planMinY) / field.cell);
 	if (column < 0 || row < 0 || column >= field.side || row >= field.side)
 		return undefined;
-	return pinnedMetres(
-		field.metres[row * field.side + column] ?? 0,
-		x,
-		y,
-		baked,
-	);
+	return field.metres[row * field.side + column] ?? 0;
 }
 
-/** The heights of a field as 16-bit values over `fieldRange`, the baked map pinned in when it is given. */
-export function pinnedHeights(field: Field, baked: Baked | undefined) {
+/** The heights of a field as 16-bit values over `fieldRange`. */
+export function fieldHeights(field: Field) {
 	const heights = new Uint16Array(field.side * field.side);
-	for (let row = 0; row < field.side; row++) {
-		const y = planMinY + row * field.cell;
-		for (let column = 0; column < field.side; column++) {
-			const index = row * field.side + column;
-			heights[index] = encodeHeight(
-				pinnedMetres(
-					field.metres[index] ?? 0,
-					planMinX + column * field.cell,
-					y,
-					baked,
-				),
-				fieldRange,
-			);
-		}
-	}
+	for (let index = 0; index < heights.length; index++)
+		heights[index] = encodeHeight(field.metres[index] ?? 0, fieldRange);
 	return heights;
 }
 
 /** The shaded relief of a field, as RGBA bytes north up. */
-export function heightPixels(
-	field: Field,
-	baked: Baked | undefined,
-	dusk: boolean,
-) {
+export function heightPixels(field: Field, dusk: boolean) {
 	return relief(
-		pinnedHeights(field, baked),
+		fieldHeights(field),
 		field.side,
 		fieldRange.max - fieldRange.min,
 		field.cell,
@@ -309,14 +234,9 @@ export function fieldStore(wanted: () => number[], changed: () => void) {
 		}
 	}
 
-	/** The image of a field, painted once per seed, resolution, layer, theme and pin state. */
-	function surfaceFor(
-		field: Field,
-		kind: SurfaceKind,
-		dusk: boolean,
-		baked: Baked | undefined,
-	) {
-		const name = `${field.seed}|${field.stride}|${kind}|${dusk}|${baked ? "p" : "g"}`;
+	/** The image of a field, painted once per seed, resolution, layer and theme. */
+	function surfaceFor(field: Field, kind: SurfaceKind, dusk: boolean) {
+		const name = `${field.seed}|${field.stride}|${kind}|${dusk}`;
 		const known = surfaces.get(name);
 		if (known) return known;
 		const surface = document.createElement("canvas");
@@ -325,9 +245,7 @@ export function fieldStore(wanted: () => number[], changed: () => void) {
 		const context = surface.getContext("2d");
 		if (!context) return undefined;
 		const pixels =
-			kind === "biomes"
-				? biomePixels(field, dusk)
-				: heightPixels(field, baked, dusk);
+			kind === "biomes" ? biomePixels(field, dusk) : heightPixels(field, dusk);
 		context.putImageData(new ImageData(pixels, field.side, field.side), 0, 0);
 		if (surfaces.size > 12) surfaces.clear();
 		surfaces.set(name, surface);
