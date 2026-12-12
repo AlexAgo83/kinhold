@@ -33,6 +33,6 @@ function hoursTaken(level: number) {
 test("a healer's Medicine level scales the healing, the patient's does not matter", () => {
 	// A herb heals 8 hours, times 1 + level / 100.
 	expect(hoursTaken(1)).toBeCloseTo(8.08);
-	expect(hoursTaken(51)).toBeCloseTo(12);
-	expect(hoursTaken(101)).toBeCloseTo(16);
+	expect(hoursTaken(51)).toBeCloseTo(12.08);
+	expect(hoursTaken(101)).toBeCloseTo(16.08);
 });
