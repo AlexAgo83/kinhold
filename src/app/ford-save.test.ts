@@ -15,10 +15,10 @@ import {
 	type RegionSave,
 	readSave,
 	renameSave,
-	saveProgress,
 	upgradeSave,
 	writeSave,
 } from "./ford-save";
+import { saveProgress } from "./ford-save-snapshot";
 
 const save: RegionSave = {
 	version: 11,

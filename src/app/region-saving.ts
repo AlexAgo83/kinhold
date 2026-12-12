@@ -5,10 +5,9 @@ import {
 	type RegionSave,
 	type SaveSlot,
 	type SessionSave,
-	saveProgress,
-	snapshot,
 	writeSave,
 } from "./ford-save";
+import { saveProgress, snapshot } from "./ford-save-snapshot";
 import type { regionCompany } from "./region-company";
 
 /** Saving the company as it stands, and telling whether anything has changed since the last save. */
