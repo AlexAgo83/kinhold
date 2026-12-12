@@ -112,6 +112,8 @@ export type GeneratedTile = {
 export const waterStep = 8;
 /** How much of its channel's depth a river fills: the rest is the bank above the water. */
 const riverFill = 0.6;
+/** How deep the river must have cut a sample, in metres, for water to stand there. */
+const channelCut = 0.2;
 
 /** Options of a generated tile. */
 export type TileOptions = {
@@ -269,6 +271,8 @@ export function generateTile(
 				if (
 					water &&
 					nearer < channelReach * channelReach &&
+					// Only in the channel the river cut: a dip of the valley floor beside it holds no water.
+					uncut - height > channelCut &&
 					row >= 1 &&
 					column >= 1 &&
 					row <= grid &&
@@ -281,10 +285,13 @@ export function generateTile(
 						2;
 					// The start river fills its share of the channel over its bed, shallow at the ford; another river
 					// its share below the ground it was cut from. The renderer draws it only where it is over the ground.
-					water[index] =
+					// Never over the ground the channel was cut from: the water stays between its banks.
+					water[index] = Math.min(
 						start <= outer
 							? bed + riverFill * startChannelDepth(seed, x, y, channelDepth)
-							: uncut - (1 - riverFill) * channelDepth;
+							: uncut - (1 - riverFill) * channelDepth,
+						uncut - channelCut,
+					);
 					water[index + 1] = Math.sqrt(nearer);
 				}
 			}
