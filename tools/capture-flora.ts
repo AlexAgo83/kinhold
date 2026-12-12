@@ -34,13 +34,7 @@ export async function biomeLookShots(
 	if (which === "start-pair")
 		return startPairShots(page, canvas, shot, face, () => saveFromMenu(page));
 	if (which && which in waterSpots)
-		return waterShots(
-			page,
-			canvas,
-			shot,
-			face,
-			which as keyof typeof waterSpots,
-		);
+		return waterShots(page, canvas, shot, face, which);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
 	const start = biomeStarts[biome];
 	if (!start) throw new Error(`Unknown biome ${which}`);
@@ -102,19 +96,41 @@ const degrees = Math.PI / 180;
  * hollows south west of the salt post; the cold lake's centre moves with the seed, at (1962, 13735) on
  * seed 11 with a shore radius of 707 m.
  */
-const waterSpots = {
+const waterSpots: Record<
+	string,
+	{
+		x: number;
+		y: number;
+		zoom?: number;
+		noon?: boolean;
+		highX?: number;
+		highYaw?: number;
+	}
+> = {
 	"salt-pools": { x: 13030, y: -3520 },
 	"cold-lake": { x: 1330, y: 13735 },
-} as const;
+	// The gorge of the Great river through the Ochre Steps (M-2001): the river runs at (1561, -9669) on seed
+	// 11 in a gorge about 60 m deep from x 1450 to 1700; the company stands on the west lip looking east across
+	// it to the far wall; the high view from 150 m over the river looks north along it. Both at noon.
+	"ochre-gorge": {
+		x: 1440,
+		y: -9669,
+		zoom: 150,
+		noon: true,
+		highX: 1561,
+		highYaw: 0,
+	},
+};
 
 async function waterShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
 	face: () => Promise<void>,
-	which: keyof typeof waterSpots,
+	which: string,
 ) {
 	const spot = waterSpots[which];
+	if (!spot) throw new Error(`Unknown water spot ${which}`);
 	const ready = async () => {
 		await expect
 			.poll(
@@ -126,8 +142,18 @@ async function waterShots(
 	};
 	await saveFromMenu(page);
 	await reloadAt(page, spot.x, { feet: true, north: spot.y, seed: 11 });
+	// A load starts the day at 7 h again: a noon spot moves the test clock on 5 hours after each load.
+	const noon = async () => {
+		if (!spot.noon) return;
+		await page.evaluate((later) => {
+			const clock = window.kinfallTestClock;
+			if (clock) clock.now += later;
+		}, 5 * REAL_MILLISECONDS_PER_HOUR);
+		await page.waitForTimeout(4_000);
+	};
 	await face();
 	await ready();
+	await noon();
 	await shot(`water-${which}-human`);
 	if (which === "cold-lake") {
 		// The test clock drives the game time: move it on 5 hours, from the dawn mist to noon.
@@ -138,20 +164,22 @@ async function waterShots(
 		await page.waitForTimeout(4_000);
 		await shot(`water-${which}-human-noon`);
 	}
-	await reloadAt(page, spot.x, {
+	const highX = spot.highX ?? spot.x;
+	await reloadAt(page, highX, {
 		north: spot.y,
 		seed: 11,
 		camera: {
-			zoom: 120,
+			zoom: spot.zoom ?? 120,
 			pitch: 58 * degrees,
-			yaw: 90 * degrees,
-			x: spot.x,
+			yaw: spot.highYaw ?? 90 * degrees,
+			x: highX,
 			y: spot.y,
 			free: true,
 			attached: false,
 		},
 	});
 	await ready();
+	await noon();
 	// A saved tilt is not kept on load: raise the free camera's view towards the far shore with a real middle drag
 	// upward, as a player would.
 	await page.mouse.move(683, 400);
