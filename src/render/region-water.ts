@@ -147,9 +147,12 @@ export function buildTileWater(
 							? 1
 							: 0;
 				if (cell === wanted)
-					// Wound so the normals point up: wound the other way, every sheet was lit from below and the
-					// water read dark (M-2047).
-					indices.push(a, a + 1, a + side, a + 1, a + side + 1, a + side);
+					if (wanted === 3)
+						// A river is wound so its normals point up and the sun lights it like the baked river (M-2047).
+						// The pools and the lake keep the other winding, lit from below: their colours were tuned that
+						// way in M-2000, and lit from above the pools blow out to white.
+						indices.push(a, a + 1, a + side, a + 1, a + side + 1, a + side);
+					else indices.push(a, a + side, a + 1, a + 1, a + side, a + side + 1);
 			}
 		if (!indices.length) continue;
 		const positions = new Float32Array(side * side * 3);
