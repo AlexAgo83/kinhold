@@ -301,6 +301,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/model-viewer.css](../src/ui/model-viewer.css)
 - [src/ui/motion.css](../src/ui/motion.css)
 - [src/ui/mount-shell.ts](../src/ui/mount-shell.ts)
+- [src/ui/news-card.ts](../src/ui/news-card.ts)
 - [src/ui/object-card.ts](../src/ui/object-card.ts)
 - [src/ui/paper.css](../src/ui/paper.css)
 - [src/ui/pause-menu.css](../src/ui/pause-menu.css)
@@ -374,6 +375,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-themes.mjs](../tools/capture-themes.mjs) +test
 - [tools/capture-walk-broad.ts](../tools/capture-walk-broad.ts)
 - [tools/capture.sh](../tools/capture.sh)
+- [tools/changelog.mjs](../tools/changelog.mjs) +test
 - [tools/character-creator.browser.spec.ts](../tools/character-creator.browser.spec.ts)
 - [tools/check-version.mjs](../tools/check-version.mjs)
 - [tools/ci.mjs](../tools/ci.mjs)

@@ -1,3 +1,4 @@
+import { changelog } from "../../.cache/changelog.generated.js";
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
 import type { fordPreferences } from "./ford-preferences";
@@ -9,6 +10,7 @@ import {
 	savesDialog,
 } from "./load-menu";
 import "./main-menu.css";
+import { newsCard } from "./news-card";
 import { type Settings, saveSettings, settingsDialog } from "./settings";
 import { settingButton } from "./settings-stepper";
 import { type UpdateControls, updateNotice } from "./update-notice";
@@ -155,10 +157,14 @@ export function mountMainMenu(
 	);
 	const footerControls = element("div", "kf-menu__footer-controls");
 	footerControls.append(language, theme);
+	const dock = element("div", "kf-menu__dock");
+	const news = newsCard(translator, changelog);
+	if (news) dock.append(news);
+	dock.append(footerControls);
 	footer.append(
 		element("span", "", formatMessage("version", { version })),
 		element("span", "", formatMessage("menuKeys")),
-		footerControls,
+		dock,
 	);
 	root.append(art, main, footer, load, settingsPanel);
 	document.body.append(root);
