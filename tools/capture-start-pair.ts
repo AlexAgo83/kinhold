@@ -160,6 +160,9 @@ export async function arrivalPairShots(
 		await face();
 		await ready();
 		await noon();
+		console.log(
+			`CHECK arrival-pair ${seed} human flora pending ${await canvas.getAttribute("data-flora-pending")} camera ${await canvas.getAttribute("data-camera")}`,
+		);
 		await shot(`arrival-${seed}-${side}-human`);
 		await stored(11, seed);
 		await reloadAt(page, arrival.x, {
@@ -184,6 +187,9 @@ export async function arrivalPairShots(
 		await page.mouse.up({ button: "middle" });
 		await page.mouse.move(683, 120);
 		await page.waitForTimeout(4_000);
+		console.log(
+			`CHECK arrival-pair ${seed} high flora pending ${await canvas.getAttribute("data-flora-pending")} camera ${await canvas.getAttribute("data-camera")}`,
+		);
 		await shot(`arrival-${seed}-${side}-high`);
 	}
 }
