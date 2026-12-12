@@ -73,6 +73,7 @@ export function fieldTraining(
 				itemDefinition(definitions, cooked).grams -
 				itemDefinition(definitions, item.kind).grams;
 			item.kind = cooked;
+			item.cookedAt = profile.stats.cooking.level;
 			practice("cook", 1, point);
 			return true;
 		},
@@ -117,7 +118,15 @@ export function fieldTraining(
 				food,
 				heal,
 			} = itemDefinition(definitions, item.kind);
-			const amount = supply === "eat" ? food : heal;
+			// A cook feeds more through the level they cooked at; a healer heals more through their own level.
+			const amount =
+				supply === "eat"
+					? food === undefined
+						? food
+						: food * (1 + (item.cookedAt ?? 0) / 200)
+					: heal === undefined
+						? heal
+						: heal * (1 + profile.stats.medicine.level / 100);
 			if (!supply || !useSupply(onto ?? profile, supply, hour(), amount))
 				return false;
 			inventory.items.splice(index, 1);
