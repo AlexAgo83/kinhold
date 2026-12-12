@@ -17,7 +17,14 @@ const layerChain = 71;
 const layerBasin = 72;
 
 /** One mountain chain: a segment, how far its slopes reach on either side and how high its crest stands. */
-type Chain = { ax: number; ay: number; bx: number; by: number; reach: number; crest: number };
+type Chain = {
+	ax: number;
+	ay: number;
+	bx: number;
+	by: number;
+	reach: number;
+	crest: number;
+};
 /** One basin: a centre, its radius and how deep its floor lies below the ground round it. */
 type Basin = { x: number; y: number; radius: number; depth: number };
 
@@ -32,8 +39,18 @@ function drawn(seed: number) {
 	if (known) return known;
 	const list: Chain[] = [];
 	for (let index = 0; index < chains; index++) {
-		const x = inPlan(hashUnit(seed, layerChain, index, 0), planMinX, planMaxX - planMinX, 5000);
-		const y = inPlan(hashUnit(seed, layerChain, index, 1), planMinY, planHeight, 5000);
+		const x = inPlan(
+			hashUnit(seed, layerChain, index, 0),
+			planMinX,
+			planMaxX - planMinX,
+			5000,
+		);
+		const y = inPlan(
+			hashUnit(seed, layerChain, index, 1),
+			planMinY,
+			planHeight,
+			5000,
+		);
 		// A direction from two signed draws, normalised: no cosine, so every engine agrees.
 		let dx = hashUnit(seed, layerChain, index, 2) * 2 - 1;
 		let dy = hashUnit(seed, layerChain, index, 3) * 2 - 1;
@@ -53,8 +70,18 @@ function drawn(seed: number) {
 	const bowls: Basin[] = [];
 	for (let index = 0; index < basins; index++)
 		bowls.push({
-			x: inPlan(hashUnit(seed, layerBasin, index, 0), planMinX, planMaxX - planMinX, 4000),
-			y: inPlan(hashUnit(seed, layerBasin, index, 1), planMinY, planHeight, 4000),
+			x: inPlan(
+				hashUnit(seed, layerBasin, index, 0),
+				planMinX,
+				planMaxX - planMinX,
+				4000,
+			),
+			y: inPlan(
+				hashUnit(seed, layerBasin, index, 1),
+				planMinY,
+				planHeight,
+				4000,
+			),
 			radius: 2200 + hashUnit(seed, layerBasin, index, 2) * 2200,
 			depth: 25 + hashUnit(seed, layerBasin, index, 3) * 25,
 		});
@@ -73,7 +100,8 @@ export function macroRelief(seed: number, x: number, y: number): number {
 	for (const chain of ranges) {
 		const dx = chain.bx - chain.ax;
 		const dy = chain.by - chain.ay;
-		const along = ((x - chain.ax) * dx + (y - chain.ay) * dy) / (dx * dx + dy * dy);
+		const along =
+			((x - chain.ax) * dx + (y - chain.ay) * dy) / (dx * dx + dy * dy);
 		const t = along < 0 ? 0 : along > 1 ? 1 : along;
 		const px = chain.ax + t * dx - x;
 		const py = chain.ay + t * dy - y;

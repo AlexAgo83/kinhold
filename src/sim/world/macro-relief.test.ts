@@ -4,7 +4,8 @@ import { macroRelief } from "./macro-relief";
 const grid = (seed: number) => {
 	const values: number[] = [];
 	for (let x = -9000; x < 22000; x += 1000)
-		for (let y = -15000; y < 15000; y += 1000) values.push(macroRelief(seed, x, y));
+		for (let y = -15000; y < 15000; y += 1000)
+			values.push(macroRelief(seed, x, y));
 	return values;
 };
 
