@@ -30,6 +30,16 @@ const views = wanted
 	? allViews.filter(({ name }) => wanted.includes(name))
 	: allViews;
 
+// KH_MODES picks the renders (default mirrored,standard); the others take the ground detail apart for diagnosis.
+const modeQueries = {
+	mirrored: "",
+	standard: "&handedness=standard",
+	"standard-raw": "&handedness=standard&groundDebug=raw",
+	"standard-nobump": "&handedness=standard&groundDebug=nobump",
+	"mirrored-nobump": "&groundDebug=nobump",
+};
+const modes = (process.env.KH_MODES ?? "mirrored,standard").split(",");
+
 const vite = await createServer({
 	root: fileURLToPath(new URL("../", import.meta.url)),
 	configFile: false,
@@ -80,7 +90,7 @@ try {
 	await pause.getByText("Partie sauvegardée", { exact: true }).waitFor();
 
 	const shots = {};
-	for (const handedness of ["mirrored", "standard"]) {
+	for (const handedness of modes) {
 		for (const { name, at, zoom, pitch, yaw = 0 } of views) {
 			const id = await page.evaluate(
 				({ at, zoom, pitch, yaw }) => {
@@ -108,7 +118,7 @@ try {
 				},
 				{ at, zoom, pitch: pitch * degrees, yaw: yaw * degrees },
 			);
-			const query = handedness === "standard" ? "&handedness=standard" : "";
+			const query = modeQueries[handedness] ?? "";
 			await page.goto(`${base}?region=1&load=1&slot=${id}${query}`);
 			await page
 				.locator(".kf-loading")
@@ -131,9 +141,12 @@ try {
 
 	// Compare each standard view with its mirrored view reflected left to right, in the page, pixel by pixel.
 	const lowerShare = 0.5;
+	for (const mode of modes.filter((mode) => mode !== "mirrored")) {
+	// A standard render is reflected before it is compared; a mirrored one is not.
+	const reflect = mode.startsWith("standard");
 	for (const { name } of views) {
 		const result = await page.evaluate(
-			async ({ a, b, lowerShare }) => {
+			async ({ a, b, lowerShare, reflect }) => {
 				const load = async (data) => {
 					const bitmap = await createImageBitmap(
 						await (await fetch(`data:image/png;base64,${data}`)).blob(),
@@ -152,10 +165,21 @@ try {
 				// Ground reads green or yellow, the sky blue or grey: count the ground pixels of each render.
 				let groundMirrored = 0;
 				let groundStandard = 0;
+				// The contrast of each render: the standard deviation of the luminance over the lower half.
+				let sumA = 0;
+				let sumB = 0;
+				let squareA = 0;
+				let squareB = 0;
 				for (let y = Math.floor(height * lowerShare); y < height; y++)
 					for (let x = 0; x < width; x++) {
 						const s = (y * width + x) * 4;
-						const m = (y * width + (width - 1 - x)) * 4;
+						const m = (y * width + (reflect ? width - 1 - x : x)) * 4;
+						const lumaA = 0.2126 * mirrored.data[m] + 0.7152 * mirrored.data[m + 1] + 0.0722 * mirrored.data[m + 2];
+						const lumaB = 0.2126 * standard.data[s] + 0.7152 * standard.data[s + 1] + 0.0722 * standard.data[s + 2];
+						sumA += lumaA;
+						sumB += lumaB;
+						squareA += lumaA * lumaA;
+						squareB += lumaB * lumaB;
 						let worst = 0;
 						for (let channel = 0; channel < 3; channel++) {
 							const d = Math.abs(
@@ -171,7 +195,11 @@ try {
 							groundMirrored++;
 						counted++;
 					}
+				const spread = (sum, square) =>
+					Math.sqrt(Math.max(0, square / counted - (sum / counted) ** 2));
 				return {
+					contrastMirrored: spread(sumA, squareA),
+					contrastStandard: spread(sumB, squareB),
 					share: different / counted,
 					mean: sumDiff / counted / 3,
 					coverageMirrored: groundMirrored / counted,
@@ -180,22 +208,24 @@ try {
 			},
 			{
 				a: shots[`mirrored/${name}`],
-				b: shots[`standard/${name}`],
+				b: shots[`${mode}/${name}`],
 				lowerShare,
+				reflect,
 			},
 		);
 		check(
-			`view ${name}: lower half, ${(result.share * 100).toFixed(2)} % of pixels differ by more than 40/255 from the mirrored render reflected, mean channel difference ${result.mean.toFixed(2)}`,
+			`${mode} ${name}: lower half, ${(result.share * 100).toFixed(2)} % of pixels differ by more than 40/255 from the mirrored render${reflect ? " reflected" : ""}, mean channel difference ${result.mean.toFixed(2)}, luminance contrast ${result.contrastStandard.toFixed(2)} against ${result.contrastMirrored.toFixed(2)}`,
 		);
 		check(
-			`view ${name}: ground coverage of the lower half, mirrored reflected ${(result.coverageMirrored * 100).toFixed(2)} %, standard ${(result.coverageStandard * 100).toFixed(2)} %, gap ${(Math.abs(result.coverageMirrored - result.coverageStandard) * 100).toFixed(2)} points`,
+			`${mode} ${name}: ground coverage of the lower half, mirrored reflected ${(result.coverageMirrored * 100).toFixed(2)} %, standard ${(result.coverageStandard * 100).toFixed(2)} %, gap ${(Math.abs(result.coverageMirrored - result.coverageStandard) * 100).toFixed(2)} points`,
 		);
 		if (Math.abs(result.coverageMirrored - result.coverageStandard) > 0.02)
 			failed = true;
 		writeFileSync(
-			fileURLToPath(new URL(`handedness-${name}.json`, out)),
-			JSON.stringify({ view: name, ...result }),
+			fileURLToPath(new URL(`handedness-${mode}-${name}.json`, out)),
+			JSON.stringify({ view: name, mode, ...result }),
 		);
+	}
 	}
 } finally {
 	await browser.close();
