@@ -10,7 +10,7 @@ function experienceAfter(gait: "sneak" | "walk") {
 		() => 10,
 		() => {},
 	);
-	session.complete("travel", 60, { x: 0, y: 0 }, gait);
+	session.complete("move", 60, { x: 0, y: 0 }, gait);
 	return session.save().profile.stats.stealth.experience;
 }
 
