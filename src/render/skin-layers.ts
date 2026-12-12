@@ -21,9 +21,17 @@ const wanted = new WeakMap<SkinMaterial, string>();
 /** The surface maps by texture: a texture always covers the same meshes of the same figure file. */
 const maps = new WeakMap<BaseTexture, Float32Array>();
 
-const piece = (mesh: Mesh): SurfacePiece | undefined => {
+/** The vertex buffers of the UV sets, by the texture's `coordinatesIndex`. */
+const uvKinds = [
+	VertexBuffer.UVKind,
+	VertexBuffer.UV2Kind,
+	VertexBuffer.UV3Kind,
+	VertexBuffer.UV4Kind,
+] as const;
+
+const piece = (mesh: Mesh, uvSet: number): SurfacePiece | undefined => {
 	const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
-	const uvs = mesh.getVerticesData(VertexBuffer.UVKind);
+	const uvs = mesh.getVerticesData(uvKinds[uvSet] ?? VertexBuffer.UVKind);
 	const indices = mesh.getIndices();
 	return positions && uvs && indices ? { positions, uvs, indices } : undefined;
 };
@@ -60,7 +68,7 @@ async function paint(
 	let map = maps.get(texture);
 	if (!map) {
 		map = surfaceMap(
-			meshes.flatMap((mesh) => piece(mesh) ?? []),
+			meshes.flatMap((mesh) => piece(mesh, texture.coordinatesIndex) ?? []),
 			width,
 			height,
 		);
@@ -75,8 +83,14 @@ async function paint(
 		hair,
 		gain,
 	);
-	// The same row order as read, so the skin's UVs land where they did.
-	return RawTexture.CreateRGBATexture(data, width, height, scene, true, false);
+	// The same row order as read, so the skin's UVs land where they did. The copy reads the same UV set as the
+	// original: the face texture sits on the third one, and a copy left on the first came out smeared.
+	const copy = RawTexture.CreateRGBATexture(data, width, height, scene, true, false);
+	copy.coordinatesIndex = texture.coordinatesIndex;
+	copy.wrapU = texture.wrapU;
+	copy.wrapV = texture.wrapV;
+	copy.anisotropicFilteringLevel = texture.anisotropicFilteringLevel;
+	return copy;
 }
 
 /**
