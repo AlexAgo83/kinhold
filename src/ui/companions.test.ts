@@ -5,6 +5,7 @@ import {
 	figureStyles,
 	generateCompanions,
 	seedFrom,
+	drawName,
 } from "./companions";
 
 test("draws the same two companions for the same seed", () => {
@@ -42,4 +43,12 @@ test("renames a companion who shares a name with someone earlier in the group", 
 	expect(new Set(group.map(({ name }) => name.toLowerCase())).size).toBe(3);
 	expect(group[0]?.name).toBe("Isaure");
 	expect(group[2]?.name).toBe("Brann");
+});
+
+test("draws a name from the pool, the same for the same draw, and skips the taken ones", () => {
+	const first = drawName([], () => 0);
+	expect(drawName([], () => 0)).toBe(first);
+	expect(drawName([first], () => 0)).not.toBe(first);
+	expect(drawName([first.toUpperCase()], () => 0)).not.toBe(first);
+	expect(typeof drawName([], () => 0.999)).toBe("string");
 });
