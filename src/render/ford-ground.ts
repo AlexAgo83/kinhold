@@ -10,6 +10,7 @@ import { resources } from "./bench-resources";
 import { groundNoise, groundSurface } from "./ground-variation";
 import { saltScaleNow, trackSalt } from "./salt-light";
 import { saltTint } from "./salt-tint";
+import { faceGround } from "./world-handedness";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
 export type GroundMix = (x: number, z: number) => [number, number, number];
@@ -158,9 +159,8 @@ export function buildFordGround(
 			data.normals.push(-dx / length, (2 * span) / length, -dz / length);
 		}
 	} else VertexData.ComputeNormals(positions, indices, data.normals);
-	const ground = new Mesh(
-		tile?.horizon ? "region-horizon" : resources.ground,
-		scene,
+	const ground = faceGround(
+		new Mesh(tile?.horizon ? "region-horizon" : resources.ground, scene),
 	);
 	data.applyToMesh(ground, salted.length > 0);
 	if (salted.length > 0) trackSalt(ground, Float32Array.from(colors), salted);

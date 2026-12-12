@@ -35,6 +35,7 @@ import { createRegionTiles } from "./region-tiles";
 import { regionTiming } from "./region-timing";
 import { lakeMist } from "./region-water";
 import { followLight } from "./salt-light";
+import { worldHandedness } from "./world-handedness";
 import { worldLife } from "./world-life";
 
 /** Eroded detail tiles around the company, with a continuous world below. */
@@ -97,7 +98,8 @@ export async function startRegionScene(
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
 	const scene = new Scene(engine);
-	scene.useRightHandedSystem = true;
+	// Mirrored by default (east on the left facing north); `?handedness=standard` draws east on the right.
+	scene.useRightHandedSystem = worldHandedness() === "mirrored";
 	scene.skipPointerMovePicking = true;
 	scene.skipPointerDownPicking = true;
 	scene.skipPointerUpPicking = true;
