@@ -9,7 +9,8 @@
 	direction: rtl;
 }
 
-.kf-creator input[type="range"].kf-creator__zoom::-webkit-slider-runnable-track {
+.kf-creator
+	input[type="range"].kf-creator__zoom::-webkit-slider-runnable-track {
 	width: 8px;
 	height: auto;
 	background: var(--surface-200);
