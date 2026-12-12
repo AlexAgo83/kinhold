@@ -12,7 +12,6 @@ export function creatorPreviewPane(
 	const root = element("div", "kf-creator__preview");
 	const canvas = element("canvas", "kf-creator__view");
 	canvas.setAttribute("aria-label", msg("creatorPreview"));
-	const hint = element("p", "kf-creator__hint", msg("creatorOrbitHint"));
 	const bar = element("div", "kf-creator__bar kf-paper");
 	bar.setAttribute("role", "group");
 	bar.setAttribute("aria-label", msg("creatorFraming"));

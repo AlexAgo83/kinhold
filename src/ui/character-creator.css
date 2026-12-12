@@ -330,16 +330,6 @@
 	cursor: grabbing;
 }
 
-.kf-creator .kf-creator__hint {
-	position: absolute;
-	inset: calc(var(--space-3) * 5) auto auto var(--space-3);
-	padding: var(--space-1) var(--space-2);
-	background: var(--surface-100);
-	color: var(--ink);
-	border-radius: var(--radius-sm);
-	pointer-events: none;
-}
-
 .kf-creator__bar {
 	position: absolute;
 	inset: auto auto var(--space-4) 50%;
