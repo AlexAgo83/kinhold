@@ -25,7 +25,7 @@ export function creatorPreviewPane(
 	zoom.setAttribute("aria-label", msg("creatorZoom"));
 	zoom.setAttribute("aria-orientation", "vertical");
 	zoom.title = msg("creatorZoom");
-	root.append(canvas, hint, bar, zoom);
+	root.append(canvas, bar, zoom);
 	parent.append(root);
 
 	const preview = createPreview(canvas);
