@@ -146,3 +146,34 @@ Time boxes are planning estimates, about 5 to 6 hours for the listed slices befo
 | 8. Captures and handoff, 45 min | Update affected directional tests, capture scripts and visual references. | Wait for scene, terrain and tile readiness and the requested bearing or animation state. Compare logged plan coordinates, headings, screen ordering and seam metrics against the acceptance values. Check the capture manifest by name, theme and viewport. Use a reserved GPU for hardware captures. |
 
 Recapture the M-2020 map camera before/after sequence and Broad renders for the representative seeds, including labelled roads, explored fog, company arrow and cone. Capture map/HUD at mobile and desktop sizes in light and dark. Recapture the four cardinal strategic and free field views, east tile approach and LOD boundary, arrival, region overview, flat and steep terrain, river crossing, lake and pools, canopy and picked flora. Recapture asymmetric equipment/hand poses, overlap/selection and order routes, dawn/noon/dusk and moon views, plus motion clips for wind and rain. Winding, texture handedness and model orientation can change beyond horizontal framing, so regenerate from the game build. Compare Studio World and standalone preview representatives as controls. Spatial audio needs measured stereo output alongside those visual references.
+
+## Slice 2 result
+
+The switch lives in [world-handedness.ts](../../src/render/world-handedness.ts): `worldHandedness()` is `mirrored` unless the page URL carries `?handedness=standard` (tests and captures only, never saved). In `standard` the region scene is left-handed (`scene.useRightHandedSystem` false) with the same plan-to-render mapping and the same eye and focus math. The ground meshes (terrain grid, stitched LOD fans, horizon, blood decals) draw their faces with the counter-clockwise side orientation through `faceGround`; positions, indices and normals are unchanged. The water, river, ground detail and sky meshes already draw both sides. With the clockwise orientation the ground vanished (83 % of the lower half differed from the mirrored render, the sky showing through), so the opposite value is the right one.
+
+Measured with `npm run handedness:standard` (Babylon NullEngine, every line a `CHECK`):
+
+| Probe | Mirrored | Standard | Wanted |
+| --- | ---: | ---: | --- |
+| 100 m east, screen x | 300.67 | 699.33 | doc table, within 0.1 px |
+| 100 m north, screen y | 211.87 | 211.87 | doc table, within 0.1 px |
+| Ray round trip, focus, east, north | 0.0012, 0.0097, 0.0088 m | 0.0012, 0.0097, 0.0088 m | under 0.10 m |
+| Ray height on a ground tile: interior, diagonal, seam | 29.3893, 28.6540, 22.6562 m | 29.3893, 28.6540, 22.6562 m | equal to the height field |
+
+Measured with `npm run handedness:ground` on the graphics card (`ANGLE (Microsoft Corporation, D3D12 (NVIDIA RTX A2000 12GB), OpenGL ES 3.1)`, 1280 x 720, world seed 11, game paused at 10:00 on day 1). Each view is rendered in both handednesses; the standard render is compared with the mirrored one reflected left to right, over the lower half of the frame:
+
+| View | Ground coverage, mirrored reflected | Ground coverage, standard | Gap | Pixels differing by more than 40/255 |
+| --- | ---: | ---: | ---: | ---: |
+| Arrival, facing north | 92.84 % | 92.86 % | 0.02 points | 24.67 % |
+| River ford from above | 92.96 % | 92.97 % | 0.01 points | 22.89 % |
+| Seam of two tiles | 92.95 % | 92.84 % | 0.11 points | 73.90 % |
+| Horizon, facing east | 92.97 % | 92.98 % | 0.01 points | 11.29 % |
+
+The ground coverage (pixels that read green or yellow rather than sky) matches within 0.11 points, against a limit of 2. That proves the ground is drawn in full, with no culled hole. It does not prove the shading matches, and the last column shows it does not.
+
+Read on the captures (eyeballed, not measured): the standard ground is complete in all four views, with the same heights and the same patches. The detail relief of the ground (the normal-mapped meadow texture, repeating every 3.5 m) is clearly more contrasted than in the mirrored render, most of all in the seam view, where light and dark blotches about 100 px wide replace the soft mirrored look. The mirrored seam view also shows a faint vertical line along the tile edge that the standard view does not. Whether the mirrored or the standard relief is the faithful one is not decided here.
+
+Still wrong or unchecked in `standard` (for slices 3 to 8):
+- The terrain normal-map contrast above, to be settled in the ground slice before the default flips.
+- Figures, flora, hand-held items, the compass, camera pan and turn keys and mouse drags, Broad, light and shadows, sky discs, wind and rain, spatial sound and saves were not touched: they may look or behave mirrored.
+- Water, river and pool surfaces draw both sides, so culling is not at stake, but their normals were not compared.
