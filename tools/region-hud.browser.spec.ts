@@ -386,9 +386,7 @@ test("queues waypoints and lays out the HUD panels in both themes", async ({
 		await page.keyboard.up("Shift");
 		const dots = page.locator(".kf-hud-waypoint");
 		await expect(dots).toHaveText(["1", "2"]);
-		const route = page
-			.locator('.kf-hud-waypoints g[opacity="1"] path')
-			.last();
+		const route = page.locator('.kf-hud-waypoints g[opacity="1"] path').last();
 		await expect(route).toHaveAttribute("d", /^M[^LM]+L[^LM]+L[^LM]+$/);
 		await expect(route).toHaveAttribute("stroke-dasharray", "0.1 17");
 		await expect(performance).toContainText(/Médiane .* ms · p95 .* ms/);
