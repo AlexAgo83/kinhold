@@ -74,7 +74,7 @@ export function saveDate(
 	return `${day}, ${time}`.toLocaleLowerCase(locale);
 }
 
-export const capitalized = (text: string) =>
+const capitalized = (text: string) =>
 	text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 /** "6 h 05" or "48 min"; a dash when the save does not know it. */
