@@ -22,7 +22,7 @@ export function bootstrap(): void {
 	const settings = loadSettings(createTranslator(navigator.languages).locale);
 	const soundtrack = screenAudio(
 		() => settings.sound,
-		!studio && !region && !creator,
+		studio ? "other" : region ? "region" : creator ? "other" : "home",
 	);
 	if (studio) {
 		void Promise.all([

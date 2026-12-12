@@ -18,3 +18,19 @@ export function fightCue(
 	if (last === "combat") return "aftermath";
 	return last === "aftermath" && playing ? "aftermath" : undefined;
 }
+
+/** Draws once on entering a cue, remembering the previous choice for each role. */
+export function fightTrackPicker(
+	tracks: readonly { role: FightCue; file: string }[],
+	random = Math.random,
+) {
+	const last: Partial<Record<FightCue, string>> = {};
+	return (role: FightCue) => {
+		const pool = tracks.filter((track) => track.role === role && track.file);
+		const choices =
+			pool.length > 1 ? pool.filter(({ file }) => file !== last[role]) : pool;
+		const track = choices[Math.floor(random() * choices.length)];
+		if (track) last[role] = track.file;
+		return track;
+	};
+}

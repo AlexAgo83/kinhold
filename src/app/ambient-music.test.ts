@@ -2,8 +2,18 @@ import { expect, test, vi } from "vitest";
 import { audioEngine } from "../audio/audio-engine";
 import { musicPlayer } from "../audio/music";
 import { ambientPlaylist } from "../audio/playlist";
-import { ambientAll, homeTracks } from "../audio/tracks";
-import { playAmbient, startAmbientMusic } from "./ambient-music";
+import {
+	ambientAll,
+	homeTracks,
+	tracks as manifest,
+	placeTracks,
+} from "../audio/tracks";
+import {
+	playAmbient,
+	startAmbientMusic,
+	startRegionMusic,
+} from "./ambient-music";
+import { regionSounds } from "./region-sounds";
 
 /** A player whose tracks end at once: `missing` ones fail to load. */
 function fakeMusic(missing: Set<string>, limit: number) {
@@ -90,6 +100,116 @@ test("a failed track cannot trigger an immediate repeat of the only playable tra
 	expect(music.played.filter((file) => !failures.has(file))).toEqual([
 		first?.file,
 	]);
+});
+
+test("the Close plays in the home cycle only", () => {
+	const close = placeTracks[0];
+	if (!close) throw new Error("Missing Close track");
+	const resume = { track: close.id, position: 15 };
+	const storage = { getItem: () => "1", setItem() {}, removeItem() {} };
+	const home = fakeMusic(new Set(), 2);
+	const other = fakeMusic(new Set(), 1);
+	const region = fakeMusic(new Set(), 1);
+	startAmbientMusic(home as never, storage, undefined, true, () => 0.99);
+	startAmbientMusic(other as never, undefined, resume, false, () => 0.99);
+	startRegionMusic(
+		region as never,
+		resume,
+		"saltmeadow",
+		() => 12,
+		() => 0,
+	);
+	expect(home.played).toEqual([close.file, ambientAll.at(-1)?.file]);
+	expect(other.played).toEqual([ambientAll.at(-1)?.file]);
+	expect(region.played).toEqual([]);
+});
+
+test("the region keeps playing at a moment change and uses one cycle across moments and fights", () => {
+	let hour = 19;
+	let end: ((played: boolean) => void) | undefined;
+	const played: string[] = [];
+	const music = {
+		play(url: string, _loop: boolean, then: (played: boolean) => void) {
+			played.push(url);
+			end = then;
+		},
+	};
+	const file = (id: string) => manifest.find((track) => track.id === id)?.file;
+	const cycle = startRegionMusic(
+		music as never,
+		undefined,
+		"thistlewake",
+		() => hour,
+		() => 0,
+	);
+	expect(played).toEqual([file("thistlewake-explore")]);
+	hour = 20;
+	expect(played).toHaveLength(1);
+	end?.(true);
+	expect(played.at(-1)).toBe(file("thistlewake-evening"));
+	// The same cycle continues after combat takes over.
+	cycle();
+	expect(played.at(-1)).toBe(file("thistlewake-hearth"));
+	hour = 6;
+	end?.(true);
+	expect(played.at(-1)).toBe(file("thistlewake-explore"));
+	end?.(true);
+	expect(played.at(-1)).toBe(file("thistlewake-ford"));
+});
+
+test("the region resumes an eligible track across a moment change and falls back without repeating it", () => {
+	const evening = ambientAll.find(({ id }) => id === "thistlewake-evening");
+	const hearth = ambientAll.find(({ id }) => id === "thistlewake-hearth");
+	if (!evening || !hearth) throw new Error("Missing night tracks");
+	const music = fakeMusic(new Set([hearth.file]), 4);
+	startRegionMusic(
+		music as never,
+		{ track: evening.id, position: 15 },
+		"thistlewake",
+		() => 20,
+		() => 0,
+	);
+	expect(music.played).toEqual([
+		evening.file,
+		hearth.file,
+		ambientAll[0]?.file,
+		evening.file,
+	]);
+});
+
+test("the 19:00 episode uses the region cycle when music is idle", () => {
+	vi.stubGlobal("document", new EventTarget());
+	try {
+		const cycle = vi.fn();
+		const soundtrack = {
+			audio: { listen() {}, onStart() {}, output: () => undefined },
+			music: { busy: true },
+			startRegion: vi.fn(() => cycle),
+		};
+		let hour = 18.9;
+		const sounds = regionSounds(soundtrack as never, "saltmeadow", () => hour);
+		const origin = [0, 0, 0] as const;
+		const view = {
+			listener: () => ({ position: origin, forward: origin, up: origin }),
+			riverSound: () => origin,
+			soundSources: () => [],
+		};
+		sounds.frame(view, hour);
+		hour = 19;
+		sounds.frame(view, hour);
+		expect(cycle).not.toHaveBeenCalled();
+		soundtrack.music.busy = false;
+		sounds.frame(view, hour);
+		hour = 20;
+		sounds.frame(view, hour);
+		expect(soundtrack.startRegion).toHaveBeenCalledWith(
+			"saltmeadow",
+			expect.any(Function),
+		);
+		expect(cycle.mock.calls).toEqual([[false]]);
+	} finally {
+		vi.unstubAllGlobals();
+	}
 });
 
 test("music continues after the audio clock is interrupted during ambient and combat playback", async () => {

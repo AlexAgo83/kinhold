@@ -11,6 +11,7 @@ import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { ResidentCampSave, ResidentSave } from "../sim/resident-save";
+import type { BiomeId } from "../sim/world/world-plan";
 import type { WorldKnowledgeSave } from "../sim/world-explored-knowledge";
 import { withColours } from "../ui/character-colours";
 import type { Character } from "../ui/character-creator";
@@ -19,12 +20,15 @@ import { generateCompanions, seedFrom } from "../ui/companions";
 
 import type { FieldCharacterSave } from "./field-character-session";
 import type { CampSave } from "./region-camp";
-import type { regionCompany } from "./region-company";
 import type { PackSave } from "./region-pack-session";
 import { withoutRejectedGarments } from "./save-rejected-garments";
 import { defaultWorldSeed, isWorldSeed } from "./world-seed";
 
-export const regionId = "thistlewake";
+export const regionDefinition = {
+	id: "thistlewake",
+	biome: "thistlewake" satisfies BiomeId,
+} as const;
+export const regionId = regionDefinition.id;
 
 /** One member of the company: who they are, their sheet, and where they stand. */
 export type CompanySave = {

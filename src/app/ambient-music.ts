@@ -8,7 +8,17 @@ import {
 	saveMusicResume,
 } from "../audio/music-resume";
 import { ambientPlaylist } from "../audio/playlist";
-import { ambientAll, homeTracks, tracks } from "../audio/tracks";
+import {
+	ambientAll,
+	homeTracks,
+	musicMoment,
+	placeTracks,
+	preferredRegionTracks,
+	regionTracks,
+	tracks,
+} from "../audio/tracks";
+
+const homeCycle = [...ambientAll, ...placeTracks];
 
 /** Continues a playlist after a track ends, skipping any track that fails to load. */
 export function playAmbient(
@@ -30,15 +40,18 @@ export function startAmbientMusic(
 	resume: MusicSnapshot | undefined,
 	home: boolean,
 	random = Math.random,
+	pool: readonly { id: string; file: string }[] = home ? homeCycle : ambientAll,
+	prefer?: (choices: readonly string[]) => readonly string[],
 ) {
 	const theme = home && !homeThemePlayed(storage) ? homeTracks[0] : undefined;
-	const first = theme ?? ambientAll.find(({ id }) => id === resume?.track);
+	const first =
+		theme ?? pool.find(({ id, file }) => file && id === resume?.track);
 	const playlist = ambientPlaylist(
-		ambientAll.map(({ file }) => file),
+		pool.map(({ file }) => file).filter(Boolean),
 		random,
-		{ previous: first?.file, repeatLast: false },
+		{ previous: first?.file, repeatLast: false, prefer },
 	);
-	const cycle = () => playAmbient(music, playlist, true);
+	const cycle = (continuous = true) => playAmbient(music, playlist, continuous);
 	if (first)
 		music.play(
 			first.file,
@@ -55,6 +68,30 @@ export function startAmbientMusic(
 	return cycle;
 }
 
+export function startRegionMusic(
+	music: ReturnType<typeof musicPlayer>,
+	resume: MusicSnapshot | undefined,
+	biome: string,
+	hour: () => number,
+	random = Math.random,
+) {
+	const pool = regionTracks(biome);
+	return startAmbientMusic(
+		music,
+		undefined,
+		resume,
+		false,
+		random,
+		pool,
+		(choices) =>
+			preferredRegionTracks(
+				pool.filter(({ file }) => choices.includes(file)),
+				biome,
+				musicMoment(hour()),
+			).map(({ file }) => file),
+	);
+}
+
 function sessionMusicStorage() {
 	try {
 		return window.sessionStorage;
@@ -64,7 +101,10 @@ function sessionMusicStorage() {
 }
 
 /** Queues music for the first input and saves its position on navigation. */
-export function screenAudio(levels: () => SoundLevels, home: boolean) {
+export function screenAudio(
+	levels: () => SoundLevels,
+	screen: "home" | "region" | "other",
+) {
 	const audio = audioEngine(levels);
 	const music = musicPlayer(audio);
 	const storage = sessionMusicStorage();
@@ -72,8 +112,10 @@ export function screenAudio(levels: () => SoundLevels, home: boolean) {
 		const { master, music } = levels();
 		return master === 0 || music === 0;
 	};
-	const resume = readMusicResume(storage, ambientAll, muted(), Date.now());
-	const cycle = startAmbientMusic(music, storage, resume, home);
+	const pool = screen === "home" ? homeCycle : ambientAll;
+	const resume = readMusicResume(storage, pool, muted(), Date.now());
+	if (screen !== "region")
+		startAmbientMusic(music, storage, resume, screen === "home");
 	function save() {
 		const now = Date.now();
 		if (muted()) {
@@ -110,5 +152,11 @@ export function screenAudio(levels: () => SoundLevels, home: boolean) {
 		)
 			save();
 	});
-	return { audio, music, cycle, save };
+	return {
+		audio,
+		music,
+		startRegion: (biome: string, hour: () => number) =>
+			startRegionMusic(music, resume, biome, hour),
+		save,
+	};
 }

@@ -5,7 +5,11 @@
 export function ambientPlaylist(
 	tracks: readonly string[],
 	random: () => number,
-	options?: { previous?: string; repeatLast?: boolean },
+	options?: {
+		previous?: string;
+		repeatLast?: boolean;
+		prefer?: (choices: readonly string[]) => readonly string[];
+	},
 ) {
 	const left = [...tracks];
 	let last = options?.previous;
@@ -13,10 +17,11 @@ export function ambientPlaylist(
 	return {
 		/** The next track, or undefined once none is left. */
 		next() {
-			const choices =
+			const available =
 				left.length > 1 || options?.repeatLast === false
 					? left.filter((track) => track !== last)
 					: left;
+			const choices = options?.prefer?.(available) ?? available;
 			const track = choices[Math.floor(random() * choices.length)];
 			if (track !== undefined) {
 				beforeLast = last;

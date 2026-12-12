@@ -36,7 +36,7 @@ import type { UpdateControls } from "../ui/update-notice";
 import type { screenAudio } from "./ambient-music";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
-import { listSaves, type RegionSave } from "./ford-save";
+import { listSaves, type RegionSave, regionDefinition } from "./ford-save";
 import { createGeneratedTiles } from "./ground-tiles";
 import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
@@ -87,7 +87,6 @@ export async function startRegionSession(
 ) {
 	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
-	const sounds = regionSounds(soundtrack);
 	function applyGraphics() {
 		soundtrack.audio.apply();
 		const { graphics } = settings;
@@ -116,6 +115,11 @@ export async function startRegionSession(
 	const clock = regionTime(startingHour);
 	const gameHours = clock.hours;
 	const time = clock.calendar;
+	const sounds = regionSounds(
+		soundtrack,
+		regionDefinition.biome,
+		() => time().hour,
+	);
 	const { events, journal, record } = regionJournal(
 		() => time().hour,
 		(list) => hud.journal(list),

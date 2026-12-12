@@ -1,7 +1,12 @@
 import { ambience } from "../audio/ambience";
 import type { ListenerPose } from "../audio/audio-engine";
 import { type FightSound, soundEffects } from "../audio/effects";
-import { type FightCue, fightCue, type Threat } from "../audio/fight-music";
+import {
+	type FightCue,
+	fightCue,
+	fightTrackPicker,
+	type Threat,
+} from "../audio/fight-music";
 import { fightTracks } from "../audio/tracks";
 import type { FieldEvent } from "../sim/field-orders";
 import type { MapPoint } from "../sim/point";
@@ -24,11 +29,13 @@ const eventSounds: Partial<
 };
 
 /** Everything the region sounds like: fight cues, ambience, and effects placed where they happen. */
-export function regionSounds({
-	audio,
-	music,
-	cycle,
-}: ReturnType<typeof screenAudio>) {
+export function regionSounds(
+	{ audio, music, startRegion }: ReturnType<typeof screenAudio>,
+	biome: string,
+	hour: () => number,
+) {
+	const cycle = startRegion(biome, hour);
+	const pickFightTrack = fightTrackPicker(fightTracks);
 	const sounds = ambience(audio);
 	const effects = soundEffects(audio);
 	effects.clickButtons();
@@ -62,15 +69,16 @@ export function regionSounds({
 			// A fight scores itself: a change crossfades, the same track never restarts.
 			const next = fightCue(threat, cue, music.busy);
 			if (next !== cue) {
-				const choices = fightTracks.filter(({ role }) => role === next);
-				const track = choices[Math.floor(Math.random() * choices.length)];
+				const track = next && pickFightTrack(next);
 				if (track) music.play(track.file, next !== "aftermath");
-				else if (!next) {
+				else {
 					music.stop(2);
-					cycle();
+					if (!next) cycle();
 				}
 				cue = next;
 			}
+			// The 19:00 episode can start when no other music is playing.
+			if (!cue && Math.floor(hourOfDay) === 19 && !music.busy) cycle(false);
 			view.soundSources().forEach(({ at, pose }, index) => {
 				const last = walked[index] ?? { at, travelled: 0 };
 				const step = Math.hypot(at[0] - last.at[0], at[2] - last.at[2]);
