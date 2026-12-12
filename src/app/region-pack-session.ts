@@ -31,6 +31,11 @@ import { beaten, offer, spare, trail } from "../sim/recruit";
 import { type Help, helpTime, stepHelp } from "../sim/wounds";
 import { partLabels } from "../ui/character-sheet-profile";
 import { isMotionReduced } from "../ui/motion";
+import {
+	type AlertOptions,
+	type AlertState,
+	alertTrigger,
+} from "./alert-trigger";
 import type { regionCompany } from "./region-company";
 import { bars, popFor } from "./region-pack-effects";
 import {
@@ -85,12 +90,16 @@ const hostileView = 40;
  */
 export function regionPackSession(
 	company: ReturnType<typeof regionCompany>,
-	session: PackHooks,
+	session: PackHooks & {
+		alertOptions?: () => AlertOptions;
+		focusAttack?: (point?: MapPoint) => void;
+	},
 ) {
 	let dogs: Dog[] = [];
 	let spawnedOn = -1;
 	let raidedOn = -1;
 	let seen = false;
+	let alert: AlertState;
 	let roamSeed = session.seed;
 	let roamDay = -1;
 	const roamed = new Set<string>();
@@ -130,6 +139,26 @@ export function regionPackSession(
 	};
 	const profile = (member: number) =>
 		company[member]?.fieldCharacter.save().profile;
+	function checkAlert(
+		now: number,
+		hostileNear: boolean,
+		sight?: MapPoint,
+		blow?: MapPoint,
+	) {
+		if (!alert && !sight && !blow) return;
+		const decision = alertTrigger(
+			alert,
+			{ now, hostileNear, sight, blow },
+			session.alertOptions?.() ?? {
+				pauseOnFight: true,
+				jumpToAttacked: false,
+			},
+		);
+		alert = decision.state;
+		if (decision.rearmed) session.focusAttack?.();
+		if (decision.pause) session.pause();
+		if (decision.centre) session.focusAttack?.(decision.centre);
+	}
 
 	function note(event: PackEvent) {
 		const place = (index: number) =>
@@ -386,6 +415,7 @@ export function regionPackSession(
 			if (finite(saved.spawnedOn)) spawnedOn = saved.spawnedOn;
 			if (finite(saved.raidedOn)) raidedOn = saved.raidedOn;
 			seen = saved.seen === true;
+			alert = seen && packActive(dogs) ? {} : undefined;
 			roamSeed = finite(saved.roamSeed) ? saved.roamSeed : undefined;
 			roamDay = finite(saved.roamDay) ? saved.roamDay : -1;
 			roamed.clear();
@@ -571,6 +601,8 @@ export function regionPackSession(
 			view.blood.frame(now, reduced);
 			const places = view.placements();
 			const lead = places[0]?.position;
+			const inAlertRange = (dog: Dog) =>
+				places.some(({ position }) => gap(dog, position) < hostileView);
 			// A group comes while none of its kind is about; one already on the field stays, so indices hold.
 			const arrive = (group: Dog[]) => {
 				// While bodies lie there they keep their place, so they can still be searched, the fallen in a crew of their
@@ -678,7 +710,12 @@ export function regionPackSession(
 					places[index]?.position ?? { x: 0, y: 0 },
 				);
 			});
-			if (!dogs.length) return;
+			if (!dogs.length) {
+				checkAlert(now, false);
+				return;
+			}
+			let sight: MapPoint | undefined;
+			let blow: MapPoint | undefined;
 			// A spared raider walks after the company while it waits to be asked, fight or no fight.
 			if (dt > 0)
 				for (const dog of dogs) if (dog.spared) trail(dog, preysAt(places), dt);
@@ -733,7 +770,8 @@ export function regionPackSession(
 					memberHit[index] = prey.hitAt;
 				});
 				const hunter = dogs.find(
-					({ state, foe }) => state === "chase" && foe === undefined,
+					(dog) =>
+						dog.state === "chase" && dog.foe === undefined && inAlertRange(dog),
 				);
 				// Among wanderers, a fight is announced again once no hostile is after the company any more.
 				if (
@@ -748,16 +786,19 @@ export function regionPackSession(
 					)
 				)
 					seen = false;
-				if (!seen && hunter) {
+				if (hunter) sight = lead ?? { x: 0, y: 0 };
+				if (!seen && hunter && sight) {
 					seen = true;
 					session.journal(
 						hunter.kind === "bandit"
 							? "hudEventBanditsSeen"
 							: "hudEventPackSeen",
-						lead ?? { x: 0, y: 0 },
+						sight,
 					);
-					session.pause();
 				}
+				const hit = events.find((event) => event.type === "bite" && event.hit);
+				if (hit?.type === "bite")
+					blow = places[hit.member]?.position ?? { x: 0, y: 0 };
 				for (const event of events) note(event);
 				// An ally standing by a fallen member kneels and helps them up, unless a blow stops them.
 				const lifted = stepHelp(
@@ -798,6 +839,15 @@ export function regionPackSession(
 				}
 				move(places.map(({ position }) => position));
 			}
+			const hostileNear = dogs.some(
+				(dog) =>
+					dog.kind !== "deer" &&
+					!dog.spared &&
+					dog.state !== "dead" &&
+					dog.state !== "gone" &&
+					inAlertRange(dog),
+			);
+			checkAlert(now, hostileNear, sight, blow);
 			// Members who carry a blade draw it while a hostile is near, and sheathe it when the field is clear.
 			company.forEach((member, index) => {
 				// A hostile coming into sight gets a resting member up.
