@@ -11,9 +11,14 @@
 // It reads and computes only: run it on a worker host, never on a developer workstation. The exit code is 1 when a generated
 // measure is outside the tolerance of the baked one, so the script can guard the profile.
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { createServer } from "vite";
+import {
+	bakedDirectory,
+	bakedPresent,
+	readReference,
+	saveReference,
+} from "./baked-reference.mjs";
 
 const argument = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`);
@@ -25,13 +30,18 @@ const tiles = argument("tiles", "1:1,0:0,2:-1")
 	.map((pair) => pair.split(":").map(Number));
 const tolerance = Number(argument("tolerance", "0.25"));
 const shadeDir = argument("shade", "");
+const save = process.argv.includes("--save-reference");
 const line = (text) => console.log(`CHECK ${text}`);
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = join(root, "assets", "region", "thistlewake");
-const region = JSON.parse(readFileSync(join(directory, "region.json"), "utf8"));
+const directory = bakedDirectory;
+// Without the baked square (deleted by M-2067) its measures come from tools/reference.
+const reference = bakedPresent ? undefined : readReference();
+const region = bakedPresent
+	? JSON.parse(readFileSync(join(directory, "region.json"), "utf8"))
+	: reference.grid;
 const grid = region.cells + 1;
 const cell = region.cell;
+const stored = {};
 /** The generator stores heights from -160 m (0) to 1400 m (65535). */
 const generatedFloor = -160;
 const generatedSpan = 1560;
@@ -195,9 +205,13 @@ for (const seed of seeds) {
 	generateTile(seed, 1, 1, 2);
 }
 for (const [x, z] of tiles) {
-	const bakedZ = bakedHeights(x, z);
-	shade(bakedZ, `baked-${x}_${z}`);
-	const baked = measure(bakedZ);
+	let baked = reference?.profile[`${x}:${z}`];
+	if (!baked) {
+		const bakedZ = bakedHeights(x, z);
+		shade(bakedZ, `baked-${x}_${z}`);
+		baked = measure(bakedZ);
+	}
+	stored[`${x}:${z}`] = baked;
 	line(
 		`baked tile ${x},${z}: ${keys.map((key) => `${key} ${baked[key].toFixed(3)}`).join(", ")}`,
 	);
@@ -252,6 +266,10 @@ for (const [stage, total] of Object.entries(stages))
 line(
 	`without the profile: mean ${(plainTimings.reduce((sum, value) => sum + value, 0) / plainTimings.length).toFixed(0)} ms, median ${median(plainTimings).toFixed(0)} ms per tile`,
 );
+if (save && bakedPresent) {
+	saveReference("grid", { cells: region.cells, cell: region.cell });
+	saveReference("profile", stored);
+}
 line(`${failures} measure(s) outside the ${tolerance * 100} percent tolerance`);
 await server.close();
 process.exit(failures ? 1 : 0);

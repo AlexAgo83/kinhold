@@ -15,6 +15,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { readBakedMix } from "./baked-ground.mjs";
+import {
+	bakedDirectory,
+	bakedPresent,
+	readReference,
+	saveReference,
+} from "./baked-reference.mjs";
 
 const option = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`);
@@ -27,8 +33,12 @@ const tiles = option("tiles", "0:0,1:0,0:1,1:1")
 const tolerance = Number(option("tolerance", "0.25"));
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = join(root, "assets", "region", "thistlewake");
-const region = JSON.parse(readFileSync(join(directory, "region.json"), "utf8"));
+const directory = bakedDirectory;
+// Without the baked square (deleted by M-2067) its planting comes from tools/reference.
+const reference = bakedPresent ? undefined : readReference();
+const region = bakedPresent
+	? JSON.parse(readFileSync(join(directory, "region.json"), "utf8"))
+	: reference.grid;
 const tileSize = region.cells * region.cell;
 /** Metres between the points read, and the side of the squares the patchiness is read over. */
 const step = 4;
@@ -117,20 +127,24 @@ function count(mixOf, river) {
 	return out;
 }
 
-const baked = count(
-	(tx, tz) => {
-		const { data, channels, width } = readBakedMix(directory, tx, tz);
-		return mixReader(
-			data,
-			channels,
-			width,
-			tx * tileSize,
-			tz * tileSize,
-			region.cell,
+const baked = reference
+	? new Map(Object.entries(reference.flora))
+	: count(
+			(tx, tz) => {
+				const { data, channels, width } = readBakedMix(directory, tx, tz);
+				return mixReader(
+					data,
+					channels,
+					width,
+					tx * tileSize,
+					tz * tileSize,
+					region.cell,
+				);
+			},
+			(x, z) => riverDistance(region.river, x, z),
 		);
-	},
-	(x, z) => riverDistance(region.river, x, z),
-);
+if (process.argv.includes("--save-reference") && bakedPresent)
+	saveReference("flora", Object.fromEntries(baked));
 for (const [kind, { perHectare, patchiness }] of baked)
 	console.log(
 		`CHECK flora baked ${kind}: ${perHectare.toFixed(1)} per hectare, patchiness ${patchiness.toFixed(2)}`,
