@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 # Blender runs this file as a script: its folder is not on the import path by itself.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flora_parts import Builder, Canvas, hex_rgb, material, reset, shade  # noqa: E402
+from flora_thistlewake import species as thistlewake_species  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 out_dir = os.path.abspath(argv[0] if argv else "flora-out")
@@ -279,6 +280,7 @@ species = {
     "thorn": [lambda: thorn(0), lambda: thorn(1)],
     "acacia": [lambda: acacia(0)],
     "glasswort": [lambda: glasswort(0), lambda: glasswort(1)],
+    **thistlewake_species,
 }
 
 

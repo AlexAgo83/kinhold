@@ -298,7 +298,10 @@ export async function floraStudioShots(
 		page,
 		page
 			.locator(".kf-models__rows")
-			.getByRole("button", { name: new RegExp(`^${name}\\b`) }),
+			// The name then only its triangle count: "Chardon" must not also match "Chardon monté en graine".
+			.getByRole("button", {
+				name: new RegExp(`^${name}[\\s\\d\u202f\u00a0]*triangles$`),
+			}),
 	);
 	await expect(canvas).toHaveAttribute("data-model", id ?? "", {
 		timeout: 120_000,

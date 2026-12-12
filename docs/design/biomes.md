@@ -6,7 +6,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Thistlewake: grassland and river, the temperate heart of the Broad
 - Relief: gentle hills, a wide river with fords, groves.
-- Vegetation: tall grass, thistles, willows, lone oaks.
+- Vegetation: tall grass, thistles, willows, lone oaks. The weeping willows (`willow_01`, 9.9 m, and the leaning `willow_02`, 8 m, each with an orthographic impostor beyond 94 m like the pines) and the thistles (`thistle_01` in flower, `thistle_02` gone to seed) are Kinhold's own, built in Blender by `tools/animation/flora_thistlewake.py`. They are Thistlewake species kinds in `src/sim/world/dressing.ts` and, unlike the other biomes' species, also grow in the start square. A willow grows only within 35 m of a river's line: the start square's own river or the plan's waterways (`riverDistance` of the dressing, the `water` field of a plant in `src/render/biome-plants.ts`). Tall grass and lone oaks are not built yet.
 - Weather: short showers, west wind, river mist at dawn.
 - Wildlife: herds, birds; Wanderhills cross in spring.
 - In play: starting area, water, game, Furrow villages.

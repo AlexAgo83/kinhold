@@ -18,6 +18,8 @@ const trees = {
 	pine_02: { size: 7.833, centre: 3.035 },
 	pine_03: { size: 11.233, centre: 5.4 },
 	acacia_01: { size: 8.649, centre: 3.027 },
+	willow_01: { size: 11.41, centre: 4.916 },
+	willow_02: { size: 9.421, centre: 3.882 },
 };
 
 function treeCards(scene: Scene, eye: FloraEye) {
