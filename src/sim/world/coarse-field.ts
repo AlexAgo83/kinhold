@@ -3,9 +3,15 @@ import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
 import { fractalNoise } from "./noise";
 import {
 	anyCell,
+	fade,
 	falloff,
+	type RoadHit,
 	riverDistanceSquared,
+	riverHit,
+	riverHitWithin,
 	riverReach,
+	riverSegments,
+	useRiverRelief,
 	valleyReach,
 	waterways,
 } from "./polylines";
@@ -106,12 +112,144 @@ function biomeHeight(id: BiomeId, relief: number, detail: number): number {
 	}
 }
 
-/** The generated height of the coarse field at a point of the plan frame, in metres. */
+/**
+ * The generated height of the coarse field at a point of the plan frame, in metres: the ground with its
+ * valleys and gorge (`groundHeightAt`), cut or filled to the bed of any river near it (`riverBeds`).
+ */
 export function coarseHeightAt(
 	seed: number,
 	x: number,
 	y: number,
 	weights = biomeWeightsAt(seed, x, y),
+): number {
+	const height = groundHeightAt(seed, x, y, weights);
+	if (nearLake(x, y)) return height;
+	const waters = waterways(seed);
+	if (!riverHit(waters, x, y, nearHit)) return height;
+	const share = riverBedShare(nearHit.distanceSquared) * fade(x, y);
+	if (share <= 0) return height;
+	const beds = riverBeds(seed);
+	const bed =
+		(beds.start[nearHit.segment] as number) +
+		((beds.end[nearHit.segment] as number) -
+			(beds.start[nearHit.segment] as number)) *
+			nearHit.t;
+	return height + (bed - height) * share;
+}
+
+/**
+ * The cold lake sits by the Great river (biome-lantern.ts: its basin holds its water up to its lowest
+ * shore), so the bed is not laid within `lakeClear` metres of where it may stand: a river cutting its shore
+ * would let the lake run out. The lake itself takes the river in.
+ */
+const lakeClear = 1500;
+export function nearLake(x: number, y: number): boolean {
+	const dx = x - 2048;
+	const dy = y - 13825;
+	return dx * dx + dy * dy < lakeClear * lakeClear;
+}
+
+const nearHit: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
+
+/** How much of the river's bed a point takes: all of it on the floor of the channel, none past its walls. */
+function riverBedShare(distanceSquared: number): number {
+	if (distanceSquared >= bedEdge * bedEdge) return 0;
+	return 1 - smoothstep(bedFloor, bedEdge, Math.sqrt(distanceSquared));
+}
+
+/** The floor of a river's corridor and where its walls end, in metres either side of the line. */
+const bedFloor = 30;
+const bedEdge = 96;
+/** The least a river falls per metre of its course, so that no stretch of bed is quite flat. */
+const bedFall = 0.0004;
+
+/** The beds per segment (the height at its start and at its end), and where each line's divide lies. */
+type RiverBeds = {
+	start: Float64Array;
+	end: Float64Array;
+	/** Per line, the first segment and the node (0 for the start of its first segment) of its divide. */
+	lines: { first: number; count: number; divide: number }[];
+};
+const bedCache = new Map<number, RiverBeds>();
+
+/**
+ * The bed of every river, per segment. A river must fall from its source to its mouth, but the plan draws
+ * each line from one end to the other across whatever the relief is, so a line's source is taken where its
+ * ground is highest, its divide: from there the bed follows the ground of the river's own line while that
+ * falls, and keeps falling by `bedFall` per metre where the ground rises, in both directions. A river
+ * never climbs a hill: it cuts through the small ones (a gorge), and the routing (river-route.ts) has
+ * already led it round the big ones.
+ */
+export function riverBeds(seed: number): RiverBeds {
+	const known = bedCache.get(seed);
+	if (known) return known;
+	const segments = riverSegments(waterways(seed));
+	const count = segments.length / 4;
+	const start = new Float64Array(count);
+	const end = new Float64Array(count);
+	const lines: RiverBeds["lines"] = [];
+	const ground = (x: number, y: number) =>
+		groundHeightAt(seed, x, y, biomeWeightsAt(seed, x, y));
+	let first = 0;
+	while (first < count) {
+		let last = first;
+		while (
+			last + 1 < count &&
+			segments[(last + 1) * 4] === segments[last * 4 + 2] &&
+			segments[(last + 1) * 4 + 1] === segments[last * 4 + 3]
+		)
+			last++;
+		const nodes = last - first + 2;
+		const heights = new Float64Array(nodes);
+		const gaps = new Float64Array(nodes);
+		for (let n = 0; n < nodes; n++) {
+			const k = Math.min(first + n, last);
+			const at = n === nodes - 1 ? k * 4 + 2 : k * 4;
+			heights[n] = ground(segments[at] as number, segments[at + 1] as number);
+			if (n > 0) {
+				const j = first + n - 1;
+				const dx =
+					(segments[j * 4 + 2] as number) - (segments[j * 4] as number);
+				const dy =
+					(segments[j * 4 + 3] as number) - (segments[j * 4 + 1] as number);
+				gaps[n] = Math.sqrt(dx * dx + dy * dy);
+			}
+		}
+		let divide = 0;
+		for (let n = 1; n < nodes; n++)
+			if ((heights[n] as number) > (heights[divide] as number)) divide = n;
+		const bed = new Float64Array(nodes);
+		bed[divide] = heights[divide] as number;
+		for (let n = divide + 1; n < nodes; n++)
+			bed[n] = Math.min(
+				(bed[n - 1] as number) - bedFall * (gaps[n] as number),
+				heights[n] as number,
+			);
+		for (let n = divide - 1; n >= 0; n--)
+			bed[n] = Math.min(
+				(bed[n + 1] as number) - bedFall * (gaps[n + 1] as number),
+				heights[n] as number,
+			);
+		for (let k = first; k <= last; k++) {
+			start[k] = bed[k - first] as number;
+			end[k] = bed[k - first + 1] as number;
+		}
+		lines.push({ first, count: last - first + 1, divide });
+		first = last + 1;
+	}
+	if (bedCache.size >= 4)
+		bedCache.delete(bedCache.keys().next().value as number);
+	const built = { start, end, lines };
+	bedCache.set(seed, built);
+	return built;
+}
+
+/** The ground of the coarse field at a point with no river in it: what the rivers are routed over. */
+function reliefHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	weights: readonly number[],
 ): number {
 	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
 	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);
@@ -120,6 +258,21 @@ export function coarseHeightAt(
 		height +=
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
+	return height;
+}
+
+useRiverRelief((seed, x, y) =>
+	reliefHeightAt(seed, x, y, biomeWeightsAt(seed, x, y)),
+);
+
+/** The ground of the coarse field at a point, before any river bed is laid. */
+function groundHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	weights: [number, number, number, number],
+): number {
+	let height = reliefHeightAt(seed, x, y, weights);
 	const river = riverDistanceSquared(waterways(seed), x, y);
 	if (river < riverReach * riverReach) {
 		height -= valleyDepth * falloff(river, valleyReach);
@@ -278,11 +431,13 @@ function underGorge(
 	x: number,
 	y: number,
 	stride: number,
-	height: number,
+	startHeight: number,
 	blend: readonly number[],
 ): number {
+	let height = startHeight;
 	const cell = coarseCell * stride;
 	const reach = cell * 1.5 + gorgeEdge;
+	height = underRiverBed(seed, x, y, reach, height);
 	if (y - cell >= gorgeStartY || (blend[ochreIndex] as number) <= 0)
 		return height;
 	const waters = waterways(seed);
@@ -290,4 +445,25 @@ function underGorge(
 		return height;
 	if (riverDistanceSquared(waters, x, y) >= reach * reach) return height;
 	return Math.min(height, gorgeTop - gorgeFall * (gorgeStartY - (y - cell)));
+}
+
+/**
+ * A horizon sample within `reach` of a river is held at most at the lowest bed of the nearest segment: the
+ * bed is narrower than a distant cell, and a sample beside it would otherwise cover the river's corridor.
+ */
+function underRiverBed(
+	seed: number,
+	x: number,
+	y: number,
+	reach: number,
+	height: number,
+): number {
+	if (fade(x, y) < 1 || nearLake(x, y)) return height;
+	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
+	const beds = riverBeds(seed);
+	return Math.min(
+		height,
+		beds.start[nearHit.segment] as number,
+		beds.end[nearHit.segment] as number,
+	);
 }
