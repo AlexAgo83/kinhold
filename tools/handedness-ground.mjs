@@ -139,6 +139,9 @@ try {
 				let different = 0;
 				let counted = 0;
 				let sumDiff = 0;
+				// Ground reads green or yellow, the sky blue or grey: count the ground pixels of each render.
+				let groundMirrored = 0;
+				let groundStandard = 0;
 				for (let y = Math.floor(height * lowerShare); y < height; y++)
 					for (let x = 0; x < width; x++) {
 						const s = (y * width + x) * 4;
@@ -150,20 +153,30 @@ try {
 							sumDiff += d;
 						}
 						if (worst > 40) different++;
+						if (standard.data[s + 1] > standard.data[s + 2] + 15) groundStandard++;
+						if (mirrored.data[m + 1] > mirrored.data[m + 2] + 15) groundMirrored++;
 						counted++;
 					}
-				return { share: different / counted, mean: sumDiff / counted / 3 };
+				return {
+					share: different / counted,
+					mean: sumDiff / counted / 3,
+					coverageMirrored: groundMirrored / counted,
+					coverageStandard: groundStandard / counted,
+				};
 			},
 			{ a: shots[`mirrored/${name}`], b: shots[`standard/${name}`], lowerShare },
 		);
 		check(
 			`view ${name}: lower half, ${(result.share * 100).toFixed(2)} % of pixels differ by more than 40/255 from the mirrored render reflected, mean channel difference ${result.mean.toFixed(2)}`,
 		);
+		check(
+			`view ${name}: ground coverage of the lower half, mirrored reflected ${(result.coverageMirrored * 100).toFixed(2)} %, standard ${(result.coverageStandard * 100).toFixed(2)} %, gap ${(Math.abs(result.coverageMirrored - result.coverageStandard) * 100).toFixed(2)} points`,
+		);
+		if (Math.abs(result.coverageMirrored - result.coverageStandard) > 0.02) failed = true;
 		writeFileSync(
 			fileURLToPath(new URL(`handedness-${name}.json`, out)),
 			JSON.stringify({ view: name, ...result }),
 		);
-		if (result.share > 0.25) failed = true;
 	}
 } finally {
 	await browser.close();
