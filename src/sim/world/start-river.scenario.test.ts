@@ -2,6 +2,25 @@ import { expect, test } from "vitest";
 import { startFord } from "./start-river";
 import { generateTile } from "./tile-field";
 
+/** The profiled tile at each seed's ford, generated once for both tests (seed 7's is read by each). */
+const fordTiles = new Map<number, ReturnType<typeof generateTile>>();
+function fordTile(seed: number) {
+	const ford = startFord(seed);
+	const tile =
+		fordTiles.get(seed) ??
+		generateTile(
+			seed,
+			Math.floor(ford.x / 1024),
+			Math.floor(ford.y / 1024),
+			8,
+			{
+				startProfile: true,
+			},
+		);
+	fordTiles.set(seed, tile);
+	return tile;
+}
+
 test("with the start profile a tile at the ford has a river bed", () => {
 	const seed = 7;
 	const ford = startFord(seed);
@@ -10,7 +29,7 @@ test("with the start profile a tile at the ford has a river bed", () => {
 	const spacing = 8;
 	const grid = 1024 / spacing + 1;
 	const plain = generateTile(seed, tx, ty, spacing, { startProfile: false });
-	const profiled = generateTile(seed, tx, ty, spacing, { startProfile: true });
+	const profiled = fordTile(seed);
 	const bed = (pixels: Uint8Array) => {
 		let count = 0;
 		for (let index = 0; index < grid * grid; index++)
@@ -22,12 +41,14 @@ test("with the start profile a tile at the ford has a river bed", () => {
 	expect(bed(profiled.pixels)).toBeGreaterThan(20);
 });
 
-test("the river across the start square carries water over its bed, shallow at the ford, on every seed", () => {
-	for (const seed of [7, 11, 1234]) {
+// One test per seed: each builds its own seed's ravines and tile, so no test carries the three (M-2080).
+test.each([7, 11, 1234])(
+	"the river across the start square carries water over its bed, shallow at the ford, on world seed %i",
+	(seed) => {
 		const ford = startFord(seed);
 		const tx = Math.floor(ford.x / 1024);
 		const ty = Math.floor(ford.y / 1024);
-		const { water } = generateTile(seed, tx, ty, 8, { startProfile: true });
+		const { water } = fordTile(seed);
 		expect(water).toBeDefined();
 		const side = 1024 / 8 + 1;
 		let wet = 0;
@@ -45,5 +66,5 @@ test("the river across the start square carries water over its bed, shallow at t
 				if (across < nearest) nearest = across;
 			}
 		expect(nearest).toBeLessThan(12);
-	}
-});
+	},
+);
