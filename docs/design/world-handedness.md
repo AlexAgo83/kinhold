@@ -171,6 +171,8 @@ Measured with `npm run handedness:ground` on the graphics card (`ANGLE (Microsof
 
 The ground coverage (pixels that read green or yellow rather than sky) matches within 0.11 points, against a limit of 2. That proves the ground is drawn in full, with no culled hole. It does not prove the shading matches, and the last column shows it does not.
 
+Default mode against the base commit b3a1a05 (same card, same views, pixel by pixel, game paused): 4.99 % of the arrival pixels and 4.58 % of the seam pixels differ by more than 8/255 (4.07 % and 3.88 % by more than 40/255, mean channel difference 3.88 and 3.63). The same code rendered twice differs by 10.53 % and 4.60 % (mean 6.45 and 3.86): the particles, clouds and animated figures set that noise floor, so the default render shows no change beyond it. The two noise renders come from different commits of the branch, but the mirrored path is the same code in both.
+
 Read on the captures (eyeballed, not measured): the standard ground is complete in all four views, with the same heights and the same patches. The detail relief of the ground (the normal-mapped meadow texture, repeating every 3.5 m) is clearly more contrasted than in the mirrored render, most of all in the seam view, where light and dark blotches about 100 px wide replace the soft mirrored look. The mirrored seam view also shows a faint vertical line along the tile edge that the standard view does not. Whether the mirrored or the standard relief is the faithful one is not decided here.
 
 Still wrong or unchecked in `standard` (for slices 3 to 8):
