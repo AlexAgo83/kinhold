@@ -981,6 +981,9 @@ export async function startRegionSession(
 		view: () => view,
 		leader: () => view?.placements()[leader]?.position,
 		fits: (offset) => (view ? groundFits(offset, view.lootGround) : false),
+		report: (info) => {
+			canvas.dataset.wildLoot = JSON.stringify(info);
+		},
 	});
 	let performancePaint = -Infinity;
 	function paint() {
