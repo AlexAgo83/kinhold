@@ -437,7 +437,7 @@ function underGorge(
 	let height = startHeight;
 	const cell = coarseCell * stride;
 	const reach = cell * 1.5 + gorgeEdge;
-	height = underRiverBed(seed, x, y, reach, height);
+	height = underRiverBed(seed, x, y, bedEdge + cell / 2, height);
 	if (y - cell >= gorgeStartY || (blend[ochreIndex] as number) <= 0)
 		return height;
 	const waters = waterways(seed);
