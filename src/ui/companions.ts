@@ -95,7 +95,7 @@ export function generateCompanions(seed: number, taken: string[] = []) {
 			hair,
 			beard:
 				body === "man" && next() < 0.4 ? pick(figureStyles.beards) : undefined,
-			worn: ["tunic", "trousers", "boots"],
+			worn: [],
 			skinColour: skinColours[Math.floor(next() * skinColours.length)],
 			hairColour: hairColours[Math.floor(next() * hairColours.length)],
 			origin: pick(origins),
@@ -103,6 +103,17 @@ export function generateCompanions(seed: number, taken: string[] = []) {
 			skinLayers: randomSkinLayers(next, body === "man"),
 		};
 	});
+}
+
+/** A first name from the pool that nobody in `taken` carries, drawn with `next` (chance unless a test seeds it). */
+export function drawName(
+	taken: readonly string[],
+	next: () => number = Math.random,
+) {
+	const used = new Set(taken.map((name) => name.toLowerCase()));
+	const free = companionNames.filter((name) => !used.has(name.toLowerCase()));
+	const pool = free.length ? free : companionNames;
+	return pool[Math.floor(next() * pool.length)] as string;
 }
 
 /** Gives a companion who ended up with a name already taken in the group a free one from the pool. */

@@ -71,10 +71,7 @@ export async function skinShots(
 			timeout: 120_000,
 		});
 		const prefix = `skin-${body === "Homme" ? "man" : "woman"}`;
-		// Bare arms and chest, so the body layers show: the gambeson comes off.
-		await family("Tenue");
-		const tunic = creator.getByRole("checkbox", { name: "Gambison" });
-		if (await tunic.isChecked()) await click(page, tunic);
+		// The creator has no outfit: the figure is bare, so the body layers show.
 		await family("Teint");
 		// The tones are judged on bare skin: a random character may arrive with layers.
 		for (const label of [

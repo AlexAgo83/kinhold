@@ -164,7 +164,7 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 			await modelExpect(canvas).toHaveAttribute("data-hour", hour);
 		}
 
-		for (const family of ["Visage", "Pilosité", "Tenue", "Origine"]) {
+		for (const family of ["Visage", "Pilosité", "Origine"]) {
 			await mouseClick(
 				page,
 				rail.getByRole("button", { name: family, exact: true }),

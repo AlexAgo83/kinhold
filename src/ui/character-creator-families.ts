@@ -10,12 +10,13 @@ import { skinSection } from "./character-creator-skin";
 import { swatchGrid } from "./character-creator-swatches";
 import { type FaceSettings, faceSliders } from "./character-face";
 import { element, icon, path } from "./dom";
-import { itemIcon } from "./item-icons";
 import { settingButton, stepper } from "./settings-stepper";
 
 export type Preview = {
 	frame(mode: "face" | "body"): void;
 	rotate(radians: number): void;
+	zoom(level: number): void;
+	onZoom(listener: (level: number) => void): void;
 	hour(hour: number): void;
 	show(
 		id: "woman-average-outfit" | "man-average-outfit",
@@ -55,7 +56,6 @@ const families = [
 	["creatorFace", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-3 10q3 3 6 0"],
 	["creatorSkin", "M12 3C8 8 6 11 6 14a6 6 0 0 0 12 0c0-3-2-6-6-11Z"],
 	["creatorLooks", "M6 17c-4-7 0-13 6-13s10 6 6 13M6 10c4 0 7-2 9-5"],
-	["creatorOutfit", "m8 4-5 5 3 3 2-1v9h8v-9l2 1 3-3-5-5c-1 4-7 4-8 0Z"],
 	[
 		"creatorOrigin",
 		"m12 3 2.5 6 6.5.5-5 4 1.5 6.5-5.5-3.5L6.5 20 8 13.5l-5-4 6.5-.5Z",
@@ -70,12 +70,6 @@ const sliders = [
 	["legs", "creatorLegs", 0.8, 1.2],
 	["arms", "creatorArms", 0.8, 1.2],
 	["head", "creatorHead", 0.88, 1.12],
-] as const;
-// Each garment is named and pictured as the starting item that shows it.
-const garmentLabels = [
-	["tunic", "sheetGambeson", "gambeson"],
-	["trousers", "sheetBraies", "braies"],
-	["boots", "sheetBoots", "boots"],
 ] as const;
 
 export function creatorFamilies(
@@ -329,35 +323,11 @@ export function creatorFamilies(
 		),
 	);
 
-	const clothes = garmentLabels.map(([garment, label, item]) => {
-		const box = element("input");
-		box.type = "checkbox";
-		const row = element("label", "kf-creator__garment");
-		row.append(box, ...itemIcon(item), element("span", "", msg(label)));
-		sections.get("creatorOutfit")?.append(row);
-		box.addEventListener("change", () => {
-			character.worn = garmentLabels
-				.map(([item]) => item)
-				.filter((item) =>
-					item === garment ? box.checked : character.worn.includes(item),
-				);
-			dress();
-		});
-		return () => {
-			box.checked = character.worn.includes(garment);
-		};
-	});
 	sections.get("creatorOrigin")?.append(element("p", "", msg("regionField")));
 
 	function apply() {
 		updateSilhouette();
-		for (const update of [
-			...ranges,
-			...faceRanges,
-			skin.update,
-			...grids,
-			...clothes,
-		])
+		for (const update of [...ranges, ...faceRanges, skin.update, ...grids])
 			update();
 		for (const picker of pickers) picker.update();
 		preview.proportions(character.proportions);
@@ -366,13 +336,7 @@ export function creatorFamilies(
 	}
 	// Keep saved face choices until the corresponding model offers its styles.
 	updateSilhouette();
-	for (const update of [
-		...ranges,
-		...faceRanges,
-		skin.update,
-		...grids,
-		...clothes,
-	])
+	for (const update of [...ranges, ...faceRanges, skin.update, ...grids])
 		update();
 	let styles: FaceStyles;
 	return {

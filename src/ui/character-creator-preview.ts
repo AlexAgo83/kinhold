@@ -1,6 +1,7 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { Preview } from "./character-creator-families";
 import { element, icon, path } from "./dom";
+import "./character-creator-zoom.css";
 import { settingButton } from "./settings-stepper";
 
 export function creatorPreviewPane(
@@ -15,10 +16,27 @@ export function creatorPreviewPane(
 	const bar = element("div", "kf-creator__bar kf-paper");
 	bar.setAttribute("role", "group");
 	bar.setAttribute("aria-label", msg("creatorFraming"));
-	root.append(canvas, hint, bar);
+	// A vertical slider on the right edge: the top brings the model closer, the bottom takes it away.
+	const zoom = element("input", "kf-creator__zoom");
+	zoom.type = "range";
+	zoom.min = "0";
+	zoom.max = "1000";
+	zoom.step = "10";
+	zoom.value = "500";
+	zoom.setAttribute("aria-label", msg("creatorZoom"));
+	zoom.setAttribute("aria-orientation", "vertical");
+	zoom.title = msg("creatorZoom");
+	root.append(canvas, hint, bar, zoom);
 	parent.append(root);
 
 	const preview = createPreview(canvas);
+	// The slider reads high when close, as an upward slide reads as nearer.
+	zoom.addEventListener("input", () =>
+		preview.zoom(1 - Number(zoom.value) / 1000),
+	);
+	preview.onZoom((level) => {
+		zoom.value = String(Math.round((1 - level) * 1000));
+	});
 	canvas.tabIndex = 0;
 	function frame(mode: "face" | "body") {
 		preview.frame(mode);

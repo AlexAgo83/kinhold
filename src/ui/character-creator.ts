@@ -7,6 +7,7 @@ import type { FaceSettings } from "./character-face";
 import type { SheetIdentity } from "./character-sheet-model";
 import {
 	distinctNames,
+	drawName,
 	generateCompanions,
 	saveCompany,
 	storedCompany,
@@ -27,7 +28,6 @@ const proportionKeys = [
 	"head",
 ] as const;
 type Proportions = Record<(typeof proportionKeys)[number], number>;
-const garments = ["tunic", "trousers", "boots"] as const;
 
 /** The player's first character, as the creator saves it for the game to read. */
 export type Character = Partial<SheetIdentity> & {
@@ -102,7 +102,7 @@ export function mountCharacterCreator(
 					shoulders: 1,
 					head: 1,
 				},
-				worn: [...garments],
+				worn: [],
 			};
 	// The group: the player's character, edited in place, and the two companions drawn from the game's seed.
 	let seed = stored?.seed ?? Math.floor(Math.random() * 2 ** 32);
@@ -121,11 +121,9 @@ export function mountCharacterCreator(
 	const preview = pane.preview;
 	const families = creatorFamilies(translator, character, preview, load);
 	const group = creatorMembers(translator, members, choose, reroll);
-	pane.root.append(group.root);
-	// The group tabs and the companion button show only when a new game starts with three.
+	// The group tabs, the note and the companion button exist only when a new game starts with three.
 	const withCompanions = loadSettings(translator.locale).startWithThree;
-	group.root.hidden = !withCompanions;
-	group.again.hidden = !withCompanions;
+	if (withCompanions) pane.root.append(group.root);
 	const identity = element("section", "kf-creator__identity kf-paper");
 	const details = element("div", "kf-creator__details");
 
@@ -199,6 +197,12 @@ export function mountCharacterCreator(
 		if (loading) return;
 		beforeRandom = structuredClone(character);
 		undo.disabled = false;
+		// A random character is a new person: a name the rest of the group does not carry.
+		character.name = drawName(
+			members.filter((member) => member !== character).map(({ name }) => name),
+		);
+		name.value = character.name;
+		group.update(active);
 		if (Math.random() < 0.5) {
 			character.body = character.body === "man" ? "woman" : "man";
 			void load(true);
@@ -211,8 +215,9 @@ export function mountCharacterCreator(
 
 	details.append(nameRow, idle.root, movement.root, edits);
 	details.append(
-		element("p", "kf-creator__note", msg("creatorGroupNote")),
-		group.again,
+		...(withCompanions
+			? [element("p", "kf-creator__note", msg("creatorGroupNote")), group.again]
+			: []),
 	);
 
 	const actions = element("div", "kf-creator__actions");
@@ -233,8 +238,11 @@ export function mountCharacterCreator(
 		const trimmed = name.value.trim();
 		if (!trimmed || loading) return;
 		character.name = trimmed;
-		for (const member of members)
+		// The creator offers no outfit: a new group starts unclothed, whatever an older creator saved.
+		for (const member of members) {
 			member.name = member.name.trim() || msg("varn");
+			member.worn = [];
+		}
 		distinctNames(members);
 		saveCompany({ seed, members });
 		onStart(character === members[0] ? character : (members[0] ?? character));

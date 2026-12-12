@@ -29,6 +29,7 @@ import { fordLight } from "./ford-light";
 import { fordMaterial } from "./ford-pawns";
 import { disposeEngine, loadModel } from "./model-assets";
 import type { ModelId } from "./model-manifest";
+import { previewZoom } from "./preview-zoom";
 
 export function modelPreview(
 	canvas: HTMLCanvasElement,
@@ -87,6 +88,7 @@ export function modelPreview(
 	let refit = false;
 	let previewRevision = 0;
 	let dirty = true;
+	const zoomer = previewZoom(camera);
 	// The figure's nodes by name, for anchors(); rebuilt when another figure loads.
 	let anchorRoot: typeof root;
 	let anchorNodes = new Map<string, TransformNode>();
@@ -125,6 +127,7 @@ export function modelPreview(
 			);
 		}
 		camera.lowerRadiusLimit = frameHeight * 0.22;
+		camera.upperRadiusLimit = Math.max(camera.radius, frameHeight * 2.4) * 1.2;
 		dirty = true;
 	}
 	const resize = new ResizeObserver(() => {
@@ -145,6 +148,7 @@ export function modelPreview(
 		const elapsed = now - previousFrame;
 		previousFrame = now;
 		camera.update();
+		if (framing) zoomer.report();
 		const view = [
 			camera.alpha,
 			camera.beta,
@@ -433,6 +437,12 @@ export function modelPreview(
 			refit = true;
 			dirty = true;
 		},
+		zoom(level: number) {
+			zoomer.set(level);
+			if (framing) creatorFrame ??= {};
+			dirty = true;
+		},
+		onZoom: zoomer.listen,
 		rotate(radians: number) {
 			camera.inertialAlphaOffset = 0;
 			camera.alpha += radians;
