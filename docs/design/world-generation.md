@@ -279,6 +279,21 @@ Cost on a worker host, two runs under some load: 151 and 158 ms per profiled til
 
 - **Limits.** Four measures of 45 are still out. The drainage of tile 1,1 seed 11 is held by the start river's bed: cut along a line drawn over the ground, it rises over the swells, by about 8 m upstream of the ford on seed 11, and the shallow ford rises about 4 m on every seed, so water ponds behind them. A bed that only falls downstream is the next step. The generated rivers draw no water surface, so the generated side of the capture pair shows a dry channel.
 
+### A falling bed and water on the generated rivers (M-2047)
+
+- **Bed.** The start river's bed is set every 16 m along its line (`startBedAt` in `start-river.ts`): the coarse ground less the channel's depth, shallow at the ford, then fitted to the closest profile that falls all the way from the higher exit to the lower (pool adjacent violators). The channel floor within the channel's reach (24 m) is laid on it: cut through a swell, raised over a hollow. Keeping instead the lowest point upstream cut up to 8.5 m into the ground at the ford of seed 11. The ford stays where it was put.
+- **Water.** A generated tile a river reaches carries the water every 8 m (`water` of `generateTile`): the level and the distance to the river's line. The start river fills 60 percent of its channel's depth over its bed (0.45 m at the ford), within half its reach; another river 60 percent below the ground it was cut from, only where it cut, and never over its banks. `region-water.ts` draws it where it stands over the ground, never on a dry bed, with the baked river's material and moving current (`riverMaterial` and `riverFlow` in `region-river.ts`, one texture per scene), brighter towards the channel's edge. No mist: it stays over open water. The river sheets face the sky; the pools and the cold lake keep the reversed winding they were tuned under in M-2000, since lit from above the pools blow out to white.
+- **Cost.** The start river is searched only within its channel's reach. Measured on a worker, each tile the median of three runs, over two runs: the river tiles 1,1 and 0,0 cost 94 to 104 ms (budget 105 ms) against 80 to 85 ms without the profile; tile 2,-1 56 to 62 ms against 80 to 84 ms. Stages: lattice 3 ms, heights 62 to 65 ms, ground about 20 ms. The ravine routing costs 41 to 77 ms once per seed.
+- **Measures** (ratio to the baked tile; relief, slope, curvature, block64, drainage; out of the 0.75 to 1.25 band in bold):
+
+| Tile | Seed 7 | Seed 11 | Seed 1234 |
+|---|---|---|---|
+| 1,1 | 0.81 1.01 0.85 0.99 0.88 | 0.85 0.84 0.88 **0.63** **0.16** | 0.91 0.94 0.86 0.89 0.88 |
+| 0,0 | 0.93 1.09 0.79 **1.29** 1.15 | 0.90 0.94 0.78 1.10 1.10 | 1.06 0.91 0.81 0.94 1.05 |
+| 2,-1 | 1.09 1.13 0.79 **1.26** 0.87 | 1.23 1.09 0.79 1.19 0.94 | 1.01 1.11 0.80 1.23 0.96 |
+
+- **Limits.** The falling bed did not move the drainage of tile 1,1 seed 11: the river was not what held it. That tile lies on a broad crest of the Thistlewake hill noise, nearly flat: 3,191 hollows of the 4 m grid hold 84 percent of its cells (seed 7: 1,600 hollows, 50 percent), and too little water gathers anywhere for a ravine to form. Shallow rills from less water did not move it either (0.17). Its fix is in the relief itself (the broad crests of the hill noise), which moves every other measure too: the next step. Block64 stays out on seed 7 (1.26 to 1.29).
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:
