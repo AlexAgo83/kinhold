@@ -128,6 +128,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/ford-ground.ts](../src/render/ford-ground.ts)
 - [src/render/ford-light.ts](../src/render/ford-light.ts) +test
 - [src/render/ford-pawns.ts](../src/render/ford-pawns.ts)
+- [src/render/ford-plants.ts](../src/render/ford-plants.ts)
 - [src/render/ground-details.ts](../src/render/ground-details.ts)
 - [src/render/ground-variation.ts](../src/render/ground-variation.ts) +test
 - [src/render/member-spread.ts](../src/render/member-spread.ts) +test
@@ -242,6 +243,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/road-grade.ts](../src/sim/world/road-grade.ts) +test
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
 - [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
+- [src/sim/world/start-meadow.scenario.test.ts](../src/sim/world/start-meadow.scenario.test.ts)
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
 - [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
@@ -387,6 +389,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/concept-art/manifest.json](../tools/concept-art/manifest.json)
 - [tools/daylight.browser.spec.ts](../tools/daylight.browser.spec.ts)
 - [tools/figure-captures.mjs](../tools/figure-captures.mjs)
+- [tools/flora-density.mjs](../tools/flora-density.mjs)
 - [tools/garments.mjs](../tools/garments.mjs) +scenario
 - [tools/generate-map.mjs](../tools/generate-map.mjs)
 - [tools/generate-ui-tokens.mjs](../tools/generate-ui-tokens.mjs)
