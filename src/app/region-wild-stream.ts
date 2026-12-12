@@ -94,7 +94,11 @@ export function wildStream(
 				shown.delete(box.id);
 			}
 		}
-		report?.({ at, boxes: containers.filter(({ id }) => isCellLoot(id)).length, shown: shown.size });
+		report?.({
+			at,
+			boxes: containers.filter(({ id }) => isCellLoot(id)).length,
+			shown: shown.size,
+		});
 	}
 	return {
 		/** Called once per painted frame: sweeps every few frames, and at once on the first. */
