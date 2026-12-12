@@ -2,7 +2,7 @@
 // compared the generated ground with the baked one (thistlewake-profile.mjs, flora-density.mjs) read them from
 // tools/reference/thistlewake-baked.json when assets/region/thistlewake is absent. With the baked data present,
 // `--save-reference` writes a tool's own section of that file again.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +21,7 @@ export function readReference() {
 /** Writes one section of the reference, keeping the others. */
 export function saveReference(section, value) {
 	const known = existsSync(file) ? readReference() : {};
+	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(
 		file,
 		`${JSON.stringify({ ...known, [section]: value }, null, "\t")}\n`,
