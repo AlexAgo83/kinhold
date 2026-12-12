@@ -1,9 +1,4 @@
 import "./world-view.css";
-import {
-	fetchRegionAsset,
-	loadRegion,
-	type Region,
-} from "../render/region-terrain";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
@@ -11,25 +6,24 @@ import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
 import { readSave } from "./ford-save";
 import {
-	bakedMapOf,
 	dominantBiome,
 	type Field,
 	fieldStore,
-	pinnedMetresAt,
+	metresAt,
 	planExtent,
 } from "./world-field";
 import { drawFrame, rectOf } from "./world-frame";
 import { biomeLabels, biomeLegend } from "./world-legend";
 import {
-	bakedTiles,
 	broad,
 	canvasSize,
 	clamp,
 	clampView,
-	isBaked,
+	isStart,
 	isTileLayer,
 	type Layer,
 	regionName,
+	startTiles,
 	tileIndex,
 	tileSize,
 	toMetres,
@@ -41,13 +35,7 @@ import { tileReading } from "./world-reading";
 import { defaultWorldSeed } from "./world-seed";
 import { paintTiles } from "./world-tile-paint";
 import { tileStore, workerCompute } from "./world-tile-store";
-import {
-	generatedTiles,
-	hex,
-	seamsOf,
-	tileKey,
-	windowTiles,
-} from "./world-tiles";
+import { seamsOf, windowTiles } from "./world-tiles";
 
 type Message = PlainMessage;
 
@@ -67,12 +55,9 @@ export function worldView(
 	let seed = readSave()?.worldSeed ?? defaultWorldSeed;
 	let seedB = seed === 2 ? 3 : 2;
 	let compare = false;
-	let pinned = true;
 	let grid = true;
-	let bakedArea = true;
+	let startArea = true;
 	let selected: { tx: number; ty: number } | undefined;
-	let region: Region | undefined;
-	let bakedHeights: Uint16Array | undefined;
 	let state: "idle" | "loading" | "ready" | "failed" = "idle";
 
 	const canvas = element("canvas", "kf-world__canvas kf-paper");
@@ -93,7 +78,7 @@ export function worldView(
 		tile: row(msg("worldTile")),
 		region: row(msg("worldRegion")),
 		range: row(msg("worldRange")),
-		baked: row(msg("worldBakedState")),
+		start: row(msg("worldStartState")),
 		biome: row(msg("worldBiomeAt")),
 		height: row(msg("worldHeightAt")),
 		heightSum: row(msg("worldChecksumHeights")),
@@ -181,14 +166,11 @@ export function worldView(
 		}),
 		row(msg("worldSeedB")).line,
 		seedInputB,
-		toggle("worldPin", pinned, (on) => {
-			pinned = on;
-		}),
 		toggle("worldGrid", grid, (on) => {
 			grid = on;
 		}),
-		toggle("worldBaked", bakedArea, (on) => {
-			bakedArea = on;
+		toggle("worldStart", startArea, (on) => {
+			startArea = on;
 		}),
 		settingButton(msg("worldZoomIn"), () => move(1.6)),
 		settingButton(msg("worldZoomOut"), () => move(1 / 1.6)),
@@ -204,9 +186,6 @@ export function worldView(
 		...Object.values(rows).map(({ line }) => line),
 	);
 	root.append(controls, canvas, reading);
-
-	const bakedMap = () =>
-		region && bakedHeights ? bakedMapOf(region, bakedHeights) : undefined;
 
 	const store = fieldStore(
 		() => (compare ? [seed, seedB] : [seed]),
@@ -228,7 +207,6 @@ export function worldView(
 			field,
 			layer === "biomes" ? "biomes" : "height",
 			theme() === "dusk",
-			pinned ? bakedMap() : undefined,
 		);
 	}
 
@@ -254,12 +232,10 @@ export function worldView(
 		context.restore();
 	}
 
-	/** The pinned height in metres at a point, from the field of `key`. */
+	/** The height in metres at a point, from the field of `key`. */
 	function heightAt(key: number, x: number, y: number) {
 		const field = fields.get(key);
-		return (
-			field && pinnedMetresAt(field, x, y, pinned ? bakedMap() : undefined)
-		);
+		return field && metresAt(field, x, y);
 	}
 
 	function draw() {
@@ -303,12 +279,12 @@ export function worldView(
 			context.fillText(`A ${seed}`, 12, canvasSize - 14);
 			context.fillText(`B ${seedB}`, canvasSize / 2 + 12, canvasSize - 14);
 		}
-		if (bakedArea) {
+		if (startArea) {
 			context.strokeStyle = dusk ? "#f0c060" : "#9a3a1a";
 			context.lineWidth = 2.5;
 			context.setLineDash([10, 6]);
-			const low = bakedTiles.min * tileSize;
-			const high = (bakedTiles.max + 1) * tileSize;
+			const low = startTiles.min * tileSize;
+			const high = (startTiles.max + 1) * tileSize;
 			context.strokeRect(...rect(low, low, high, high));
 			context.setLineDash([]);
 		}
@@ -333,11 +309,9 @@ export function worldView(
 		const { done, total } = tiles.progress();
 		canvas.dataset.worldTiles = `${done}/${total}`;
 		canvas.dataset.worldSeams = String(
-			seamsOf(
-				tiles.infos,
-				seed,
-				generatedTiles(windowTiles(windowCentre())),
-			).filter(({ state }) => state === "differs").length,
+			seamsOf(tiles.infos, seed, windowTiles(windowCentre())).filter(
+				({ state }) => state === "differs",
+			).length,
 		);
 		const progress = Math.min(...[...running.values(), 1]);
 		status.textContent =
@@ -386,8 +360,8 @@ export function worldView(
 		rows.region.output.textContent =
 			regionName(x0 + tileSize / 2, y0 + tileSize / 2) ?? "";
 		rows.range.output.textContent = `x ${x0} → ${x0 + tileSize}, y ${y0} → ${y0 + tileSize}`;
-		rows.baked.output.textContent = msg(
-			isBaked(selected.tx, selected.ty) ? "worldBakedYes" : "worldBakedNo",
+		rows.start.output.textContent = msg(
+			isStart(selected.tx, selected.ty) ? "worldStartYes" : "worldStartNo",
 		);
 		const field = fields.get(seed);
 		const biome =
@@ -466,10 +440,6 @@ export function worldView(
 		state = "loading";
 		draw();
 		try {
-			region = await loadRegion();
-			bakedHeights = new Uint16Array(
-				await (await fetchRegionAsset(region.world.height)).arrayBuffer(),
-			);
 			store.clearSurfaces();
 			state = "ready";
 		} catch {

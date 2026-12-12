@@ -9,22 +9,21 @@ import {
 import { createGeneratedTiles, generatedRing } from "./ground-tiles";
 import { rendererMix } from "./world-tile-mix";
 
-const baked: [number, number][] = [];
-for (let x = -2; x <= 3; x++) for (let z = -2; z <= 3; z++) baked.push([x, z]);
+const square: [number, number][] = [];
+for (let x = -2; x <= 3; x++) for (let z = -2; z <= 3; z++) square.push([x, z]);
 
-test("the generated ring surrounds the baked square without overlapping it", () => {
-	const ring = generatedRing(baked, 2);
-	expect(ring).toHaveLength(10 * 10 - 36);
-	const keys = new Set(baked.map(([x, z]) => `${x}:${z}`));
-	expect(ring.some(([x, z]) => keys.has(`${x}:${z}`))).toBe(false);
+test("the generated tiles are the start square and a ring round it", () => {
+	const ring = generatedRing(square, 2);
+	expect(ring).toHaveLength(10 * 10);
+	expect(ring).toContainEqual([0, 0]);
 	expect(ring).toContainEqual([4, 0]);
 	expect(ring).toContainEqual([-4, -4]);
 });
 
-test("with no reach the generated tiles are the whole plan but the baked square", () => {
-	const all = generatedRing(baked);
+test("with no reach the generated tiles are the whole plan", () => {
+	const all = generatedRing(square);
 	// The plan is 32 by 32 tiles of 1,024 m.
-	expect(all).toHaveLength(32 * 32 - 36);
+	expect(all).toHaveLength(32 * 32);
 	expect(all).toContainEqual([-10, -16]);
 	expect(all).toContainEqual([21, 15]);
 	expect(all).toContainEqual([14, -9]);
@@ -34,9 +33,9 @@ test("with no reach the generated tiles are the whole plan but the baked square"
 	expect(new Set(all.map(([x, z]) => `${x}:${z}`)).size).toBe(all.length);
 });
 
-test("the generated tiles are listed once for the same baked tiles", () => {
+test("the generated tiles are listed once for the same start square", () => {
 	const tiles = createGeneratedTiles(1, { min: 0, max: 1 });
-	expect(tiles.around(baked)).toBe(tiles.around(baked));
+	expect(tiles.around(square)).toBe(tiles.around(square));
 });
 
 test("the streaming window is the square of tiles round a tile", () => {
@@ -52,16 +51,11 @@ test("the ring is cut at the edge of the plan", () => {
 	expect(generatedRing([[-10, 0]], 1).some(([x]) => x < -10)).toBe(false);
 });
 
-test("the tile list puts baked tiles first and drops duplicates", () => {
-	const list = tileList(baked, [
-		[4, 0],
-		[3, 3],
-	]);
+test("the tile list keeps the order and drops duplicates", () => {
+	const list = tileList([...square, [4, 0], [3, 3]]);
 	expect(list).toHaveLength(37);
-	expect(list.filter((tile) => tile.generated)).toEqual([
-		{ x: 4, z: 0, id: "4:0", generated: true },
-	]);
-	expect(list[0]).toEqual({ x: -2, z: -2, id: "-2:-2", generated: false });
+	expect(list[0]).toEqual({ x: -2, z: -2, id: "-2:-2" });
+	expect(list[36]).toEqual({ x: 4, z: 0, id: "4:0" });
 });
 
 test("the detail extent grows to the generated tiles", () => {
@@ -69,7 +63,7 @@ test("the detail extent grows to the generated tiles", () => {
 		regionMin: -2048,
 		regionMax: 4096,
 		tileSize: 1024,
-		tiles: baked,
+		tiles: square,
 	};
 	const generated = {
 		around: (): [number, number][] => [
@@ -79,7 +73,10 @@ test("the detail extent grows to the generated tiles", () => {
 		range: { min: 0, max: 1 },
 		generate: () => Promise.reject(new Error("unused")),
 	};
-	expect(detailExtent(region, undefined)).toEqual({ min: -2048, max: 4096 });
+	expect(detailExtent(region, { around: () => [] })).toEqual({
+		min: -2048,
+		max: 4096,
+	});
 	expect(detailExtent(region, generated)).toEqual({ min: -4096, max: 6144 });
 	// Streamed over the whole plan, the party may stand anywhere the plan reaches.
 	const everywhere = createGeneratedTiles(1, { min: 0, max: 1 });
@@ -89,13 +86,8 @@ test("the detail extent grows to the generated tiles", () => {
 	});
 });
 
-test("heights decode with the generator's range for a generated tile", () => {
-	const baked = heightDecoder({ decodeHeight: (v: number) => v }, undefined);
-	expect(baked(7)).toBe(7);
-	const made = heightDecoder(
-		{ decodeHeight: (v: number) => v },
-		{ min: -160, max: 640 },
-	);
+test("heights decode with the generator's range", () => {
+	const made = heightDecoder({ min: -160, max: 640 });
 	expect(made(0)).toBe(-160);
 	expect(made(65535)).toBe(640);
 });
@@ -155,14 +147,8 @@ test("a reply resolves its own request and a cancelled request rejects", async (
 	await expect(cancelled).rejects.toThrow("cancelled");
 	FakeWorker.last?.onmessage?.({ data: { id: 1, heights, pixels } });
 	await expect(done).resolves.toMatchObject({ heights, pixels });
-	// The request carries the generated start setting, on unless the developer setting asks for the baked square.
-	expect(FakeWorker.last?.posted[0]).toEqual({
-		id: 1,
-		seed: 1,
-		x: 4,
-		z: 0,
-		startProfile: true,
-	});
+	// The request carries the seed and the tile, nothing else: every tile is generated the same way.
+	expect(FakeWorker.last?.posted[0]).toEqual({ id: 1, seed: 1, x: 4, z: 0 });
 });
 
 test("a generation error from the worker rejects the request with its message", async () => {
@@ -181,21 +167,22 @@ test("a point on the far edge of the square the tiles cover belongs to the last 
 	expect(tileCell(0, 1024, 4096)).toBe(0);
 });
 
-test("with generated tiles the party may stand on the baked edge: it belongs to the generated tile beside it", () => {
-	// The square covers baked and generated tiles (x -4096 to 6144): only its own far edge is held back.
+test("with generated tiles the party may stand on the start square's far edge: it belongs to the tile beside it", () => {
+	// The square covers the start square and a ring round it (x -4096 to 6144): only its own far edge is held back.
 	expect(tileCell(4096, 1024, 6144)).toBe(4);
 	expect(tileCell(6144, 1024, 6144)).toBe(5);
 	expect(tileCell(-4096, 1024, 6144)).toBe(-4);
 });
 
-test("with the generated start the baked square is generated too", () => {
-	const baked: [number, number][] = [
-		[0, 0],
-		[1, 0],
-	];
-	const without = generatedRing(baked, 1);
-	const withBaked = generatedRing(baked, 1, true);
-	expect(without.some(([x, z]) => x === 0 && z === 0)).toBe(false);
-	expect(withBaked.some(([x, z]) => x === 0 && z === 0)).toBe(true);
-	expect(withBaked.length).toBe(without.length + 2);
+test("the start square's own tiles are generated", () => {
+	const ring = generatedRing(
+		[
+			[0, 0],
+			[1, 0],
+		],
+		1,
+	);
+	expect(ring).toContainEqual([0, 0]);
+	expect(ring).toContainEqual([1, 0]);
+	expect(ring).toHaveLength(4 * 3);
 });

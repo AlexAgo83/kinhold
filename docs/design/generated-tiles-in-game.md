@@ -2,6 +2,8 @@
 
 Status of step 3 of [world-generation.md](world-generation.md) once the stateless tile generator is plugged into the tile streaming.
 
+Since M-2067 there is no baked tile left: the start square is generated too, and the sections below that speak of the baked square record how it was ([world-generation.md](world-generation.md), "The baked square deleted").
+
 **What ships:** generated tiles stream and render beyond the baked edge. The party walks onto generated ground anywhere in the plan: every tile of the plan is generated on demand and streamed in a window round the party.
 
 ## How it is wired

@@ -291,17 +291,3 @@ function underGorge(
 	if (riverDistanceSquared(waters, x, y) >= reach * reach) return height;
 	return Math.min(height, gorgeTop - gorgeFall * (gorgeStartY - (y - cell)));
 }
-
-/**
- * Pin the generated height to baked data: the baked value wins, and fades out to the generated one
- * over `margin` metres as the point nears the edge of the baked area (`inside` metres from it).
- */
-export function pinHeight(
-	generated: number,
-	baked: number,
-	inside: number,
-	margin: number,
-): number {
-	const t = inside <= 0 ? 0 : inside >= margin ? 1 : inside / margin;
-	return generated + (baked - generated) * t;
-}

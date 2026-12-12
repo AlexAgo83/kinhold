@@ -36,8 +36,8 @@ The picture, in `src/app/world-map-image*.ts`. It is pixels and a list of labels
   World tab, stride 4) and paints the whole plan at 1,024 by 1,024 pixels, 32 m to a pixel (the finest cell of the field,
   4 MB as RGBA). Each pixel blends the four biome colours by their weights, tints the high ground towards pale stone and
   multiplies by a hillshade lit from the north west; the rivers and the roads of the seed (`waterways(seed)`) are
-  stroked over it, the roads dashed on a pale casing. A window of the plan and a baked height map to pin in can be passed
-  for the zoomed windows of step 3; the baked square itself is not outlined, as the mockup says.
+  stroked over it, the roads dashed on a pale casing. A window of the plan can be passed
+  for the zoomed windows of step 3 (a baked height map to pin in could be too, until M-2067); the baked square itself is not outlined, as the mockup says.
 - **Fog, rebuilt only when the walked area grows.** `paintFog` turns the 32 by 32 explored tiles into a 256 by 256
   mask (eight samples to a tile), feathers it with two box blurs and bends the edge with a little value noise so it does
   not follow the tile grid. `composeFog` mixes terrain and parchment by that mask into one reused buffer. Exploring only

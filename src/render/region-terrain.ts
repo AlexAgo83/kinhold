@@ -1,64 +1,35 @@
 export type TilePosition = { x: number; z: number };
-type RegionMetadata = {
-	tiles: [number, number][];
-	cells: number;
-	cell: number;
-	min: number;
-	max: number;
-	start: { x: number; y: number };
-	world: {
-		height: string;
-		colour: string;
-		origin: number;
-		cells: number;
-		cell: number;
-		stride: number;
-		inset: number;
-	};
-	river: [number, number, number][];
+/**
+ * The detail tiles of the start square: 512 cells of 2 m each (1024 m), tiles -2 to 3 on both axes, where the
+ * baked square lay until M-2067. The generated tiles stream round it and over it; the company arrives near
+ * `start` when no place was chosen.
+ */
+const cells = 512;
+const cell = 2;
+const first = -2;
+const last = 3;
+const region = {
+	tiles: Array.from({ length: (last - first + 1) ** 2 }, (_, index) => [
+		first + (index % (last - first + 1)),
+		first + Math.floor(index / (last - first + 1)),
+	]) as [number, number][],
+	cells,
+	cell,
+	start: { x: 1030, y: 1030 },
+	tileSize: cells * cell,
+	regionMin: first * cells * cell,
+	regionMax: (last + 1) * cells * cell,
 };
 
 export async function loadRegion() {
-	const url = new URL(
-		"../../assets/region/thistlewake/region.json",
-		import.meta.url,
-	);
-	const response = await fetch(url);
-	if (!response.ok) throw new Error("Could not load the region metadata");
-	const metadata: RegionMetadata = await response.json();
-	const tileSize = metadata.cells * metadata.cell;
-	return {
-		...metadata,
-		tileSize,
-		regionMin: Math.min(...metadata.tiles.flat()) * tileSize,
-		regionMax: (Math.max(...metadata.tiles.flat()) + 1) * tileSize,
-		decodeHeight: (value: number) =>
-			metadata.min + value * ((metadata.max - metadata.min) / 65535),
-	};
+	return region;
 }
 
 export type Region = Awaited<ReturnType<typeof loadRegion>>;
 export const detailedStride = 2;
 
-export function regionAsset(file: string) {
-	const name = file.slice(0, -4);
-	if (file.endsWith(".bin"))
-		return new URL(
-			`../../assets/region/thistlewake/${name}.bin`,
-			import.meta.url,
-		).href;
-	return new URL(`../../assets/region/thistlewake/${name}.png`, import.meta.url)
-		.href;
-}
-
 export const clamp = (n: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, n));
-
-export async function fetchRegionAsset(name: string, signal?: AbortSignal) {
-	const response = await fetch(regionAsset(name), { signal });
-	if (!response.ok) throw new Error(`Could not load region asset ${name}`);
-	return response;
-}
 
 /** Interpolate the actual mesh triangles, whose shared diagonal runs from top right to bottom left. */
 export function sampleSurface(

@@ -2,7 +2,6 @@
 
 - `package-lock.json`: npm generates this file to record the entire dependency tree for reproducible installs.
 - `tools/concept-art/manifest.json`: generated record of every concept art image (file, prompt, model, selection); one entry per image, so it grows with the art library.
-- `assets/region/thistlewake/region.json`: the offline generator writes one river sample every 8 m across the detailed area. The checked-in data uses the repository JSON formatter.
 - `src/ui/catalogs/en.json`: the English catalog defines the message keys for every screen in one place.
 - `src/ui/catalogs/fr.json`: the French catalog mirrors the English catalog for TypeScript and localization parity checks.
 - `tools/region.browser.spec.ts`: the region scenarios share navigation and input helpers, and keep the terrain pixel checks beside the camera actions that produce them.
@@ -14,4 +13,4 @@
 - `tools/region-capture.browser.spec.ts`: the capture scenarios share one set of helpers and one scenario table; each scenario is a few lines beside the shared drawing code.
 - `src/ui/character-sheet-inventory.ts`: the backpack grid, its drag handling and the item menu share one set of cells, items and selection; splitting them would thread that state through every helper.
 - `src/render/region-scene.ts`: the scene closes over one engine, one set of members and one set of loaded tiles, so its view API shares them; splitting it would thread them through every helper.
-- `src/sim/world/tile-field.ts`: one generator reads the coarse lattice, the biome profiles and the baked border for each sample, so its height, ground and options paths share the lattice; splitting them would thread that state through every helper.
+- `src/sim/world/tile-field.ts`: one generator reads the coarse lattice, the biome profiles and the start profile for each sample, so its height, ground and options paths share the lattice; splitting them would thread that state through every helper.

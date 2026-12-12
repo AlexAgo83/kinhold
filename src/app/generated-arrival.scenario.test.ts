@@ -1,24 +1,15 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { arrivalFits, chooseArrival } from "../render/region-arrival";
 import { startFord } from "../sim/world/start-river";
+import {
+	startSquareMax as regionMax,
+	startSquareMin as regionMin,
+} from "../sim/world/start-square";
 import { startWaterAt } from "../sim/world/tile-field";
 import { startArea } from "./ground-tiles";
 
-const region = JSON.parse(
-	readFileSync(
-		new URL("../../assets/region/thistlewake/region.json", import.meta.url),
-		"utf8",
-	),
-) as {
-	start: { x: number; y: number };
-	cells: number;
-	cell: number;
-	tiles: [number, number][];
-};
-const tileSize = region.cells * region.cell;
-const regionMin = Math.min(...region.tiles.flat()) * tileSize;
-const regionMax = (Math.max(...region.tiles.flat()) + 1) * tileSize;
+/** Where the region places a new game before the arrival moves it (region-terrain.ts). */
+const region = { start: { x: 1030, y: 1030 } };
 
 // The arrival a new game (and a save moved from the baked square) gets on the generated start (M-2005).
 test.each([7, 11, 1234])(

@@ -9,12 +9,7 @@ import {
 	planMinY,
 } from "../sim/world/world-plan";
 import { type Explored, exploredCount } from "../sim/world-explored";
-import {
-	type Baked,
-	type Field,
-	pinnedMetres,
-	planExtent,
-} from "./world-field";
+import { type Field, planExtent } from "./world-field";
 import { fogSide, paintFog } from "./world-map-image-fog";
 import { strokeSegments } from "./world-map-image-lines";
 
@@ -61,21 +56,9 @@ const clamp = (n: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, n));
 
 /** What each sample of the field looks like: its colour and its light, before any pixel asks for them. */
-function cellLook(field: Field, baked: Baked | undefined) {
+function cellLook(field: Field) {
 	const count = field.side;
-	const height = new Float32Array(count * count);
-	for (let row = 0; row < count; row++)
-		for (let column = 0; column < count; column++) {
-			const index = row * count + column;
-			height[index] = baked
-				? pinnedMetres(
-						field.metres[index] ?? 0,
-						planMinX + column * field.cell,
-						planMinY + row * field.cell,
-						baked,
-					)
-				: (field.metres[index] ?? 0);
-		}
+	const height = field.metres;
 	const at = (column: number, row: number) =>
 		height[clamp(row, 0, count - 1) * count + clamp(column, 0, count - 1)] ?? 0;
 	const shade = new Float32Array(count * count);
@@ -118,10 +101,9 @@ export function paintTerrain(
 	seed: number,
 	side = mapSide,
 	window: MapWindow = wholeBroad,
-	baked?: Baked,
 ): Uint8ClampedArray<ArrayBuffer> {
 	const pixels = new Uint8ClampedArray(new ArrayBuffer(side * side * 4));
-	const { shade, colour } = cellLook(field, baked);
+	const { shade, colour } = cellLook(field);
 	const count = field.side;
 	const last = count - 1;
 	const columnAt = new Int32Array(side);
@@ -237,13 +219,8 @@ export function composeFog(
  * The map of one seed: the terrain painted once, then `compose` for each change of what is explored. Exploring only
  * adds tiles, so the number explored says whether the fog has to be rebuilt.
  */
-export function worldMapImage(
-	field: Field,
-	seed: number,
-	side = mapSide,
-	baked?: Baked,
-) {
-	const terrain = paintTerrain(field, seed, side, wholeBroad, baked);
+export function worldMapImage(field: Field, seed: number, side = mapSide) {
+	const terrain = paintTerrain(field, seed, side, wholeBroad);
 	const fog = new Float32Array(fogSide * fogSide);
 	const picture = new Uint8ClampedArray(new ArrayBuffer(side * side * 4));
 	let drawn = -1;

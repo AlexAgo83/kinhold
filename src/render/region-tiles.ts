@@ -13,7 +13,6 @@ import {
 	type Region,
 	sampleSurface,
 } from "./region-terrain";
-import { tileDecoder } from "./region-tile-decode";
 import {
 	detailExtent,
 	type GeneratedTiles,
@@ -33,24 +32,17 @@ const lookRadius = 4;
 const key = (x: number, z: number) => `${x}:${z}`;
 async function loadTile(
 	region: Region,
-	{ x, z, generated }: StreamedTile,
+	{ x, z }: StreamedTile,
 	signal: AbortSignal,
-	decode: ReturnType<typeof tileDecoder>,
-	generator: GeneratedTiles | undefined,
+	generator: GeneratedTiles,
 	measure: <T>(update: () => T) => T,
 ) {
 	const { tileSize } = region;
-	const decodeHeight = heightDecoder(
-		region,
-		generated ? generator?.range : undefined,
-	);
+	const decodeHeight = heightDecoder(generator.range);
 	const grid = region.cells + 1;
 	const detailCells = region.cells / detailedStride;
 	const detailStep = tileSize / detailCells;
-	const result =
-		generated && generator
-			? await generator.generate(x, z, signal)
-			: await decode(`tile-${x}-${z}`, grid, signal);
+	const result = await generator.generate(x, z, signal);
 	return measure(() => {
 		const heights = new Uint16Array(result.heights);
 		const pixels = new Uint8Array(result.pixels);
@@ -80,21 +72,19 @@ async function loadTile(
 			return [(1 - earth) * (1 - rock), earth * (1 - rock), rock];
 		};
 		// Saltmeadow's salt rides in the alpha byte of a generated tile (salt-tint.ts).
-		const salt = generated
-			? (worldX: number, worldZ: number) => {
-					const col = clamp(
-						Math.round(worldX / region.cell) - x * region.cells,
-						0,
-						region.cells,
-					);
-					const row = clamp(
-						Math.round(worldZ / region.cell) - z * region.cells,
-						0,
-						region.cells,
-					);
-					return pixels[(row * grid + col) * 4 + 3] ?? 255;
-				}
-			: undefined;
+		const salt = (worldX: number, worldZ: number) => {
+			const col = clamp(
+				Math.round(worldX / region.cell) - x * region.cells,
+				0,
+				region.cells,
+			);
+			const row = clamp(
+				Math.round(worldZ / region.cell) - z * region.cells,
+				0,
+				region.cells,
+			);
+			return pixels[(row * grid + col) * 4 + 3] ?? 255;
+		};
 		return {
 			height,
 			mix,
@@ -102,7 +92,7 @@ async function loadTile(
 			pixels,
 			// The rivers' water of a generated tile (region-water.ts draws it).
 			river:
-				"water" in result && result.water instanceof ArrayBuffer
+				result.water instanceof ArrayBuffer
 					? new Float32Array(result.water)
 					: undefined,
 			bytes: heights.byteLength + pixels.byteLength,
@@ -131,19 +121,15 @@ export async function createRegionTiles(
 	/** Where no tree or rock grows: round the place new games arrive at. */
 	clearing: (x: number, z: number) => boolean = () => false,
 	/** Tiles the app generates beyond the baked area, in place of a fetch. */
-	generator?: GeneratedTiles,
+	generator: GeneratedTiles,
 ) {
 	const { tileSize } = region;
 	// The party may stand anywhere the baked and generated tiles cover; its far edge belongs to the last tile.
 	const { min: detailMin, max: farEdge } = detailExtent(region, generator);
-	const decode = tileDecoder();
 	function tileAt(x: number, z: number) {
 		return key(tileCell(x, tileSize, farEdge), tileCell(z, tileSize, farEdge));
 	}
-	const tiles: Tile[] = tileList(
-		generator?.replacesBaked ? [] : region.tiles,
-		generator?.around(region.tiles),
-	);
+	const tiles: Tile[] = tileList(generator.around(region.tiles));
 	const byKey = new Map(tiles.map((tile) => [tile.id, tile]));
 	// The tiles loading, loaded or built: the only ones the streaming has anything to do with besides
 	// those round the player, so the list of every tile of the Broad is never walked per frame.
@@ -155,7 +141,6 @@ export async function createRegionTiles(
 		region,
 		first,
 		new AbortController().signal,
-		decode,
 		generator,
 		measure,
 	);
@@ -163,8 +148,8 @@ export async function createRegionTiles(
 		byKey.get(tileAt(x, z))?.data?.height(x, z) ?? horizon.height(x, z);
 	const walkable = (x: number, z: number) =>
 		byKey.get(tileAt(x, z))?.ground?.walkable(x, z) ?? false;
-	const look = generator?.look;
-	const water = generator?.water;
+	const look = generator.look;
+	const water = generator.water;
 	const waterMaterials = water && stillWaterMaterials(scene);
 	const dress = createRegionFlora(
 		scene,
@@ -177,7 +162,7 @@ export async function createRegionTiles(
 			occupied: clearing,
 			origin: detailMin,
 			waterClearance: 6.5,
-			dressing: generator?.dressing,
+			dressing: generator.dressing,
 			look,
 		},
 		walkable,
@@ -295,7 +280,7 @@ export async function createRegionTiles(
 			tile.requestedAt = now;
 			held.add(tile);
 			pending++;
-			void loadTile(region, tile, controller.signal, decode, generator, measure)
+			void loadTile(region, tile, controller.signal, generator, measure)
 				.then((data) => {
 					if (!controller.signal.aborted) tile.data = data;
 				})

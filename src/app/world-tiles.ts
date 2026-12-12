@@ -2,7 +2,7 @@
 // window of tiles the tab computes, and how neighbouring tiles are compared along their shared edge.
 import { checksum } from "../sim/world/checksum";
 import { generateTile } from "../sim/world/tile-field";
-import { broad, isBaked, tileSize } from "./world-map";
+import { broad, tileSize } from "./world-map";
 
 /** One side of a tile: its heights and its RGBA ground, row or column by row or column. */
 export type Edge = { heights: Uint16Array; ground: Uint8Array };
@@ -102,10 +102,6 @@ export function windowTiles(centre: Tile, radius = windowRadius): Tile[] {
 	);
 }
 
-/** The tiles of a window that are generated: a baked tile is read from its files, not generated. */
-export const generatedTiles = (tiles: readonly Tile[]) =>
-	tiles.filter(({ tx, ty }) => !isBaked(tx, ty));
-
 /** Whether two edges are the same bytes, heights and ground. */
 export function sameEdge(a: Edge, b: Edge): boolean {
 	if (a.heights.length !== b.heights.length) return false;
@@ -120,14 +116,12 @@ export function sameEdge(a: Edge, b: Edge): boolean {
 export type Seam = {
 	from: { x: number; y: number };
 	to: { x: number; y: number };
-	/** `same` and `differs` compare two generated tiles; `baked` is a generated tile next to a baked one. */
-	state: "same" | "differs" | "baked";
+	/** Whether the two tiles' shared edges are the same bytes. */
+	state: "same" | "differs";
 };
 
 /**
- * The seams of a window: every shared edge that touches at least one computed tile. Two computed
- * tiles are compared; a computed tile beside a baked one is marked as the baked border and not
- * compared, since the baked tile's edge is not read here.
+ * The seams of a window: every shared edge between two computed tiles, compared byte for byte.
  */
 export function seamsOf(
 	infos: ReadonlyMap<string, TileInfo>,
@@ -165,22 +159,7 @@ export function seamsOf(
 					to: side.to,
 					state: sameEdge(side.mine, side.theirs(other)) ? "same" : "differs",
 				});
-			else if (isBaked(side.next.tx, side.next.ty))
-				seams.push({ from: side.from, to: side.to, state: "baked" });
 		}
-		// The two sides this tile does not own: a baked neighbour to the west or the south.
-		if (isBaked(tx - 1, ty))
-			seams.push({
-				from: { x: x0, y: y0 },
-				to: { x: x0, y: y0 + tileSize },
-				state: "baked",
-			});
-		if (isBaked(tx, ty - 1))
-			seams.push({
-				from: { x: x0, y: y0 },
-				to: { x: x0 + tileSize, y: y0 },
-				state: "baked",
-			});
 	}
 	return seams;
 }

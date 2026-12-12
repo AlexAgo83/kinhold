@@ -1,24 +1,21 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
+import { startSquareMax, startSquareMin } from "./start-square";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
  * The waterways and roads of the procedural Broad: the Great river, its tributary, the Long Road,
  * the north and south tracks and the Wanderhills trail of docs/design/broad-plan.md, as general
- * polylines (a line may bend back on itself, unlike the one-valued river of region.json).
+ * polylines (a line may bend back on itself, unlike the one-valued river the baked square had).
  *
  * The control points come from the plan. Each is moved by seeded noise (at most about 1 km), and
  * every segment is cut into pieces of about 256 m whose inner points wander sideways a little.
- * Both moves fade to nothing next to the baked Thistlewake square, whose own river wins there, and
- * the lines are cut at its border on the exact points where the plan's lines cross it, so a
- * generated tile touching a baked one meets the same river and the same roads. Only the exact
+ * Both moves fade to nothing next to the start square, whose own river wins there (start-river.ts), and
+ * the lines are cut at its border on the exact points where the plan's lines cross it, so the tiles
+ * on both sides of the border meet the same river and the same roads. Only the exact
  * operations of the determinism kit are used (no square root: distances stay squared).
  */
-
-/** The baked square, in metres: tiles -2 to 3 on both axes. */
-const bakedMin = -2048;
-const bakedMax = 4096;
 
 type Line = readonly Point[];
 
@@ -31,8 +28,8 @@ type Exit = RiverExit;
  * Where the Great river crosses the south and the north border of the start square, and the unit
  * direction (`dx`, `dy`) it leaves the square in. They are fixed here (M-2033), so the river outside
  * the square and the river generated across it (start-river.ts) meet on the same points whatever the
- * square holds; they are the points where the baked river crosses the border, which tools/bake-border.mjs
- * still reads from the baked region and a test compares with these.
+ * square holds; they are the points where the baked river crossed the border (the baked square was deleted
+ * in M-2067).
  */
 export const riverExits: readonly [RiverExit, RiverExit] = [
 	{ x: 283.84, y: -2048, dx: -0.2054, dy: -0.9787 },
@@ -315,8 +312,18 @@ export function nearest(index: Index, x: number, y: number): number {
 
 /** How strongly the moves apply at a point: nothing on the baked square, full beyond 2 km of it. */
 function fade(x: number, y: number): number {
-	const dx = x < bakedMin ? bakedMin - x : x > bakedMax ? x - bakedMax : 0;
-	const dy = y < bakedMin ? bakedMin - y : y > bakedMax ? y - bakedMax : 0;
+	const dx =
+		x < startSquareMin
+			? startSquareMin - x
+			: x > startSquareMax
+				? x - startSquareMax
+				: 0;
+	const dy =
+		y < startSquareMin
+			? startSquareMin - y
+			: y > startSquareMax
+				? y - startSquareMax
+				: 0;
 	return Math.min((dx * dx + dy * dy) / fadeDistanceSquared, 1);
 }
 

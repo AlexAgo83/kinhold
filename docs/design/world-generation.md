@@ -6,6 +6,9 @@ Decided by the operator on 2026-12-10, after reading [broad-plan.md](broad-plan.
 
 Read from the repository, not from the plans.
 
+Since M-2067 the baked square and its assets are deleted: the start square is generated like every other tile (see
+"The baked square deleted" below). The list below is the state this note was decided on.
+
 - **Thistlewake is baked offline.** `tools/terrain/erosion.py` (numpy, numba) writes `assets/region/thistlewake/`: 36 detail tiles, a coarse world map and `region.json`. The command is in [thistlewake-terrain.md](../thistlewake-terrain.md); the seed is an argument (default 7).
 - **Detail tiles.** Grid positions -2 to 3 on both axes, 1,024 m each, so the detailed area spans x and y from -2048 to 4096 (6,144 m). A tile is 513 x 513 little-endian uint16 heights at 2 m plus an RGB ground blend map of the same size. Each tile is eroded on its own with a 64-cell apron (`apron_blend`, 140,000 drops per tile).
 - **Coarse world map.** `world.bin` is 1,025 x 1,025 uint16 heights at 32 m, so 32,768 m per side, drawn as the distant mesh (every fourth sample, 128 m) by `src/render/region-horizon.ts`.
@@ -377,6 +380,27 @@ Read on the hillshades, the baked hills carry far denser rills, 5 to 10 m apart 
 Two defects showed on the captures of seed 1234 and are fixed. The distant horizon kept the Thistlewake hills where the tiles fade them into the start valley, so a flat khaki sheet stood over the valley at 150 m: `horizonHeightAt` now multiplies the hills by `startValley` like the tiles do (pins of `coarse-field` re-pinned). The start river's bed is raised over the hollows of the valley floor and its water stood up to 6.8 m above the dry bank beside it (tile 0,0), a sheet hanging over a crest: `holdUnderBanks` in `tile-field.ts` lowers each water point inside a tile to the ground of its dry neighbours, edge points left so two tiles agree. `start-water.scenario.test.ts` fails at 6.8 m without it and passes under 1 m with it; the human capture of seed 1234 shows no sheet over the crest any more.
 
 The generated plateau of seed 11 looked bare in the M-2049 captures because they were taken before the plants were built: the flora wait of the start-pair capture gave up after 10 s (it now waits up to 60 s and logs `flora pending`). With the plants built the generated plateau shows its rocks but still almost no grass, where the baked one has tufts: not fixed here, left to a follow-up (the ground cover planting reads the ground mix and stops 150 m from the start).
+
+### The baked square deleted (M-2067)
+
+The generated start has been the game's start since M-2005; M-2067 deletes what it replaced.
+
+- **Deleted:** the baked assets (`assets/region/thistlewake/`: 36 tiles, `world.bin`, `world.png`, `region.json`, 27 MB),
+  their offline baker (`tools/terrain/`), the baked border data and its tools (`baked-border.ts`, `baked-border-data.ts`,
+  `tools/bake-border.mjs`, `tools/baked-ground.mjs`, `tools/bench-world-border.mjs`), the tile decoder worker that
+  fetched baked tiles, the baked river ribbon, the horizon's baked coarse map and the `?start=baked` developer setting.
+- **The start square's rules stay, by geometry.** The planting and the look keep the start square's own rules inside it
+  and give way to the biome's over 768 m outside it, measured from the square's sides (`start-square.ts`, x and y from
+  -2048 to 4096) instead of the baked border's distance: the same values, so every pinned checksum is unchanged
+  (world-tiles, tile-field, start-river, start-water, start-meadow). The region (`region-terrain.ts`) is a constant: the
+  36 tiles of the square, 512 cells of 2 m, the start at 1030, 1030, so old saves load where they were.
+- **The comparisons keep their numbers.** The baked measures the start was tuned against (relief, slope, curvature,
+  64 m block relief and drainage of tiles 1,1, 0,0 and 2,-1; plants per hectare and patchiness by kind) are stored in
+  `tools/reference/thistlewake-baked.json`, read by `tools/thistlewake-profile.mjs` and `tools/flora-density.mjs`.
+- **The river is heard from the start river:** the nearest point of its line, at its water's level
+  (`startRiverNear`), replaces the nearest point of the baked ribbon.
+- **The Studio's World tab** draws the generated field alone, outlines the start square and compares its seams like any
+  other tile's.
 
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 

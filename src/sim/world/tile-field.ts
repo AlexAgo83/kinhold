@@ -604,17 +604,20 @@ function catmullRom(a: number, b: number, c: number, d: number, t: number) {
 }
 
 /**
- * The start river seen from (x, y): the distance to its line and the level of its water at the nearest
- * point, in metres. The bed is set once per seed for the channel's full depth, so it is read only here.
+ * The start river seen from (x, y): the distance to its line, the level of its water and the nearest
+ * point of its line, in metres. The bed is set once per seed for the channel's full depth, so it is read only here.
  */
 export function startWaterAt(
 	seed: number,
 	x: number,
 	y: number,
-): { distance: number; level: number } {
-	const { distance, bed } = startRiverNear(seed, x, y, channelDepth);
+): { distance: number; level: number; x: number; y: number } {
+	const near = startRiverNear(seed, x, y, channelDepth);
+	const { distance, bed } = near;
 	return {
 		distance,
+		x: near.x,
+		y: near.y,
 		level: bed + riverFill * startChannelDepth(seed, x, y, channelDepth),
 	};
 }
