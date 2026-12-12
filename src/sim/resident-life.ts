@@ -210,6 +210,35 @@ function work(
 	if (walk(r, to, metres)) r.task = { ...task, until: at + hours };
 }
 
+/**
+ * The camp cook's work: while the fire burns it cooks a ration of the store and leaves it hot for the others to
+ * eat next. Whether it found something to do.
+ */
+export function cookWork(
+	r: Resident,
+	at: number,
+	dt: number,
+	camp?: CampWork,
+) {
+	if (
+		camp?.role !== "cook" ||
+		!lit(r, at) ||
+		(camp.stock.pot ?? 0) >= Math.min(potMost, camp.stock.rations)
+	)
+		return false;
+	work(
+		r,
+		r.standAt,
+		pace * dt,
+		at,
+		"cooking",
+		"cooking a ration for the camp",
+		{ kind: "stew" },
+		cookHours,
+	);
+	return true;
+}
+
 /** What it does by day with a free hand: eat, treat a wound, forage, gather wood. Whether it found something to do. */
 export function dayWork(
 	r: Resident,
@@ -222,7 +251,7 @@ export function dayWork(
 	const burns = lit(r, at);
 	const step = pace * dt;
 	if (p.needs.hunger < hungry && foodInHand(r) > 0) {
-		if (r.pack.berries === 0 && burns && (camp?.stock.pot ?? 0) > 0) {
+		if (r.pack.berries === 0 && (camp?.stock.pot ?? 0) > 0) {
 			r.doing = "eating";
 			r.reason = "hungry, eating the ration the cook left hot";
 			r.task = { kind: "serve", until: at + eatHours };
@@ -254,23 +283,7 @@ export function dayWork(
 		return true;
 	}
 	if (camp?.hunt && !camp.hunt.active && camp.hunt.step()) return true;
-	if (
-		camp?.role === "cook" &&
-		burns &&
-		(camp.stock.pot ?? 0) < Math.min(potMost, camp.stock.rations)
-	) {
-		work(
-			r,
-			r.standAt,
-			step,
-			at,
-			"cooking",
-			"cooking a ration for the camp",
-			{ kind: "stew" },
-			cookHours,
-		);
-		return true;
-	}
+
 	const forager = camp?.role === "forager";
 	const foodNeeded =
 		foodInHand(r) < foodLow || (forager && foodValue(camp.stock) < foodLow);

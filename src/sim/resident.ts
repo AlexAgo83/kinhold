@@ -4,7 +4,13 @@ import { isDead } from "./field-character";
 import { npcRaider } from "./npc";
 import type { MapPoint } from "./point";
 import { seededRandom } from "./random";
-import { dayWork, finish, live, shareSupplies } from "./resident-life";
+import {
+	cookWork,
+	dayWork,
+	finish,
+	live,
+	shareSupplies,
+} from "./resident-life";
 import {
 	alarm,
 	barren,
@@ -232,6 +238,7 @@ export function advance(
 		if (r.doing === "sleeping") r.heading = Math.PI / 2;
 		return;
 	}
+	if (cookWork(r, at, dt, camp)) return;
 	if (hour < workUntil && dayWork(r, at, dt, world, camp)) return;
 	r.doing = "idle";
 	r.reason = burns
