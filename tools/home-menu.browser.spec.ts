@@ -7,6 +7,8 @@ test.use({ locale: "fr-CA", reducedMotion: "reduce", colorScheme: "light" });
 
 async function mouseClick(page: Page, locator: Locator) {
 	await expect(locator).toBeVisible();
+	// A coordinate click does not scroll: bring targets inside a scrolling panel into view first.
+	await locator.scrollIntoViewIfNeeded();
 	const box = await locator.boundingBox();
 	if (!box) throw new Error("Missing bounds for mouse target");
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
