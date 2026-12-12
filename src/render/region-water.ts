@@ -6,6 +6,7 @@ import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { riverMaterial } from "./region-river";
 import { saltWeights } from "./salt-tint";
 
 /**
@@ -31,6 +32,12 @@ const step = 8;
 const brim = 0.08;
 /** How far under the ground a dry corner of a wet cell goes. */
 const sink = 0.4;
+/** How far over the ground a river's level must be to draw water there, in metres. */
+const wet = 0.05;
+/** The distance from a river's line at which its current reads as the edge, and the length of one ripple
+ * repeat along it, in metres. */
+const edge = 20;
+const length = 40;
 
 /** One material per kind of water, shared by every tile. */
 export function stillWaterMaterials(scene: Scene) {
@@ -48,12 +55,15 @@ export function stillWaterMaterials(scene: Scene) {
 	lake.specularColor = new Color3(0.35, 0.38, 0.4);
 	lake.specularPower = 96;
 	lake.alpha = 0.92;
+	// The generated rivers: the baked river's water and current.
+	const river = riverMaterial(scene);
+	river.zOffset = -1;
 	for (const material of [pool, lake]) {
 		material.backFaceCulling = false;
 		// Draw over the ground where the two are a few centimetres apart, so the shallows do not flicker.
 		material.zOffset = -1;
 	}
-	return { pool, lake };
+	return { pool, lake, river };
 }
 
 /**
@@ -69,10 +79,15 @@ export function buildTileWater(
 	height: (x: number, z: number) => number,
 	salt: ((x: number, z: number) => number) | undefined,
 	water: StillWater,
+	/**
+	 * The rivers' water of the tile, every `step` metres: the level of the surface and the distance to the
+	 * river's line, in pairs (NaN where no river is near).
+	 */
+	river?: Float32Array,
 ) {
 	const side = size / step + 1;
 	const surface = new Float32Array(side * side);
-	/** 0 dry, 1 pool, 2 lake. */
+	/** 0 dry, 1 pool, 2 lake, 3 river. */
 	const kind = new Uint8Array(side * side);
 	const { lake } = water;
 	const lakeNear =
@@ -89,6 +104,13 @@ export function buildTileWater(
 			const at = row * side + column;
 			const ground = height(x, z);
 			surface[at] = ground - sink;
+			// A river is drawn where its level is over the ground: never on a dry bed.
+			const level = river?.[at * 2] ?? Number.NaN;
+			if (level > ground + wet) {
+				surface[at] = level;
+				kind[at] = 3;
+				continue;
+			}
 			if (
 				lakeNear &&
 				lake &&
@@ -109,15 +131,21 @@ export function buildTileWater(
 			}
 		}
 	const sheets: Mesh[] = [];
-	for (const wanted of [1, 2] as const) {
+	for (const wanted of [1, 2, 3] as const) {
 		const indices: number[] = [];
 		for (let row = 0; row < side - 1; row++)
 			for (let column = 0; column < side - 1; column++) {
 				const a = row * side + column;
 				const corners = [a, a + 1, a + side, a + side + 1];
 				const kinds = corners.map((corner) => kind[corner] as number);
-				// A cell the lake reaches is lake; one only pools reach is pool.
-				const cell = kinds.includes(2) ? 2 : kinds.includes(1) ? 1 : 0;
+				// A cell a river reaches is river; one the lake reaches is lake; one only pools reach is pool.
+				const cell = kinds.includes(3)
+					? 3
+					: kinds.includes(2)
+						? 2
+						: kinds.includes(1)
+							? 1
+							: 0;
 				if (cell === wanted)
 					indices.push(a, a + side, a + 1, a + 1, a + side, a + side + 1);
 			}
@@ -134,9 +162,28 @@ export function buildTileWater(
 		data.positions = positions;
 		data.indices = indices;
 		data.normals = normals;
-		const mesh = new Mesh(wanted === 1 ? "salt-pools" : "cold-lake", scene);
+		if (wanted === 3 && river) {
+			// The current: brighter towards the edge of the channel (u), flowing north (v) like the baked river.
+			const uvs = new Float32Array(side * side * 2);
+			for (let at = 0; at < side * side; at++) {
+				const across = river[at * 2 + 1] as number;
+				uvs[at * 2] =
+					0.5 + 0.5 * Math.min(Number.isNaN(across) ? 1 : across / edge, 1);
+				uvs[at * 2 + 1] = (originZ + Math.floor(at / side) * step) / length;
+			}
+			data.uvs = uvs;
+		}
+		const mesh = new Mesh(
+			wanted === 1 ? "salt-pools" : wanted === 2 ? "cold-lake" : "river-water",
+			scene,
+		);
 		data.applyToMesh(mesh);
-		mesh.material = wanted === 1 ? materials.pool : materials.lake;
+		mesh.material =
+			wanted === 1
+				? materials.pool
+				: wanted === 2
+					? materials.lake
+					: materials.river;
 		mesh.isPickable = false;
 		mesh.freezeWorldMatrix();
 		sheets.push(mesh);

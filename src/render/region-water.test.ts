@@ -51,6 +51,61 @@ test("a pool hollow and the cold lake each get their own water sheet, and dry gr
 	engine.dispose();
 });
 
+test("a river level over the ground draws river water, and none where the bed is dry", () => {
+	const engine = new NullEngine();
+	const scene = new Scene(engine);
+	const materials = stillWaterMaterials(scene);
+	const side = 256 / 8 + 1;
+	const river = new Float32Array(side * side * 2).fill(Number.NaN);
+	// A channel 3 columns wide along x = 128: water at 99.2 m over a bed at 98 m, and one dry point whose
+	// level stands under its ground.
+	const ground = (x: number) => (Math.abs(x - 128) <= 8 ? 98 : 100);
+	for (let row = 0; row < side; row++)
+		for (const column of [15, 16, 17]) {
+			const at = (row * side + column) * 2;
+			river[at] = row === 0 ? 97 : 99.2;
+			river[at + 1] = Math.abs(column - 16) * 8;
+		}
+	const wet = buildTileWater(
+		scene,
+		materials,
+		0,
+		0,
+		256,
+		ground,
+		undefined,
+		{ poolDepth: 0.45 },
+		river,
+	);
+	const sheet = wet.meshes.find((mesh) => mesh.name === "river-water");
+	expect(sheet?.material).toBe(materials.river);
+	const levels = sheet
+		?.getVerticesData("position")
+		?.filter((_, i) => i % 3 === 1)
+		.filter((y) => y > 98);
+	// The river stands at its level; the dry corners beside it drop just under the ground (100 m less 0.4 m).
+	expect(levels?.some((y) => Math.abs(y - 99.2) < 1e-4)).toBe(true);
+	expect(Math.max(...(levels ?? []))).toBeCloseTo(99.6, 5);
+	// The current reads brighter towards the channel's edge: 0.5 on the line, more beside it.
+	const uvs = sheet?.getVerticesData("uv") ?? [];
+	expect(uvs[(1 * side + 16) * 2]).toBeCloseTo(0.5, 5);
+	expect(uvs[(1 * side + 17) * 2]).toBeGreaterThan(0.5);
+	wet.dispose();
+	const dry = buildTileWater(
+		scene,
+		materials,
+		0,
+		0,
+		256,
+		() => 100,
+		undefined,
+		{ poolDepth: 0.45 },
+		river,
+	);
+	expect(dry.meshes).toHaveLength(0);
+	engine.dispose();
+});
+
 test("the mist lies on the cold lake at dawn only", () => {
 	expect(mistShare(3)).toBe(0);
 	expect(mistShare(6.5)).toBe(1);

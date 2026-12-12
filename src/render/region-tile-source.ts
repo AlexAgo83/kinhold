@@ -4,7 +4,12 @@ import type { Region, TilePosition } from "./region-terrain";
 import type { StillWater } from "./region-water";
 
 /** The ground of one generated tile, in the same layout as a baked tile once decoded. */
-type GeneratedGround = { heights: ArrayBuffer; pixels: ArrayBuffer };
+type GeneratedGround = {
+	heights: ArrayBuffer;
+	pixels: ArrayBuffer;
+	/** The rivers' water: level and distance to the river's line in pairs, every 8 m (tile-field.ts). */
+	water?: ArrayBuffer;
+};
 
 /**
  * Tiles the app generates instead of fetching (the generator lives in the simulation layer, which

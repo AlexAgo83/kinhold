@@ -32,6 +32,7 @@ import { ravineAt, ravineField, ravineWithin } from "./start-drainage";
 import {
 	carvingValley,
 	startBedAt,
+	startChannelDepth,
 	startRiverDistanceSquared,
 	startRiverTouches,
 	startValley,
@@ -100,7 +101,17 @@ const latticeOffset = 2;
 export type GeneratedTile = {
 	heights: Uint16Array;
 	pixels: Uint8Array;
+	/**
+	 * The rivers' water on a tile a river reaches: every `waterStep` metres, the level of the water surface
+	 * in metres and the distance to the river's line, in pairs (NaN level where no river is near).
+	 */
+	water?: Float32Array;
 };
+
+/** The spacing of the water levels of a tile, in metres: the step of the renderer's water sheets. */
+export const waterStep = 8;
+/** How much of its channel's depth a river fills: the rest is the bank above the water. */
+const riverFill = 0.6;
 
 /** Options of a generated tile. */
 export type TileOptions = {
@@ -206,12 +217,20 @@ export function generateTile(
 	// Squared distances to the nearest river and road, kept for the ground colours.
 	const riverSquared = wet ? new Float64Array(wide * wide) : undefined;
 	const roadSquared = wet ? new Float64Array(wide * wide) : undefined;
+	// The water levels, at every `waterStep` metres of the tile (none on the coarse copies of a tile).
+	const waterEvery = waterStep / spacing;
+	const waterSide = tileSize / waterStep + 1;
+	const water =
+		wet && Number.isInteger(waterEvery)
+			? new Float32Array(waterSide * waterSide * 2).fill(Number.NaN)
+			: undefined;
 	for (let row = 0; row < wide; row++) {
 		const y = originY + (row - 1) * spacing;
 		for (let column = 0; column < wide; column++) {
 			const x = originX + (column - 1) * spacing;
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
+			const uncut = height;
 			if (riverSquared && roadSquared) {
 				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
 				// than a point within the river's carving reach (100 m) and a cell diagonal of the sample would, the
@@ -246,6 +265,28 @@ export function generateTile(
 				// the ford shallow enough to wade (startBedAt); ground already under the bed is left as it is.
 				if (start < channelReach * channelReach)
 					height -= Math.max(0, height - bed) * falloff(start, channelReach);
+				const nearer = Math.min(outer, start);
+				if (
+					water &&
+					nearer < channelReach * channelReach &&
+					row >= 1 &&
+					column >= 1 &&
+					row <= grid &&
+					column <= grid &&
+					(row - 1) % waterEvery === 0 &&
+					(column - 1) % waterEvery === 0
+				) {
+					const index =
+						(((row - 1) / waterEvery) * waterSide + (column - 1) / waterEvery) *
+						2;
+					// The start river fills its share of the channel over its bed, shallow at the ford; another river
+					// its share below the ground it was cut from. The renderer draws it only where it is over the ground.
+					water[index] =
+						start <= outer
+							? bed + riverFill * startChannelDepth(seed, x, y, channelDepth)
+							: uncut - (1 - riverFill) * channelDepth;
+					water[index + 1] = Math.sqrt(nearer);
+				}
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
 				const share =
@@ -320,7 +361,7 @@ export function generateTile(
 	// The ground blend meets the baked one the same way the heights do.
 	if (apron) meetBakedGround(pixels, grid, originX, originY, spacing);
 	options.mark?.("ground-border");
-	return { heights, pixels };
+	return { heights, pixels, water };
 }
 
 /**
