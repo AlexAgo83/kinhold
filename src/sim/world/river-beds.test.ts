@@ -27,7 +27,8 @@ test("the ground on a river's line never rises downstream, away from the start s
 			const ay = segments[k * 4 + 1] as number;
 			const bx = segments[k * 4 + 2] as number;
 			const by = segments[k * 4 + 3] as number;
-			if (!continued || segments[k * 4 - 2] !== ax) last = Number.POSITIVE_INFINITY;
+			if (!continued || segments[k * 4 - 2] !== ax)
+				last = Number.POSITIVE_INFINITY;
 			continued = true;
 			for (const t of [0, 0.5, 1]) {
 				const x = ax + (bx - ax) * t;

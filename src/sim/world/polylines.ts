@@ -221,6 +221,17 @@ export function riverHit(
 	return hitOf(waters.rivers, riverReach, x, y, hit);
 }
 
+/** Like `riverHit`, but for any distance the river index still lists a segment for (a horizon sample's reach). */
+export function riverHitWithin(
+	waters: Waterways,
+	x: number,
+	y: number,
+	reach: number,
+	hit: RoadHit,
+): boolean {
+	return hitOf(waters.rivers, reach, x, y, hit);
+}
+
 function hitOf(
 	index: Index,
 	reach: number,

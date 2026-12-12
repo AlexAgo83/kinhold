@@ -3,11 +3,12 @@ import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
 import { fractalNoise } from "./noise";
 import {
 	anyCell,
+	fade,
 	falloff,
 	type RoadHit,
-	fade,
 	riverDistanceSquared,
 	riverHit,
+	riverHitWithin,
 	riverReach,
 	riverSegments,
 	valleyReach,
@@ -121,6 +122,7 @@ export function coarseHeightAt(
 	weights = biomeWeightsAt(seed, x, y),
 ): number {
 	const height = groundHeightAt(seed, x, y, weights);
+	if (nearLake(x, y)) return height;
 	const waters = waterways(seed);
 	if (!riverHit(waters, x, y, nearHit)) return height;
 	const share = riverBedShare(nearHit.distanceSquared) * fade(x, y);
@@ -132,6 +134,18 @@ export function coarseHeightAt(
 			(beds.start[nearHit.segment] as number)) *
 			nearHit.t;
 	return height + (bed - height) * share;
+}
+
+/**
+ * The cold lake sits by the Great river (biome-lantern.ts: its basin holds its water up to its lowest
+ * shore), so the bed is not laid within `lakeClear` metres of where it may stand: a river cutting its shore
+ * would let the lake run out. The lake itself takes the river in.
+ */
+const lakeClear = 1500;
+function nearLake(x: number, y: number): boolean {
+	const dx = x - 2048;
+	const dy = y - 13825;
+	return dx * dx + dy * dy < lakeClear * lakeClear;
 }
 
 const nearHit: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
@@ -170,9 +184,7 @@ export function riverBeds(seed: number): RiverBeds {
 		const bx = segments[k * 4 + 2] as number;
 		const by = segments[k * 4 + 3] as number;
 		const joined =
-			k > 0 &&
-			segments[k * 4 - 2] === ax &&
-			segments[k * 4 - 1] === ay;
+			k > 0 && segments[k * 4 - 2] === ax && segments[k * 4 - 1] === ay;
 		start[k] = joined
 			? (end[k - 1] as number)
 			: groundHeightAt(seed, ax, ay, biomeWeightsAt(seed, ax, ay));
@@ -182,7 +194,8 @@ export function riverBeds(seed: number): RiverBeds {
 			groundHeightAt(seed, bx, by, biomeWeightsAt(seed, bx, by)),
 		);
 	}
-	if (bedCache.size >= 4) bedCache.delete(bedCache.keys().next().value as number);
+	if (bedCache.size >= 4)
+		bedCache.delete(bedCache.keys().next().value as number);
 	const built = { start, end };
 	bedCache.set(seed, built);
 	return built;
@@ -360,11 +373,13 @@ function underGorge(
 	x: number,
 	y: number,
 	stride: number,
-	height: number,
+	startHeight: number,
 	blend: readonly number[],
 ): number {
+	let height = startHeight;
 	const cell = coarseCell * stride;
 	const reach = cell * 1.5 + gorgeEdge;
+	height = underRiverBed(seed, x, y, reach, height);
 	if (y - cell >= gorgeStartY || (blend[ochreIndex] as number) <= 0)
 		return height;
 	const waters = waterways(seed);
@@ -372,4 +387,20 @@ function underGorge(
 		return height;
 	if (riverDistanceSquared(waters, x, y) >= reach * reach) return height;
 	return Math.min(height, gorgeTop - gorgeFall * (gorgeStartY - (y - cell)));
+}
+
+/**
+ * A horizon sample within `reach` of a river is held at most at the lowest bed of the nearest segment: the
+ * bed is narrower than a distant cell, and a sample beside it would otherwise cover the river's corridor.
+ */
+function underRiverBed(
+	seed: number,
+	x: number,
+	y: number,
+	reach: number,
+	height: number,
+): number {
+	if (fade(x, y) < 1 || nearLake(x, y)) return height;
+	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
+	return Math.min(height, riverBeds(seed).end[nearHit.segment] as number);
 }
