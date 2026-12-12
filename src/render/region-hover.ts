@@ -12,7 +12,7 @@ import { type Project, pawnPickRadius } from "./field-picking";
 import type { LootKind } from "./region-loot";
 
 /** Who a hovered thing is to the player: the outline takes its colour from it. */
-type Relation = "company" | "hostile" | "object";
+type Relation = "company" | "resident" | "hostile" | "object";
 
 /** What lies under the pointer: a key that names it, the meshes that make it up and who it is to the player. */
 export type Hovered = {
@@ -29,6 +29,8 @@ export type Hovered = {
  */
 const colours: Record<Relation, Color3> = {
 	company: Color3.FromHexString("#8fd8ff"),
+	// A camp resident is a friend but not of the company: a green apart from the company blue and the hostile red.
+	resident: Color3.FromHexString("#9be58a"),
 	hostile: Color3.FromHexString("#ff6a4d"),
 	object: Color3.FromHexString("#ffe9a8"),
 };
@@ -128,6 +130,11 @@ type Sources = {
 		markers(): { body?: OnScreen }[];
 		meshes(index: number): readonly unknown[];
 	};
+	/** The camp's residents: each one's body on screen by its place in the camp, and its meshes. */
+	residents: {
+		markers(): { index: number; body: OnScreen }[];
+		meshes(index: number): readonly unknown[];
+	};
 	loot: {
 		picks(mesh: AbstractMesh): boolean;
 		pick(mesh: AbstractMesh): string | undefined;
@@ -142,7 +149,17 @@ type Sources = {
 export function hoverTarget(
 	screen: MapPoint,
 	markerId: string | undefined,
-	{ scene, members, leader, project, ray, loot, ground, dogs }: Sources,
+	{
+		scene,
+		members,
+		leader,
+		project,
+		ray,
+		loot,
+		ground,
+		dogs,
+		residents,
+	}: Sources,
 ): Hovered | undefined {
 	const lootMeshes = (id: string) => () =>
 		scene.meshes.filter((mesh) => loot.pick(mesh) === id);
@@ -154,11 +171,24 @@ export function hoverTarget(
 			cursor: lootCursor(loot.kind(markerId)),
 		};
 	const hostiles = dogs.markers().map(({ body }) => body);
+	const folk = residents.markers();
 	const index = bodyAt(
 		screen,
-		[...hostiles, ...members.map((member) => member.marker(project).body)],
+		[
+			...hostiles,
+			...members.map((member) => member.marker(project).body),
+			...folk.map(({ body }) => body),
+		],
 		pawnPickRadius,
 	);
+	const resident = folk[index - hostiles.length - members.length];
+	if (resident)
+		return {
+			key: `resident-${resident.index}`,
+			meshes: () => residents.meshes(resident.index),
+			relation: "resident",
+			cursor: allyCursor(false),
+		};
 	if (index >= 0 && index < hostiles.length)
 		return {
 			key: `dog-${index}`,

@@ -141,6 +141,8 @@ export function regionResident(
 						),
 					}))
 				: [],
+		/** The meshes of one resident's figure, which the hover outline draws round. */
+		meshes: (index: number) => figures.get(index)?.node.getChildMeshes() ?? [],
 		/** The head of the first resident, for the captures to point at. */
 		head: () =>
 			root.isEnabled() && figures.get(0)
