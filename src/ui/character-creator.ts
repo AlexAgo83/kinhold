@@ -13,6 +13,7 @@ import {
 } from "./companions";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
+import { loadSettings } from "./settings";
 import { settingButton, stepper } from "./settings-stepper";
 import "./design-system";
 import "./character-creator.css";
@@ -121,6 +122,10 @@ export function mountCharacterCreator(
 	const families = creatorFamilies(translator, character, preview, load);
 	const group = creatorMembers(translator, members, choose, reroll);
 	pane.root.append(group.root);
+	// The group tabs and the companion button show only when a new game starts with three.
+	const withCompanions = loadSettings(translator.locale).startWithThree;
+	group.root.hidden = !withCompanions;
+	group.again.hidden = !withCompanions;
 	const identity = element("section", "kf-creator__identity kf-paper");
 	const details = element("div", "kf-creator__details");
 
