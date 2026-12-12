@@ -108,8 +108,8 @@ export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
 	const nodes: Point[] = [];
 	for (let at = goal; at !== start && at >= 0; at = before[at] as number)
 		nodes.push([
-			minX + (at % width) * lattice,
-			minY + Math.floor(at / width) * lattice,
+			(firstColumn + (at % width)) * lattice,
+			(firstRow + Math.floor(at / width)) * lattice,
 		]);
 	if ((before[goal] as number) < 0 && goal !== start) return [];
 	nodes.reverse();
