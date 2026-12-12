@@ -178,3 +178,41 @@ test("ignores camera values that make no sense", () => {
 	});
 	expect(rig.view()).toEqual({ ...before, attached: false });
 });
+
+test("doubles the zoom limit and keeps strategic pitch and map overview usable", () => {
+	const rig = createFordCamera({ x: 100, y: 100 }, 500, true);
+	rig.toggleFree();
+	rig.zoom(10_000);
+	const baseline = rig.update(16);
+	expect(baseline.distance).toBe(120);
+
+	rig.setControls({ speed: 1, zoomOut: 2 });
+	rig.zoom(10_000);
+	const wide = rig.update(16);
+	expect(wide.distance).toBe(2 * baseline.distance);
+	expect(wide.pitch).toBe(baseline.pitch);
+	expect(rig.command).toBe(true);
+	rig.restore({ zoom: wide.distance });
+	expect(rig.view().zoom).toBe(wide.distance);
+
+	rig.toggleOverview({ x: 250, y: 250 }, 400);
+	expect(rig.update(16).distance).toBe(800);
+	expect(rig.view().zoom).toBe(wide.distance);
+	rig.setControls({ speed: 1, zoomOut: 0.5 });
+	expect(rig.update(16).distance).toBe(200);
+	rig.toggleOverview({ x: 250, y: 250 }, 400);
+	expect(rig.update(16).distance).toBe(60);
+});
+
+test("changes keyboard and pointer pan speed without recreating the camera", () => {
+	const start = { x: 100, y: 100 };
+	const rig = createFordCamera(start, 500, true);
+	rig.keys(1, 0, 0, true);
+	const baseline = rig.update(50).target.y - start.y;
+	rig.setControls({ speed: 2, zoomOut: 1 });
+	expect(rig.update(50).target.y - start.y).toBeCloseTo(3 * baseline);
+	rig.keys(0, 0, 0);
+	rig.restore(start);
+	rig.pan(100, 0, 1000);
+	expect(start.y - rig.update(16).target.y).toBeCloseTo(3.08);
+});
