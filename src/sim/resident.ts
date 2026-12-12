@@ -4,7 +4,13 @@ import { isDead } from "./field-character";
 import { npcRaider } from "./npc";
 import type { MapPoint } from "./point";
 import { seededRandom } from "./random";
-import { dayWork, finish, live, shareSupplies } from "./resident-life";
+import {
+	cookWork,
+	dayWork,
+	finish,
+	live,
+	shareSupplies,
+} from "./resident-life";
 import {
 	alarm,
 	barren,
@@ -194,7 +200,7 @@ export function advance(
 	// A job under way is finished before the next lack is looked at: they are all short.
 	if (r.task) {
 		if (at < r.task.until) return;
-		finish(r, r.task, at, world);
+		finish(r, r.task, at, world, camp?.stock);
 		r.task = undefined;
 	}
 	if (camp?.hunt?.active && camp.hunt.step()) return;
@@ -232,6 +238,7 @@ export function advance(
 		if (r.doing === "sleeping") r.heading = Math.PI / 2;
 		return;
 	}
+	if (cookWork(r, at, dt, camp)) return;
 	if (hour < workUntil && dayWork(r, at, dt, world, camp)) return;
 	r.doing = "idle";
 	r.reason = burns

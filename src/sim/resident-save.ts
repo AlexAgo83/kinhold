@@ -28,7 +28,15 @@ const doings = new Set([
 	"fleeing",
 	"dead",
 ]);
-const tasks = new Set(["wood", "forage", "cook", "eat", "treat"]);
+const tasks = new Set([
+	"wood",
+	"forage",
+	"cook",
+	"stew",
+	"serve",
+	"eat",
+	"treat",
+]);
 const parts = [
 	"head",
 	"torso",
@@ -202,6 +210,7 @@ export function restoreCamp(saved: unknown, older?: unknown): Camp | undefined {
 			wood: stock.wood,
 			berries: stock.berries,
 			rations: stock.rations,
+			...(count(stock.pot) ? { pot: stock.pot } : {}),
 		};
 	const roles = current?.roles;
 	if (

@@ -95,11 +95,20 @@ export const residentRoles = [
 	"forager",
 	"woodcutter",
 	"hunter",
+	"cook",
 ] as const;
 export type ResidentRole = (typeof residentRoles)[number];
 
 /** Shared food keeps its original form so a withdrawal can still be eaten or cooked. */
-export type CampStock = { wood: number; berries: number; rations: number };
+export type CampStock = {
+	wood: number;
+	berries: number;
+	rations: number;
+	/** Rations the camp cook has cooked and left at the fire: a resident eats one hot, with no cooking of its own. */
+	pot?: number;
+};
+/** The most the cook keeps ready at once. */
+export const potMost = 4;
 export const stockFood = (stock: CampStock) => stock.berries + stock.rations;
 
 export type CampWork = {
@@ -125,7 +134,7 @@ export type Doing =
 
 /** A job that takes a while where it stands, and ends at `until`. */
 export type Task = {
-	kind: "wood" | "forage" | "cook" | "eat" | "treat";
+	kind: "wood" | "forage" | "cook" | "stew" | "serve" | "eat" | "treat";
 	until: number;
 	plant?: Plant;
 };

@@ -165,6 +165,7 @@
 	"residentRoleFireKeeper": "Entretien du feu",
 	"residentRoleForager": "Cueillette",
 	"residentRoleWoodcutter": "Coupe du bois",
+	"residentRoleCook": "Cuisine pour le camp",
 	"residentRoleHunter": "Chasse",
 	"residentRoleOffDuty": "En retrait",
 	"residentNameAndRole": "{name} · {role}",
