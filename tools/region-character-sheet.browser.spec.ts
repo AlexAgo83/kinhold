@@ -30,6 +30,11 @@ test("opens the character sheet, turns the figure, switches tabs and moves items
 		await expect(sheet).toBeVisible();
 		await expect(close).toBeFocused();
 		await expect(sheet).toHaveCSS("animation-name", "none");
+		// The window is centred across the screen, within 2 px.
+		const box = await sheet.boundingBox();
+		const width = page.viewportSize()?.width ?? 0;
+		if (!box) throw new Error("Missing sheet bounds");
+		expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(2);
 		await expect(
 			sheet.getByRole("heading", { name: "Maëlle", exact: true }),
 		).toBeVisible();
