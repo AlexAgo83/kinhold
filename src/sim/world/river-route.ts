@@ -5,7 +5,7 @@ export type Relief = (column: number, row: number) => number;
 
 export const lattice = 256;
 /** How far either side of the straight line between two control points a river may be routed, in metres. */
-const corridor = 1280;
+const corridor = 640;
 /** Metres of cost per metre of climb: a river goes round a hill rather than over it, up to a long detour. */
 const climbCost = 60;
 /** The least a metre of river costs, so that a long descent does not pay for a detour. */
