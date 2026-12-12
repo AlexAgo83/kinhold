@@ -38,6 +38,8 @@ export type Plant = {
 	tilt?: number;
 	/** Can use a distant tree impostor. */
 	tree?: boolean;
+	/** Grows only within this many metres of a river's line: the site's river or the dressing's. */
+	water?: number;
 };
 
 export type FloraSite = {
@@ -230,6 +232,13 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				if (occupied(x, z) || river(x, z) < (site.waterClearance ?? 4.6))
 					continue;
 				if (site.dressing?.blocked(x, z)) continue;
+				if (
+					plant.water !== undefined &&
+					river(x, z) > plant.water &&
+					(site.dressing?.riverDistance(x, z) ?? Number.POSITIVE_INFINITY) >
+						plant.water
+				)
+					continue;
 				if (
 					seeded(col * 7 + i, row * 11 + i, p * 19 + 4) >
 					plant.where(x, z) * keepChance(i, tries, weight, peak)

@@ -27,10 +27,20 @@ export const dressingKinds = [
 	"tree",
 ] as const;
 /**
- * Plants that belong to one biome only: unlike the kinds above, which are 1 over the baked square, a species
- * is 0 there and on the meadow, and grows only as far as its biome reaches.
+ * Plants that belong to one biome only: unlike the kinds above, which are 1 over the start square, a species
+ * grows only as far as its biome reaches. The other biomes' species are 0 in the start square; Thistlewake's
+ * own (willow and thistle) grow there too, the square being Thistlewake.
  */
-export const speciesKinds = ["pine", "thorn", "acacia", "glasswort"] as const;
+export const speciesKinds = [
+	"pine",
+	"thorn",
+	"acacia",
+	"glasswort",
+	"willow",
+	"thistle",
+] as const;
+/** The species that grow in the start square as well, at their biome's full planting. */
+const startSpecies: ReadonlySet<SpeciesKind> = new Set(["willow", "thistle"]);
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
 export type DressingKind = SharedKind | SpeciesKind;
@@ -47,6 +57,11 @@ export type Dressing = {
 	peak: DressingWeights;
 	/** Where no plant grows on generated ground: a river channel or a road bed. */
 	blocked(x: number, y: number): boolean;
+	/**
+	 * Metres to the line of the nearest river of the plan's waterways (the start square's own river is the
+	 * renderer's site river): a willow grows only near one.
+	 */
+	riverDistance(x: number, y: number): number;
 };
 
 const row = (
@@ -90,6 +105,9 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	acacia: [0, 0, 1.2, 0],
 	// Saltmeadow's glasswort tufts.
 	glasswort: [0, 2.2, 0, 0],
+	// Thistlewake's willows (along its rivers only, see `riverDistance`) and its thistles in the grass.
+	willow: [0, 0, 0, 1.6],
+	thistle: [0, 0, 0, 1.4],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
@@ -144,7 +162,10 @@ export function createDressing(seed: number): Dressing {
 				let planting = 0;
 				for (let id = 0; id < species[kind].length; id++)
 					planting += (biome[id] as number) * (species[kind][id] as number);
-				out[kind] = reach * planting * patch(dressingKinds.length + index);
+				out[kind] =
+					(startSpecies.has(kind) ? 1 : reach) *
+					planting *
+					patch(dressingKinds.length + index);
 			}
 			return out;
 		},
@@ -156,6 +177,10 @@ export function createDressing(seed: number): Dressing {
 				riverDistanceSquared(waters, x, y) < riverClear * riverClear ||
 				roadDistanceSquared(waters, x, y) < roadClear * roadClear
 			);
+		},
+		riverDistance(x, y) {
+			waters ??= waterways(seed);
+			return Math.sqrt(riverDistanceSquared(waters, x, y));
 		},
 	};
 }

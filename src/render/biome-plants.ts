@@ -56,6 +56,34 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		reach: 60,
 		where: (x: number, z: number) => clumps(x, z, 16, 60 + n, 0.3),
 	})),
+	// Thistlewake's weeping willows, only along a river (`water`), and its thistles in loose clumps in the grass.
+	...(
+		[
+			[1, 0.006, 0.9, 1.15],
+			[2, 0.004, 0.9, 1.2],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `willow_0${n}`,
+		tree: true,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 300,
+		sink: 0.1,
+		water: 35,
+		where: (x: number, z: number) => clumps(x, z, 40, 64 + n, 0.25),
+	})),
+	...(
+		[
+			[1, 0.012, 0.85, 1.2],
+			[2, 0.006, 0.85, 1.15],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `thistle_0${n}`,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 80,
+		where: (x: number, z: number) => clumps(x, z, 18, 68 + n, 0.35),
+	})),
 	{
 		id: "acacia_01",
 		tree: true,

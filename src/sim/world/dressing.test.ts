@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
+import { riverExits } from "./polylines";
 
 const dressing = createDressing(7);
 
@@ -14,14 +15,20 @@ test("the baked square and its edge plant like the meadow, exactly", () => {
 		for (const kind of dressingKinds) expect(dressing.at(x, y)[kind]).toBe(1);
 });
 
-test("a biome's own species is absent from the baked square and other biomes and grows deep in its own", () => {
+test("a biome's own species is absent from the start square and other biomes and grows deep in its own", () => {
+	// Thistlewake (the start square and beyond it) grows its own willows and thistles, no other biome's species.
 	for (const [x, y] of [
 		[0, 0],
 		[4096, 4096],
 		[6000, 1000],
 	] as const)
-		for (const kind of speciesKinds)
-			expect(dressing.at(x, y)[kind]).toBeLessThan(0.05);
+		for (const kind of speciesKinds) {
+			const at = dressing.at(x, y)[kind];
+			if (kind === "willow" || kind === "thistle") {
+				expect(at).toBeGreaterThan(0.9);
+				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
+			} else expect(at).toBeLessThan(0.05);
+		}
 	// Far in Saltmeadow only its own glasswort grows.
 	for (const kind of speciesKinds)
 		if (kind !== "glasswort")
@@ -95,4 +102,19 @@ test("no value rises above the peak the renderer sizes its candidates with", () 
 		for (const kind of [...dressingKinds, ...speciesKinds])
 			expect(at[kind]).toBeLessThanOrEqual(dressing.peak[kind]);
 	}
+});
+
+test("the dressing measures the way to the plan's rivers, for the willows", () => {
+	// The Great river leaves the start square southward at a fixed point; the plan's noise fades to nothing
+	// next to the square, so 150 m down its exit the line is within a few metres.
+	const [south] = riverExits;
+	const along = { x: south.x + south.dx * 150, y: south.y + south.dy * 150 };
+	console.log(
+		`CHECK willow river ${dressing.riverDistance(along.x, along.y).toFixed(1)} m`,
+	);
+	expect(dressing.riverDistance(along.x, along.y)).toBeLessThan(15);
+	// 300 m to the side of it, no willow ground.
+	expect(
+		dressing.riverDistance(along.x - south.dy * 300, along.y + south.dx * 300),
+	).toBeGreaterThan(200);
 });
