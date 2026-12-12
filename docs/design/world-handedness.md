@@ -179,3 +179,22 @@ Still wrong or unchecked in `standard` (for slices 3 to 8):
 - The terrain normal-map contrast above, to be settled in the ground slice before the default flips.
 - Figures, flora, hand-held items, the compass, camera pan and turn keys and mouse drags, Broad, light and shadows, sky discs, wind and rain, spatial sound and saves were not touched: they may look or behave mirrored.
 - Water, river and pool surfaces draw both sides, so culling is not at stake, but their normals were not compared.
+
+## Slice 3 result (ground relief, first part)
+
+What was measured on the NVIDIA card (renderer `ANGLE (Microsoft Corporation, D3D12 (NVIDIA RTX A2000 12GB), OpenGL ES 3.1)`, paused game, seed 11, lower half of the frame, share of pixels differing by more than 40/255 from the mirrored render reflected, `npm run handedness:ground` with `KH_MODES` and `KH_VIEWS`):
+
+| Variant of the standard render | arrival | ford-overview | seam |
+| --- | --- | --- | --- |
+| Slice 2 ground, nothing changed | 23.5 % | 21.8 % | 74.7 % |
+| Ground normal map switched off (`groundDebug=nobump`) | 10.2 % | 9.9 % | 10.0 % |
+| Normal-map frame negated in x and y (kept) | 23.4 % | | 44.1 % |
+| Ground shadows switched off (`groundDebug=noshadow`) | 23.6 % | | 44.9 % |
+
+- Two renders of the same code differ by 0.3 % (arrival) and 0.07 % (seam) when the game is paused, so the numbers above are not noise. Slice 2's 4 to 10 percent run-to-run figure came from an unpaused game.
+- The ground normal map is the main cause of the extra contrast (luminance contrast 46 against 40 on arrival, 61 against 40 on the seam). TerrainMaterial builds its tangent frame from screen derivatives, which comes out negated in a left-handed scene; `fixGroundBump` negates the sampled normal's x and y in the shader source before the first ground material compiles, in `standard` only. It lowers the seam from 74.7 to 44.1 percent and leaves the arrival view where it was.
+- The ground shadows are not the cause: with them off the numbers do not move.
+- All eight sign combinations of the sampled normal give 23.4 to 23.6 percent on arrival, so the sign is not what is left; the remaining difference is in the strength of the relief, not its direction. Not yet found; the next slice sweeps the bump level, the tangent scale and the texture sampling in one GPU run per view.
+- Even with the normal map off, 10 percent of the lower half differs: a second cause, not yet isolated (candidates: the grass and ground-cover shading, the ground colour mixing, the sky light).
+
+Not done in this slice and moved on: figures, flora, hand-held items and picking (the figure bones all read as one point at rest, so the anchor check built for it was removed; the next slice measures on the posed figure in the running game, through the screen positions of the hands), then the remaining slices 4 to 8 above. The default is unchanged: `mirrored` draws exactly as before.

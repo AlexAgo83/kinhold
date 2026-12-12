@@ -1,3 +1,4 @@
+import { Effect } from "@babylonjs/core/Materials/effect.js";
 import { Material } from "@babylonjs/core/Materials/material.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 
@@ -28,4 +29,48 @@ export function faceGround(mesh: Mesh, handedness = worldHandedness()) {
 		mesh.overrideMaterialSideOrientation =
 			Material.CounterClockWiseSideOrientation;
 	return mesh;
+}
+
+const bumpSource = "return normalize(TBN*map);";
+let bumpFixed = false;
+
+/**
+ * TerrainMaterial builds its normal-map tangent frame from the screen derivatives of the position and the UVs.
+ * That frame is only right for a right-handed scene: in a left-handed one it comes out negated, so the detail
+ * normals of the ground are read upside down and the relief lights from the wrong side. The standard handedness
+ * negates the sampled normal's tangent plane in the shader source, once, before the first ground material
+ * compiles; the mirrored handedness never touches the shader.
+ * `groundDebug=raw` leaves the shader as it is, for the capture tool that compares the two.
+ */
+export function fixGroundBump(
+	handedness = worldHandedness(),
+	search = typeof location === "undefined" ? "" : location.search,
+) {
+	if (handedness !== "standard" || bumpFixed) return;
+	if (groundFlag("raw", search)) return;
+	const source = Effect.ShadersStore.terrainPixelShader;
+	if (!source?.includes(bumpSource)) return;
+	// groundDebug=map:sx,sy,sz tries other signs for the capture sweep.
+	const signs = /map:(-?1),(-?1),(-?1)/.exec(groundDebug(search) ?? "");
+	const [sx, sy, sz] = signs ? signs.slice(1) : ["-1", "-1", "1"];
+	Effect.ShadersStore.terrainPixelShader = source.replace(
+		bumpSource,
+		`map=vec3(${sx}.*map.x,${sy}.*map.y,${sz}.*map.z);return normalize(TBN*map);`,
+	);
+	bumpFixed = true;
+}
+
+/** The `groundDebug` value of the page URL (capture tool only): "raw" keeps the shader, "nobump" drops the detail normals. */
+function groundDebug(
+	search = typeof location === "undefined" ? "" : location.search,
+) {
+	return new URLSearchParams(search).get("groundDebug");
+}
+
+/** Whether the capture tool asked for one `groundDebug` flag; flags are joined with a plus sign. */
+export function groundFlag(
+	name: string,
+	search = typeof location === "undefined" ? "" : location.search,
+) {
+	return (groundDebug(search) ?? "").split(/[+ ]/).includes(name);
 }
