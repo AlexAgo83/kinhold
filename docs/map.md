@@ -262,6 +262,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/character-creator-preview.ts](../src/ui/character-creator-preview.ts)
 - [src/ui/character-creator-skin.ts](../src/ui/character-creator-skin.ts)
 - [src/ui/character-creator-swatches.ts](../src/ui/character-creator-swatches.ts)
+- [src/ui/character-creator-zoom.css](../src/ui/character-creator-zoom.css)
 - [src/ui/character-creator.css](../src/ui/character-creator.css)
 - [src/ui/character-face.ts](../src/ui/character-face.ts)
 - [src/ui/character-identity.ts](../src/ui/character-identity.ts)
