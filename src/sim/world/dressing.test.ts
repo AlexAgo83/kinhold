@@ -1,4 +1,4 @@
-import { expect, test, beforeAll } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
 import { riverExits, waterways } from "./polylines";
 

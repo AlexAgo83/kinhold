@@ -1,4 +1,4 @@
-import { describe, expect, it, test, beforeAll } from "vitest";
+import { beforeAll, describe, expect, it, test } from "vitest";
 import {
 	biomeWeightsAt,
 	coarseCell,

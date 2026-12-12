@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { waterways } from "../sim/world/polylines";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 import {

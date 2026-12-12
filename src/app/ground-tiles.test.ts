@@ -1,5 +1,4 @@
-import { afterEach, expect, test, vi, beforeAll } from "vitest";
-import { waterways } from "../sim/world/polylines";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import {
 	detailExtent,
 	heightDecoder,
@@ -7,6 +6,7 @@ import {
 	tileList,
 	tileWindow,
 } from "../render/region-tile-source";
+import { waterways } from "../sim/world/polylines";
 import { createGeneratedTiles, generatedRing } from "./ground-tiles";
 import { rendererMix } from "./world-tile-mix";
 
