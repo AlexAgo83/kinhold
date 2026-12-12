@@ -105,9 +105,18 @@ const layerViolations = (() => {
 				) {
 					violations.push(`${path} uses CommonJS require`);
 				}
+				// Vite expands this static URL glob into imports of the music assets.
 				if (
 					node.callee.type === "MemberExpression" &&
-					node.callee.object.type === "MetaProperty"
+					node.callee.object.type === "MetaProperty" &&
+					!(
+						path === "src/audio/tracks.ts" &&
+						!node.callee.computed &&
+						node.callee.property.type === "Identifier" &&
+						node.callee.property.name === "glob" &&
+						node.arguments[0]?.type === "Literal" &&
+						node.arguments[0].value === "../../assets/audio/*.opus"
+					)
 				) {
 					violations.push(`${path} uses an import.meta helper`);
 				}

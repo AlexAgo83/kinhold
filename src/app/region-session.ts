@@ -1,5 +1,4 @@
 import { regionLoot } from "../../content/region-loot";
-import { audioEngine } from "../audio/audio-engine";
 import { configureFinishes } from "../render/bench-off";
 import { bodyAt } from "../render/body-shapes";
 import { pawnPickRadius } from "../render/field-picking";
@@ -29,15 +28,15 @@ import { mountRegionHud } from "../ui/region-hud";
 import { residentNameKeys, residentRoleKeys } from "../ui/resident-card";
 import {
 	finishesOff,
-	loadSettings,
+	type Settings,
 	saveSettings,
 	settingsDialog,
 } from "../ui/settings";
 import type { UpdateControls } from "../ui/update-notice";
-import { regionTracks } from "./ambient-music";
+import type { screenAudio } from "./ambient-music";
 import { characterLook } from "./character-look";
 import { bindFordInput, driveFieldCamera, type FordAction } from "./ford-input";
-import { listSaves, type RegionSave, regionId } from "./ford-save";
+import { listSaves, type RegionSave } from "./ford-save";
 import { createGeneratedTiles } from "./ground-tiles";
 import { lootPicture } from "./loot-picture";
 import { menuSaves } from "./menu-saves";
@@ -80,17 +79,17 @@ export async function startRegionSession(
 	canvas: HTMLCanvasElement,
 	translator: Translator,
 	updates: UpdateControls | undefined,
+	settings: Settings,
+	soundtrack: ReturnType<typeof screenAudio>,
 	loaded?: RegionSave,
 	/** Seconds played in the loaded save before this session. */
 	playedBefore?: number,
 ) {
 	const preferences = fordPreferences(translator.locale);
 	initializeMotion();
-	const settings = loadSettings(translator.locale);
-	const audio = audioEngine(() => settings.sound);
-	const sounds = regionSounds(audio, regionTracks[regionId]);
+	const sounds = regionSounds(soundtrack);
 	function applyGraphics() {
-		audio.apply();
+		soundtrack.audio.apply();
 		const { graphics } = settings;
 		configureFinishes({
 			off: finishesOff(graphics),
@@ -431,6 +430,7 @@ export async function startRegionSession(
 		status: () => ({ ...time(), savedAt: listSaves()[0]?.savedAt ?? null }),
 		saves: menuSaves,
 		quit: () => {
+			soundtrack.save();
 			location.href = "/";
 		},
 	});
@@ -948,7 +948,6 @@ export async function startRegionSession(
 	if (clockSpeed !== 1) clock.setSpeed(clockSpeed);
 	if (moved) journal((msg) => msg("hudEventMoved"), view.player());
 	else record("arrived", view.player());
-	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();
 	let companyLost = false;
 	function step(delta: number) {
@@ -993,7 +992,12 @@ export async function startRegionSession(
 		if (companyLost && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;
-			showGameOver(translator, time().day, listSaves().length > 0);
+			showGameOver(
+				translator,
+				time().day,
+				listSaves().length > 0,
+				soundtrack.save,
+			);
 		}
 		worldMap.frame();
 		sounds.frame(

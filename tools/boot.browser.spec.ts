@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { homeThemeKey, musicResumeKey } from "../src/audio/music-resume";
 
 import { checkSettingsFit } from "./region-browser-settings";
 
@@ -11,6 +12,82 @@ const { version, commit } = JSON.parse(
 );
 
 test.use({ locale: "fr-CA" });
+
+test("writes music before opening Nouvelle partie and reads it in the creator", async ({
+	page,
+}) => {
+	const beforeKey = `${musicResumeKey}.beforeNavigation`;
+	const readKey = `${musicResumeKey}.creatorRead`;
+	await page.clock.setFixedTime(new Date("2026-12-12T12:00:00Z"));
+	await page.addInitScript(
+		({ homeThemeKey, musicResumeKey, beforeKey, readKey }) => {
+			const get = Storage.prototype.getItem;
+			const set = Storage.prototype.setItem;
+			let hiding = false;
+			addEventListener(
+				"pagehide",
+				() => {
+					hiding = true;
+				},
+				{ capture: true },
+			);
+			if (!location.search) set.call(sessionStorage, homeThemeKey, "1");
+			Storage.prototype.setItem = function (key, value) {
+				set.call(this, key, value);
+				if (
+					this === sessionStorage &&
+					key === musicResumeKey &&
+					!location.search &&
+					!hiding
+				)
+					set.call(this, beforeKey, value);
+			};
+			Storage.prototype.getItem = function (key) {
+				const value = get.call(this, key);
+				if (
+					this === sessionStorage &&
+					key === musicResumeKey &&
+					location.search === "?new=1" &&
+					value
+				)
+					set.call(this, readKey, value);
+				return value;
+			};
+			const start = AudioBufferSourceNode.prototype.start;
+			AudioBufferSourceNode.prototype.start = function (...args) {
+				start.apply(this, args);
+				document.documentElement.dataset.musicStarted = "true";
+			};
+		},
+		{ homeThemeKey, musicResumeKey, beforeKey, readKey },
+	);
+
+	await page.goto("/");
+	// A real press starts Web Audio without triggering a button sound.
+	await page.getByRole("heading", { name: "Kinhold", exact: true }).click();
+	await page.waitForFunction(
+		() => document.documentElement.dataset.musicStarted === "true",
+	);
+	await page
+		.getByRole("link", { name: "Nouvelle partie", exact: true })
+		.click();
+	await page.waitForURL(/\?new=1$/);
+	await page.waitForFunction(
+		(key) => sessionStorage.getItem(key) !== null,
+		readKey,
+	);
+	const [before, read] = await page.evaluate(
+		(keys) =>
+			keys.map((key) => JSON.parse(sessionStorage.getItem(key) ?? "null")),
+		[beforeKey, readKey],
+	);
+	expect(before).toMatchObject({
+		track: expect.any(String),
+		position: expect.any(Number),
+		savedAt: expect.any(Number),
+	});
+	expect(read).toMatchObject({ track: before.track, savedAt: before.savedAt });
+});
 
 test("opens on the main screen without console errors", async ({ page }) => {
 	const errors: string[] = [];

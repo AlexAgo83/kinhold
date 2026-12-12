@@ -31,6 +31,7 @@ export function mountMainMenu(
 	updates?: UpdateControls,
 	/** Applies a change of volume at once. */
 	soundChanged?: () => void,
+	beforeLeave?: () => void,
 ) {
 	const { formatMessage } = translator;
 	document.title = formatMessage("menuGameName");
@@ -50,7 +51,10 @@ export function mountMainMenu(
 		settings,
 		preferences,
 		() => {
-			if (settings.language !== translator.locale) location.reload();
+			if (settings.language !== translator.locale) {
+				beforeLeave?.();
+				location.reload();
+			}
 			updateTheme();
 			soundChanged?.();
 		},
@@ -132,6 +136,7 @@ export function mountMainMenu(
 		() => {
 			settings.language = settings.language === "fr" ? "en" : "fr";
 			saveSettings(settings);
+			beforeLeave?.();
 			location.reload();
 		},
 	);
@@ -176,6 +181,7 @@ export function mountMainMenu(
 			!settingsPanel.open
 		) {
 			event.preventDefault();
+			beforeLeave?.();
 			location.href = action.href;
 		}
 	});

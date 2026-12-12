@@ -1,7 +1,4 @@
-import { audioEngine } from "../audio/audio-engine";
 import { soundEffects } from "../audio/effects";
-import { musicPlayer } from "../audio/music";
-import { ambientPlaylist } from "../audio/playlist";
 import { createTranslator } from "../ui/catalogs/format-message";
 import { fordPreferences } from "../ui/ford-preferences";
 import { showLoading } from "../ui/loading";
@@ -9,17 +6,25 @@ import { mountMainMenu } from "../ui/main-menu";
 import { initializeMotion } from "../ui/motion";
 import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
-import { menuTracks, playAmbient } from "./ambient-music";
+import { screenAudio } from "./ambient-music";
 import { startClientUpdates } from "./client-update";
 import { deleteSave, listSaves, readSlot, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
-	if (
+	const query = new URLSearchParams(location.search);
+	const studio =
 		(import.meta.env.DEV && location.pathname === "/model-viewer") ||
-		new URLSearchParams(location.search).get("viewer") === "1"
-	) {
+		query.get("viewer") === "1";
+	const region = query.get("region") === "1";
+	const creator = query.get("new") === "1";
+	const settings = loadSettings(createTranslator(navigator.languages).locale);
+	const soundtrack = screenAudio(
+		() => settings.sound,
+		!studio && !region && !creator,
+	);
+	if (studio) {
 		void Promise.all([
 			import("../ui/model-viewer"),
 			import("../render/model-preview"),
@@ -36,19 +41,20 @@ export function bootstrap(): void {
 				{ combatSimView },
 				{ worldView },
 			]) =>
-				mountModelViewer(studioModels, modelPreview, modelSummary, {
-					build: combatSimView,
-					world: worldView,
-				}),
+				mountModelViewer(
+					studioModels,
+					modelPreview,
+					modelSummary,
+					{ build: combatSimView, world: worldView },
+					soundtrack.save,
+				),
 		);
 		return;
 	}
 	const updates = startClientUpdates();
-	const settings = loadSettings(createTranslator(navigator.languages).locale);
 	const translator = createTranslator([settings.language]);
 	mountWindowNotice(translator);
-	const query = new URLSearchParams(location.search);
-	if (query.get("region") === "1") {
+	if (region) {
 		const slot =
 			query.get("load") === "1"
 				? readSlot(query.get("slot") ?? undefined)
@@ -65,6 +71,8 @@ export function bootstrap(): void {
 					canvas,
 					translator,
 					updates,
+					settings,
+					soundtrack,
 					loaded,
 					slot?.playSeconds,
 				),
@@ -72,7 +80,7 @@ export function bootstrap(): void {
 			.finally(loading.done);
 		return;
 	}
-	if (query.get("new") === "1") {
+	if (creator) {
 		initializeMotion();
 		fordPreferences(translator.locale);
 		const loading = showLoading(translator, "loadingCreator");
@@ -97,22 +105,17 @@ export function bootstrap(): void {
 					translator,
 					modelPreview,
 					() => {
+						soundtrack.save();
 						location.href = "/?region=1";
 					},
 					loading.done,
+					soundtrack.save,
 				);
 			},
 		);
 		return;
 	}
-	const audio = audioEngine(() => settings.sound);
-	soundEffects(audio).clickButtons();
-	// The menu cycles the ambient playlist, never the same track twice in a row.
-	playAmbient(
-		musicPlayer(audio),
-		ambientPlaylist(menuTracks, Math.random),
-		true,
-	);
+	soundEffects(soundtrack.audio).clickButtons();
 	const preferences = fordPreferences(translator.locale);
 	const saves = listSaves();
 	if (saves[0]) preferences.setGameHour(saves[0].save.hour);
@@ -124,6 +127,7 @@ export function bootstrap(): void {
 		menuSaves(),
 		{ remove: deleteSave, rename: renameSave },
 		updates,
-		audio.apply,
+		soundtrack.audio.apply,
+		soundtrack.save,
 	);
 }

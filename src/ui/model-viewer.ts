@@ -73,6 +73,7 @@ export function mountModelViewer<Id extends string>(
 			theme: () => "parchment" | "dusk",
 		): { root: HTMLElement; redraw(): void };
 	},
+	beforeLeave?: () => void,
 ) {
 	const query = new URLSearchParams(location.search);
 	const language = query.get("lang");
@@ -359,7 +360,10 @@ export function mountModelViewer<Id extends string>(
 			panel.hidden = true;
 			activeTab.setAttribute("aria-selected", "false");
 			activeTab.focus();
-		} else location.href = "/";
+		} else {
+			beforeLeave?.();
+			location.href = "/";
+		}
 	});
 	library.start();
 }

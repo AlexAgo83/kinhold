@@ -83,6 +83,7 @@ export function mountCharacterCreator(
 	createPreview: (canvas: HTMLCanvasElement) => Preview,
 	onStart: (character: Character) => void,
 	onReady?: () => void,
+	beforeLeave?: () => void,
 ) {
 	const { formatMessage: msg } = translator;
 	const stored = storedCompany();
@@ -234,7 +235,10 @@ export function mountCharacterCreator(
 		onStart(character === members[0] ? character : (members[0] ?? character));
 	});
 	root.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") location.href = back.href;
+		if (event.key === "Escape") {
+			beforeLeave?.();
+			location.href = back.href;
+		}
 	});
 
 	// A tab chosen while a figure loads is opened as soon as it is ready.
