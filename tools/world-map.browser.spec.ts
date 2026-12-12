@@ -410,4 +410,25 @@ test("the view cone lengthens with a higher camera and a closer map", async ({
 	// Unclamped, one zoom step (1.4 times closer) draws the high camera's ground 1.4 times longer.
 	expect(high.near / high.far).toBeGreaterThan(1.3);
 	expect(high.near / high.far).toBeLessThan(1.5);
+
+	await page.mouse.move(683, 384);
+	await page.mouse.wheel(0, 10_000);
+	await expect.poll(cameraZoom).toBeCloseTo(120, 1);
+	const baselineLimit = await cameraZoom();
+	await page.getByRole("button", { name: /^Menu/ }).click();
+	await page.getByRole("button", { name: "Réglages", exact: true }).click();
+	await settings.getByRole("tab", { name: "Contrôles" }).click();
+	const zoom = settings.getByRole("slider", { name: "Zoom arrière maximal" });
+	await zoom.press("End");
+	await expect(zoom).toHaveAttribute("aria-valuetext", "×2,0");
+	await settings.getByRole("button", { name: "Fermer", exact: true }).click();
+	await page.keyboard.press("Escape");
+	await expect(game).toBeFocused();
+	await page.keyboard.press("c");
+	await page.mouse.move(683, 384);
+	await page.mouse.wheel(0, 10_000);
+	await expect.poll(cameraZoom).toBeCloseTo(baselineLimit * 2, 1);
+	const extended = await lengths("extended");
+	expect(extended.far).toBeGreaterThan(0);
+	expect(extended.near).toBeGreaterThanOrEqual(extended.far);
 });

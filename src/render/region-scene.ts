@@ -69,6 +69,7 @@ export async function startRegionScene(
 		measure(): boolean;
 		/** The camera as a save kept it, when loading one. */
 		camera?: Partial<CameraView>;
+		cameraControls: { speed: number; zoomOut: number };
 		sheetOpen(): boolean;
 		/** Runs once a frame, after the scene is drawn: what is placed over the world reads this frame's figures and camera. */
 		frame(): void;
@@ -278,6 +279,7 @@ export async function startRegionScene(
 		reducedMotion(),
 		extent.min,
 	);
+	rig.setControls(game.cameraControls);
 	if (game.camera) rig.restore(game.camera);
 	const densityLevel = engine.getHardwareScalingLevel();
 	let redraw = true;

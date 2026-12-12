@@ -152,7 +152,9 @@ export function worldView(
 		draw();
 	};
 
-	const controls = element("aside", "kf-world__controls kf-paper");
+	const controls = element("div", "kf-world__scroll");
+	const controlsPanel = element("aside", "kf-world__controls kf-paper");
+	controlsPanel.append(controls);
 	controls.append(
 		element("h3", "", msg("worldTab")),
 		row(msg("worldLayers")).line,
@@ -180,12 +182,14 @@ export function worldView(
 		}),
 		status,
 	);
-	const reading = element("aside", "kf-world__reading kf-paper");
+	const reading = element("div", "kf-world__scroll");
+	const readingPanel = element("aside", "kf-world__reading kf-paper");
+	readingPanel.append(reading);
 	reading.append(
 		element("h3", "", msg("worldReading")),
 		...Object.values(rows).map(({ line }) => line),
 	);
-	root.append(controls, canvas, reading);
+	root.append(controlsPanel, canvas, readingPanel);
 
 	const store = fieldStore(
 		() => (compare ? [seed, seedB] : [seed]),

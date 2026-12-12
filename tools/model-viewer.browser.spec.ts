@@ -318,3 +318,48 @@ test("the Equipment tab starts with nothing worn and dresses one slot at a time"
 	await mouseClick(page, helmet.getByRole("radio", { name: "Aucune" }));
 	await expect(helmet.getByRole("radio", { name: "Aucune" })).toBeChecked();
 });
+
+test("keeps the Studio library frame and search in place while scrolling", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 768 });
+	await page.goto("/?viewer=1&lang=fr&theme=parchment");
+	const rail = page.getByRole("navigation", { name: "Catégories de modèles" });
+	const characters = rail.getByRole("button", { name: "Personnages" });
+	await expect(characters).toBeVisible();
+	expect(
+		await characters.evaluate((button) => {
+			const text = Array.from(button.childNodes).find(
+				(node) => node.nodeType === Node.TEXT_NODE,
+			);
+			if (!text) return 0;
+			const range = document.createRange();
+			range.selectNodeContents(text);
+			return range.getClientRects().length;
+		}),
+	).toBe(1);
+
+	await rail.getByRole("button", { name: "Flore" }).click();
+	const library = page.locator(".kf-models__library");
+	const search = page.getByRole("searchbox", { name: "Chercher un modèle" });
+	const rows = library.locator(".kf-models__rows");
+	await expect(rows.getByRole("button").last()).toHaveText(/^Salicorne grise/);
+	expect(
+		await rows
+			.getByRole("button")
+			.evaluateAll((buttons) =>
+				buttons.every((button) => button.scrollHeight <= button.clientHeight),
+			),
+	).toBe(true);
+	const frameBefore = await library.boundingBox();
+	const searchBefore = await search.boundingBox();
+	await rows.evaluate((list) => {
+		list.scrollTop = list.scrollHeight;
+	});
+	expect(await rows.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
+	expect(await library.evaluate((panel) => panel.scrollTop)).toBe(0);
+	expect(await library.boundingBox()).toEqual(frameBefore);
+	expect(await search.boundingBox()).toEqual(searchBefore);
+	await search.fill("fougère");
+	await expect(rows.getByRole("button")).toHaveCount(1);
+});
