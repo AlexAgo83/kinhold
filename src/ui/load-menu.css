@@ -273,7 +273,7 @@
 	flex: 0 1 auto;
 	min-height: 72px;
 	/* Leave room for the facts below: the frame is capped in height and crops its image. */
-	max-height: 34vh;
+	max-height: 24vh;
 	font-size: 28px;
 }
 
@@ -329,7 +329,7 @@
 	gap: var(--space-3);
 	font: var(--type-small);
 	color: var(--ink-muted);
-	white-space: nowrap;
+	flex-wrap: wrap;
 }
 
 .kf-save-detail__actions {
@@ -431,5 +431,9 @@
 
 	.kf-save-detail h3 {
 		font-size: 30px;
+	}
+
+	.kf-save-detail__fact dd {
+		font-size: 18px;
 	}
 }
