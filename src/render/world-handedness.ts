@@ -47,11 +47,11 @@ export function fixGroundBump(
 	search = typeof location === "undefined" ? "" : location.search,
 ) {
 	if (handedness !== "standard" || bumpFixed) return;
-	if (groundDebug(search) === "raw") return;
+	if (groundFlag("raw", search)) return;
 	const source = Effect.ShadersStore.terrainPixelShader;
 	if (!source?.includes(bumpSource)) return;
 	// groundDebug=map:sx,sy,sz tries other signs for the capture sweep.
-	const signs = /^map:(-?1),(-?1),(-?1)$/.exec(groundDebug(search) ?? "");
+	const signs = /map:(-?1),(-?1),(-?1)/.exec(groundDebug(search) ?? "");
 	const [sx, sy, sz] = signs ? signs.slice(1) : ["-1", "-1", "1"];
 	Effect.ShadersStore.terrainPixelShader = source.replace(
 		bumpSource,
@@ -66,4 +66,12 @@ export function groundDebug(
 	search = typeof location === "undefined" ? "" : location.search,
 ) {
 	return new URLSearchParams(search).get("groundDebug");
+}
+
+/** Whether the capture tool asked for one `groundDebug` flag; flags are joined with a plus sign. */
+export function groundFlag(
+	name: string,
+	search = typeof location === "undefined" ? "" : location.search,
+) {
+	return (groundDebug(search) ?? "").split("+").includes(name);
 }

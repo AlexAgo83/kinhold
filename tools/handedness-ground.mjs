@@ -44,6 +44,10 @@ for (const sx of ["1", "-1"])
 		for (const sz of ["1", "-1"])
 			modeQueries[`map:${sx},${sy},${sz}`] =
 				`&handedness=standard&groundDebug=map:${sx},${sy},${sz}`;
+modeQueries["mirrored-noshadow"] = "&groundDebug=noshadow";
+modeQueries["standard-noshadow"] = "&handedness=standard&groundDebug=noshadow";
+modeQueries["mirrored-flat"] = "&groundDebug=noshadow+nobump";
+modeQueries["standard-flat"] = "&handedness=standard&groundDebug=noshadow+nobump";
 const modes = (process.env.KH_MODES ?? "mirrored;standard").split(";");
 
 const vite = await createServer({

@@ -10,7 +10,7 @@ import { resources } from "./bench-resources";
 import { groundNoise, groundSurface } from "./ground-variation";
 import { saltScaleNow, trackSalt } from "./salt-light";
 import { saltTint } from "./salt-tint";
-import { faceGround, fixGroundBump, groundDebug } from "./world-handedness";
+import { faceGround, fixGroundBump, groundFlag } from "./world-handedness";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
 export type GroundMix = (x: number, z: number) => [number, number, number];
@@ -181,7 +181,7 @@ export function buildFordGround(
 			disposeFordGroundMaterial(material),
 		);
 	}
-	ground.receiveShadows = !tile?.horizon;
+	ground.receiveShadows = !tile?.horizon && !groundFlag("noshadow");
 	return ground;
 }
 
@@ -202,7 +202,7 @@ export function fordGroundMaterial(
 	material.diffuseTexture1 = texture("meadow-diff", scene, tiles * repeats);
 	material.diffuseTexture2 = texture("path-diff", scene, tiles * repeats);
 	material.diffuseTexture3 = texture("bed-diff", scene, rocks);
-	if (detail && groundDebug() !== "nobump") {
+	if (detail && !groundFlag("nobump")) {
 		material.bumpTexture1 = texture("meadow-nor", scene, tiles * repeats);
 		material.bumpTexture2 = texture("path-nor", scene, tiles * repeats);
 		material.bumpTexture3 = texture("bed-nor", scene, rocks);
