@@ -38,7 +38,8 @@ function tile(tx: number, ty: number, spacing = 2) {
 	const key = `${tx}:${ty}:${spacing}`;
 	let known = generated.get(key);
 	if (!known) {
-		known = generateTile(7, tx, ty, spacing);
+		// The baked square's border, which only the ground of `startProfile: false` meets (M-2005).
+		known = generateTile(7, tx, ty, spacing, { startProfile: false });
 		generated.set(key, known);
 	}
 	return known;

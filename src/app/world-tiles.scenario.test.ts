@@ -3,7 +3,8 @@ import { expect, test } from "vitest";
 import { storedRange } from "./world-relief";
 import { hex, sameEdge, tileInfo } from "./world-tiles";
 
-// The tiles of seed 7 the generator's own golden test pins: the studio must read the same checksums.
+// The tiles of seed 7 as the game generates them. The generator's golden test pins tile 8,0 without the
+// generated start (tile-field.scenario.test.ts); the studio reads it as the game does, with it (M-2005).
 const cache = new Map<string, ReturnType<typeof tileInfo>>();
 const tile = (tx: number, ty: number) => {
 	const key = `${tx}|${ty}`;
@@ -17,9 +18,9 @@ const tile = (tx: number, ty: number) => {
 
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
-	expect(fixed.heights).toBe(1470585410);
-	expect(fixed.ground).toBe(202872371);
-	expect(hex(fixed.heights)).toBe("57a75a42");
+	expect(fixed.heights).toBe(248722044);
+	expect(fixed.ground).toBe(4108853409);
+	expect(hex(fixed.heights)).toBe("0ed3327c");
 });
 
 // A full tile costs over a second on a CI runner: each test below generates one new tile at most.

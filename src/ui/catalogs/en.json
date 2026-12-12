@@ -252,6 +252,7 @@
 	"hudJournalHint": "Click to go there",
 	"hudEventHour": "{hour}:00",
 	"hudEventArrival": "The squad arrived in Thistlewake.",
+	"hudEventMoved": "The squad came back to Thistlewake: its land has changed, and the camp moved with it.",
 	"hudEventOrder": "The squad received a new destination.",
 	"hudEventReached": "The squad reached its destination.",
 	"hudEventWood": "The squad gathered wood.",

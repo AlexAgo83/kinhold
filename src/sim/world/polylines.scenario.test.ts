@@ -12,7 +12,8 @@ function tile(tx: number, ty: number) {
 	const key = `${tx},${ty}`;
 	let built = tiles.get(key);
 	if (!built) {
-		built = generateTile(SEED, tx, ty, SPACING);
+		// The pinned tiles of the plan's waterways, as they were before the generated start area (M-2005).
+		built = generateTile(SEED, tx, ty, SPACING, { startProfile: false });
 		tiles.set(key, built);
 	}
 	return built;
@@ -118,7 +119,7 @@ test("seams hold across the Long Road and its neighbour tiles", () => {
 });
 
 test("a pinned tile on the river keeps its checksums on every engine", () => {
-	const built = generateTile(SEED, 2, 5, 16);
+	const built = generateTile(SEED, 2, 5, 16, { startProfile: false });
 	expect(checksum(built.heights)).toBe(PINNED_RIVER.heights);
 	expect(checksum(built.pixels)).toBe(PINNED_RIVER.pixels);
 });

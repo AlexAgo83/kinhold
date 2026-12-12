@@ -1,0 +1,250 @@
+{
+	"scene": "region",
+	"region": "thistlewake",
+	"day": 3,
+	"hour": 16,
+	"version": 10,
+	"company": [
+		{
+			"character": null,
+			"sheet": {
+				"hour": 64,
+				"profile": { "wounds": [] },
+				"inventory": {
+					"width": 10,
+					"height": 6,
+					"items": [
+						{ "id": "sword", "kind": "sword", "at": { "x": 0, "y": 0 } },
+						{ "id": "helmet", "kind": "helmet", "at": { "x": 1, "y": 0 } },
+						{ "id": "rations", "kind": "rations", "at": { "x": 1, "y": 2 } },
+						{ "id": "bandages", "kind": "bandages", "at": { "x": 3, "y": 0 } },
+						{ "id": "pack", "kind": "pack", "at": "pack" },
+						{ "id": "gambeson", "kind": "gambeson", "at": "torso" },
+						{ "id": "knife", "kind": "knife", "at": "tool" },
+						{ "id": "braies", "kind": "braies", "at": "legs" },
+						{ "id": "boots", "kind": "boots", "at": "feet" },
+						{ "id": "shirt", "kind": "shirt", "at": "under" },
+						{ "id": "cloak", "kind": "cloak", "at": { "x": 6, "y": 3 } },
+						{ "id": "hood", "kind": "hood", "at": { "x": 8, "y": 3 } },
+						{ "id": "gloves", "kind": "gloves", "at": { "x": 8, "y": 4 } }
+					]
+				}
+			},
+			"position": { "x": 1046, "y": 1012 },
+			"heading": 0.5
+		},
+		{
+			"character": {
+				"name": "Tiphaine",
+				"body": "woman",
+				"proportions": {
+					"build": 0.4,
+					"height": 1.01,
+					"legs": 1.01,
+					"arms": 1.03,
+					"shoulders": 0.96,
+					"head": 1.01
+				},
+				"head": "face-g",
+				"hair": "fringe",
+				"worn": ["tunic", "trousers", "boots"],
+				"skinColour": "#f2d5b0",
+				"hairColour": "#e6d2a6",
+				"origin": "thistlewake",
+				"trade": "hunter",
+				"face": {}
+			},
+			"position": { "x": 1047.6, "y": 1012.6 },
+			"heading": 0.5
+		},
+		{
+			"character": {
+				"name": "Aubin",
+				"body": "woman",
+				"proportions": {
+					"build": 0,
+					"height": 0.99,
+					"legs": 1,
+					"arms": 0.99,
+					"shoulders": 1,
+					"head": 0.97
+				},
+				"head": "face-e",
+				"hair": "plaits",
+				"worn": ["tunic", "trousers", "boots"],
+				"skinColour": "#714437",
+				"hairColour": "#d8b880",
+				"origin": "ferryman",
+				"trade": "carpenter",
+				"face": {}
+			},
+			"position": { "x": 1044.4, "y": 1012.6 },
+			"heading": 0.5
+		}
+	],
+	"selected": 0,
+	"worldSeed": 1234,
+	"session": {
+		"speed": 1,
+		"selected": true,
+		"others": [],
+		"groups": [],
+		"camp": { "fire": { "x": 1049, "y": 1013, "litAt": 60 } },
+		"residents": [
+			{
+				"seed": 4101,
+				"x": 1053,
+				"y": 1004,
+				"heading": -1.5707963267948966,
+				"pack": { "wood": 8, "berries": 0, "herbs": 0, "rations": 2 },
+				"fireAt": { "x": 1052, "y": 1004 },
+				"standAt": { "x": 1053, "y": 1004 },
+				"bedAt": { "x": 1050.2, "y": 1004.6 },
+				"woodAt": { "x": 1057, "y": 997 },
+				"profile": {
+					"age": 45,
+					"origin": "gleaner",
+					"trade": "herbalist",
+					"health": {
+						"head": 100,
+						"torso": 100,
+						"belly": 100,
+						"leftArm": 100,
+						"rightArm": 100,
+						"leftLeg": 100,
+						"rightLeg": 100
+					},
+					"wounds": [],
+					"needs": { "hunger": 70, "fatigue": 19, "morale": 56 },
+					"stats": {
+						"strength": { "level": 11, "experience": 0 },
+						"toughness": { "level": 10, "experience": 0 },
+						"agility": { "level": 10, "experience": 0 },
+						"perception": { "level": 15, "experience": 0 },
+						"melee": { "level": 7, "experience": 0 },
+						"ranged": { "level": 1, "experience": 0 },
+						"parry": { "level": 4, "experience": 0 },
+						"stealth": { "level": 1, "experience": 0 },
+						"medicine": { "level": 11, "experience": 0 },
+						"cooking": { "level": 6, "experience": 0 },
+						"crafting": { "level": 1, "experience": 0 },
+						"building": { "level": 1, "experience": 0 },
+						"lockpicking": { "level": 1, "experience": 0 },
+						"haggling": { "level": 1, "experience": 0 }
+					}
+				},
+				"warmth": 70,
+				"doing": "idle",
+				"reason": "nothing lacking",
+				"clock": 64,
+				"name": 11,
+				"index": 0
+			},
+			{
+				"seed": 1724724796,
+				"x": 1053.2855752193732,
+				"y": 1005.532088886238,
+				"heading": -1.5707963267948966,
+				"pack": { "wood": 8, "berries": 0, "herbs": 0, "rations": 2 },
+				"fireAt": { "x": 1052, "y": 1004 },
+				"standAt": { "x": 1053.2855752193732, "y": 1005.532088886238 },
+				"bedAt": { "x": 1050.5, "y": 1006.5980762113534 },
+				"woodAt": { "x": 1057.9, "y": 997 },
+				"profile": {
+					"age": 18,
+					"origin": "ferryman",
+					"trade": "hunter",
+					"health": {
+						"head": 100,
+						"torso": 100,
+						"belly": 100,
+						"leftArm": 100,
+						"rightArm": 100,
+						"leftLeg": 100,
+						"rightLeg": 100
+					},
+					"wounds": [],
+					"needs": { "hunger": 70, "fatigue": 25, "morale": 64 },
+					"stats": {
+						"strength": { "level": 9, "experience": 0 },
+						"toughness": { "level": 10, "experience": 0 },
+						"agility": { "level": 10, "experience": 0 },
+						"perception": { "level": 10, "experience": 0 },
+						"melee": { "level": 8, "experience": 0 },
+						"ranged": { "level": 1, "experience": 0 },
+						"parry": { "level": 3, "experience": 0 },
+						"stealth": { "level": 1, "experience": 0 },
+						"medicine": { "level": 1, "experience": 0 },
+						"cooking": { "level": 1, "experience": 0 },
+						"crafting": { "level": 6, "experience": 0 },
+						"building": { "level": 11, "experience": 0 },
+						"lockpicking": { "level": 1, "experience": 0 },
+						"haggling": { "level": 1, "experience": 0 }
+					}
+				},
+				"warmth": 70,
+				"doing": "idle",
+				"reason": "nothing lacking",
+				"clock": 64,
+				"name": 0,
+				"index": 1
+			},
+			{
+				"seed": 72700429,
+				"x": 1053.2855752193732,
+				"y": 1002.467911113762,
+				"heading": -1.5707963267948966,
+				"pack": { "wood": 8, "berries": 0, "herbs": 0, "rations": 2 },
+				"fireAt": { "x": 1052, "y": 1004 },
+				"standAt": { "x": 1053.2855752193732, "y": 1002.467911113762 },
+				"bedAt": { "x": 1049.1809221376423, "y": 1002.973939570023 },
+				"woodAt": { "x": 1058.8, "y": 997 },
+				"profile": {
+					"age": 33,
+					"origin": "gleaner",
+					"trade": "herbalist",
+					"health": {
+						"head": 100,
+						"torso": 100,
+						"belly": 100,
+						"leftArm": 100,
+						"rightArm": 100,
+						"leftLeg": 100,
+						"rightLeg": 100
+					},
+					"wounds": [],
+					"needs": { "hunger": 70, "fatigue": 12, "morale": 55 },
+					"stats": {
+						"strength": { "level": 9, "experience": 0 },
+						"toughness": { "level": 11, "experience": 0 },
+						"agility": { "level": 10, "experience": 0 },
+						"perception": { "level": 10, "experience": 0 },
+						"melee": { "level": 7, "experience": 0 },
+						"ranged": { "level": 1, "experience": 0 },
+						"parry": { "level": 4, "experience": 0 },
+						"stealth": { "level": 1, "experience": 0 },
+						"medicine": { "level": 11, "experience": 0 },
+						"cooking": { "level": 6, "experience": 0 },
+						"crafting": { "level": 1, "experience": 0 },
+						"building": { "level": 1, "experience": 0 },
+						"lockpicking": { "level": 1, "experience": 0 },
+						"haggling": { "level": 1, "experience": 0 }
+					}
+				},
+				"warmth": 70,
+				"doing": "idle",
+				"reason": "nothing lacking",
+				"clock": 64,
+				"name": 3,
+				"index": 2
+			}
+		],
+		"residentCamp": {
+			"version": 2,
+			"hunts": [null, null, null],
+			"huntAfter": 0,
+			"stock": { "wood": 0, "berries": 0, "rations": 0 },
+			"roles": ["fireKeeper", "woodcutter", "forager"]
+		}
+	}
+}

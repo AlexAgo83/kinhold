@@ -1,4 +1,5 @@
 import { smoothstep } from "./biome-profile";
+import { thistlewakeHills } from "./biome-thistlewake";
 import { fractalNoise } from "./noise";
 import {
 	anyCell,
@@ -217,7 +218,7 @@ export function generateCoarseField(
 			const blend = biomeWeightsAt(seed, x, y);
 			const own = coarseHeightAt(seed, x, y, blend);
 			const height =
-				stride > 1 ? underGorge(seed, x, y, stride, own, blend) : own;
+				stride > 1 ? horizonHeightAt(seed, x, y, stride, own, blend) : own;
 			heights[index] = encodeHeight(height, range);
 			for (let k = 0; k < 4; k++)
 				weights[index * 4 + k] = Math.floor((blend[k] as number) * 255 + 0.5);
@@ -235,6 +236,25 @@ export function generateCoarseField(
 		heights,
 		weights,
 	};
+}
+
+const thistlewakeIndex = biomeIds.indexOf("thistlewake");
+
+/**
+ * A sample of a field coarser than 32 m, the distant horizon's: the coarse ground, with the slow hills of
+ * Thistlewake the tiles carry there (M-2005), held under the Ochre gorge.
+ */
+export function horizonHeightAt(
+	seed: number,
+	x: number,
+	y: number,
+	stride: number,
+	own = coarseHeightAt(seed, x, y),
+	blend: readonly number[] = biomeWeightsAt(seed, x, y),
+): number {
+	const hills = blend[thistlewakeIndex] as number;
+	const height = hills > 0 ? own + hills * thistlewakeHills(seed, x, y) : own;
+	return underGorge(seed, x, y, stride, height, blend);
 }
 
 /**

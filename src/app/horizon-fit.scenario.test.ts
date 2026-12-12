@@ -4,6 +4,7 @@ import { bakedZone } from "../render/region-horizon";
 import {
 	coarseCell,
 	coarseHeightAt,
+	horizonHeightAt,
 	pinHeight,
 } from "../sim/world/coarse-field";
 import { generateTile } from "../sim/world/tile-field";
@@ -79,7 +80,7 @@ test.each([1, 7, 11])(
 				const c = Math.floor(u);
 				const r = Math.floor(v);
 				const at = (cc: number, rr: number) =>
-					coarseHeightAt(seed, planMinX + cc * cell, planMinY + rr * cell);
+					horizonHeightAt(seed, planMinX + cc * cell, planMinY + rr * cell, 4);
 				const fu = u - c;
 				const fv = v - r;
 				return (
@@ -116,16 +117,27 @@ test.each([1, 7, 11])(
 					}
 				const span = (values: number[]) =>
 					`${Math.min(...values).toFixed(0)}..${Math.max(...values).toFixed(0)}`;
+				const mean = (values: number[]) =>
+					values.reduce((sum, value) => sum + value, 0) / values.length;
 				console.log(
-					`CHECK horizon-fit seed ${seed} ${name} before ${span(before)} m after ${span(after)} m`,
+					`CHECK horizon-fit seed ${seed} ${name} before ${span(before)} m after ${span(after)} m, mean ${mean(after).toFixed(1)} m`,
 				);
 				// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
 				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(15);
-				// Where the coarse field is the tiles' own level (Thistlewake, Saltmeadow) the horizon lies on them.
-				if (name === "thistlewake-east" || name === "saltmeadow")
+				// Where the coarse field is the tiles' own level (Saltmeadow) the horizon lies on them.
+				if (name === "saltmeadow")
 					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
 						-5,
 					);
+				// Thistlewake's tiles carry its profile since the generated start (M-2005): the horizon follows its
+				// hills (horizonHeightAt) and lies on the ground on average, but its 128 m cells cannot hold the
+				// 220 m swells, so it stays under their crests by at most their 16 m swing.
+				if (name === "thistlewake-east") {
+					expect(Math.abs(mean(after)), `${name} seed ${seed}`).toBeLessThan(5);
+					expect(Math.min(...after), `${name} seed ${seed}`).toBeGreaterThan(
+						-16,
+					);
+				}
 				// shortcut: Lanternfell's relief profile (biome-profile.ts) is not in the coarse field, so its peaks
 				// stand up to 160 m over the horizon (seed 7); a horizon sampling the profile would show them whole.
 				if (name === "lanternfell")

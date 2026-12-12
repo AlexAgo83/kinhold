@@ -1,8 +1,10 @@
-import type { GeneratedTiles } from "../render/region-tile-source";
+import type { GeneratedTiles, StartArea } from "../render/region-tile-source";
 import { coldLake } from "../sim/world/biome-lantern";
 import { createBiomeLook } from "../sim/world/biome-look";
 import { poolDepth } from "../sim/world/biome-saltmeadow";
 import { createDressing } from "../sim/world/dressing";
+import { startDeepWater, startRiverNear } from "../sim/world/start-river";
+import { generatedGround, startWaterAt } from "../sim/world/tile-field";
 import {
 	insidePlan,
 	planMinY,
@@ -71,10 +73,10 @@ export function createGeneratedTiles(
 	/** How many tiles beyond the baked square may be generated: the whole plan when left out. */
 	reach?: number,
 	/**
-	 * Generate the start square too, with the Thistlewake start profile, in place of the baked one: a
-	 * developer setting (`?start=generated`) to compare the generated start with the baked one (M-2035).
+	 * Generate the start square too, with the Thistlewake start profile, in place of the baked one: the
+	 * game's start since M-2005; `?start=baked` keeps the baked square, to compare the two.
 	 */
-	startProfile = false,
+	startProfile = true,
 ): GeneratedTiles {
 	// The extent and the streaming both ask for the list: compute it once per set of baked tiles.
 	let listed:
@@ -108,6 +110,7 @@ export function createGeneratedTiles(
 		},
 		range,
 		replacesBaked: startProfile,
+		start: startProfile ? startArea(seed) : undefined,
 		dressing: createDressing(seed),
 		look: createBiomeLook(seed),
 		water: { poolDepth, lake: coldLake(seed) },
@@ -130,5 +133,15 @@ export function createGeneratedTiles(
 				signal.addEventListener("abort", abort, { once: true });
 				start().postMessage({ id, seed, x, z, startProfile });
 			}),
+	};
+}
+
+/** What a new game's arrival and the ford read of the generated start area of a world seed. */
+function startArea(seed: number): StartArea {
+	return {
+		ground: generatedGround(seed),
+		river: (x, y) => startRiverNear(seed, x, y, 0).distance,
+		water: (x, y) => startWaterAt(seed, x, y),
+		deep: startDeepWater(seed),
 	};
 }

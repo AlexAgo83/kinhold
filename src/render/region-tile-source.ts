@@ -4,6 +4,18 @@ import type { Region, TilePosition } from "./region-terrain";
 import type { StillWater } from "./region-water";
 
 /** The ground of one generated tile, in the same layout as a baked tile once decoded. */
+/** The generated start area, as the simulation works it out (src/sim/world/start-river.ts). */
+export type StartArea = {
+	/** The generated ground before the waterways cut it, in metres. */
+	ground(x: number, y: number): number;
+	/** The distance to the start river's line, in metres. */
+	river(x: number, y: number): number;
+	/** The level of the start river's water nearest a point, in metres. */
+	water(x: number, y: number): number;
+	/** The nearest point of the river past the ford's shallows: browser tests swim there. */
+	deep: { x: number; y: number };
+};
+
 type GeneratedGround = {
 	heights: ArrayBuffer;
 	pixels: ArrayBuffer;
@@ -23,8 +35,10 @@ export type GeneratedTiles = {
 	/** The metres a stored generated height covers. */
 	range: { min: number; max: number };
 	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
-	/** The generated tiles stand in for the baked square too (a developer setting): no baked tile is loaded. */
+	/** The generated tiles stand in for the baked square too: no baked tile is loaded. */
 	replacesBaked?: boolean;
+	/** With the generated start, what the arrival and the ford read of it (the simulation's start area). */
+	start?: StartArea;
 	/** How thickly each kind of plant grows on the generated ground (see the simulation's dressing). */
 	dressing?: Dressing;
 	/** How each biome is lit and tinted (see the simulation's biome look). */

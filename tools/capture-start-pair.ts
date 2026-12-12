@@ -1,13 +1,13 @@
 /**
  * The baked start square against the generated one (M-2035, `biome-look:start-pair`): the same save is
- * loaded twice on world seed 11, once as the game ships and once with the developer setting
- * `?start=generated`, which draws the generated Thistlewake start area in place of the baked square. Each
+ * loaded twice on world seed 11, once with the developer setting `?start=baked`, which draws the baked
+ * square in place of the generated start, and once as the game ships since M-2005, on the generated start. Each
  * time the company stands 40 m west of the ford of seed 11 facing east (the human view), then the free
  * camera looks east over the ford from 150 m; both at noon.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { REAL_MILLISECONDS_PER_HOUR } from "../src/sim/game-clock";
-import { reloadAt, waitFloraBuilt } from "./capture-generated-tile";
+import { read, reloadAt, waitFloraBuilt } from "./capture-generated-tile";
 
 /** The ford of seed 11 (startFord in src/sim/world/start-river.ts), within 25 m of the baked one. */
 const ford = { x: 1048, y: 1016 };
@@ -39,12 +39,12 @@ export async function startPairShots(
 	};
 	await save();
 	for (const side of ["baked", "generated"] as const) {
-		const generatedStart = side === "generated";
+		const bakedStart = side === "baked";
 		await reloadAt(page, ford.x - 40, {
 			feet: true,
 			north: ford.y,
 			seed: 11,
-			generatedStart,
+			bakedStart,
 		});
 		await face();
 		await ready();
@@ -53,7 +53,7 @@ export async function startPairShots(
 		await reloadAt(page, ford.x, {
 			north: ford.y,
 			seed: 11,
-			generatedStart,
+			bakedStart,
 			camera: {
 				zoom: 150,
 				pitch: 58 * degrees,
@@ -76,4 +76,104 @@ export async function startPairShots(
 		await page.waitForTimeout(4_000);
 		await shot(`start-${side}-high`);
 	}
+}
+
+/**
+ * The arrival before and after the generated start (M-2005, `biome-look:arrival-pair`): on world seeds 11
+ * and 1234, the save is stored back as an old one (version 10, from the baked square) and loaded with
+ * `?start=baked`, then as shipped: each time the company arrives where a new game would, the save's camp
+ * moving with it. The human view is taken there, then the free camera from 150 m over the arrival; both at noon.
+ */
+export async function arrivalPairShots(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+	face: () => Promise<void>,
+	save: () => Promise<void>,
+) {
+	const ready = async () => {
+		await expect
+			.poll(
+				async () => Number(await canvas.getAttribute("data-detail-tiles")),
+				{ timeout: 120_000 },
+			)
+			.toBeGreaterThan(1);
+		await waitFloraBuilt(page, canvas, 10_000);
+	};
+	const noon = async () => {
+		await page.evaluate((later) => {
+			const clock = window.kinfallTestClock;
+			if (clock) clock.now += later;
+		}, 5 * REAL_MILLISECONDS_PER_HOUR);
+		await page.waitForTimeout(4_000);
+	};
+	const stored = (version: number, seed: number) =>
+		page.evaluate(
+			({ version, seed }) => {
+				const slots = JSON.parse(localStorage.getItem("kinfall.saves") ?? "[]");
+				for (const { save } of slots) {
+					save.version = version;
+					save.worldSeed = seed;
+					save.camera = undefined;
+				}
+				localStorage.setItem("kinfall.saves", JSON.stringify(slots));
+				return slots[0]?.id as string;
+			},
+			{ version, seed },
+		);
+	await save();
+	for (const seed of [11, 1234])
+		for (const side of ["baked", "generated"] as const) {
+			const bakedStart = side === "baked";
+			const id = await stored(10, seed);
+			await page.goto(
+				`/?region=1&load=1&slot=${id}&inspectFeet=1${bakedStart ? "&start=baked" : ""}`,
+			);
+			await expect(page.locator(".kf-loading")).toBeHidden({
+				timeout: 120_000,
+			});
+			await expect(
+				page.locator(".kf-base-canvas[data-ready=true]"),
+			).toBeFocused({ timeout: 60_000 });
+			if (await page.getByRole("button", { name: "Reprendre" }).isVisible())
+				await page.keyboard.press("Space");
+			const arrival = (
+				await read<{ position: { x: number; y: number } }>(
+					canvas,
+					"data-player",
+				)
+			).position;
+			console.log(
+				`CHECK arrival-pair seed ${seed} ${side} arrives at ${arrival.x.toFixed(1)}, ${arrival.y.toFixed(1)}`,
+			);
+			await face();
+			await ready();
+			await noon();
+			await shot(`arrival-${seed}-${side}-human`);
+			await stored(11, seed);
+			await reloadAt(page, arrival.x, {
+				north: arrival.y,
+				seed,
+				bakedStart,
+				camera: {
+					zoom: 150,
+					pitch: 58 * degrees,
+					yaw: 90 * degrees,
+					x: arrival.x,
+					y: arrival.y,
+					free: true,
+					attached: false,
+				},
+			});
+			await ready();
+			await noon();
+			await page.mouse.move(683, 400);
+			await page.mouse.down({ button: "middle" });
+			for (let step = 1; step <= 10; step++)
+				await page.mouse.move(683, 400 - step * 6);
+			await page.mouse.up({ button: "middle" });
+			await page.mouse.move(683, 120);
+			await page.waitForTimeout(4_000);
+			await shot(`arrival-${seed}-${side}-high`);
+		}
 }

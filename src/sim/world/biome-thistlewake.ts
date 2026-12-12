@@ -51,6 +51,26 @@ const swellSwing = 16;
 const grainScale = 4.6;
 const grainSwing = 0.75;
 
+/**
+ * The hills and valleys of the Thistlewake relief, in metres: the slow part of it, which a field of 128 m
+ * cells can follow. Its creases go deeper than its crests rise, so the ground lies below the coarse field on
+ * average; the distant horizon adds it (coarse-field.ts) so as not to stand over the hills' floors (M-2005).
+ */
+export function thistlewakeHills(
+	seed: number,
+	x: number,
+	y: number,
+	mask = thistlewake.mask(seed, x, y),
+): number {
+	// Creased noise: the valley floors follow the middle isoline of the noise, a connected line, so water
+	// finds a way out instead of pooling in the round hollows a ridged noise leaves (M-1999: the drainage went
+	// from 0.2 to 0.4 of the baked network to 0.6 to 1.2).
+	const noise = fractalNoise(seed, layerHill, x / hillScale, y / hillScale, 2);
+	const centred = 2 * noise - 1;
+	const crease = Math.sqrt(centred * centred + creaseSoftness * creaseSoftness);
+	return mask ** hillReach * hillSwing * (crease - 0.5);
+}
+
 export const thistlewake: BiomeProfile = {
 	id: "thistlewake",
 
@@ -68,20 +88,6 @@ export const thistlewake: BiomeProfile = {
 	},
 
 	relief(seed, x, y, mask) {
-		// Creased noise: the valley floors follow the middle isoline of the noise, a connected line, so water
-		// finds a way out instead of pooling in the round hollows a ridged noise leaves (M-1999: the drainage went
-		// from 0.2 to 0.4 of the baked network to 0.6 to 1.2).
-		const noise = fractalNoise(
-			seed,
-			layerHill,
-			x / hillScale,
-			y / hillScale,
-			2,
-		);
-		const centred = 2 * noise - 1;
-		const crease = Math.sqrt(
-			centred * centred + creaseSoftness * creaseSoftness,
-		);
 		const swell =
 			(fractalNoise(seed, layerSwell, x / swellScale, y / swellScale, 2) -
 				0.5) *
@@ -91,9 +97,7 @@ export const thistlewake: BiomeProfile = {
 			(fractalNoise(seed, layerMid, x / midScale, y / midScale, 2) - 0.5) *
 			2 *
 			midSwing;
-		return (
-			mask ** hillReach * hillSwing * (crease - 0.5) + (1 - mask) * swell + mid
-		);
+		return thistlewakeHills(seed, x, y, mask) + (1 - mask) * swell + mid;
 	},
 
 	offset(seed, x, y, _base, mask, relief = 0) {

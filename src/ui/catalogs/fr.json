@@ -252,6 +252,7 @@
 	"hudJournalHint": "Cliquer pour y aller",
 	"hudEventHour": "{hour} h",
 	"hudEventArrival": "L’escouade est arrivée à Thistlewake.",
+	"hudEventMoved": "L’escouade est revenue à Thistlewake : le pays a changé, et le camp l’a suivie.",
 	"hudEventOrder": "L’escouade a reçu une nouvelle destination.",
 	"hudEventReached": "L’escouade est arrivée à destination.",
 	"hudEventWood": "L’escouade a ramassé du bois.",

@@ -155,13 +155,13 @@ test("a reply resolves its own request and a cancelled request rejects", async (
 	await expect(cancelled).rejects.toThrow("cancelled");
 	FakeWorker.last?.onmessage?.({ data: { id: 1, heights, pixels } });
 	await expect(done).resolves.toMatchObject({ heights, pixels });
-	// The request carries the generated start setting, off unless the developer setting asks for it.
+	// The request carries the generated start setting, on unless the developer setting asks for the baked square.
 	expect(FakeWorker.last?.posted[0]).toEqual({
 		id: 1,
 		seed: 1,
 		x: 4,
 		z: 0,
-		startProfile: false,
+		startProfile: true,
 	});
 });
 

@@ -126,11 +126,13 @@ export async function startRegionScene(
 	);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
+	// With the generated start (M-2005) the arrival reads the generated ground and the start river.
+	const startArea = bakedSquare ? undefined : game.generated?.start;
 	const arrive = (seed: number) =>
 		chooseArrival(region.start, seed, {
-			height: horizon.edgeHeight,
-			river: (x, y) => riverDistance(region.river, x, y),
-			water: (x, y) => riverPoint(region.river, x, y)[1],
+			height: startArea?.ground ?? horizon.edgeHeight,
+			river: startArea?.river ?? ((x, y) => riverDistance(region.river, x, y)),
+			water: startArea?.water ?? ((x, y) => riverPoint(region.river, x, y)[1]),
 			inside: (x, y) =>
 				Math.min(x - regionMin, y - regionMin, regionMax - x, regionMax - y) >
 				30,
@@ -165,15 +167,23 @@ export async function startRegionScene(
 		game.generated,
 	);
 	const { height } = tiles;
+	// The generated start river's water stands within half its channel's reach (tile-field.ts).
 	const surface = (x: number, z: number) =>
-		bakedSquare ? riverSurface(region.river, x, z) : Number.NEGATIVE_INFINITY;
-	// The flow line point nearest the start: browser tests send the character across the river there.
-	const ford = region.river.reduce((best, point) =>
-		Math.hypot(point[0] - start.x, point[1] - start.y) <
-		Math.hypot(best[0] - start.x, best[1] - start.y)
-			? point
-			: best,
-	);
+		bakedSquare
+			? riverSurface(region.river, x, z)
+			: startArea && startArea.river(x, z) < 12
+				? startArea.water(x, z)
+				: Number.NEGATIVE_INFINITY;
+	// The flow line point nearest the start: browser tests send the character across the river there. The
+	// generated river is shallow at its ford, so they go past its shallows, where it runs full (M-2005).
+	const ford: readonly number[] = startArea
+		? [startArea.deep.x, startArea.deep.y]
+		: region.river.reduce((best, point) =>
+				Math.hypot(point[0] - start.x, point[1] - start.y) <
+				Math.hypot(best[0] - start.x, best[1] - start.y)
+					? point
+					: best,
+			);
 	const depth = (x: number, z: number) =>
 		Math.max(0, surface(x, z) - height(x, z));
 	const flow = bakedSquare
@@ -453,7 +463,13 @@ export async function startRegionScene(
 						]
 					: [];
 			}),
-			ford: project(new Vector3(ford[0], surface(ford[0], ford[1]), ford[1])),
+			ford: project(
+				new Vector3(
+					ford[0] ?? 0,
+					surface(ford[0] ?? 0, ford[1] ?? 0),
+					ford[1] ?? 0,
+				),
+			),
 		});
 		canvas.dataset.camera = JSON.stringify(view);
 		canvas.dataset.loot = JSON.stringify(

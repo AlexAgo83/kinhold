@@ -15,7 +15,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 });
 
 // Re-pinned by M-2001: the gorge of the Great river through the Ochre Steps, and a coarser field kept under it.
-const PINNED_HEIGHTS = 1906435725;
+// Re-pinned by M-2005: a coarser field carries the slow hills of Thistlewake (horizonHeightAt).
+const PINNED_HEIGHTS = 2454373245;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
