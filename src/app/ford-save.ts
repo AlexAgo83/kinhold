@@ -2,7 +2,11 @@ import { fieldItems } from "../../content/field-inventory";
 import { type LootContainer, lyingBody } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
 import type { Wound } from "../sim/field-character";
-import type { GameSpeed, OrdersSave } from "../sim/field-orders";
+import {
+	type GameSpeed,
+	gameSpeeds,
+	type OrdersSave,
+} from "../sim/field-orders";
 import { HOURS_PER_DAY } from "../sim/game-clock";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
@@ -195,6 +199,10 @@ export function upgradeSave(stored: unknown): RegionSave | null {
 		worldSeed: isWorldSeed(valid.worldSeed)
 			? valid.worldSeed
 			: defaultWorldSeed,
+		...(valid.session &&
+			!gameSpeeds.includes(valid.session.speed) && {
+				session: { ...valid.session, speed: 1 },
+			}),
 		company: valid.company.map((member) =>
 			member.character
 				? {

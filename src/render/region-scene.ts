@@ -70,8 +70,9 @@ export async function startRegionScene(
 		world: CoarseField;
 		/** Tiles generated beyond the baked area, in place of a fetch. */
 		generated?: GeneratedTiles;
-		elapsed(now: number): number;
-		hour(elapsed: number): number;
+		/** Steps the field and returns the game time used by animations. */
+		advance(now: number, move: (delta: number) => void): number;
+		hour(): number;
 		measure(): boolean;
 		/** The camera as a save kept it, when loading one. */
 		camera?: Partial<CameraView>;
@@ -287,7 +288,7 @@ export async function startRegionScene(
 		0.00055,
 		looks && ((x, z) => looks.at(x, z)),
 	);
-	light(game.hour(0));
+	light(game.hour());
 	const lake = game.generated?.water?.lake;
 	const mist = lake && lakeMist(scene, lake);
 	const rig = createFordCamera(
@@ -314,7 +315,17 @@ export async function startRegionScene(
 	const timing = regionTiming(scene, first.figure);
 	const inspectFeet = new URLSearchParams(location.search).has("inspectFeet");
 	let before = performance.now();
-	let beforeGame = game.elapsed(before);
+	let previousVisualTime = 0;
+	function moveMembers(delta: number) {
+		for (const member of members)
+			member.advance(delta, (event, point) => {
+				// A group order says "reached" once, when its last member gets there.
+				const others = members.some(
+					(other) => other !== member && other.orders.goals.length,
+				);
+				if (event !== "reached" || !others) game.event(event, point);
+			});
+	}
 	let appliedLimit: number | undefined;
 	measureStreaming = timing.betweenFrames;
 	const route = profile?.(timing);
@@ -324,6 +335,7 @@ export async function startRegionScene(
 		// The modal sheet leaves a still view of the region behind it.
 		if (game.sheetOpen() && !redraw) {
 			before = now;
+			game.advance(now, moveMembers);
 			timing.resetInterval();
 			return game.frame();
 		}
@@ -337,18 +349,11 @@ export async function startRegionScene(
 			game.measure() || Boolean(route?.collect),
 			now,
 		);
-		const currentGame = game.elapsed(now);
-		const elapsed = currentGame - beforeGame;
-		beforeGame = currentGame;
+		const visualTime = game.advance(now, moveMembers);
+		const elapsed = visualTime - previousVisualTime;
+		previousVisualTime = visualTime;
 		timing.measure("characters", () => {
-			for (const member of members)
-				member.step(elapsed, reducedMotion(), (event, point) => {
-					// A group order says "reached" once, when its last member gets there.
-					const others = members.some(
-						(other) => other !== member && other.orders.goals.length,
-					);
-					if (event !== "reached" || !others) game.event(event, point);
-				});
+			for (const member of members) member.paint(elapsed, reducedMotion());
 		});
 		rig.setReducedMotion(reducedMotion());
 		const view = rig.update(now - before, position());
@@ -360,7 +365,7 @@ export async function startRegionScene(
 				pitch: fixed.pitch,
 				distance: fixed.distance,
 			});
-		const hourNow = game.hour(currentGame);
+		const hourNow = game.hour();
 		light(hourNow);
 		mist?.(hourNow, now - before);
 		before = now;

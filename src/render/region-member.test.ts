@@ -31,7 +31,8 @@ test("a member made before the terrain streamed in follows the ground at rest", 
 	);
 	expect(member.player.position.y).toBe(20);
 	level = 33;
-	member.step(16, true, () => {});
+	member.advance(16, () => {});
+	member.paint(16, true);
 	expect(member.player.position.y).toBe(33);
 });
 
@@ -73,7 +74,8 @@ test("a walking member's screen point is its figure as drawn that tick, not the 
 		visible: true,
 	});
 	for (let tick = 0; tick < 5; tick++) {
-		member.step(16, false, () => {});
+		member.advance(16, () => {});
+		member.paint(16, false);
 		const marker = member.marker(project as never);
 		expect(marker.x).toBeCloseTo(member.figure.position.x, 6);
 		expect(marker.y).toBeCloseTo(member.figure.position.z, 6);

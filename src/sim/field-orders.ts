@@ -1,7 +1,8 @@
-import { REAL_PER_SIMULATION } from "./game-clock";
+import { FIELD_STEP_MS, REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
 
-export type GameSpeed = 0 | 1 | 2 | 3;
+export const gameSpeeds = [0, 1, 2, 3, 10] as const;
+export type GameSpeed = (typeof gameSpeeds)[number];
 export type FieldOrder = "move" | "gather" | "work" | "wait" | "rest" | "lie";
 export type TravelOrder = Exclude<FieldOrder, "wait" | "rest" | "lie">;
 /** How a member rests on the ground: sitting, or lying down to recover faster. */
@@ -67,7 +68,7 @@ export function fieldOrders(
 	const goals: Waypoint[] = [];
 	let pending = 0;
 	let traveled = 0;
-	const tick = 50;
+	const tick = FIELD_STEP_MS;
 	let gait: Gait = "walk";
 	let task: FieldTask = "idle";
 	/** Game milliseconds left of getting up, and from which pose. */

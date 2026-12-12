@@ -134,6 +134,15 @@ describe("region keyboard shortcuts", () => {
 		]);
 	});
 
+	it("dispatches all running speeds and pause from the keyboard", () => {
+		const canvas = new FocusTarget("canvas");
+		for (const code of ["Backquote", "F1", "F2", "F3", "F4"])
+			expect(press(code, code, canvas)).toHaveBeenCalled();
+		expect(sent).toEqual(
+			[0, 1, 2, 3, 10].map((value) => ({ type: "speed", value })),
+		);
+	});
+
 	it("lets text fields keep Ctrl+A, P and Space", () => {
 		for (const field of [
 			new FocusTarget("input"),

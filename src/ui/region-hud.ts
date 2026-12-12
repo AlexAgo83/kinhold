@@ -22,7 +22,14 @@ import { type InspectedResident, shownResident } from "./resident-card";
 import { type Stance, stanceBar } from "./stance-bar";
 import { type UpdateControls, updateNotice } from "./update-notice";
 
-type Speed = 0 | 1 | 2 | 3;
+const speeds = [
+	[0, "hudPauseMark"],
+	[1, "hudSpeedOne"],
+	[2, "hudSpeedTwo"],
+	[3, "hudSpeedThree"],
+	[10, "hudSpeedTen"],
+] as const satisfies readonly (readonly [number, PlainMessage])[];
+type Speed = (typeof speeds)[number][0];
 type Point = JournalEntry["point"];
 
 const mindLabels = {
@@ -98,8 +105,10 @@ export function mountRegionHud(
 	timeControls.setAttribute("role", "group");
 	timeControls.setAttribute("aria-label", formatMessage("settingsSpeed"));
 	let speed: Speed = 1;
-	function step(delta: number) {
-		actions.speed(((speed + delta + 4) % 4) as Speed);
+	function step(delta: -1 | 1) {
+		const index = speeds.findIndex(([value]) => value === speed);
+		const next = speeds[(index + delta + speeds.length) % speeds.length];
+		if (next) actions.speed(next[0]);
 	}
 	const previousSpeed = button("settingsLeftChevron", () => step(-1));
 	const nextSpeed = button("settingsRightChevron", () => step(1));
@@ -111,12 +120,10 @@ export function mountRegionHud(
 			"aria-label",
 			formatMessage(key, { label: formatMessage("settingsSpeed") }),
 		);
-	const segments = (
-		["hudPauseMark", "hudSpeedOne", "hudSpeedTwo", "hudSpeedThree"] as const
-	).map((label, index) => {
+	const segments = speeds.map(([value, label], index) => {
 		const control = button(label, () => {
-			if (index === 0) actions.pause();
-			else actions.speed(index as Speed);
+			if (value === 0) actions.pause();
+			else actions.speed(value);
 		});
 		control.setAttribute(
 			"aria-keyshortcuts",
@@ -229,6 +236,7 @@ export function mountRegionHud(
 		formatMessage("hudRightClickHint"),
 	);
 	const journal = fieldJournal(translator, actions.go);
+	hud.top.append(journal.root);
 	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.
 	const middle = element("div", "kf-region-centre");
 	middle.append(instruction, hint, roster.root);
@@ -260,7 +268,7 @@ export function mountRegionHud(
 			bottom.dataset.compact = String(bottom.clientWidth < 1100);
 		}).observe(bottom);
 	const waypoints = waypointOverlay(translator);
-	hud.root.append(waypoints.root, journal.root, bottom);
+	hud.root.append(waypoints.root, bottom);
 
 	const floats = combatFloats(canvas);
 	const ground = groundMenu(hud.root, translator, actions.ground);
@@ -432,7 +440,10 @@ export function mountRegionHud(
 			controlLabel = controls;
 			update.allow(speed === 0);
 			for (const [index, control] of segments.entries())
-				control.setAttribute("aria-pressed", String(speed === index));
+				control.setAttribute(
+					"aria-pressed",
+					String(speed === speeds[index]?.[0]),
+				);
 			segments[0]?.setAttribute(
 				"aria-label",
 				formatMessage(speed === 0 ? "combatResume" : "combatPause"),

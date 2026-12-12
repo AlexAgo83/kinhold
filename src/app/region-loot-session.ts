@@ -392,8 +392,8 @@ export function regionLootSession(
 			if (opened === box.id) session.hud().panel.close();
 			return true;
 		},
-		/** Called every frame with the game hour. */
-		frame(now: number) {
+		/** Advances resource deadlines and actions at the current game hour. */
+		step(now: number) {
 			hour = now;
 			const view = session.view();
 			for (const box of [...containers])
@@ -402,22 +402,39 @@ export function regionLootSession(
 					view.removeLoot(box.id);
 					if (opened === box.id) session.hud().panel.close();
 					if (box.dog !== undefined) session.expired?.(box.dog);
-				} else if (grows(box)) {
-					if (box.regrowsAt !== undefined && now >= box.regrowsAt) {
-						box.inventory = crop(box.id, box.kind, now);
-						delete box.regrowsAt;
-						if (opened === box.id) session.hud().panel.close();
-					}
+				} else if (
+					grows(box) &&
+					box.regrowsAt !== undefined &&
+					now >= box.regrowsAt
+				) {
+					box.inventory = crop(box.id, box.kind, now);
+					delete box.regrowsAt;
+					if (opened === box.id) session.hud().panel.close();
+				}
+			if (pending && view.lootNear(pending.id)) {
+				const { id, action } = pending;
+				pending = undefined;
+				act(id, action);
+			}
+			skinFrame();
+			// Walking away closes the panel.
+			if (opened && session.hud().panel.open && !view.lootNear(opened))
+				session.hud().panel.close();
+			if (!session.hud().panel.open) opened = undefined;
+		},
+		paint() {
+			const view = session.view();
+			for (const box of containers)
+				if (grows(box))
 					view.lootRipe(
 						box.id,
 						fruitOf(
 							box.inventory.items.length,
 							box.regrowsAt,
-							now,
+							hour,
 							bushRegrowth,
 						),
 					);
-				}
 			session.hud().update(
 				view.lootMarkers().flatMap((marker) => {
 					const box = containers.find((entry) => entry.id === marker.id);
@@ -435,16 +452,10 @@ export function regionLootSession(
 						: [];
 				}),
 			);
-			if (pending && view.lootNear(pending.id)) {
-				const { id, action } = pending;
-				pending = undefined;
-				act(id, action);
-			}
-			skinFrame();
-			// Walking away closes the panel.
-			if (opened && session.hud().panel.open && !view.lootNear(opened))
-				session.hud().panel.close();
-			if (!session.hud().panel.open) opened = undefined;
+		},
+		frame(now: number) {
+			this.step(now);
+			this.paint();
 		},
 		cancel() {
 			pending = undefined;

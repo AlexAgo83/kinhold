@@ -352,6 +352,26 @@ test("a saved game can be renamed and deleted without touching the others", () =
 	expect(renameSave("legacy", "x")).toBe(false);
 });
 
+test("x10 survives a save round trip and older saves keep their speed", () => {
+	const store = new Map<string, string>();
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => store.get(key) ?? null,
+		setItem: (key: string, value: string) => store.set(key, value),
+	});
+	const session = {
+		speed: 10 as const,
+		selected: false,
+		others: [],
+		groups: [],
+	};
+	expect(writeSave({ ...save, session }, "thistlewake")).toBe(true);
+	expect(readSave()?.session).toEqual(session);
+	for (const speed of [0, 1, 2, 3] as const) {
+		const older = { ...save, version: 8, session: { ...session, speed } };
+		expect(upgradeSave(older)?.session?.speed).toBe(speed);
+	}
+});
+
 test("the camera is kept in a save but never counts as progress", () => {
 	const camera = {
 		x: 1040,

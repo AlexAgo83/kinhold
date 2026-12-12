@@ -207,6 +207,23 @@ test("runs the HUD clock and follows the squad", async ({ page }) => {
 		await expect(
 			speeds.getByRole("button", { name: "×2", exact: true }),
 		).toHaveAttribute("aria-pressed", "true");
+		await page.keyboard.press("F4");
+		const fastest = speeds.getByRole("button", { name: "×10", exact: true });
+		await expect(fastest).toHaveAttribute("aria-pressed", "true");
+		const beforeFast = await sample();
+		await stepRegionClock(page, 300);
+		expect((await sample()).elapsed - beforeFast.elapsed).toBe(1_000);
+		const next = speeds.getByRole("button", { name: /Valeur suivante/ });
+		const previous = speeds.getByRole("button", { name: /Valeur précédente/ });
+		for (const label of ["Reprendre", "×1", "×2", "×3", "×10", "Reprendre"]) {
+			await next.click();
+			await expect(
+				speeds.getByRole("button", { name: label, exact: true }),
+			).toHaveAttribute("aria-pressed", "true");
+		}
+		await previous.click();
+		await expect(fastest).toHaveAttribute("aria-pressed", "true");
+		await page.keyboard.press("F2");
 	});
 
 	await test.step("F attaches, movement is followed, and dragging detaches", async () => {
