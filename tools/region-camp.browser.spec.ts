@@ -282,6 +282,14 @@ test("clicking a resident shows its card with its name and needs, Escape gives t
 	const targets = [onScreen[0], onScreen[onScreen.length - 1]];
 	for (const target of targets) {
 		if (!target) throw new Error("Fewer than two residents on the screen");
+		// Resting the pointer on a resident lights it up like any other body, with the cursor of a friend.
+		await page.mouse.move(target.x - 40, target.y);
+		await page.mouse.move(target.x, target.y, { steps: 4 });
+		await expect(canvas).toHaveAttribute(
+			"data-hover",
+			`resident-${target.index}`,
+		);
+		await expect(canvas).toHaveAttribute("data-hover-meshes", /Mesh/);
 		await page.mouse.click(target.x, target.y);
 		const card = page.locator('.kf-object-card[data-object^="resident:"]');
 		await expect(card).toBeVisible();

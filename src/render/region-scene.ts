@@ -245,6 +245,10 @@ export async function startRegionScene(
 			loot,
 			ground: (mesh) => mesh.name === resources.ground || mesh === horizon.mesh,
 			dogs: { markers: () => pack.markers(project), meshes: pack.meshes },
+			residents: {
+				markers: () => resident.markers(project),
+				meshes: resident.meshes,
+			},
 		});
 	regionHover(canvas, scene, target);
 	// Loot within this many metres can be opened or picked up without walking.
