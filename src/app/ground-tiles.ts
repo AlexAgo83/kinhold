@@ -21,8 +21,10 @@ const tileSize = 1024;
 export function generatedRing(
 	baked: readonly (readonly [number, number])[],
 	reach?: number,
+	/** Generate the baked tiles too, in place of the baked square (the generated start, M-2035). */
+	withBaked = false,
 ): [number, number][] {
-	const bakedSet = new Set(baked.map(([x, z]) => `${x}:${z}`));
+	const bakedSet = new Set(withBaked ? [] : baked.map(([x, z]) => `${x}:${z}`));
 	const xs = baked.map(([x]) => x);
 	const zs = baked.map(([, z]) => z);
 	const first = (low: number, plan: number) =>
@@ -63,6 +65,11 @@ export function createGeneratedTiles(
 	range: { min: number; max: number },
 	/** How many tiles beyond the baked square may be generated: the whole plan when left out. */
 	reach?: number,
+	/**
+	 * Generate the start square too, with the Thistlewake start profile, in place of the baked one: a
+	 * developer setting (`?start=generated`) to compare the generated start with the baked one (M-2035).
+	 */
+	startProfile = false,
 ): GeneratedTiles {
 	// The extent and the streaming both ask for the list: compute it once per set of baked tiles.
 	let listed:
@@ -91,10 +98,11 @@ export function createGeneratedTiles(
 	return {
 		around: (baked) => {
 			if (listed?.baked !== baked)
-				listed = { baked, tiles: generatedRing(baked, reach) };
+				listed = { baked, tiles: generatedRing(baked, reach, startProfile) };
 			return listed.tiles;
 		},
 		range,
+		replacesBaked: startProfile,
 		dressing: createDressing(seed),
 		look: createBiomeLook(seed),
 		water: { poolDepth, lake: coldLake(seed) },
@@ -115,7 +123,7 @@ export function createGeneratedTiles(
 				const abort = () => finish({ id, error: "Generated tile cancelled" });
 				pending.set(id, finish);
 				signal.addEventListener("abort", abort, { once: true });
-				start().postMessage({ id, seed, x, z });
+				start().postMessage({ id, seed, x, z, startProfile });
 			}),
 	};
 }

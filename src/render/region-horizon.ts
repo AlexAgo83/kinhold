@@ -46,6 +46,8 @@ export async function buildRegionHorizon(
 		min: region.regionMin,
 		max: region.regionMax,
 	},
+	/** Pin the horizon to the baked coarse map over the baked square; off when the square is generated. */
+	pinBaked = true,
 ) {
 	const { world, decodeHeight } = region;
 	const baked = new Uint16Array(
@@ -57,7 +59,7 @@ export async function buildRegionHorizon(
 	const { range } = generated;
 	const decodeMade = (value: number) =>
 		range.min + value * ((range.max - range.min) / 65535);
-	const insideBaked = bakedZone(region);
+	const insideBaked = pinBaked ? bakedZone(region) : () => 0;
 	const sample = (column: number, row: number) => {
 		const x = planMinX + column * step;
 		const z = planMinY + row * step;

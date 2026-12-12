@@ -112,7 +112,16 @@ export async function startRegionScene(
 	const extent = detailExtent(region, game.generated);
 	camera.maxZ = region.world.cells * region.world.cell;
 	camera.fov = fieldOfView;
-	const horizon = await buildRegionHorizon(scene, region, game.world, extent);
+	// With the generated start (a developer setting) nothing of the baked square is drawn: no baked water,
+	// and the horizon follows the generated field there too (M-2035).
+	const bakedSquare = !game.generated?.replacesBaked;
+	const horizon = await buildRegionHorizon(
+		scene,
+		region,
+		game.world,
+		extent,
+		bakedSquare,
+	);
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	const arrive = (seed: number) =>
@@ -154,7 +163,8 @@ export async function startRegionScene(
 		game.generated,
 	);
 	const { height } = tiles;
-	const surface = (x: number, z: number) => riverSurface(region.river, x, z);
+	const surface = (x: number, z: number) =>
+		bakedSquare ? riverSurface(region.river, x, z) : Number.NEGATIVE_INFINITY;
 	// The flow line point nearest the start: browser tests send the character across the river there.
 	const ford = region.river.reduce((best, point) =>
 		Math.hypot(point[0] - start.x, point[1] - start.y) <
@@ -164,7 +174,9 @@ export async function startRegionScene(
 	);
 	const depth = (x: number, z: number) =>
 		Math.max(0, surface(x, z) - height(x, z));
-	const flow = buildRegionRiver(scene, region.river);
+	const flow = bakedSquare
+		? buildRegionRiver(scene, region.river)
+		: () => undefined;
 	// The player's character: the creator's look on its base body, walking where it is sent.
 	const [woman, man, wolf, deer, spoils] = await Promise.all([
 		loadModel(scene, "woman-average-outfit"),

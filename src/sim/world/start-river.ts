@@ -113,6 +113,15 @@ function startRiver(seed: number): StartRiver {
 	return built;
 }
 
+/**
+ * The most hills a lattice point keeps (`startValley`) when a point within `spread` metres of it lies within
+ * the river's carving reach: where every corner of a sample's lattice cell keeps more, the sample is beyond
+ * that reach and need not search the river.
+ */
+export function carvingValley(spread: number): number {
+	return smoothstep(valleyFloor, valleyEdge, riverReach + spread);
+}
+
 /** The squared distance from a point to the river across the start square, or infinity beyond its carving reach. */
 export function startRiverDistanceSquared(
 	seed: number,

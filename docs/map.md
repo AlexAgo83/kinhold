@@ -236,6 +236,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
 - [src/sim/world/road-grade.ts](../src/sim/world/road-grade.ts) +test
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
+- [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test
@@ -367,6 +368,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-settings.ts](../tools/capture-settings.ts)
 - [tools/capture-sheet.ts](../tools/capture-sheet.ts)
 - [tools/capture-skin.ts](../tools/capture-skin.ts)
+- [tools/capture-start-pair.ts](../tools/capture-start-pair.ts)
 - [tools/capture-themes.mjs](../tools/capture-themes.mjs) +test
 - [tools/capture-walk-broad.ts](../tools/capture-walk-broad.ts)
 - [tools/capture.sh](../tools/capture.sh)

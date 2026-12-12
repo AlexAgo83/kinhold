@@ -155,7 +155,14 @@ test("a reply resolves its own request and a cancelled request rejects", async (
 	await expect(cancelled).rejects.toThrow("cancelled");
 	FakeWorker.last?.onmessage?.({ data: { id: 1, heights, pixels } });
 	await expect(done).resolves.toMatchObject({ heights, pixels });
-	expect(FakeWorker.last?.posted[0]).toEqual({ id: 1, seed: 1, x: 4, z: 0 });
+	// The request carries the generated start setting, off unless the developer setting asks for it.
+	expect(FakeWorker.last?.posted[0]).toEqual({
+		id: 1,
+		seed: 1,
+		x: 4,
+		z: 0,
+		startProfile: false,
+	});
 });
 
 test("a generation error from the worker rejects the request with its message", async () => {
@@ -179,4 +186,16 @@ test("with generated tiles the party may stand on the baked edge: it belongs to 
 	expect(tileCell(4096, 1024, 6144)).toBe(4);
 	expect(tileCell(6144, 1024, 6144)).toBe(5);
 	expect(tileCell(-4096, 1024, 6144)).toBe(-4);
+});
+
+test("with the generated start the baked square is generated too", () => {
+	const baked: [number, number][] = [
+		[0, 0],
+		[1, 0],
+	];
+	const without = generatedRing(baked, 1);
+	const withBaked = generatedRing(baked, 1, true);
+	expect(without.some(([x, z]) => x === 0 && z === 0)).toBe(false);
+	expect(withBaked.some(([x, z]) => x === 0 && z === 0)).toBe(true);
+	expect(withBaked.length).toBe(without.length + 2);
 });
