@@ -5,6 +5,7 @@ import { valueNoise } from "./noise";
 import {
 	anyCell,
 	buildIndex,
+	channelReach,
 	type Index,
 	nearest,
 	riverExits,
@@ -242,11 +243,11 @@ function startRiver(seed: number): StartRiver {
 
 /**
  * The most hills a lattice point keeps (`startValley`) when a point within `spread` metres of it lies within
- * the river's carving reach: where every corner of a sample's lattice cell keeps more, the sample is beyond
+ * the reach of its channel (`channelReach`, 24 m: its cut, its water and its wet bed): where every corner of a sample's lattice cell keeps more, the sample is beyond
  * that reach and need not search the river.
  */
 export function carvingValley(spread: number): number {
-	return smoothstep(valleyFloor, valleyEdge, riverReach + spread);
+	return smoothstep(valleyFloor, valleyEdge, channelReach + spread);
 }
 
 /** The squared distance from a point to the river across the start square, or infinity beyond its carving reach. */

@@ -235,7 +235,7 @@ export function generateTile(
 			const uncut = height;
 			if (riverSquared && roadSquared) {
 				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
-				// than a point within the river's carving reach (100 m) and a cell diagonal of the sample would, the
+				// than a point within the reach of its channel (24 m) and a cell diagonal of the sample would, the
 				// sample is beyond that reach, so its search is skipped (the bilinear read is a mean of the corners).
 				const start =
 					startRiver &&
