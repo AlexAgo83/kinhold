@@ -67,12 +67,12 @@ test("the Studio's World tab explores the whole Broad in both themes", async ({
 		y: box.y + ((512 - y / 32) * box.height) / 1024,
 	});
 
-	// A real click on a baked tile reads it.
+	// A real click on a tile of the start square reads it.
 	const baked = at(1500, 1500);
 	await page.mouse.click(baked.x, baked.y);
 	await expect(canvas).toHaveAttribute("data-world-tile", "1,1");
 	await expect(page.getByText("Oui", { exact: true })).toBeVisible();
-	// A tile of the far east is not baked.
+	// A tile of the far east is not in the start square.
 	const far = at(14500, -9000);
 	await page.mouse.click(far.x, far.y);
 	await expect(canvas).toHaveAttribute("data-world-tile", "14,-9");
@@ -100,10 +100,11 @@ test("the Studio's World tab explores the whole Broad in both themes", async ({
 	expect(await canvas.screenshot()).not.toEqual(before);
 	await capture("3-zoom", false);
 
-	// The generated field alone, without the baked map pinned in: the new world everywhere.
+	// The generated field without the start square's outline: the same world everywhere since M-2067, when the
+	// baked map that was pinned over the square was deleted.
 	await page.getByRole("button", { name: "Tout le Broad" }).click();
 	await page
-		.getByRole("button", { name: "Carte cuite épinglée", exact: true })
+		.getByRole("button", { name: "Carré de départ", exact: true })
 		.click();
 	await capture("5-generated");
 
