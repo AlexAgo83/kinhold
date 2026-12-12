@@ -5,10 +5,9 @@ import {
 	type RegionSave,
 	type SaveSlot,
 	type SessionSave,
-	saveProgress,
-	snapshot,
 	writeSave,
 } from "./ford-save";
+import { saveProgress, snapshot } from "./ford-save-snapshot";
 import type { regionCompany } from "./region-company";
 
 /** Saving the company as it stands, and telling whether anything has changed since the last save. */
@@ -17,6 +16,7 @@ export function regionSaving(session: {
 	view: () => {
 		placements(): { position: MapPoint; heading: number }[];
 		savePlace(): SaveSlot["place"];
+		screenshot?(): string | undefined;
 	};
 	time: () => { day: number; hour: number };
 	leader: () => number;
@@ -24,8 +24,19 @@ export function regionSaving(session: {
 	camera: () => CameraView | undefined;
 	game: () => SessionSave;
 	containers: LootContainer[];
+	/** Seconds played before this session, from the loaded save. */
+	playedBefore?: number;
 }) {
 	let saved: string | undefined;
+	const started = performance.now();
+	// A screenshot is a bonus: a save without one is still a save.
+	const preview = () => {
+		try {
+			return session.view().screenshot?.();
+		} catch {
+			return undefined;
+		}
+	};
 	const current = (): RegionSave =>
 		snapshot(
 			session.company,
@@ -40,7 +51,15 @@ export function regionSaving(session: {
 	return {
 		save() {
 			const now = current();
-			if (!writeSave(now, session.view().savePlace())) return false;
+			const played =
+				(session.playedBefore ?? 0) + (performance.now() - started) / 1000;
+			if (
+				!writeSave(now, session.view().savePlace(), {
+					playSeconds: Math.round(played),
+					preview: preview(),
+				})
+			)
+				return false;
 			saved = saveProgress(now);
 			return true;
 		},

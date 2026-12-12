@@ -1,5 +1,8 @@
-import type { Translator } from "./catalogs/format-message";
+import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
+import { saveDetail } from "./load-detail";
+import { type SaveOrder, saveOrders, saveRow, sortSaves } from "./load-list";
+import "./load-menu.css";
 import { settingButton } from "./settings-stepper";
 
 export type MenuSave = {
@@ -12,6 +15,16 @@ export type MenuSave = {
 	savedAt: number | null;
 	/** False for the old single save, which keeps its name. */
 	renamable?: boolean;
+	/** Seconds of play in the game, when the save knows them. */
+	playSeconds?: number;
+	/** The initial of each member of the company. */
+	members?: string[];
+	/** A named place the company stood in; the region name shows without one. */
+	placeName?: string;
+	/** A JPEG data URL of the game when it was saved. */
+	preview?: string;
+	/** The save version an older game wrote, before it was upgraded. */
+	fromVersion?: number;
 };
 
 /** What the load list can do to a saved game. */
@@ -50,128 +63,31 @@ export function relativeDate(translator: Translator, timestamp: number | null) {
 	return formatter.format(-seconds, "second");
 }
 
-function saveCard(
-	translator: Translator,
-	save: MenuSave,
-	index: number,
-	actions?: SaveActions,
-) {
-	const { formatMessage } = translator;
-	const link = element("a", "kf-save-card kf-paper");
-	link.href = saveHref(save.id);
-	link.style.setProperty("--row-delay", `${80 * index}ms`);
-	const landscape = element("div", "kf-save-card__landscape");
-	landscape.dataset.light =
-		save.hour < 5 || save.hour >= 21
-			? "night"
-			: save.hour < 7 || save.hour >= 18
-				? "dusk"
-				: "day";
-	const details = element("div", "kf-save-card__details");
-	const name = element("h3", "", save.name ?? formatMessage("varn"));
-	const clock = element(
-		"span",
-		"kf-save-card__clock",
-		formatMessage("menuSavedOn", save),
-	);
-	clock.dataset.day = String(save.day);
-	clock.dataset.hour = String(save.hour);
-	const place = element("span", "", savePlace(translator, save, true));
-	const stamp = element(
-		"small",
-		"",
-		formatMessage(
-			save.kind === "manual" ? "menuManualSave" : "menuAutomaticSave",
-			{
-				age: relativeDate(translator, save.savedAt),
-			},
-		),
-	);
-	details.append(name, clock, place, stamp);
-	link.append(landscape, details);
-	if (!actions) return link;
-	const entry = element("div", "kf-save");
-	const bar = saveBar(translator, save, link, entry, actions);
-	// A click opens the actions; Enter on the focused card still loads it.
-	link.addEventListener("click", (event) => {
-		if (event.detail === 0) return;
-		event.preventDefault();
-		bar.hidden = !bar.hidden;
-		entry.dataset.open = String(!bar.hidden);
-	});
-	entry.style.setProperty("--row-delay", `${80 * index}ms`);
-	entry.append(link, bar);
-	return entry;
+const orderNames: Record<SaveOrder, PlainMessage> = {
+	recent: "menuOrderRecent",
+	oldest: "menuOrderOldest",
+	name: "menuOrderName",
+};
+const orderNotes: Record<SaveOrder, PlainMessage> = {
+	recent: "menuOrderRecentNote",
+	oldest: "menuOrderOldestNote",
+	name: "menuOrderNameNote",
+};
+
+function keyHint(key: string, label: string) {
+	const hint = element("span", "kf-load__hint");
+	hint.append(element("kbd", "", key), label);
+	return hint;
 }
 
-/** Load, rename and delete for one saved game; deleting asks first. */
-function saveBar(
-	{ formatMessage }: Translator,
-	save: MenuSave,
-	link: HTMLAnchorElement,
-	entry: HTMLElement,
-	actions: SaveActions,
-) {
-	const bar = element("div", "kf-save__actions kf-paper");
-	bar.hidden = true;
-	bar.setAttribute(
-		"aria-label",
-		formatMessage("menuSaveActions", {
-			name: save.name ?? formatMessage("varn"),
-		}),
-	);
-	bar.setAttribute("role", "group");
-	const load = element("a", "kf-btn", formatMessage("menuSaveLoad"));
-	load.href = link.href;
-	const row = element("div", "kf-save__row");
-	const back = () => {
-		row.replaceChildren(...buttons);
-	};
-	const ask = element("p", "kf-save__ask", formatMessage("menuSaveDeleteAsk"));
-	const input = element("input", "kf-save__name");
-	input.maxLength = 40;
-	input.value = save.name ?? "";
-	input.setAttribute("aria-label", formatMessage("menuSaveNameLabel"));
-	const confirmRename = settingButton(formatMessage("menuSaveRenameOk"), () => {
-		if (!actions.rename(save.id, input.value)) return;
-		const name = input.value.trim();
-		const title = entry.querySelector("h3");
-		if (title && name) title.textContent = name;
-		back();
-	});
-	input.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") confirmRename.click();
-		if (event.key === "Escape") {
-			event.stopPropagation();
-			back();
-		}
-	});
-	const cancel = settingButton(formatMessage("menuSaveCancel"), back);
-	const rename = settingButton(formatMessage("menuSaveRename"), () => {
-		row.replaceChildren(input, confirmRename, cancel);
-		input.focus();
-		input.select();
-	});
-	rename.hidden = save.renamable === false;
-	const remove = settingButton(formatMessage("menuSaveDelete"), () =>
-		row.replaceChildren(
-			ask,
-			settingButton(formatMessage("menuSaveDeleteYes"), () => {
-				if (actions.remove(save.id)) entry.remove();
-			}),
-			cancel,
-		),
-	);
-	const buttons = [load, rename, remove];
-	row.append(...buttons);
-	bar.append(row);
-	return bar;
-}
-
+/**
+ * The saved games: a list on the left, the selected save on the right. Up and down choose, Enter loads,
+ * F2 renames, Delete asks to delete, Escape closes.
+ */
 export function savesDialog(
 	translator: Translator,
 	saves: readonly MenuSave[],
-	/** Without actions a card simply loads its saved game. */
+	/** Without actions a save can only be loaded. */
 	actions?: SaveActions,
 ) {
 	const { formatMessage } = translator;
@@ -179,20 +95,145 @@ export function savesDialog(
 	const panel = element("dialog", "kf-load");
 	panel.setAttribute("aria-label", title);
 	const header = element("header", "kf-load__header");
+	const heading = element("div", "kf-load__heading");
+	const summary = element("p", "kf-load__summary");
+	heading.append(element("h2", "", title), summary);
+	const tools = element("div", "kf-load__tools");
+	let order: SaveOrder = "recent";
+	const sort = settingButton("", () => {
+		order =
+			saveOrders[(saveOrders.indexOf(order) + 1) % saveOrders.length] ??
+			"recent";
+		render(selected);
+	});
+	sort.classList.add("kf-load__sort");
 	const back = settingButton(formatMessage("menuLoadBack"), () =>
 		panel.close(),
 	);
-	header.append(element("h2", "", title), back);
-	panel.append(header);
-	const grid = element("div", "kf-load__grid");
-	const cards = saves.map((save, index) =>
-		saveCard(translator, save, index, actions),
+	tools.append(sort, back);
+	header.append(heading, tools);
+	const body = element("div", "kf-load__body");
+	const list = element("nav", "kf-load__list kf-paper");
+	list.setAttribute("aria-label", title);
+	const detailSlot = element("div", "kf-load__detail");
+	body.append(list, detailSlot);
+	const footer = element("footer", "kf-load__hints");
+	footer.append(
+		keyHint(formatMessage("menuKeyArrows"), formatMessage("menuHintChoose")),
+		keyHint(formatMessage("menuKeyEnter"), formatMessage("menuSaveLoad")),
 	);
-	if (cards.length) {
-		grid.append(...cards);
-		panel.append(grid);
-	} else {
-		panel.append(element("p", "", formatMessage("menuNoSave")));
+	if (actions)
+		footer.append(
+			keyHint("F2", formatMessage("menuSaveRename")),
+			keyHint(formatMessage("menuKeyDelete"), formatMessage("menuSaveDelete")),
+		);
+	const close = keyHint(
+		formatMessage("menuKeyEscape"),
+		formatMessage("menuLoadBack"),
+	);
+	close.classList.add("kf-load__hint--end");
+	footer.append(close);
+	const empty = element("div", "kf-load__empty kf-paper");
+	const start = element(
+		"a",
+		"kf-btn kf-btn--primary",
+		formatMessage("menuNewGame"),
+	);
+	start.href = "/?new=1";
+	empty.append(
+		element("h3", "", formatMessage("menuNoSave")),
+		element("p", "", formatMessage("menuNoSaveNote")),
+		start,
+	);
+	panel.append(header, body, empty, footer);
+
+	let current = [...saves];
+	let selected = current[0]?.id;
+	let detail: ReturnType<typeof saveDetail> | undefined;
+	const rows = () => [
+		...list.querySelectorAll<HTMLAnchorElement>(".kf-save-row"),
+	];
+
+	function select(id: string | undefined, focus = false) {
+		selected = id;
+		for (const row of rows()) {
+			const on = row.dataset.id === id;
+			row.toggleAttribute("aria-current", on);
+			row.tabIndex = on ? 0 : -1;
+			if (on && focus) row.focus();
+		}
+		const save = current.find((item) => item.id === id);
+		detail = save
+			? saveDetail(translator, save, actions, {
+					renamed(save, name) {
+						current = current.map((item) =>
+							item.id === save.id ? { ...item, name: name || undefined } : item,
+						);
+						render(save.id, true);
+					},
+					removed(save) {
+						const index = rows().findIndex((row) => row.dataset.id === save.id);
+						current = current.filter((item) => item.id !== save.id);
+						const next = sortSaves(current, order, translator);
+						render(next[Math.min(index, next.length - 1)]?.id, true);
+					},
+				})
+			: undefined;
+		detailSlot.replaceChildren(...(detail ? [detail.panel] : []));
 	}
+
+	function render(id: string | undefined, focus = false) {
+		const sorted = sortSaves(current, order, translator);
+		sort.textContent = formatMessage("menuSortBy", {
+			order: formatMessage(orderNames[order]),
+		});
+		summary.textContent = formatMessage("menuLoadSummary", {
+			count:
+				sorted.length === 1
+					? formatMessage("menuOneSavedGame")
+					: formatMessage("menuSavedGames", { count: sorted.length }),
+			order: formatMessage(orderNotes[order]),
+		});
+		list.replaceChildren(...sorted.map((save) => saveRow(translator, save)));
+		const none = sorted.length === 0;
+		panel.dataset.empty = String(none);
+		body.hidden = none;
+		empty.hidden = !none;
+		summary.hidden = none;
+		sort.hidden = none;
+		const first = rows()[0];
+		if (first) first.autofocus = true;
+		select(sorted.some((save) => save.id === id) ? id : sorted[0]?.id, focus);
+		if (none && focus) start.focus();
+	}
+
+	list.addEventListener("click", (event) => {
+		const row = (event.target as Element).closest<HTMLAnchorElement>(
+			".kf-save-row",
+		);
+		// A click selects; Enter on a focused row still loads it.
+		if (!row || event.detail === 0) return;
+		event.preventDefault();
+		select(row.dataset.id, true);
+	});
+	panel.addEventListener("keydown", (event) => {
+		if (event.target instanceof HTMLInputElement) return;
+		const all = rows();
+		const index = all.findIndex((row) => row.dataset.id === selected);
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			const step = event.key === "ArrowDown" ? 1 : -1;
+			const next = all[Math.min(all.length - 1, Math.max(0, index + step))];
+			if (!next) return;
+			event.preventDefault();
+			select(next.dataset.id, true);
+		} else if (event.key === "F2" && detail) {
+			event.preventDefault();
+			detail.askRename();
+		} else if (event.key === "Delete" && detail) {
+			event.preventDefault();
+			detail.askRemove();
+		}
+	});
+	render(selected);
 	return panel;
 }

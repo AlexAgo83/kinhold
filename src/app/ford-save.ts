@@ -248,6 +248,14 @@ export type SaveSlot = {
 	place: "ford" | "thistlewake";
 	/** A name the player gave this saved game; the leader's name shows without one. */
 	label?: string;
+	/** Seconds of play when it was saved; older saves do not know them. */
+	playSeconds?: number;
+	/** A small JPEG data URL of the game when it was saved; only the newest saves keep one. */
+	preview?: string;
+	/** The named place the company stood in, when it stood in one. */
+	placeName?: string;
+	/** The version an older game saved before it was upgraded, kept to mark the save as older. */
+	fromVersion?: number;
 };
 
 const legacyKey = "kinfall.save";
@@ -285,7 +293,14 @@ function readStorage(key: string): unknown {
 
 function upgradeSlot(slot: SaveSlot | null): SaveSlot | null {
 	const save = upgradeSave(slot?.save);
-	return slot && save ? { ...slot, save } : null;
+	if (!slot || !save) return null;
+	const stored = (slot.save as { version?: unknown }).version;
+	const fromVersion =
+		slot.fromVersion ??
+		(typeof stored === "number" && stored < save.version ? stored : undefined);
+	return fromVersion === undefined
+		? { ...slot, save }
+		: { ...slot, save, fromVersion };
 }
 
 function validSlot(slot: SaveSlot | null): slot is SaveSlot {
@@ -359,9 +374,28 @@ export function listSaves(): SaveSlot[] {
 	return slots;
 }
 
-export function readSave(id?: string): RegionSave | undefined {
+export function readSlot(id?: string): SaveSlot | undefined {
 	const slots = listSaves();
-	return (id ? slots.find((slot) => slot.id === id) : slots[0])?.save;
+	return id ? slots.find((slot) => slot.id === id) : slots[0];
+}
+
+export function readSave(id?: string): RegionSave | undefined {
+	return readSlot(id)?.save;
+}
+
+/** How many saves keep their screenshot; older ones lose it first, to stay within the storage quota. */
+export const previewLimit = 12;
+
+/** Drops the screenshots of every save past the newest `previewLimit` that have one. */
+export function keepNewestPreviews(slots: readonly SaveSlot[]): SaveSlot[] {
+	let kept = 0;
+	return slots.map((slot) => {
+		if (!slot.preview) return slot;
+		kept += 1;
+		if (kept <= previewLimit) return slot;
+		const { preview: _, ...rest } = slot;
+		return rest;
+	});
 }
 
 // randomUUID exists only in secure contexts; the game is also served over plain http on a LAN.
@@ -370,7 +404,11 @@ const slotId = () =>
 	`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** One new slot per manual save. The legacy slot remains readable in its original key. */
-export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
+export function writeSave(
+	save: RegionSave,
+	place: SaveSlot["place"],
+	extra: Pick<SaveSlot, "playSeconds" | "preview"> = {},
+) {
 	try {
 		const slot: SaveSlot = {
 			id: slotId(),
@@ -378,9 +416,16 @@ export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 			savedAt: Date.now(),
 			kind: "manual",
 			place,
+			...extra,
 		};
-		const slots = listSaves().filter(({ id }) => id !== "legacy");
-		localStorage.setItem(slotsKey, JSON.stringify([slot, ...slots]));
+		const slots = [slot, ...listSaves().filter(({ id }) => id !== "legacy")];
+		try {
+			localStorage.setItem(slotsKey, JSON.stringify(keepNewestPreviews(slots)));
+		} catch {
+			// A full storage never costs the save itself: write it again without any screenshot.
+			const bare = slots.map(({ preview: _, ...rest }) => rest);
+			localStorage.setItem(slotsKey, JSON.stringify(bare));
+		}
 		return true;
 	} catch {
 		return false;
@@ -419,53 +464,4 @@ export function renameSave(id: string, label: string) {
 			}),
 		)
 	);
-}
-
-/** The save as the player would see it change: elapsed time counts once a whole in-game minute has passed. */
-export function saveProgress({ camera: _, ...snapshot }: RegionSave) {
-	// The camera moves all the time and is no progress: it is left out of the comparison.
-	return JSON.stringify({
-		...snapshot,
-		// The resident moves with the clock and is no progress either: the elapsed time already counts.
-		session: snapshot.session && {
-			...snapshot.session,
-			resident: undefined,
-			residents: undefined,
-			residentCamp: undefined,
-		},
-		company: snapshot.company.map(({ sheet, ...member }) => ({
-			...member,
-			sheet: sheet && { ...sheet, hour: Math.floor(sheet.hour * 60) / 60 },
-		})),
-	});
-}
-
-/** The current save of a company: every member where they stand, with their sheet. */
-export function snapshot(
-	company: ReturnType<typeof regionCompany>,
-	placements: readonly { position: MapPoint; heading: number }[],
-	time: { day: number; hour: number },
-	selected: number,
-	worldSeed: number,
-	loot: LootContainer[],
-	camera?: CameraView,
-	game?: SessionSave,
-): RegionSave {
-	return {
-		version: 11,
-		scene: "region",
-		region: regionId,
-		...time,
-		company: placements.map((place, index) => ({
-			...place,
-			character: company[index]?.character ?? null,
-			sheet: company[index]?.fieldCharacter.save(),
-			orders: company[index]?.orders.snapshot(),
-		})),
-		selected,
-		worldSeed,
-		loot,
-		camera,
-		session: game,
-	};
 }

@@ -17,6 +17,7 @@ import { fieldPicking, pawnPickRadius } from "./field-picking";
 import { type CameraView, createFordCamera } from "./ford-camera";
 import { groundCooling } from "./ford-light";
 import { type ChosenLook, fordPawnModels } from "./ford-pawns";
+import { captureFrame } from "./frame-capture";
 import { loadGameItems, loadModel } from "./model-assets";
 import { projectOrderPaths } from "./order-paths";
 import { arrivalClearing, chooseArrival } from "./region-arrival";
@@ -526,6 +527,8 @@ export async function startRegionScene(
 		placements: () => members.map((member) => member.placement()),
 		/** Screen positions of every member, in roster order, to pick one by clicking. */
 		markers: () => members.map((member) => member.marker(project)),
+		/** The game as it looks now, for the load screen. */
+		screenshot: () => captureFrame(scene),
 		savePlace: () =>
 			Math.hypot(
 				position().x - region.start.x,

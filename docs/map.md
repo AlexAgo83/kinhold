@@ -24,6 +24,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/field-exposure.test.ts](../src/app/field-exposure.test.ts)
 - [src/app/fighter-bodies.test.ts](../src/app/fighter-bodies.test.ts)
 - [src/app/ford-input.ts](../src/app/ford-input.ts) +test
+- [src/app/ford-save-snapshot.ts](../src/app/ford-save-snapshot.ts)
 - [src/app/ford-save.ts](../src/app/ford-save.ts) +test
 - [src/app/generated-arrival.scenario.test.ts](../src/app/generated-arrival.scenario.test.ts)
 - [src/app/ground-tile.worker.ts](../src/app/ground-tile.worker.ts)
@@ -65,6 +66,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-wild-loot.ts](../src/app/region-wild-loot.ts) +test
 - [src/app/right-click.ts](../src/app/right-click.ts) +test
 - [src/app/save-moved.ts](../src/app/save-moved.ts) +test +scenario
+- [src/app/save-preview.test.ts](../src/app/save-preview.test.ts)
 - [src/app/save-rejected-garments.ts](../src/app/save-rejected-garments.ts) +test
 - [src/app/save-v10.fixture.json](../src/app/save-v10.fixture.json)
 - [src/app/starting-inventory.test.ts](../src/app/starting-inventory.test.ts)
@@ -129,6 +131,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/ford-light.ts](../src/render/ford-light.ts) +test
 - [src/render/ford-pawns.ts](../src/render/ford-pawns.ts)
 - [src/render/ford-plants.ts](../src/render/ford-plants.ts)
+- [src/render/frame-capture.ts](../src/render/frame-capture.ts) +test
 - [src/render/ground-details.ts](../src/render/ground-details.ts)
 - [src/render/ground-variation.ts](../src/render/ground-variation.ts) +test
 - [src/render/member-spread.ts](../src/render/member-spread.ts) +test
@@ -292,7 +295,9 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/item-icons.ts](../src/ui/item-icons.ts)
 - [src/ui/item-labels.ts](../src/ui/item-labels.ts)
 - [src/ui/item-tile.ts](../src/ui/item-tile.ts)
-- [src/ui/load-menu.ts](../src/ui/load-menu.ts)
+- [src/ui/load-detail.ts](../src/ui/load-detail.ts)
+- [src/ui/load-list.ts](../src/ui/load-list.ts) +test
+- [src/ui/load-menu.css](../src/ui/load-menu.css)
 - [src/ui/loading.css](../src/ui/loading.css)
 - [src/ui/loot-hud.css](../src/ui/loot-hud.css)
 - [src/ui/loot-panel.ts](../src/ui/loot-panel.ts)

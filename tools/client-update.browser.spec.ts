@@ -240,10 +240,11 @@ test("offers the deployed build and reloads with the save created on the old bui
 		);
 		const slot = page
 			.getByRole("dialog", { name: "Charger une partie" })
+			.getByRole("navigation")
 			.getByRole("link");
 		await expect(slot).toHaveCount(1);
 		await expect(slot).toContainText(savedTime);
-		// A click on the card opens its actions; the Charger link starts the game.
+		// A click on the row selects it; the Charger link of its detail starts the game.
 		await click(page, slot);
 		await click(
 			page,
