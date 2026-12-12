@@ -136,15 +136,14 @@ test.describe(() => {
 			"parchment",
 		);
 		await capture("home", "parchment");
-		await mouseClick(
-			page,
-			page.getByRole("button", { name: "Crépuscule", exact: true }),
-		);
+		// With no changelog, the theme buttons can sit below the fold.
+		await page.getByRole("button", { name: "Crépuscule", exact: true }).click();
 		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 		await capture("home", "dusk");
-		await mouseClick(
-			page,
-			page.getByRole("button", { name: "Parchemin", exact: true }),
+		await page.getByRole("button", { name: "Parchemin", exact: true }).click();
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"parchment",
 		);
 
 		// Save metadata, dialog controls and focus restoration are independent of the theme.

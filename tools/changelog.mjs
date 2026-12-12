@@ -72,10 +72,10 @@ if (
 	process.argv[1] &&
 	import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-	const cache = new URL("../.cache/", import.meta.url);
+	const cache = new URL("../src/ui/.cache/", import.meta.url);
 	const output = new URL("changelog.generated.js", cache);
 	const source = [
-		"/** @type {readonly import('../src/ui/news-card').NewsEntry[]} */",
+		"/** @type {readonly import('../news-card').NewsEntry[]} */",
 		`export const changelog = ${JSON.stringify(readChangelog(), null, "\t")};`,
 		"",
 	].join("\n");

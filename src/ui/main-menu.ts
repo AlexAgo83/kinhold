@@ -1,4 +1,4 @@
-import { changelog } from "../../.cache/changelog.generated.js";
+import { changelog } from "./.cache/changelog.generated.js";
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
 import type { fordPreferences } from "./ford-preferences";

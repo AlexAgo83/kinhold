@@ -33,6 +33,7 @@ const steps = [
 		"--",
 		"tools/capture-themes.test.ts",
 	],
+	["Changelog", process.execPath, npm, "test", "--", "tools/changelog.test.ts"],
 	["Privacy", process.execPath, npm, "test", "--", "tools/privacy.test.ts"],
 	[
 		"Localization and asset licenses",
