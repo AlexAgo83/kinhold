@@ -27,9 +27,10 @@ test("residents move only as far as they can walk, near the company and out of s
 			if (!from) continue;
 			const moved = Math.hypot(resident.x - from.x, resident.y - from.y);
 			if (moved > 0.01) moves++;
-			expect(moved, `resident ${index} at ${clock.toFixed(2)} h (${resident.doing})`).toBeLessThanOrEqual(
-				reach(dt),
-			);
+			expect(
+				moved,
+				`resident ${index} at ${clock.toFixed(2)} h (${resident.doing})`,
+			).toBeLessThanOrEqual(reach(dt));
 		}
 	}
 	// They did move: the day's work and the walks to the beds.
