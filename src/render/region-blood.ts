@@ -7,6 +7,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { MapPoint } from "../sim/point";
+import { faceGround } from "./world-handedness";
 
 const stainLimit = 80;
 const trailLimit = 48;
@@ -107,7 +108,7 @@ export function regionBlood(
 	let nextDrop = 0;
 
 	function makeStain(kind: StainKind): Stain {
-		const mesh = new Mesh(stainNames[kind], scene);
+		const mesh = faceGround(new Mesh(stainNames[kind], scene));
 		mesh.material = red;
 		mesh.isPickable = false;
 		mesh.hasVertexAlpha = true;
