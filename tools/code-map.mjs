@@ -1,8 +1,12 @@
 // The code map groups a module with the tests that sit beside it, so the file stays short as the code base grows.
 const modulePattern = /\.(?:[cm]?ts|[cm]?js|css|json|ftl|sh)$/;
+// The standalone handedness probe and its generated reference are indexed in the design note.
+const handednessBaseline =
+	/^tools\/(?:handedness-baseline(?:-invariants)?\.mjs|handedness-baseline\.scenario\.test\.ts|reference\/handedness-baseline\.json)$/;
 const scanned = (path) =>
 	(/^(src|server|content|tools)\//.test(path) || /\.config\.ts$/.test(path)) &&
-	modulePattern.test(path);
+	modulePattern.test(path) &&
+	!handednessBaseline.test(path);
 
 /** The test kinds a module can carry, with the suffix of the file that holds them, in marker order. */
 const kinds = [

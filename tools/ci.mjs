@@ -26,6 +26,14 @@ const steps = [
 		"tools/architecture.test.ts",
 	],
 	[
+		"Handedness baseline",
+		process.execPath,
+		npm,
+		"test",
+		"--",
+		"tools/handedness-baseline.scenario.test.ts",
+	],
+	[
 		"Capture themes",
 		process.execPath,
 		npm,
