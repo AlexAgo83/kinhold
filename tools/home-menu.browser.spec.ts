@@ -63,6 +63,43 @@ function menu(page: Page) {
 	return { home, openLoad, load, openSettings, settings };
 }
 
+for (const viewport of [
+	{ width: 1366, height: 768 },
+	{ width: 1920, height: 1080 },
+]) {
+	for (const scale of [85, 100]) {
+		test(`fits the title and menu at ${viewport.width}px and ${scale}%`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(viewport);
+			await page.evaluate((value) => {
+				localStorage.setItem("kinfall.ford.scale", String(value));
+			}, scale);
+			await page.reload();
+
+			await expect(
+				page.getByRole("heading", { name: "Kinhold", level: 1, exact: true }),
+			).toBeVisible();
+			await expect(page.locator(".kf-menu__subtitle")).toHaveCount(0);
+			const { home } = menu(page);
+			await expect(home).toBeInViewport({ ratio: 1 });
+			const box = await home.boundingBox();
+			// Preserve the card's original desktop position within one CSS pixel.
+			expect(Math.abs((box?.y ?? -1) - (282 * scale) / 100)).toBeLessThan(1);
+			const shell = page.locator(".kf-menu");
+			await expect
+				.poll(() =>
+					shell.evaluate(
+						(root) =>
+							root.scrollWidth <= root.clientWidth &&
+							root.scrollHeight <= root.clientHeight,
+					),
+				)
+				.toBe(true);
+		});
+	}
+}
+
 test.describe(() => {
 	const viewport = { width: 1366, height: 768 };
 	test.use({ viewport });
@@ -136,7 +173,6 @@ test.describe(() => {
 			"parchment",
 		);
 		await capture("home", "parchment");
-		// With no changelog, the theme buttons can sit below the fold.
 		await page.getByRole("button", { name: "Crépuscule", exact: true }).click();
 		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 		await capture("home", "dusk");
@@ -176,10 +212,9 @@ test.describe(() => {
 		await expect(settings.locator("select")).toHaveCount(0);
 		await expect(settings).toBeVisible();
 		await capture("settings", "parchment");
-		await mouseClick(
-			page,
-			settings.getByRole("button", { name: "Valeur suivante pour Thème" }),
-		);
+		await settings
+			.getByRole("button", { name: "Valeur suivante pour Thème" })
+			.click();
 		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 		await expect(settings).toBeVisible();
 		await capture("settings", "dusk");
