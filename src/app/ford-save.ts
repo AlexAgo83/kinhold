@@ -248,6 +248,14 @@ export type SaveSlot = {
 	place: "ford" | "thistlewake";
 	/** A name the player gave this saved game; the leader's name shows without one. */
 	label?: string;
+	/** Seconds of play when it was saved; older saves do not know them. */
+	playSeconds?: number;
+	/** A small JPEG data URL of the game when it was saved; only the newest saves keep one. */
+	preview?: string;
+	/** The named place the company stood in, when it stood in one. */
+	placeName?: string;
+	/** The version an older game saved before it was upgraded, kept to mark the save as older. */
+	fromVersion?: number;
 };
 
 const legacyKey = "kinfall.save";
@@ -285,7 +293,14 @@ function readStorage(key: string): unknown {
 
 function upgradeSlot(slot: SaveSlot | null): SaveSlot | null {
 	const save = upgradeSave(slot?.save);
-	return slot && save ? { ...slot, save } : null;
+	if (!slot || !save) return null;
+	const stored = (slot.save as { version?: unknown }).version;
+	const fromVersion =
+		slot.fromVersion ??
+		(typeof stored === "number" && stored < save.version ? stored : undefined);
+	return fromVersion === undefined
+		? { ...slot, save }
+		: { ...slot, save, fromVersion };
 }
 
 function validSlot(slot: SaveSlot | null): slot is SaveSlot {

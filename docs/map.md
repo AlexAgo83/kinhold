@@ -292,7 +292,9 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/item-icons.ts](../src/ui/item-icons.ts)
 - [src/ui/item-labels.ts](../src/ui/item-labels.ts)
 - [src/ui/item-tile.ts](../src/ui/item-tile.ts)
-- [src/ui/load-menu.ts](../src/ui/load-menu.ts)
+- [src/ui/load-detail.ts](../src/ui/load-detail.ts)
+- [src/ui/load-list.ts](../src/ui/load-list.ts) +test
+- [src/ui/load-menu.css](../src/ui/load-menu.css)
 - [src/ui/loading.css](../src/ui/loading.css)
 - [src/ui/loot-hud.css](../src/ui/loot-hud.css)
 - [src/ui/loot-panel.ts](../src/ui/loot-panel.ts)
