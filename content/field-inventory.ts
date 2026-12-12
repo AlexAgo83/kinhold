@@ -55,7 +55,22 @@ export const fieldItems: ItemDefinitions = {
 	shirt: { width: 2, height: 2, grams: 300, slots: ["under"] },
 	cloak: { width: 2, height: 2, grams: 1800, slots: ["back"] },
 	hood: { width: 2, height: 1, grams: 400, slots: ["head"] },
-	gloves: { width: 1, height: 1, grams: 200, slots: ["hands"] },
+	gloves: { width: 1, height: 1, grams: 200, slots: ["hands"] },	shortCloak: { width: 2, height: 2, grams: 1200, slots: ["back"] },
+	furMantle: { width: 2, height: 2, grams: 2400, slots: ["back"] },
+	longTunic: { width: 2, height: 2, grams: 600, slots: ["under"] },
+	paddedUndershirt: { width: 2, height: 2, grams: 800, slots: ["under"] },
+	jerkin: { width: 2, height: 2, grams: 2800, slots: ["torso"] },
+	brigandine: { width: 2, height: 2, grams: 4600, slots: ["torso"] },
+	ropeBelt: { width: 1, height: 1, grams: 100, slots: ["belt"] },
+	leatherBelt: { width: 2, height: 1, grams: 300, slots: ["belt"] },
+	pouchBelt: { width: 2, height: 1, grams: 500, slots: ["belt"] },
+	woolTrousers: { width: 2, height: 2, grams: 1300, slots: ["legs"] },
+	leatherChausses: { width: 2, height: 2, grams: 1800, slots: ["legs"] },
+	mittens: { width: 1, height: 1, grams: 100, slots: ["hands"] },
+	gauntlets: { width: 1, height: 1, grams: 700, slots: ["hands"] },
+	satchel: { width: 2, height: 2, grams: 500, slots: ["pack"] },
+	frameRucksack: { width: 3, height: 3, grams: 1800, slots: ["pack"] },
+	sandals: { width: 2, height: 1, grams: 500, slots: ["feet"] },
 };
 
 /** The figure garment each wearable item shows while it sits in its slot. */

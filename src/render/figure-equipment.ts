@@ -1,4 +1,5 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { lookOf } from "../../content/item-looks";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { type FaceShape, shapeFace } from "./face-shape";
@@ -150,9 +151,16 @@ export type WearStyle = [
 ];
 export function wear(
 	outfit: ReturnType<typeof outfitNodes>,
-	worn: ReadonlySet<string>,
+	wornKinds: ReadonlySet<string>,
 	...[head, hair, beard, face]: WearStyle
 ) {
+	// A derived kind (a short cape, a jerkin) is drawn as the kind it derives from, any `:slot` suffix kept.
+	const worn = new Set(
+		[...wornKinds].map((name) => {
+			const [kind = name, ...rest] = name.split(":");
+			return [lookOf(kind), ...rest].join(":");
+		}),
+	);
 	for (const [name, node] of outfit.garments) {
 		// `shirt@tunic` is the part of the shirt the tunic covers; `pack+cloak` the pack worn over the cloak.
 		const [shell = name, cover] = name.split("@");

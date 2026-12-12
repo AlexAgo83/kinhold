@@ -1,3 +1,4 @@
+import { lookOf } from "../../content/item-looks";
 import { element, icon, path } from "./dom";
 
 // Rendered from the figure's garment pieces and carried items by tools/animation/render_item_icons.py.
@@ -38,7 +39,7 @@ const bundle = "M5 8h14v11H5zM5 8l3-4h8l3 4M10 12h4";
 
 /** The item's picture, decorative beside its written name: its rendered icon, or a line bundle. */
 export function itemIcon(kind: string): Element[] {
-	const src = icons[kind];
+	const src = icons[lookOf(kind)];
 	if (!src) {
 		const drawn = icon(24, path(bundle));
 		drawn.classList.add("kf-item-icon", "kf-item-icon--line");

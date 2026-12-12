@@ -42,6 +42,22 @@ export const chestTable = [
 	"pack",
 	"bandages",
 	"rations",
+	"shortCloak",
+	"furMantle",
+	"longTunic",
+	"paddedUndershirt",
+	"jerkin",
+	"brigandine",
+	"ropeBelt",
+	"leatherBelt",
+	"pouchBelt",
+	"woolTrousers",
+	"leatherChausses",
+	"mittens",
+	"gauntlets",
+	"satchel",
+	"frameRucksack",
+	"sandals",
 ] as const;
 
 /** Three to five things from the chest table, laid out in a 6 by 4 chest. */
