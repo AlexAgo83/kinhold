@@ -329,6 +329,25 @@ Captures (`biome-look:start-pair-<place>`, a worker host with an NVIDIA card, li
 
 Five changes were measured against the plateau and none moved its drainage past 0.29: creases on the broad crests of the hills, a valley floor falling 4 percent towards the river, a creased grain (curvature 1.5 to 1.7 times baked), finer folds on the broad crease floors, and ravine nodes moved off the lattice. Read on the hillshades, the cause is not a parameter: the baked hills are cut by a branching network of gullies every 30 to 60 m, and the generated ones are smooth slopes with a grain. Seeds 7 and 1234 drain because their slopes are steady; the plateau of seed 11 drains only through such a network. The straight lines at right angles on the seed 11 hillshade do not move with the ravine nodes; where they come from is not checked. Bringing the plateau in band needs an erosion pass at that scale, a step of its own.
 
+### Planting of the generated start (M-2064)
+
+The generated start looked bare beside the baked square. Both are planted by the same rules (`src/render/ford-plants.ts`): every plant is at home in proportion to the meadow share of the ground mix, its clumps and the river banks. The plants were not missing; the meadow was. A slope wore the generated ground to bare earth at the plain rate (squared slope times 4), so the four start tiles kept a meadow share of 0.47 to 0.81 with 10 to 38 percent of the ground under 0.3, where the baked tiles keep 0.79 to 0.83 and none under 0.3. Thistlewake's meadow now wears at half that rate (`thistleSteepRate` 2 in `tile-field.ts`, weighted by the Thistlewake profile; heights unchanged, the ground checksum of the fixed tile re-pinned). The generated start also hands its own river to the plants and the ground: the region scene passed the baked river to both, so plants kept off a river that is not there and grew on the generated one.
+
+Measured with `node tools/flora-density.mjs` on a worker (load under 1), tiles 0,0 to 1,1, expected plants per hectare (a 100 m square) with the patchiness of each kind (spread of its count between the 100 m squares, over its mean):
+
+| Kind | Baked | Seed 7 | Seed 11 | Seed 1234 |
+|---|---|---|---|---|
+| Grass | 90.7 (0.18) | 85.1 (0.26) | 91.0 (0.24) | 95.7 (0.20) |
+| Flowers | 1.8 (0.25) | in band | in band | in band |
+| Weeds | 1.9 (0.31) | 2.1 (0.45) | 1.9 (0.47) | 1.7 (0.37) |
+| Ferns | 0.2 (0.57) | in band | in band | in band |
+| Shrubs | 3.3 (0.34) | in band | in band | in band |
+| Rocks | 8.9 (0.38) | 10.7 (0.60) | 8.8 (0.66) | 7.4 (0.50) |
+| Wood | 0.1 (0.75) | in band | in band | in band |
+| Trees | 0.1 (0.44) | in band | in band | in band |
+
+Every kind of every seed lands within 25 percent of the baked density (the tool exits 1 otherwise); at the plain rate the rocks of seed 1234 sat at 0.74 with a gentler rate of 1.5 and the grass of the hills was thin everywhere. The same plants are built as on the baked square, so the build cost per 100 m is the baked one. The generated ground is a little patchier (rocks 0.50 to 0.66 against 0.38): its slopes vary more than the baked ones.
+
 ### Gullies between the ravines (M-2056)
 
 The generated hills were smooth between the 32 m ravines, hundreds of metres apart, where the baked ones are cut by gullies every 30 to 60 m. The water now runs twice over the start hills (`erosion.ts`, shared by both passes): the ravines on the 32 m lattice as before, then the gullies on a 16 m grid. The gullies' ground is the 32 m ground less the ravines already cut, with a 48 m roll of 2 m that gathers the water of an even slope into branches; a gully forms where about a fifth of a hectare drains through one line (6 cells of 256 m²), cuts up to 2.5 m with the root of its water, and its nodes are moved up to 5 m off the grid by a hash, so its runs read as curves and not as a circuit board of 0, 45 and 90 degree steps. The grain is calmed by up to 60 percent on the floor of a ravine or gully, where its bumps left pits.

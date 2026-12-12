@@ -96,7 +96,7 @@ const thistleProfile = profiles.indexOf(thistlewake);
  * hills where the baked square keeps a meadow, and plants grow on the meadow share (M-2064).
  */
 const steepRate = 4;
-const thistleSteepRate = 1.5;
+const thistleSteepRate = 2;
 const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
