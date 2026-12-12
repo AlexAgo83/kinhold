@@ -136,7 +136,7 @@ try {
 				await page.waitForTimeout(1000);
 			}
 			await page.waitForTimeout(8000);
-			const file = `handedness-${handedness}-${name}.png`;
+			const file = `handedness-${handedness.replace(/[^a-z0-9-]/g, "_")}-${name}.png`;
 			const png = await page.screenshot({
 				path: fileURLToPath(new URL(file, out)),
 			});
@@ -227,7 +227,7 @@ try {
 		if (Math.abs(result.coverageMirrored - result.coverageStandard) > 0.02)
 			failed = true;
 		writeFileSync(
-			fileURLToPath(new URL(`handedness-${mode}-${name}.json`, out)),
+			fileURLToPath(new URL(`handedness-${mode.replace(/[^a-z0-9-]/g, "_")}-${name}.json`, out)),
 			JSON.stringify({ view: name, mode, ...result }),
 		);
 	}

@@ -38,6 +38,8 @@ try {
 				);
 				if (process.env.KH_DUMP && bearing === "north" && !standard)
 					console.log(names.filter((name) => /hand|foot|toe|head|hip|root|pelvis/i.test(name)).join(", "));
+				if (process.env.KH_DUMP && bearing === "east")
+					console.log(label, JSON.stringify({ L: at["hand.L"], R: at["hand.R"], hips: at.hips, root: at.root, fL: at["foot.L"], fR: at["foot.R"] }));
 				const handL = at["hand.L"];
 				const handR = at["hand.R"];
 				const footL = at["foot.L"];
