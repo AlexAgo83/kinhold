@@ -8,6 +8,7 @@ import {
 	fruitOf,
 	fullBerries,
 	herbLook,
+	herbPatchRadius,
 	plantTriangles,
 } from "./bush-variation";
 
@@ -52,7 +53,9 @@ test("an herb patch mixes species, always with leaves and a flowering stem", () 
 		expect(plants.length).toBeGreaterThanOrEqual(3);
 		expect(plants.some(({ model }) => flowering(model))).toBe(true);
 		expect(plants.some(({ model }) => !flowering(model))).toBe(true);
-		for (const { x, z } of plants) expect(Math.hypot(x, z)).toBeLessThan(0.51);
+		// Each plant, squeezed to its width and set off the centre, stays within the patch's reach.
+		for (const { x, z, width } of plants)
+			expect(Math.hypot(x, z) + width / 2).toBeLessThanOrEqual(herbPatchRadius);
 	}
 });
 
