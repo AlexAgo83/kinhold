@@ -340,18 +340,6 @@
 	pointer-events: none;
 }
 
-/* The zoom slider: a vertical track down the right edge of the view, the top end nearest. */
-.kf-creator__zoom {
-	position: absolute;
-	inset: var(--space-4) var(--space-3) calc(var(--space-4) * 4) auto;
-	width: 28px;
-	margin: 0;
-	writing-mode: vertical-lr;
-	direction: rtl;
-	accent-color: var(--ink);
-	cursor: pointer;
-}
-
 .kf-creator__bar {
 	position: absolute;
 	inset: auto auto var(--space-4) 50%;

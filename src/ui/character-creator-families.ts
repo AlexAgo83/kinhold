@@ -336,12 +336,7 @@ export function creatorFamilies(
 	}
 	// Keep saved face choices until the corresponding model offers its styles.
 	updateSilhouette();
-	for (const update of [
-		...ranges,
-		...faceRanges,
-		skin.update,
-		...grids,
-	])
+	for (const update of [...ranges, ...faceRanges, skin.update, ...grids])
 		update();
 	let styles: FaceStyles;
 	return {

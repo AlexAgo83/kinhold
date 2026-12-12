@@ -1,6 +1,7 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import type { Preview } from "./character-creator-families";
 import { element, icon, path } from "./dom";
+import "./character-creator-zoom.css";
 import { settingButton } from "./settings-stepper";
 
 export function creatorPreviewPane(
@@ -30,7 +31,9 @@ export function creatorPreviewPane(
 
 	const preview = createPreview(canvas);
 	// The slider reads high when close, as an upward slide reads as nearer.
-	zoom.addEventListener("input", () => preview.zoom(1 - Number(zoom.value) / 1000));
+	zoom.addEventListener("input", () =>
+		preview.zoom(1 - Number(zoom.value) / 1000),
+	);
 	preview.onZoom((level) => {
 		zoom.value = String(Math.round((1 - level) * 1000));
 	});
