@@ -37,7 +37,13 @@ export type ItemLocation = GridPosition | EquipmentSlot;
 export type Inventory = {
 	width: number;
 	height: number;
-	items: { id: string; kind: string; at: ItemLocation }[];
+	items: {
+		id: string;
+		kind: string;
+		at: ItemLocation;
+		/** The Cooking level of whoever cooked it, so eating it feeds more; absent on raw food and old saves. */
+		cookedAt?: number;
+	}[];
 };
 
 export function itemDefinition(

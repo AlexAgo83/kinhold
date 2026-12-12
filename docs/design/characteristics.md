@@ -64,4 +64,9 @@ Every attribute starts at 10, and every skill at 1. The creator then adds:
 The field session uses the saved origin and trade when available. New characters and legacy saves without these fields start as Lowkin scouts of Thistlewake. The first squad member trains Agility by running, Toughness by walking with a load, Strength by carrying near the limit or gathering wood, Perception by searching the mill chest, and Medicine by using a bandage. Carry capacity uses Strength. Movement pace uses Agility and the encumbrance tier. Other practice actions are available to simulation callers as their gameplay is added.
 
 Each activity supplies its difficulty and the game hour. Higher levels require increasingly more practice per level. Each level rise records its game hour, emits a journal event and can mark the skill for the following 24 in-game hours. Saving keeps levels, partial experience and the last practice action.
+
+### Skill effects in the field
+
+- **Medicine.** The Medicine level of the member who uses a treat item, not the patient, scales the healing: the hours taken off a wound are the item's value times `1 + level / 100`. Level 1 is almost unchanged and level 100 doubles it. A bandage still stops bleeding first.
+- **Cooking.** Cooking an item records the cook's Cooking level on it (`cookedAt`, optional, absent on raw food and on old saves, which read as 0). Eating it restores its food value times `1 + cookedAt / 200`, so a level 100 cook feeds one and a half times as much.
 - **Stealth.** The distance at which a wanderer notices a member is multiplied by `1 - 0.4 * level / 100`, so level 1 is almost unchanged and level 100 cuts it by 40 percent, on top of the gait factor. Travelling at the sneak gait practises Stealth with the effort of the leg.
