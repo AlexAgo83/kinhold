@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
+import { checkSettingsFit } from "./region-browser-settings";
+
 const { version, commit } = JSON.parse(
 	readFileSync(
 		new URL("../.cache/browser-dist/version.json", import.meta.url),
@@ -108,4 +110,11 @@ test("keeps camera and combat settings across reload and resets them", async ({
 	await game.click();
 	await expect(pause).toBeChecked();
 	await expect(jump).not.toBeChecked();
+});
+
+test("keeps settings in the viewport from home and pause across scales and themes", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await checkSettingsFit(page);
 });
