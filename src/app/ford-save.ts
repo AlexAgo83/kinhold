@@ -374,9 +374,28 @@ export function listSaves(): SaveSlot[] {
 	return slots;
 }
 
-export function readSave(id?: string): RegionSave | undefined {
+export function readSlot(id?: string): SaveSlot | undefined {
 	const slots = listSaves();
-	return (id ? slots.find((slot) => slot.id === id) : slots[0])?.save;
+	return id ? slots.find((slot) => slot.id === id) : slots[0];
+}
+
+export function readSave(id?: string): RegionSave | undefined {
+	return readSlot(id)?.save;
+}
+
+/** How many saves keep their screenshot; older ones lose it first, to stay within the storage quota. */
+export const previewLimit = 12;
+
+/** Drops the screenshots of every save past the newest `previewLimit` that have one. */
+export function keepNewestPreviews(slots: readonly SaveSlot[]): SaveSlot[] {
+	let kept = 0;
+	return slots.map((slot) => {
+		if (!slot.preview) return slot;
+		kept += 1;
+		if (kept <= previewLimit) return slot;
+		const { preview: _, ...rest } = slot;
+		return rest;
+	});
 }
 
 // randomUUID exists only in secure contexts; the game is also served over plain http on a LAN.
@@ -385,7 +404,11 @@ const slotId = () =>
 	`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** One new slot per manual save. The legacy slot remains readable in its original key. */
-export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
+export function writeSave(
+	save: RegionSave,
+	place: SaveSlot["place"],
+	extra: Pick<SaveSlot, "playSeconds" | "preview"> = {},
+) {
 	try {
 		const slot: SaveSlot = {
 			id: slotId(),
@@ -393,9 +416,16 @@ export function writeSave(save: RegionSave, place: SaveSlot["place"]) {
 			savedAt: Date.now(),
 			kind: "manual",
 			place,
+			...extra,
 		};
-		const slots = listSaves().filter(({ id }) => id !== "legacy");
-		localStorage.setItem(slotsKey, JSON.stringify([slot, ...slots]));
+		const slots = [slot, ...listSaves().filter(({ id }) => id !== "legacy")];
+		try {
+			localStorage.setItem(slotsKey, JSON.stringify(keepNewestPreviews(slots)));
+		} catch {
+			// A full storage never costs the save itself: write it again without any screenshot.
+			const bare = slots.map(({ preview: _, ...rest }) => rest);
+			localStorage.setItem(slotsKey, JSON.stringify(bare));
+		}
 		return true;
 	} catch {
 		return false;

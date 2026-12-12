@@ -32,3 +32,11 @@ Every field the screen adds to a slot is optional, so old saves load unchanged a
 The member initials come from the company stored in the save itself.
 
 A save without a screenshot shows a plain parchment block tinted by its place, with the place name in the detail panel.
+
+## Screenshot
+
+Each save renders one extra frame and reads the canvas in the same task, so the engine needs no `preserveDrawingBuffer` and no frame pays for it (`src/render/frame-capture.ts`). The frame is cropped to 16:9, scaled to 480 x 270 and encoded as JPEG at quality 0.7.
+
+Only the 12 newest saves keep their screenshot, so local storage stays within its quota. If the storage is still full, the save is written again without any screenshot, and a failed capture leaves a save without one. A screenshot never costs a save.
+
+Play time is the wall-clock time of each session, added to the loaded save's play time.

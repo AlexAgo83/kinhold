@@ -11,7 +11,7 @@ import { mountShell, mountWindowNotice } from "../ui/mount-shell";
 import { finishesOff, loadSettings } from "../ui/settings";
 import { menuTracks, playAmbient } from "./ambient-music";
 import { startClientUpdates } from "./client-update";
-import { deleteSave, listSaves, readSave, renameSave } from "./ford-save";
+import { deleteSave, listSaves, readSlot, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
 import { APP_VERSION } from "./version";
 
@@ -49,11 +49,11 @@ export function bootstrap(): void {
 	mountWindowNotice(translator);
 	const query = new URLSearchParams(location.search);
 	if (query.get("region") === "1") {
-		const saved =
+		const slot =
 			query.get("load") === "1"
-				? readSave(query.get("slot") ?? undefined)
+				? readSlot(query.get("slot") ?? undefined)
 				: undefined;
-		const loaded = saved;
+		const loaded = slot?.save;
 		const canvas = mountShell(translator, APP_VERSION, false);
 		const loading = showLoading(
 			translator,
@@ -61,7 +61,13 @@ export function bootstrap(): void {
 		);
 		void import("./region-session")
 			.then(({ startRegionSession }) =>
-				startRegionSession(canvas, translator, updates, loaded),
+				startRegionSession(
+					canvas,
+					translator,
+					updates,
+					loaded,
+					slot?.playSeconds,
+				),
 			)
 			.finally(loading.done);
 		return;
