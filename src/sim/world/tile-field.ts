@@ -1,7 +1,7 @@
 import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
-import { type BiomeProfile, smoothstep } from "./biome-profile";
+import type { BiomeProfile } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import { thistlewake } from "./biome-thistlewake";
 import {
@@ -31,7 +31,7 @@ import { packSalt } from "./salt-ground";
 import { ravineAt, ravineField, ravineWithin } from "./start-drainage";
 import {
 	carvingValley,
-	startFord,
+	startBedAt,
 	startRiverDistanceSquared,
 	startRiverTouches,
 	startValley,
@@ -138,6 +138,8 @@ type Lattice = {
 	ravines?: Float64Array;
 	/** Per lattice cell, whether a ravine cuts it: a sample of a cell without one reads no ravine. */
 	ravineCells?: Uint8Array;
+	/** With the start profile, the start river's bed at the lattice points near it (startBedAt). */
+	bed?: Float64Array;
 };
 
 /**
@@ -178,7 +180,6 @@ export function generateTile(
 			originX + tileSize + waterMargin,
 			originY + tileSize + waterMargin,
 		);
-	const ford = startFord(seed);
 	const wet =
 		startRiver ||
 		waterwaysTouch(
@@ -215,31 +216,36 @@ export function generateTile(
 				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
 				// than a point within the river's carving reach (100 m) and a cell diagonal of the sample would, the
 				// sample is beyond that reach, so its search is skipped (the bilinear read is a mean of the corners).
-				const river =
+				const start =
 					startRiver &&
-					lattice.valley &&
-					bilinear(lattice.valley) <= searchValley
-						? Math.min(
-								riverDistanceSquared(waters, x, y),
-								startRiverDistanceSquared(seed, x, y),
-							)
-						: riverDistanceSquared(waters, x, y);
+					lattice.bed &&
+					bilinear(lattice.valley as Float64Array) <= searchValley
+						? startRiverDistanceSquared(seed, x, y)
+						: Number.POSITIVE_INFINITY;
+				// Its bed, read while the cell is still located (carve may locate it again for a road).
+				const bed =
+					start < channelReach * channelReach && lattice.bed
+						? bilinear(lattice.bed)
+						: 0;
+				const outer = riverDistanceSquared(waters, x, y);
 				const road = roadDistanceSquared(waters, x, y);
-				riverSquared[at] = river;
+				riverSquared[at] = Math.min(outer, start);
 				roadSquared[at] = road;
-				// At the ford the channel is shallow enough to wade.
-				const depth =
-					startRiver && river < channelReach * channelReach
-						? channelDepth *
-							(fordDepth +
-								(1 - fordDepth) *
-									smoothstep(
-										fordReach,
-										fordFade,
-										Math.sqrt((x - ford.x) ** 2 + (y - ford.y) ** 2),
-									))
-						: channelDepth;
-				height = carve(height, lattice, x, y, tx, ty, river, road, depth);
+				height = carve(
+					height,
+					lattice,
+					x,
+					y,
+					tx,
+					ty,
+					outer,
+					road,
+					channelDepth,
+				);
+				// The river across the start square is cut down to its bed, which only falls downstream and keeps
+				// the ford shallow enough to wade (startBedAt); ground already under the bed is left as it is.
+				if (start < channelReach * channelReach)
+					height -= Math.max(0, height - bed) * falloff(start, channelReach);
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
 				const share =
@@ -430,6 +436,7 @@ function coarseLattice(
 		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
 	const ravines = valley ? ravineField(seed) : undefined;
 	const ravineCells = valley ? new Uint8Array(count) : undefined;
+	const bed = valley ? new Float64Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
 	const profiledBiome =
@@ -446,6 +453,9 @@ function coarseLattice(
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
 			if (valley) valley[index] = startValley(seed, x, y);
+			// The start river's bed, wherever a sample of a cell of this point may be within its carving reach.
+			if (bed && (valley?.[index] as number) <= searchValley)
+				bed[index] = startBedAt(seed, x, y, channelDepth);
 			if (ravineCells && ravines)
 				ravineCells[index] = ravineWithin(ravines, x, y, coarseCell) ? 1 : 0;
 			let swing = 0;
@@ -488,6 +498,7 @@ function coarseLattice(
 		valley,
 		ravines,
 		ravineCells,
+		bed,
 	};
 }
 
@@ -697,10 +708,6 @@ function carve(
 const crustBed = 0.85;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
-/** The share of that depth left at the ford of the start square, and how far its shallows reach, in metres. */
-const fordDepth = 0.15;
-const fordReach = 25;
-const fordFade = 90;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */
 const waterMargin = 72;
 
