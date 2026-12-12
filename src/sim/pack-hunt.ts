@@ -57,7 +57,9 @@ export function aimHostiles(
 				standingDog(other),
 		);
 	const range = (dog: Dog, member: Prey) =>
-		alerted(dog) ? sight : aggro(dog, member.gait);
+		alerted(dog)
+			? sight
+			: aggro(dog, member.gait, member.profile.stats.stealth.level);
 	const seen = (dog: Dog, prey: number) => {
 		const member = company[prey];
 		return (

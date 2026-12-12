@@ -131,3 +131,12 @@ test("wandering wolves and raiders that meet fight each other until one side giv
 	);
 	expect(over()).toBe(true);
 });
+
+test("a higher Stealth level shortens the distance a wanderer notices a member from", () => {
+	const [wolf] = findBand(5, 0, true) as [Dog];
+	expect(aggro(wolf, "walk", 100)).toBeCloseTo(aggro(wolf, "walk", 0) * 0.6);
+	expect(aggro(wolf, "walk", 100)).toBeLessThan(aggro(wolf, "walk", 1));
+	// Level 1 is almost unchanged, and it is the default.
+	expect(aggro(wolf, "walk", 1)).toBe(aggro(wolf, "walk"));
+	expect(aggro(wolf, "walk", 1) / aggro(wolf, "walk", 0)).toBeGreaterThan(0.99);
+});

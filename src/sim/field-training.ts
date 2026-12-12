@@ -55,6 +55,7 @@ export function fieldTraining(
 			const load = weight / limit();
 			exert(profile, effort, gait === "run");
 			if (gait === "run") practice("run", effort, point);
+			if (gait === "sneak") practice("sneak", effort, point);
 			if (load >= 0.8) practice("carry", effort * load, point);
 			else if (load >= 0.5) practice("loadedWalk", effort * load, point);
 			if (order === "gather") practice("chop", 1, point);
