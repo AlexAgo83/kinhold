@@ -260,11 +260,16 @@
 	flex-direction: column;
 	gap: var(--space-2);
 	padding: var(--space-4) var(--space-6);
-	overflow-y: auto;
+	overflow: hidden;
 	color: var(--ink);
 }
 
-.kf-save-detail__shot {
+/* The actions stay in view: the facts scroll when the panel is short. */
+.kf-save-detail > * {
+	flex: none;
+}
+
+.kf-save-detail > .kf-save-detail__shot {
 	flex: 0 1 auto;
 	min-height: 72px;
 	font-size: 28px;
@@ -292,7 +297,10 @@
 	color: var(--ink-muted);
 }
 
-.kf-save-detail__facts {
+.kf-save-detail > .kf-save-detail__facts {
+	flex: 0 1 auto;
+	min-height: 0;
+	overflow-y: auto;
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--space-2) var(--space-6);
@@ -414,7 +422,11 @@
 		display: none;
 	}
 
-	.kf-save-detail__facts {
+	.kf-save-detail > .kf-save-detail__facts {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.kf-save-detail h3 {
+		font-size: 30px;
 	}
 }
