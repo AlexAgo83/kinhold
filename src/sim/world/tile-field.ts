@@ -344,6 +344,15 @@ export function generateTile(
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
 	const run = spacing * 2;
+	// Thistlewake's weight on the lattice: read once where it is the same over the whole tile (the usual case).
+	const meadowLattice = lattice.profileActive[thistleProfile]
+		? (lattice.profileWeight[thistleProfile] as Float64Array)
+		: undefined;
+	const meadowEven = !meadowLattice
+		? 0
+		: meadowLattice.every((weight) => weight === meadowLattice[0])
+			? (meadowLattice[0] as number)
+			: undefined;
 	for (let row = 0; row < grid; row++) {
 		const y = originY + row * spacing;
 		for (let column = 0; column < grid; column++) {
@@ -355,15 +364,9 @@ export function generateTile(
 				((field[at + wide] as number) - (field[at - wide] as number)) / run;
 			const x = originX + column * spacing;
 			const lean = sampleLattice(lattice.lean, x, y, tx, ty);
-			const meadowWeight = lattice.profileActive[thistleProfile]
-				? sampleLattice(
-						lattice.profileWeight[thistleProfile] as Float64Array,
-						x,
-						y,
-						tx,
-						ty,
-					)
-				: 0;
+			const meadowWeight =
+				meadowEven ??
+				sampleLattice(meadowLattice as Float64Array, x, y, tx, ty);
 			const rate = steepRate + (thistleSteepRate - steepRate) * meadowWeight;
 			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * rate, 1);
 			const earth = Math.min(lean + steep * (1 - lean), 1);
