@@ -31,8 +31,8 @@ function valley(): Float64Array {
 test("filling leaves no pit: every cell but the edge drains to a lower neighbour", () => {
 	const height = valley();
 	height[10 * side + 10] = -5;
-	const filled = fill(height, side);
-	const { target } = accumulate(filled, side);
+	const { filled, order } = fill(height, side);
+	const { target } = accumulate(filled, side, order);
 	for (let row = 1; row < side - 1; row++)
 		for (let column = 1; column < side - 1; column++)
 			expect(target[row * side + column]).toBeGreaterThanOrEqual(0);

@@ -49,8 +49,8 @@ export function carveNetwork(
 	field: Float64Array,
 ) {
 	const count = side * side;
-	const filled = fill(height, side);
-	const { gathered, target } = accumulate(filled, side);
+	const { filled, order } = fill(height, side);
+	const { gathered, target } = accumulate(filled, side, order);
 	// A ravine forms only where the net.water converges: on an even slope or a filled flat D8 sends it down in
 	// straight parallel lines, which cut stripes. A ravine cell gathers clearly more than its neighbours on
 	// the average (along a ravine two of the eight carry about as much, the slopes beside it little), and
@@ -206,9 +206,16 @@ const steps = [
 /**
  * Priority-flood: the heights raised just enough that every cell has a way down to the edge of the grid,
  * each by a hair above the cell it drains into, so no cell is flat and D8 always finds a lower neighbour.
+ * `order` lists the cells as the flood reached them: from low to high filled height, a cell after every
+ * cell it can drain into, so `accumulate` walks it backwards instead of sorting.
  */
-export function fill(height: Float64Array, side: number): Float64Array {
+export function fill(
+	height: Float64Array,
+	side: number,
+): { filled: Float64Array; order: Int32Array } {
 	const filled = Float64Array.from(height);
+	const order = new Int32Array(height.length);
+	let reached = 0;
 	const done = new Uint8Array(height.length);
 	const heap = new Heap(filled);
 	for (let row = 0; row < side; row++)
@@ -225,6 +232,7 @@ export function fill(height: Float64Array, side: number): Float64Array {
 			}
 	while (heap.size > 0) {
 		const at = heap.pop();
+		order[reached++] = at;
 		const row = Math.floor(at / side);
 		const column = at - row * side;
 		for (const [dr, dc] of steps) {
@@ -239,7 +247,7 @@ export function fill(height: Float64Array, side: number): Float64Array {
 			heap.push(next);
 		}
 	}
-	return filled;
+	return { filled, order };
 }
 
 /**
@@ -249,6 +257,7 @@ export function fill(height: Float64Array, side: number): Float64Array {
 export function accumulate(
 	filled: Float64Array,
 	side: number,
+	order: Int32Array,
 ): {
 	gathered: Float64Array;
 	target: Int32Array;
@@ -256,10 +265,10 @@ export function accumulate(
 	const count = filled.length;
 	const gathered = new Float64Array(count).fill(1);
 	const targets = new Int32Array(count).fill(-1);
-	const order = Array.from({ length: count }, (_, at) => at).sort(
-		(a, b) => (filled[b] as number) - (filled[a] as number) || a - b,
-	);
-	for (const at of order) {
+	// Highest first: a cell passes on its water only after every cell above it has (cells of equal height
+	// never drain into each other, so their order does not matter).
+	for (let i = count - 1; i >= 0; i--) {
+		const at = order[i] as number;
 		const row = Math.floor(at / side);
 		const column = at - row * side;
 		let steepest = 0;
@@ -288,10 +297,10 @@ export function accumulate(
 
 /** A binary min-heap of cell indices keyed by a height array; ties go to the lower index. */
 class Heap {
-	private readonly items: number[] = [];
-	constructor(private readonly key: Float64Array) {}
-	get size() {
-		return this.items.length;
+	private readonly items: Int32Array;
+	size = 0;
+	constructor(private readonly key: Float64Array) {
+		this.items = new Int32Array(key.length);
 	}
 	private less(a: number, b: number) {
 		const ka = this.key[a] as number;
@@ -300,47 +309,34 @@ class Heap {
 	}
 	push(value: number) {
 		const items = this.items;
-		items.push(value);
-		let at = items.length - 1;
+		let at = this.size++;
 		while (at > 0) {
 			const parent = (at - 1) >> 1;
-			if (!this.less(items[at] as number, items[parent] as number)) break;
-			[items[at], items[parent]] = [
-				items[parent] as number,
-				items[at] as number,
-			];
+			if (!this.less(value, items[parent] as number)) break;
+			items[at] = items[parent] as number;
 			at = parent;
 		}
+		items[at] = value;
 	}
 	pop(): number {
 		const items = this.items;
 		const top = items[0] as number;
-		const last = items.pop() as number;
-		if (items.length > 0) {
-			items[0] = last;
-			let at = 0;
-			for (;;) {
-				const left = at * 2 + 1;
-				const right = left + 1;
-				let smallest = at;
-				if (
-					left < items.length &&
-					this.less(items[left] as number, items[smallest] as number)
-				)
-					smallest = left;
-				if (
-					right < items.length &&
-					this.less(items[right] as number, items[smallest] as number)
-				)
-					smallest = right;
-				if (smallest === at) break;
-				[items[at], items[smallest]] = [
-					items[smallest] as number,
-					items[at] as number,
-				];
-				at = smallest;
-			}
+		const size = --this.size;
+		const last = items[size] as number;
+		let at = 0;
+		for (;;) {
+			const left = at * 2 + 1;
+			if (left >= size) break;
+			const right = left + 1;
+			const child =
+				right < size && this.less(items[right] as number, items[left] as number)
+					? right
+					: left;
+			if (!this.less(items[child] as number, last)) break;
+			items[at] = items[child] as number;
+			at = child;
 		}
+		items[at] = last;
 		return top;
 	}
 }

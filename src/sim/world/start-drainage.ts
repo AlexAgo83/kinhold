@@ -46,6 +46,7 @@ const ravines: Network = {
  */
 const gullyCell = 16;
 const gullySide = ((side - 1) * cell) / gullyCell + 1;
+const ratio16 = gullyCell / fine;
 const gullyNet: Network = {
 	water: 6,
 	depthPerRoot: 0.7,
@@ -160,7 +161,10 @@ function gullies(seed: number, height: Float64Array, field: Float64Array) {
 			ground[v * gullySide + u] =
 				(a + (b - a) * fu) * (1 - fv) +
 				(c + (d - c) * fu) * fv -
-				ravineAt(field, x, y) +
+				// The 16 m points are fine points: ravineAt there is the fine value (0 on the last row and column).
+				(u < gullySide - 1 && v < gullySide - 1
+					? (field[v * ratio16 * fineSide + u * ratio16] as number)
+					: 0) +
 				(2 * fractalNoise(seed, layerRoll, x / rollScale, y / rollScale, 2) -
 					1) *
 					rollSwing;
