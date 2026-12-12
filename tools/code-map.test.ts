@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { mapDocument, reachablePaths } from "./code-map.mjs";
-import { repositoryFiles } from "./repository-files.mjs";
+import {
+	codeMapSourceFiles,
+	mapDocument,
+	reachablePaths,
+} from "./code-map.mjs";
 
 const sample = [
 	"src/sim/a.ts",
@@ -43,7 +46,7 @@ test("reaches every scanned file from the map and nothing else", () => {
 });
 
 test("the committed map reaches every module and test of the repository", () => {
-	const expected = reachablePaths(mapDocument(repositoryFiles()));
+	const expected = reachablePaths(mapDocument(codeMapSourceFiles()));
 	const committed = reachablePaths(readFileSync("docs/map.md", "utf8"));
 	expect(committed).toEqual(expected);
 	expect(expected.length).toBeGreaterThan(300);
