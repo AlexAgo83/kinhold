@@ -69,6 +69,22 @@ const layerRoll = 61;
 const thistleIndex = biomeIds.indexOf("thistlewake");
 const cache = new Map<number, Float64Array>();
 
+/** Whether a box can touch any point of the ravine grid. */
+export function ravineGridTouches(
+	minX: number,
+	minY: number,
+	maxX: number,
+	maxY: number,
+): boolean {
+	const last = first + (fineSide - 1) * fine;
+	return (
+		minX < last + fine &&
+		minY < last + fine &&
+		maxX > first - fine &&
+		maxY > first - fine
+	);
+}
+
 /** The ravines of a seed on the fine grid, in metres of depth (cached: one build per seed). */
 export function ravineField(seed: number): Float64Array {
 	const known = cache.get(seed);
