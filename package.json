@@ -16,6 +16,8 @@
 		"test": "vitest run",
 		"test:browser": "node tools/browser-suite.mjs",
 		"ci": "node tools/ci.mjs",
+		"handedness:ground": "node tools/handedness-ground.mjs",
+		"handedness:standard": "node tools/handedness-standard.mjs",
 		"lint": "biome check",
 		"check:dependencies": "knip"
 	},
