@@ -23,8 +23,8 @@ function fixedFullTile(): Tile {
 
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
-	heights: 3336019153,
-	pixels: 3982953165,
+	heights: 928933963,
+	pixels: 603581427,
 };
 
 type Tile = ReturnType<typeof generateTile>;
@@ -124,8 +124,8 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(1470585410);
-	expect(checksum(tile.pixels)).toBe(202872371);
+	expect(checksum(tile.heights)).toBe(831792247);
+	expect(checksum(tile.pixels)).toBe(1986592747);
 	let low = 65535;
 	let high = 0;
 	for (const value of tile.heights) {
@@ -199,7 +199,7 @@ test("an Ochre Steps ravine tile keeps its golden checksums", () => {
 	expect({
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
-	}).toEqual({ heights: 2710124818, pixels: 1272245557 });
+	}).toEqual({ heights: 958791504, pixels: 4150242393 });
 });
 
 test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {

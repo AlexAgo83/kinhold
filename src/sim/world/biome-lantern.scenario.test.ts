@@ -54,8 +54,8 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 	expect(sums).toEqual([
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
 		{ heights: 2779446366, pixels: 1722707093 },
-		{ heights: 1044998866, pixels: 1997514233 },
-		{ heights: 3573552097, pixels: 990873229 },
+		{ heights: 289623891, pixels: 2197960987 },
+		{ heights: 2485052111, pixels: 4163028901 },
 	]);
 });
 
