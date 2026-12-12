@@ -69,6 +69,7 @@ import { regionTime } from "./region-time";
 import { regionTrade } from "./region-trade";
 import { rainShare } from "./region-weather";
 import { groundFits, wildLoot } from "./region-wild-loot";
+import { wildStream } from "./region-wild-stream";
 import { rightClick } from "./right-click";
 import { moveSession } from "./save-moved";
 import { cameraOnMap } from "./world-map-camera";
@@ -974,6 +975,16 @@ export async function startRegionSession(
 		pace();
 	}
 	step(0);
+	// The wild loot of the whole map, drawn from the world seed round the leader as they walk.
+	const stream = wildStream(containers, {
+		seed: worldSeed,
+		view: () => view,
+		leader: () => view?.placements()[leader]?.position,
+		fits: (offset) => (view ? groundFits(offset, view.lootGround) : false),
+		report: (info) => {
+			canvas.dataset.wildLoot = JSON.stringify(info);
+		},
+	});
 	let performancePaint = -Infinity;
 	function paint() {
 		const now = performance.now();
@@ -999,6 +1010,7 @@ export async function startRegionSession(
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
 		loot.paint();
+		stream.frame();
 		pack.paint(clock.visualTime());
 		if (companyLost && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.

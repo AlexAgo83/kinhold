@@ -45,7 +45,7 @@ export const chestTable = [
 ] as const;
 
 /** Three to five things from the chest table, laid out in a 6 by 4 chest. */
-function chestStock(id: string, random: () => number): Inventory {
+export function chestStock(id: string, random: () => number): Inventory {
 	const inventory: Inventory = { width: 6, height: 4, items: [] };
 	const count = 3 + Math.floor(random() * 3);
 	for (let index = 0; index < count; index++) {

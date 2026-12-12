@@ -66,6 +66,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-trade.ts](../src/app/region-trade.ts) +test
 - [src/app/region-weather.ts](../src/app/region-weather.ts) +test +scenario
 - [src/app/region-wild-loot.ts](../src/app/region-wild-loot.ts) +test
+- [src/app/region-wild-stream.ts](../src/app/region-wild-stream.ts) +test
 - [src/app/right-click.ts](../src/app/right-click.ts) +test
 - [src/app/save-moved.ts](../src/app/save-moved.ts) +test +scenario
 - [src/app/save-preview.test.ts](../src/app/save-preview.test.ts)
@@ -74,6 +75,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/starting-inventory.test.ts](../src/app/starting-inventory.test.ts)
 - [src/app/studio-labels.test.ts](../src/app/studio-labels.test.ts)
 - [src/app/version.ts](../src/app/version.ts)
+- [src/app/wild-cells.ts](../src/app/wild-cells.ts) +test
 - [src/app/world-field.ts](../src/app/world-field.ts) +test +scenario
 - [src/app/world-frame.ts](../src/app/world-frame.ts)
 - [src/app/world-legend.ts](../src/app/world-legend.ts)

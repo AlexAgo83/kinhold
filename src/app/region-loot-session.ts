@@ -26,6 +26,7 @@ import type { Translator } from "../ui/catalogs/format-message";
 import { itemLabels } from "../ui/item-labels";
 import type { LootAction, LootMarker, lootHud } from "../ui/loot-hud";
 import type { JournalEntry } from "../ui/region-hud-panels";
+import type { groundFits } from "./region-wild-loot";
 
 type LootView = {
 	lootMarkers(): (Omit<LootMarker, "kind" | "item"> & { id: string })[];
@@ -40,8 +41,12 @@ type LootView = {
 		id: string,
 		item: string,
 		spot?: MapPoint,
-		kind?: "item" | "carcass",
+		kind?: LootContainer["kind"],
 	): MapPoint;
+	/** Where the region starts on the map. */
+	regionStart: MapPoint;
+	/** The ground its loot may lie on, in metres from the region start. */
+	lootGround: Parameters<typeof groundFits>[1];
 	interact(id: string, action: "open" | "search" | "carry" | "examine"): void;
 };
 
