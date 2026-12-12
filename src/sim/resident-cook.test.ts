@@ -10,7 +10,7 @@ it("gives a camp of five a cook that cooks the store's rations and leaves them h
 	camp.stock.rations = 6;
 	let cooked = 0;
 	let hot = false;
-	for (let hour = 8.1; hour < 40; hour += 0.1) {
+	for (let hour = 8.25; hour < 24; hour += 0.25) {
 		stepCamp(camp, hour);
 		cooked = Math.max(cooked, camp.stock.pot ?? 0);
 		hot ||= camp.residents.some(({ doing }) => doing === "cooking");

@@ -27,11 +27,11 @@ import {
 	isBedtime,
 	lit,
 	mealFood,
-	potMost,
 	nightLoss,
 	type Plant,
 	pace,
 	pickHours,
+	potMost,
 	type Resident,
 	type ResidentWorld,
 	rainLoss,
@@ -90,11 +90,7 @@ export function finish(
 		case "stew":
 			// The camp cook cooks a ration for the others, never past what the store holds.
 			if (stock)
-				stock.pot = Math.min(
-					potMost,
-					(stock.pot ?? 0) + 1,
-					stock.rations,
-				);
+				stock.pot = Math.min(potMost, (stock.pot ?? 0) + 1, stock.rations);
 			break;
 		case "serve":
 			if (r.pack.rations > 0) {
@@ -214,12 +210,7 @@ function work(
  * The camp cook's work: while the fire burns it cooks a ration of the store and leaves it hot for the others to
  * eat next. Whether it found something to do.
  */
-export function cookWork(
-	r: Resident,
-	at: number,
-	dt: number,
-	camp?: CampWork,
-) {
+export function cookWork(r: Resident, at: number, dt: number, camp?: CampWork) {
 	if (
 		camp?.role !== "cook" ||
 		!lit(r, at) ||
