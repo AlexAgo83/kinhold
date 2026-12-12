@@ -1,15 +1,15 @@
 /* The sheet dialog: header, tabs, page layout and the gauges every page shares. */
 
-/* A window at the top left, short enough to leave the roster in view below it. */
+/* A window centred across the screen, short enough to leave the roster in view below it. */
 .kf-sheet {
 	color: var(--ink);
 	font: var(--type-label);
-	inset: 0 auto auto 0;
+	inset: 0 0 auto;
 	width: min(900px, calc(100dvw / var(--ford-scale, 1) - 48px));
 	height: min(640px, calc(100dvh / var(--ford-scale, 1) - 128px));
 	max-width: none;
 	max-height: none;
-	margin: 20px 0 0 24px;
+	margin: 20px auto 0;
 	padding: 0;
 	overflow: hidden;
 	overscroll-behavior: contain;
