@@ -119,6 +119,10 @@ test("a new game starts with the player and two companions drawn in the creator"
 	page,
 }) => {
 	await installRegionClock(page, { companions: true });
+	// The creator shows the group only when a new game is set to start with three.
+	await page.addInitScript(() =>
+		localStorage.setItem("kinfall.settings", '{"startWithThree":true}'),
+	);
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await page.goto("/");
 	await page.getByRole("button", { name: "Réglages", exact: true }).click();

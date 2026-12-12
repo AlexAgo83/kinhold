@@ -121,11 +121,9 @@ export function mountCharacterCreator(
 	const preview = pane.preview;
 	const families = creatorFamilies(translator, character, preview, load);
 	const group = creatorMembers(translator, members, choose, reroll);
-	pane.root.append(group.root);
-	// The group tabs and the companion button show only when a new game starts with three.
+	// The group tabs, the note and the companion button exist only when a new game starts with three.
 	const withCompanions = loadSettings(translator.locale).startWithThree;
-	group.root.hidden = !withCompanions;
-	group.again.hidden = !withCompanions;
+	if (withCompanions) pane.root.append(group.root);
 	const identity = element("section", "kf-creator__identity kf-paper");
 	const details = element("div", "kf-creator__details");
 
@@ -217,8 +215,9 @@ export function mountCharacterCreator(
 
 	details.append(nameRow, idle.root, movement.root, edits);
 	details.append(
-		element("p", "kf-creator__note", msg("creatorGroupNote")),
-		group.again,
+		...(withCompanions
+			? [element("p", "kf-creator__note", msg("creatorGroupNote")), group.again]
+			: []),
 	);
 
 	const actions = element("div", "kf-creator__actions");
