@@ -1,6 +1,7 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
+import { lattice, routeRiver } from "./river-route";
 import { startSquareMax, startSquareMin } from "./start-square";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
@@ -159,7 +160,7 @@ export function waterways(seed: number): Waterways {
 	const known = cache.get(seed);
 	if (known) return known;
 	const built = {
-		rivers: buildIndex(seed, riverLines, 0, wanderRiver, riverReach),
+		rivers: buildIndex(seed, riverLines, 0, wanderRiver, riverReach, true),
 		roads: buildIndex(
 			seed,
 			roadLines,
@@ -208,7 +209,37 @@ export function roadHit(
 	y: number,
 	hit: RoadHit,
 ): boolean {
-	const index = waters.wideRoads;
+	return hitOf(waters.wideRoads, roadGradeReach, x, y, hit);
+}
+
+/** Fills `hit` with the nearest river segment within `riverReach` of a point; false when there is none. */
+export function riverHit(
+	waters: Waterways,
+	x: number,
+	y: number,
+	hit: RoadHit,
+): boolean {
+	return hitOf(waters.rivers, riverReach, x, y, hit);
+}
+
+/** Like `riverHit`, but for any distance the river index still lists a segment for (a horizon sample's reach). */
+export function riverHitWithin(
+	waters: Waterways,
+	x: number,
+	y: number,
+	reach: number,
+	hit: RoadHit,
+): boolean {
+	return hitOf(waters.rivers, reach, x, y, hit);
+}
+
+function hitOf(
+	index: Index,
+	reach: number,
+	x: number,
+	y: number,
+	hit: RoadHit,
+): boolean {
 	const list =
 		index.cells[cellOf(y, planMinY) * gridSide + cellOf(x, planMinX)];
 	if (!list) return false;
@@ -234,7 +265,12 @@ export function roadHit(
 		}
 	}
 	hit.distanceSquared = best;
-	return best < roadGradeReach * roadGradeReach;
+	return best < reach * reach;
+}
+
+/** The river segments, four numbers each (ax, ay, bx, by), one after another along a line, downstream last. */
+export function riverSegments(waters: Waterways): Float64Array {
+	return waters.rivers.segments;
 }
 
 /** The road segments, four numbers each (ax, ay, bx, by), in the order of the lines: one after another along a line. */
@@ -311,7 +347,7 @@ export function nearest(index: Index, x: number, y: number): number {
 }
 
 /** How strongly the moves apply at a point: nothing on the baked square, full beyond 2 km of it. */
-function fade(x: number, y: number): number {
+export function fade(x: number, y: number): number {
 	const dx =
 		x < startSquareMin
 			? startSquareMin - x
@@ -376,14 +412,36 @@ function bendAtExits(
 }
 
 /** The points of every line of one kind after the moves, and the segments between them. */
+/**
+ * The cold lake sits by the Great river (biome-lantern.ts) and holds its water up to its lowest shore, so
+ * the river keeps the plan's course within this many metres of it: routing it elsewhere could cut a shore.
+ */
+const lakeKeep = 2200;
+function nearLake([x, y]: Point): boolean {
+	return (
+		(x - 2048) * (x - 2048) + (y - 13825) * (y - 13825) < lakeKeep * lakeKeep
+	);
+}
+
+/** The ground rivers are routed over, set by coarse-field.ts (which owns the relief, and imports this file). */
+let riverRelief: ((seed: number, x: number, y: number) => number) | undefined;
+export function useRiverRelief(
+	relief: (seed: number, x: number, y: number) => number,
+) {
+	riverRelief = relief;
+}
+
 export function buildIndex(
 	seed: number,
 	lines: readonly Line[],
 	firstLine: number,
 	wander: number,
 	reach: number,
+	routed = false,
 ): Index {
 	const list: number[] = [];
+	// The ground of the routing lattice, asked for once per node whichever leg needs it.
+	const lattices = new Map<number, number>();
 	lines.forEach((line, lineNumber) => {
 		const shifted = line.map(([x, y], point): Point => {
 			const strength = fade(x, y) * shiftReach * 2;
@@ -394,7 +452,31 @@ export function buildIndex(
 			];
 		});
 		const joined = exits.get(line);
-		const moved = joined ? bendAtExits(shifted, joined) : shifted;
+		const bent = joined ? bendAtExits(shifted, joined) : shifted;
+		const relief = riverRelief;
+		const ground = (column: number, row: number) => {
+			const key = (column + 4096) * 8192 + (row + 4096);
+			let value = lattices.get(key);
+			if (value === undefined) {
+				value = relief?.(seed, column * lattice, row * lattice) ?? 0;
+				lattices.set(key, value);
+			}
+			return value;
+		};
+		// A river is routed round the hills between two control points away from the start square.
+		const moved =
+			routed && relief
+				? bent.flatMap((point, at): Point[] => {
+						const next = bent[at + 1];
+						return next &&
+							fade(point[0], point[1]) >= 1 &&
+							fade(next[0], next[1]) >= 1 &&
+							!nearLake(point) &&
+							!nearLake(next)
+							? [point, ...routeRiver(point, next, ground)]
+							: [point];
+					})
+				: bent;
 		let previous = moved[0] as Point;
 		for (let point = 1; point < moved.length; point++) {
 			const [ax, ay] = moved[point - 1] as Point;

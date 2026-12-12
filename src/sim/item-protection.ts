@@ -15,6 +15,17 @@ const itemProtection: Readonly<
 	boots: { leftLeg: 3, rightLeg: 3 },
 	ridingBoots: { leftLeg: 4, rightLeg: 4 },
 	gloves: { leftArm: 1, rightArm: 1 },
+	shortCloak: { torso: 1 },
+	furMantle: { torso: 2 },
+	longTunic: { torso: 1, belly: 1 },
+	paddedUndershirt: { torso: 2, belly: 2 },
+	jerkin: { torso: 4, belly: 4, leftArm: 1, rightArm: 1 },
+	brigandine: { torso: 9, belly: 8, leftArm: 2, rightArm: 2 },
+	woolTrousers: { leftLeg: 2, rightLeg: 2 },
+	leatherChausses: { leftLeg: 3, rightLeg: 3 },
+	mittens: { leftArm: 1, rightArm: 1 },
+	gauntlets: { leftArm: 3, rightArm: 3 },
+	sandals: { leftLeg: 1, rightLeg: 1 },
 };
 
 /** The protection of the worn items of these kinds, summed per body part. */

@@ -14,3 +14,4 @@
 - `src/ui/character-sheet-inventory.ts`: the backpack grid, its drag handling and the item menu share one set of cells, items and selection; splitting them would thread that state through every helper.
 - `src/render/region-scene.ts`: the scene closes over one engine, one set of members and one set of loaded tiles, so its view API shares them; splitting it would thread them through every helper.
 - `src/sim/world/tile-field.ts`: one generator reads the coarse lattice, the biome profiles and the start profile for each sample, so its height, ground and options paths share the lattice; splitting them would thread that state through every helper.
+- `src/sim/world/polylines.ts`: the waterways, their index, the nearest-segment searches and the river routing hook share one grid and one segment layout; splitting them would thread that state through every helper.
