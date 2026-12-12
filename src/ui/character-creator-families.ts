@@ -325,12 +325,7 @@ export function creatorFamilies(
 
 	function apply() {
 		updateSilhouette();
-		for (const update of [
-			...ranges,
-			...faceRanges,
-			skin.update,
-			...grids,
-		])
+		for (const update of [...ranges, ...faceRanges, skin.update, ...grids])
 			update();
 		for (const picker of pickers) picker.update();
 		preview.proportions(character.proportions);
@@ -344,7 +339,6 @@ export function creatorFamilies(
 		...faceRanges,
 		skin.update,
 		...grids,
-		...clothes,
 	])
 		update();
 	let styles: FaceStyles;

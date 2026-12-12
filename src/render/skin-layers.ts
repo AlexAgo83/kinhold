@@ -88,7 +88,14 @@ async function paint(
 	);
 	// The same row order as read, so the skin's UVs land where they did. The copy reads the same UV set as the
 	// original: the face texture sits on the third one, and a copy left on the first came out smeared.
-	const copy = RawTexture.CreateRGBATexture(data, width, height, scene, true, false);
+	const copy = RawTexture.CreateRGBATexture(
+		data,
+		width,
+		height,
+		scene,
+		true,
+		false,
+	);
 	copy.coordinatesIndex = texture.coordinatesIndex;
 	copy.wrapU = texture.wrapU;
 	copy.wrapV = texture.wrapV;

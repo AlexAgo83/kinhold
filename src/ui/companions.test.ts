@@ -2,10 +2,10 @@ import { expect, test } from "vitest";
 import type { Character } from "./character-creator";
 import {
 	distinctNames,
+	drawName,
 	figureStyles,
 	generateCompanions,
 	seedFrom,
-	drawName,
 } from "./companions";
 
 test("draws the same two companions for the same seed", () => {
@@ -22,7 +22,8 @@ test("gives two distinct, valid companions and avoids the taken names", () => {
 		for (const member of [first, second]) {
 			expect(figureStyles.heads).toContain(member.head);
 			expect(figureStyles.hairs).toContain(member.hair);
-			expect(member.worn).toEqual(["tunic", "trousers", "boots"]);
+			// A new group starts unclothed: the creator offers no outfit.
+			expect(member.worn).toEqual([]);
 			if (member.body === "woman") expect(member.beard).toBeUndefined();
 			expect(member.proportions.build).toBeGreaterThanOrEqual(-1);
 			expect(member.proportions.build).toBeLessThanOrEqual(1);
