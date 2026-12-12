@@ -29,10 +29,16 @@ const steps: readonly (readonly [number, number])[] = [
  * show. Deterministic: ties are broken by node number.
  */
 export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
-	const firstColumn = Math.floor((Math.min(from[0], to[0]) - corridor) / lattice);
+	const firstColumn = Math.floor(
+		(Math.min(from[0], to[0]) - corridor) / lattice,
+	);
 	const firstRow = Math.floor((Math.min(from[1], to[1]) - corridor) / lattice);
-	const width = Math.ceil((Math.max(from[0], to[0]) + corridor) / lattice) - firstColumn + 1;
-	const height = Math.ceil((Math.max(from[1], to[1]) + corridor) / lattice) - firstRow + 1;
+	const width =
+		Math.ceil((Math.max(from[0], to[0]) + corridor) / lattice) -
+		firstColumn +
+		1;
+	const height =
+		Math.ceil((Math.max(from[1], to[1]) + corridor) / lattice) - firstRow + 1;
 	const heightOf = (node: number) =>
 		relief(firstColumn + (node % width), firstRow + Math.floor(node / width));
 	const column = (x: number) => Math.round(x / lattice) - firstColumn;

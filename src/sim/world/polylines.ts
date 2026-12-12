@@ -473,10 +473,7 @@ export function buildIndex(
 							fade(next[0], next[1]) >= 1 &&
 							!nearLake(point) &&
 							!nearLake(next)
-							? [
-									point,
-									...routeRiver(point, next, ground),
-								]
+							? [point, ...routeRiver(point, next, ground)]
 							: [point];
 					})
 				: bent;

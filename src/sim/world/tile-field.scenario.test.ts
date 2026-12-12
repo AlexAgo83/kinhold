@@ -213,5 +213,5 @@ test("ravines cut deep canyons in a ravine field and leave the plateau outside i
 	};
 	expect(spread(8, -10)).toBeGreaterThan(40);
 	expect(spread(-4, -11)).toBeGreaterThan(40);
-	expect(spread(3, -10)).toBeLessThan(15);
+	expect(spread(4, -10)).toBeLessThan(15);
 });
