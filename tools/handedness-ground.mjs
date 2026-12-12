@@ -38,6 +38,11 @@ const modeQueries = {
 	"standard-nobump": "&handedness=standard&groundDebug=nobump",
 	"mirrored-nobump": "&groundDebug=nobump",
 };
+for (const sx of ["1", "-1"])
+	for (const sy of ["1", "-1"])
+		for (const sz of ["1", "-1"])
+			modeQueries[`map:${sx},${sy},${sz}`] =
+				`&handedness=standard&groundDebug=map:${sx},${sy},${sz}`;
 const modes = (process.env.KH_MODES ?? "mirrored,standard").split(",");
 
 const vite = await createServer({
@@ -143,7 +148,7 @@ try {
 	const lowerShare = 0.5;
 	for (const mode of modes.filter((mode) => mode !== "mirrored")) {
 	// A standard render is reflected before it is compared; a mirrored one is not.
-	const reflect = mode.startsWith("standard");
+	const reflect = mode.startsWith("standard") || mode.startsWith("map:");
 	for (const { name } of views) {
 		const result = await page.evaluate(
 			async ({ a, b, lowerShare, reflect }) => {

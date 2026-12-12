@@ -50,11 +50,15 @@ export function fixGroundBump(
 	if (groundDebug(search) === "raw") return;
 	const source = Effect.ShadersStore.terrainPixelShader;
 	if (!source?.includes(bumpSource)) return;
+	// groundDebug=map:sx,sy,sz tries other signs for the capture sweep.
+	const signs = /^map:(-?1),(-?1),(-?1)$/.exec(groundDebug(search) ?? "");
+	const [sx, sy, sz] = signs ? signs.slice(1) : ["-1", "-1", "1"];
 	Effect.ShadersStore.terrainPixelShader = source.replace(
 		bumpSource,
-		"map.xy=-map.xy;return normalize(TBN*map);",
+		`map=vec3(${sx}.*map.x,${sy}.*map.y,${sz}.*map.z);return normalize(TBN*map);`,
 	);
 	bumpFixed = true;
+	console.info(`CHECK ground bump signs ${sx} ${sy} ${sz}`);
 }
 
 /** The `groundDebug` value of the page URL (capture tool only): "raw" keeps the shader, "nobump" drops the detail normals. */
