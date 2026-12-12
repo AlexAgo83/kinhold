@@ -1,7 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
-import { lookOf } from "../sim/item-looks";
 import { type FaceShape, shapeFace } from "./face-shape";
 import {
 	bodyHairColour,
@@ -11,6 +10,27 @@ import {
 } from "./figure-colours";
 import { headFrame, layerSkin } from "./skin-layers";
 import type { SkinLayers } from "./skin-paint";
+
+/**
+ * A kind without a model of its own is drawn as the kind it derives from; the table is the one of
+ * src/sim/item-looks.ts, which src/app/item-looks.test.ts holds this copy to (render may not import it).
+ */
+export const modelLooks: Readonly<Record<string, string>> = {
+	shortCloak: "cloak",
+	furMantle: "cloak",
+	longTunic: "shirt",
+	paddedUndershirt: "shirt",
+	jerkin: "gambeson",
+	brigandine: "gambeson",
+	woolTrousers: "braies",
+	leatherChausses: "braies",
+	mittens: "gloves",
+	gauntlets: "gloves",
+	satchel: "pack",
+	frameRucksack: "pack",
+	sandals: "boots",
+};
+const lookOf = (kind: string) => modelLooks[kind] ?? kind;
 
 /**
  * Whether a mesh is part of the figure rather than an item it carries: the item models sit at the

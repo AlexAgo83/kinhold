@@ -1,9 +1,11 @@
 import { expect, test } from "vitest";
 import { fieldItems } from "../../content/field-inventory";
+import { modelLooks } from "../render/figure-equipment";
 import { lookAlike, lookOf } from "../sim/item-looks";
-import en from "./catalogs/en.json";
-import fr from "./catalogs/fr.json";
-import { itemLabels } from "./item-labels";
+import { iconLooks } from "../ui/item-icons";
+import en from "../ui/catalogs/en.json";
+import fr from "../ui/catalogs/fr.json";
+import { itemLabels } from "../ui/item-labels";
 
 /** The worn categories that have their three kinds (weapons and tools follow: they need combat support). */
 const categories = [
@@ -50,4 +52,9 @@ test("a derived kind is drawn as a kind with its own model, in the same slot", (
 		);
 		expect(lookOf(kind)).toBe(base);
 	}
+});
+
+test("the render and the interface keep the same looks as the simulation", () => {
+	expect(modelLooks).toEqual(lookAlike);
+	expect(iconLooks).toEqual(lookAlike);
 });
