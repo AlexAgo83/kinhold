@@ -14,7 +14,13 @@ const anywhere = () => true;
 test("the same seed and cell always give the same loot, with stable ids", () => {
 	const lay = (seed: number) =>
 		Array.from({ length: 40 }, (_, index) =>
-			wildCell(seed, "plants", 12 + (index % 8), -9 - Math.floor(index / 8), anywhere),
+			wildCell(
+				seed,
+				"plants",
+				12 + (index % 8),
+				-9 - Math.floor(index / 8),
+				anywhere,
+			),
 		);
 	const a = lay(7);
 	expect(lay(7)).toEqual(a);
