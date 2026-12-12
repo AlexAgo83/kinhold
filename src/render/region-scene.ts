@@ -161,7 +161,8 @@ export async function startRegionScene(
 		region,
 		horizon,
 		start,
-		(x, z) => riverDistance(region.river, x, z),
+		// The generated start has its own river: plants and ground keep off it, not off the baked one (M-2064).
+		startArea?.river ?? ((x, z) => riverDistance(region.river, x, z)),
 		(update) => measureStreaming(update),
 		(x, z) => Math.hypot(x - clearing.x, z - clearing.y) < arrivalClearing,
 		game.generated,

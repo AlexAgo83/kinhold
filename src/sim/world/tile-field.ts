@@ -89,6 +89,14 @@ const profileBiome: readonly number[] = profiles.map((profile) =>
 );
 const saltProfile = profiles.indexOf(saltmeadow);
 const lanternProfile = profiles.indexOf(lanternfell);
+const thistleProfile = profiles.indexOf(thistlewake);
+/**
+ * How fast a slope turns the ground to bare earth (squared slope times this, capped at 1), and the gentler
+ * rate of Thistlewake's meadow: with the plain rate the generated start was bare earth on a quarter of its
+ * hills where the baked square keeps a meadow, and plants grow on the meadow share (M-2064).
+ */
+const steepRate = 4;
+const thistleSteepRate = 1.5;
 const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 
 /** Lattice points the tile reads: one beyond each side for the slope margin, plus one for the cell. */
@@ -347,7 +355,17 @@ export function generateTile(
 				((field[at + wide] as number) - (field[at - wide] as number)) / run;
 			const x = originX + column * spacing;
 			const lean = sampleLattice(lattice.lean, x, y, tx, ty);
-			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * 4, 1);
+			const meadowWeight = lattice.profileActive[thistleProfile]
+				? sampleLattice(
+						lattice.profileWeight[thistleProfile] as Float64Array,
+						x,
+						y,
+						tx,
+						ty,
+					)
+				: 0;
+			const rate = steepRate + (thistleSteepRate - steepRate) * meadowWeight;
+			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * rate, 1);
 			const earth = Math.min(lean + steep * (1 - lean), 1);
 			const index = row * grid + column;
 			heights[index] = encodeHeight(height, heightRange);
