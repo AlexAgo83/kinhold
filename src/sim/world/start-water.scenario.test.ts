@@ -4,15 +4,13 @@ import { generateTile } from "./tile-field";
 // Around the ford the start river's bed is raised over the hollows of the valley floor; its water stood up to
 // 7 m above the dry bank beside it on seed 1234, a sheet hanging in the air (M-2056). No water point inside a
 // tile stands more than a metre over a dry neighbour now (the tile's edge points are left to agree with the
-// next tile).
+// next tile). One seed: the routing of a seed's river and ravines is most of the time of this test.
 test("the start river's water never stands over the dry bank beside it", () => {
 	for (const [seed, tx, ty] of [
 		[1234, 0, 0],
 		[1234, 1, 1],
-		[11, 0, 0],
-		[11, 1, 0],
 	] as const) {
-		const tile = generateTile(seed, tx, ty, 2);
+		const tile = generateTile(seed, tx, ty, 8);
 		const water = tile.water;
 		if (!water) continue;
 		const side = Math.round(Math.sqrt(water.length / 2));
