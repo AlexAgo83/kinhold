@@ -1,10 +1,10 @@
 import type { AudioEngine } from "./audio-engine";
 import { type MusicSnapshot, resumeOffset } from "./music-resume";
 
-type StartOptions = { offset?: number; started?: () => void };
+type StartOptions = { offset?: number; fadeIn?: number; started?: () => void };
 
 /** Plays one music track at a time on the music bus, fading in and out. */
-export function musicPlayer(engine: AudioEngine) {
+export function musicPlayer(engine: AudioEngine, changed?: () => void) {
 	const buffers = new Map<string, Promise<AudioBuffer | undefined>>();
 	let wanted:
 		| {
@@ -65,7 +65,7 @@ export function musicPlayer(engine: AudioEngine) {
 		gain.gain.setValueAtTime(0, time);
 		gain.gain.linearRampToValueAtTime(
 			1,
-			time + (offset === undefined ? 3 : 1.5),
+			time + (target.options?.fadeIn ?? (offset === undefined ? 3 : 1.5)),
 		);
 		gain.connect(destination);
 		const source = context.createBufferSource();
@@ -73,7 +73,10 @@ export function musicPlayer(engine: AudioEngine) {
 		source.loop = target.loop;
 		source.connect(gain);
 		source.addEventListener("ended", () => {
-			if (playing?.source === source) playing = undefined;
+			if (playing?.source === source) {
+				playing = undefined;
+				changed?.();
+			}
 			// Only a track that ran out calls on: a stopped or replaced one does not.
 			if (wanted !== target) return;
 			wanted = undefined;
@@ -89,8 +92,23 @@ export function musicPlayer(engine: AudioEngine) {
 			offset: offset ?? 0,
 		};
 		target.options?.started?.();
+		changed?.();
 	}
 	engine.onStart(() => void begin());
+	/** The current track URL and its position on the audio clock, in seconds. */
+	function snapshot(): MusicSnapshot | undefined {
+		if (!playing) return;
+		const { track, gain, source, startedAt, offset } = playing;
+		const elapsed = Math.max(0, gain.context.currentTime - startedAt) + offset;
+		const duration = source.buffer?.duration;
+		const position =
+			duration && Number.isFinite(duration)
+				? source.loop
+					? elapsed % duration
+					: Math.min(elapsed, duration)
+				: elapsed;
+		return { track, position };
+	}
 	return {
 		/**
 		 * Starts a track, once audio has started; the current one fades out. `then` hears whether it played
@@ -105,21 +123,21 @@ export function musicPlayer(engine: AudioEngine) {
 			wanted = { url, loop, then, options };
 			void begin();
 		},
-		/** The current track URL and its position on the audio clock, in seconds. */
-		snapshot(): MusicSnapshot | undefined {
-			if (!playing) return;
-			const { track, gain, source, startedAt, offset } = playing;
-			const elapsed =
-				Math.max(0, gain.context.currentTime - startedAt) + offset;
-			const duration = source.buffer?.duration;
-			const position =
-				duration && Number.isFinite(duration)
-					? source.loop
-						? elapsed % duration
-						: Math.min(elapsed, duration)
-					: elapsed;
-			return { track, position };
+		/** Lets an active or queued track loop without restarting it. */
+		setLoop(loop: boolean) {
+			if (!wanted) return;
+			wanted.loop = loop;
+			if (playing?.track !== wanted.url) return;
+			if (!loop && playing.source.loop) {
+				playing.offset = snapshot()?.position ?? 0;
+				playing.startedAt = playing.gain.context.currentTime;
+			}
+			playing.source.loop = loop;
 		},
+		get target() {
+			return wanted?.url;
+		},
+		snapshot,
 		/** Lowers the track under an important sound, then brings it back. */
 		duck(depth = 0.4, seconds = 1.2) {
 			if (!playing) return;
@@ -133,6 +151,7 @@ export function musicPlayer(engine: AudioEngine) {
 		stop(seconds = 3) {
 			wanted = undefined;
 			fadeOut(seconds);
+			changed?.();
 		},
 		/** Whether a track is playing or waiting to. */
 		get busy() {

@@ -71,8 +71,12 @@ test("the first home visit starts the main theme and the second starts ambient m
 	};
 	const first = fakeMusic(new Set(), 2);
 	const second = fakeMusic(new Set(), 1);
-	startAmbientMusic(first as never, storage, undefined, true, () => 0);
-	startAmbientMusic(second as never, storage, undefined, true, () => 0);
+	startAmbientMusic(first as never, storage, undefined, true, {
+		random: () => 0,
+	});
+	startAmbientMusic(second as never, storage, undefined, true, {
+		random: () => 0,
+	});
 	expect(first.played).toEqual([homeTracks[0]?.file, ambientAll[0]?.file]);
 	expect(second.played).toEqual([ambientAll[0]?.file]);
 });
@@ -86,7 +90,7 @@ test("after a resume the ambient cycle excludes the previous track", () => {
 		undefined,
 		{ track: first.id, position: 15 },
 		false,
-		() => 0,
+		{ random: () => 0 },
 	);
 	expect(music.played[0]).toBe(first.file);
 	for (let index = 1; index < music.played.length; index++)
@@ -97,7 +101,10 @@ test("a failed track cannot trigger an immediate repeat of the only playable tra
 	const [first, ...missing] = ambientAll;
 	const failures = new Set(missing.map(({ file }) => file));
 	const music = fakeMusic(failures, 20);
-	startAmbientMusic(music as never, undefined, undefined, false, () => 0);
+	startAmbientMusic(music as never, undefined, undefined, false, {
+		random: () => 0,
+		settings: () => ({ disabledTrackIds: [], mode: "shuffle" }),
+	});
 	expect(music.played.filter((file) => !failures.has(file))).toEqual([
 		first?.file,
 	]);
@@ -111,15 +118,15 @@ test("the Close plays in the home cycle only", () => {
 	const home = fakeMusic(new Set(), 2);
 	const other = fakeMusic(new Set(), 1);
 	const region = fakeMusic(new Set(), 1);
-	startAmbientMusic(home as never, storage, undefined, true, () => 0.99);
-	startAmbientMusic(other as never, undefined, resume, false, () => 0.99);
-	startRegionMusic(
-		region as never,
-		resume,
-		"saltmeadow",
-		() => 12,
-		() => 0,
-	);
+	const shuffle = {
+		random: () => 0.99,
+		settings: () => ({ disabledTrackIds: [], mode: "shuffle" as const }),
+	};
+	startAmbientMusic(home as never, storage, undefined, true, shuffle);
+	startAmbientMusic(other as never, undefined, resume, false, shuffle);
+	startRegionMusic(region as never, resume, "saltmeadow", () => 12, {
+		random: () => 0,
+	});
 	expect(home.played).toEqual([close.file, ambientAll.at(-1)?.file]);
 	expect(other.played).toEqual([ambientAll.at(-1)?.file]);
 	// The Close never plays in a region; Saltmeadow plays its own tracks, which are not the Close.
@@ -144,7 +151,7 @@ test("the region keeps playing at a moment change and uses one cycle across mome
 		undefined,
 		"thistlewake",
 		() => hour,
-		() => 0,
+		{ random: () => 0 },
 	);
 	expect(played).toEqual([file("thistlewake-explore")]);
 	hour = 20;
@@ -156,9 +163,9 @@ test("the region keeps playing at a moment change and uses one cycle across mome
 	expect(played.at(-1)).toBe(file("thistlewake-hearth"));
 	hour = 6;
 	end?.(true);
-	expect(played.at(-1)).toBe(file("thistlewake-explore"));
+	expect(played.at(-1)).toBe(file("thistlewake-high-grass"));
 	end?.(true);
-	expect(played.at(-1)).toBe(file("thistlewake-ford"));
+	expect(played.at(-1)).toBe(file("thistlewake-explore"));
 });
 
 test("the region resumes an eligible track across a moment change and falls back without repeating it", () => {
@@ -171,14 +178,60 @@ test("the region resumes an eligible track across a moment change and falls back
 		{ track: evening.id, position: 15 },
 		"thistlewake",
 		() => 20,
-		() => 0,
+		{ random: () => 0 },
 	);
 	expect(music.played).toEqual([
 		evening.file,
 		hearth.file,
-		ambientAll[0]?.file,
+		ambientAll.find(({ id }) => id === "thistlewake-ford")?.file,
 		evening.file,
 	]);
+});
+
+test("the home cycle skips the disabled theme and a disabled resume", () => {
+	const [first, next] = ambientAll;
+	const [theme] = homeTracks;
+	if (!first || !next || !theme) throw new Error("Missing home cycle tracks");
+	const music = fakeMusic(new Set(), 1);
+	startAmbientMusic(
+		music as never,
+		undefined,
+		{ track: first.id, position: 15 },
+		true,
+		{
+			settings: () => ({
+				disabledTrackIds: [first.id, theme.id],
+				mode: "cycle",
+			}),
+		},
+	);
+	expect(music.played).toEqual([next.file]);
+});
+
+test("a region with every candidate disabled is silent and can recover when a track is enabled", () => {
+	const pool = regionTracks("thistlewake");
+	const [track] = pool;
+	if (!track) throw new Error("Missing region track");
+	const settings = {
+		disabledTrackIds: pool.map(({ id }) => id),
+		mode: "repeat" as const,
+	};
+	const music = { play: vi.fn() };
+	const cycle = startRegionMusic(
+		music as never,
+		{ track: track.id, position: 15 },
+		"thistlewake",
+		() => 10,
+		{ settings: () => settings },
+	);
+	expect(music.play).not.toHaveBeenCalled();
+	settings.disabledTrackIds.shift();
+	cycle();
+	expect(music.play).toHaveBeenCalledExactlyOnceWith(
+		track.file,
+		true,
+		expect.any(Function),
+	);
 });
 
 test("the 19:00 episode uses the region cycle when music is idle", () => {
@@ -208,6 +261,7 @@ test("the 19:00 episode uses the region cycle when music is idle", () => {
 		sounds.frame(view, hour);
 		expect(soundtrack.startRegion).toHaveBeenCalledWith(
 			"saltmeadow",
+			expect.any(Function),
 			expect.any(Function),
 		);
 		expect(cycle.mock.calls).toEqual([[false]]);

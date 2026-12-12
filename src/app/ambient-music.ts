@@ -17,45 +17,84 @@ import {
 	regionTracks,
 	tracks,
 } from "../audio/tracks";
+import type {
+	PlaylistControls,
+	PlaylistSettings,
+	PlaylistTrack,
+} from "../ui/settings-playlist";
 
-const homeCycle = [...ambientAll, ...placeTracks];
+export const playlistTracks: readonly PlaylistTrack[] = tracks.map(
+	({ id, title, file, group }) => ({
+		id,
+		title,
+		group: group === "place" ? "home" : group,
+		previewable: Boolean(file),
+	}),
+);
+const homeCycle = [...ambientAll, ...placeTracks, ...homeTracks.slice(1)];
+type Music = ReturnType<typeof musicPlayer>;
+type TrackFile = { id: string; file: string };
+type PlaylistOptions = {
+	random?: () => number;
+	settings?: () => PlaylistSettings;
+	pool?: readonly TrackFile[];
+	prefer?: (choices: readonly string[]) => readonly string[];
+};
 
 /** Continues a playlist after a track ends, skipping any track that fails to load. */
 export function playAmbient(
-	music: ReturnType<typeof musicPlayer>,
+	music: Music,
 	playlist: ReturnType<typeof ambientPlaylist>,
 	cycle: boolean,
+	advance = false,
 ) {
-	const track = playlist.next();
-	if (!track) return;
-	music.play(track, false, (played) => {
+	const track = playlist.next(advance);
+	if (!track) {
+		if (music.busy && !music.target) music.stop(2);
+		return false;
+	}
+	music.play(track, playlist.repeat, (played) => {
 		if (!played) playlist.drop(track);
 		if (!played || cycle) playAmbient(music, playlist, cycle);
 	});
+	return true;
 }
 
 export function startAmbientMusic(
-	music: ReturnType<typeof musicPlayer>,
+	music: Music,
 	storage: Parameters<typeof readMusicResume>[0],
 	resume: MusicSnapshot | undefined,
 	home: boolean,
-	random = Math.random,
-	pool: readonly { id: string; file: string }[] = home ? homeCycle : ambientAll,
-	prefer?: (choices: readonly string[]) => readonly string[],
+	{
+		random = Math.random,
+		settings,
+		pool = home ? homeCycle : ambientAll,
+		prefer,
+	}: PlaylistOptions = {},
 ) {
-	const theme = home && !homeThemePlayed(storage) ? homeTracks[0] : undefined;
+	const enabled = ({ id, file }: TrackFile) =>
+		Boolean(file) && !settings?.().disabledTrackIds.includes(id);
+	const [homeTheme] = homeTracks;
+	const theme =
+		home && homeTheme && !homeThemePlayed(storage) && enabled(homeTheme)
+			? homeTheme
+			: undefined;
 	const first =
-		theme ?? pool.find(({ id, file }) => file && id === resume?.track);
-	const playlist = ambientPlaylist(
-		pool.map(({ file }) => file).filter(Boolean),
-		random,
-		{ previous: first?.file, repeatLast: false, prefer },
-	);
-	const cycle = (continuous = true) => playAmbient(music, playlist, continuous);
+		theme ?? pool.find((track) => track.id === resume?.track && enabled(track));
+	const byFile = new Map(pool.map((track) => [track.file, track]));
+	const playlist = ambientPlaylist([...byFile.keys()].filter(Boolean), random, {
+		previous: first?.file,
+		mode: () => settings?.().mode ?? "cycle",
+		enabled: (file) =>
+			!settings?.().disabledTrackIds.includes(byFile.get(file)?.id ?? ""),
+		prefer,
+	});
+	const cycle = (continuous = true, advance = false) =>
+		playAmbient(music, playlist, continuous, advance);
 	if (first)
 		music.play(
 			first.file,
-			false,
+			playlist.repeat,
 			(played) => {
 				if (!played) playlist.drop(first.file);
 				cycle();
@@ -69,27 +108,23 @@ export function startAmbientMusic(
 }
 
 export function startRegionMusic(
-	music: ReturnType<typeof musicPlayer>,
+	music: Music,
 	resume: MusicSnapshot | undefined,
 	biome: string,
 	hour: () => number,
-	random = Math.random,
+	options?: Pick<PlaylistOptions, "random" | "settings">,
 ) {
 	const pool = regionTracks(biome);
-	return startAmbientMusic(
-		music,
-		undefined,
-		resume,
-		false,
-		random,
+	return startAmbientMusic(music, undefined, resume, false, {
+		...options,
 		pool,
-		(choices) =>
+		prefer: (choices) =>
 			preferredRegionTracks(
 				pool.filter(({ file }) => choices.includes(file)),
 				biome,
 				musicMoment(hour()),
 			).map(({ file }) => file),
-	);
+	});
 }
 
 function sessionMusicStorage() {
@@ -104,18 +139,51 @@ function sessionMusicStorage() {
 export function screenAudio(
 	levels: () => SoundLevels,
 	screen: "home" | "region" | "other",
+	settings: () => PlaylistSettings,
 ) {
 	const audio = audioEngine(levels);
-	const music = musicPlayer(audio);
+	const listeners = new Set<() => void>();
+	const music = musicPlayer(audio, () => {
+		for (const listener of listeners) listener();
+	});
+	const preview = musicPlayer(audio);
 	const storage = sessionMusicStorage();
+	const enabled = ({ id }: TrackFile) =>
+		!settings().disabledTrackIds.includes(id);
 	const muted = () => {
 		const { master, music } = levels();
 		return master === 0 || music === 0;
 	};
 	const pool = screen === "home" ? homeCycle : ambientAll;
-	const resume = readMusicResume(storage, pool, muted(), Date.now());
+	const resume = readMusicResume(
+		storage,
+		pool.filter(enabled),
+		muted(),
+		Date.now(),
+	);
+	let cycle: ReturnType<typeof startAmbientMusic> | undefined;
+	let inEncounter = () => false;
 	if (screen !== "region")
-		startAmbientMusic(music, storage, resume, screen === "home");
+		cycle = startAmbientMusic(music, storage, resume, screen === "home", {
+			settings,
+		});
+	let disabled = settings().disabledTrackIds;
+	const trackAt = (file: string | undefined) =>
+		tracks.find((track) => track.file && track.file === file);
+	function apply() {
+		audio.apply();
+		const previousDisabled = disabled;
+		disabled = settings().disabledTrackIds;
+		if (!cycle || inEncounter()) return;
+		const target = trackAt(music.target);
+		if (target && !enabled(target)) {
+			if (!cycle()) music.stop(2);
+		} else if (target) {
+			music.setLoop(settings().mode === "repeat");
+		} else if (previousDisabled.some((id) => !disabled.includes(id))) {
+			cycle();
+		}
+	}
 	function save() {
 		const now = Date.now();
 		if (muted()) {
@@ -123,11 +191,13 @@ export function screenAudio(
 			return;
 		}
 		const playing = music.snapshot();
-		const track = tracks.find(({ file }) => file === playing?.track);
+		const track = trackAt(playing?.track);
 		if (playing && track)
 			saveMusicResume(
 				storage,
-				{ track: track.id, position: playing.position },
+				enabled(track)
+					? { track: track.id, position: playing.position }
+					: undefined,
 				now,
 			);
 	}
@@ -155,8 +225,32 @@ export function screenAudio(
 	return {
 		audio,
 		music,
-		startRegion: (biome: string, hour: () => number) =>
-			startRegionMusic(music, resume, biome, hour),
+		apply,
+		startRegion(biome: string, hour: () => number, encounter: () => boolean) {
+			inEncounter = encounter;
+			cycle = startRegionMusic(music, resume, biome, hour, { settings });
+			return cycle;
+		},
+		playlist: {
+			tracks: playlistTracks,
+			current: () => trackAt(music.snapshot()?.track)?.id,
+			subscribe(listener: () => void) {
+				listeners.add(listener);
+				return () => {
+					listeners.delete(listener);
+				};
+			},
+			next() {
+				if (!inEncounter()) cycle?.(true, true);
+			},
+			preview(id: string, ended: () => void) {
+				preview.stop(0);
+				const file = tracks.find((track) => track.id === id)?.file;
+				if (file) preview.play(file, false, ended, { fadeIn: 0.1 });
+				else ended();
+			},
+			stopPreview: () => preview.stop(0),
+		} satisfies PlaylistControls,
 		save,
 	};
 }
