@@ -16,6 +16,9 @@ test("the start ravines are carved by the water, the same for a seed, and nowher
 	expect(deepest).toBeLessThanOrEqual(9);
 	expect(ravineAt(field, -5000, 1000)).toBe(0);
 	expect(ravineAt(field, 1000, 9000)).toBe(0);
-	// Another seed draws other ravines.
-	expect(ravineField(7)).not.toEqual(field);
+});
+
+// Its own test: a second field is a second full run, and each test keeps to its own budget.
+test("another seed draws other ravines", () => {
+	expect(ravineField(7)).not.toEqual(ravineField(11));
 });
