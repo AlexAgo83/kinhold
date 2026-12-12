@@ -183,6 +183,13 @@ test("searches a bag, picks up a sword, drags an item out of the chest, picks a 
 		await expect.poll(() => shown.count(), soon).toBeGreaterThan(1);
 		await page.keyboard.up("Alt");
 		await expect.poll(() => shown.count(), soon).toBe(0);
+		// Two quick presses keep the markers on; one more single press turns them off.
+		await page.keyboard.press("Alt");
+		await page.keyboard.press("Alt");
+		await expect.poll(() => shown.count(), soon).toBeGreaterThan(1);
+		await page.waitForTimeout(500);
+		await page.keyboard.press("Alt");
+		await expect.poll(() => shown.count(), soon).toBe(0);
 		// Alt reached neither the browser's menu nor a text selection.
 		expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
 			"",

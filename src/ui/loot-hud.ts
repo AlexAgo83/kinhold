@@ -3,6 +3,7 @@ import { cssSize, element } from "./dom";
 import { itemLabels } from "./item-labels";
 import "./loot-hud.css";
 import { lootPanel } from "./loot-panel";
+import { revealKey, withinRange } from "./loot-reveal";
 import { lootSelection } from "./loot-selection";
 import { objectCard } from "./object-card";
 import { hudPanel } from "./region-hud-panels";
@@ -22,6 +23,8 @@ export type LootMarker = {
 	x: number;
 	y: number;
 	visible: boolean;
+	/** Metres from the camera; markers beyond `markerRange` stay hidden. */
+	distance?: number;
 	near: boolean;
 	/** How many items it holds, and whether a picked plant is growing back: the card's state line. */
 	count?: number;
@@ -110,20 +113,20 @@ export function lootHud(
 		showCard();
 		selected(id !== undefined);
 	});
-	/** Every marker shows while Alt is held; the key never reaches the browser's menu bar. */
-	let reveal = false;
+	/** Every marker shows while Alt is held, or after two quick presses until a single one; the key never reaches the browser's menu bar. */
+	const reveal = revealKey();
 	window.addEventListener("keydown", (event) => {
 		if (event.key !== "Alt") return;
 		event.preventDefault();
-		reveal = true;
+		if (!event.repeat) reveal.press();
 	});
 	window.addEventListener("keyup", (event) => {
 		if (event.key !== "Alt") return;
 		event.preventDefault();
-		reveal = false;
+		reveal.release();
 	});
 	window.addEventListener("blur", () => {
-		reveal = false;
+		reveal.reset();
 	});
 	function summary(marker: LootMarker) {
 		if (marker.skin) return msg("objectToSkin");
@@ -255,8 +258,9 @@ export function lootHud(
 				button.title = text;
 			}
 			button.hidden =
-				!(reveal || marker.id === selection.id) ||
+				!(reveal.active || marker.id === selection.id) ||
 				!marker.visible ||
+				!withinRange(marker.distance) ||
 				marker.x < 0 ||
 				marker.y < 0 ||
 				marker.x >= cssSize(canvas).width ||
