@@ -62,6 +62,10 @@ export async function startPairShots(
 			await face();
 			await ready();
 			await noon();
+			// The flora wait gives up silently: say whether the plants were built when the shot was taken.
+			console.log(
+				`CHECK start-pair ${ford.name} ${side} flora pending ${await canvas.getAttribute("data-flora-pending")}`,
+			);
 			await shot(`start-${ford.name}-${side}-human`);
 			await reloadAt(page, ford.x, {
 				north: ford.y,
