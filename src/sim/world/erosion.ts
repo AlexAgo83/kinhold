@@ -235,16 +235,20 @@ export function fill(
 		order[reached++] = at;
 		const row = Math.floor(at / side);
 		const column = at - row * side;
-		for (const [dr, dc] of steps) {
-			const r = row + dr;
-			const c = column + dc;
-			if (r < 0 || c < 0 || r >= side || c >= side) continue;
-			const next = r * side + c;
-			if (done[next]) continue;
-			done[next] = 1;
-			const floor = (filled[at] as number) + 1e-3;
-			if ((filled[next] as number) < floor) filled[next] = floor;
-			heap.push(next);
+		// Clip the neighbourhood once per cell, before visiting any neighbours.
+		const lastRow = Math.min(row + 1, side - 1);
+		const firstColumn = Math.max(0, column - 1);
+		const lastColumn = Math.min(column + 1, side - 1);
+		const floor = (filled[at] as number) + 1e-3;
+		for (let r = Math.max(0, row - 1); r <= lastRow; r++) {
+			const rowStart = r * side;
+			for (let c = firstColumn; c <= lastColumn; c++) {
+				const next = rowStart + c;
+				if (done[next]) continue;
+				done[next] = 1;
+				if ((filled[next] as number) < floor) filled[next] = floor;
+				heap.push(next);
+			}
 		}
 	}
 	return { filled, order };
@@ -273,18 +277,24 @@ export function accumulate(
 		const column = at - row * side;
 		let steepest = 0;
 		let target = -1;
-		for (const [dr, dc] of steps) {
-			const r = row + dr;
-			const c = column + dc;
-			if (r < 0 || c < 0 || r >= side || c >= side) continue;
-			const next = r * side + c;
-			// A diagonal neighbour is farther: compare the drop per metre.
-			const slope =
-				((filled[at] as number) - (filled[next] as number)) /
-				(dr !== 0 && dc !== 0 ? Math.SQRT2 : 1);
-			if (slope > steepest) {
-				steepest = slope;
-				target = next;
+		const lastRow = Math.min(row + 1, side - 1);
+		const firstColumn = Math.max(0, column - 1);
+		const lastColumn = Math.min(column + 1, side - 1);
+		const own = filled[at] as number;
+		// Visit in row-major order so equal downhill slopes keep the same target.
+		for (let r = Math.max(0, row - 1); r <= lastRow; r++) {
+			const rowStart = r * side;
+			for (let c = firstColumn; c <= lastColumn; c++) {
+				const next = rowStart + c;
+				if (next === at) continue;
+				// A diagonal neighbour is farther: compare the drop per metre.
+				const slope =
+					(own - (filled[next] as number)) /
+					(r !== row && c !== column ? Math.SQRT2 : 1);
+				if (slope > steepest) {
+					steepest = slope;
+					target = next;
+				}
 			}
 		}
 		targets[at] = target;

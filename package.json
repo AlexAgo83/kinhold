@@ -7,8 +7,10 @@
 		"node": "^22.12.0"
 	},
 	"scripts": {
-		"prepare": "node scripts/install-hooks.mjs",
+		"prepare": "node scripts/install-hooks.mjs && node tools/changelog.mjs",
+		"predev": "node tools/changelog.mjs",
 		"dev": "vite",
+		"prebuild": "node tools/changelog.mjs",
 		"build": "vite build",
 		"typecheck": "tsc && tsc -p src/sim",
 		"test": "vitest run",

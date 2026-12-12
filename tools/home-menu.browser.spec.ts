@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { captureTheme, pageThemes, setPageTheme } from "./capture-themes.mjs";
@@ -63,8 +64,29 @@ function menu(page: Page) {
 }
 
 test.describe(() => {
-	const viewport = { width: 1440, height: 900 };
+	const viewport = { width: 1366, height: 768 };
 	test.use({ viewport });
+
+	test("expands and collapses the desktop changelog", async ({ page }) => {
+		const card = page.getByRole("complementary", { name: "Nouveautés" });
+		const history = spawnSync("git", ["rev-parse", "--is-shallow-repository"], {
+			encoding: "utf8",
+		});
+		if (history.stdout?.trim() !== "false") {
+			await expect(card).toHaveCount(0);
+			return;
+		}
+		await expect(card).toBeInViewport({ ratio: 1 });
+		await expect(page.locator(".kf-menu__footer-controls")).toBeInViewport({
+			ratio: 1,
+		});
+		const entries = card.getByRole("listitem");
+		await expect(entries).toHaveCount(5);
+		await card.getByRole("button", { name: "Voir tout" }).click();
+		await expect(entries).toHaveCount(15);
+		await card.getByRole("button", { name: "Voir moins" }).click();
+		await expect(entries).toHaveCount(5);
+	});
 
 	test(`opens save cards and returns home at ${viewport.width}px`, async ({
 		page,
@@ -114,15 +136,14 @@ test.describe(() => {
 			"parchment",
 		);
 		await capture("home", "parchment");
-		await mouseClick(
-			page,
-			page.getByRole("button", { name: "Crépuscule", exact: true }),
-		);
+		// With no changelog, the theme buttons can sit below the fold.
+		await page.getByRole("button", { name: "Crépuscule", exact: true }).click();
 		await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
 		await capture("home", "dusk");
-		await mouseClick(
-			page,
-			page.getByRole("button", { name: "Parchemin", exact: true }),
+		await page.getByRole("button", { name: "Parchemin", exact: true }).click();
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"parchment",
 		);
 
 		// Save metadata, dialog controls and focus restoration are independent of the theme.
