@@ -1,6 +1,14 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { coldLake, lanternfell } from "./biome-lantern";
 import { smoothstep } from "./biome-profile";
+import { waterways } from "./polylines";
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	waterways(1);
+	waterways(7);
+	waterways(11);
+});
 
 test("the highland mask stays within 0 and 1 and moves with the seed", () => {
 	const along = (seed: number) => {

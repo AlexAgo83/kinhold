@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import {
 	detailExtent,
 	heightDecoder,
@@ -6,11 +6,17 @@ import {
 	tileList,
 	tileWindow,
 } from "../render/region-tile-source";
+import { waterways } from "../sim/world/polylines";
 import { createGeneratedTiles, generatedRing } from "./ground-tiles";
 import { rendererMix } from "./world-tile-mix";
 
 const square: [number, number][] = [];
 for (let x = -2; x <= 3; x++) for (let z = -2; z <= 3; z++) square.push([x, z]);
+
+// Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
+beforeAll(() => {
+	waterways(7);
+});
 
 test("the generated tiles are the start square and a ring round it", () => {
 	const ring = generatedRing(square, 2);
