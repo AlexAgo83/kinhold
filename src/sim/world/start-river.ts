@@ -95,7 +95,14 @@ function half(
  * The line indexed twice: within the carving reach for every 2 m sample, within the valley for the lattice;
  * and the line itself, for its bed.
  */
-type StartRiver = { carve: Index; valley: Index; line: Point[]; bed?: Bed };
+type StartRiver = {
+	carve: Index;
+	valley: Index;
+	line: Point[];
+	/** The bed, set for the channel depth `bedFull`: another depth sets it again. */
+	bed?: Bed;
+	bedFull?: number;
+};
 
 /** The share of the channel's depth left at the ford, and how far its shallows reach, in metres. */
 const fordDepth = 0.15;
@@ -168,7 +175,10 @@ export function startRiverNear(
 	full: number,
 ): { distance: number; bed: number } {
 	const river = startRiver(seed);
-	river.bed ??= bedOf(seed, river.line, full);
+	if (!river.bed || river.bedFull !== full) {
+		river.bed = bedOf(seed, river.line, full);
+		river.bedFull = full;
+	}
 	const { x: xs, y: ys, height } = river.bed;
 	let best = Number.POSITIVE_INFINITY;
 	let bed = 0;

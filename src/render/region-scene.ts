@@ -167,13 +167,10 @@ export async function startRegionScene(
 		game.generated,
 	);
 	const { height } = tiles;
-	// The generated start river's water stands within half its channel's reach (tile-field.ts).
 	const surface = (x: number, z: number) =>
 		bakedSquare
 			? riverSurface(region.river, x, z)
-			: startArea && startArea.river(x, z) < 12
-				? startArea.water(x, z)
-				: Number.NEGATIVE_INFINITY;
+			: (startArea?.water(x, z) ?? Number.NEGATIVE_INFINITY);
 	// The flow line point nearest the start: browser tests send the character across the river there. The
 	// generated river is shallow at its ford, so they go past its shallows, where it runs full (M-2005).
 	const ford: readonly number[] = startArea

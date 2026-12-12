@@ -10,7 +10,7 @@ export type StartArea = {
 	ground(x: number, y: number): number;
 	/** The distance to the start river's line, in metres. */
 	river(x: number, y: number): number;
-	/** The level of the start river's water nearest a point, in metres. */
+	/** The level of the start river's water at a point, in metres; minus infinity where it is not drawn. */
 	water(x: number, y: number): number;
 	/** The nearest point of the river past the ford's shallows: browser tests swim there. */
 	deep: { x: number; y: number };

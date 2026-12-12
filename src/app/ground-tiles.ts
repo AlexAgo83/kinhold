@@ -3,7 +3,7 @@ import { coldLake } from "../sim/world/biome-lantern";
 import { createBiomeLook } from "../sim/world/biome-look";
 import { poolDepth } from "../sim/world/biome-saltmeadow";
 import { createDressing } from "../sim/world/dressing";
-import { startDeepWater, startRiverNear } from "../sim/world/start-river";
+import { startDeepWater } from "../sim/world/start-river";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
 import {
 	insidePlan,
@@ -137,11 +137,15 @@ export function createGeneratedTiles(
 }
 
 /** What a new game's arrival and the ford read of the generated start area of a world seed. */
-function startArea(seed: number): StartArea {
+export function startArea(seed: number): StartArea {
 	return {
 		ground: generatedGround(seed),
-		river: (x, y) => startRiverNear(seed, x, y, 0).distance,
-		water: (x, y) => startWaterAt(seed, x, y),
+		river: (x, y) => startWaterAt(seed, x, y).distance,
+		water: (x, y) => {
+			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet.
+			const { distance, level } = startWaterAt(seed, x, y);
+			return distance < 12 ? level : Number.NEGATIVE_INFINITY;
+		},
 		deep: startDeepWater(seed),
 	};
 }

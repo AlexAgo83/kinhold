@@ -34,6 +34,7 @@ import {
 	startBedAt,
 	startChannelDepth,
 	startRiverDistanceSquared,
+	startRiverNear,
 	startRiverTouches,
 	startValley,
 } from "./start-river";
@@ -646,17 +647,25 @@ function catmullRom(a: number, b: number, c: number, d: number, t: number) {
 	);
 }
 
-/** The level of the start river's water at the point of its line nearest (x, y), in metres. */
-export function startWaterAt(seed: number, x: number, y: number): number {
-	return (
-		startBedAt(seed, x, y, channelDepth) +
-		riverFill * startChannelDepth(seed, x, y, channelDepth)
-	);
+/**
+ * The start river seen from (x, y): the distance to its line and the level of its water at the nearest
+ * point, in metres. The bed is set once per seed for the channel's full depth, so it is read only here.
+ */
+export function startWaterAt(
+	seed: number,
+	x: number,
+	y: number,
+): { distance: number; level: number } {
+	const { distance, bed } = startRiverNear(seed, x, y, channelDepth);
+	return {
+		distance,
+		level: bed + riverFill * startChannelDepth(seed, x, y, channelDepth),
+	};
 }
 
 /**
- * The generated ground at any point, before the waterways cut it: what a new game's arrival reads of the
- * start area (M-2005). It builds the lattice of each tile it is asked about once.
+ * The generated ground at any point, before the waterways cut it and without its fine grain: what a new
+ * game's arrival reads of the start area (M-2005). It builds the lattice of each tile it is asked about once.
  */
 export function generatedGround(seed: number) {
 	const lattices = new Map<string, Lattice>();
@@ -669,8 +678,29 @@ export function generatedGround(seed: number) {
 			lattice = coarseLattice(seed, tx, ty, profiles.length);
 			lattices.set(key, lattice);
 		}
-		return heightAt(seed, x, y, tx, ty, lattice);
+		return slowHeightAt(x, y, tx, ty, lattice);
 	};
+}
+
+/**
+ * The slow ground at a point: the coarse lattice and the Thistlewake relief, without the fine grain, the
+ * generic detail or the ravines. What the arrival reads, as it read the smooth field over the baked square.
+ */
+function slowHeightAt(
+	x: number,
+	y: number,
+	tx: number,
+	ty: number,
+	lattice: Lattice,
+): number {
+	locate(x, y, tx, ty);
+	let height = bilinear(lattice.height);
+	const p = defaultProfileCount;
+	if (p < lattice.profileCount && lattice.profileActive[p])
+		height +=
+			bilinear(lattice.profileWeight[p] as Float64Array) *
+			smooth(lattice.profileRelief[p] as Float64Array);
+	return height;
 }
 
 function heightAt(
