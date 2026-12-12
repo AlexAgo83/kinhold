@@ -338,15 +338,17 @@ Measured with `node tools/flora-density.mjs` on a worker (load under 1), tiles 0
 | Kind | Baked | Seed 7 | Seed 11 | Seed 1234 |
 |---|---|---|---|---|
 | Grass | 90.7 (0.18) | 85.1 (0.26) | 91.0 (0.24) | 95.7 (0.20) |
-| Flowers | 1.8 (0.25) | in band | in band | in band |
+| Flowers | 1.8 (0.25) | 1.6 (0.34) | 1.8 (0.32) | 1.9 (0.25) |
 | Weeds | 1.9 (0.31) | 2.1 (0.45) | 1.9 (0.47) | 1.7 (0.37) |
-| Ferns | 0.2 (0.57) | in band | in band | in band |
-| Shrubs | 3.3 (0.34) | in band | in band | in band |
+| Ferns | 0.2 (0.57) | 0.2 (0.63) | 0.2 (0.61) | 0.2 (0.58) |
+| Shrubs | 3.3 (0.34) | 3.1 (0.42) | 3.3 (0.39) | 3.6 (0.35) |
 | Rocks | 8.9 (0.38) | 10.7 (0.60) | 8.8 (0.66) | 7.4 (0.50) |
-| Wood | 0.1 (0.75) | in band | in band | in band |
-| Trees | 0.1 (0.44) | in band | in band | in band |
+| Wood | 0.1 (0.75) | 0.1 (0.81) | 0.1 (0.80) | 0.1 (0.75) |
+| Trees | 0.1 (0.44) | 0.1 (0.52) | 0.1 (0.48) | 0.1 (0.44) |
 
-Every kind of every seed lands within 25 percent of the baked density (the tool exits 1 otherwise); at the plain rate the rocks of seed 1234 sat at 0.74 with a gentler rate of 1.5 and the grass of the hills was thin everywhere. The same plants are built as on the baked square, so the build cost per 100 m is the baked one. The generated ground is a little patchier (rocks 0.50 to 0.66 against 0.38): its slopes vary more than the baked ones.
+Every kind of every seed lands within 25 percent of the baked density, from 0.83 (rocks, seed 1234) to 1.20 (rocks, seed 7); the tool exits 1 otherwise. A rate of 1.5 left the rocks of seed 1234 at 0.74, and 1.8 at 0.79 with the rocks of seed 7 at 1.14. The same plants are built as on the baked square, so the build cost per 100 m is the baked one. The generated ground is a little patchier (rocks 0.50 to 0.66 against 0.38): its slopes vary more than the baked ones.
+
+Captures of seed 11 (light, NVIDIA A2000, plants built: `data-flora-pending` false at each shot): at the ford the generated meadow carries its tufts, flowers and shrubs like the baked one. At the place named the plateau (800, 768) the generated ground is a hillside 30 to 60 m below the baked plateau with a slope near 0.5, and the human camera faces it: flowers show as specks, but grass blades are not told apart from the olive ground there, where the baked shot sees its tufts against the light. The rules plant it (meadow share 0.35 to 0.55 on that slope, no river, no block), so it is the view, not the planting, that differs; not proven on screen.
 
 ### Gullies between the ravines (M-2056)
 
