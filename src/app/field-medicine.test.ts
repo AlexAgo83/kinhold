@@ -10,8 +10,10 @@ function hoursTaken(level: number) {
 		() => 10,
 		() => {},
 	).save().profile;
-	patient.wounds.push({
-		part: "leftArm", healsAt: 100,
+	// A new character may already carry a wound: keep only a fresh, slower one.
+	patient.wounds.splice(0, patient.wounds.length, {
+		part: "leftArm",
+		healsAt: 100,
 		strengthFactor: 0.5,
 		bleeding: false,
 	});
