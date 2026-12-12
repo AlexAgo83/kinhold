@@ -167,6 +167,8 @@ export function waterways(seed: number): Waterways {
 			riverLines.length,
 			wanderRoad,
 			roadReach,
+			false,
+			true,
 		),
 		wideRoads: buildIndex(
 			seed,
@@ -174,6 +176,8 @@ export function waterways(seed: number): Waterways {
 			riverLines.length,
 			wanderRoad,
 			roadGradeReach,
+			false,
+			true,
 		),
 	};
 	if (cache.size >= 4) cache.delete(cache.keys().next().value as number);
@@ -438,6 +442,7 @@ export function buildIndex(
 	wander: number,
 	reach: number,
 	routed = false,
+	road = false,
 ): Index {
 	const list: number[] = [];
 	// The ground of the routing lattice, asked for once per node whichever leg needs it.
@@ -465,7 +470,7 @@ export function buildIndex(
 		};
 		// A river is routed round the hills between two control points away from the start square.
 		const moved =
-			routed && relief
+			(routed || road) && relief
 				? bent.flatMap((point, at): Point[] => {
 						const next = bent[at + 1];
 						return next &&
@@ -473,7 +478,7 @@ export function buildIndex(
 							fade(next[0], next[1]) >= 1 &&
 							!nearLake(point) &&
 							!nearLake(next)
-							? [point, ...routeRiver(point, next, ground)]
+							? [point, ...routeRiver(point, next, ground, road)]
 							: [point];
 					})
 				: bent;
