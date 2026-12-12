@@ -8,6 +8,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [content/field-inventory.ts](../content/field-inventory.ts)
 - [content/region-loot.ts](../content/region-loot.ts)
 - [playwright.config.ts](../playwright.config.ts)
+- [src/app/alert-trigger.ts](../src/app/alert-trigger.ts) +test
 - [src/app/ambient-music.ts](../src/app/ambient-music.ts) +test
 - [src/app/bootstrap.ts](../src/app/bootstrap.ts)
 - [src/app/character-colours.test.ts](../src/app/character-colours.test.ts)

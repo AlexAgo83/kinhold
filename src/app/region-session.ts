@@ -184,6 +184,9 @@ export async function startRegionSession(
 				),
 			),
 	});
+	let cameraKeysHeld = false;
+	let cameraPointer: number | undefined;
+	const releaseAttackCentre = () => view?.rig.releaseCentre();
 	const pack = regionPackSession(company, {
 		view: () => view,
 		clock,
@@ -196,7 +199,16 @@ export async function startRegionSession(
 		keepsDeer: (deer: Dog): boolean => residents.keepsDeer(deer),
 		journal,
 		walk: (index, point) => view?.walkToGround(point, [index]),
-		pause: () => settings.pauseOnFight && setSpeed(0),
+		pause: () => setSpeed(0),
+		alertOptions: () => ({
+			pauseOnFight: settings.pauseOnFight,
+			jumpToAttacked: settings.jumpToAttacked,
+			cameraInput: cameraKeysHeld || cameraPointer !== undefined,
+		}),
+		focusAttack: (point) => {
+			if (point) view?.rig.centre(point, false, true);
+			else releaseAttackCentre();
+		},
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
@@ -323,7 +335,10 @@ export async function startRegionSession(
 		pause: () => dispatch({ type: "pause" }),
 		attach: () => dispatch({ type: "attach" }),
 		centre: () => dispatch({ type: "centre" }),
-		north: () => view?.rig.north(),
+		north: () => {
+			releaseAttackCentre();
+			view?.rig.north();
+		},
 		map: () => worldMap.toggle(),
 		menu: () => {
 			speedBeforeMenu = speed;
@@ -753,7 +768,10 @@ export async function startRegionSession(
 	}
 	function dispatch(action: FordAction) {
 		if (!view) return;
+		if (action.type === "camera")
+			cameraKeysHeld = Boolean(action.x || action.y || action.turn);
 		if (driveFieldCamera(view.rig, action, canvas.clientHeight, view.player)) {
+			if (action.type !== "camera" || cameraKeysHeld) releaseAttackCentre();
 			update();
 			return;
 		}
@@ -762,6 +780,7 @@ export async function startRegionSession(
 				worldMap.toggle();
 				break;
 			case "attach":
+				releaseAttackCentre();
 				view.rig.toggleAttached(view.player());
 				break;
 			case "pause":
@@ -1000,5 +1019,17 @@ export async function startRegionSession(
 		(start, end) => hud.box(start, end),
 		settings.keys,
 	);
+	canvas.addEventListener("pointerdown", (event) => {
+		if (
+			canvas.hasPointerCapture(event.pointerId) &&
+			(event.button === 1 ||
+				event.button === 2 ||
+				(event.button === 0 && event.altKey))
+		)
+			cameraPointer = event.pointerId;
+	});
+	canvas.addEventListener("lostpointercapture", (event) => {
+		if (cameraPointer === event.pointerId) cameraPointer = undefined;
+	});
 	canvas.focus({ preventScroll: true });
 }

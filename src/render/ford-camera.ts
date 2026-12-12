@@ -48,6 +48,7 @@ export function createFordCamera(
 	let keys = { x: 0, y: 0, turn: 0, fast: false };
 	let velocity = { x: 0, y: 0 };
 	let snap: { from: MapPoint; to: MapPoint; time: number } | undefined;
+	let holdCentre = false;
 	// Free view, the default: the player tilts, down to the horizon. Strategic view: the zoom sets the tilt.
 	let free = true;
 	let pitch = strategicPitch(distance);
@@ -133,6 +134,7 @@ export function createFordCamera(
 			}
 			attached = saved.attached === true;
 			snap = undefined;
+			holdCentre = false;
 			velocity = { x: 0, y: 0 };
 			needsFrame = true;
 		},
@@ -191,11 +193,18 @@ export function createFordCamera(
 			if (x || y) attached = false;
 			needsFrame = true;
 		},
-		centre(point: MapPoint, detach = false) {
+		centre(point: MapPoint, detach = false, hold = false) {
 			if (detach) attached = false;
+			holdCentre = hold;
 			velocity = { x: 0, y: 0 };
 			snap = { from: { ...focus }, to: { ...point }, time: 0 };
 			needsFrame = true;
+		},
+		/** Release a temporary centre and resume the current camera mode. */
+		releaseCentre() {
+			if (!holdCentre) return;
+			holdCentre = false;
+			snap = undefined;
 		},
 		direction(horizontal: number, vertical: number) {
 			return {
@@ -227,7 +236,7 @@ export function createFordCamera(
 			distance += (zoomGoal - distance) * blend;
 			if (Math.abs(zoomGoal - distance) < 0.005) distance = zoomGoal;
 			if (snap) {
-				if (attached && character) snap.to = character;
+				if (attached && character && !holdCentre) snap.to = character;
 				snap.time += ms;
 				const t = reducedMotion ? 1 : Math.min(1, snap.time / 450);
 				const eased = 1 - (1 - t) ** 3;
@@ -236,7 +245,7 @@ export function createFordCamera(
 					y: snap.from.y + (snap.to.y - snap.from.y) * eased,
 				};
 				if (t === 1) snap = undefined;
-			} else if (attached && character) {
+			} else if (attached && character && !holdCentre) {
 				// Trail the character with a short exponential lag: a camera nailed to it repeats every step of its motion.
 				const follow = reducedMotion ? 1 : 1 - Math.exp(-seconds / 0.15);
 				focus = {

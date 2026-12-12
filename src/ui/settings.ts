@@ -63,8 +63,9 @@ export type Settings = {
 	keys: KeyBindings;
 	frameLimit: number;
 	performancePanel: boolean;
-	/** Stop the clock when a fight starts. */
+	/** Stop the clock at the first sighting or blow in an encounter. */
 	pauseOnFight: boolean;
+	jumpToAttacked: boolean;
 	sound: SoundLevels;
 };
 
@@ -137,6 +138,7 @@ export function loadSettings(fallback: Translator["locale"]): Settings {
 			: 60,
 		performancePanel: stored.performancePanel === true,
 		pauseOnFight: stored.pauseOnFight !== false,
+		jumpToAttacked: stored.jumpToAttacked === true,
 		sound: loadSound(stored.sound),
 	};
 }
@@ -415,19 +417,31 @@ export function settingsDialog(
 		},
 		"settingsPerformanceHint",
 	);
-	choice(
-		display,
-		"settingsPauseOnFight",
-		[
-			[true, formatMessage("settingsOn")],
-			[false, formatMessage("settingsOff")],
-		] as const,
-		() => settings.pauseOnFight,
-		(value) => {
-			settings.pauseOnFight = value;
-		},
-		"settingsPauseOnFightHint",
-	);
+	for (const [name, label, hint] of [
+		["pauseOnFight", "settingsPauseOnFight", "settingsPauseOnFightHint"],
+		["jumpToAttacked", "settingsJumpToAttacked", "settingsJumpToAttackedHint"],
+	] as const) {
+		const row = element("label", "kf-settings__row");
+		const description = element("span", "kf-settings__description");
+		const title = element("strong", "", formatMessage(label));
+		const detail = element("small", "", formatMessage(hint));
+		title.id = `label-${name}`;
+		detail.id = `hint-${name}`;
+		const box = element("input");
+		box.type = "checkbox";
+		box.setAttribute("aria-labelledby", title.id);
+		box.setAttribute("aria-describedby", detail.id);
+		box.addEventListener("change", () => {
+			settings[name] = box.checked;
+			change();
+		});
+		refresh.push(() => {
+			box.checked = settings[name];
+		});
+		description.append(title, detail);
+		row.append(description, box);
+		display.append(row);
+	}
 	choice(
 		display,
 		"settingsAnimations",
@@ -516,6 +530,7 @@ export function settingsDialog(
 		settings.language = createTranslator(navigator.languages).locale;
 		settings.performancePanel = false;
 		settings.pauseOnFight = true;
+		settings.jumpToAttacked = false;
 		Object.assign(settings.sound, defaultSound);
 		preferences.set("scale", 100);
 		preferences.set("theme", "system");
