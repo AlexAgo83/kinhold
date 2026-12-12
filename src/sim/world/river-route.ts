@@ -31,8 +31,10 @@ const steps: readonly (readonly [number, number])[] = [
 export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
 	const minX = Math.min(from[0], to[0]) - corridor;
 	const minY = Math.min(from[1], to[1]) - corridor;
-	const width = Math.ceil((Math.max(from[0], to[0]) + corridor - minX) / lattice) + 1;
-	const height = Math.ceil((Math.max(from[1], to[1]) + corridor - minY) / lattice) + 1;
+	const width =
+		Math.ceil((Math.max(from[0], to[0]) + corridor - minX) / lattice) + 1;
+	const height =
+		Math.ceil((Math.max(from[1], to[1]) + corridor - minY) / lattice) + 1;
 	const heights = new Float64Array(width * height).fill(Number.NaN);
 	const heightOf = (node: number) => {
 		let value = heights[node] as number;
@@ -117,7 +119,10 @@ export function routeRiver(from: Point, to: Point, relief: Relief): Point[] {
 	}
 	const nodes: Point[] = [];
 	for (let at = goal; at !== start && at >= 0; at = before[at] as number)
-		nodes.push([minX + (at % width) * lattice, minY + Math.floor(at / width) * lattice]);
+		nodes.push([
+			minX + (at % width) * lattice,
+			minY + Math.floor(at / width) * lattice,
+		]);
 	if ((before[goal] as number) < 0 && goal !== start) return [];
 	nodes.reverse();
 	// The lattice nodes nearest the ends are replaced by the ends themselves, which the caller keeps.

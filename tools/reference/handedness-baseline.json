@@ -36,14 +36,14 @@
 				[-1, 0, 2720321255, 1596604463]
 			],
 			"ochreTile_7_8_minus10_heightsPixels": [2710124818, 1272245557],
-			"riverTile_7_2_5_heightsPixels": [2357329353, 3576287073],
+			"riverTile_7_2_5_heightsPixels": [1256756992, 2337187661],
 			"lanternfellLakeTownHighland_heightsPixels": [
 				2779446366, 1722707093, 1044998866, 1997514233, 3573552097, 990873229
 			],
 			"saltmeadowLagoonPanEdge_heightsPixels": [
 				3387328290, 3237726366, 290459075, 3418021334, 2357668122, 3685920071
 			],
-			"coarseField_7_32_heightsWeights": [1571714477, 410616138],
+			"coarseField_7_32_heightsWeights": [320554616, 410616138],
 			"determinismHashAndHeightSamples": [2992858790, 329684363, 1065145914]
 		},
 		"saveReplay": {

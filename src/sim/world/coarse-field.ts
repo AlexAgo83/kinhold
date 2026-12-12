@@ -6,12 +6,12 @@ import {
 	fade,
 	falloff,
 	type RoadHit,
-	useRiverRelief,
 	riverDistanceSquared,
 	riverHit,
 	riverHitWithin,
 	riverReach,
 	riverSegments,
+	useRiverRelief,
 	valleyReach,
 	waterways,
 } from "./polylines";
@@ -208,8 +208,10 @@ export function riverBeds(seed: number): RiverBeds {
 			heights[n] = ground(segments[at] as number, segments[at + 1] as number);
 			if (n > 0) {
 				const j = first + n - 1;
-				const dx = (segments[j * 4 + 2] as number) - (segments[j * 4] as number);
-				const dy = (segments[j * 4 + 3] as number) - (segments[j * 4 + 1] as number);
+				const dx =
+					(segments[j * 4 + 2] as number) - (segments[j * 4] as number);
+				const dy =
+					(segments[j * 4 + 3] as number) - (segments[j * 4 + 1] as number);
 				gaps[n] = Math.sqrt(dx * dx + dy * dy);
 			}
 		}
@@ -235,7 +237,8 @@ export function riverBeds(seed: number): RiverBeds {
 		lines.push({ first, count: last - first + 1, divide });
 		first = last + 1;
 	}
-	if (bedCache.size >= 4) bedCache.delete(bedCache.keys().next().value as number);
+	if (bedCache.size >= 4)
+		bedCache.delete(bedCache.keys().next().value as number);
 	const built = { start, end, lines };
 	bedCache.set(seed, built);
 	return built;

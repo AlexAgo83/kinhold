@@ -13,7 +13,8 @@ test("every river's bed falls away from its divide, in both directions", () => {
 				end[first + count - 1] as number,
 			];
 			for (let n = 1; n < nodes.length; n++) {
-				if (n <= divide) expect(nodes[n]).toBeGreaterThanOrEqual(nodes[n - 1] as number);
+				if (n <= divide)
+					expect(nodes[n]).toBeGreaterThanOrEqual(nodes[n - 1] as number);
 				else expect(nodes[n]).toBeLessThanOrEqual(nodes[n - 1] as number);
 			}
 		}
@@ -32,7 +33,11 @@ test("the ground on a river's line never rises away from its divide, beyond the 
 				const at = n === count ? (first + count - 1) * 4 + 2 : (first + n) * 4;
 				const x = segments[at] as number;
 				const y = segments[at + 1] as number;
-				heights.push(fade(x, y) < 1 || nearLake(x, y) ? undefined : coarseHeightAt(seed, x, y));
+				heights.push(
+					fade(x, y) < 1 || nearLake(x, y)
+						? undefined
+						: coarseHeightAt(seed, x, y),
+				);
 			}
 			for (let n = 1; n <= count; n++) {
 				const here = heights[n];

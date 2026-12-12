@@ -1,8 +1,8 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
 import { valueNoise } from "./noise";
-import { startSquareMax, startSquareMin } from "./start-square";
 import { routeRiver } from "./river-route";
+import { startSquareMax, startSquareMin } from "./start-square";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -418,12 +418,16 @@ function bendAtExits(
  */
 const lakeKeep = 2200;
 function nearLake([x, y]: Point): boolean {
-	return (x - 2048) * (x - 2048) + (y - 13825) * (y - 13825) < lakeKeep * lakeKeep;
+	return (
+		(x - 2048) * (x - 2048) + (y - 13825) * (y - 13825) < lakeKeep * lakeKeep
+	);
 }
 
 /** The ground rivers are routed over, set by coarse-field.ts (which owns the relief, and imports this file). */
 let riverRelief: ((seed: number, x: number, y: number) => number) | undefined;
-export function useRiverRelief(relief: (seed: number, x: number, y: number) => number) {
+export function useRiverRelief(
+	relief: (seed: number, x: number, y: number) => number,
+) {
 	riverRelief = relief;
 }
 
@@ -458,7 +462,10 @@ export function buildIndex(
 							fade(next[0], next[1]) >= 1 &&
 							!nearLake(point) &&
 							!nearLake(next)
-							? [point, ...routeRiver(point, next, (x, y) => relief(seed, x, y))]
+							? [
+									point,
+									...routeRiver(point, next, (x, y) => relief(seed, x, y)),
+								]
 							: [point];
 					})
 				: bent;
