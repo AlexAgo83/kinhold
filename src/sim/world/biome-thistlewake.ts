@@ -116,7 +116,7 @@ export const thistlewake: BiomeProfile = {
 
 	relief: thistlewakeRelief,
 
-	offset(seed, x, y, _base, mask, relief = 0) {
+	offset(seed, x, y, _base, mask, relief = 0, calm = 1) {
 		// One octave keeps the cost of the 2 m samples low. The 60 m gullies this used to add left a hollow in
 		// every fold, which cut the drainage to a fifth of the baked one: they are gone (M-1999).
 		// Two lattices turned against the axes and against each other, of unlike sizes: one value noise on the
@@ -141,6 +141,6 @@ export const thistlewake: BiomeProfile = {
 			grainBoost;
 		// mask to the power 1.5, without the cost of a general power per sample. The ravines are carved by the
 		// water on the lattice (start-drainage.ts, M-2035), so the 2 m samples pay no noise for them.
-		return relief + mask * Math.sqrt(mask) * grain;
+		return relief + mask * Math.sqrt(mask) * grain * calm;
 	},
 };

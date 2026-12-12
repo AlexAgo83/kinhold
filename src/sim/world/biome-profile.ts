@@ -33,6 +33,7 @@ export type BiomeProfile = {
 		base: number,
 		mask: number,
 		relief?: number,
+		calm?: number,
 	): number;
 };
 

@@ -329,6 +329,30 @@ Captures (`biome-look:start-pair-<place>`, a worker host with an NVIDIA card, li
 
 Five changes were measured against the plateau and none moved its drainage past 0.29: creases on the broad crests of the hills, a valley floor falling 4 percent towards the river, a creased grain (curvature 1.5 to 1.7 times baked), finer folds on the broad crease floors, and ravine nodes moved off the lattice. Read on the hillshades, the cause is not a parameter: the baked hills are cut by a branching network of gullies every 30 to 60 m, and the generated ones are smooth slopes with a grain. Seeds 7 and 1234 drain because their slopes are steady; the plateau of seed 11 drains only through such a network. The straight lines at right angles on the seed 11 hillshade do not move with the ravine nodes; where they come from is not checked. Bringing the plateau in band needs an erosion pass at that scale, a step of its own.
 
+### Gullies between the ravines (M-2056)
+
+The generated hills were smooth between the 32 m ravines, hundreds of metres apart, where the baked ones are cut by gullies every 30 to 60 m. The water now runs twice over the start hills (`erosion.ts`, shared by both passes): the ravines on the 32 m lattice as before, then the gullies on a 16 m grid. The gullies' ground is the 32 m ground less the ravines already cut, with a 48 m roll of 2 m that gathers the water of an even slope into branches; a gully forms where about a fifth of a hectare drains through one line (6 cells of 256 m²), cuts up to 2.5 m with the root of its water, and its nodes are moved up to 5 m off the grid by a hash, so its runs read as curves and not as a circuit board of 0, 45 and 90 degree steps. The grain is calmed by up to 60 percent on the floor of a ravine or gully, where its bumps left pits.
+
+Measured on a worker host (load 9 to 14, ratios to the baked tile):
+
+| Tile | Seed | relief | slope | curvature | 64 m blocks | drainage |
+|---|---|---|---|---|---|---|
+| 1,1 | 7 | 0.81 | 1.01 | 0.79 | 1.01 | 0.85 |
+| 1,1 | 11 | 0.84 | 0.80 | 0.81 | 0.66 | 0.23 |
+| 1,1 | 1234 | 0.91 | 0.90 | 0.86 | 0.89 | 1.03 |
+| 0,0 | 7 | 0.93 | 1.07 | 0.79 | 1.28 | 1.22 |
+| 0,0 | 11 | 0.90 | 0.92 | 0.78 | 1.10 | 1.15 |
+| 0,0 | 1234 | 1.06 | 0.90 | 0.77 | 0.96 | 0.97 |
+| 2,-1 | 7 | 1.09 | 1.14 | 0.79 | 1.27 | 0.85 |
+| 2,-1 | 11 | 1.23 | 1.10 | 0.79 | 1.20 | 0.84 |
+| 2,-1 | 1234 | 1.01 | 1.12 | 0.80 | 1.23 | 0.91 |
+
+The same 4 of 45 measures as before stay out: the plateau of tile 1,1 on seed 11 (64 m blocks 0.66, drainage 0.23) and the 64 m blocks of seed 7 on tiles 0,0 and 2,-1. A tile costs what it did: 117 to 126 ms on the hilly tiles and 78 to 81 ms on the prairie, against 122 to 128 and 80 to 82 ms for main on the same host minutes apart (heights 84 ms per tile); the hilly tiles were over the 105 ms budget before this change too. The routing paid once per seed goes from 43 to 81 ms to 90 to 146 ms.
+
+Tried and dropped, measured on the same tool: gullies on an 8 m grid (a circuit board of straight runs; with their floors held falling on the real ground they sawed canyons through the crests the filled pits let the water cross, relief up to 5.6 times baked); the grain combed down the slope as rills in the frames of the four cell corners (the plateau's drainage rose to 0.35 to 0.40, but the curvature fell to 0.4 to 0.7 and the blended frames drew a woven pattern on the 32 m cells); narrow furrows over the round grain (no change: the grain hid them).
+
+Read on the hillshades, the baked hills carry far denser rills, 5 to 10 m apart and combed down the slopes in fans, than the gullies drawn here; the plateau of seed 11 is flat at the 64 m scale (its 64 m blocks are two thirds of the baked ones), which no carving of a few metres changes. Still open: that plateau and the 64 m blocks of seed 7, the cost budget, and the defects M-2049 noted on seed 1234 and the plateau's plants.
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:

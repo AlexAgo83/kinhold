@@ -1,7 +1,7 @@
 import { apronReach, borderPoint, touchesApron } from "./baked-border";
 import { lanternfell } from "./biome-lantern";
 import { ochreSteps } from "./biome-ochre";
-import type { BiomeProfile } from "./biome-profile";
+import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { poolDepth, saltmeadow } from "./biome-saltmeadow";
 import { thistlewake } from "./biome-thistlewake";
 import {
@@ -95,6 +95,10 @@ const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 // Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
 // points across, one more than the bilinear read (M-2033).
 const latticeSide = tileSize / coarseCell + 5;
+/** The cut of a ravine or gully, in metres, under which the grain is calmed out on its floor (M-2056). */
+const calmCut = 0.6;
+/** How much of the grain the floor of a ravine or gully loses. */
+const calmShare = 0.6;
 /** Beyond this much of the hills kept at every corner of its cell, a sample is out of the start river's reach. */
 const searchValley = carvingValley(coarseCell * Math.SQRT2);
 const latticeOffset = 2;
@@ -741,15 +745,27 @@ function heightAt(
 			: p === defaultProfileCount
 				? smooth(reliefs)
 				: bilinear(reliefs);
-		// The offset reads no lattice, so the located cell still holds for the next profile.
-		height += weight * profile.offset(seed, x, y, base, mask, relief);
-		// The ravines the water carves through the start hills (start-drainage.ts, M-2035).
-		if (
+		// The ravines the water carves through the start hills (start-drainage.ts, M-2035), and the gullies
+		// between them (erosion.ts, M-2056). The grain is calmed on their floors: a bump of it left a pit there.
+		const cut =
 			p === defaultProfileCount &&
 			lattice.ravines &&
 			lattice.ravineCells?.[cellAt]
-		)
-			height -= weight * ravineAt(lattice.ravines, x, y);
+				? ravineAt(lattice.ravines, x, y)
+				: 0;
+		// The offset reads no lattice, so the located cell still holds for the next profile.
+		height +=
+			weight *
+			(profile.offset(
+				seed,
+				x,
+				y,
+				base,
+				mask,
+				relief,
+				cut > 0 ? 1 - calmShare * smoothstep(0, calmCut, cut) : 1,
+			) -
+				cut);
 	}
 	return height;
 }
