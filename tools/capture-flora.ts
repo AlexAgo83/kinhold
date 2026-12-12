@@ -31,8 +31,16 @@ export async function biomeLookShots(
 	face: () => Promise<void>,
 	which: string | undefined,
 ) {
-	if (which === "start-pair")
-		return startPairShots(page, canvas, shot, face, () => saveFromMenu(page));
+	// `start-pair-<place>` takes one place only: the four together pass the capture test's 10 minutes.
+	if (which?.startsWith("start-pair"))
+		return startPairShots(
+			page,
+			canvas,
+			shot,
+			face,
+			() => saveFromMenu(page),
+			which.slice(11) || undefined,
+		);
 	if (which === "arrival-pair")
 		return arrivalPairShots(page, canvas, shot, face, () => saveFromMenu(page));
 	if (which && which in waterSpots)
