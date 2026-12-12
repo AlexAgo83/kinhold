@@ -61,7 +61,7 @@ export function fixGroundBump(
 }
 
 /** The `groundDebug` value of the page URL (capture tool only): "raw" keeps the shader, "nobump" drops the detail normals. */
-export function groundDebug(
+function groundDebug(
 	search = typeof location === "undefined" ? "" : location.search,
 ) {
 	return new URLSearchParams(search).get("groundDebug");
