@@ -2,7 +2,6 @@ import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { type SkinLayers, withColours } from "./character-colours";
 import { creatorFamilies, type Preview } from "./character-creator-families";
 import { creatorMembers } from "./character-creator-members";
-import { loadSettings } from "./settings";
 import { creatorPreviewPane } from "./character-creator-preview";
 import type { FaceSettings } from "./character-face";
 import type { SheetIdentity } from "./character-sheet-model";
@@ -14,6 +13,7 @@ import {
 } from "./companions";
 import { element } from "./dom";
 import { isMotionReduced, onMotionChange } from "./motion";
+import { loadSettings } from "./settings";
 import { settingButton, stepper } from "./settings-stepper";
 import "./design-system";
 import "./character-creator.css";

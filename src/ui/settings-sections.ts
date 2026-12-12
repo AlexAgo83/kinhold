@@ -308,6 +308,16 @@ export function gameSettings(
 	);
 
 	const combat = settingsSection(panel, translator, "settingsCombatSection");
-	toggle(combat, "pauseOnFight", "settingsPauseOnFight", "settingsPauseOnFightHint");
-	toggle(combat, "jumpToAttacked", "settingsJumpToAttacked", "settingsJumpToAttackedHint");
+	toggle(
+		combat,
+		"pauseOnFight",
+		"settingsPauseOnFight",
+		"settingsPauseOnFightHint",
+	);
+	toggle(
+		combat,
+		"jumpToAttacked",
+		"settingsJumpToAttacked",
+		"settingsJumpToAttackedHint",
+	);
 }
