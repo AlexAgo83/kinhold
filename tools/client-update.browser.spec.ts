@@ -11,6 +11,7 @@ import {
 	test,
 } from "@playwright/test";
 import { build } from "vite";
+import { captureTheme, pageThemes, setPageTheme } from "./capture-themes.mjs";
 import { setLowQuality } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 0 });
@@ -99,11 +100,11 @@ async function prepareDeployment() {
 async function capture(
 	page: Page,
 	screen: string,
-	width: number,
-	theme: string,
+	theme: (typeof pageThemes)[number],
 ) {
-	await page.screenshot({
-		path: `.jarvis-artifacts/update-${screen}-${width}-${theme}.png`,
+	if (process.env.KINFALL_UPDATE_SCREENSHOTS !== "1") return;
+	await captureTheme(page, theme, {
+		path: `.jarvis-artifacts/update-${screen}-1440-${theme === "parchment" ? "light" : "dark"}.png`,
 		animations: "disabled",
 	});
 }
@@ -136,6 +137,16 @@ test("offers the deployed build and reloads with the save created on the old bui
 		await click(page, settingsButton);
 		// Nothing here is visual: the helper also drops the resolution and vegetation so both region loads stay cheap.
 		await setLowQuality(settings);
+		// Keyboard focus order is independent of the theme. Check it in the home settings.
+		const nextTheme = settings.getByRole("button", {
+			name: "Valeur suivante pour Thème",
+		});
+		const focused = nextTheme.and(page.locator(":focus"));
+		const stops = await settings.locator("button").count();
+		for (let tab = 0; tab < stops && !(await focused.count()); tab++)
+			await page.keyboard.press("Tab");
+		await expect(nextTheme).toBeFocused();
+		await page.keyboard.press("Enter");
 		await click(page, closeSettings);
 		// Keep the original home document open while the player saves in another tab.
 		const openingGame = context.waitForEvent("page");
@@ -191,61 +202,28 @@ test("offers the deployed build and reloads with the save created on the old bui
 		await game.keyboard.press("Backquote");
 		await expect(pauseNotice).toBeVisible();
 
-		if (process.env.KINFALL_UPDATE_SCREENSHOTS === "1") {
-			const widths = [1440];
-			const resize = (target: Page, width: number) =>
-				target.setViewportSize({ width, height: 900 });
-			const gameSettings = game.getByRole("dialog", { name: "Réglages" });
-			for (const theme of ["light", "dark"]) {
-				await resize(game, 1440);
-				await click(game, menu);
-				await click(
-					game,
-					pause.getByRole("button", { name: "Réglages", exact: true }),
-				);
-				const nextTheme = gameSettings.getByRole("button", {
-					name: "Valeur suivante pour Thème",
-				});
-				const focused = nextTheme.and(game.locator(":focus"));
-				const stops = await gameSettings.locator("button").count();
-				for (let tab = 0; tab < stops && !(await focused.count()); tab++)
-					await game.keyboard.press("Tab");
-				await expect(nextTheme).toBeFocused();
-				await game.keyboard.press("Enter");
-				await game.keyboard.press("Escape");
-				await game.keyboard.press("Escape");
-				await expect(pause).toBeHidden();
-				await expect(game.locator("html")).toHaveAttribute(
-					"data-theme",
-					theme === "light" ? "parchment" : "dusk",
-				);
-				for (const width of widths) {
-					await resize(game, width);
-					await capture(game, "pause", width, theme);
-				}
-			}
-			for (const width of widths) {
-				await resize(page, width);
-				await expect(page.locator("html")).toHaveAttribute(
-					"data-theme",
-					"parchment",
-				);
-				await capture(page, "home", width, "light");
+		// The deployment and save are exercised once. Check both notices in place.
+		if (process.env.KINFALL_UPDATE_SCREENSHOTS === "1")
+			await game.setViewportSize({ width: 1440, height: 900 });
+		for (const theme of pageThemes) {
+			if (theme === "dusk")
 				await click(
 					page,
 					page.getByRole("button", { name: "Crépuscule", exact: true }),
 				);
-				await expect(page.locator("html")).toHaveAttribute(
-					"data-theme",
-					"dusk",
-				);
-				await capture(page, "home", width, "dark");
-				await click(
-					page,
-					page.getByRole("button", { name: "Parchemin", exact: true }),
-				);
-			}
+			await setPageTheme(game, theme);
+			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+			await expect(game.locator("html")).toHaveAttribute("data-theme", theme);
+			await expect(notice).toBeVisible();
+			await expect(pauseNotice).toBeVisible();
+			await capture(page, "home", theme);
+			await capture(game, "pause", theme);
 		}
+		await click(
+			page,
+			page.getByRole("button", { name: "Parchemin", exact: true }),
+		);
+		await setPageTheme(game, "parchment");
 
 		const apply = page.getByRole("button", {
 			name: "Mettre à jour",

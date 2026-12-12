@@ -18,6 +18,8 @@ export type GeneratedTiles = {
 	/** The metres a stored generated height covers. */
 	range: { min: number; max: number };
 	generate(x: number, z: number, signal: AbortSignal): Promise<GeneratedGround>;
+	/** The generated tiles stand in for the baked square too (a developer setting): no baked tile is loaded. */
+	replacesBaked?: boolean;
 	/** How thickly each kind of plant grows on the generated ground (see the simulation's dressing). */
 	dressing?: Dressing;
 	/** How each biome is lit and tinted (see the simulation's biome look). */

@@ -468,7 +468,12 @@ export async function startRegionSession(
 			() => settings.frameLimit,
 			{
 				world: coarseWorld,
-				generated: createGeneratedTiles(worldSeed, coarseWorld.range),
+				generated: createGeneratedTiles(
+					worldSeed,
+					coarseWorld.range,
+					undefined,
+					new URLSearchParams(location.search).get("start") === "generated",
+				),
 				// What the world's motion reads (src/render/world-life.ts): the wind is drawn per game day.
 				...{
 					totalHours: () => gameHours(clock.elapsed()),

@@ -55,16 +55,22 @@ export function nearestQuarry(
 ) {
 	let best: number | undefined;
 	let closest = huntReach;
-	for (const [index, deer] of animals.entries()) {
+	for (let index = 0; index < animals.length; index++) {
+		const deer = animals[index] as Dog;
 		if (!isDeer(deer) || deer.state === "dead" || deer.state === "gone")
+			continue;
+		if (
+			Math.abs(fire.x - deer.x) > closest ||
+			Math.abs(fire.y - deer.y) > closest
+		)
+			continue;
+		const distance = gap(fire, deer);
+		if (!(distance <= closest) || (best !== undefined && distance === closest))
 			continue;
 		if (trips.some((trip) => trip?.target === index && trip.phase !== "return"))
 			continue;
-		const distance = gap(fire, deer);
-		if (distance <= huntReach && (best === undefined || distance < closest)) {
-			best = index;
-			closest = distance;
-		}
+		best = index;
+		closest = distance;
 	}
 	return best;
 }
@@ -87,11 +93,12 @@ function move(
 	metres: number,
 	walkable?: HuntingGround["walkable"],
 ) {
+	if (!walkable) return walk(r, to, metres);
 	const distance = gap(r, to);
 	const fraction = Math.min(1, metres / (distance || 1));
 	const x = r.x + (to.x - r.x) * fraction;
 	const y = r.y + (to.y - r.y) * fraction;
-	return (!walkable || walkable(x, y)) && walk(r, to, metres);
+	return walkable(x, y) && walk(r, to, metres);
 }
 
 function approach(deer: Dog, hunter: Prey, wind: number): MapPoint {
@@ -137,21 +144,27 @@ export function stepHunt(
 ): number | undefined {
 	const animals = ground.animals();
 	const deer = quarry(animals, trip);
-	const herd = deer
-		? animals.filter((other) => isDeer(other) && other.band === deer.band)
-		: [];
 	const limit = Math.floor(
 		((end - trip.started) * secondsPerHour + 1e-6) / huntTick,
 	);
+	r.doing = "idle";
+	if (!(trip.ticks < limit)) return;
+	const herd =
+		deer && trip.phase !== "return" && deer.state !== "gone"
+			? animals.filter((other) => isDeer(other) && other.band === deer.band)
+			: [];
 	const hunter: Prey = {
-		...r,
-		gait: "sneak",
+		x: r.x,
+		y: r.y,
+		profile: r.profile,
 		weapon: "knife",
 		stance: "attack",
 		down: false,
 		target: 0,
 	};
-	r.doing = "idle";
+	const company = [hunter];
+	const targets = deer ? [deer] : [];
+	const next = [trip.nextStrike];
 	while (trip.ticks < limit) {
 		const seconds = ++trip.ticks * huntTick;
 		const at = trip.started + seconds / secondsPerHour;
@@ -214,7 +227,7 @@ export function stepHunt(
 			deer,
 			trip.target,
 			herd,
-			[hunter],
+			company,
 			seconds,
 			huntTick,
 			random,
@@ -230,8 +243,8 @@ export function stepHunt(
 			gap(deer, r) > strikeReach
 		)
 			continue;
-		const next = [trip.nextStrike];
-		const strike = strikeMember([deer], hunter, 0, seconds, random, at, next);
+		next[0] = trip.nextStrike;
+		const strike = strikeMember(targets, hunter, 0, seconds, random, at, next);
 		trip.nextStrike = next[0] ?? 0;
 		if (strike?.type === "strike" && strike.hit) {
 			trip.phase = "follow";

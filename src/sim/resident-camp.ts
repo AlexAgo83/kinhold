@@ -88,9 +88,14 @@ export type CampEvent =
 
 const emptyGround: HuntingGround = { animals: () => [], wind: () => 0 };
 
-const foodShort = (camp: Camp) =>
-	stockFood(camp.stock) <
-	camp.residents.filter((r) => !r.dead).length * foodPerResident;
+function foodShort(camp: Camp) {
+	const food = stockFood(camp.stock);
+	let needed = 0;
+	for (const r of camp.residents) {
+		if (!r.dead) needed += foodPerResident;
+	}
+	return food < needed;
+}
 
 function nearbyQuarry(camp: Camp) {
 	const fire = camp.residents[0]?.fireAt;
@@ -103,7 +108,12 @@ function nearbyQuarry(camp: Camp) {
 const huntingHours = (hour: number) => hour >= morning && hour < workUntil;
 
 function availableQuarry(camp: Camp, at: number) {
-	if (at >= camp.huntAfter && huntingHours(hourOf(at)) && foodShort(camp))
+	if (
+		camp.base.hunting &&
+		at >= camp.huntAfter &&
+		huntingHours(hourOf(at)) &&
+		foodShort(camp)
+	)
 		return nearbyQuarry(camp);
 }
 
@@ -121,47 +131,79 @@ function assignRoles(
 	camp: Camp,
 	at: number,
 	previous?: Camp["roles"],
+	quarryInRange = false,
 ): Camp["roles"] {
-	const { residents } = camp;
-	const fit = residents.filter((r, index) => fitForDuty(r, previous, index));
-	const keeper = fit[0] ?? residents.find((r) => !r.dead);
-	const gatherers = fit.slice(1).sort((a, b) => a.seed - b.seed);
-	const active = camp.hunts.filter((hunt) => hunt !== undefined);
-	const hunters = gatherers.filter((r) => camp.hunts[residents.indexOf(r)]);
-	if (fit.length >= 3 && availableQuarry(camp, at) !== undefined) {
-		const second =
-			fit.length >= 5 &&
-			active.some((hunt) => at - hunt.started >= secondHunterAfter);
-		const wanted = second ? 2 : 1;
-		const spare = gatherers.filter((r) => !hunters.includes(r));
-		for (let count = active.length; count < wanted; count++) {
-			const hunter = spare.pop();
-			if (hunter) hunters.push(hunter);
+	const { residents, hunts } = camp;
+	const roles: Camp["roles"] = Array<ResidentRole | undefined>(
+		residents.length,
+	).fill(undefined);
+	const gatherers: number[] = [];
+	let keeper: number | undefined;
+	let fallback: number | undefined;
+	for (let index = 0; index < residents.length; index++) {
+		const r = residents[index] as Resident;
+		if (!r.dead) fallback ??= index;
+		if (!fitForDuty(r, previous, index)) continue;
+		if (keeper === undefined) keeper = index;
+		else gatherers.push(index);
+	}
+	keeper ??= fallback;
+	if (keeper !== undefined) roles[keeper] = "fireKeeper";
+	gatherers.sort(
+		(a, b) => (residents[a] as Resident).seed - (residents[b] as Resident).seed,
+	);
+	let active = 0;
+	let second = false;
+	for (const hunt of hunts) {
+		if (!hunt) continue;
+		active++;
+		if (at - hunt.started >= secondHunterAfter) second = true;
+	}
+	const wanted = gatherers.length >= 4 && second ? 2 : 1;
+	if (
+		gatherers.length >= 2 &&
+		active < wanted &&
+		(quarryInRange || availableQuarry(camp, at) !== undefined)
+	) {
+		for (
+			let rank = gatherers.length - 1;
+			rank >= 0 && active < wanted;
+			rank--
+		) {
+			const index = gatherers[rank] as number;
+			if (hunts[index]) continue;
+			roles[index] = "hunter";
+			active++;
 		}
 	}
-	const workers = gatherers.filter((r) => !hunters.includes(r));
-	return residents.map((r) => {
-		if (r === keeper) return "fireKeeper";
-		if (hunters.includes(r)) return "hunter";
-		const rank = workers.indexOf(r);
-		if (rank < 0) return undefined;
-		if (rank === 0) return "forager";
-		if (rank === 1) return "woodcutter";
-		return r.seed % 2 === 0 ? "forager" : "woodcutter";
-	});
+	let rank = 0;
+	for (const index of gatherers) {
+		if (hunts[index] || roles[index] === "hunter") roles[index] = "hunter";
+		else {
+			const { seed } = residents[index] as Resident;
+			roles[index] =
+				rank === 0 || (rank > 1 && seed % 2 === 0) ? "forager" : "woodcutter";
+			rank++;
+		}
+	}
+	return roles;
 }
 
 function updateRoles(
 	camp: Camp,
 	at: number,
 	notify?: (event: CampEvent) => void,
+	quarryInRange = false,
 ) {
-	const roles = assignRoles(camp, at, camp.roles);
-	roles.forEach((role, index) => {
-		const resident = camp.residents[index];
-		if (resident && !resident.dead && role !== camp.roles[index])
-			notify?.({ kind: "role", name: resident.name, role });
-	});
+	const roles = assignRoles(camp, at, camp.roles, quarryInRange);
+	if (notify) {
+		for (let index = 0; index < roles.length; index++) {
+			const role = roles[index];
+			const resident = camp.residents[index];
+			if (resident && !resident.dead && role !== camp.roles[index])
+				notify({ kind: "role", name: resident.name, role });
+		}
+	}
 	camp.roles = roles;
 }
 
@@ -283,72 +325,79 @@ export function stepCamp(
 ) {
 	camp.base = world;
 	let steps = 0;
-	while (
-		camp.residents.some((r) => !r.dead && r.clock < hours) &&
-		steps++ < 4000
-	) {
-		const at = Math.min(
-			...camp.residents.filter((r) => !r.dead).map((r) => r.clock),
-		);
+	while (steps++ < 4000) {
+		let at = Number.POSITIVE_INFINITY;
+		let pending = false;
+		for (const r of camp.residents) {
+			if (r.dead) continue;
+			at = Math.min(at, r.clock);
+			pending ||= r.clock < hours;
+		}
+		if (!pending) break;
 		const hour = hourOf(at);
-		const herd = world.hunting && nearbyQuarry(camp) !== undefined;
 		const daylight = huntingHours(hour);
-		const hunting = camp.hunts.some(Boolean) || (herd && daylight);
+		const active = camp.hunts.some(Boolean);
+		const needsHunter =
+			world.hunting &&
+			daylight &&
+			!camp.roles.includes("hunter") &&
+			at >= camp.huntAfter &&
+			foodShort(camp);
+		const herd =
+			world.hunting &&
+			((far && !active) || needsHunter) &&
+			nearbyQuarry(camp) !== undefined;
+		const hunting = active || (herd && daylight);
 		// Near the next hunting window, land on dawn instead of skipping its first decision.
 		const toMorning = hour < morning ? morning - hour : 24 - hour + morning;
 		const step =
 			far && !hunting
 				? Math.min(farChunk, herd && !daylight ? toMorning : farChunk)
 				: chunk;
-		if (
-			herd &&
-			daylight &&
-			!camp.roles.includes("hunter") &&
-			availableQuarry(camp, at) !== undefined
-		)
-			updateRoles(camp, at, notify);
+		if (herd && needsHunter) updateRoles(camp, at, notify, true);
 		const woodBefore = camp.stock.wood;
 		const foodBefore = stockFood(camp.stock);
 		const lighting = camp.residents.find((r) => !r.dead && r.lighting);
-		camp.residents.forEach((r, at) => {
-			if (r.dead || r.clock >= hours) return;
+		for (let index = 0; index < camp.residents.length; index++) {
+			const r = camp.residents[index] as Resident;
+			if (r.dead || r.clock >= hours) continue;
 			if (isDead(r.profile)) {
 				die(r, r.clock);
-				return;
+				continue;
 			}
 			const dt = Math.min(step, hours - r.clock);
-			const role = camp.roles[at];
+			const role = camp.roles[index];
 			advance(
 				r,
 				r.clock,
 				dt,
-				camp.worlds[at] as ResidentWorld,
+				camp.worlds[index] as ResidentWorld,
 				far,
 				role === "fireKeeper" && (!lighting || lighting === r),
 				{
 					stock: camp.stock,
 					role,
 					hunt:
-						camp.hunts[at] || role === "hunter"
+						camp.hunts[index] || role === "hunter"
 							? {
-									active: !!camp.hunts[at],
-									step: () => huntWork(camp, r, at, dt, notify),
+									active: !!camp.hunts[index],
+									step: () => huntWork(camp, r, index, dt, notify),
 								}
 							: undefined,
 				},
 			);
 			if (isDead(r.profile)) die(r, r.clock + dt);
 			r.clock += dt;
-		});
+		}
 		shareFire(camp);
-		camp.residents.forEach((r, index) => {
-			if (!r.dead) return;
+		for (let index = 0; index < camp.residents.length; index++) {
+			if (!camp.residents[index]?.dead) continue;
 			const trip = camp.hunts[index];
-			const animals = world.hunting?.animals();
+			const animals = trip && world.hunting?.animals();
 			const deer = trip && animals && quarry(animals, trip);
 			if (deer && trip && trip.phase !== "return") deer.rest = undefined;
 			camp.hunts[index] = undefined;
-		});
+		}
 		updateRoles(camp, Math.min(at + step, hours), notify);
 		const woodGone = woodBefore > 0 && camp.stock.wood === 0;
 		const foodGone = foodBefore > 0 && stockFood(camp.stock) === 0;

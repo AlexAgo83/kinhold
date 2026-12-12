@@ -263,6 +263,22 @@ Cost on a worker host, two runs under some load: 151 and 158 ms per profiled til
 
 [The sheet](thistlewake-start-river-hillshades.png) shows tiles 1,1, 0,0 and 2,-1 from top to bottom: the baked tile, seed 7 at the end of M-1999, then seeds 7, 11 and 1234 now. The river and its valley cross tiles 1,1 and 0,0; the ravines run every way; the prairie of tile 2,-1 has no facets left. Only hillshades compare baked and generated tiles so far: the game cannot show a generated start square yet, so no in-game capture pair exists.
 
+### The generated square in game, and ravines carved by the water (M-2035)
+
+- **In game.** The developer setting `?start=generated` (off by default) generates the start square's tiles too, with the Thistlewake start profile, in place of the baked ones (`createGeneratedTiles` in `src/app/ground-tiles.ts`): no baked tile is loaded, the baked river's water is not drawn, the horizon is not pinned to the baked coarse map, and a generated tile meets no baked border. The capture `biome-look:start-pair` loads the same save on seed 11 as shipped and with the setting (see [captures](../captures.md)).
+- **Ravines by flow.** The noise ravines are gone. `start-drainage.ts` samples the hill country around the ford once per seed on a fixed 32 m grid from -1024 to 3072 m (coarse field plus the Thistlewake slow relief in its valley), fills its pits (priority flood), routes the water down the steepest of eight neighbours (D8) and counts what each cell gathers. A ravine starts where a cell gathers at least 24 cells of water and 1.6 times its neighbours' average, on ground the filling left as it was, and follows its water down to the edge of the grid. Its depth grows with the root of the water (1.1 m a root, at most 9 m) and fades where it crosses a pit filled deeper than 2 m, so the straight lines D8 draws over a flat cut nothing. Each segment, its joints rounded, is cut as a rounded trough 10 m to 30 m wide into an 8 m grid that the 2 m samples read bilinearly: cut at the 32 m lattice points, the ravines drew stairs.
+
+- **Cost.** A 2 m sample reads the ravine grid only in lattice cells a ravine cuts, and searches the start river only where every corner of its cell keeps no more of the hills than a point within the river's 100 m carving reach and a cell diagonal would (`carvingValley`). Measured on a worker with `tools/thistlewake-profile.mjs`, each tile the median of three runs, over two runs: the river tiles 1,1 and 0,0 cost 92 to 102 ms with the profile (budget 105 ms) against 78 to 82 ms without it; tile 2,-1 about 61 ms against 80 ms. Stages: lattice 3 ms, heights 59 to 63 ms, ground 21 ms. The ravine routing costs 43 to 101 ms once per seed, paid by the first profiled tile.
+- **Measures** (ratio to the baked tile; relief, slope, curvature, block64, drainage; out of the 0.75 to 1.25 band in bold):
+
+| Tile | Seed 7 | Seed 11 | Seed 1234 |
+|---|---|---|---|
+| 1,1 | 0.81 1.03 0.88 0.99 0.86 | 0.85 0.84 0.91 **0.64** **0.16** | 0.91 0.95 0.89 0.90 0.86 |
+| 0,0 | 0.93 1.10 0.81 **1.29** 1.14 | 0.90 0.97 0.80 1.11 1.10 | 1.06 0.91 0.83 0.94 1.05 |
+| 2,-1 | 1.09 1.13 0.79 **1.26** 0.87 | 1.23 1.09 0.79 1.19 0.94 | 1.01 1.11 0.80 1.23 0.96 |
+
+- **Limits.** Four measures of 45 are still out. The drainage of tile 1,1 seed 11 is held by the start river's bed: cut along a line drawn over the ground, it rises over the swells, by about 8 m upstream of the ford on seed 11, and the shallow ford rises about 4 m on every seed, so water ponds behind them. A bed that only falls downstream is the next step. The generated rivers draw no water surface, so the generated side of the capture pair shows a dry channel.
+
 ## Biome relief: Lanternfell and Ochre Steps double their amplitudes (M-1958)
 
 The written intent ([biomes.md](biomes.md)) is terraced canyons with very high relief for the Ochre Steps and highland mountains for Lanternfell. Measured on main with `node tools/biome-relief.mjs` (12 tiles of 1024 m well inside each biome, seeds 7, 11 and 1234, one 513 x 513 tile each), the generator delivered hills:

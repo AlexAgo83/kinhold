@@ -1,5 +1,11 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+	capturesPageTheme,
+	captureTheme,
+	pageThemes,
+	setPageTheme,
+} from "./capture-themes.mjs";
 
 test.use({ locale: "fr-CA", reducedMotion: "reduce", colorScheme: "light" });
 
@@ -41,14 +47,14 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 		await modelExpect(canvas).toHaveAttribute("data-hair-style", /\S+/);
 		await expect(creator.locator("select")).toHaveCount(0);
 		const body = creator.getByRole("region", { name: "Corps", exact: true });
-		await expect(body).toHaveCSS("animation-name", "none");
 
-		for (const theme of ["parchment", "dusk"] as const) {
+		for (const theme of pageThemes) {
 			await page.emulateMedia({
 				colorScheme: theme === "parchment" ? "light" : "dark",
 			});
 			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-			await page.screenshot({
+			await expect(body).toHaveCSS("animation-name", "none");
+			await captureTheme(page, theme, {
 				path: join(
 					".jarvis-artifacts",
 					`creator-${viewport.width}x${viewport.height}-${theme}.png`,
@@ -56,14 +62,25 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 				animations: "disabled",
 			});
 		}
+		await page.emulateMedia({ colorScheme: "light" });
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"parchment",
+		);
 
 		const selected = rail.getByRole("button", { name: "Corps", exact: true });
 		await mouseClick(page, selected);
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Shift+Tab");
 		await expect(selected).toBeFocused();
-		// Desktop game: keyboard focus draws no ring.
-		await expect(selected).toHaveCSS("outline-style", "none");
+		// Desktop game: keyboard focus draws no ring in either theme.
+		for (const theme of pageThemes) {
+			await setPageTheme(page, theme);
+			await expect(selected).toHaveCSS("outline-style", "none");
+		}
+		await setPageTheme(page, "parchment");
+
+		// Creator inputs and model state are independent of the UI theme.
 
 		const shoulder = body.getByRole("slider", { name: "Carrure" });
 		const slider = await bounds(shoulder);
@@ -230,7 +247,6 @@ for (const viewport of [{ width: 1366, height: 800 }]) {
 				hairTone: dataset.hairTone,
 			}));
 		const originalAppearance = await appearance();
-		const name = creator.getByRole("textbox", { name: "Nom" });
 		const random = creator.getByRole("button", { name: "Au hasard" });
 		await random.scrollIntoViewIfNeeded();
 		let previous = { sliders: original, face: originalAppearance };
@@ -358,6 +374,7 @@ test("keeps the standing figure grounded and framed through repeated body input"
 	const nextBody = body.getByRole("button", {
 		name: "Valeur suivante pour Silhouette",
 	});
+	const captureDark = capturesPageTheme("dusk");
 	for (const model of ["man", "woman"]) {
 		if (model === "woman") {
 			await page.reload();
@@ -378,13 +395,20 @@ test("keeps the standing figure grounded and framed through repeated body input"
 			] as const) {
 				await frame(label).click();
 				await modelExpect(canvas).toHaveAttribute("data-framing", mode);
-				await page.screenshot({
-					path: join(
-						".jarvis-artifacts",
-						`creator-1366x800-${model}-${state}-${mode}.png`,
-					),
-					animations: "disabled",
-				});
+				for (const theme of pageThemes) {
+					if (theme === "dusk") {
+						if (!captureDark) continue;
+						await setPageTheme(page, theme);
+					}
+					await captureTheme(page, theme, {
+						path: join(
+							".jarvis-artifacts",
+							`creator-1366x800-${model}-${state}-${mode}${theme === "dusk" ? "-dusk" : ""}.png`,
+						),
+						animations: "disabled",
+					});
+				}
+				if (captureDark) await setPageTheme(page, "parchment");
 			}
 			await frame("Corps entier").click();
 			await modelExpect(canvas).toHaveAttribute("data-framing", "body");

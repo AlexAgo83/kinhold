@@ -28,7 +28,9 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
+import { ravineAt, ravineField, ravineWithin } from "./start-drainage";
 import {
+	carvingValley,
 	startFord,
 	startRiverDistanceSquared,
 	startRiverTouches,
@@ -91,6 +93,8 @@ const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 // Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
 // points across, one more than the bilinear read (M-2033).
 const latticeSide = tileSize / coarseCell + 5;
+/** Beyond this much of the hills kept at every corner of its cell, a sample is out of the start river's reach. */
+const searchValley = carvingValley(coarseCell * Math.SQRT2);
 const latticeOffset = 2;
 
 export type GeneratedTile = {
@@ -130,6 +134,10 @@ type Lattice = {
 	 * square leaves at the lattice points (start-river.ts): below 1 within 320 m of the river.
 	 */
 	valley?: Float64Array;
+	/** With the start profile, the ravines of the seed on their fine grid (start-drainage.ts). */
+	ravines?: Float64Array;
+	/** Per lattice cell, whether a ravine cuts it: a sample of a cell without one reads no ravine. */
+	ravineCells?: Uint8Array;
 };
 
 /**
@@ -204,10 +212,13 @@ export function generateTile(
 			const at = row * wide + column;
 			let height = heightAt(seed, x, y, tx, ty, lattice);
 			if (riverSquared && roadSquared) {
-				// heightAt left the cell of this sample located: where every corner of it lies beyond the
-				// valley (320 m), the sample is beyond the river's carving reach (100 m), so its search is skipped.
+				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
+				// than a point within the river's carving reach (100 m) and a cell diagonal of the sample would, the
+				// sample is beyond that reach, so its search is skipped (the bilinear read is a mean of the corners).
 				const river =
-					startRiver && lattice.valley && bilinear(lattice.valley) < 1
+					startRiver &&
+					lattice.valley &&
+					bilinear(lattice.valley) <= searchValley
 						? Math.min(
 								riverDistanceSquared(waters, x, y),
 								startRiverDistanceSquared(seed, x, y),
@@ -248,8 +259,10 @@ export function generateTile(
 	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
-	if (touchesApron(originX, originY, tileSize))
-		meetBakedBorder(field, wide, originX, originY, spacing);
+	// With the start profile the square itself is generated (M-2035): there is no baked border to meet.
+	const apron =
+		!options.startProfile && touchesApron(originX, originY, tileSize);
+	if (apron) meetBakedBorder(field, wide, originX, originY, spacing);
 	options.mark?.("height-border");
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
@@ -299,8 +312,7 @@ export function generateTile(
 	}
 	options.mark?.("ground");
 	// The ground blend meets the baked one the same way the heights do.
-	if (touchesApron(originX, originY, tileSize))
-		meetBakedGround(pixels, grid, originX, originY, spacing);
+	if (apron) meetBakedGround(pixels, grid, originX, originY, spacing);
 	options.mark?.("ground-border");
 	return { heights, pixels };
 }
@@ -416,6 +428,8 @@ function coarseLattice(
 	const profileActive = profiles.map(() => false);
 	const valley =
 		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
+	const ravines = valley ? ravineField(seed) : undefined;
+	const ravineCells = valley ? new Uint8Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
 	const profiledBiome =
@@ -432,6 +446,8 @@ function coarseLattice(
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
 			if (valley) valley[index] = startValley(seed, x, y);
+			if (ravineCells && ravines)
+				ravineCells[index] = ravineWithin(ravines, x, y, coarseCell) ? 1 : 0;
 			let swing = 0;
 			let tilt = 0;
 			for (let k = 0; k < 4; k++) {
@@ -454,7 +470,7 @@ function coarseLattice(
 						(profileRelief[p] as Float64Array)[index] =
 							profile.relief(seed, x, y, mask) *
 							// The Thistlewake hills open into a valley along the river across the start
-							// square; the grain and the ravines stay on its floor (M-2033).
+							// square; the grain stays on its floor (M-2033).
 							(p === defaultProfileCount ? (valley?.[index] ?? 1) : 1);
 				}
 			}
@@ -470,6 +486,8 @@ function coarseLattice(
 		profileRelief,
 		profileActive,
 		valley,
+		ravines,
+		ravineCells,
 	};
 }
 
@@ -601,6 +619,13 @@ function heightAt(
 				: bilinear(reliefs);
 		// The offset reads no lattice, so the located cell still holds for the next profile.
 		height += weight * profile.offset(seed, x, y, base, mask, relief);
+		// The ravines the water carves through the start hills (start-drainage.ts, M-2035).
+		if (
+			p === defaultProfileCount &&
+			lattice.ravines &&
+			lattice.ravineCells?.[cellAt]
+		)
+			height -= weight * ravineAt(lattice.ravines, x, y);
 	}
 	return height;
 }

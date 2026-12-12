@@ -4,6 +4,7 @@ import {
 	expect as playwrightExpect,
 	test,
 } from "@playwright/test";
+import { captureTheme, pageThemes, setPageTheme } from "./capture-themes.mjs";
 
 const expect = playwrightExpect.configure({ timeout: 60_000 });
 
@@ -222,72 +223,66 @@ test("pauses the rendered playhead and advances one animation frame", async ({
 	await expect(timeline).not.toHaveAttribute("value", "0");
 });
 
-for (const viewport of [{ width: 1440, height: 900 }]) {
-	test(`captures the Studio in both themes at ${viewport.width}px`, async ({
+test("captures the Studio in both themes at 1440px", async ({ page }) => {
+	const viewport = { width: 1440, height: 900 };
+	await page.setViewportSize(viewport);
+	await page.goto("/?viewer=1&lang=fr&theme=parchment");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	// Initial model, animation metadata and model selection are independent of the UI theme.
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await expect(page.locator(".kf-models__rows")).toContainText(
+		/\d+ animations/,
+	);
+	await mouseClick(
 		page,
-	}) => {
-		await page.setViewportSize(viewport);
-		for (const theme of ["parchment", "dusk"]) {
-			await page.goto(`/?viewer=1&lang=fr&theme=${theme}`);
-			const canvas = page.getByLabel("Aperçu orbital du modèle");
-			await expect(canvas).toHaveAttribute(
-				"data-model",
-				"woman-average-outfit",
-			);
-			await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-			await expect(page.locator(".kf-models__rows")).toContainText(
-				/\d+ animations/,
-			);
-			if (viewport.width === 1440) {
-				await mouseClick(
-					page,
-					page
-						.getByText("Homme moyen, vêtements séparés", { exact: true })
-						.first(),
-				);
-				await expect(canvas).toHaveAttribute(
-					"data-model",
-					"man-average-outfit",
-				);
-				await mouseClick(
-					page,
-					page.getByRole("button", { name: "Équipement", exact: true }),
-				);
-				await expect(page.locator(".kf-models__slot").first()).toBeVisible();
-			}
-			expect(
-				await page.locator(".kf-models").evaluate((root) => root.scrollWidth),
-			).toBe(viewport.width);
-			await page.screenshot({
-				path: `.jarvis-artifacts/studio-${viewport.width}x${viewport.height}-${theme}.png`,
-			});
-		}
-	});
-}
+		page.getByText("Homme moyen, vêtements séparés", { exact: true }).first(),
+	);
+	await expect(canvas).toHaveAttribute("data-model", "man-average-outfit");
+	await mouseClick(page, page.getByRole("button", { name: "Équipement" }));
+	for (const theme of pageThemes) {
+		await setPageTheme(page, theme);
+		await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+		await expect(page.locator(".kf-models__slot").first()).toBeVisible();
+		expect(
+			await page.locator(".kf-models").evaluate((root) => root.scrollWidth),
+		).toBe(viewport.width);
+		await captureTheme(page, theme, {
+			path: `.jarvis-artifacts/studio-${viewport.width}x${viewport.height}-${theme}.png`,
+		});
+	}
+});
 
 test("lists the game's objects and shows each with the region's own model", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
-	for (const theme of ["parchment", "dusk"]) {
-		await page.goto(`/?viewer=1&lang=fr&theme=${theme}`);
-		const canvas = page.getByLabel("Aperçu orbital du modèle");
-		await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
-		await mouseClick(page, page.getByRole("button", { name: "Objets" }));
-		const rows = page.locator(".kf-models__row");
-		await expect(rows).toHaveCount(16);
-		await mouseClick(page, rows.filter({ hasText: "Épée courte" }));
-		await expect(canvas).toHaveAttribute("data-model", "object-sword");
-		const meat = rows.filter({ hasText: "Viande crue" });
-		await expect(meat).toContainText("Pas de modèle propre");
-		await mouseClick(page, meat);
-		await expect(canvas).toHaveAttribute("data-model", "object-meat");
-		const bush = rows.filter({ hasText: "Buisson de baies" });
-		await bush.scrollIntoViewIfNeeded();
-		await mouseClick(page, bush);
-		await expect(canvas).toHaveAttribute("data-model", "object-berry-bush");
-		await expect(rows.first()).toContainText(/\d+ triangles/);
-		await page.screenshot({
+	await page.goto("/?viewer=1&lang=fr&theme=parchment");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	// The catalog, model IDs and measured triangle counts are independent of the UI theme.
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await mouseClick(page, page.getByRole("button", { name: "Objets" }));
+	const rows = page.locator(".kf-models__row");
+	await expect(rows).toHaveCount(16);
+	await mouseClick(page, rows.filter({ hasText: "Épée courte" }));
+	await expect(canvas).toHaveAttribute("data-model", "object-sword");
+	const meat = rows.filter({ hasText: "Viande crue" });
+	await expect(meat).toContainText("Pas de modèle propre");
+	await mouseClick(page, meat);
+	await expect(canvas).toHaveAttribute("data-model", "object-meat");
+	const bush = rows.filter({ hasText: "Buisson de baies" });
+	await bush.scrollIntoViewIfNeeded();
+	await mouseClick(page, bush);
+	await expect(canvas).toHaveAttribute("data-model", "object-berry-bush");
+	await expect(rows.first()).toContainText(/\d+ triangles/);
+	for (const theme of pageThemes) {
+		if (theme === "dusk")
+			await mouseClick(
+				page,
+				page.getByRole("button", { name: "Valeur suivante pour Thème" }),
+			);
+		await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+		await expect(canvas).toBeVisible();
+		await captureTheme(page, theme, {
 			path: `.jarvis-artifacts/studio-objects-1366x768-${theme}.png`,
 		});
 	}
