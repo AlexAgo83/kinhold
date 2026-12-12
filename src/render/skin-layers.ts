@@ -21,7 +21,6 @@ const wanted = new WeakMap<SkinMaterial, string>();
 /** The surface maps by texture: a texture always covers the same meshes of the same figure file. */
 const maps = new WeakMap<BaseTexture, Float32Array>();
 
-/** The vertex buffers of the UV sets, by the texture's `coordinatesIndex`. */
 const uvKinds = [
 	VertexBuffer.UVKind,
 	VertexBuffer.UV2Kind,
@@ -29,9 +28,13 @@ const uvKinds = [
 	VertexBuffer.UV4Kind,
 ] as const;
 
+/** The vertex buffer of the UV set a texture reads, by its `coordinatesIndex` (the first set when unknown). */
+export const uvKindFor = (coordinatesIndex: number) =>
+	uvKinds[coordinatesIndex] ?? VertexBuffer.UVKind;
+
 const piece = (mesh: Mesh, uvSet: number): SurfacePiece | undefined => {
 	const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
-	const uvs = mesh.getVerticesData(uvKinds[uvSet] ?? VertexBuffer.UVKind);
+	const uvs = mesh.getVerticesData(uvKindFor(uvSet));
 	const indices = mesh.getIndices();
 	return positions && uvs && indices ? { positions, uvs, indices } : undefined;
 };
