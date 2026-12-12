@@ -90,5 +90,6 @@ test("rations cook over the fire into a hot meal that feeds more", () => {
 	expect(rations.kind).toBe("hotMeal");
 	session.needs().hunger = 40;
 	expect(inventory.use(rations.id)).toBe(true);
-	expect(session.needs().hunger).toBe(85);
+	// Cooked at level 1: 45 * (1 + 1 / 200).
+	expect(session.needs().hunger).toBeCloseTo(85.225);
 });

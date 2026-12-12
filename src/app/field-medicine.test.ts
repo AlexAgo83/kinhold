@@ -10,7 +10,11 @@ function hoursTaken(level: number) {
 		() => 10,
 		() => {},
 	).save().profile;
-	patient.wounds.push({ part: "leftArm", healsAt: 100, strengthFactor: 0.5 });
+	patient.wounds.push({
+		part: "leftArm", healsAt: 100,
+		strengthFactor: 0.5,
+		bleeding: false,
+	});
 	const healer = fieldCharacterSession(
 		null,
 		10,
