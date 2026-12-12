@@ -324,6 +324,7 @@ export function generateTile(
 			field[at] = height;
 		}
 	}
+	if (water) holdUnderBanks(water, waterSide, field, wide, waterEvery);
 	options.mark?.("heights");
 	// Next to Thistlewake's baked square the ground takes the baked edge heights and gives them up
 	// over the apron, so generated and baked ground meet without a step.
@@ -591,6 +592,42 @@ function locate(x: number, y: number, tx: number, ty: number): void {
 		column -
 		(tx * (tileSize / coarseCell) - latticeOffset);
 }
+
+/**
+ * Lowers each water point to the ground of its dry neighbours where it stands over them: a channel along a
+ * hollow of the valley floor held its water metres above the dry bank beside it, and the renderer drew a
+ * sheet hanging over that bank (M-2056). The points on the tile's edge are left as they are, so the two
+ * tiles that share them agree.
+ */
+function holdUnderBanks(
+	water: Float32Array,
+	side: number,
+	field: Float64Array,
+	wide: number,
+	every: number,
+) {
+	const ground = (r: number, c: number) =>
+		field[(1 + r * every) * wide + 1 + c * every] as number;
+	for (let r = 1; r < side - 1; r++)
+		for (let c = 1; c < side - 1; c++) {
+			const at = (r * side + c) * 2;
+			let level = water[at] as number;
+			if (Number.isNaN(level)) continue;
+			for (const [dr, dc] of banks) {
+				if (!Number.isNaN(water[((r + dr) * side + c + dc) * 2] as number))
+					continue;
+				level = Math.min(level, ground(r + dr, c + dc));
+			}
+			water[at] = level;
+		}
+}
+
+const banks = [
+	[0, 1],
+	[1, 0],
+	[0, -1],
+	[-1, 0],
+] as const;
 
 /** The bilinear read of one lattice array in the cell `locate` found. */
 function bilinear(values: Float64Array): number {
