@@ -6,7 +6,7 @@ import { pawnPickRadius } from "../render/field-picking";
 import { orderPathOverlay } from "../render/order-paths";
 import { fieldOfView, startRegionScene } from "../render/region-scene";
 import { windAt } from "../render/world-wind";
-import type { FieldEvent, FieldOrder, GameSpeed } from "../sim/field-orders";
+import type { FieldOrder, GameSpeed } from "../sim/field-orders";
 import { HOURS_PER_DAY, SLEEP_SPEED } from "../sim/game-clock";
 import type { Dog } from "../sim/pack";
 import type { MapPoint } from "../sim/point";
@@ -26,7 +26,6 @@ import { groundDefaults } from "../ui/ground-menu";
 import { initializeMotion, isMotionReduced } from "../ui/motion";
 import { pauseMenu } from "../ui/pause-menu";
 import { mountRegionHud } from "../ui/region-hud";
-import type { JournalEntry } from "../ui/region-hud-panels";
 import { residentNameKeys, residentRoleKeys } from "../ui/resident-card";
 import {
 	finishesOff,
@@ -50,7 +49,6 @@ import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionExploring } from "./region-exploring";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
-import { messages } from "./region-messages";
 import { regionPackSession } from "./region-pack-session";
 import { recruitMember } from "./region-recruit";
 import {
@@ -481,8 +479,12 @@ export async function startRegionSession(
 					quality: () => settings.graphics.preset,
 					reducedMotion: isMotionReduced,
 				},
-				elapsed: clock.elapsed,
-				hour: (elapsed) => gameHours(elapsed) % HOURS_PER_DAY,
+				advance: (now, move) =>
+					clock.advance(now, (delta) => {
+						move(delta);
+						step(delta);
+					}),
+				hour: () => gameHours() % HOURS_PER_DAY,
 				measure: () => settings.performancePanel,
 				camera: loaded?.camera,
 				sheetOpen: () => sheetOpen,
@@ -914,19 +916,35 @@ export async function startRegionSession(
 	record("arrived", view.player());
 	sounds.arrive();
 	for (const { card } of company) card.refreshPortrait();
+	let companyLost = false;
+	function step(delta: number) {
+		camp.frame();
+		exploring.frame();
+		residents.step();
+		loot.step(gameHours());
+		trade.frame();
+		pack.step(delta);
+		companyLost = watchCompany(company, journal, view.placements);
+		if (lead().orders.down)
+			pick(company.findIndex(({ orders }) => !orders.down));
+		pace();
+	}
+	step(0);
 	let performancePaint = -Infinity;
 	function paint() {
 		const now = performance.now();
-		const sampleTime = clock.now(now);
-		const elapsed = clock.elapsed(now);
+		const elapsed = clock.elapsed();
 		const current = time(elapsed);
 		preferences.setGameHour(current.hour);
-		hud.clock(current, elapsed, sampleTime, raining(gameHours(elapsed)));
-		camp.frame();
-		exploring.frame();
+		hud.clock(
+			current,
+			elapsed,
+			clock.paintedSample(),
+			raining(gameHours(elapsed)),
+		);
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
-		const folk = residents.frames();
+		const folk = residents.views();
 		view.resident.show(
 			folk,
 			gameHours(elapsed) % HOURS_PER_DAY,
@@ -936,18 +954,13 @@ export async function startRegionSession(
 		hud.inspectResident(watching && inspectedResident(watching));
 		update();
 		hud.waypoints(orderPaths.update(view.waypoints(chosen())));
-		loot.frame(gameHours(elapsed));
-		trade.frame();
-		pack.frame();
-		if (watchCompany(company, journal, view.placements) && !over) {
+		loot.paint();
+		pack.paint(clock.visualTime());
+		if (companyLost && !over) {
 			// The clock keeps running behind the end screen so the fall plays out.
 			over = true;
 			showGameOver(translator, time().day, listSaves().length > 0);
 		}
-		// Control passes from a dead member to the first living one.
-		if (lead().orders.down)
-			pick(company.findIndex(({ orders }) => !orders.down));
-		pace();
 		worldMap.frame();
 		sounds.frame(
 			view,

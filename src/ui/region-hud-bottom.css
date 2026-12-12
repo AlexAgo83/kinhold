@@ -247,8 +247,29 @@
 	height: fit-content;
 	z-index: 2;
 }
-.kf-region:has(.kf-hud-performance:not([hidden])) .kf-hud-journal {
-	top: calc(var(--space-4) + 36px);
+@media (width > 1240px) {
+	.kf-region:has(.kf-hud-performance:not([hidden])) .kf-hud-journal {
+		top: calc(var(--space-4) + 36px);
+	}
+}
+@media (max-width: 1240px) {
+	.kf-hud-journal {
+		position: relative;
+		inset: auto;
+		grid-column: 2 / -1;
+		grid-row: 2;
+	}
+}
+@media (max-width: 1000px) {
+	.kf-region .kf-base-top > .kf-hud-bar {
+		grid-row: 2;
+	}
+	.kf-region .kf-base-top > .kf-hud-map {
+		grid-row: 3;
+	}
+	.kf-hud-journal {
+		grid-row: 3;
+	}
 }
 /* The performance panel (P) is drawn over the journal. */
 .kf-hud-performance {

@@ -199,9 +199,9 @@ export function regionResidents(deps: {
 				Math.hypot(deer.x - resident.fireAt.x, deer.y - resident.fireAt.y) <=
 					huntReach) ||
 				huntingDeer(camp, deer)),
-		/** Brings the camp up to the clock and says how to draw each resident; none if the region had no spot. */
-		frames(): ResidentView[] {
-			if (!camp || !resident) return [];
+		/** Brings the camp up to the clock and reports events. */
+		step() {
+			if (!camp || !resident) return;
 			const hours = deps.hours();
 			stepCamp(camp, hours, deps.world, far(hours), (event) =>
 				deps.changed?.(event, resident.fireAt),
@@ -224,10 +224,19 @@ export function regionResidents(deps: {
 				} else if (!isStarving && body.profile.needs.hunger >= hungry)
 					told.delete(body.index);
 			}
+		},
+		/** The residents as drawn after the last simulation step. */
+		views(): ResidentView[] {
+			if (!camp) return [];
+			const hours = deps.hours();
 			const stock = { ...camp.stock };
 			return residents.map((body, at) =>
 				viewOf(body, hours, camp.roles[at], stock),
 			);
+		},
+		frames(): ResidentView[] {
+			this.step();
+			return this.views();
 		},
 		/** The first resident's view, for what looks at one only. */
 		frame(): ResidentView | undefined {

@@ -94,7 +94,6 @@ export function regionPackSession(
 	let roamSeed = session.seed;
 	let roamDay = -1;
 	const roamed = new Set<string>();
-	let before = session.clock.elapsed();
 	let sampledWounds = false;
 	let clock = 0;
 	const fallen = new Set<number>();
@@ -418,7 +417,6 @@ export function regionPackSession(
 			saved.memberNext?.forEach((next, index) => {
 				if (index in memberNext && finite(next)) memberNext[index] = next;
 			});
-			before = session.clock.elapsed();
 			sampledWounds = false;
 		},
 		/** The menu of a hostile: send the chosen members at it, or look at it. */
@@ -561,11 +559,10 @@ export function regionPackSession(
 				session.view().placements()[index]?.position ?? { x: 0, y: 0 },
 			);
 		},
-		/** Called every frame. */
-		frame() {
+		/** Advances the pack and combat by one bounded step from the field clock. */
+		step(delta: number) {
 			const now = session.clock.elapsed();
-			const dt = Math.min(1, Math.max(0, (now - before) / 1000));
-			before = now;
+			const dt = delta / 1000;
 			const total = session.clock.hours();
 			const day = Math.floor(total / HOURS_PER_DAY);
 			const hourOfDay = total % HOURS_PER_DAY;
@@ -822,10 +819,15 @@ export function regionPackSession(
 				}
 			});
 			if (!watched(inspected)) inspected = undefined;
+		},
+		/** Updates figures and bars after all of the frame's simulation steps. */
+		paint(elapsed = session.clock.elapsed()) {
+			if (!dogs.length) return;
+			const view = session.view();
 			view.showPack(
 				dogs,
-				now,
-				reduced,
+				elapsed,
+				isMotionReduced(),
 				inspected,
 				dogCues.splice(0),
 				dogs.map(raiderGarments),

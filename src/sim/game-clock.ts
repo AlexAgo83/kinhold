@@ -13,6 +13,29 @@ export const REAL_PER_SIMULATION =
 /** How fast time runs while the whole company rests: eight hours of sleep pass in under half a minute. */
 export const SLEEP_SPEED = 20;
 
+/** Field movement and combat share a 50 ms simulation step at every running speed. */
+export const FIELD_STEP_MS = 50;
+export const MAX_FIELD_STEPS_PER_FRAME = 40;
+
+/** Consume whole steps in order. The absolute target keeps any unprocessed time for later frames. */
+export function fieldTimeline() {
+	let elapsed = 0;
+	return {
+		elapsed: () => elapsed,
+		advance(target: number, step: (delta: number) => boolean) {
+			for (
+				let count = 0;
+				count < MAX_FIELD_STEPS_PER_FRAME && elapsed + FIELD_STEP_MS <= target;
+				count++
+			) {
+				elapsed += FIELD_STEP_MS;
+				if (!step(FIELD_STEP_MS)) break;
+			}
+			return elapsed + FIELD_STEP_MS > target;
+		},
+	};
+}
+
 export function gameClock(start: number) {
 	let speed: number = 1;
 	let last = start;

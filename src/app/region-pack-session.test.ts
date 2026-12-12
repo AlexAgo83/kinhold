@@ -116,7 +116,8 @@ function fightFixture() {
 		slain,
 		advance: (dt: number) => {
 			elapsed += dt;
-			pack.frame();
+			pack.step(dt);
+			pack.paint();
 		},
 	};
 }
@@ -273,7 +274,8 @@ test("two members attacking one wolf from one spot are sent to two places round 
 	});
 	for (let frame = 0; frame < 4 && walks.size < 2; frame++) {
 		elapsed += 600;
-		pack.frame();
+		pack.step(600);
+		pack.paint();
 	}
 	// A member already standing at its place is not sent there again.
 	const [first, second] = [walks.get(0) ?? spot, walks.get(1) ?? spot];
@@ -311,7 +313,8 @@ test("a new game brings wandering bands and a save keeps them; an old save keeps
 		return dogs.length > 0;
 	});
 	const fresh = make({ seed, view, clock }, [member]);
-	fresh.frame();
+	fresh.step(0);
+	fresh.paint();
 	const saved = fresh.snapshot();
 	expect(saved.roamSeed).toBe(seed);
 	expect(saved.roamed?.length).toBeGreaterThan(0);
@@ -326,7 +329,8 @@ test("a new game brings wandering bands and a save keeps them; an old save keeps
 	const old = make({ seed: 99, view, clock }, [member]);
 	old.restore({ dogs: [], spawnedOn: -1 });
 	hours = 20;
-	old.frame();
+	old.step(0);
+	old.paint();
 	expect(old.snapshot().roamSeed).toBeUndefined();
 	expect(old.snapshot().dogs.map(({ band }) => band)).toEqual([
 		undefined,

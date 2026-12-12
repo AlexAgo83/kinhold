@@ -1,16 +1,19 @@
 import { expect, test } from "vitest";
-import { fieldOrders, type GameSpeed } from "./field-orders";
+import { fieldOrders } from "./field-orders";
 import {
+	FIELD_STEP_MS,
+	fieldTimeline,
 	gameClock,
 	HOURS_PER_DAY,
+	MAX_FIELD_STEPS_PER_FRAME,
 	SIMULATION_MILLISECONDS_PER_HOUR,
 } from "./game-clock";
 
 test("the selected speed scales field travel and pause preserves the clock", () => {
-	for (const speed of [1, 2, 3] as const satisfies readonly GameSpeed[]) {
+	for (const speed of [1, 2, 3, 10] as const) {
 		const clock = gameClock(0);
 		const orders = fieldOrders();
-		orders.add({ x: 30, y: 0 }, "move", false);
+		orders.add({ x: 50, y: 0 }, "move", false);
 		clock.setSpeed(speed, 1500);
 		const elapsed = clock.sample(4500);
 		const moved = orders.advance(
@@ -26,6 +29,24 @@ test("the selected speed scales field travel and pause preserves the clock", () 
 		clock.setSpeed(speed, 6000);
 		expect(clock.sample(7500)).toBe(elapsed + 500 * speed);
 	}
+});
+
+test("the field clock caps each frame and carries whole and fractional steps", () => {
+	const timeline = fieldTimeline();
+	const frameLimit = MAX_FIELD_STEPS_PER_FRAME * FIELD_STEP_MS;
+	const target = 2 * frameLimit + FIELD_STEP_MS / 2;
+	const samples: number[] = [];
+	const step = (delta: number) => {
+		samples.push(delta);
+		return true;
+	};
+	expect(timeline.advance(target, step)).toBe(false);
+	expect(samples).toEqual(Array(MAX_FIELD_STEPS_PER_FRAME).fill(FIELD_STEP_MS));
+	expect(timeline.elapsed()).toBe(frameLimit);
+	expect(timeline.advance(target, step)).toBe(true);
+	expect(timeline.elapsed()).toBe(2 * frameLimit);
+	expect(timeline.advance(target + FIELD_STEP_MS / 2, step)).toBe(true);
+	expect(timeline.elapsed()).toBe(2 * frameLimit + FIELD_STEP_MS);
 });
 
 test("a game hour takes 60 real seconds and a game day takes 24 real minutes at speed 1", () => {

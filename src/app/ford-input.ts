@@ -163,6 +163,7 @@ export function bindFordInput(
 		else if (code === "F1") action = { type: "speed", value: 1 };
 		else if (code === "F2") action = { type: "speed", value: 2 };
 		else if (code === "F3") action = { type: "speed", value: 3 };
+		else if (code === "F4") action = { type: "speed", value: 10 };
 		else if (code === "KeyV") action = { type: "gait", gait: "sneak" };
 		else if (code === "KeyX") action = { type: "gait", gait: "walk" };
 		else if (code === "KeyR") action = { type: "gait", gait: "run" };

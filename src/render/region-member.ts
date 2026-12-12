@@ -96,15 +96,12 @@ export function regionMember(
 			)
 				cue = { pose: next, left: ms };
 		},
-		/** Advances the member's orders and moves, turns and animates its figure. */
-		step(
+		/** Advances orders and cue timers on the simulation clock. */
+		advance(
 			elapsed: number,
-			reduced: boolean,
 			event: (event: FieldEvent, point: MapPoint) => void,
 		) {
 			const { goals } = orders;
-			const priorX = figure.position.x;
-			const priorZ = figure.position.z;
 			// Getting down and up runs on the game clock too, standing in place.
 			if (elapsed > 0 && (goals.length || orders.rising || orders.settling)) {
 				const next = orders.advance(
@@ -116,10 +113,21 @@ export function regionMember(
 				);
 				if (next.heading !== undefined) player.rotation.y = next.heading;
 				const { x, y } = next.point;
-				player.position.set(x, ground.height(x, y), y);
+				player.position.x = x;
+				player.position.z = y;
 			}
 			if (aim !== undefined) player.rotation.y = aim;
 			aim = undefined;
+			if (cue) {
+				cue.left -= elapsed;
+				if (cue.left <= 0) cue = undefined;
+			}
+		},
+		/** Moves and animates the figure once per draw. */
+		paint(elapsed: number, reduced: boolean) {
+			const { goals } = orders;
+			const priorX = figure.position.x;
+			const priorZ = figure.position.z;
 			// The terrain streams in after the member is made, and a loaded game places them early: keep the body on the ground it stands on so picking and the marker follow.
 			player.position.y = ground.height(player.position.x, player.position.z);
 			const task = orders.task;
@@ -162,11 +170,7 @@ export function regionMember(
 									(task === "working" || task === "gathering"
 										? "work"
 										: "idle"));
-			if (cue) {
-				cue.left -= Math.max(0, elapsed);
-				if (cue.left <= 0) cue = undefined;
-				else if (!goals.length || cue.pose === "down") pose = cue.pose;
-			}
+			if (cue && (!goals.length || cue.pose === "down")) pose = cue.pose;
 			pawn.pose(
 				pose as Parameters<typeof pawn.pose>[0],
 				elapsed,
