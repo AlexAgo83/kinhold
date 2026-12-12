@@ -4,43 +4,43 @@ import { fade, riverSegments, waterways } from "./polylines";
 
 const seeds = [1, 7, 12345];
 
-test("the bed of every river only falls downstream", () => {
+test("every river's bed falls away from its divide, in both directions", () => {
 	for (const seed of seeds) {
-		const { start, end } = riverBeds(seed);
-		for (let k = 0; k < start.length; k++) {
-			expect(end[k]).toBeLessThanOrEqual(start[k] as number);
-			if (k > 0 && end[k - 1] === start[k])
-				expect(start[k]).toBeLessThanOrEqual(end[k - 1] as number);
+		const { start, end, lines } = riverBeds(seed);
+		for (const { first, count, divide } of lines) {
+			const nodes = [
+				...Array.from({ length: count }, (_, n) => start[first + n] as number),
+				end[first + count - 1] as number,
+			];
+			for (let n = 1; n < nodes.length; n++) {
+				if (n <= divide) expect(nodes[n]).toBeGreaterThanOrEqual(nodes[n - 1] as number);
+				else expect(nodes[n]).toBeLessThanOrEqual(nodes[n - 1] as number);
+			}
 		}
 	}
 });
 
-test("the ground on a river's line never rises downstream, away from the start square", () => {
+test("the ground on a river's line never rises away from its divide, beyond the start square and the lake", () => {
 	for (const seed of seeds) {
 		const segments = riverSegments(waterways(seed));
-		let last = Number.POSITIVE_INFINITY;
-		let continued = false;
-		let climbs = 0;
+		const { lines } = riverBeds(seed);
 		let samples = 0;
-		for (let k = 0; k < segments.length / 4; k++) {
-			const ax = segments[k * 4] as number;
-			const ay = segments[k * 4 + 1] as number;
-			const bx = segments[k * 4 + 2] as number;
-			const by = segments[k * 4 + 3] as number;
-			if (!continued || segments[k * 4 - 2] !== ax)
-				last = Number.POSITIVE_INFINITY;
-			continued = true;
-			for (const t of [0, 0.5, 1]) {
-				const x = ax + (bx - ax) * t;
-				const y = ay + (by - ay) * t;
-				if (fade(x, y) < 1 || nearLake(x, y)) {
-					last = Number.POSITIVE_INFINITY;
-					continue;
-				}
-				const height = coarseHeightAt(seed, x, y);
+		let climbs = 0;
+		for (const { first, count, divide } of lines) {
+			const heights: (number | undefined)[] = [];
+			for (let n = 0; n <= count; n++) {
+				const at = n === count ? (first + count - 1) * 4 + 2 : (first + n) * 4;
+				const x = segments[at] as number;
+				const y = segments[at + 1] as number;
+				heights.push(fade(x, y) < 1 || nearLake(x, y) ? undefined : coarseHeightAt(seed, x, y));
+			}
+			for (let n = 1; n <= count; n++) {
+				const here = heights[n];
+				const before = heights[n - 1];
+				if (here === undefined || before === undefined) continue;
 				samples++;
-				if (height > last + 0.5) climbs++;
-				last = Math.min(last, height);
+				// Away from the divide: downstream after it, upstream before it.
+				if (n > divide ? here > before + 0.5 : before > here + 0.5) climbs++;
 			}
 		}
 		expect(samples).toBeGreaterThan(100);

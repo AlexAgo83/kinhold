@@ -163,14 +163,22 @@ const bedEdge = 96;
 /** The least a river falls per metre of its course, so that no stretch of bed is quite flat. */
 const bedFall = 0.0004;
 
-type RiverBeds = { start: Float64Array; end: Float64Array };
+/** The beds per segment (the height at its start and at its end), and where each line's divide lies. */
+type RiverBeds = {
+	start: Float64Array;
+	end: Float64Array;
+	/** Per line, the first segment and the node (0 for the start of its first segment) of its divide. */
+	lines: { first: number; count: number; divide: number }[];
+};
 const bedCache = new Map<number, RiverBeds>();
 
 /**
- * The bed of every river, per segment (the height at its start and at its end): it only falls downstream
- * (every line runs downstream in the order of its points). From its source on, a bed follows the ground
- * of the river's own line while that falls, and keeps falling by `bedFall` per metre where the ground
- * rises, so a river never climbs a hill: it cuts through it (a gorge) instead.
+ * The bed of every river, per segment. A river must fall from its source to its mouth, but the plan draws
+ * each line from one end to the other across whatever the relief is, so a line's source is taken where its
+ * ground is highest, its divide: from there the bed follows the ground of the river's own line while that
+ * falls, and keeps falling by `bedFall` per metre where the ground rises, in both directions. A river
+ * never climbs a hill: it cuts through the small ones (a gorge), and the routing (river-route.ts) has
+ * already led it round the big ones.
  */
 export function riverBeds(seed: number): RiverBeds {
 	const known = bedCache.get(seed);
@@ -179,25 +187,56 @@ export function riverBeds(seed: number): RiverBeds {
 	const count = segments.length / 4;
 	const start = new Float64Array(count);
 	const end = new Float64Array(count);
-	for (let k = 0; k < count; k++) {
-		const ax = segments[k * 4] as number;
-		const ay = segments[k * 4 + 1] as number;
-		const bx = segments[k * 4 + 2] as number;
-		const by = segments[k * 4 + 3] as number;
-		const joined =
-			k > 0 && segments[k * 4 - 2] === ax && segments[k * 4 - 1] === ay;
-		start[k] = joined
-			? (end[k - 1] as number)
-			: groundHeightAt(seed, ax, ay, biomeWeightsAt(seed, ax, ay));
-		const length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
-		end[k] = Math.min(
-			(start[k] as number) - bedFall * length,
-			groundHeightAt(seed, bx, by, biomeWeightsAt(seed, bx, by)),
-		);
+	const lines: RiverBeds["lines"] = [];
+	const ground = (x: number, y: number) =>
+		groundHeightAt(seed, x, y, biomeWeightsAt(seed, x, y));
+	let first = 0;
+	while (first < count) {
+		let last = first;
+		while (
+			last + 1 < count &&
+			segments[(last + 1) * 4] === segments[last * 4 + 2] &&
+			segments[(last + 1) * 4 + 1] === segments[last * 4 + 3]
+		)
+			last++;
+		const nodes = last - first + 2;
+		const heights = new Float64Array(nodes);
+		const gaps = new Float64Array(nodes);
+		for (let n = 0; n < nodes; n++) {
+			const k = Math.min(first + n, last);
+			const at = n === nodes - 1 ? k * 4 + 2 : k * 4;
+			heights[n] = ground(segments[at] as number, segments[at + 1] as number);
+			if (n > 0) {
+				const j = first + n - 1;
+				const dx = (segments[j * 4 + 2] as number) - (segments[j * 4] as number);
+				const dy = (segments[j * 4 + 3] as number) - (segments[j * 4 + 1] as number);
+				gaps[n] = Math.sqrt(dx * dx + dy * dy);
+			}
+		}
+		let divide = 0;
+		for (let n = 1; n < nodes; n++)
+			if ((heights[n] as number) > (heights[divide] as number)) divide = n;
+		const bed = new Float64Array(nodes);
+		bed[divide] = heights[divide] as number;
+		for (let n = divide + 1; n < nodes; n++)
+			bed[n] = Math.min(
+				(bed[n - 1] as number) - bedFall * (gaps[n] as number),
+				heights[n] as number,
+			);
+		for (let n = divide - 1; n >= 0; n--)
+			bed[n] = Math.min(
+				(bed[n + 1] as number) - bedFall * (gaps[n + 1] as number),
+				heights[n] as number,
+			);
+		for (let k = first; k <= last; k++) {
+			start[k] = bed[k - first] as number;
+			end[k] = bed[k - first + 1] as number;
+		}
+		lines.push({ first, count: last - first + 1, divide });
+		first = last + 1;
 	}
-	if (bedCache.size >= 4)
-		bedCache.delete(bedCache.keys().next().value as number);
-	const built = { start, end };
+	if (bedCache.size >= 4) bedCache.delete(bedCache.keys().next().value as number);
+	const built = { start, end, lines };
 	bedCache.set(seed, built);
 	return built;
 }
@@ -418,5 +457,10 @@ function underRiverBed(
 ): number {
 	if (fade(x, y) < 1 || nearLake(x, y)) return height;
 	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
-	return Math.min(height, riverBeds(seed).end[nearHit.segment] as number);
+	const beds = riverBeds(seed);
+	return Math.min(
+		height,
+		beds.start[nearHit.segment] as number,
+		beds.end[nearHit.segment] as number,
+	);
 }
