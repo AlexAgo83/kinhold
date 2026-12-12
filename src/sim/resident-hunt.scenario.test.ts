@@ -163,6 +163,8 @@ it("keeps the yield in the hunter's pack until it reaches the fire", () => {
 });
 
 it("steps five residents with a herd for a day within the coarse-step budget", () => {
+	// One day of a throwaway camp first, so that compiling the code is not counted in the budget.
+	stepCamp(createCamp(4101, fire, morning, 5), morning + 24, huntingGround().world, true);
 	const camp = createCamp(4101, fire, morning, 5);
 	const { world } = huntingGround();
 	let deliveries = 0;
