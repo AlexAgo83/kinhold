@@ -83,9 +83,16 @@ test("a river level over the ground draws river water, and none where the bed is
 		?.getVerticesData("position")
 		?.filter((_, i) => i % 3 === 1)
 		.filter((y) => y > 98);
-	// The river stands at its level; the dry corners beside it drop just under the ground (100 m less 0.4 m).
+	// The river stands at its level; the points no water reaches drop just under the ground (100 m less 0.4 m).
 	expect(levels?.some((y) => Math.abs(y - 99.2) < 1e-4)).toBe(true);
 	expect(Math.max(...(levels ?? []))).toBeCloseTo(99.6, 5);
+	// The dry corners of its edge cells carry its level on, flat, under their higher ground: the ground cuts
+	// the sheet along its own contour, not along the cells' diagonals (M-2049).
+	const positions = sheet?.getVerticesData("position") ?? [];
+	expect(positions[(5 * side + 18) * 3 + 1]).toBeCloseTo(99.2, 4);
+	expect(positions[(5 * side + 14) * 3 + 1]).toBeCloseTo(99.2, 4);
+	// Two columns out no cell of the river reaches: it stays under the ground.
+	expect(positions[(5 * side + 19) * 3 + 1]).toBeCloseTo(99.6, 4);
 	// The sheet faces the sky, so the sun lights it: its normals point up.
 	const normals = sheet?.getVerticesData("normal") ?? [];
 	expect(normals[(1 * side + 16) * 3 + 1]).toBeGreaterThan(0.9);

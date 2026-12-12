@@ -56,7 +56,9 @@ const grainCos = 0.857;
 const grainSin = 0.515;
 const grainCos2 = 0.602;
 const grainSin2 = -0.799;
-const grainRatio = 1.47;
+const grainRatio = 1.2;
+/** The two lattices summed vary less than one: this gives the grain back its slope, not its curvature. */
+const grainBoost = 1.15;
 
 /**
  * The hills and valleys of the Thistlewake relief, in metres: the slow part of it, which a field of 128 m
@@ -129,7 +131,7 @@ export const thistlewake: BiomeProfile = {
 				) -
 				1) *
 			grainSwing *
-			Math.SQRT2;
+			grainBoost;
 		// mask to the power 1.5, without the cost of a general power per sample. The ravines are carved by the
 		// water on the lattice (start-drainage.ts, M-2035), so the 2 m samples pay no noise for them.
 		return relief + mask * Math.sqrt(mask) * grain;
