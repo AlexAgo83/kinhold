@@ -5,8 +5,8 @@
 	color: var(--ink);
 	font: var(--type-label);
 	inset: 0 auto auto 0;
-	width: min(900px, calc(100% - 48px));
-	height: min(640px, calc(100% - 128px));
+	width: min(900px, calc(100dvw / var(--ford-scale, 1) - 48px));
+	height: min(640px, calc(100dvh / var(--ford-scale, 1) - 128px));
 	max-width: none;
 	max-height: none;
 	margin: 20px 0 0 24px;
