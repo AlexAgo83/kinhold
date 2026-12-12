@@ -147,7 +147,9 @@ export function buildTileWater(
 							? 1
 							: 0;
 				if (cell === wanted)
-					indices.push(a, a + side, a + 1, a + 1, a + side, a + side + 1);
+					// Wound so the normals point up: wound the other way, every sheet was lit from below and the
+					// water read dark (M-2047).
+					indices.push(a, a + 1, a + side, a + 1, a + side + 1, a + side);
 			}
 		if (!indices.length) continue;
 		const positions = new Float32Array(side * side * 3);

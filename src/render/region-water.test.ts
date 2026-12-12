@@ -86,6 +86,9 @@ test("a river level over the ground draws river water, and none where the bed is
 	// The river stands at its level; the dry corners beside it drop just under the ground (100 m less 0.4 m).
 	expect(levels?.some((y) => Math.abs(y - 99.2) < 1e-4)).toBe(true);
 	expect(Math.max(...(levels ?? []))).toBeCloseTo(99.6, 5);
+	// The sheet faces the sky, so the sun lights it: its normals point up.
+	const normals = sheet?.getVerticesData("normal") ?? [];
+	expect(normals[(1 * side + 16) * 3 + 1]).toBeGreaterThan(0.9);
 	// The current reads brighter towards the channel's edge: 0.5 on the line, more beside it.
 	const uvs = sheet?.getVerticesData("uv") ?? [];
 	expect(uvs[(1 * side + 16) * 2]).toBeCloseTo(0.5, 5);
