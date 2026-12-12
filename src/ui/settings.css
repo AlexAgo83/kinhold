@@ -12,13 +12,15 @@
 }
 
 .kf-settings {
-	width: min(900px, calc(100% - 32px));
+	position: fixed;
+	/* Convert viewport lengths to the dialog's coordinate space before applying zoom. */
+	width: min(900px, calc((100dvw - 32px) / var(--ford-scale, 1)));
 	max-width: none;
-	max-height: calc((100% - 32px) / var(--ford-scale, 1));
-	/* Zoom scales the offsets but not the containing block, so centring would push the footer below the window: pin the top instead. */
+	max-height: calc((100dvh - 32px) / var(--ford-scale, 1));
 	inset-block: calc(16px / var(--ford-scale, 1)) auto;
 	margin-block: 0;
 	padding: 0;
+	overflow: clip;
 	color: var(--ink);
 	font: var(--type-body);
 	zoom: var(--ford-scale, 1);
@@ -62,6 +64,7 @@
 
 .kf-settings__body {
 	min-height: 0;
+	container-type: inline-size;
 	overflow: auto;
 	padding: var(--space-6) clamp(12px, 2.2vw, 32px) 0;
 	overscroll-behavior: contain;
@@ -285,6 +288,12 @@
 		padding-top: 0;
 	}
 
+	.kf-settings__footer {
+		padding-bottom: var(--space-4);
+	}
+}
+
+@container (max-width: 430px) {
 	.kf-settings__row {
 		flex-wrap: wrap;
 		min-height: 0;
@@ -294,16 +303,5 @@
 	.kf-settings .kf-stepper,
 	.kf-settings__range--marked {
 		flex-basis: 100%;
-	}
-
-	.kf-settings__footer {
-		padding-bottom: var(--space-4);
-	}
-}
-
-@media (701px <= width <= 820px) {
-	.kf-settings .kf-stepper,
-	.kf-settings__range--marked {
-		flex-basis: 220px;
 	}
 }
