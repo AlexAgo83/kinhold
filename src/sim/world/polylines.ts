@@ -23,36 +23,36 @@ import { type Point, places, planMaxX, planMinX, planMinY } from "./world-plan";
 
 type Line = readonly Point[];
 
-/** A point where the Great river leaves the start square, with the unit direction it leaves in. */
-export type RiverExit = { x: number; y: number; dx: number; dy: number };
-
-type Exit = RiverExit;
-
 /**
- * Where the Great river crosses the south and the north border of the start square, and the unit
- * direction (`dx`, `dy`) it leaves the square in. They are fixed here (M-2033), so the river outside
- * the square and the river generated across it (start-river.ts) meet on the same points whatever the
- * square holds; they are the points where the baked river crossed the border (the baked square was deleted
- * in M-2067).
+ * The ford the start area is built around, in the plan frame (the centre of the square the start was once
+ * baked on). The Great river is routed through it like any control point, but it is anchored: the seed
+ * moves it by at most `fordShift` metres along each axis (at most 85 m away, inside 150 m), never more.
  */
-export const riverExits: readonly [RiverExit, RiverExit] = [
-	{ x: 283.84, y: -2048, dx: -0.2054, dy: -0.9787 },
-	{ x: 1797.68, y: 4096, dx: 0.2923, dy: 0.9563 },
-];
+const fordX = 1030;
+const fordY = 1030;
+const fordShift = 60;
+const layerFord = 44;
 
-const [southExit, northExit] = riverExits;
+/** The ford of one seed: where the Great river is crossed, within 150 m of (1030, 1030). */
+export function startFord(seed: number): { x: number; y: number } {
+	return {
+		x: fordX + (hashUnit(seed, layerFord, 0, 0) - 0.5) * 2 * fordShift,
+		y: fordY + (hashUnit(seed, layerFord, 0, 1) - 0.5) * 2 * fordShift,
+	};
+}
 
-// The Great river, north of the baked square.
+// The Great river, from the north down to the ford: the two lines meet there, so the routing and the sway
+// of each end on the ford itself.
 const greatRiverNorth: Line = [
 	[2048, 16384],
 	[2555, 13302],
 	[1034, 9206],
 	[2048, 6164],
-	[northExit.x, northExit.y],
+	[fordX, fordY],
 ];
-// The Great river, south of it.
+// The Great river, from the ford down to the south.
 const greatRiverSouth: Line = [
-	[southExit.x, southExit.y],
+	[fordX, fordY],
 	[1541, -4096],
 	[2555, -7178],
 	[2048, -10220],
@@ -70,16 +70,6 @@ const riverLines: readonly Line[] = [
 		[4096, 1496.5],
 	],
 ];
-
-/**
- * The lines that join a baked line at a border: the end of the line that touches it leaves the
- * border in the baked line's own direction and then bends towards the next control point, so the
- * baked river and the generated one meet without a kink.
- */
-const exits = new Map<Line, { start?: Exit; end?: Exit }>([
-	[greatRiverNorth, { end: northExit }],
-	[greatRiverSouth, { start: southExit }],
-]);
 
 const roadLines: readonly Line[] = [
 	// The Long Road, one line from the west edge to the east edge of the plan, across the start square.
@@ -177,7 +167,13 @@ export type Index = {
  */
 export const roadGradeReach = 64;
 
-export type Waterways = { rivers: Index; roads: Index; wideRoads: Index };
+export type Waterways = {
+	rivers: Index;
+	roads: Index;
+	wideRoads: Index;
+	/** The Great river inside the start square, from the north border through the ford to the south border. */
+	start: readonly Point[];
+};
 
 const cache = new Map<number, Waterways>();
 
@@ -185,7 +181,9 @@ const cache = new Map<number, Waterways>();
 export function waterways(seed: number): Waterways {
 	const known = cache.get(seed);
 	if (known) return known;
-	const built = {
+	// The rivers' index fills the start course of the seed (`building`), which is then kept with it.
+	building = [];
+	const built: Waterways = {
 		rivers: buildIndex(
 			seed,
 			[...riverLines, ...seededLines(seed)],
@@ -212,6 +210,7 @@ export function waterways(seed: number): Waterways {
 			false,
 			true,
 		),
+		start: building,
 	};
 	if (cache.size >= 4) cache.delete(cache.keys().next().value as number);
 	cache.set(seed, built);
@@ -452,54 +451,6 @@ export function fade(x: number, y: number): number {
 	return Math.min((dx * dx + dy * dy) / fadeDistanceSquared, 1);
 }
 
-/** Fractions along the curve at which a line that joins a baked one at a border gets a knot. */
-const bendKnots = [0.2, 0.4, 0.6, 0.8];
-
-/**
- * The knots of the quadratic curve that leaves the border point `from` in the direction of `exit`
- * and ends on `to`: the curve starts out along the baked line and turns towards the next point.
- */
-function bendKnotsFrom(from: Point, to: Point, exit: Exit): Point[] {
-	const reach = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
-	const controlX = from[0] + exit.dx * reach * 0.5;
-	const controlY = from[1] + exit.dy * reach * 0.5;
-	return bendKnots.map((u): Point => {
-		const own = (1 - u) * (1 - u);
-		const mid = 2 * u * (1 - u);
-		const far = u * u;
-		return [
-			own * from[0] + mid * controlX + far * to[0],
-			own * from[1] + mid * controlY + far * to[1],
-		];
-	});
-}
-
-/** The points of a line that joins a baked line at its start or its end, with the knots of the bend. */
-function bendAtExits(
-	points: Point[],
-	joined: { start?: Exit; end?: Exit },
-): Point[] {
-	let result = points;
-	if (joined.start) {
-		const [first, second] = result as [Point, Point];
-		result = [
-			first,
-			...bendKnotsFrom(first, second, joined.start),
-			...result.slice(1),
-		];
-	}
-	if (joined.end) {
-		const last = result[result.length - 1] as Point;
-		const before = result[result.length - 2] as Point;
-		result = [
-			...result.slice(0, -1),
-			...bendKnotsFrom(last, before, joined.end).reverse(),
-			last,
-		];
-	}
-	return result;
-}
-
 /** The points of every line of one kind after the moves, and the segments between them. */
 /**
  * The cold lake sits by the Great river (biome-lantern.ts) and holds its water up to its lowest shore, so
@@ -577,7 +528,13 @@ export function buildIndex(
 		const shifted = line.map(([x, y], point): Point => {
 			// A road is shifted and routed everywhere, the start square included: it has no exception of its own.
 			// The anchors of the plan's places (the ford, the towns) stay where the plan puts them: a road meets its town.
+			// The Great river is anchored on the ford of the seed, the one control point it keeps.
+			if (!road && routed && x === fordX && y === fordY) {
+				const ford = startFord(seed);
+				return [ford.x, ford.y];
+			}
 			const anchored = road && places.some((p) => p.x === x && p.y === y);
+			// A river's points keep the fade of the start square: the tributary still ends on its border.
 			const strength = anchored ? 0 : (road ? 1 : fade(x, y)) * shiftReach * 2;
 			const joinKey = joinKeys.get(line);
 			const key =
@@ -589,8 +546,7 @@ export function buildIndex(
 				y + (hashUnit(seed, layerShift, key, 1) - 0.5) * strength,
 			];
 		});
-		const joined = exits.get(line);
-		const bent = joined ? bendAtExits(shifted, joined) : shifted;
+		const bent = shifted;
 		const relief = riverRelief;
 		const ground = (column: number, row: number) => {
 			const key = (column + 4096) * 8192 + (row + 4096);
@@ -601,7 +557,7 @@ export function buildIndex(
 			}
 			return value;
 		};
-		// A river is routed round the hills between two control points away from the start square.
+		// A river is routed round the hills between two control points, the start square included.
 		const routeKey = `${seed}:${firstLine + lineNumber}:${road ? 1 : 0}`;
 		const routedBefore = routed || road ? routedLines.get(routeKey) : undefined;
 		const moved =
@@ -609,12 +565,7 @@ export function buildIndex(
 			((routed || road) && relief
 				? bent.flatMap((point, at): Point[] => {
 						const next = bent[at + 1];
-						return next &&
-							(road ||
-								(fade(point[0], point[1]) >= 1 &&
-									fade(next[0], next[1]) >= 1)) &&
-							!nearLake(point) &&
-							!nearLake(next)
+						return next && !nearLake(point) && !nearLake(next)
 							? [point, ...routeRiver(point, next, ground, road)]
 							: [point];
 					})
@@ -628,8 +579,17 @@ export function buildIndex(
 			road && relief
 				? cutAtCoast(moved, (x, y) => relief(seed, x, y) < seaLevel + 1)
 				: [moved];
+		const from = list.length;
 		for (const course of courses)
 			sway(list, course, seed, firstLine + lineNumber, wander, road);
+		// The Great river inside the start square is the start river's (start-river.ts): its valley, its ford and
+		// its bed are laid there, so its segments leave this index and are kept apart, in order from the north.
+		if (routed && firstLine + lineNumber < 2)
+			list.splice(
+				from,
+				list.length - from,
+				...splitAtSquare(list.slice(from), building),
+			);
 	});
 	const segments = Float64Array.from(list);
 	const buckets: number[][] = Array.from(
@@ -697,7 +657,11 @@ function sway(
 		}
 	}
 	const total = along[along.length - 1] as number;
-	const taper = Math.min(road ? roadTaper : riverTaper, total / 2);
+	// A wander of 0 indexes a line as it is (the start river's own indexes, start-river.ts).
+	const taper =
+		wander === 0 && !road
+			? 0
+			: Math.min(road ? roadTaper : riverTaper, total / 2);
 	let previousX = xs[0] as number;
 	let previousY = ys[0] as number;
 	for (let k = 1; k < xs.length; k++) {
@@ -730,7 +694,6 @@ function sway(
 							riverBendCap,
 						)) *
 					(0.4 + 0.6 * smoothstep(0, riverGrowth, s)) *
-					fade(x, y) *
 					lakeFade(x, y);
 			if (run > 0) {
 				x += (offset * ends * ty) / run;
@@ -741,6 +704,61 @@ function sway(
 		previousX = x;
 		previousY = y;
 	}
+}
+
+/** The start course being filled while the rivers of a seed are indexed (`waterways`). */
+let building: Point[] = [];
+
+/**
+ * The course of the Great river across the start square, from the north border through the ford to the
+ * south border: the ordinary routed and meandering river, which the start river (start-river.ts) carves.
+ */
+export function startCourse(seed: number): readonly Point[] {
+	return waterways(seed).start;
+}
+
+/**
+ * Splits segments (four numbers each) at the border of the start square: the pieces outside are returned, the
+ * pieces inside are appended to `inside` as a line. A segment crossing the border is cut on the very point
+ * where it crosses, so the river outside and the start river meet there.
+ */
+function splitAtSquare(segments: number[], inside: Point[]): number[] {
+	const outside: number[] = [];
+	for (let k = 0; k < segments.length; k += 4) {
+		const ax = segments[k] as number;
+		const ay = segments[k + 1] as number;
+		const bx = segments[k + 2] as number;
+		const by = segments[k + 3] as number;
+		const dx = bx - ax;
+		const dy = by - ay;
+		let enter = 0;
+		let leave = 1;
+		for (const [p, q] of [
+			[-dx, ax - startSquareMin],
+			[dx, startSquareMax - ax],
+			[-dy, ay - startSquareMin],
+			[dy, startSquareMax - ay],
+		] as const) {
+			if (p === 0) {
+				if (q < 0) enter = 2;
+			} else if (p < 0) enter = Math.max(enter, q / p);
+			else leave = Math.min(leave, q / p);
+		}
+		if (enter >= leave) {
+			outside.push(ax, ay, bx, by);
+			continue;
+		}
+		const inX = enter > 0 ? ax + dx * enter : ax;
+		const inY = enter > 0 ? ay + dy * enter : ay;
+		const outX = leave < 1 ? ax + dx * leave : bx;
+		const outY = leave < 1 ? ay + dy * leave : by;
+		if (enter > 0) outside.push(ax, ay, inX, inY);
+		const last = inside[inside.length - 1];
+		if (!last || last[0] !== inX || last[1] !== inY) inside.push([inX, inY]);
+		inside.push([outX, outY]);
+		if (leave < 1) outside.push(outX, outY, bx, by);
+	}
+	return outside;
 }
 
 function cap(value: number, limit: number): number {

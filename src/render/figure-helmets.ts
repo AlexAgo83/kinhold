@@ -28,6 +28,18 @@ const generated = {
 		"../../assets/ford/gear/helmet-skullcap.glb?no-inline",
 		import.meta.url,
 	).href,
+	crest: new URL(
+		"../../assets/ford/gear/helmet-crest.glb?no-inline",
+		import.meta.url,
+	).href,
+	great: new URL(
+		"../../assets/ford/gear/helmet-great.glb?no-inline",
+		import.meta.url,
+	).href,
+	skull: new URL(
+		"../../assets/ford/gear/helmet-skull.glb?no-inline",
+		import.meta.url,
+	).href,
 } as const;
 
 /** The figure helmet's brim, in its own space: its width across and the height of its lowest band. */

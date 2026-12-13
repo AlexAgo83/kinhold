@@ -24,6 +24,12 @@ const icons: Readonly<Record<string, string>> = {
 	mailCoif: new URL("../../assets/ui/items/mail-coif.webp", import.meta.url)
 		.href,
 	ironCap: new URL("../../assets/ui/items/iron-cap.webp", import.meta.url).href,
+	nasalHelm: new URL("../../assets/ui/items/nasal-helm.webp", import.meta.url)
+		.href,
+	greatHelm: new URL("../../assets/ui/items/great-helm.webp", import.meta.url)
+		.href,
+	skullCrown: new URL("../../assets/ui/items/skull-crown.webp", import.meta.url)
+		.href,
 	// Rendered from the generated boots by tools/animation/prepare_generated_boot.py.
 	ridingBoots: new URL(
 		"../../assets/ui/items/riding-boots.webp",

@@ -26,7 +26,8 @@ function findPebbles(window: [number, number, number, number]) {
 		for (let tx = fromX; tx <= toX; tx++) {
 			const { pixels } = tile(tx, ty);
 			for (let index = 0; index < GRID * GRID; index++)
-				if ((pixels[index * 4 + 2] as number) > 0) return { tx, ty };
+				// A river bed, not the edge of one nor scree (ground-rock.ts shares the pebble layer).
+				if ((pixels[index * 4 + 2] as number) > 200) return { tx, ty };
 		}
 	return undefined;
 }
@@ -126,4 +127,5 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 });
 
 // Re-pinned by M-2188: the river meanders through the tile.
-const PINNED_RIVER = { heights: 4288459524, pixels: 2910544093 };
+// Re-pinned by M-2191: the Great river is routed into the start square, which moves it here.
+const PINNED_RIVER = { heights: 3723868036, pixels: 3827495349 };

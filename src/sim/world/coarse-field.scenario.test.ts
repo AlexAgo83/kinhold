@@ -20,7 +20,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 // Re-pinned by M-2056: the horizon opens the Thistlewake hills into the start valley as the tiles do.
 // Re-pinned by M-2150: the island shore lowers the ground to the sea floor beyond the coast.
 // Re-pinned by M-2188: the rivers meander and the roads sway, which moves their carving.
-const PINNED_HEIGHTS = 3817139980;
+// Re-pinned by M-2191: the Great river is routed across the start square, so its course north of it moves.
+const PINNED_HEIGHTS = 3875678940;
 const PINNED_WEIGHTS = 4094735629;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {

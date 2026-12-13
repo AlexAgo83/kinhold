@@ -10,7 +10,7 @@ It writes helmet-<variant>.glb and <variant>.webp (the 2 by 2 backpack icon) int
 
 import os
 import sys
-from math import atan2, cos, radians, sin
+from math import cos, radians, sin, sqrt
 
 import bmesh
 import bpy
@@ -41,7 +41,7 @@ def leather():
 
 def coif():
     m = Mesh()
-    m.ball("mail", 1, (0, 0, 0), scale=(RX + 0.03, RY + 0.03, 0.5), top_only=True)
+    m.ball("mail", 1, (0, 0, 0), scale=(RX + 0.025, RY + 0.025, 0.4), top_only=True)
     cowl = m.tube("mail", RX + 0.07, RX + 0.035, 0.5, (0, 0, -0.27), segments=12, turn=TURN, caps=False)
     # Cut the cowl into small panels first, so the face opening is an oval and not whole columns of the cloth.
     edges = {e for v in cowl for e in v.link_edges}
@@ -67,6 +67,53 @@ def skullcap():
         a = radians(k * 36 + 18)
         m.ball("steel", 0.028, ((RX + 0.045) * cos(a), (RY + 0.045) * sin(a), 0.02), scale=(1, 1, 1))
     return m.object("helmet-skullcap")
+
+
+def crest():
+    """A nasal helm: an iron dome, a bar down the nose and a hank of dyed horsehair along the ridge."""
+    m = Mesh()
+    m.ball("iron", 1, (0, 0, 0), scale=(RX + 0.01, RY + 0.01, 0.5), top_only=True)
+    ring(m, "steel", RX + 0.03, RX + 0.03, 0.08, 0.02)
+    m.box("steel", (0.07, 0.035, 0.38), (0, -(RY + 0.035), -0.15))
+    heights = [0.08, 0.16, 0.22, 0.24, 0.22, 0.16, 0.08]
+    for k, h in enumerate(heights):
+        y = -0.42 + k * 0.14
+        top = 0.5 * sqrt(max(0, 1 - (y / (RY + 0.01)) ** 2))
+        m.box("horsehair", (0.06, 0.15, h), (0, y, top + h / 2 - 0.03))
+    return m.object("helmet-crest")
+
+
+def great():
+    """A closed great helm: a flat-topped pot of plate over the whole head with an eye slit and breath holes."""
+    m = Mesh()
+    r, ry = RX + 0.07, RY + 0.07
+    m.tube("iron", r, r, 0.95, (0, 0, -0.4), segments=12, turn=TURN, caps=False)
+    m.ball("iron", 1, (0, 0, 0.075), scale=(r, ry, 0.2), top_only=True)
+    ring(m, "steel", r + 0.015, r + 0.015, 0.06, 0.05)
+    ring(m, "steel", r + 0.015, r + 0.015, 0.06, -0.78)
+    m.box("slit", (0.7, 0.04, 0.07), (0, -(ry + 0.015), -0.2))
+    m.box("steel", (0.07, 0.03, 0.85), (0, -(ry + 0.03), -0.36))
+    for k in range(3):
+        for side in (-1, 1):
+            m.box("slit", (0.045, 0.03, 0.045), (side * 0.2, -(ry + 0.01), -0.42 - k * 0.1))
+    return m.object("helmet-great")
+
+
+def skull():
+    """A beast skull crown: the dome of an elk skull in bone with dark sockets and two curved horns."""
+    m = Mesh()
+    m.ball("bone", 1, (0, 0, 0), scale=(RX + 0.02, RY + 0.02, 0.42), top_only=True)
+    ring(m, "leather", RX + 0.03, RX + 0.03, 0.06, 0.01)
+    for side in (-1, 1):
+        m.ball("slit", 0.06, (side * 0.16, -(RY - 0.07), 0.2), scale=(1, 0.5, 1.1))
+        x, z = side * 0.4, 0.2
+        for angle, length, r1, r2 in ((50, 0.26, 0.11, 0.09), (20, 0.26, 0.09, 0.07), (-15, 0.24, 0.07, 0.05), (-45, 0.2, 0.05, 0.025)):
+            a = radians(angle)
+            dx, dz = side * sin(a), cos(a)
+            m.tube("bone", r1, r2, length, (x + dx * length / 2, 0, z + dz * length / 2), segments=6,
+                   turn=Matrix.Rotation(side * a, 4, "Y"), caps=True)
+            x, z = x + dx * length, z + dz * length
+    return m.object("helmet-skull")
 
 
 def fit(obj):
@@ -118,7 +165,7 @@ def icon(obj, path):
 
 out = sys.argv[sys.argv.index("--") + 1]
 os.makedirs(out, exist_ok=True)
-for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap)):
+for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build()
     fit(obj)
