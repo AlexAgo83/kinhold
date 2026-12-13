@@ -1041,6 +1041,8 @@
 	"settingsPeacefulHint": "Aucun hostile n'apparaît et ceux qui rôdent partent. Pour tester sans être attaqué.",
 	"settingsTeleport": "Téléportation au clic droit",
 	"settingsTeleportHint": "Un clic droit sur le sol place le personnage là-bas aussitôt, pour charger la carte autour et rejoindre vite les autres biomes. Un clic droit maintenu ouvre toujours le menu d'actions.",
+	"settingsRevealMap": "Carte sans brouillard",
+	"settingsRevealMapHint": "La carte du monde montre toute l'île, sans brouillard de guerre. Rien n'est marqué comme exploré.",
 	"settingsJumpToAttacked": "Centrer la caméra sur l'unité attaquée",
 	"settingsJumpToAttackedHint": "Centre la caméra à la première alerte d’une rencontre. Déplacer la caméra annule le recentrage.",
 	"hudEventRisen": "{name} se relève.",

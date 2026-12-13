@@ -11,6 +11,7 @@ import {
 	paintTerrain,
 	parchment,
 	toMapPixel,
+	worldMapImage,
 } from "./world-map-image";
 import { fogSide, paintFog } from "./world-map-image-fog";
 import {
@@ -212,5 +213,15 @@ describe("the labels of the map", () => {
 		);
 		expect(calls.filter((call) => call === "setLineDash")).toHaveLength(2);
 		expect(calls.filter((call) => call === "fillText")).toHaveLength(4);
+	});
+});
+
+describe("the developer map without fog", () => {
+	it("composes the bare terrain whatever was explored, and the fog again once it is off", () => {
+		const image = worldMapImage(field, 11, 64);
+		const fogged = Uint8ClampedArray.from(image.compose(createExplored()));
+		expect(fogged).not.toEqual(image.terrain);
+		expect(image.compose(createExplored(), true)).toEqual(image.terrain);
+		expect(image.compose(createExplored(), false)).toEqual(fogged);
 	});
 });

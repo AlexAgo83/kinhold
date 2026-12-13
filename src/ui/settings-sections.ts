@@ -280,7 +280,8 @@ export function gameSettings(
 			| "jumpToAttacked"
 			| "startWithThree"
 			| "peaceful"
-			| "teleport",
+			| "teleport"
+			| "revealMap",
 		label: Parameters<typeof formatMessage>[0],
 		hint: Parameters<typeof formatMessage>[0],
 	) => {
@@ -332,4 +333,5 @@ export function gameSettings(
 	);
 	toggle(developer, "peaceful", "settingsPeaceful", "settingsPeacefulHint");
 	toggle(developer, "teleport", "settingsTeleport", "settingsTeleportHint");
+	toggle(developer, "revealMap", "settingsRevealMap", "settingsRevealMapHint");
 }

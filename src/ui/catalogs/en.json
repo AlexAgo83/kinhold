@@ -1041,6 +1041,8 @@
 	"settingsPeacefulHint": "No hostile spawns, and those about leave. For testing without being attacked.",
 	"settingsTeleport": "Teleport on right click",
 	"settingsTeleportHint": "A plain right click on the ground moves the lead there at once, to load the map around it and reach other biomes quickly. A held right click still opens the actions menu.",
+	"settingsRevealMap": "Map without fog",
+	"settingsRevealMapHint": "The world map shows the whole island, without the fog of war. Nothing is marked as explored.",
 	"settingsJumpToAttacked": "Centre the camera on the attacked unit",
 	"settingsJumpToAttackedHint": "Centre the camera on the first alert in an encounter. Moving the camera cancels it.",
 	"hudEventRisen": "{name} gets up.",
