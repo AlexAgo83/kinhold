@@ -70,6 +70,45 @@ def load_envelope():
 
 
 ROWS = load_envelope()
+
+
+def load_mantle():
+    """The neck and the shoulders of both bodies (rays from tools/animation/body_reference.py): per height, 48 radii round a
+    common axis, the larger of the man's and the woman's, front first and turning to the figure's left."""
+    per_body = []
+    for body in ("man", "woman"):
+        with open(os.path.join(HERE, "references", f"body-{body}.json")) as f:
+            per_body.append(json.load(f)["mantle"])
+    rows = []
+    for man, woman in zip(*per_body):
+        cx, cy = (man["cx"] + woman["cx"]) / 2, (man["cy"] + woman["cy"]) / 2
+        radii = []
+        for k in range(48):
+            a = 2 * pi * k / 48
+            d = (sin(a), -cos(a))
+            radii.append(max(r + (row["cx"] - cx) * d[0] + (row["cy"] - cy) * d[1] for row, r in ((man, man["r"][k]), (woman, woman["r"][k]))))
+        rows.append((man["z"], cx, cy, radii))
+    return rows
+
+
+MANTLE = load_mantle()
+
+
+def mantle_ring(z, gap):
+    """The ring of the body's surface at height z (jaw, neck, shoulders) pushed out by `gap`, linear between the measured rows."""
+    z = min(MANTLE[0][0], max(MANTLE[-1][0], z))
+    for (z0, cx0, cy0, r0), (z1, cx1, cy1, r1) in zip(MANTLE, MANTLE[1:]):
+        if z1 <= z <= z0:
+            t = (z0 - z) / (z0 - z1)
+            break
+    cx, cy = lerp(cx0, cx1, t), lerp(cy0, cy1, t)
+    points = []
+    for k in range(RING):
+        i = k * 48 // RING
+        r = lerp(r0[i], r1[i], t) + gap
+        a = 2 * pi * k / RING
+        points.append(Vector((cx + r * sin(a), cy - r * cos(a), z)))
+    return points
 CROWN_P = [2.0]  # 2 rounds the crown like a circle; near 1 it runs straight to a point
 CROWN_H = [0.015]  # the skin's top is the last row; this much is left for the hair above it (0.5 cm)
 CROWN = CROWN_H[0]
@@ -243,7 +282,8 @@ def leather_dome():
 
 
 def coif():
-    # A close hood: rounded over the crown, a rolled oval opening for the face and a mantle that flares over the shoulders.
+    # A close hood: rounded over the crown, a rolled oval opening for the face, and one piece down under the chin, round the
+    # neck and over the shoulders, built on the measured body (48 meridians so the opening's edge is fine).
     global RING
     CROWN_H[0], RING = 0.045, 48
     try:
@@ -252,31 +292,48 @@ def coif():
         CROWN_H[0], RING = 0.015, 16
 
 
+COIF_GAP = 0.012  # 4 mm of the figure, the reference clearance, all the way down
+
+
+def coif_ring(z, extra=0.0):
+    """The hood's ring at height z: the head's box over the ears and above, the measured body from the jaw down, blended between."""
+    head = ring_points(z, 0.014 + extra)
+    if z > -0.12:
+        return head
+    # Horizontal rays meet a sloping shoulder lower than a straight offset would: from the collar bone out, the gap grows to
+    # 2.1 cm so the cape stays over the shoulder between two measured rows. Under the chin and on the neck it stays 4 mm.
+    slope = 0.05 * min(1.0, max(0.0, (-0.4 - z) / 0.2))
+    body = mantle_ring(z, COIF_GAP + slope + extra)
+    if z <= -0.2:
+        return body
+    t = (-0.12 - z) / 0.08
+    return [Vector((lerp(h.x, b.x, t), lerp(h.y, b.y, t), z)) for h, b in zip(head, body)]
+
+
 def coif_hood():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    drape = lambda z: 0.014 if z > -0.2 else (0.02 + 0.09 * min(1.0, (-0.2 - z) / 0.3))
-    loft(m, "mail", dome_levels(top, -0.5, 20), drape)
-    # Rows of mail: thin bands round the mantle and the brow, so the hood reads as rings and not as a sheet.
-    for z in (0.02, -0.28, -0.35, -0.42):
-        loft(m, "steel", levels(z + 0.008, z - 0.008, 2), lambda zz: drape(zz) + 0.008, close_top=False)
+    zs = dome_levels(top, -0.12, 18) + [-0.12 - 0.04 * i for i in range(1, 3)] + [-0.2 - 0.05 * i for i in range(0, 9)]
+    loft(m, "mail", zs, 0.0, ring_fn=lambda z, g: coif_ring(z))
+    # Rows of mail: thin bands round the hood, so it reads as rings and not as a sheet.
+    for z in (0.02, -0.30, -0.40, -0.50):
+        loft(m, "steel", levels(z + 0.008, z - 0.008, 2), 0.0, close_top=False, ring_fn=lambda zz, g: coif_ring(zz, 0.008))
     cx, cy, hx, hy = envelope(0.0)
     zc, a, b = -0.07, hx * 0.85, 0.26
-    # The opening for the face: the faces of the front inside the oval go (the rings are fine, so the edge is near-smooth),
-    # and a steel cord is laid on the oval, a little proud, to cover the cut.
     cut = []
     for face in list(m.bm.faces):
         c = face.calc_center_median()
         if c.y < cy - hy * 0.4 and ((c.x - cx) / a) ** 2 + ((c.z - zc) / b) ** 2 < 0.94:
             cut.append(face)
     bmesh.ops.delete(m.bm, geom=cut, context="FACES_ONLY")
+    # The rolled edge of the opening: a steel cord round the oval on the hood's surface, a little proud, covering the cut.
     pts = []
     for k in range(40):
         t = 2 * pi * k / 40
         x, z = cx + a * cos(t), zc + b * sin(t)
-        ex, ey, ehx, ehy = envelope(z)
-        inside = max(0.0, 1 - ((x - ex) / max(ehx, 0.05)) ** 2)
-        pts.append(Vector((x, ey - (ehy + drape(z)) * inside ** 0.5 - 0.006, z)))
+        front = [p for p in coif_ring(z, 0.006) if p.y < cy]
+        pts.append(min(front, key=lambda p: abs(p.x - x)).copy())
+        pts[-1].x = x
     for p0, p1 in zip(pts, pts[1:] + pts[:1]):
         d = p1 - p0
         turn = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()

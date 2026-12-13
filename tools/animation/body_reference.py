@@ -110,7 +110,63 @@ def landmarks():
     return {"bones": bones, "torso": torso, "sole_z": round(bottom, 3)}
 
 
+def mantle():
+    """Where the body's outer surface (skin and tunic) stands round the neck and over the shoulders, in the helmet frame:
+    every 5 cm from the jaw down to the top of the chest (the chest below is not draped), 48 radii by ray from the axis of the neck, front first and turning to the
+    figure's left (the order of `ring_points` in build_helmet_variants.py). A coif's cape is built on these."""
+    from math import cos, pi, sin
+    from mathutils.bvhtree import BVHTree
+    names = ("head-face-a", "garment-tunic", "garment-shirt")
+    verts, polys = [], []
+    graph = bpy.context.evaluated_depsgraph_get()
+    for obj in (o for o in bpy.data.objects if o.type == "MESH" and (o.name in names or o.name.startswith("skin"))):
+        evaluated = obj.evaluated_get(graph)
+        mesh = evaluated.to_mesh()
+        base = len(verts)
+        verts += [(evaluated.matrix_world @ v.co - centre) / brim for v in mesh.vertices]
+        polys += [tuple(base + i for i in poly.vertices) for poly in mesh.polygons]
+        evaluated.to_mesh_clear()
+    tree = BVHTree.FromPolygons([tuple(v) for v in verts], polys)
+    rows, last = [], (0.0, 0.0)
+    z = -0.2
+    while z >= -0.6 - 1e-6:
+        # One axis for every height, inside the head, the neck and the chest alike, so the rings turn the same way and the
+        # cape does not twist between rows.
+        cx, cy = 0.0, 0.05
+        radii = []
+        for k in range(48):
+            a = 2 * pi * k / 48
+            d = Vector((sin(a), -cos(a), 0.0))
+            origin, best = Vector((cx, cy, z)), 0.0
+            for _ in range(6):  # the outermost surface along the ray: skin, then the tunic over it
+                hit = tree.ray_cast(origin, d, 0.9)
+                if hit[0] is None:
+                    break
+                dist = (hit[0] - Vector((cx, cy, z))).length
+                if dist > 0.75:
+                    break
+                best, origin = dist, hit[0] + d * 0.002
+            radii.append(round(best, 3))
+        misses = sum(1 for r in radii if r == 0.0)
+        for k in range(48):  # a ray that met nothing takes its neighbours' radius
+            if radii[k] == 0.0:
+                near_ok = [radii[(k + j) % 48] for j in (1, -1, 2, -2, 3, -3, 4, -4) if radii[(k + j) % 48] > 0.0]
+                radii[k] = round(sum(near_ok[:2]) / len(near_ok[:2]), 3) if near_ok else 0.3
+        print("CHECK mantle z", round(z, 3), "centre", round(cx, 3), round(cy, 3), "front", radii[0], "side", radii[12], "back", radii[24], "rays with no hit", misses)
+        rows.append({"z": round(z, 3), "cx": round(cx, 3), "cy": round(cy, 3), "r": radii})
+        z -= 0.05
+    # A light blur along the ring and down the rows: the skin's folds and the tunic's creases are not worth following.
+    for _ in range(2):
+        for row in rows:
+            r = row["r"]
+            row["r"] = [round((r[k - 1] + 2 * r[k] + r[(k + 1) % 48]) / 4, 3) for k in range(48)]
+    for i in range(1, len(rows) - 1):
+        rows[i]["r"] = [round((rows[i - 1]["r"][k] + 2 * rows[i]["r"][k] + rows[i + 1]["r"][k]) / 4, 3) for k in range(48)]
+    return rows
+
+
 body = landmarks()
+body["mantle"] = mantle()
 print("CHECK bones", len(body["bones"]), "torso rows", len(body["torso"]), "sole", body["sole_z"])
 with open(output, "w") as f:
     json.dump({"pose": "idle" if idle is not None else "rest", "brim_m": round(brim, 4), "step": STEP, "rows": rows, **body}, f, separators=(",", ":"))
