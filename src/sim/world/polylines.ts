@@ -1,7 +1,9 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
+import { seaLevel } from "./island";
 import { valueNoise } from "./noise";
 import { lattice, routeRiver } from "./river-route";
+import { cutAtCoast } from "./road-coast";
 import { startSquareMax, startSquareMin } from "./start-square";
 import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
@@ -531,29 +533,36 @@ export function buildIndex(
 			if (routedLines.size >= 64) routedLines.clear();
 			routedLines.set(routeKey, moved);
 		}
-		let previous = moved[0] as Point;
-		for (let point = 1; point < moved.length; point++) {
-			const [ax, ay] = moved[point - 1] as Point;
-			const [bx, by] = moved[point] as Point;
-			const dx = bx - ax;
-			const dy = by - ay;
-			const run = Math.max(Math.abs(dx), Math.abs(dy));
-			const pieces = Math.max(1, Math.ceil(run / pieceLength));
-			for (let piece = 1; piece <= pieces; piece++) {
-				let x = ax + (dx * piece) / pieces;
-				let y = ay + (dy * piece) / pieces;
-				if (piece < pieces) {
-					// The inner points wander sideways, along the normal (dy, -dx) of the segment.
-					const sway =
-						(valueNoise(seed, layerWander, x / 900, y / 900) - 0.5) *
-						2 *
-						wander *
-						fade(x, y);
-					x += (sway * dy) / run;
-					y -= (sway * dx) / run;
+		// A road stops at the coast: the stretches over the sea are cut off (road-coast.ts).
+		const courses =
+			road && relief
+				? cutAtCoast(moved, (x, y) => relief(seed, x, y) < seaLevel + 1)
+				: [moved];
+		for (const course of courses) {
+			let previous = course[0] as Point;
+			for (let point = 1; point < course.length; point++) {
+				const [ax, ay] = course[point - 1] as Point;
+				const [bx, by] = course[point] as Point;
+				const dx = bx - ax;
+				const dy = by - ay;
+				const run = Math.max(Math.abs(dx), Math.abs(dy));
+				const pieces = Math.max(1, Math.ceil(run / pieceLength));
+				for (let piece = 1; piece <= pieces; piece++) {
+					let x = ax + (dx * piece) / pieces;
+					let y = ay + (dy * piece) / pieces;
+					if (piece < pieces) {
+						// The inner points wander sideways, along the normal (dy, -dx) of the segment.
+						const sway =
+							(valueNoise(seed, layerWander, x / 900, y / 900) - 0.5) *
+							2 *
+							wander *
+							fade(x, y);
+						x += (sway * dy) / run;
+						y -= (sway * dx) / run;
+					}
+					list.push(previous[0], previous[1], x, y);
+					previous = [x, y];
 				}
-				list.push(previous[0], previous[1], x, y);
-				previous = [x, y];
 			}
 		}
 	});
