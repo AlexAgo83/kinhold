@@ -80,16 +80,27 @@ function course(
 	return points;
 }
 
-/** Whether the ground never rises by more than a metre from one control point to the next. */
+/**
+ * Whether the ground never rises by more than a metre from one control point to the next, nor between them: each
+ * stretch is sampled every quarter, since routing leads a river over the low ground between its control points and a
+ * ridge there makes it climb to the next.
+ */
 function falls(
 	points: readonly Point[],
 	ground: (x: number, y: number) => number,
 ): boolean {
 	let before = ground((points[0] as Point)[0], (points[0] as Point)[1]);
-	for (const [x, y] of points.slice(1)) {
-		const here = ground(x, y);
-		if (here > before + 1) return false;
-		before = here;
+	for (let at = 1; at < points.length; at++) {
+		const [ax, ay] = points[at - 1] as Point;
+		const [bx, by] = points[at] as Point;
+		for (let quarter = 1; quarter <= 4; quarter++) {
+			const here = ground(
+				ax + ((bx - ax) * quarter) / 4,
+				ay + ((by - ay) * quarter) / 4,
+			);
+			if (here > before + 1) return false;
+			before = here;
+		}
 	}
 	return true;
 }

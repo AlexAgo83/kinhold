@@ -24,6 +24,8 @@ const marketY = 3082;
 const marketNear = 1500;
 /** The width over which one biome fades into the next, in metres. */
 const fade = 900;
+/** The width of the foothills, over which the heights of two biomes blend (coarse-field.ts): a mountain edge is a slope, not a wall. */
+export const foothillFade = 3600;
 /** The borders in pseudo-angle (0 east, 1 north, 2 west, 3 south), before the seed moves them. */
 const bordersFrom = [0.45, 2.25, 3.6] as const;
 /** How far the seed moves a border and how far noise wobbles it, in pseudo-angle units. */
@@ -45,11 +47,15 @@ function around(angle: number, border: number): number {
 	return shifted - 4 * Math.floor(shifted / 4) - 2;
 }
 
-/** The weights of Lanternfell, Saltmeadow, Ochre Steps and Thistlewake at a point, in that order; they sum to 1. */
+/**
+ * The weights of Lanternfell, Saltmeadow, Ochre Steps and Thistlewake at a point, in that order; they sum to 1. They
+ * fade over `width` metres (900 unless a wider blend is asked for, as the heights do with `foothillFade`).
+ */
 export function layoutWeights(
 	seed: number,
 	x: number,
 	y: number,
+	width = fade,
 ): [number, number, number, number] {
 	const dx = x - coreX;
 	const dy = y - coreY;
@@ -60,18 +66,22 @@ export function layoutWeights(
 			(simplexNoise(seed, layerCore, x / 6000, y / 6000, 3) - 0.5) *
 				2 *
 				coreBend);
-	let core = 1 - smoothstep(-fade / 2, fade / 2, distance - radius);
+	let core = 1 - smoothstep(-width / 2, width / 2, distance - radius);
 	const ex = Math.max(Math.abs(x - squareX) - squareHalf, 0);
 	const ey = Math.max(Math.abs(y - squareY) - squareHalf, 0);
-	const square = 1 - smoothstep(0, fade / 2, Math.sqrt(ex * ex + ey * ey));
+	const square = 1 - smoothstep(0, width / 2, Math.sqrt(ex * ex + ey * ey));
 	const mx = x - marketX;
 	const my = y - marketY;
 	const market =
 		1 -
-		smoothstep(marketNear, marketNear + fade / 2, Math.sqrt(mx * mx + my * my));
+		smoothstep(
+			marketNear,
+			marketNear + width / 2,
+			Math.sqrt(mx * mx + my * my),
+		);
 	core = Math.max(core, square, market);
 	if (core >= 1) return [0, 0, 0, 1];
-	const half = fade / 2 / (Math.max(distance, 3000) * 1.5708);
+	const half = width / 2 / (Math.max(distance, 3000) * 1.5708);
 	const angle =
 		pseudoAngle(dx, dy) +
 		(simplexNoise(seed, layerWobble, x / 5000, y / 5000, 3) - 0.5) * 2 * wobble;

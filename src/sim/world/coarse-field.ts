@@ -1,4 +1,4 @@
-import { layoutWeights } from "./biome-layout";
+import { foothillFade, layoutWeights } from "./biome-layout";
 import { smoothstep } from "./biome-profile";
 import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
 import { withSea } from "./island";
@@ -228,10 +228,12 @@ function reliefHeightAt(
 ): number {
 	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
 	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);
+	// The heights blend the biomes over the foothills' width, wider than the colours: a mountain edge is a slope.
+	const blend = layoutWeights(seed, x, y, foothillFade);
 	let height = 0;
 	for (let index = 0; index < biomeIds.length; index++)
 		height +=
-			(weights[index] as number) *
+			(blend[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
 	return withSea(seed, x, y, height + macroRelief(seed, x, y));
 }
