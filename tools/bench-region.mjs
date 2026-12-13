@@ -19,6 +19,10 @@ const cpuProfile = options.includes("--cpuprofile");
 const pixelRatio = Number(
 	options.find((option) => option.startsWith("--dpr="))?.slice(6) ?? 1,
 );
+// --settle=S waits S seconds at the first view before measuring, so the first tiles have streamed in.
+const settle = Number(
+	options.find((option) => option.startsWith("--settle="))?.slice(9) ?? 0,
+);
 // --size=WxH sets the page size, 1920x1080 by default.
 const sized = options
 	.find((option) => option.startsWith("--size="))
@@ -148,6 +152,12 @@ try {
 	for (const mode of capturesOnly ? [] : routeModes) {
 		if (!Object.hasOwn(modes, mode)) throw new Error(`Unknown pass: ${mode}`);
 		const page = await open(mode, size, "light");
+		if (settle) {
+			await page.evaluate((views) => {
+				window.kinfallRegionProfile.view = views[0];
+			}, views);
+			await page.waitForTimeout(settle * 1000);
+		}
 		const session = cpuProfile
 			? await page.context().newCDPSession(page)
 			: undefined;
