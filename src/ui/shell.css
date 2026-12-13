@@ -1,3 +1,12 @@
+/* No scrollbar is ever drawn (Windows shows them): panels still scroll by wheel, touch and keyboard. */
+* {
+	scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+	display: none;
+}
+
 :root {
 	color-scheme: light dark;
 	font-family: system-ui, sans-serif;

@@ -196,7 +196,6 @@
 .kf-playlist {
 	height: 280px;
 	overflow: auto;
-	scrollbar-gutter: stable;
 	border: 1px solid var(--rule);
 	border-radius: var(--radius-sm);
 	background: var(--surface-100);

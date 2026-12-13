@@ -10,9 +10,11 @@ import { playlistTracks, screenAudio } from "./ambient-music";
 import { startClientUpdates } from "./client-update";
 import { deleteSave, listSaves, readSlot, renameSave } from "./ford-save";
 import { menuSaves } from "./menu-saves";
+import { blockPageZoom } from "./page-zoom";
 import { APP_VERSION } from "./version";
 
 export function bootstrap(): void {
+	blockPageZoom();
 	const query = new URLSearchParams(location.search);
 	const studio =
 		(import.meta.env.DEV && location.pathname === "/model-viewer") ||

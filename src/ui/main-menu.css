@@ -174,7 +174,6 @@
 .kf-menu__news--expanded .kf-menu__news-list {
 	max-height: min(320px, calc(48dvh / var(--ford-scale, 1)));
 	overflow-y: auto;
-	scrollbar-gutter: stable;
 }
 
 .kf-menu__news-list li + li {
