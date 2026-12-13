@@ -1,5 +1,5 @@
 import { smoothstep } from "./biome-profile";
-import { fractalNoise } from "./noise";
+import { simplexNoise } from "./simplex";
 import { places, planMaxX, planMinX } from "./world-plan";
 
 /**
@@ -76,8 +76,8 @@ export function islandLand(seed: number, x: number, y: number): number {
 	if (base < inland) return 1;
 	const shore =
 		base +
-		(fractalNoise(seed, layerCoast, x / 9000, y / 9000, 3) - 0.5) * 2 * bend +
-		(fractalNoise(seed, layerCoastFine, x / 1800, y / 1800, 2) - 0.5) * 0.04;
+		(simplexNoise(seed, layerCoast, x / 9000, y / 9000, 3) - 0.5) * 2 * bend +
+		(simplexNoise(seed, layerCoastFine, x / 1800, y / 1800, 2) - 0.5) * 0.04;
 	let land = 1 - smoothstep(1 - beach, 1, shore);
 	if (land >= 1) return 1;
 	for (const place of places)

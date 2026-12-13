@@ -1,7 +1,7 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
-import { valueNoise } from "./noise";
 import { fade } from "./polylines";
+import { simplexNoise } from "./simplex";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -123,13 +123,13 @@ export function macroRelief(seed: number, x: number, y: number): number {
 		}
 		// The edge is warped by noise so that it is never a straight line.
 		const warp =
-			0.7 + 0.6 * valueNoise(seed, layerEdge + index, x / 900, y / 900);
+			0.7 + 0.6 * simplexNoise(seed, layerEdge + index, x / 900, y / 900);
 		const distance = Math.sqrt(best) * warp;
 		if (distance >= chain.reach) continue;
 		// The crest falls away at both ends and rises and sags along the spine.
 		const taper = smoothstep(0, 0.2, spine) * (1 - smoothstep(0.8, 1, spine));
 		const swell =
-			0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
+			0.5 + 0.5 * simplexNoise(seed, layerCrest + index, x / 1800, y / 1800);
 		const slope = 1 - smoothstep(0, chain.reach, distance);
 		height += chain.crest * taper * swell * slope * slope;
 	}
@@ -154,7 +154,7 @@ export function chainSprings(
 	for (const [index, chain] of drawn(seed).chains.entries()) {
 		const candidates = chain.points.slice(1, -1).map(([x, y]) => {
 			const swell =
-				0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
+				0.5 + 0.5 * simplexNoise(seed, layerCrest + index, x / 1800, y / 1800);
 			return { x, y, height: chain.crest * swell };
 		});
 		candidates.sort((a, b) => b.height - a.height);

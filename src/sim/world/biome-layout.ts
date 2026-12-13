@@ -1,6 +1,6 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
-import { fractalNoise } from "./noise";
+import { simplexNoise } from "./simplex";
 
 /**
  * The biome layout of the island (docs/design/world-map): Thistlewake is a core round the start square,
@@ -57,7 +57,7 @@ export function layoutWeights(
 	const radius =
 		coreRadius *
 		(1 +
-			(fractalNoise(seed, layerCore, x / 6000, y / 6000, 3) - 0.5) *
+			(simplexNoise(seed, layerCore, x / 6000, y / 6000, 3) - 0.5) *
 				2 *
 				coreBend);
 	let core = 1 - smoothstep(-fade / 2, fade / 2, distance - radius);
@@ -74,7 +74,7 @@ export function layoutWeights(
 	const half = fade / 2 / (Math.max(distance, 3000) * 1.5708);
 	const angle =
 		pseudoAngle(dx, dy) +
-		(fractalNoise(seed, layerWobble, x / 5000, y / 5000, 3) - 0.5) * 2 * wobble;
+		(simplexNoise(seed, layerWobble, x / 5000, y / 5000, 3) - 0.5) * 2 * wobble;
 	const border = (index: number) =>
 		(bordersFrom[index] as number) +
 		(hashUnit(seed, layerBorder, index, 0) - 0.5) * 2 * jitter;
