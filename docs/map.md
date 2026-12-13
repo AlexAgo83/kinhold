@@ -522,5 +522,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
 - [tools/world-top.ts](../tools/world-top.ts)
+- [tools/worn-views.sh](../tools/worn-views.sh)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)
