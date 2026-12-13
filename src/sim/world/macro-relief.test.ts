@@ -19,7 +19,7 @@ test("a world has chains that rise well above the plain and basins that sink bel
 		const values = grid(seed);
 		expect(Math.max(...values)).toBeGreaterThan(25);
 		expect(Math.min(...values)).toBeLessThan(-15);
-		expect(Math.max(...values)).toBeLessThan(200);
+		expect(Math.max(...values)).toBeLessThan(400);
 		expect(Math.min(...values)).toBeGreaterThan(-80);
 	}
 });

@@ -68,7 +68,7 @@ function drawn(seed: number) {
 		list.push({
 			points,
 			reach: 1400 + hashUnit(seed, layerChain, index, 5) * 1000,
-			crest: 60 + hashUnit(seed, layerChain, index, 6) * 60,
+			crest: 110 + hashUnit(seed, layerChain, index, 6) * 110,
 		});
 	}
 	const bowls: Basin[] = [];
@@ -143,18 +143,28 @@ export function macroRelief(seed: number, x: number, y: number): number {
 	return height * share;
 }
 
-/** The highest point of each chain of a seed along its spine, where a river may rise: the point and its height in metres. */
+/**
+ * The highest points of each chain of a seed along its spine, where a river may rise: up to two per chain, at
+ * least 2 km apart, the higher first. Each is a point and its height in metres.
+ */
 export function chainSprings(
 	seed: number,
 ): { x: number; y: number; height: number }[] {
-	return drawn(seed).chains.map((chain, index) => {
-		let best = { x: 0, y: 0, height: Number.NEGATIVE_INFINITY };
-		for (const [x, y] of chain.points.slice(1, -1)) {
+	const springs: { x: number; y: number; height: number }[] = [];
+	for (const [index, chain] of drawn(seed).chains.entries()) {
+		const candidates = chain.points.slice(1, -1).map(([x, y]) => {
 			const swell =
 				0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
-			const height = chain.crest * swell;
-			if (height > best.height) best = { x, y, height };
-		}
-		return best;
-	});
+			return { x, y, height: chain.crest * swell };
+		});
+		candidates.sort((a, b) => b.height - a.height);
+		const first = candidates[0];
+		if (!first) continue;
+		springs.push(first);
+		const second = candidates.find(
+			(c) => c !== first && Math.hypot(c.x - first.x, c.y - first.y) >= 2000,
+		);
+		if (second) springs.push(second);
+	}
+	return springs;
 }

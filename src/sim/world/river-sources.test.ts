@@ -10,7 +10,7 @@ describe("seeded rivers", () => {
 	it("rise on land outside the start square and end on the Great river or the coast", () => {
 		for (const seed of [4101, 9277, 123456789]) {
 			const rivers = seededRivers(seed, ground, joinTargets);
-			expect(rivers.length).toBeLessThanOrEqual(4);
+			expect(rivers.length).toBeLessThanOrEqual(8);
 			for (const { line, join } of rivers) {
 				const [first, last] = [line[0], line[line.length - 1]] as [
 					readonly [number, number],
