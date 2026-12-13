@@ -12,6 +12,12 @@ it("reads the three photographs through the steep-face read, at their repeats pe
 		"vec4 diffuse3Color=groundRead(diffuse3Sampler,vTextureUV*diffuse3Infos,0.5);",
 	);
 	expect(patched).not.toContain("texture2D(diffuse1Sampler,vTextureUV");
+	// Steep faces take their blend from the height, before the photographs are mixed by it.
+	const source0 = patched as string;
+	expect(source0.indexOf("baseColor.rgb=mix(vec3(0.,1.")).toBeGreaterThan(-1);
+	expect(source0.indexOf("baseColor.rgb=mix(vec3(0.,1.")).toBeLessThan(
+		source0.indexOf("vec4 diffuse1Color=groundRead("),
+	);
 	// The helper is declared once, before main, where the varyings it reads are in scope.
 	const source = patched as string;
 	expect(source.split("vec4 groundRead(").length).toBe(2);

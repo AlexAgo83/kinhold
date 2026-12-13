@@ -1,4 +1,5 @@
 import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { courseThickness } from "./rock-strata";
 
 /**
  * The ground textures on steep faces (M-2229). The terrain material maps its three photographs from above,
@@ -10,6 +11,12 @@ import { Effect } from "@babylonjs/core/Materials/effect.js";
 
 /** The up component of the normal above which the ground is read from above only (about 23 degrees). */
 export const flatFacing = 0.92;
+/** The up component of the normal under which a face takes its blend from the height alone (about 53 degrees). */
+const cliffFacing = 0.6;
+
+function round(value: number) {
+	return Math.round(value * 10000) / 10000;
+}
 
 /** The three photographs' reads in the terrain shader, as Babylon writes them. */
 const planarReads =
@@ -34,6 +41,16 @@ export function triplanarSource(
 	if (source.split(planarReads).length !== 2) return undefined;
 	if (source.split(mainStart).length !== 2) return undefined;
 	if (!source.includes("varying vec3 vPositionW")) return undefined;
+	// The blend map is read from above as well, at a few metres a texel: on a face a hundred metres tall each
+	// of its texels runs far down the slope. Steep faces take their blend from the height instead, as courses
+	// of earth and stone (rock-strata.ts), sharp at any height of the face.
+	const strata = `#ifdef NORMAL
+float levelGround=smoothstep(${float(cliffFacing)},${float(flatFacing)},abs(normalize(vNormalW)).y);
+if(levelGround<1.){float lift=vPositionW.y+0.55*sin(vPositionW.x*0.011+vPositionW.z*0.007);
+float course=0.5+0.5*(0.7*sin(lift*${float(round((2 * Math.PI) / courseThickness))})+0.3*sin(lift*${float(round((2 * Math.PI) / 0.9))}));
+baseColor.rgb=mix(vec3(0.,1.,0.35+0.65*course),baseColor.rgb,levelGround);}
+#endif
+`;
 	const reads = perMetre
 		.map(
 			(scale, at) =>
@@ -54,7 +71,7 @@ return texture2D(map,above);
 }
 `;
 	return source
-		.replace(planarReads, reads)
+		.replace(planarReads, strata + reads)
 		.replace(mainStart, `${helper}${mainStart}`);
 }
 
