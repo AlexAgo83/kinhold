@@ -1,8 +1,18 @@
 // The biome names and the legend of the World tab.
+import { layoutWeights } from "../sim/world/biome-layout";
 import { type BiomeId, biomeIds } from "../sim/world/world-plan";
 import type { PlainMessage } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { biomeColours } from "./world-field";
+
+/** The biome that weighs most at a point of the seed's layout (biome-layout.ts), for the labels of the map. */
+export function seededBiome(seed: number, x: number, y: number): BiomeId {
+	const weights = layoutWeights(seed, x, y);
+	let top = 0;
+	for (let at = 1; at < weights.length; at++)
+		if ((weights[at] as number) > (weights[top] as number)) top = at;
+	return biomeIds[top] as BiomeId;
+}
 
 export const biomeLabels: Record<BiomeId, PlainMessage> = {
 	lanternfell: "worldBiomeLanternfell",

@@ -79,7 +79,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/wild-cells.ts](../src/app/wild-cells.ts) +test
 - [src/app/world-field.ts](../src/app/world-field.ts) +test +scenario
 - [src/app/world-frame.ts](../src/app/world-frame.ts)
-- [src/app/world-legend.ts](../src/app/world-legend.ts)
+- [src/app/world-legend.ts](../src/app/world-legend.ts) +test
 - [src/app/world-map-camera-draw.ts](../src/app/world-map-camera-draw.ts)
 - [src/app/world-map-camera.ts](../src/app/world-map-camera.ts) +test
 - [src/app/world-map-image-fog.ts](../src/app/world-map-image-fog.ts)
@@ -169,6 +169,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-resident.ts](../src/render/region-resident.ts)
 - [src/render/region-river.ts](../src/render/region-river.ts)
 - [src/render/region-scene.ts](../src/render/region-scene.ts)
+- [src/render/region-sea.ts](../src/render/region-sea.ts) +test
 - [src/render/region-terrain.ts](../src/render/region-terrain.ts)
 - [src/render/region-tile-source.ts](../src/render/region-tile-source.ts)
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
@@ -250,7 +251,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
 - [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
-- [src/sim/world/island.ts](../src/sim/world/island.ts) +test
+- [src/sim/world/island.ts](../src/sim/world/island.ts) +test +scenario
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario

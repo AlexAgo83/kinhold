@@ -26,6 +26,8 @@ export type StillWater = {
 	lake?: StillLake;
 	/** The lakes of the basins of the seed (basin-lakes.ts), drawn as the cold lake is. */
 	lakes?: readonly StillLake[];
+	/** The height of the sea round the island (island.ts `seaLevel`), in metres. */
+	sea?: number;
 };
 
 /** Metres between the samples of a water sheet: the pools span hundreds of metres. */

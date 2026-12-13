@@ -53,8 +53,15 @@ function kept(
 		: 0;
 }
 
-/** The height of the sea floor beyond the beach, in metres below the sea level of 0. */
+/** The height of the sea floor beyond the beach, in metres. */
 export const seaFloor = -60;
+
+/**
+ * The height of the water surface, in metres: 20 m over the sea floor, so the beach slope cuts it a little
+ * out from the shore, and under every inland ground of the plan (the lowest coarse ground inland of the
+ * seeds tried is -37.6 m, island.test.ts), so no inland hollow is flooded.
+ */
+export const seaLevel = -40;
 
 /** The elliptic distance of a point from the middle of the island: 1 is the mean shore. */
 function islandDistance(x: number, y: number): number {
