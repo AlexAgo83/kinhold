@@ -58,6 +58,7 @@ import { roamShots } from "./capture-roam";
 import { saltNightShots } from "./capture-salt-night";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
+import { shoreShots } from "./capture-shore";
 import { skinShots } from "./capture-skin";
 import { captureThemes } from "./capture-themes.mjs";
 import { walkBroadShots } from "./capture-walk-broad";
@@ -100,6 +101,7 @@ const moving = [
 	"biome-walk",
 	"biome-look",
 	"horizon",
+	"shore",
 	"biome-light",
 	"biome-light-dusk",
 	"biome-evening",
@@ -134,6 +136,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"horizon",
+			"shore",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -190,6 +193,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"horizon",
+			"shore",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -835,6 +839,7 @@ const scenarios: Record<
 			scenarioArg,
 		),
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
+	shore: (page, canvas, shot) => shoreShots(page, canvas, shot),
 	"biome-evening": (page, canvas, shot) =>
 		biomeEveningShots(
 			page,
