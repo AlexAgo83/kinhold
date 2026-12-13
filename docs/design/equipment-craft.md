@@ -205,3 +205,30 @@ sideways, a hauberk that stops at the hip and reads as a vest.
 - Penetration above 10 mm for the skullcap and the nasal helm (a front box wider than the skin).
 - Weighted normals and the shrinkwrap fit are not used yet.
 - Sheets for armour, the sword and the shield are written; helmets are the only objects rebuilt on their sheet so far. Next: rebuild the other objects against their sheets.
+
+## Research pass 2 (2026-12-13): proportions of the real objects
+
+Ratios are what a helmet model must match; the game head is taller than a real one (22 cm from brow to crown against about
+12 cm), so a shell that hugs it reads too tall. Height over width is the number to hold.
+
+| Object | Height | Width | Depth | Height / width | Source |
+| --- | --- | --- | --- | --- | --- |
+| Nasal helm, late 12th century | 21 cm | 20.3 cm | 23.2 cm | 1.03 | https://www.metmuseum.org/art/collection/search/810947 |
+| Nasal helm, Central Europe | 26.2 cm | 19 cm | 22.3 cm | 1.38 | Kunsthistorisches Museum, https://www.khm.at/en/artworks/nasalhelm-372805 |
+| Gjermundbu replicas, bowl | 15.5 to 17 cm | 20 to 22 cm | 22 to 24 cm | 0.8 | https://myarmoury.com/review_mr_vhelm.php (replica listings, not the original) |
+| Iron skullcap (cervelliere), c. 1320 to 1340 | 20.5 cm | 20 cm | n/a | 1.0 | https://vive.cultura.gov.it/en/catalog/barbute-skullcap |
+| Iron skullcap, c. 1250 to 1300 (unverified blog figures) | 15.5 cm | 21 cm | 23 cm | 0.74 | https://www.tumblr.com/armthearmour/tagged/cervelliere |
+
+- Nasal helm construction: a brow band round the base, three to six plates riveted to four bands rising to the apex, a conical
+  silhouette; later 12th century examples lean the tip forward. https://en.wikipedia.org/wiki/Spangenhelm,
+  https://larpshopkeeper.com/blogs/articles/nasal-helmet-norman-viking-larp. No apex angle was published in the sources found.
+- Mail coif: butted or riveted 4 in 1 rings, the crown built from five triangles of about a fifth of the head circumference each,
+  a face opening about 15 by 18 cm, overall length about 48 cm, two drawstrings at the nape, worn over padding. https://discover.hubpages.com/art/How-to-make-a-chainmail-coif,
+  https://www.medievaldepot.com/products/medieval-v-face-mild-steel-chainmail-coif-armor.
+- Arming cap: three or four panels, close to the head, the pattern is the head circumference by the brow-to-nape length plus 2 cm
+  of ease when padded. https://maniacalmedievalist.wordpress.com/2012/11/02/pattern-your-own-simple-coif-unpadded-arming-cap/.
+  No source describes ear flaps; they stay a style choice.
+- Beast skull helm: no archaeological example; the Viking horned helmet is a later romantic image. Treat it as a fantasy piece
+  sized like the iron skullcap with the skull face on the front. https://en.wikipedia.org/wiki/Horned_helmet.
+- Not found: an orthographic profile drawing of the Gjermundbu helmet (its scheme is credited to the Museum of Cultural
+  History, Oslo, https://sagy.vikingove.cz/en/the-helmet-from-gjermundbu/) and any apex angle. Fetch those before the next nasal helm.
