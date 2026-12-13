@@ -59,8 +59,8 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 	// Thistlewake's weeping willows, only along a river (`water`), and its thistles in loose clumps in the grass.
 	...(
 		[
-			[1, 0.006, 0.9, 1.15],
-			[2, 0.004, 0.9, 1.2],
+			[1, 0.0012, 0.9, 1.15],
+			[2, 0.0008, 0.9, 1.2],
 		] as const
 	).map(([n, density, low, high]) => ({
 		id: `willow_0${n}`,
@@ -69,7 +69,9 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		scale: [low, high] as [number, number],
 		reach: 300,
 		sink: 0.1,
-		water: 35,
+		// The channel floor is 30 m either side of a river's line (bedFloor in coarse-field.ts): the water stands there.
+		bank: 32,
+		water: 50,
 		where: (x: number, z: number) => clumps(x, z, 40, 64 + n, 0.25),
 	})),
 	...(
