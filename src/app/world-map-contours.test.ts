@@ -40,10 +40,10 @@ test("a bowl gives a closed loop: every cut point is shared by two segments", ()
 		16,
 		(column, row) => (column - 7.5) ** 2 + (row - 7.5) ** 2,
 	);
-	const [segments] = contourSegments(bowl, [20]);
+	const segments = contourSegments(bowl, [20])[0] ?? new Float64Array();
 	const ends = new Map<string, number>();
-	for (let at = 0; at < (segments?.length ?? 0); at += 2) {
-		const key = `${(segments?.[at] as number).toFixed(3)},${(segments?.[at + 1] as number).toFixed(3)}`;
+	for (let at = 0; at < segments.length; at += 2) {
+		const key = `${(segments[at] as number).toFixed(3)},${(segments[at + 1] as number).toFixed(3)}`;
 		ends.set(key, (ends.get(key) ?? 0) + 1);
 	}
 	expect(ends.size).toBeGreaterThan(8);
