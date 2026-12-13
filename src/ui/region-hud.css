@@ -466,3 +466,19 @@
 	background-color: var(--ink);
 	color: var(--surface-100);
 }
+.kf-hud-view {
+	display: flex;
+	gap: var(--space-2);
+	align-items: center;
+	margin-block-start: var(--space-1);
+}
+.kf-hud-view-text {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	user-select: text;
+	font-size: 0.8em;
+}
+.kf-hud-view-copy {
+	pointer-events: auto;
+}

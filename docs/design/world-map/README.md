@@ -159,6 +159,14 @@ Following the audit above, the simulation has no start square any more: `start-s
 
 `tools/start-check.ts` round the ford (the former square), seeds 11 / 4101 / 9277 / 7, before and after: median ground unchanged (119 / 115 / 105 / 91 m before, 119 / 115 / 105 / 90 after); steepest grade 39 / 6 / 7 / 8 percent before, 46 / 31 / 45 / 22 after, the banks of the river now cut as anywhere; the ford 117 / 116 / 109 / 93 m before, 79 / 91 / 76 / 76 m after, on the river's bed and still dry; roads unchanged, rivers inside 6.9 / 7.0 / 6.5 / 7.1 km before, 6.9 / 7.9 / 6.5 / 7.1 after. The start sites: 11 at 4608, 1280 (water 556 m before, 215 m after, the river no longer kept apart); 4101 from 4096, 1280 to 5632, 2304 (water 200 m); 9277 from 6656, 1280 to 6144, 1792 (326 m); 7 from 4096, 1280 to 5120, 1536 (352 m): seeds 4101 and 7 no longer share the tributary end the square pinned. Golden checksums of the coarse field and the tiles round the ford re-pinned; the tests of the removed start river, ravines, look and planting are dropped.
 
+## Shore captures (M-2198)
+
+`tools/capture.sh <branch> shore` shows two shallow shores of seed 11, each from above (the free camera 120 m away, looking out to sea) and from the beach (low, tilted to the horizon), twice 6 m apart so the sea's shimmer can be compared between near shots. The east coast at (19400, 0) is Saltmeadow, whose salt crust already holds the pebble layer; the west coast at (-5650, 0) is a Thistlewake meadow falling into water 8 m deep 200 m out. Main with the sea floor of M-2193, light theme:
+
+| East, from the beach | West, from above | West, from the beach | West, 6 m north |
+| --- | --- | --- | --- |
+| ![](shore-east-beach-a.png) | ![](shore-west-above-a.png) | ![](shore-west-beach-a.png) | ![](shore-west-beach-b.png) |
+
 ## Roads on the ground (M-2210)
 
 `npx tsx tools/road-profile.ts <seed> road|river` reads the 2 m tiles across six stretches of 400 m, one station every
