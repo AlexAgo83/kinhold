@@ -43,6 +43,7 @@ import {
 	woodOf,
 	workUntil,
 } from "./resident-model";
+import { holdToSwim, swimSpeed, swims } from "./swim";
 
 export type {
 	Plant,
@@ -51,6 +52,8 @@ export type {
 	ResidentWorld,
 } from "./resident-model";
 export { herbHealing, lit, mealFood } from "./resident-model";
+
+const secondsPerHour = 3600;
 
 // A resident: someone nobody controls (docs/design/npc-life.md, step 1).
 /** The first of a ring of spots round `anchor` that `fit` accepts, so the same ground gives the same place. */
@@ -169,6 +172,24 @@ export function advance(
 	world: ResidentWorld,
 	far: boolean,
 	lights = true,
+	camp?: CampWork,
+) {
+	// Near the company a resident that sets out in deep water covers no more than a swimmer, whatever it was
+	// about. shortcut: out of sight it walks across, as its coarse steps do not follow the banks.
+	const from = { x: r.x, y: r.y };
+	const afloat = !far && swims(world.depth?.(from.x, from.y) ?? 0);
+	act(r, at, dt, world, far, lights, camp);
+	if (afloat)
+		holdToSwim(r, from, swimSpeed({ kind: "person" }) * secondsPerHour, dt);
+}
+
+function act(
+	r: Resident,
+	at: number,
+	dt: number,
+	world: ResidentWorld,
+	far: boolean,
+	lights: boolean,
 	camp?: CampWork,
 ) {
 	const hour = hourOf(at);
