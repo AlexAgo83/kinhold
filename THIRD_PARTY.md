@@ -153,3 +153,5 @@ The [model manifest](src/render/model-manifest.ts) records pinned upstream files
 | `assets/ui/menu-background.jpg` | https://github.com/AlexAgo83/kinhold/blob/main/tools/concept-art/prompts/13d-title-art-menu.txt | Original art generated for Kinhold from the linked prompt, under this repository's licence |
 
 The PNG icons in `public/` are resized from the original Kinhold icon in [docs/media/icon.png](docs/media/icon.png) under this repository's licence.
+
+The OpenSimplex2 noise of `src/sim/world/simplex.ts` is ported from [FastNoise Lite](https://github.com/Auburn/FastNoiseLite) (npm `fastnoise-lite` 1.1.1, JavaScript port by Patrick U), Copyright (c) 2023 Jordan Peck and contributors, MIT licence; the notice is kept in the file. It is vendored, not a dependency, because the simulation layer imports nothing outside itself.

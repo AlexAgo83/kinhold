@@ -1,0 +1,186 @@
+// OpenSimplex2 (2D) and its fractal sum, ported from FastNoise Lite (https://github.com/Auburn/FastNoiseLite,
+// npm fastnoise-lite 1.1.1, JavaScript port by Patrick U). The source is under the MIT licence:
+//
+//   Copyright(c) 2023 Jordan Peck (jordan.me2@gmail.com)
+//   Copyright(c) 2023 Contributors
+//
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+//   the rights to use, copy, modify, merge, publish, distribute, sublicense, and / or sell copies of the Software, and
+//   to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above
+//   copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+//   LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+//   SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+//   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+//   DEALINGS IN THE SOFTWARE.
+//
+// Vendored rather than imported: the simulation layer is self-contained (tools/architecture.test.ts). Only exact
+// IEEE 754 operations and 32 bit integer multiplies are used (no trigonometry), so every engine gives the same bits.
+
+const sqrt3 = 1.7320508075688772;
+const skew = 0.5 * (sqrt3 - 1);
+const unskew = (3 - sqrt3) / 6;
+const primeX = 501125321;
+const primeY = 1136930381;
+const scale = 99.83685446303647;
+
+/** The first 128 two dimensional gradients of FastNoise Lite, as x, y pairs. */
+const gradients = [
+	0.130526192220052, 0.99144486137381, 0.38268343236509, 0.923879532511287,
+	0.608761429008721, 0.793353340291235, 0.793353340291235, 0.608761429008721,
+	0.923879532511287, 0.38268343236509, 0.99144486137381, 0.130526192220051,
+	0.99144486137381, -0.130526192220051, 0.923879532511287, -0.38268343236509,
+	0.793353340291235, -0.60876142900872, 0.608761429008721, -0.793353340291235,
+	0.38268343236509, -0.923879532511287, 0.130526192220052, -0.99144486137381,
+	-0.130526192220052, -0.99144486137381, -0.38268343236509, -0.923879532511287,
+	-0.608761429008721, -0.793353340291235, -0.793353340291235,
+	-0.608761429008721, -0.923879532511287, -0.38268343236509, -0.99144486137381,
+	-0.130526192220052, -0.99144486137381, 0.130526192220051, -0.923879532511287,
+	0.38268343236509, -0.793353340291235, 0.608761429008721, -0.608761429008721,
+	0.793353340291235, -0.38268343236509, 0.923879532511287, -0.130526192220052,
+	0.99144486137381, 0.130526192220052, 0.99144486137381, 0.38268343236509,
+	0.923879532511287, 0.608761429008721, 0.793353340291235, 0.793353340291235,
+	0.608761429008721, 0.923879532511287, 0.38268343236509, 0.99144486137381,
+	0.130526192220051, 0.99144486137381, -0.130526192220051, 0.923879532511287,
+	-0.38268343236509, 0.793353340291235, -0.60876142900872, 0.608761429008721,
+	-0.793353340291235, 0.38268343236509, -0.923879532511287, 0.130526192220052,
+	-0.99144486137381, -0.130526192220052, -0.99144486137381, -0.38268343236509,
+	-0.923879532511287, -0.608761429008721, -0.793353340291235,
+	-0.793353340291235, -0.608761429008721, -0.923879532511287, -0.38268343236509,
+	-0.99144486137381, -0.130526192220052, -0.99144486137381, 0.130526192220051,
+	-0.923879532511287, 0.38268343236509, -0.793353340291235, 0.608761429008721,
+	-0.608761429008721, 0.793353340291235, -0.38268343236509, 0.923879532511287,
+	-0.130526192220052, 0.99144486137381, 0.130526192220052, 0.99144486137381,
+	0.38268343236509, 0.923879532511287, 0.608761429008721, 0.793353340291235,
+	0.793353340291235, 0.608761429008721, 0.923879532511287, 0.38268343236509,
+	0.99144486137381, 0.130526192220051, 0.99144486137381, -0.130526192220051,
+	0.923879532511287, -0.38268343236509, 0.793353340291235, -0.60876142900872,
+	0.608761429008721, -0.793353340291235, 0.38268343236509, -0.923879532511287,
+	0.130526192220052, -0.99144486137381, -0.130526192220052, -0.99144486137381,
+	-0.38268343236509, -0.923879532511287, -0.608761429008721, -0.793353340291235,
+	-0.793353340291235, -0.608761429008721, -0.923879532511287, -0.38268343236509,
+	-0.99144486137381, -0.130526192220052, -0.99144486137381, 0.130526192220051,
+	-0.923879532511287, 0.38268343236509, -0.793353340291235, 0.608761429008721,
+	-0.608761429008721, 0.793353340291235, -0.38268343236509, 0.923879532511287,
+	-0.130526192220052, 0.99144486137381, 0.130526192220052, 0.99144486137381,
+	0.38268343236509, 0.923879532511287, 0.608761429008721, 0.793353340291235,
+	0.793353340291235, 0.608761429008721, 0.923879532511287, 0.38268343236509,
+	0.99144486137381, 0.130526192220051, 0.99144486137381, -0.130526192220051,
+	0.923879532511287, -0.38268343236509, 0.793353340291235, -0.60876142900872,
+	0.608761429008721, -0.793353340291235, 0.38268343236509, -0.923879532511287,
+	0.130526192220052, -0.99144486137381, -0.130526192220052, -0.99144486137381,
+	-0.38268343236509, -0.923879532511287, -0.608761429008721, -0.793353340291235,
+	-0.793353340291235, -0.608761429008721, -0.923879532511287, -0.38268343236509,
+	-0.99144486137381, -0.130526192220052, -0.99144486137381, 0.130526192220051,
+	-0.923879532511287, 0.38268343236509, -0.793353340291235, 0.608761429008721,
+	-0.608761429008721, 0.793353340291235, -0.38268343236509, 0.923879532511287,
+	-0.130526192220052, 0.99144486137381, 0.130526192220052, 0.99144486137381,
+	0.38268343236509, 0.923879532511287, 0.608761429008721, 0.793353340291235,
+	0.793353340291235, 0.608761429008721, 0.923879532511287, 0.38268343236509,
+	0.99144486137381, 0.130526192220051, 0.99144486137381, -0.130526192220051,
+	0.923879532511287, -0.38268343236509, 0.793353340291235, -0.60876142900872,
+	0.608761429008721, -0.793353340291235, 0.38268343236509, -0.923879532511287,
+	0.130526192220052, -0.99144486137381, -0.130526192220052, -0.99144486137381,
+	-0.38268343236509, -0.923879532511287, -0.608761429008721, -0.793353340291235,
+	-0.793353340291235, -0.608761429008721, -0.923879532511287, -0.38268343236509,
+	-0.99144486137381, -0.130526192220052, -0.99144486137381, 0.130526192220051,
+	-0.923879532511287, 0.38268343236509, -0.793353340291235, 0.608761429008721,
+	-0.608761429008721, 0.793353340291235, -0.38268343236509, 0.923879532511287,
+	-0.130526192220052, 0.99144486137381, 0.38268343236509, 0.923879532511287,
+	0.923879532511287, 0.38268343236509, 0.923879532511287, -0.38268343236509,
+	0.38268343236509, -0.923879532511287, -0.38268343236509, -0.923879532511287,
+	-0.923879532511287, -0.38268343236509, -0.923879532511287, 0.38268343236509,
+	-0.38268343236509, 0.923879532511287,
+];
+
+function gradient(
+	seed: number,
+	xPrimed: number,
+	yPrimed: number,
+	dx: number,
+	dy: number,
+) {
+	let hash = Math.imul(seed ^ xPrimed ^ yPrimed, 0x27d4eb2d);
+	hash ^= hash >> 15;
+	hash &= 127 << 1;
+	return (
+		dx * (gradients[hash] as number) + dy * (gradients[hash | 1] as number)
+	);
+}
+
+/** One octave of OpenSimplex2 at skewed coordinates, in [-1, 1]. */
+function single(seed: number, x: number, y: number): number {
+	let i = Math.floor(x);
+	let j = Math.floor(y);
+	const xi = x - i;
+	const yi = y - j;
+	const t = (xi + yi) * unskew;
+	const x0 = xi - t;
+	const y0 = yi - t;
+	i = Math.imul(i, primeX);
+	j = Math.imul(j, primeY);
+	let n0 = 0;
+	let n1 = 0;
+	let n2 = 0;
+	const a = 0.5 - x0 * x0 - y0 * y0;
+	if (a > 0) n0 = a * a * (a * a) * gradient(seed, i, j, x0, y0);
+	const c =
+		2 * (1 - 2 * unskew) * (1 / unskew - 2) * t +
+		(-2 * (1 - 2 * unskew) * (1 - 2 * unskew) + a);
+	if (c > 0) {
+		const x2 = x0 + (2 * unskew - 1);
+		const y2 = y0 + (2 * unskew - 1);
+		n2 = c * c * (c * c) * gradient(seed, i + primeX, j + primeY, x2, y2);
+	}
+	if (y0 > x0) {
+		const x1 = x0 + unskew;
+		const y1 = y0 + (unskew - 1);
+		const b = 0.5 - x1 * x1 - y1 * y1;
+		if (b > 0) n1 = b * b * (b * b) * gradient(seed, i, j + primeY, x1, y1);
+	} else {
+		const x1 = x0 + (unskew - 1);
+		const y1 = y0 + unskew;
+		const b = 0.5 - x1 * x1 - y1 * y1;
+		if (b > 0) n1 = b * b * (b * b) * gradient(seed, i + primeX, j, x1, y1);
+	}
+	return (n0 + n1 + n2) * scale;
+}
+
+/** The 32 bit seed of a (world seed, layer) pair. */
+function seedOf(seed: number, layer: number): number {
+	return (
+		(Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(layer + 1, 0x85ebca6b)) | 0
+	);
+}
+
+/**
+ * OpenSimplex2 noise in [0, 1], at one unit to the feature; `octaves` above 1 sum that many at twice the frequency
+ * and half the weight each (fractal Brownian motion, as FastNoise Lite does). A pure function of its arguments.
+ */
+export function simplexNoise(
+	seed: number,
+	layer: number,
+	x: number,
+	y: number,
+	octaves = 1,
+): number {
+	let px = x + (x + y) * skew;
+	let py = y + (x + y) * skew;
+	let octaveSeed = seedOf(seed, layer);
+	let bounding = 1;
+	let gain = 1;
+	for (let k = 1; k < octaves; k++) {
+		gain *= 0.5;
+		bounding += gain;
+	}
+	let sum = 0;
+	let amplitude = 1 / bounding;
+	for (let k = 0; k < octaves; k++) {
+		sum += single(octaveSeed++, px, py) * amplitude;
+		px *= 2;
+		py *= 2;
+		amplitude *= 0.5;
+	}
+	return Math.min(1, Math.max(0, 0.5 + 0.5 * sum));
+}
