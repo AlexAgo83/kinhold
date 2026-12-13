@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutWeights } from "./biome-layout";
+import { foothillFade, layoutWeights } from "./biome-layout";
 import { biomeAt, biomeIds, places } from "./world-plan";
 
 const dominant = (seed: number, x: number, y: number) => {
@@ -40,5 +40,19 @@ describe("biome layout", () => {
 				(_, i) => layoutWeights(seed, -8000 + i * 1000, 9000)[0],
 			);
 		expect(row(4101)).not.toEqual(row(9277));
+	});
+
+	it("blends over a wider fade for the foothills, summing to 1, and the default fade is untouched", () => {
+		let wider = 0;
+		for (let i = 0; i < 12; i++) {
+			const x = -2000 + i * 1500;
+			const narrow = layoutWeights(11, x, 7000);
+			const wide = layoutWeights(11, x, 7000, foothillFade);
+			expect(wide.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 9);
+			expect(layoutWeights(11, x, 7000, 900)).toEqual(narrow);
+			if (Math.max(...wide) < Math.max(...narrow) - 0.05) wider++;
+		}
+		// Along a border the wide blend is mixed where the narrow one is already one biome.
+		expect(wider).toBeGreaterThan(0);
 	});
 });

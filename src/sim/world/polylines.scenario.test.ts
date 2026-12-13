@@ -125,4 +125,4 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 	expect(checksum(built.pixels)).toBe(PINNED_RIVER.pixels);
 });
 
-const PINNED_RIVER = { heights: 3650190768, pixels: 2919026881 };
+const PINNED_RIVER = { heights: 2234219377, pixels: 2504864929 };
