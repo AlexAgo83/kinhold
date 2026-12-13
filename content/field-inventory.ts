@@ -7,6 +7,9 @@ export const fieldItems: ItemDefinitions = {
 	leatherCap: { width: 2, height: 2, grams: 450, slots: ["head"] },
 	mailCoif: { width: 2, height: 2, grams: 1600, slots: ["head"] },
 	ironCap: { width: 2, height: 2, grams: 1300, slots: ["head"] },
+	nasalHelm: { width: 2, height: 2, grams: 2000, slots: ["head"] },
+	greatHelm: { width: 2, height: 2, grams: 3200, slots: ["head"] },
+	skullCrown: { width: 2, height: 2, grams: 900, slots: ["head"] },
 	rations: {
 		width: 3,
 		height: 1,
@@ -95,6 +98,9 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	leatherCap: "helmet-leather",
 	mailCoif: "helmet-coif",
 	ironCap: "helmet-skullcap",
+	nasalHelm: "helmet-crest",
+	greatHelm: "helmet-great",
+	skullCrown: "helmet-skull",
 	pack: "pack",
 };
 
