@@ -239,7 +239,12 @@ export function generateTile(
 				const road = roadDistanceSquared(waters, x, y);
 				riverSquared[at] = outer;
 				roadSquared[at] = road;
-				height = carve(height, lattice, outer, road, channelDepth);
+				// A road lies on the smooth ground under it: the same ground without its fine grain (M-2210).
+				const smoothGround =
+					road < roadReach * roadReach
+						? heightAt(seed, x, y, tx, ty, lattice, 0.5, 0)
+						: height;
+				height = carve(height, smoothGround, outer, road, channelDepth);
 				if (
 					water &&
 					outer < channelReach * channelReach &&
@@ -638,6 +643,7 @@ function heightAt(
 	ty: number,
 	lattice: Lattice,
 	detail: number,
+	calm = 1,
 ): number {
 	locate(x, y, tx, ty);
 	const base = bilinear(lattice.height);
@@ -659,7 +665,7 @@ function heightAt(
 				? smooth(reliefs)
 				: bilinear(reliefs);
 		// The offset reads no lattice, so the located cell still holds for the next profile.
-		height += weight * profile.offset(seed, x, y, base, mask, relief, 1);
+		height += weight * profile.offset(seed, x, y, base, mask, relief, calm);
 	}
 	return height;
 }
@@ -684,15 +690,21 @@ function saltAt(lattice: Lattice): void {
 /** The cut of the waterways in a height: a river bed sinks it, a road bed levels it to the coarse ground. */
 function carve(
 	height: number,
-	lattice: Lattice,
+	smoothGround: number,
 	river: number,
 	road: number,
 	depth: number,
 ): number {
 	let carved = height;
+	// The road bed is levelled to the smooth ground under it, by at most `roadLevel` metres either way: it
+	// lies on the land, neither in a trench nor on a causeway. Until M-2210 it was levelled to the coarse
+	// lattice, which stands metres over the Thistlewake hollows: the roads rode 8 to 15 m causeways there.
 	if (road < roadReach * roadReach) {
-		const base = bilinear(lattice.height);
-		carved += (base - carved) * roadBed(road);
+		const level = Math.min(
+			Math.max(smoothGround - carved, -roadLevel),
+			roadLevel,
+		);
+		carved += level * roadBed(road);
 	}
 	if (river < channelReach * channelReach)
 		carved -= depth * falloff(river, channelReach);
@@ -701,6 +713,8 @@ function carve(
 
 /** How much of the pebble layer a full salt crust lays, from 0 to 1: the pale layer is what makes the pans white. */
 const crustBed = 0.85;
+/** The most a road bed is raised or lowered towards the smooth ground, in metres. */
+const roadLevel = 0.5;
 /** How deep the channel of a river is cut below the valley floor, in metres. */
 const channelDepth = 5;
 /** Metres beyond a tile within which a river or a road can still touch its samples. */

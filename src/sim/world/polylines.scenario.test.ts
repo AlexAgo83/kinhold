@@ -88,8 +88,9 @@ test("neighbouring tiles agree across the river, heights and ground", () => {
 
 test("the Long Road wears a strip of bare earth across its tiles", () => {
 	// Tiles on the Long Road across the east of Thistlewake, around (5200, -1500) in the plan frame (Saltmeadow ground
-	// hides the strip, so the east is left out). At 16 m a road
-	// crossing a tile wears about one sample in ten; elsewhere no sample is that bare.
+	// hides the strip, so the east is left out). At 16 m a road crossing a tile lies on 27 to 46 samples and
+	// wears about as many; elsewhere no sample is that bare. Since the bed follows the smooth ground instead of
+	// being levelled flat (M-2210), a little less of it is bare: 37 to 61 samples per crossed tile.
 	let worn = 0;
 	for (let ty = -2; ty <= -1; ty++)
 		for (let tx = 4; tx <= 7; tx++) {
@@ -97,7 +98,7 @@ test("the Long Road wears a strip of bare earth across its tiles", () => {
 			let bare = 0;
 			for (let index = 0; index < 65 * 65; index++)
 				if ((pixels[index * 4 + 1] as number) >= 250) bare++;
-			if (bare >= 40) worn++;
+			if (bare >= 30) worn++;
 		}
 	expect(worn).toBeGreaterThanOrEqual(4);
 });
@@ -128,4 +129,4 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 
 // Re-pinned by M-2188: the river meanders through the tile.
 // Re-pinned by M-2191: the Great river is routed into the start square, which moves it here.
-const PINNED_RIVER = { heights: 1637662077, pixels: 4072191365 };
+const PINNED_RIVER = { heights: 121079673, pixels: 1224933287 };
