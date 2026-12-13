@@ -1,11 +1,6 @@
 import { coarseHeightAt } from "./coarse-field";
 import { islandLand } from "./island";
-import {
-	fade,
-	nearestWithin,
-	riverDistanceSquared,
-	waterways,
-} from "./polylines";
+import { nearestWithin, riverDistanceSquared, waterways } from "./polylines";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -96,7 +91,7 @@ export function basinLakes(seed: number): BasinLake[] {
 	return lakes;
 }
 
-/** Whether a lake of this radius at a point stands wholly on land, outside the start square and its apron, away from the cold lake. */
+/** Whether a lake of this radius at a point stands wholly on land, away from the cold lake. */
 function standsOnLand(
 	seed: number,
 	x: number,
@@ -105,10 +100,8 @@ function standsOnLand(
 ): boolean {
 	if (Math.hypot(x - coldX, y - coldY) < coldKeep + radius) return false;
 	const reach = radius * 1.2;
-	if (islandLand(seed, x, y) < 1 || fade(x, y) < 1) return false;
+	if (islandLand(seed, x, y) < 1) return false;
 	return directions.every(
-		([dx, dy]) =>
-			islandLand(seed, x + dx * reach, y + dy * reach) >= 1 &&
-			fade(x + dx * reach, y + dy * reach) >= 1,
+		([dx, dy]) => islandLand(seed, x + dx * reach, y + dy * reach) >= 1,
 	);
 }

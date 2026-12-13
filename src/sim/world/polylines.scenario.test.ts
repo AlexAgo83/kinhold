@@ -13,7 +13,7 @@ function tile(tx: number, ty: number) {
 	let built = tiles.get(key);
 	if (!built) {
 		// The pinned tiles of the plan's waterways, as they were before the generated start area (M-2005).
-		built = generateTile(SEED, tx, ty, SPACING, { startProfile: false });
+		built = generateTile(SEED, tx, ty, SPACING, { thistleProfile: false });
 		tiles.set(key, built);
 	}
 	return built;
@@ -32,7 +32,7 @@ function findPebbles(window: [number, number, number, number]) {
 	return undefined;
 }
 
-test("the Great river lays pebbles north of the baked square", () => {
+test("the Great river lays pebbles north of the ford", () => {
 	expect(findPebbles([-1, 4, 5, 12])).toBeDefined();
 });
 
@@ -121,11 +121,11 @@ test("seams hold across the Long Road and its neighbour tiles", () => {
 });
 
 test("a pinned tile on the river keeps its checksums on every engine", () => {
-	const built = generateTile(SEED, 2, 5, 16, { startProfile: false });
+	const built = generateTile(SEED, 2, 5, 16, { thistleProfile: false });
 	expect(checksum(built.heights)).toBe(PINNED_RIVER.heights);
 	expect(checksum(built.pixels)).toBe(PINNED_RIVER.pixels);
 });
 
 // Re-pinned by M-2188: the river meanders through the tile.
 // Re-pinned by M-2191: the Great river is routed into the start square, which moves it here.
-const PINNED_RIVER = { heights: 233215516, pixels: 75832541 };
+const PINNED_RIVER = { heights: 1637662077, pixels: 4072191365 };

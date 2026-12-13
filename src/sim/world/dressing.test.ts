@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
-import { startCourse, waterways } from "./polylines";
+import { startFord, waterways } from "./polylines";
+import { startSite } from "./start-site";
 
 const dressing = createDressing(7);
 
@@ -9,19 +10,8 @@ beforeAll(() => {
 	waterways(7);
 });
 
-test("the baked square and its edge plant like the meadow, exactly", () => {
-	for (const [x, y] of [
-		[0, 0],
-		[1030, 1030],
-		[-2048, 4096],
-		[4096, 4096],
-		[3000, -1500],
-	] as const)
-		for (const kind of dressingKinds) expect(dressing.at(x, y)[kind]).toBe(1);
-});
-
-test("a biome's own species is absent from the start square and other biomes and grows deep in its own", () => {
-	// Thistlewake (the start square and beyond it) grows its own willows and thistles, no other biome's species.
+test("a biome's own species is absent from other biomes and grows deep in its own", () => {
+	// Thistlewake (round the ford and beyond it) grows its own willows and thistles, no other biome's species.
 	for (const [x, y] of [
 		[0, 0],
 		[4096, 4096],
@@ -79,8 +69,8 @@ test("each biome keeps its own planting deep inside it", () => {
 	expect(salt.tree).toBeLessThan(0.3);
 });
 
-test("the planting meets the baked square without a step and reaches the biome's over the apron", () => {
-	// Along a line from the east edge outwards the weights move a little at a time.
+test("the planting moves a little at a time across the ground", () => {
+	// Along a line east of the ford the weights move a little at a time: the patches are 8 m steps of a slow noise.
 	let last = dressing.at(4096, 1000).rock;
 	let worst = 0;
 	for (let metres = 8; metres <= 800; metres += 8) {
@@ -88,10 +78,7 @@ test("the planting meets the baked square without a step and reaches the biome's
 		worst = Math.max(worst, Math.abs(rock - last));
 		last = rock;
 	}
-	expect(worst).toBeLessThan(0.02);
-	const next = dressing.at(4097, 1000);
-	for (const kind of dressingKinds)
-		expect(Math.abs(next[kind] - 1)).toBeLessThan(0.01);
+	expect(worst).toBeLessThan(0.1);
 });
 
 test("the planting is the same for the same seed and differs for another", () => {
@@ -110,20 +97,11 @@ test("no value rises above the peak the renderer sizes its candidates with", () 
 });
 
 test("the dressing measures the way to the plan's rivers, for the willows", () => {
-	// The Great river leaves the start square at the south end of its course there; 150 m on along its last
-	// segment the outer river is within a few metres.
-	const course = startCourse(7);
-	const [ex, ey] = course[course.length - 1] as [number, number];
-	const [px, py] = course[course.length - 2] as [number, number];
-	const run = Math.sqrt((ex - px) ** 2 + (ey - py) ** 2);
-	const south = { x: ex, y: ey, dx: (ex - px) / run, dy: (ey - py) / run };
-	const along = { x: south.x + south.dx * 150, y: south.y + south.dy * 150 };
-	console.log(
-		`CHECK willow river ${dressing.riverDistance(along.x, along.y).toFixed(1)} m`,
-	);
-	expect(dressing.riverDistance(along.x, along.y)).toBeLessThan(15);
-	// 300 m to the side of it, no willow ground.
-	expect(
-		dressing.riverDistance(along.x - south.dy * 300, along.y + south.dx * 300),
-	).toBeGreaterThan(200);
+	// The Great river runs through the ford of the plan; the start site keeps 150 m to 1 km from any water.
+	const ford = startFord(7);
+	const at = dressing.riverDistance(ford.x, ford.y);
+	console.log(`CHECK willow river ${at.toFixed(1)} m`);
+	expect(at).toBeLessThan(15);
+	const site = startSite(7);
+	expect(dressing.riverDistance(site.x, site.y)).toBeGreaterThan(140);
 });

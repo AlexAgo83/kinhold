@@ -8,7 +8,7 @@ import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
 import { seaLevel } from "../src/sim/world/island";
 import {
 	roadDistanceSquared,
-	startCourse,
+	riverDistanceSquared,
 	startFord,
 	waterways,
 } from "../src/sim/world/polylines";
@@ -64,21 +64,10 @@ for (const seed of process.argv.slice(2).map(Number)) {
 		return metres;
 	};
 	const roadKm = (inside(waters.roads.segments) / 1000).toFixed(1);
-	// The Great river across the square is the start river's course (polylines.ts `startCourse`), kept out of
-	// the rivers' index: counted with it, with the distance from the seed's ford to it.
-	const course = startCourse(seed);
-	const courseSegments = new Float64Array(Math.max(0, course.length - 1) * 4);
-	course.slice(1).forEach(([x, y], k) => {
-		const [px, py] = course[k] as [number, number];
-		courseSegments.set([px, py, x, y], k * 4);
-	});
-	const riverKm = (
-		(inside(waters.rivers.segments) + inside(courseSegments)) /
-		1000
-	).toFixed(1);
+	const riverKm = (inside(waters.rivers.segments) / 1000).toFixed(1);
 	const seedFord = startFord(seed);
-	const fordRiver = Math.min(
-		...course.map(([x, y]) => Math.hypot(x - seedFord.x, y - seedFord.y)),
+	const fordRiver = Math.sqrt(
+		riverDistanceSquared(waters, seedFord.x, seedFord.y),
 	).toFixed(0);
 	const fordRoad = Math.sqrt(
 		roadDistanceSquared(waters, ford.x, ford.y),

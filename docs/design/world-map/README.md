@@ -150,6 +150,12 @@ Seeds 4101 and 7 share a spot: the tributary still ends where the square's borde
 
 Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
 
+## The start square removed from the simulation (M-2201, part 2a: M-2206)
+
+Following the audit above, the simulation has no start square any more: `start-square.ts`, `start-drainage.ts` and `erosion.ts` are gone; the tiles carve the Great river round the ford as every river (no start valley, fitted bed or ravines), the coarse field cuts river beds and holds the horizon under them there too, the rivers' control points and meanders are no longer held still round the square (`fade`), lakes and river sources may lie there, and the biome look and planting are the biome's own. The ford stays an anchored point of the plan, where the Long Road crosses the Great river, as a road stays on its towns. The Thistlewake profile switch is now `thistleProfile`. What the app still reads of the start (`startWaterAt`, `startDeepWater`) is the ordinary river nearest the start site (`nearestRiverPoint`, start-river.ts); part 2b places the company at the site and drops the start area from the app and the render.
+
+`tools/start-check.ts` round the ford (the former square), seeds 11 / 4101 / 9277 / 7, before and after: median ground unchanged (119 / 115 / 105 / 91 m before, 119 / 115 / 105 / 90 after); steepest grade 39 / 6 / 7 / 8 percent before, 46 / 31 / 45 / 22 after, the banks of the river now cut as anywhere; the ford 117 / 116 / 109 / 93 m before, 79 / 91 / 76 / 76 m after, on the river's bed and still dry; roads unchanged, rivers inside 6.9 / 7.0 / 6.5 / 7.1 km before, 6.9 / 7.9 / 6.5 / 7.1 after. The start sites: 11 at 4608, 1280 (water 556 m before, 215 m after, the river no longer kept apart); 4101 from 4096, 1280 to 5632, 2304 (water 200 m); 9277 from 6656, 1280 to 6144, 1792 (326 m); 7 from 4096, 1280 to 5120, 1536 (352 m): seeds 4101 and 7 no longer share the tributary end the square pinned. Golden checksums of the coarse field and the tiles round the ford re-pinned; the tests of the removed start river, ravines, look and planting are dropped.
+
 ## Slices to come
 
 5. Places and roads.

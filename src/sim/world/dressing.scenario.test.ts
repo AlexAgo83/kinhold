@@ -6,7 +6,7 @@ import {
 	waterways,
 } from "./polylines";
 
-test("no plant grows in a river channel or on a road bed, and the baked square keeps its own", () => {
+test("no plant grows in a river channel or on a road bed", () => {
 	const seed = 7;
 	const dressing = createDressing(seed);
 	const waters = waterways(seed);
@@ -24,11 +24,6 @@ test("no plant grows in a river channel or on a road bed, and the baked square k
 				((index.segments[at + 1] as number) +
 					(index.segments[at + 3] as number)) /
 				2;
-			const inside = x > -2048 && x < 4096 && y > -2048 && y < 4096;
-			if (inside) {
-				expect(dressing.blocked(x, y)).toBe(false);
-				continue;
-			}
 			expect(near(waters, x, y)).toBeLessThan(1);
 			expect(dressing.blocked(x, y)).toBe(true);
 			outside++;

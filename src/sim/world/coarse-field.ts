@@ -6,7 +6,6 @@ import { macroRelief } from "./macro-relief";
 import { fractalNoise } from "./noise";
 import {
 	anyCell,
-	fade,
 	falloff,
 	joinTargets,
 	type RoadHit,
@@ -21,7 +20,6 @@ import {
 	waterways,
 } from "./polylines";
 import { seededRivers } from "./river-sources";
-import { startValley } from "./start-river";
 import {
 	type BiomeId,
 	biomeIds,
@@ -101,7 +99,7 @@ export function coarseHeightAt(
 	if (nearLake(x, y)) return height;
 	const waters = waterways(seed);
 	if (!riverHit(waters, x, y, nearHit)) return height;
-	const share = riverBedShare(nearHit.distanceSquared) * fade(x, y);
+	const share = riverBedShare(nearHit.distanceSquared);
 	if (share <= 0) return height;
 	const beds = riverBeds(seed);
 	const bed =
@@ -392,14 +390,11 @@ export function horizonHeightAt(
 ): number {
 	const hills = blend[thistlewakeIndex] as number;
 	// The whole slow relief, swells included: with the hills alone the horizon stayed up to 16 m under the
-	// swells' crests (M-2049). The hills open into the start river's valley as on the tiles: a horizon holding
-	// them whole stood over the valley floor and showed through it as a flat untextured sheet (M-2056).
+	// swells' crests (M-2049).
 	const height =
 		hills > 0
 			? own +
-				hills *
-					thistlewakeRelief(seed, x, y, thistlewake.mask(seed, x, y)) *
-					startValley(seed, x, y)
+				hills * thistlewakeRelief(seed, x, y, thistlewake.mask(seed, x, y))
 			: own;
 	return underGorge(seed, x, y, stride, height, blend);
 }
@@ -442,7 +437,7 @@ function underRiverBed(
 	reach: number,
 	height: number,
 ): number {
-	if (fade(x, y) < 1 || nearLake(x, y)) return height;
+	if (nearLake(x, y)) return height;
 	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
 	const beds = riverBeds(seed);
 	const segments = riverSegments(waterways(seed));

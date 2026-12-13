@@ -1,6 +1,4 @@
-import { smoothstep } from "./biome-profile";
 import { biomeWeightsAt } from "./coarse-field";
-import { startBlend, startSquareDistance } from "./start-square";
 
 /**
  * How each biome is lit and tinted (docs/design/biomes.md): multipliers on the ground, plant and rock
@@ -166,7 +164,8 @@ export function createBiomeLook(seed: number) {
 	return {
 		at(x: number, y: number): BiomeLook {
 			const weights = biomeWeightsAt(seed, x, y);
-			const share = smoothstep(0, startBlend, startSquareDistance(x, y));
+			// The start has no look of its own (M-2201): the biomes' look holds everywhere.
+			const share = 1;
 			return {
 				share,
 				ground: toward(

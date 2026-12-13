@@ -19,7 +19,7 @@ test.each([11, 4101, 7])(
 	},
 );
 
-// Two seeds may share a spot (seeds 4101 and 7 do): the search picks among a few hundred candidates.
+// Two seeds may share a spot: the search picks among a few hundred candidates.
 test("other seeds start elsewhere", () => {
 	const spots = new Set(
 		[11, 4101, 9277].map((seed) => `${startSite(seed).x},${startSite(seed).y}`),

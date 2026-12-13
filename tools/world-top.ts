@@ -122,16 +122,6 @@ const drawLines = (
 	}
 };
 drawLines(segments, [52, 120, 176]);
-// The Great river across the start square, kept apart from the rivers' index for the start river (M-2191).
-const start = waters.start;
-drawLines(
-	Float64Array.from(
-		start
-			.slice(1)
-			.flatMap(([x, y], k) => [...(start[k] as [number, number]), x, y]),
-	),
-	[52, 120, 176],
-);
 // The roads, in brown, with their length, their steepest grade and how many of their ends stand at the shore.
 const roads = waters.roads.segments;
 drawLines(roads, [120, 78, 40]);
