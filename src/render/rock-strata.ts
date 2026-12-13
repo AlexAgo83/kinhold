@@ -43,7 +43,7 @@ export function strata(
 	if (pebble < rockFloor) return weights;
 	const share = smooth(rockFloor, 0.6, pebble);
 	const stone = course(height, x, z);
-	// Dark courses move up to 55 % of the rock weight to the earth layer; pale ones keep it all.
-	const moved = pebble * share * 0.55 * (1 - stone);
+	// Dark courses move up to 85 % of the rock weight to the earth layer; pale ones keep it all.
+	const moved = pebble * share * 0.85 * (1 - stone);
 	return [meadow, earth + moved, pebble - moved];
 }
