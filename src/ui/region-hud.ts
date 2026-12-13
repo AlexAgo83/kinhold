@@ -11,6 +11,7 @@ import {
 	waypointOverlay,
 } from "./region-hud-panels";
 import "./region-hud.css";
+import { journalScreen } from "./journal-screen";
 import "./region-hud-bottom.css";
 import "./hud-bar.css";
 import { type CombatStance, combatPanel } from "./combat-panel";
@@ -237,6 +238,8 @@ export function mountRegionHud(
 	);
 	const journal = fieldJournal(translator, actions.go);
 	hud.top.append(journal.root);
+	const journalFull = journalScreen(translator, actions.go);
+	hud.root.append(journalFull.root);
 	// One grid row: the card, the centre column (hint, gait, company) and the journal never overlap.
 	const middle = element("div", "kf-region-centre");
 	middle.append(instruction, hint, roster.root);
@@ -297,7 +300,9 @@ export function mountRegionHud(
 				key: label,
 			});
 		},
+		journalScreen: journalFull,
 		closePanel() {
+			if (journalFull.close()) return true;
 			if (ground.close()) return true;
 			if (loot.close()) return true;
 			if (hud.controls.hidden) return false;

@@ -121,11 +121,12 @@ export async function startRegionSession(
 		regionDefinition.biome,
 		() => time().hour,
 	);
-	const { events, journal, record } = regionJournal(
-		() => time().hour,
+	const { events, history, journal, record } = regionJournal(
+		time,
 		(list) => hud.journal(list),
 		(event, point) => sounds.event(event, point),
 		(point) => lead().fieldCharacter.search(point),
+		(list) => hud.journalScreen.refresh(list),
 	);
 	// Set once the camp exists below: until then no one is warmed.
 	let warmth = (_index: number) => false;
@@ -461,6 +462,7 @@ export async function startRegionSession(
 			worldMap.translate(translator);
 			hud.mapKey(mapKeyLabel);
 			hud.journal(events);
+			hud.journalScreen.refresh(history);
 			update();
 			dialog.close();
 			openSettings();
@@ -911,6 +913,9 @@ export async function startRegionSession(
 				break;
 			case "sheet":
 				openSheet();
+				break;
+			case "journal":
+				hud.journalScreen.toggle(history);
 				break;
 			case "cancel":
 				if (hud.closePanel()) return;
