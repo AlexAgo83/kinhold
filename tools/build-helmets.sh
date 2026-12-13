@@ -3,6 +3,7 @@
 # back the three GLBs and their icons, and installs them. Hashes: node tools/update-item-hashes.mjs leather-cap mail-coif iron-cap
 # and helmet-leather helmet-coif helmet-skullcap helmet-crest helmet-great helmet-skull for the GLBs.
 #   KINFALL_BUILD_HOST=user@host tools/build-helmets.sh [leather coif skullcap crest great skull]   (default: all six)
+# KH_HELMET_SWEEP=1 sweeps the great helm's candidate heights in one run and prints CHECK lines only.
 # The host settings are those of tools/build-figures.sh (KINFALL_BUILD_SHELL, KINFALL_BUILD_DIR, KINFALL_BLENDER_RENDER).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,6 +21,8 @@ remote() { ssh "$host" "$shell"; }
 {
 	cat <<HEAD
 set -e
+export KH_HELMET_SWEEP="${KH_HELMET_SWEEP:-}"
+VARIANTS="${variants[*]}"
 DIR=~/$dir/helmets
 RENDER=~/$render
 rm -rf "\$DIR" && mkdir -p "\$DIR/src" "\$DIR/out"
@@ -31,7 +34,7 @@ ARCHIVE
 cd "$DIR/src/tools/animation"
 rc=0
 for try in 1 2 3; do
-  set +e; "$RENDER" -b --python-exit-code 1 -P build_helmet_variants.py -- "$DIR/out" ${variants[*]} > "$DIR/build.log" 2>&1; rc=$?; set -e
+  set +e; "$RENDER" -b --python-exit-code 1 -P build_helmet_variants.py -- "$DIR/out" $VARIANTS > "$DIR/build.log" 2>&1; rc=$?; set -e
   [ $rc -eq 0 ] && break
   [ $rc -ne 134 ] && [ $rc -ne 139 ] && break
 done
@@ -42,6 +45,7 @@ REMOTE
 } | remote >"$log"
 cat "$log"
 grep -q HELMETS_DONE "$log" || { echo "The build on the host failed" >&2; exit 1; }
+[ -z "${KH_HELMET_SWEEP:-}" ] || exit 0   # a sweep only prints measures, nothing comes back
 mkdir -p .jarvis-artifacts/helmets
 declare -A icon=([leather]=leather-cap [coif]=mail-coif [skullcap]=iron-cap [crest]=nasal-helm [great]=great-helm [skull]=skull-crown)
 for v in "${variants[@]}"; do

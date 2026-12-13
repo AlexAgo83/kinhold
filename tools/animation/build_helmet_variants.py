@@ -282,14 +282,17 @@ def crest_dome():
         DOME_TOP[0], DOME_EXP[0] = None, 2.4
 
 
+GREAT_TOP, GREAT_BOTTOM, GREAT_BACK, GREAT_FRONT = 0.58, -0.40, 0.09, 0.33
+
+
 def great():
     """A great helm: an upright flat-topped cylinder of riveted plates, not a shell that follows the head. Sizes from the
     sheet in docs/design/equipment-craft.md: a base of about 27 by 21 cm (a little deeper here, the head is 22 cm with
     hair), 34 cm high, a slit 1.3 cm tall, bands at the brow, the crown and the neck."""
     m = Mesh()
     cx, cy, _, _ = envelope(0.2)
-    half_w, half_d = 0.38, 0.36
-    top, bottom = 0.62, -0.46
+    half_w, half_d = 0.38, GREAT_FRONT
+    top, bottom = 0.70, -0.46
 
     def ring(z, g=0.0, k_extra=0.0):
         """The cylinder's cross-section: a rounded rectangle (superellipse), rounded off over the last 4 cm of the crown."""
@@ -299,14 +302,15 @@ def great():
         for k in range(RING):
             a = 2 * pi * k / RING
             px = cx + (half_w + g) * shrink * abs(sin(a)) ** 0.85 * (1 if sin(a) >= 0 else -1)
-            py = cy - (half_d + g) * shrink * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
+            depth = half_d + g + (GREAT_BACK if cos(a) < 0 else 0.0)
+            py = cy - depth * shrink * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
             pts.append(Vector((px, py, z)))
         return pts
 
     zs = sorted({top, top - 0.02, top - 0.06, top - 0.1, 0.4, 0.2, 0.13, 0.07, -0.1, -0.3, bottom}, reverse=True)
     loft(m, "iron", zs, 0.0, ring_fn=lambda z, g: ring(z))
     # Bands at the brow, the crown and the neck, proud of the plates; rivets are the ribs below.
-    for z1, z0 in ((0.24, 0.16), (0.56, 0.5), (-0.4, -0.46)):
+    for z1, z0 in ((0.24, 0.16), (0.64, 0.58), (-0.4, -0.46)):
         loft(m, "steel", levels(z1, z0, 2), 0.014, close_top=False, ring_fn=lambda z, g: ring(z, g))
     # The eye slit, cut through the plate between the levels 0.13 and 0.07, with a dark backing.
     front_y = cy - half_d
@@ -370,6 +374,7 @@ def measure(obj):
     """The smallest gap and the deepest penetration of the skull proxy (the head box at each height) against the helmet's
     rings, in millimetres of the figure (1 unit is the brim width of 0.34 m)."""
     worst_in, worst_gap = 0.0, 9.0
+    zones = {}
     for v in obj.data.vertices:
         if v.co.z > TOP or v.co.z < -0.45:
             continue
@@ -379,9 +384,19 @@ def measure(obj):
         r = ((abs(dx) / max(hx, 0.02)) ** 2 + (abs(dy) / max(hy, 0.02)) ** 2) ** 0.5
         if r < 1.0:
             worst_in = max(worst_in, (1 - r) * min(hx, hy))
+            if v.co.z > ROWS[0][0] - 0.1:
+                zone = "top"
+            elif v.co.z < -0.2:
+                zone = "neck"
+            elif abs(dx) / max(hx, 0.02) > abs(dy) / max(hy, 0.02):
+                zone = "sides"
+            else:
+                zone = "front" if dy < 0 else "back"
+            zones[zone] = max(zones.get(zone, 0.0), (1 - r) * min(hx, hy))
         else:
             worst_gap = min(worst_gap, (r - 1) * min(hx, hy))
-    print("CHECK", obj.name, "deepest penetration", round(worst_in * 343, 1), "mm, smallest gap", round(worst_gap * 343, 1), "mm")
+    print("CHECK", obj.name, "deepest penetration", round(worst_in * 343, 1), "mm, smallest gap", round(worst_gap * 343, 1), "mm",
+          "| by zone", {k: round(z * 343, 1) for k, z in sorted(zones.items())})
 
 
 def icon(obj, path):
@@ -422,6 +437,15 @@ args = sys.argv[sys.argv.index("--") + 1:]
 out = args[0]
 only = args[1:]  # variant names (leather coif skullcap crest great skull): build only those, for a quick look
 os.makedirs(out, exist_ok=True)
+if os.environ.get("KH_HELMET_SWEEP"):
+    # KH_HELMET_SWEEP=1: every candidate of the great helm's top and bottom in one run, measures only, nothing exported.
+    for back in (0.0, 0.03, 0.06, 0.09, 0.12):
+        for front in (0.30, 0.33, 0.36):
+            GREAT_BACK, GREAT_FRONT = back, front
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            print("CHECK sweep great back", back, "front", front, "depth", round((2 * front + back) * 34.3, 1), "cm")
+            measure(great())
+    sys.exit(0)
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     if only and variant not in only:
         continue
