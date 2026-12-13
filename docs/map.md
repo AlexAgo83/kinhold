@@ -270,7 +270,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-meadow.scenario.test.ts](../src/sim/world/start-meadow.scenario.test.ts)
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
-- [src/sim/world/start-square.ts](../src/sim/world/start-square.ts) +test
+- [src/sim/world/start-square.ts](../src/sim/world/start-square.ts) +test +scenario
 - [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/waters.ts](../src/sim/world/waters.ts) +scenario
@@ -498,6 +498,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
 - [tools/service-worker.js](../tools/service-worker.js)
 - [tools/settings-playlist.browser.spec.ts](../tools/settings-playlist.browser.spec.ts)
+- [tools/start-check.ts](../tools/start-check.ts)
 - [tools/test-budget-reporter.ts](../tools/test-budget-reporter.ts)
 - [tools/third-party.test.ts](../tools/third-party.test.ts)
 - [tools/thistlewake-profile.mjs](../tools/thistlewake-profile.mjs)
