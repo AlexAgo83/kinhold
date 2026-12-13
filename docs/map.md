@@ -251,7 +251,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world-places.ts](../src/sim/world-places.ts) +test
 - [src/sim/world/basin-lakes.ts](../src/sim/world/basin-lakes.ts) +scenario
 - [src/sim/world/biome-lantern.ts](../src/sim/world/biome-lantern.ts) +test +scenario
-- [src/sim/world/biome-layout.ts](../src/sim/world/biome-layout.ts) +test
+- [src/sim/world/biome-layout.ts](../src/sim/world/biome-layout.ts) +test +scenario
 - [src/sim/world/biome-look.ts](../src/sim/world/biome-look.ts) +test
 - [src/sim/world/biome-ochre.ts](../src/sim/world/biome-ochre.ts) +test
 - [src/sim/world/biome-profile.ts](../src/sim/world/biome-profile.ts)
@@ -385,6 +385,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/bench-scenes.mjs](../tools/bench-scenes.mjs)
 - [tools/bench-world-tile.mjs](../tools/bench-world-tile.mjs)
 - [tools/bench.sh](../tools/bench.sh)
+- [tools/biome-layout-render.mjs](../tools/biome-layout-render.mjs)
 - [tools/biome-relief.mjs](../tools/biome-relief.mjs)
 - [tools/body-reference.sh](../tools/body-reference.sh) +test
 - [tools/boot.browser.spec.ts](../tools/boot.browser.spec.ts)

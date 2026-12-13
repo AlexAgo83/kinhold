@@ -16,7 +16,7 @@ The [in-game map](world-map.md) keeps north up and puts east on the left. The ri
 
 ## Biomes
 
-See [biomes.md](biomes.md) for what each biome is. Polygons, corners in order:
+See [biomes.md](biomes.md) for what each biome is. These places are the fixed plan; [biome-layout.md](biome-layout.md) moves the biomes per seed (first slice: the layout only). Polygons, corners in order:
 
 | Biome | Where | Polygon |
 |---|---|---|
