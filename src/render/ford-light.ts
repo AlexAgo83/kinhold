@@ -206,7 +206,13 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		grade.vignetteColor.set(0.12, 0.08, 0.04, 0);
 		let occlusion: SSAO2RenderingPipeline | undefined;
 		try {
-			occlusion = new SSAO2RenderingPipeline("ford-ao", scene, 0.5, [camera]);
+			// Half the screen's CSS pixels whatever its density: a Retina screen draws the frame at twice the
+			// size each way, and occlusion at half of that cost the MacBook 10 ms a frame (M-2216). The occlusion is
+			// blurred, so a dense screen loses nothing it showed; a screen of density 1 is unchanged.
+			const density = Math.max(1, globalThis.devicePixelRatio || 1);
+			occlusion = new SSAO2RenderingPipeline("ford-ao", scene, 0.5 / density, [
+				camera,
+			]);
 		} catch (error) {
 			// Ambient occlusion is a finish, not a requirement.
 			console.warn("Ambient occlusion unavailable", error);
