@@ -202,6 +202,7 @@ export async function startRegionSession(
 			? window.kinfallTestClock.roamSeed
 			: Math.floor(Math.random() * 2 ** 32),
 		calm: window.kinfallTestClock?.calm,
+		peaceful: () => settings.peaceful,
 		deerManaged: (deer: Dog): boolean => residents.huntingDeer(deer),
 		keepsDeer: (deer: Dog): boolean => residents.keepsDeer(deer),
 		journal,
@@ -883,6 +884,12 @@ export async function startRegionSession(
 					return action.hold
 						? hud.loot.showContext(choice.id, action.point)
 						: hud.loot.runDefault(choice.id);
+				if (!action.hold && settings.teleport) {
+					// Developer mode: the lead steps to the point at once, so the tiles around it load.
+					const there = view.teleportTo(action.point, [leader]);
+					if (there) view.rig.centre(there, false, true);
+					return;
+				}
 				if (!action.hold) return move(action.point, action.queue);
 				if (!selected) return;
 				groundPoint = action.point;

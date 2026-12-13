@@ -275,7 +275,12 @@ export function gameSettings(
 
 	const toggle = (
 		section: HTMLElement,
-		name: "pauseOnFight" | "jumpToAttacked" | "startWithThree",
+		name:
+			| "pauseOnFight"
+			| "jumpToAttacked"
+			| "startWithThree"
+			| "peaceful"
+			| "teleport",
 		label: Parameters<typeof formatMessage>[0],
 		hint: Parameters<typeof formatMessage>[0],
 	) => {
@@ -320,4 +325,11 @@ export function gameSettings(
 		"settingsJumpToAttacked",
 		"settingsJumpToAttackedHint",
 	);
+	const developer = settingsSection(
+		panel,
+		translator,
+		"settingsDeveloperSection",
+	);
+	toggle(developer, "peaceful", "settingsPeaceful", "settingsPeacefulHint");
+	toggle(developer, "teleport", "settingsTeleport", "settingsTeleportHint");
 }
