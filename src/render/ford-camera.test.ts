@@ -51,7 +51,8 @@ test("turns with keys and drag, zooms smoothly, and never follows anyone by itse
 	const turned = settle(rig, 500);
 	expect(turned.yaw).toBeGreaterThan(start.yaw);
 	rig.keys(0, 0, 0);
-	rig.orbit(-200);
+	// A rightward drag pulls the ground right: the standard camera turns left (M-2231).
+	rig.orbit(200);
 	expect(settle(rig).yaw).toBeLessThan(turned.yaw);
 	rig.zoom(800);
 	expect(settle(rig).distance).toBeGreaterThan(start.distance);
@@ -213,6 +214,37 @@ test("changes keyboard and pointer pan speed without recreating the camera", () 
 	expect(rig.update(50).target.y - start.y).toBeCloseTo(3 * baseline);
 	rig.keys(0, 0, 0);
 	rig.restore(start);
+	// Facing east, a rightward drag pulls the ground right: the view moves north (M-2231).
 	rig.pan(100, 0, 1000);
-	expect(start.y - rig.update(16).target.y).toBeCloseTo(3.08);
+	expect(rig.update(16).target.y - start.y).toBeCloseTo(3.08);
+});
+
+test("puts plan east on screen right in the standard world and west in the mirrored one (M-2231)", () => {
+	// The rig starts facing east (bearing 90 degrees): screen right is then south in the real world.
+	const standard = createFordCamera(
+		{ x: 100, y: 100 },
+		500,
+		true,
+		0,
+		"standard",
+	);
+	const mirrored = createFordCamera(
+		{ x: 100, y: 100 },
+		500,
+		true,
+		0,
+		"mirrored",
+	);
+	expect(standard.direction(1, 0)).toEqual({ x: 0, y: -1 });
+	expect(mirrored.direction(1, 0)).toEqual({ x: 0, y: 1 });
+	// Screen up is the way the camera faces in both.
+	expect(standard.direction(0, 1)).toEqual({ x: 1, y: 0 });
+	expect(mirrored.direction(0, 1)).toEqual({ x: 1, y: 0 });
+	// A rightward drag turns the standard camera left, so the ground follows the pointer.
+	standard.orbit(100);
+	mirrored.orbit(100);
+	standard.update(1000);
+	mirrored.update(1000);
+	expect(standard.yaw).toBeLessThan(Math.PI / 2);
+	expect(mirrored.yaw).toBeGreaterThan(Math.PI / 2);
 });

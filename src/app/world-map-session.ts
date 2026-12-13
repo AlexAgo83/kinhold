@@ -6,7 +6,7 @@ import type { MapPoint } from "../sim/point";
 import {
 	insidePlan,
 	places,
-	planMaxX,
+	planMinX,
 	planMinY,
 	tileColumns,
 	tileRows,
@@ -256,7 +256,7 @@ export function worldMapSession(deps: {
 				pictureContext.putImageData(imageData, 0, 0);
 				drawnTiles = tiles;
 			}
-			const corner = toScreen(view, viewport, planMaxX, planMinY + planExtent);
+			const corner = toScreen(view, viewport, planMinX, planMinY + planExtent);
 			const side = planExtent / view.metresPerPixel;
 			context.imageSmoothingEnabled = true;
 			context.imageSmoothingQuality = "high";
@@ -325,7 +325,7 @@ export function worldMapSession(deps: {
 		if (!context) return;
 		const { x, y } = plot(at);
 		canvas.dataset.companyMarker = JSON.stringify({ x, y });
-		const dx = -Math.sin(heading);
+		const dx = Math.sin(heading);
 		const dy = -Math.cos(heading);
 		context.beginPath();
 		context.arc(x, y, 15, 0, Math.PI * 2);

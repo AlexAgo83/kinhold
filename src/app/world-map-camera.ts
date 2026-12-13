@@ -85,8 +85,8 @@ export function cameraCone(
 	});
 	return [
 		{ x: camera.x, y: camera.y },
-		edge(camera.yaw + camera.halfAngle),
 		edge(camera.yaw - camera.halfAngle),
+		edge(camera.yaw + camera.halfAngle),
 	];
 }
 

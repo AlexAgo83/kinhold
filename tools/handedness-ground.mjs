@@ -33,7 +33,7 @@ const views = wanted
 
 // KH_MODES picks the renders, separated by semicolons (default mirrored;standard); the others take the ground detail apart for diagnosis.
 const modeQueries = {
-	mirrored: "",
+	mirrored: "&handedness=mirrored",
 	standard: "&handedness=standard",
 	"standard-raw": "&handedness=standard&groundDebug=raw",
 	"standard-nobump": "&handedness=standard&groundDebug=nobump",

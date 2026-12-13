@@ -2,11 +2,11 @@ import { Material } from "@babylonjs/core/Materials/material.js";
 import { expect, test } from "vitest";
 import { faceGround, worldHandedness } from "./world-handedness";
 
-test("the world stays mirrored unless a test or capture asks for the standard handedness", () => {
-	expect(worldHandedness("")).toBe("mirrored");
-	expect(worldHandedness("?handedness=mirrored")).toBe("mirrored");
-	expect(worldHandedness("?handedness=other")).toBe("mirrored");
-	expect(worldHandedness("?seed=7&handedness=standard")).toBe("standard");
+test("the world is standard (east on the right) unless a comparison asks for the old mirror (M-2231)", () => {
+	expect(worldHandedness("")).toBe("standard");
+	expect(worldHandedness("?handedness=standard")).toBe("standard");
+	expect(worldHandedness("?handedness=other")).toBe("standard");
+	expect(worldHandedness("?seed=7&handedness=mirrored")).toBe("mirrored");
 });
 
 test("ground meshes change their side orientation in the standard handedness only", () => {

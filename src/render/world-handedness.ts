@@ -10,13 +10,13 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
  */
 export type WorldHandedness = "mirrored" | "standard";
 
-/** The default, overridden by `?handedness=standard` for tests and captures only (never saved). */
+/** Standard (east on the right) since M-2231; `?handedness=mirrored` brings back the old view for comparisons only (never saved). */
 export function worldHandedness(
 	search = typeof location === "undefined" ? "" : location.search,
 ): WorldHandedness {
-	return new URLSearchParams(search).get("handedness") === "standard"
-		? "standard"
-		: "mirrored";
+	return new URLSearchParams(search).get("handedness") === "mirrored"
+		? "mirrored"
+		: "standard";
 }
 
 /**

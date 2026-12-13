@@ -22,12 +22,12 @@ describe("the map view", () => {
 		expect(view.metresPerPixel).toBeCloseTo(planExtent / 620, 6);
 	});
 
-	it("maps plan points to pixels and back with east to the left", () => {
+	it("maps plan points to pixels and back with east to the right (M-2231)", () => {
 		const view = { x: 5000, y: -3000, metresPerPixel: 40 };
 		const west = toScreen(view, viewport, 4000, -2000);
 		const at = toScreen(view, viewport, 6000, -2000);
-		expect(at.x).toBeLessThan(west.x);
-		expect(at.x).toBeCloseTo(440 - 25, 6);
+		expect(at.x).toBeGreaterThan(west.x);
+		expect(at.x).toBeCloseTo(440 + 25, 6);
 		expect(at.y).toBeCloseTo(310 - 25, 6);
 		const back = toPlan(view, viewport, at.x, at.y);
 		expect(back.x).toBeCloseTo(6000, 6);
@@ -66,17 +66,17 @@ describe("the map view", () => {
 		const view = { x: 6000, y: 0, metresPerPixel: 20 };
 		const before = toScreen(view, viewport, 6000, 0);
 		panBy(view, 10, -5, viewport);
-		expect(view.x).toBeCloseTo(6000 + 200, 6);
+		expect(view.x).toBeCloseTo(6000 - 200, 6);
 		expect(view.y).toBeCloseTo(0 - 100, 6);
 		expect(toScreen(view, viewport, 6000, 0)).toEqual({
 			x: before.x + 10,
 			y: before.y - 5,
 		});
 		panBy(view, -1e9, 1e9, viewport);
-		const right = toScreen(view, viewport, planMinX, 0).x;
+		const right = toScreen(view, viewport, planMaxX, 0).x;
 		expect(right).toBeCloseTo(viewport.width, 6);
 		panBy(view, 1e9, 0, viewport);
-		const left = toScreen(view, viewport, planMaxX, 0).x;
+		const left = toScreen(view, viewport, planMinX, 0).x;
 		expect(left).toBeCloseTo(0, 6);
 		const top = clampView({ x: 0, y: 1e9, metresPerPixel: 40 }, viewport);
 		expect(top.y).toBeLessThan(1e9);

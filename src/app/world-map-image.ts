@@ -289,7 +289,7 @@ export function toMapPixel(
 	};
 }
 
-/** Reflect the terrain, fog and linework together. The labels are drawn after restoring the transform. */
+/** Draws the terrain, fog and linework, east to the right as the picture is laid out (M-2231). */
 export function drawMapPicture(
 	context: CanvasRenderingContext2D,
 	picture: CanvasImageSource,
@@ -297,9 +297,5 @@ export function drawMapPicture(
 	top: number,
 	side: number,
 ) {
-	context.save();
-	context.translate(left + side, top);
-	context.scale(-1, 1);
-	context.drawImage(picture, 0, 0, side, side);
-	context.restore();
+	context.drawImage(picture, left, top, side, side);
 }
