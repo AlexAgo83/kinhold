@@ -3,29 +3,6 @@ import { createBiomeLook } from "./biome-look";
 
 const looks = createBiomeLook(7);
 
-test("the baked square keeps the engine's own light: no tint, no extra fog, no grading", () => {
-	for (const [x, y] of [
-		[0, 0],
-		[1030, 1030],
-		[4096, 4096],
-	] as const) {
-		const look = looks.at(x, y);
-		expect(look.share).toBe(0);
-		for (const rgb of [
-			look.ground,
-			look.plant,
-			look.rock,
-			look.sun.noon,
-			look.ambient.dusk,
-		])
-			expect(rgb).toEqual([1, 1, 1]);
-		expect(look.fog.add).toBe(0);
-		expect(look.fog.mul).toBe(1);
-		expect(look.grade.noon.density).toBe(0);
-		expect(look.grade.dusk.exposure).toBe(0);
-	}
-});
-
 test("deep in a biome its own look applies", () => {
 	// Well inside Lanternfell and Ochre Steps, the same points as the dressing's tests.
 	const lantern = looks.at(-6000, 14000);

@@ -1,6 +1,6 @@
 import { islandLand } from "./island";
 import { chainSprings } from "./macro-relief";
-import { fade, type JoinTarget, type SeededRiver } from "./polylines";
+import type { JoinTarget, SeededRiver } from "./polylines";
 import type { Point } from "./world-plan";
 
 /**
@@ -114,8 +114,7 @@ export function seededRivers(
 	const rivers: SeededRiver[] = [];
 	for (const spring of chainSprings(seed)) {
 		const from: Point = [spring.x, spring.y];
-		if (islandLand(seed, from[0], from[1]) < 1 || fade(from[0], from[1]) < 1)
-			continue;
+		if (islandLand(seed, from[0], from[1]) < 1) continue;
 		if (distance(from, [lakeX, lakeY]) < lakeKeep) continue;
 		const height = ground(from[0], from[1]);
 		let join: JoinTarget | undefined;
