@@ -17,6 +17,8 @@ import {
 	rockShare,
 	rockSlopeStart,
 } from "./ground-rock";
+import { seabedEarth, seabedShare, seabedTop } from "./ground-seabed";
+import { islandLand, seaLevel } from "./island";
 import { fillFractalNoiseGrid } from "./noise";
 import {
 	bedReach,
@@ -160,6 +162,8 @@ type Lattice = {
 	height: Float64Array;
 	amplitude: Float64Array;
 	lean: Float64Array;
+	/** How much of each lattice point is sea, from 0 inland to 1 offshore (1 - islandLand): where the sea floor rule applies. */
+	sea: Float64Array;
 	/** The slope and the height from which rock starts, blended by the biome weights (ground-rock.ts). */
 	rockSlope: Float64Array;
 	rockAlt: Float64Array;
@@ -387,6 +391,15 @@ export function generateTile(
 			);
 			let worn = earth + (1 - earth) * altitudeEarth(rockAltHere, height);
 			let bed = rock * rockBed;
+			// Under the sea the meadow wears to wet earth and the floor turns to sand and gravel (ground-seabed.ts). Only
+			// where the sea reaches: a hollow inland under the sea level holds no sea water and keeps its ground.
+			if (height < seaLevel + seabedTop) {
+				const reached = Math.min(bilinear(lattice.sea) * 4, 1);
+				if (reached > 0) {
+					worn += (1 - worn) * seabedEarth(height) * reached;
+					bed = Math.max(bed, seabedShare(height) * reached);
+				}
+			}
 			if (salty) {
 				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
 				saltAt(lattice);
@@ -427,6 +440,7 @@ function coarseLattice(
 	const height = new Float64Array(count);
 	const amplitude = new Float64Array(count);
 	const lean = new Float64Array(count);
+	const sea = new Float64Array(count);
 	const rockSlope = new Float64Array(count);
 	const rockAlt = new Float64Array(count);
 	const profileWeight = profiles.map(() => new Float64Array(count));
@@ -481,6 +495,7 @@ function coarseLattice(
 			}
 			amplitude[index] = swing;
 			lean[index] = tilt;
+			sea[index] = 1 - islandLand(seed, x, y);
 			rockSlope[index] = slopeStart;
 			rockAlt[index] = altStart;
 			for (let p = 0; p < profileCount; p++) {
@@ -507,6 +522,7 @@ function coarseLattice(
 		height,
 		amplitude,
 		lean,
+		sea,
 		rockSlope,
 		rockAlt,
 		profileWeight,
