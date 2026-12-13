@@ -365,6 +365,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/studio-transport.ts](../src/ui/studio-transport.ts)
 - [src/ui/tokens.css](../src/ui/tokens.css) +test
 - [src/ui/update-notice.css](../src/ui/update-notice.css)
+- [src/ui/view-line.ts](../src/ui/view-line.ts) +test
 - [src/ui/world-map-panel.css](../src/ui/world-map-panel.css)
 - [tools/animation/faces/man-faces.json](../tools/animation/faces/man-faces.json)
 - [tools/animation/faces/woman-faces.json](../tools/animation/faces/woman-faces.json)
