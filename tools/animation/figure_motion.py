@@ -99,7 +99,7 @@ def swing_clear(rig, swings, body_tree, loops, margin=0.006):
                 bone.keyframe_insert("location", frame=frame)
                 bone.keyframe_insert("rotation_quaternion", frame=frame)
             if any(turns):
-                print(f"{bone.name} swing {action.name}: up to {max(turns)} degrees", flush=True)
+                print(f"CHECK {bone.name} swing {action.name}: up to {max(turns)} degrees", flush=True)
     for bone, *_ in found:
         bone.matrix_basis = Matrix()
     idle(rig)
