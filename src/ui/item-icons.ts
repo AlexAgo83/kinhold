@@ -18,6 +18,12 @@ const icons: Readonly<Record<string, string>> = {
 		"../../assets/ui/items/kettle-helmet.webp",
 		import.meta.url,
 	).href,
+	// Modelled and rendered by tools/animation/build_helmet_variants.py.
+	leatherCap: new URL("../../assets/ui/items/leather-cap.webp", import.meta.url)
+		.href,
+	mailCoif: new URL("../../assets/ui/items/mail-coif.webp", import.meta.url)
+		.href,
+	ironCap: new URL("../../assets/ui/items/iron-cap.webp", import.meta.url).href,
 	// Rendered from the generated boots by tools/animation/prepare_generated_boot.py.
 	ridingBoots: new URL(
 		"../../assets/ui/items/riding-boots.webp",

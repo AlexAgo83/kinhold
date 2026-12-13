@@ -29,6 +29,9 @@ export const wild = {
 export const chestTable = [
 	"helmet",
 	"kettleHelmet",
+	"leatherCap",
+	"mailCoif",
+	"ironCap",
 	"gambeson",
 	"hood",
 	"cloak",

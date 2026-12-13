@@ -1,6 +1,7 @@
 /**
  * Writes the SHA-256 of game-items.glb and of the named item icons into THIRD_PARTY.md.
  *   node tools/update-item-hashes.mjs kebab-id [kebab-id...]
+ * An id starting with `helmet-` names a modelled helmet GLB in assets/ford/gear instead of an icon.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -29,7 +30,13 @@ export function updateItemHashes(files, table = "THIRD_PARTY.md") {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const files = [
 		"assets/ford/items/game-items.glb",
-		...process.argv.slice(2).map((id) => `assets/ui/items/${id}.webp`),
+		...process.argv
+			.slice(2)
+			.map((id) =>
+				id.startsWith("helmet-")
+					? `assets/ford/gear/${id}.glb`
+					: `assets/ui/items/${id}.webp`,
+			),
 	];
 	for (const [file, hash] of Object.entries(updateItemHashes(files)))
 		console.log(`${hash}  ${file}`);
