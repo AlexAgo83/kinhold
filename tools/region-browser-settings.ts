@@ -11,6 +11,7 @@ export async function installRegionClock(
 		hour?: number;
 		arrivalSeed?: number;
 		atStart?: boolean;
+		byWater?: boolean;
 		/** Calm unless a scenario is about the scripted dusk pack or raiders: a fight pauses the game. */
 		calm?: boolean;
 	} = {},
