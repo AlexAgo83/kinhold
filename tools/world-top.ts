@@ -11,7 +11,7 @@ import {
 	coarseHeightAt,
 	riverBeds,
 } from "../src/sim/world/coarse-field";
-import { islandLand } from "../src/sim/world/island";
+import { islandLand, seaLevel } from "../src/sim/world/island";
 import { riverSegments, waterways } from "../src/sim/world/polylines";
 import {
 	places,
@@ -88,34 +88,75 @@ const waters = waterways(seed);
 const segments = riverSegments(waters);
 const toColumn = (x: number) => ((x - planMinX) / span) * width;
 const toRow = (y: number) => ((planMinY + span - y) / span) * height;
-for (let k = 0; k < segments.length / 4; k++) {
-	const ax = toColumn(segments[k * 4] as number);
-	const ay = toRow(segments[k * 4 + 1] as number);
-	const bx = toColumn(segments[k * 4 + 2] as number);
-	const by = toRow(segments[k * 4 + 3] as number);
-	const steps = Math.max(
-		1,
-		Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2),
-	);
-	for (let step = 0; step <= steps; step++) {
-		const px = Math.round(ax + ((bx - ax) * step) / steps);
-		const py = Math.round(ay + ((by - ay) * step) / steps);
-		if (px < 0 || py < 0 || px >= width || py >= height) continue;
-		for (const [ox, oy] of [
-			[0, 0],
-			[1, 0],
-			[0, 1],
-		] as const) {
-			const cx = px + ox;
-			const cy = py + oy;
-			if (cx >= width || cy >= height) continue;
-			const at = cy * (width * 3 + 1) + 1 + cx * 3;
-			pixels[at] = 52;
-			pixels[at + 1] = 120;
-			pixels[at + 2] = 176;
+const drawLines = (
+	lines: Float64Array,
+	colour: readonly [number, number, number],
+) => {
+	for (let k = 0; k < lines.length / 4; k++) {
+		const ax = toColumn(lines[k * 4] as number);
+		const ay = toRow(lines[k * 4 + 1] as number);
+		const bx = toColumn(lines[k * 4 + 2] as number);
+		const by = toRow(lines[k * 4 + 3] as number);
+		const steps = Math.max(
+			1,
+			Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2),
+		);
+		for (let step = 0; step <= steps; step++) {
+			const px = Math.round(ax + ((bx - ax) * step) / steps);
+			const py = Math.round(ay + ((by - ay) * step) / steps);
+			if (px < 0 || py < 0 || px >= width || py >= height) continue;
+			for (const [ox, oy] of [
+				[0, 0],
+				[1, 0],
+				[0, 1],
+			] as const) {
+				const cx = px + ox;
+				const cy = py + oy;
+				if (cx >= width || cy >= height) continue;
+				const at = cy * (width * 3 + 1) + 1 + cx * 3;
+				pixels[at] = colour[0];
+				pixels[at + 1] = colour[1];
+				pixels[at + 2] = colour[2];
+			}
 		}
 	}
+};
+drawLines(segments, [52, 120, 176]);
+// The roads, in brown, with their length, their steepest grade and how many of their ends stand at the shore.
+const roads = waters.roads.segments;
+drawLines(roads, [120, 78, 40]);
+let roadMetres = 0;
+let steepest = 0;
+let atShore = 0;
+const endAt = new Map<string, number>();
+for (let k = 0; k < roads.length / 4; k++) {
+	const ax = roads[k * 4] as number;
+	const ay = roads[k * 4 + 1] as number;
+	const bx = roads[k * 4 + 2] as number;
+	const by = roads[k * 4 + 3] as number;
+	const length = Math.hypot(bx - ax, by - ay);
+	roadMetres += length;
+	if (length > 20)
+		steepest = Math.max(
+			steepest,
+			Math.abs(coarseHeightAt(seed, bx, by) - coarseHeightAt(seed, ax, ay)) /
+				length,
+		);
+	for (const [x, y] of [
+		[ax, ay],
+		[bx, by],
+	] as const) {
+		const key = `${Math.round(x)},${Math.round(y)}`;
+		endAt.set(key, (endAt.get(key) ?? 0) + 1);
+	}
 }
+for (const [key, count] of endAt) {
+	const [x, y] = key.split(",").map(Number) as [number, number];
+	if (count === 1 && coarseHeightAt(seed, x, y) < seaLevel + 3) atShore++;
+}
+console.log(
+	`CHECK seed ${seed}: roads ${(roadMetres / 1000).toFixed(0)} km, steepest segment grade ${(steepest * 100).toFixed(0)} percent, ${atShore} road ends at the shore`,
+);
 // The basin lakes: a disc of water at the level of each, with its numbers.
 const lakes = basinLakes(seed);
 for (const lake of lakes) {
