@@ -11,28 +11,48 @@ says so.
 
 ## The method
 
-1. Read the sheet of the object: real size, the traits that make it recognisable, its side silhouette.
-2. Fix the head first. The measured boxes in `tools/animation/references/body-*.json` count the leaning back, the hood and
-   the cloak as head: the box is 0.77 unit deep (26 cm) where a head with hair is 0.64 unit (22 cm). Every shell is built on
-   the box with its back capped at that depth (`load_envelope` in `tools/animation/build_helmet_variants.py`). Skipping this
-   shifts every shell backwards and gives the hump seen on the first caps.
-3. Build the silhouette before any detail: a dome, a cone or a cylinder sized from the sheet, on the widest head box between
-   the brim and the crown (the forehead stands out higher than the brim).
-4. Add the plates as ribs that follow the shell (`strap`), the openings cut through the shell (delete the faces and put a dark
-   backing behind), the bands and the crest. Bevel the hard edges a hair (0.5 cm, one segment, angle limited at 35 degrees)
-   so the metal catches the light on its edges.
-5. Look at `tools/worn-views.sh` (six angles on the standing figure, about 12 s per piece with the GPU) and tick the sheet's
-   check list. Nothing is delivered while a point is open; open points are written in `docs/design/character-idle.md`.
+1. **Read the sheet** of the object: real size, the traits that make it recognisable, its side silhouette.
+2. **Measure the body standing.** `tools/body-reference.sh` reads the figures in their idle stance, the same stance
+   `tools/animation/render_worn_views.py` renders them in, never in the leaning "sneak" pose the glTF import leaves them in.
+   The reference was read in that sneak pose until 2026-12-13: the skin of the head ended at 0.61 brim unit where the standing
+   head ends at 0.30, so every shell stood about 11 cm too high. `tools/body-reference.test.ts` fails when the script stops
+   setting the idle action or when a reference file is not marked `"pose": "idle"`. Re-measure the head on a bare-head render
+   (a piece with no geometry) before trusting any number: the skin top, the brow and the chin must match the picture.
+3. **One reference head** for both bodies: the union of the man's and the woman's head boxes (`load_envelope` in
+   `tools/animation/build_helmet_variants.py`, top at `HEAD_TOP`), with one fixed clearance of 4 mm of the figure. Every shell
+   is a loft through that head at each height plus its gap, so it hugs the skull; a dome taken from the widest box floats
+   around the head and is the wrong method.
+4. **Build the silhouette before any detail:** a dome, a cone or a cylinder sized from the sheet's ratio (height over width).
+   Add the plates as ribs that follow the shell (`strap`), the bands, the rolled edges. Bevel the hard edges a hair (0.5 cm,
+   one segment, angle limited at 35 degrees).
+5. **Measure, do not tune by eye.** One Blender launch builds every piece: `KH_CHECKS_ONLY=1 tools/build-helmets.sh <all the
+   pieces>` prints `CHECK` lines only: the size and the ratio against the sheet, the penetration, and for every inner vertex
+   the distance to the reference head by BVH (`mathutils.bvhtree`): minimum, 5th percentile and the number under the clearance
+   per zone, plus the head vertices with no shell in front of them (the head through a lid). Correct from those lines, never
+   one value per launch. Never run two builds in the same output folder: the build wipes it.
+6. **One final render.** `tools/worn-views.sh <all the pieces>` on the build host (about 25 s for ten sheets, 0.3 s a view).
+   Read every sheet, man and woman, then show them in one message with the full upload paths, a line per piece on what
+   matches the sheet and what is left.
+7. **Ship by supervised mission.** All work goes through a supervised mission to oneself (queue, claim, push the branch,
+   done); nothing stays in a local commit.
+
+Tools for the 3D work live in `~/.local/share/claude-skills/<skill>/` on the operator's workstation and on the two build
+workers. The ones that pay off here: `blender-clothing` (fit and clipping of a garment on the body), `blender-asset-qa`
+(`qa_check`, `review_shots` on a saved asset), `blender-hardsurface-modeling` (bevel, boolean and weighted-normal stacks for the
+metal parts) and `blender-modeler` (the spec, blockout, measured check and multi-view critique loop).
 
 ## Check list used on every six-angle sheet
 
 - The silhouette in profile reads as the object with the picture filled black (the test that matters most: shape accounts
   for most of how an object is recognised, see the shape-language article below).
 - The shell sits on the skull: no skin through the shell (forehead, ear), no floating part, back round, not a hump.
+  Compare with the bare-head render: the shell's top is where the sheet says, not above the skull by the height of a hand.
 - Every trait of the sheet is on the picture, and none is a flat box stuck on the surface.
-- Openings are cut through the shell and read as dark slots.
-- Plates and ribs touch the shell; bands have a believable thickness.
-- The CHECK lines of `tools/build-helmets.sh` give the penetration (target under 10 mm) and the smallest gap.
+- Openings are cut through the shell and read as dark slots; a hole cut face by face needs a rolled edge over it.
+- Plates and ribs touch the shell; bands have a believable thickness; horns and crests grow out of the surface.
+- The `CHECK size` ratio is inside the sheet's range and the `CHECK bvh` lines show a minimum at or above the 4 mm clearance
+  in every zone (a leather flap or a mantle may sit lower than the head's own rows).
+- The CHECK lines are in the build output before any render; the sheets are read before they are shown.
 
 ## Head sizes (all helmets)
 
@@ -205,3 +225,50 @@ sideways, a hauberk that stops at the hip and reads as a vest.
 - Penetration above 10 mm for the skullcap and the nasal helm (a front box wider than the skin).
 - Weighted normals and the shrinkwrap fit are not used yet.
 - Sheets for armour, the sword and the shield are written; helmets are the only objects rebuilt on their sheet so far. Next: rebuild the other objects against their sheets.
+
+## Research pass 2 (2026-12-13): proportions of the real objects
+
+Ratios are what a helmet model must match; the game head is taller than a real one (22 cm from brow to crown against about
+12 cm), so a shell that hugs it reads too tall. Height over width is the number to hold.
+
+| Object | Height | Width | Depth | Height / width | Source |
+| --- | --- | --- | --- | --- | --- |
+| Nasal helm, late 12th century | 21 cm | 20.3 cm | 23.2 cm | 1.03 | https://www.metmuseum.org/art/collection/search/810947 |
+| Nasal helm, Central Europe | 26.2 cm | 19 cm | 22.3 cm | 1.38 | Kunsthistorisches Museum, https://www.khm.at/en/artworks/nasalhelm-372805 |
+| Gjermundbu replicas, bowl | 15.5 to 17 cm | 20 to 22 cm | 22 to 24 cm | 0.8 | https://myarmoury.com/review_mr_vhelm.php (replica listings, not the original) |
+| Iron skullcap (cervelliere), c. 1320 to 1340 | 20.5 cm | 20 cm | n/a | 1.0 | https://vive.cultura.gov.it/en/catalog/barbute-skullcap |
+| Iron skullcap, c. 1250 to 1300 (unverified blog figures) | 15.5 cm | 21 cm | 23 cm | 0.74 | https://www.tumblr.com/armthearmour/tagged/cervelliere |
+
+- Nasal helm construction: a brow band round the base, three to six plates riveted to four bands rising to the apex, a conical
+  silhouette; later 12th century examples lean the tip forward. https://en.wikipedia.org/wiki/Spangenhelm,
+  https://larpshopkeeper.com/blogs/articles/nasal-helmet-norman-viking-larp. No apex angle was published in the sources found.
+- Mail coif: butted or riveted 4 in 1 rings, the crown built from five triangles of about a fifth of the head circumference each,
+  a face opening about 15 by 18 cm, overall length about 48 cm, two drawstrings at the nape, worn over padding. https://discover.hubpages.com/art/How-to-make-a-chainmail-coif,
+  https://www.medievaldepot.com/products/medieval-v-face-mild-steel-chainmail-coif-armor.
+- Arming cap: three or four panels, close to the head, the pattern is the head circumference by the brow-to-nape length plus 2 cm
+  of ease when padded. https://maniacalmedievalist.wordpress.com/2012/11/02/pattern-your-own-simple-coif-unpadded-arming-cap/.
+  No source describes ear flaps; they stay a style choice.
+- Beast skull helm: no archaeological example; the Viking horned helmet is a later romantic image. Treat it as a fantasy piece
+  sized like the iron skullcap with the skull face on the front. https://en.wikipedia.org/wiki/Horned_helmet.
+- Not found: an orthographic profile drawing of the Gjermundbu helmet (its scheme is credited to the Museum of Cultural
+  History, Oslo, https://sagy.vikingove.cz/en/the-helmet-from-gjermundbu/) and any apex angle. Fetch those before the next nasal helm.
+
+### Research pass 2, details read from the pages themselves
+
+- Gjermundbu helmet: round crown made of four triangular plates under a brow band 6 cm high (64 to 66 cm round), a spectacle
+  guard, mail rings round the lower edge; 14 pieces and at least 33 rivets; about a third of the original survives. No
+  published height or width. https://sagy.vikingove.cz/en/the-helmet-from-gjermundbu/, https://en.wikipedia.org/wiki/Gjermundbu_helmet.
+  So a Viking helmet is a rounded cap, not a cone: the cone is the Norman and Bayeux type.
+- Olomouc nasal helm, 11th to 12th century: 26.2 by 19 by 22.3 cm, 1.3 kg, forged iron, a conical bowl, a small hook at the end of
+  the nasal for a mail coif. https://www.khm.at/en/artworks/nasalhelm-372805.
+- Nasal helms come in three shapes: tall conical (the Bayeux silhouette), rounded and lower, and segmented with riveted bands;
+  one-piece skulls replaced the segmented ones. Metal is thickest at the rim and thinnest at the top. A decorative brow band is
+  3.3 cm wide on the Nemiya helm. The nasal must stand clear of the nose.
+  https://larpshopkeeper.com/blogs/articles/nasal-helmet-norman-viking-larp.
+- Cervelliere: a hemispherical, close-fitting skullcap of iron or steel, worn alone or over or under a mail coif; a great helm
+  goes over it. https://en.wikipedia.org/wiki/Cervelliere. So it has a round crown, not a point.
+- Arming cap: a padded version of the civilian coif, fitted to the head, ear lappets tied under the chin with a knot, gathered at
+  the temple, a centre seam. https://rowantreeworkshop.com.au/mans-coif-12th-14th-centuries/2018/.
+
+What this changes in the models: the iron skullcap is a hemisphere (no point, no heavy ribs), the Viking-type helm is a rounded
+cap with a 6 cm brow band, only the Norman type is a cone, the coif follows the arming cap's close fit.
