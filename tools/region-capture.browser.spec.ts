@@ -471,7 +471,9 @@ async function scaledMarkers(
 	const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
 	const seen = await page.evaluate(() =>
 		[
-			...document.querySelectorAll<HTMLElement>(".kf-loot-marker:not([hidden])"),
+			...document.querySelectorAll<HTMLElement>(
+				".kf-loot-marker:not([hidden])",
+			),
 		].map((el) => {
 			const box = el.getBoundingClientRect();
 			return {
@@ -490,7 +492,9 @@ async function scaledMarkers(
 		if (!anchor) continue;
 		const dx = box.x - anchor.x;
 		const dy = box.bottom + box.height * 0.3 - anchor.y;
-		console.log(`CHECK marker ${box.id} dx=${dx.toFixed(1)} dy=${dy.toFixed(1)}`);
+		console.log(
+			`CHECK marker ${box.id} dx=${dx.toFixed(1)} dy=${dy.toFixed(1)}`,
+		);
 		expect(Math.abs(dx)).toBeLessThan(2);
 		expect(Math.abs(dy)).toBeLessThan(2);
 	}
