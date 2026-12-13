@@ -45,7 +45,8 @@ for (let row = 0; row < height; row++) {
 		} else {
 			landCells++;
 			const weights = biomeWeightsAt(seed, x, y);
-			share[weights.indexOf(Math.max(...weights))]++;
+			const top = weights.indexOf(Math.max(...weights));
+			share[top] = (share[top] ?? 0) + 1;
 			colour = [0, 0, 0];
 			const mix = [0, 0, 0];
 			for (let i = 0; i < 4; i++)
