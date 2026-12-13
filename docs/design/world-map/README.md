@@ -116,6 +116,38 @@ Seen low from 3 km south of the study spot (`horizon` capture, seed 11, light th
 | --- | --- |
 | ![](swell-north-before.png) | ![](swell-north-after.png) |
 
+## The start without a square (M-2201, first part: audit and start search)
+
+The start is to come from the generated world, not from a fixed square. Every place that treats the square apart, with its verdict:
+
+| Where | What it does | Verdict |
+| --- | --- | --- |
+| `start-square.ts` | The square (-2048..4096 on both axes), `startSquareDistance` and `startBlend` | Remove |
+| `start-river.ts` | The Great river's valley, ford and fitted bed in the square, `startValley`, `startDeepWater` | Remove: the river is an ordinary routed river |
+| `start-drainage.ts` | Ravines carved by erosion over the start hills only | Remove |
+| `erosion.ts` | The erosion pass `start-drainage.ts` runs | Remove with it if nothing else reads it |
+| `tile-field.ts` | The `startProfile` option, the start valley on the lattice and the ravine grid | Remove |
+| `coarse-field.ts` | `startValley` in the lattice; `fade` holds river beds and meanders off the square | Remove |
+| `polylines.ts` | `fade` round the square, the ford anchor (`startFord`), the start course split (`startCourse`, `Waterways.start`) | Remove |
+| `basin-lakes.ts`, `river-sources.ts` | No lake and no river source inside the square (`fade`) | Remove |
+| `biome-look.ts` | The start's own look blended in within `startBlend` of the square | Remove: the look is the biome's |
+| `dressing.ts` | The start's own planting, nothing else inside the square | Remove |
+| `app/ground-tiles.ts` `startArea`, `render/region-tile-source.ts`, `render/region-scene.ts` | Hand the renderer the start river, its water and its deep point for the ford region, the loot ground and the arrival | Remove: read the generated tiles round the start site |
+| `render/region-arrival.ts` `chooseArrival` | Picks the arrival on the start's own bank, away from the river | Legitimate, kept: it places the company round the start site |
+| `app/save-moved.ts`, `app/region-session.ts` | Move an old save's camp with its leader to the arrival | Legitimate, kept: old saves keep their position |
+| `app/world-map.ts`, `app/world-view.ts` | The square drawn on the map and the World tab's start toggle | Replace by the start site |
+
+`startSite(seed)` (start-site.ts) searches the start on a 256 m grid within 5 km of the island centre: dry inland ground (`islandLand` 1, 20 m over the sea level), no grade over 5 percent to the coarse ground 128 m round it in eight directions, a river or basin lake shore between 150 m and 1 km. The seed picks among them the lowest of the distance to the centre (share of 5 km), a hash of the seed and the spot (weight 0.6) and the distance to the water (share of 1 km, weight 0.4). About 0.2 s a seed, once. `tools/start-check.ts` prints it (on main, before the swell of M-2200 and before the removals):
+
+| Seed | Site | Ground | Slope | Water | Coast |
+| --- | --- | --- | --- | --- | --- |
+| 11 | 4608, 1280 | 197 m | 2.7 % | 535 m | 6.6 km |
+| 4101 | 4096, 1280 | 76 m | 1.1 % | 217 m | 9.4 km |
+| 9277 | 4352, 2048 | 85 m | 2.1 % | 191 m | 9.5 km |
+| 7 | 5120, 1536 | 111 m | 0.8 % | 498 m | 11.5 km |
+
+Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
+
 ## Slices to come
 
 5. Places and roads.
