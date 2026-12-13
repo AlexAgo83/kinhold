@@ -248,6 +248,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
 - [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
+- [src/sim/world/island.ts](../src/sim/world/island.ts) +test
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
@@ -486,5 +487,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/world-map-render.mjs](../tools/world-map-render.mjs)
 - [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
+- [tools/world-top.ts](../tools/world-top.ts)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)

@@ -18,7 +18,8 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 // Re-pinned by M-2005: a coarser field carries the slow hills of Thistlewake (horizonHeightAt).
 // Re-pinned by M-2049: the horizon follows the whole slow relief of Thistlewake, swells included.
 // Re-pinned by M-2056: the horizon opens the Thistlewake hills into the start valley as the tiles do.
-const PINNED_HEIGHTS = 2289692421;
+// Re-pinned by M-2150: the island shore lowers the ground to the sea floor beyond the coast.
+const PINNED_HEIGHTS = 892972996;
 const PINNED_WEIGHTS = 410616138;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {

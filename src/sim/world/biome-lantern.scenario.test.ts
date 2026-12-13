@@ -9,7 +9,7 @@ const GRID = 65;
 /** Tiles of the Lanternfell plan: the lake basin, the town terraces, a ridge tile in the north west. */
 const lake: [number, number] = [2, 13];
 const town: [number, number] = [3, 12];
-const highland: [number, number] = [-7, 12];
+const highland: [number, number] = [4, 8];
 
 const cache = new Map<string, ReturnType<typeof generateTile>>();
 function tile(tx: number, ty: number, seed = 7) {
@@ -52,10 +52,11 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
+		// M-2150 moved the highland tile inland (4,8): its old place (-7,12) lies in the sea of the island.
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
 		{ heights: 2779446366, pixels: 1722707093 },
 		{ heights: 289623891, pixels: 2197960987 },
-		{ heights: 2485052111, pixels: 4163028901 },
+		{ heights: 464102541, pixels: 1841935031 },
 	]);
 });
 

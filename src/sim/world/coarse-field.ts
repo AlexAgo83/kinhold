@@ -1,5 +1,6 @@
 import { smoothstep } from "./biome-profile";
 import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
+import { withSea } from "./island";
 import { macroRelief } from "./macro-relief";
 import { fractalNoise } from "./noise";
 import {
@@ -259,7 +260,7 @@ function reliefHeightAt(
 		height +=
 			(weights[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
-	return height + macroRelief(seed, x, y);
+	return withSea(seed, x, y, height + macroRelief(seed, x, y));
 }
 
 useRiverRelief((seed, x, y) =>

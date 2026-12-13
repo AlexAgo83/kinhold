@@ -1,0 +1,15 @@
+# World map: island and ocean
+
+Mockups `world-A-mockup.png` and `world-B-mockup.png` (two seeds, drawn by hand for the idea): the start region near the middle, three regions round it, ocean on every side, rivers that run downhill from the mountains to the sea.
+
+`world-A-generated.png` and `world-B-generated.png` are the real coarse field for seeds 4101 and 9277 (`npx tsx tools/world-top.ts <seed> <out.png>`, no browser): ground shaded by height, sea in blue, biome tint, the seven places marked.
+
+## Slice 1 (M-2150): island and ocean
+
+`src/sim/world/island.ts` gives `islandLand(seed, x, y)`: 1 over the whole inland, falling to 0 across a 600 m beach band, with the shore bent by seeded value noise (no sin or cos). Beyond the shore the ground goes to a sea floor of -60 m. Land is kept round every place, the start square and its apron, the cold lake and the salt pan. Interior ground does not move: the lake, town, lagoon and edge tile checksums are identical to main.
+
+Known limits, for the next slices: the kept zones are circles and show as round bulges on the shore; the biome polygons are still the fixed plan, so the middle is all Thistlewake; the sea is a height only (no water plane or horizon yet); the plan woods at the north-west edge and the Ochre ravines in the far south sit partly in the sea; rivers still end at the old plan ends.
+
+## Slices to come
+
+2. Biomes laid on the relief with transition bands. 3. Rivers by flow, with lakes. 4. Map screen and horizon with the sea. 5. Places and roads.
