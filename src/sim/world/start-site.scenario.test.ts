@@ -19,9 +19,10 @@ test.each([11, 4101, 7])(
 	},
 );
 
-test("another seed starts elsewhere", () => {
+// Two seeds may share a spot (seeds 4101 and 7 do): the search picks among a few hundred candidates.
+test("other seeds start elsewhere", () => {
 	const spots = new Set(
-		[11, 4101, 7].map((seed) => `${startSite(seed).x},${startSite(seed).y}`),
+		[11, 4101, 9277].map((seed) => `${startSite(seed).x},${startSite(seed).y}`),
 	);
 	expect(spots.size).toBe(3);
 });

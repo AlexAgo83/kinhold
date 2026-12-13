@@ -137,14 +137,16 @@ The start is to come from the generated world, not from a fixed square. Every pl
 | `app/save-moved.ts`, `app/region-session.ts` | Move an old save's camp with its leader to the arrival | Legitimate, kept: old saves keep their position |
 | `app/world-map.ts`, `app/world-view.ts` | The square drawn on the map and the World tab's start toggle | Replace by the start site |
 
-`startSite(seed)` (start-site.ts) searches the start on a 256 m grid within 5 km of the island centre: dry inland ground (`islandLand` 1, 20 m over the sea level), no grade over 5 percent to the coarse ground 128 m round it in eight directions, a river or basin lake shore between 150 m and 1 km. The seed picks among them the lowest of the distance to the centre (share of 5 km), a hash of the seed and the spot (weight 0.6) and the distance to the water (share of 1 km, weight 0.4). About 0.2 s a seed, once. `tools/start-check.ts` prints it (on main, before the swell of M-2200 and before the removals):
+`startSite(seed)` (start-site.ts) searches the start on a 256 m grid within 5 km of the island centre: dry inland ground (`islandLand` 1, 20 m over the sea level), no grade over 5 percent to the coarse ground 128 m round it in eight directions, a river or basin lake shore between 150 m and 1 km. The seed picks among them the lowest of the distance to the centre (share of 5 km), a hash of the seed and the spot (weight 0.6) and the distance to the water (share of 1 km, weight 0.4). About 0.2 s a seed, once. `tools/start-check.ts` prints it (with the swell of M-2200, before the removals):
 
 | Seed | Site | Ground | Slope | Water | Coast |
 | --- | --- | --- | --- | --- | --- |
-| 11 | 4608, 1280 | 197 m | 2.7 % | 535 m | 6.6 km |
-| 4101 | 4096, 1280 | 76 m | 1.1 % | 217 m | 9.4 km |
-| 9277 | 4352, 2048 | 85 m | 2.1 % | 191 m | 9.5 km |
-| 7 | 5120, 1536 | 111 m | 0.8 % | 498 m | 11.5 km |
+| 11 | 4608, 1280 | 232 m | 2.7 % | 556 m | 10.6 km |
+| 4101 | 4096, 1280 | 109 m | 1.5 % | 217 m | 9.4 km |
+| 9277 | 6656, 1280 | 116 m | 0.9 % | 457 m | 10.3 km |
+| 7 | 4096, 1280 | 129 m | 2.8 % | 217 m | 10.1 km |
+
+Seeds 4101 and 7 share a spot: the tributary still ends where the square's border pins it, the same for every seed, so the same water lies 217 m from it. The removals of the second part free that end.
 
 Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
 
