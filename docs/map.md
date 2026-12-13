@@ -33,6 +33,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/ground-tile.worker.ts](../src/app/ground-tile.worker.ts)
 - [src/app/ground-tiles.ts](../src/app/ground-tiles.ts) +test
 - [src/app/horizon-fit.scenario.test.ts](../src/app/horizon-fit.scenario.test.ts)
+- [src/app/island-shore.scenario.test.ts](../src/app/island-shore.scenario.test.ts)
 - [src/app/loot-picture.ts](../src/app/loot-picture.ts) +test
 - [src/app/menu-saves.ts](../src/app/menu-saves.ts)
 - [src/app/new-company.ts](../src/app/new-company.ts) +test
@@ -421,6 +422,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/check-version.mjs](../tools/check-version.mjs)
 - [tools/ci.mjs](../tools/ci.mjs)
 - [tools/client-update.browser.spec.ts](../tools/client-update.browser.spec.ts)
+- [tools/coast-grade.ts](../tools/coast-grade.ts)
 - [tools/code-map.mjs](../tools/code-map.mjs) +test
 - [tools/combat-sim.browser.spec.ts](../tools/combat-sim.browser.spec.ts)
 - [tools/concept-art/manifest.json](../tools/concept-art/manifest.json)

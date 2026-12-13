@@ -71,17 +71,12 @@ describe("the terrain of the world map", () => {
 	});
 
 	it("paints each biome in its own hue", () => {
-		// The points are Thistlewake, Lanternfell and Ochre Steps ground of seed 11 in the seeded layout, on land.
+		// The points are Thistlewake, Lanternfell and Ochre Steps ground of seed 11 (the last one inland of the coast shelf) in the seeded layout, on land.
 		const [red = 0, green = 0] = pixelAt(terrain, side, 3000, -2200);
 		expect(green).toBeGreaterThan(red);
 		const [coldRed = 0, , coldBlue = 0] = pixelAt(terrain, side, 7400, 7700);
 		expect(coldBlue).toBeGreaterThan(coldRed - 10);
-		const [ochreRed = 0, , ochreBlue = 0] = pixelAt(
-			terrain,
-			side,
-			2500,
-			-11900,
-		);
+		const [ochreRed = 0, , ochreBlue = 0] = pixelAt(terrain, side, 2500, -9600);
 		expect(ochreRed).toBeGreaterThan(ochreBlue + 40);
 	});
 

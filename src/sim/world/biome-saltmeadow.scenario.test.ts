@@ -58,7 +58,7 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 		pixels: checksum(tile(tx, ty).pixels),
 	}));
 	expect(sums).toEqual([
-		{ heights: 3135067849, pixels: 1238398860 },
+		{ heights: 285424127, pixels: 2957419418 },
 		// M-2150 moved the pan tile from (19,-9), now in the sea, to the inland pan (15,-1).
 		{ heights: 2024880402, pixels: 2602286714 },
 		{ heights: 126134272, pixels: 1032411467 },
