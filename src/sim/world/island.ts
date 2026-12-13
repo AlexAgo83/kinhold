@@ -31,12 +31,6 @@ const layerCoastFine = 82;
 const lakeX = 2048;
 const lakeY = 13825;
 const lakeNear = 2000;
-/** The start square and its 2 km apron (the ford at 1030, 1030) are never touched by the shore, whatever the seed. */
-const startX = 1030;
-const startY = 1030;
-const startNear = 8800;
-/** The relief of the start square (about 5.8 km from its middle to a corner, plus its apron) is kept; land beyond it only. */
-const startReliefNear = 6400;
 /** The salt pan of Saltmeadow (docs/design/broad-plan.md), on the east side: land is kept round it too. */
 const panX = 17408;
 const panY = -6144;
@@ -77,7 +71,7 @@ function islandDistance(x: number, y: number): number {
 /**
  * A point of the coast: `land` is how much of it is land, from 1 inland to 0 in the sea, and `relief` how much of its
  * relief above the shore datum it keeps, from 0 at the waterline to 1 once the shelf is crossed, so a coast is a beach
- * and a plain before it is a mountain. Land kept round the places, the start square, the salt pan and the cold lake
+ * and a plain before it is a mountain. Land kept round the places (the start's ford is one), the salt pan and the cold lake
  * keeps its full relief.
  */
 function coast(
@@ -99,10 +93,8 @@ function coast(
 		keep = Math.max(keep, kept(x, y, place.x, place.y, keepNear));
 	keep = Math.max(keep, kept(x, y, panX, panY, panNear));
 	keep = Math.max(keep, kept(x, y, lakeX, lakeY, lakeNear));
-	const startKeep = kept(x, y, startX, startY, startReliefNear);
-	// Land is kept far round the start, but only its own square keeps its relief: beyond that the shelf applies.
-	land = Math.max(land, keep, kept(x, y, startX, startY, startNear));
-	relief = Math.max(relief, keep, startKeep);
+	land = Math.max(land, keep);
+	relief = Math.max(relief, keep);
 	return { land, relief };
 }
 

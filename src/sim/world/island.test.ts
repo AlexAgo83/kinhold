@@ -9,10 +9,10 @@ describe("island", () => {
 				expect(islandLand(seed, place.x, place.y)).toBe(1);
 	});
 
-	it("leaves the whole start square and its 2 km apron as it was", () => {
+	it("keeps the whole start square dry land by the shore alone, with no exception of its own", () => {
 		for (const seed of [4101, 9277])
-			for (let x = -5120; x <= 7168; x += 512)
-				for (let y = -5120; y <= 7168; y += 512)
+			for (let x = -2048; x <= 4096; x += 512)
+				for (let y = -2048; y <= 4096; y += 512)
 					expect(islandLand(seed, x, y)).toBe(1);
 	});
 

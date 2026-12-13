@@ -1,6 +1,5 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
-import { fade } from "./polylines";
 import { simplexNoise } from "./simplex";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
@@ -97,8 +96,6 @@ function drawn(seed: number) {
 
 /** The metres the large relief adds to the ground at a point of the plan frame: raised on a chain, lowered in a basin. */
 export function macroRelief(seed: number, x: number, y: number): number {
-	const share = fade(x, y);
-	if (share <= 0) return 0;
 	const { chains: ranges, basins: bowls } = drawn(seed);
 	let height = 0;
 	for (const [index, chain] of ranges.entries()) {
@@ -140,7 +137,7 @@ export function macroRelief(seed: number, x: number, y: number): number {
 		if (distance < bowl.radius)
 			height -= bowl.depth * (1 - smoothstep(0, bowl.radius, distance));
 	}
-	return height * share;
+	return height;
 }
 
 /**

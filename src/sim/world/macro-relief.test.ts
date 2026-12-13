@@ -24,7 +24,7 @@ test("a world has chains that rise well above the plain and basins that sink bel
 	}
 });
 
-test("the start square and its apron are left as they are", () => {
+test("the large relief reaches the start square like any other ground, within a chain's and a basin's own bounds", () => {
 	for (const seed of [1, 7, 12345])
 		for (const [x, y] of [
 			[0, 0],
@@ -32,5 +32,5 @@ test("the start square and its apron are left as they are", () => {
 			[2000, 2500],
 			[3500, 500],
 		] as const)
-			expect(macroRelief(seed, x, y)).toBe(0);
+			expect(Math.abs(macroRelief(seed, x, y))).toBeLessThan(260);
 });

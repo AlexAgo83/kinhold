@@ -1,0 +1,59 @@
+/**
+ * The start square of a seed, as a CHECK line each: `npx tsx tools/start-check.ts <seed>...`. Over the square
+ * (-2048..4096, a point every 128 m): the ground range and median, the steepest grade over 100 m, the share of its area
+ * under the sea level plus 1.5 m, the biome shares inside it, whether the ford (1030, 1030) is dry with its ground, and
+ * the distance from the ford to the coast (rays every 10 degrees, 100 m steps).
+ */
+import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
+import { seaLevel } from "../src/sim/world/island";
+import { biomeIds } from "../src/sim/world/world-plan";
+
+const min = -2048;
+const max = 4096;
+const ford = { x: 1030, y: 1030 };
+
+for (const seed of process.argv.slice(2).map(Number)) {
+	const heights: number[] = [];
+	let wet = 0;
+	let steepest = 0;
+	const shares = biomeIds.map(() => 0);
+	let count = 0;
+	for (let x = min; x <= max; x += 128)
+		for (let y = min; y <= max; y += 128) {
+			const h = coarseHeightAt(seed, x, y);
+			heights.push(h);
+			count++;
+			if (h < seaLevel + 1.5) wet++;
+			for (const [dx, dy] of [
+				[100, 0],
+				[0, 100],
+			] as const)
+				steepest = Math.max(
+					steepest,
+					Math.abs(coarseHeightAt(seed, x + dx, y + dy) - h) / 100,
+				);
+			const weights = biomeWeightsAt(seed, x, y);
+			weights.forEach((w, k) => {
+				shares[k] = (shares[k] ?? 0) + w;
+			});
+		}
+	heights.sort((a, b) => a - b);
+	const fordHeight = coarseHeightAt(seed, ford.x, ford.y);
+	let coast = Number.POSITIVE_INFINITY;
+	for (let degrees = 0; degrees < 360; degrees += 10)
+		for (let r = 100; r < 20000; r += 100)
+			if (
+				coarseHeightAt(
+					seed,
+					ford.x + Math.cos((degrees * Math.PI) / 180) * r,
+					ford.y + Math.sin((degrees * Math.PI) / 180) * r,
+				) <
+				seaLevel + 1
+			) {
+				coast = Math.min(coast, r);
+				break;
+			}
+	console.log(
+		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km`,
+	);
+}

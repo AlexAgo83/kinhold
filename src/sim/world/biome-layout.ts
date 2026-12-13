@@ -14,14 +14,6 @@ const coreY = 1024;
 /** The mean radius of the core, in metres, and how far noise bends it as a share of that. */
 const coreRadius = 8300;
 const coreBend = 0.2;
-/** Whatever the noise does, the start square (a box 4.8 km either side of its middle, the 8 km square and a margin) stay Thistlewake. */
-const squareX = 1024;
-const squareY = 1024;
-const squareHalf = 4800;
-/** So does the plan's furrow market, which the core may otherwise leave. */
-const marketX = 7158;
-const marketY = 3082;
-const marketNear = 1500;
 /** The width over which one biome fades into the next, in metres. */
 const fade = 900;
 /** The width of the foothills, over which the heights of two biomes blend (coarse-field.ts): a mountain edge is a slope, not a wall. */
@@ -66,20 +58,7 @@ export function layoutWeights(
 			(simplexNoise(seed, layerCore, x / 6000, y / 6000, 3) - 0.5) *
 				2 *
 				coreBend);
-	let core = 1 - smoothstep(-width / 2, width / 2, distance - radius);
-	const ex = Math.max(Math.abs(x - squareX) - squareHalf, 0);
-	const ey = Math.max(Math.abs(y - squareY) - squareHalf, 0);
-	const square = 1 - smoothstep(0, width / 2, Math.sqrt(ex * ex + ey * ey));
-	const mx = x - marketX;
-	const my = y - marketY;
-	const market =
-		1 -
-		smoothstep(
-			marketNear,
-			marketNear + width / 2,
-			Math.sqrt(mx * mx + my * my),
-		);
-	core = Math.max(core, square, market);
+	const core = 1 - smoothstep(-width / 2, width / 2, distance - radius);
 	if (core >= 1) return [0, 0, 0, 1];
 	const half = width / 2 / (Math.max(distance, 3000) * 1.5708);
 	const angle =

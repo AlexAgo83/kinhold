@@ -125,8 +125,8 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(1241209561);
-	expect(checksum(tile.pixels)).toBe(2048581564);
+	expect(checksum(tile.heights)).toBe(4121112694);
+	expect(checksum(tile.pixels)).toBe(492983664);
 	let low = 65535;
 	let high = 0;
 	for (const value of tile.heights) {
