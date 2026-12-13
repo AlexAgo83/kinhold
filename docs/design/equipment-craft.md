@@ -1,0 +1,150 @@
+# Making credible equipment for Kinhold
+
+How to model, fit and check the equipment of the figures. One sheet per object type; this first slice covers helmets.
+Every size is a real size in centimetres with its source, then the game size in "brim units" (the figure helmet's brim
+width, 0.343 m for the man and 0.339 m for the woman, so 1 cm is about 0.029 unit). The figures stand in the helmet
+frame of `src/render/figure-helmets.ts`: brim plane at height 0, front toward -Y.
+
+Sizes marked "replica" come from the listings of makers of reproductions, not from museum catalogues: they disagree by a
+few centimetres between makers and are used as a range. Nothing here is an invented number; when no source was found it
+says so.
+
+## The method
+
+1. Read the sheet of the object: real size, the traits that make it recognisable, its side silhouette.
+2. Fix the head first. The measured boxes in `tools/animation/references/body-*.json` count the leaning back, the hood and
+   the cloak as head: the box is 0.77 unit deep (26 cm) where a head with hair is 0.64 unit (22 cm). Every shell is built on
+   the box with its back capped at that depth (`load_envelope` in `tools/animation/build_helmet_variants.py`). Skipping this
+   shifts every shell backwards and gives the hump seen on the first caps.
+3. Build the silhouette before any detail: a dome, a cone or a cylinder sized from the sheet, on the widest head box between
+   the brim and the crown (the forehead stands out higher than the brim).
+4. Add the plates as ribs that follow the shell (`strap`), the openings cut through the shell (delete the faces and put a dark
+   backing behind), the bands and the crest. Bevel the hard edges a hair (0.5 cm, one segment, angle limited at 35 degrees)
+   so the metal catches the light on its edges.
+5. Look at `tools/worn-views.sh` (six angles on the standing figure, about 12 s per piece with the GPU) and tick the sheet's
+   check list. Nothing is delivered while a point is open; open points are written in `docs/design/character-idle.md`.
+
+## Check list used on every six-angle sheet
+
+- The silhouette in profile reads as the object with the picture filled black (the test that matters most: shape accounts
+  for most of how an object is recognised, see the shape-language article below).
+- The shell sits on the skull: no skin through the shell (forehead, ear), no floating part, back round, not a hump.
+- Every trait of the sheet is on the picture, and none is a flat box stuck on the surface.
+- Openings are cut through the shell and read as dark slots.
+- Plates and ribs touch the shell; bands have a believable thickness.
+- The CHECK lines of `tools/build-helmets.sh` give the penetration (target under 10 mm) and the smallest gap.
+
+## Head sizes (all helmets)
+
+| Size | Value | Source |
+| --- | --- | --- |
+| Head breadth, adult men | 15 cm (5th percentile), 16 cm (median), 17 cm (95th percentile) | City University of Hong Kong anthropometry tables, https://personal.cityu.edu.hk/meachan/Online%20Anthropometry/Chapter2/Ch2-27.htm |
+| Clearance for protective helmets | 3.5 cm over the ears, up to 9 cm in total on the breadth | same tables |
+| Head depth with hair | about 22 cm (0.64 unit), measured against the figures | Kinhold, `body-*.json` after the cap |
+| Why circumference is the sizing key | helmets are sized by head circumference with length and breadth as secondary values | RAF aircrew anthropometric survey, Cranfield ARC R&M 3773, https://reports.aerade.cranfield.ac.uk/bitstream/1826.2/3052/1/arc-rm-3773.pdf |
+
+## Nasal helm (item `nasal-helm`, mesh `helmet-crest`)
+
+Real sizes
+- Gjermundbu type (the only complete helmet of the Viking Age): shell 23 to 24 cm high, 19 to 20 cm from ear to ear, 22 to
+  23 cm from front to back, 61 cm of circumference, nasal bar about 7 cm. Replicas: https://www.historicalreproductions.com/the-gjermundbu-helmet.html,
+  https://indianmedievalarmour.com/product/gjermundbu-helmet/, https://www.medieval-fightclub.com.au/gjermundbu-helm-battle-ready-scandinavian-helmet/.
+  The original has no published measurements in the sources found; its history is at https://en.wikipedia.org/wiki/Gjermundbu_helmet.
+- Norman nasal helm: conical crown, a single strip of metal for the nose, often built like a spangenhelm (a frame with
+  plates), used until the second half of the 13th century. https://en.wikipedia.org/wiki/Nasal_helmet,
+  https://www.historyhit.com/medieval-helmets-of-the-11-12-centuries/. A replica listing gives 7 in (18 cm) over all and
+  a 3.5 in (9 cm) nasal bar.
+
+Game size: shell 0.70 unit high (24 cm), 0.58 wide, 0.64 deep, nasal bar 0.20 long.
+
+Traits that make it recognisable
+- A cone rising to a point (not a dome); the 12th century round-topped nasal helms came later.
+- A brow band round the base, ribs from the band to the tip.
+- A nasal bar from the brow down the nose.
+- A neck guard: the back of the shell drops lower than the front.
+- Optional horsehair crest along the ridge.
+
+Side silhouette: an arch with its tip above the middle of the head, the front edge dropping straight to the brow, the back
+edge sloping lower than the front.
+
+Mistakes to avoid
+- A round dome (it reads as a cap): this was the second version, rejected.
+- A neck guard made of a plank standing behind the shell: it floats; make it the shell's own lower back edge.
+- A nasal bar that follows the head box: the nose is not in the box, push the bar 0.11 unit in front of the forehead.
+
+## Great helm (item `great-helm`, mesh `helmet-great`)
+
+Real sizes
+- 13th century great helm replicas: 33 to 34 cm high, base about 27 by 21 cm, eye slit 10 to 15 cm long and 1 to 1.6 cm
+  wide, 2.3 to 4 kg, plates of 1.6 mm riveted together; a museum comparison (Bolzano type) gives 29 cm at the front and
+  21.5 cm at the back. Sources: https://www.castlesarmour.ru/en/blog/Topfhelm and replica listings (Red Knight,
+  Outfit4Events, Medieworld). The figures vary by a centimetre or two between makers.
+
+Game size: 1.0 unit high (34 cm), 0.80 by 0.62 at the base, slit 0.04 high.
+
+Traits that make it recognisable
+- A cylindrical crown with a flat or slightly rounded top (conical "sugarloaf" tops came in the middle of the century).
+- A narrow horizontal eye slit, a vertical bar in the middle of the face, breath holes below the slit or on one side.
+- Reinforcing bands (brow, crown, neck rim) and rivets along the seams.
+- It covers the whole head down to the neck.
+
+Side silhouette: a tall upright cylinder, slightly narrower at the neck, the face flat or slightly pointed, not barrel-shaped.
+
+Mistakes to avoid
+- A barrel with a belly at the forehead (the 2026-12-13 version): keep the sides almost vertical.
+- A slit made of a flat dark box stuck on the shell: cut the faces and put a dark backing behind, as `great()` does.
+- A slit as wide as the face and as tall as a hand: 10 to 15 cm long, 1 to 1.6 cm high.
+
+## Leather arming cap (item `leather-cap`, mesh `helmet-leather`)
+
+Real sizes: no historical measurements found. Reproductions are quilted caps of cotton or linen, filled, lined, closing with
+ties under the chin and covering the top and back of the head (https://www.medievalcollectibles.com/product/medieval-arming-cap/).
+Ear flaps and a rolled brim are style choices, not documented facts.
+
+Game size: dome as high as the head plus 1.5 cm, rolled brim 1.5 cm thick.
+
+Traits: a round padded dome, quilting seams from the crown down, a thick rolled brim, ear flaps hanging past the ears, a
+cord to tie under the chin.
+
+Mistakes to avoid: stepped slabs for the flaps (taper the plates and add the cord); a dome higher than the head (a mitre).
+
+## Mail coif (item `mail-coif`, mesh `helmet-coif`)
+
+Real sizes: no measurements found in this pass. Use the head sizes above plus 2 cm of ease, the face opening an oval from
+the brow to the chin, the drape to the shoulders.
+Traits: a hood of rings with an oval face opening, falling over the shoulders. Mistakes: a smooth sleeve (the pattern of
+rings must show in the texture), an opening that cuts the brow.
+
+## Iron skullcap (item `iron-cap`, mesh `helmet-skullcap`)
+
+Real sizes: no measurements found in this pass; treat it as the nasal helm without the cone and the nasal bar.
+Traits: a low pointed dome of iron, a riveted brow band, ribs meeting at a knob. Mistakes: a thick bright rim that reads as a
+ring stuck on the shell.
+
+## Beast skull crown (item `skull-crown`, mesh `helmet-skull`)
+
+Real sizes: no bovine skull proportions found; a printed bull skull mask has horns of about 16 cm. This is a fantasy piece:
+note that horned helmets are not documented for the Viking Age (https://www.history.com/news/did-vikings-really-wear-horned-helmets;
+the Vendel helmets carry boar and bird crests, https://historiska.se/en/explore-history/history-hub/3d-vendel-helmets/), so the horns
+are a design choice for the beast, not a historical claim.
+Traits: a long snout, sunken sockets under a heavy brow, a row of teeth, thick curved horns.
+Mistakes: a plain white dome with two black dots (the first version); a snout that opens the shell and shows the head.
+
+## References for the method
+
+- Shape language and silhouette: https://rocketbrush.com/blog/shape-language-in-game-character-design-how-to-make-characters-readable-and-consistent
+- Hard-surface bevels and weighted normals (a bevel plus a Weighted Normal modifier cleans the shading of the edges):
+  https://80.lv/articles/hard-surface-modeling-tips-tricks-for-creating-a-vintage-quirky-looking-gun. Not applied yet.
+- Boolean difference for cut-outs, applied without a context override in background scripts (a known error with an override):
+  https://docs.blender.org/api/4.2/bpy.types.BooleanModifier.html. The slits are cut by deleting faces for now.
+- Shrinkwrap with an offset to follow a head, with a vertex group to keep the shape of the top. Not applied yet: the shells
+  follow the measured head boxes.
+
+## Open points after the first helmet pass
+
+- Great helm: barrel-shaped sides.
+- Nasal helm: the nasal bar leaves the nose at an angle.
+- Skull crown: plain white, heavy horns.
+- Penetration above 10 mm for the skullcap and the nasal helm (a front box wider than the skin).
+- Weighted normals and the shrinkwrap fit are not used yet.
+- Sheets for armour, weapons and shields are the next slices.
