@@ -291,7 +291,7 @@ def crest_dome():
         DOME_TOP[0], DOME_EXP[0] = None, 2.4
 
 
-GREAT_TOP, GREAT_BOTTOM, GREAT_BACK, GREAT_FRONT = 0.62, -0.37, 0.09, 0.33
+GREAT_TOP, GREAT_BOTTOM, GREAT_BACK, GREAT_FRONT = 0.64, -0.37, 0.09, 0.33
 
 
 def great():
@@ -301,7 +301,7 @@ def great():
     m = Mesh()
     cx, cy, _, _ = envelope(0.2)
     half_w, half_d = 0.38, GREAT_FRONT
-    top, bottom = 0.70, -0.46
+    top, bottom = GREAT_TOP, GREAT_BOTTOM
 
     def ring(z, g=0.0, k_extra=0.0):
         """The cylinder's cross-section: a rounded rectangle (superellipse), rounded off over the last 4 cm of the crown."""
@@ -319,7 +319,7 @@ def great():
     zs = sorted({top, top - 0.02, top - 0.06, top - 0.1, 0.4, 0.2, 0.13, 0.07, -0.1, -0.3, bottom}, reverse=True)
     loft(m, "iron", zs, 0.0, ring_fn=lambda z, g: ring(z))
     # Bands at the brow, the crown and the neck, proud of the plates; rivets are the ribs below.
-    for z1, z0 in ((0.24, 0.16), (0.64, 0.58), (-0.4, -0.46)):
+    for z1, z0 in ((0.24, 0.16), (top - 0.06, top - 0.12), (bottom + 0.06, bottom)):
         loft(m, "steel", levels(z1, z0, 2), 0.014, close_top=False, ring_fn=lambda z, g: ring(z, g))
     # The eye slit, cut through the plate between the levels 0.13 and 0.07, with a dark backing.
     front_y = cy - half_d
@@ -459,20 +459,12 @@ os.makedirs(out, exist_ok=True)
 if os.environ.get("KH_HELMET_SWEEP"):
     # KH_HELMET_SWEEP=1: every candidate of the great helm's top and bottom in one run, measures only, nothing exported.
     skin = ROWS[0][0]
-    for name, build, rises, exps in (("leather", leather, (0.0, 0.015, 0.03, 0.045), (3.0, 4.0)),
-                                     ("skullcap", skullcap, (0.0, 0.015, 0.03, 0.045), (3.0, 4.0)),
-                                     ("crest", crest, (0.06, 0.09, 0.12, 0.15), (2.4, 3.0))):
-        for rise in rises:
-            for exp in exps:
-                CAP[name] = (rise, exp)
-                bpy.ops.wm.read_factory_settings(use_empty=True)
-                print("CHECK sweep", name, "rise", rise, "exp", exp, "over the skin", round((TOP + rise - skin) * 34.3, 1), "cm")
-                measure(build())
-    for gt in (0.58, 0.62, 0.66):
-        GREAT_TOP = gt
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        print("CHECK sweep great top", gt, "over the skin", round((gt - skin) * 34.3, 1), "cm")
-        measure(great())
+    for gt in (0.62, 0.64, 0.66, 0.68, 0.70):
+        for gb in (-0.34, -0.37, -0.40):
+            GREAT_TOP, GREAT_BOTTOM = gt, gb
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            print("CHECK sweep great top", gt, "bottom", gb, "over the skin", round((gt - skin) * 34.3, 1), "cm height", round((gt - gb) * 34.3, 1), "cm")
+            measure(great())
     sys.exit(0)
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     if only and variant not in only:
