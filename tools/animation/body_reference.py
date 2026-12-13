@@ -1,4 +1,4 @@
-"""Measure the real bodies of the game for the items that are worn on them: the head, neck and shoulders of a figure.
+"""Measure the real bodies of the game for the items that are worn or carried on them: the head, and the bones and torso.
 
 Run through Blender 4.2 or later, on the built figure of a body:
 blender -b --python-exit-code 1 -P tools/animation/body_reference.py -- FIGURE.glb OUT.json
@@ -8,7 +8,8 @@ and the bare skin, and writes the envelope of the body in the helmet frame, the 
 the helmet's brim width is 1, its brim plane is height 0, the front is toward -Y, x grows to the figure's left.
 `rows` give, from the head down to the shoulders, the box the skin fills
 (the box it fills at that height: x0..x1 across, y0..y1 front to back). Every length is in helmet units: multiply by `brim_m` for metres.
-Every line starting with CHECK is a measure.
+`bones` (head and tail of every bone), `torso` (the clothed torso box per height) and `sole_z` are in metres, in the
+figure's own frame; tools/animation/proportions.py reads them. Every line starting with CHECK is a measure.
 """
 
 import json
@@ -74,6 +75,32 @@ neck = [r for r in rows if -0.55 < r["z"] < -0.4]
 for r in rows[::5]:
     print("CHECK row z", r["z"], "x", r["x0"], r["x1"], "y", r["y0"], r["y1"])
 print("CHECK neck width", round(max(r["x1"] - r["x0"] for r in neck), 3) if neck else None, "units")
+
+
+def landmarks():
+    """The rest of the body in metres, in the figure's frame (z up, front toward -Y, x to the figure's left): the
+    head and tail of every bone (hands, forearms, hips, spine, feet: where a grip, a sheath or a strap goes) and,
+    every 5 cm, the box the clothed torso fills (the shoulders, the waist, the back plane for a pack)."""
+    rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    bones = {b.name: {"head": [round(v, 3) for v in rig.matrix_world @ b.head_local],
+                      "tail": [round(v, 3) for v in rig.matrix_world @ b.tail_local]} for b in rig.data.bones}
+    clothes = [o for o in bpy.data.objects if o.type == "MESH" and o.name in ("garment-tunic", "garment-shirt", "garment-trousers")]
+    # Inside the arms: the torso, not the sleeves.
+    cloud = [p for p in world_points(clothes) if abs(p.x) < 0.24]
+    bottom = min(p.z for p in world_points([o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("skin")]))
+    torso = []
+    z = bottom + 0.3
+    while z < max(p.z for p in cloud):
+        near = [p for p in cloud if z <= p.z < z + 0.05]
+        if near:
+            torso.append({"z": round(z + 0.025, 3), "x0": round(min(p.x for p in near), 3), "x1": round(max(p.x for p in near), 3),
+                          "y0": round(min(p.y for p in near), 3), "y1": round(max(p.y for p in near), 3)})
+        z += 0.05
+    return {"bones": bones, "torso": torso, "sole_z": round(bottom, 3)}
+
+
+body = landmarks()
+print("CHECK bones", len(body["bones"]), "torso rows", len(body["torso"]), "sole", body["sole_z"])
 with open(output, "w") as f:
-    json.dump({"brim_m": round(brim, 4), "step": STEP, "rows": rows}, f, separators=(",", ":"))
+    json.dump({"brim_m": round(brim, 4), "step": STEP, "rows": rows, **body}, f, separators=(",", ":"))
 print("CHECK wrote", output, len(rows), "rows")
