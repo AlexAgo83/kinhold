@@ -1,9 +1,14 @@
 // The biome names and the legend of the World tab.
 import { layoutWeights } from "../sim/world/biome-layout";
+import { islandLand } from "../sim/world/island";
 import { type BiomeId, biomeIds } from "../sim/world/world-plan";
 import type { PlainMessage } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { biomeColours } from "./world-field";
+
+/** Whether a point of the seed's island is mostly sea (under half land). */
+export const atSea = (seed: number, x: number, y: number) =>
+	islandLand(seed, x, y) < 0.5;
 
 /** The biome that weighs most at a point of the seed's layout (biome-layout.ts), for the labels of the map. */
 export function seededBiome(seed: number, x: number, y: number): BiomeId {
