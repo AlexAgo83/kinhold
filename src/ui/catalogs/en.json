@@ -86,6 +86,7 @@
 	"hudTrees": "Trees",
 	"hudFlora": "Flora",
 	"hudPostProcessing": "Post-processing",
+	"hudCopyView": "Copy the view",
 	"hudTileStreaming": "Tile streaming",
 	"hudMilliseconds": "{value} ms",
 	"hudTerrain": "Terrain",
