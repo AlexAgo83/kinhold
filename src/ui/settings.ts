@@ -90,6 +90,8 @@ export type Settings = {
 	peaceful: boolean;
 	/** Developer: a plain right click on the ground puts the lead there at once. */
 	teleport: boolean;
+	/** Developer: the world map shows the whole island, without the fog of war. */
+	revealMap: boolean;
 	sound: SoundLevels;
 	playlist: PlaylistSettings;
 	camera: CameraSettings;
@@ -133,6 +135,7 @@ export function loadSettings(
 		startWithThree: stored.startWithThree === true,
 		peaceful: stored.peaceful === true,
 		teleport: stored.teleport === true,
+		revealMap: stored.revealMap === true,
 		sound: loadSound(stored.sound),
 		playlist: loadPlaylist(stored.playlist, playlistTracks),
 		camera: loadCamera(stored.camera),
@@ -360,6 +363,7 @@ export function settingsDialog(
 		settings.startWithThree = false;
 		settings.peaceful = false;
 		settings.teleport = false;
+		settings.revealMap = false;
 		Object.assign(settings.sound, defaultSound);
 		Object.assign(settings.playlist, loadPlaylist());
 		Object.assign(settings.camera, defaultCamera);

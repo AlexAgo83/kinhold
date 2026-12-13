@@ -75,6 +75,7 @@ export function worldMapSession(deps: {
 	keyLabelChanged: (label: string) => void;
 	/** The field of the seed, if the session already has it; computed in slices on the first opening otherwise. */
 	field?: Field;
+	revealMap?: () => boolean;
 }) {
 	let translator = deps.translator;
 	const panel = worldMapPanel({
@@ -99,14 +100,12 @@ export function worldMapSession(deps: {
 	const picture = document.createElement("canvas");
 	picture.width = picture.height = mapSide;
 	const pictureContext = picture.getContext("2d");
-
 	const view: MapView = { x: 0, y: 0, metresPerPixel: 1 };
 	const viewport = { width: 1, height: 1 };
 	let ratio = 1;
 	let fitted = false;
 	let dirty = true;
 	let dragging: { id: number; x: number; y: number } | undefined;
-
 	let image: ReturnType<typeof worldMapImage> | undefined;
 	let imageData: ImageData | undefined;
 	let loading = false;
@@ -249,9 +248,10 @@ export function worldMapSession(deps: {
 		context.fillStyle = `rgb(${parchment.join(",")})`;
 		context.fillRect(0, 0, viewport.width, viewport.height);
 		if (image && pictureContext) {
-			const tiles = exploredCount(deps.knowledge.explored);
+			const reveal = deps.revealMap?.() === true;
+			const tiles = reveal ? -2 : exploredCount(deps.knowledge.explored);
 			if (tiles !== drawnTiles) {
-				const buffer = image.compose(deps.knowledge.explored);
+				const buffer = image.compose(deps.knowledge.explored, reveal);
 				imageData ??= new ImageData(buffer, mapSide, mapSide);
 				pictureContext.putImageData(imageData, 0, 0);
 				drawnTiles = tiles;

@@ -656,6 +656,7 @@ export async function startRegionSession(
 		translator,
 		seed: worldSeed,
 		knowledge: exploring.knowledge,
+		revealMap: () => settings.revealMap,
 		where: () => {
 			const at = view?.placements()[leader];
 			mapWhere.company = at?.position;

@@ -87,6 +87,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-map-image-labels.ts](../src/app/world-map-image-labels.ts)
 - [src/app/world-map-image-lines.ts](../src/app/world-map-image-lines.ts)
 - [src/app/world-map-image.ts](../src/app/world-map-image.ts) +test +scenario
+- [src/app/world-map-reveal.scenario.test.ts](../src/app/world-map-reveal.scenario.test.ts)
 - [src/app/world-map-session.ts](../src/app/world-map-session.ts)
 - [src/app/world-map-view.ts](../src/app/world-map-view.ts) +test
 - [src/app/world-map.ts](../src/app/world-map.ts) +test
@@ -342,6 +343,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/settings-camera.ts](../src/ui/settings-camera.ts)
 - [src/ui/settings-playlist.ts](../src/ui/settings-playlist.ts) +test
 - [src/ui/settings-range.ts](../src/ui/settings-range.ts)
+- [src/ui/settings-reveal.test.ts](../src/ui/settings-reveal.test.ts)
 - [src/ui/settings-sections.ts](../src/ui/settings-sections.ts)
 - [src/ui/settings-sound.ts](../src/ui/settings-sound.ts) +test
 - [src/ui/settings-stepper.ts](../src/ui/settings-stepper.ts)

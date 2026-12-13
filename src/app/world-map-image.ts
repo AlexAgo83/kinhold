@@ -261,11 +261,14 @@ export function worldMapImage(field: Field, seed: number, side = mapSide) {
 		side,
 		terrain,
 		/** The map for what is explored now; the same buffer every time, rewritten only when the mask grew. */
-		compose(explored: Explored) {
-			const count = exploredCount(explored);
+		compose(explored: Explored, reveal = false) {
+			const count = reveal ? -2 : exploredCount(explored);
 			if (count !== drawn) {
-				paintFog(explored, fog);
-				composeFog(terrain, fog, side, picture);
+				if (reveal) picture.set(terrain);
+				else {
+					paintFog(explored, fog);
+					composeFog(terrain, fog, side, picture);
+				}
 				drawn = count;
 			}
 			return picture;
