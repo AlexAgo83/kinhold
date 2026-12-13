@@ -406,7 +406,7 @@ function segmentDistanceSquared(
 	return px * px + py * py;
 }
 
-export function nearest(index: Index, x: number, y: number): number {
+function nearest(index: Index, x: number, y: number): number {
 	const list =
 		index.cells[cellOf(y, planMinY) * gridSide + cellOf(x, planMinX)];
 	if (!list) return Number.POSITIVE_INFINITY;
@@ -486,7 +486,7 @@ function seededLines(seed: number): Line[] {
 /** The routed course of each line, kept because roads are indexed twice (road reach and grade reach) from the same routes. */
 const routedLines = new Map<string, Point[]>();
 
-export function buildIndex(
+function buildIndex(
 	seed: number,
 	lines: readonly Line[],
 	firstLine: number,
