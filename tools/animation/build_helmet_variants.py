@@ -243,29 +243,44 @@ def leather_dome():
 
 
 def coif():
-    # A close hood: rounded over the crown (the shared crown is too low for a drape), face opening about 15 by 18 cm.
-    CROWN_H[0] = 0.045
+    # A close hood: rounded over the crown, a rolled oval opening for the face and a mantle that flares over the shoulders.
+    global RING
+    CROWN_H[0], RING = 0.045, 48
     try:
         return coif_hood()
     finally:
-        CROWN_H[0] = 0.015
+        CROWN_H[0], RING = 0.015, 16
 
 
 def coif_hood():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    drape = lambda z: 0.014 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4))
-    loft(m, "mail", dome_levels(top, -0.5, 18), drape)
-    # Rows of mail: thin proud bands round the drape and the brow, so the hood reads as rings and not as a sheet.
-    for z in (0.02, -0.30, -0.37, -0.44):
+    drape = lambda z: 0.014 if z > -0.2 else (0.02 + 0.09 * min(1.0, (-0.2 - z) / 0.3))
+    loft(m, "mail", dome_levels(top, -0.5, 20), drape)
+    # Rows of mail: thin bands round the mantle and the brow, so the hood reads as rings and not as a sheet.
+    for z in (0.02, -0.28, -0.35, -0.42):
         loft(m, "steel", levels(z + 0.008, z - 0.008, 2), lambda zz: drape(zz) + 0.008, close_top=False)
     cx, cy, hx, hy = envelope(0.0)
+    zc, a, b = -0.07, hx * 0.85, 0.26
+    # The opening for the face: the faces of the front inside the oval go (the rings are fine, so the edge is near-smooth),
+    # and a steel cord is laid on the oval, a little proud, to cover the cut.
     cut = []
     for face in list(m.bm.faces):
         c = face.calc_center_median()
-        if c.y < cy - hy * 0.4 and ((c.x - cx) / (hx * 0.85)) ** 2 + ((c.z + 0.07) / 0.26) ** 2 < 1:
+        if c.y < cy - hy * 0.4 and ((c.x - cx) / a) ** 2 + ((c.z - zc) / b) ** 2 < 0.94:
             cut.append(face)
     bmesh.ops.delete(m.bm, geom=cut, context="FACES_ONLY")
+    pts = []
+    for k in range(40):
+        t = 2 * pi * k / 40
+        x, z = cx + a * cos(t), zc + b * sin(t)
+        ex, ey, ehx, ehy = envelope(z)
+        inside = max(0.0, 1 - ((x - ex) / max(ehx, 0.05)) ** 2)
+        pts.append(Vector((x, ey - (ehy + drape(z)) * inside ** 0.5 - 0.006, z)))
+    for p0, p1 in zip(pts, pts[1:] + pts[:1]):
+        d = p1 - p0
+        turn = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+        m.tube("steel", 0.016, 0.016, d.length, tuple((p0 + p1) / 2), segments=5, turn=turn, caps=True)
     return m.object("helmet-coif")
 
 
@@ -405,7 +420,8 @@ def skull():
         # A nostril on the snout.
         m.ball("slit", 0.016, (cx + side * 0.04, surface(0.12) + 0.002, 0.13), scale=(1, 0.4, 1.4))
         # Thick horns rising from above the temples, bending out then up.
-        x, z = cx + side * (hx + 0.02), 0.34
+        # The horns grow out of the shell above the temples: the root sits in the bone, 1.5 cm inside its surface.
+        x, z = cx + side * (envelope(0.2)[2] + 0.03 - 0.015), 0.2
         for angle, length, r1, r2 in ((70, 0.13, 0.07, 0.06), (40, 0.14, 0.06, 0.05), (10, 0.14, 0.05, 0.036), (-20, 0.13, 0.036, 0.02), (-45, 0.1, 0.02, 0.008)):
             a = radians(angle)
             dx, dz = side * sin(a), cos(a)
