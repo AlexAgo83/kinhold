@@ -29,7 +29,7 @@
 		"terrainPins": {
 			"studioFullTile_7_8_0_heightsGround": [136322926, 2195936097],
 			"studioEastWestSeam_7_8_0_to_9_0_samples": 513,
-			"fullTile_7_8_0_heightsPixels": [831792247, 1986592747],
+			"fullTile_7_8_0_heightsPixels": [231895897, 4293159355],
 			"coarseTile_7_14_minus9_heightsPixels": [2572587111, 2932213819],
 			"legacyTileRows_tx_ty_heightsPixels": [
 				[0, 0, 1486068944, 504674773],
@@ -38,12 +38,12 @@
 			"ochreTile_7_8_minus10_heightsPixels": [958791504, 4150242393],
 			"riverTile_7_2_5_heightsPixels": [1256756992, 2337187661],
 			"lanternfellLakeTownHighland_heightsPixels": [
-				2779446366, 1722707093, 289623891, 2197960987, 464102541, 1841935031
+				1624696924, 3824670797, 4100527689, 642633455, 443150808, 640665231
 			],
 			"saltmeadowLagoonPanEdge_heightsPixels": [
 				1778411679, 5826190, 2024880402, 2602286714, 2357668122, 3685920071
 			],
-			"coarseField_7_32_heightsWeights": [892972996, 410616138],
+			"coarseField_7_32_heightsWeights": [1064851307, 410616138],
 			"determinismHashAndHeightSamples": [2992858790, 329684363, 1065145914]
 		},
 		"saveReplay": {

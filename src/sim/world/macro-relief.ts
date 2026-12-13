@@ -10,7 +10,7 @@ import { planMaxX, planMinX, planMinY } from "./world-plan";
  * its own ranges to cross and its own bowls to fill, and the rivers (river-route.ts) are routed round the
  * chains and gather in the basins. It fades to nothing on the start square and over 2 km round it, like the
  * rest of what the seed moves, and uses only the exact operations of the determinism kit (no exp, sin or
- * cos: the chains are segments and the falloffs are smoothsteps).
+ * cos: the chains are polylines and the falloffs are smoothsteps).
  */
 const chains = 4;
 const basins = 4;
@@ -35,8 +35,18 @@ function drawn(seed: number) {
 	if (known) return known;
 	const list: Chain[] = [];
 	for (let index = 0; index < chains; index++) {
-		const x = inPlan(hashUnit(seed, layerChain, index, 0), planMinX, planMaxX - planMinX, 5000);
-		const y = inPlan(hashUnit(seed, layerChain, index, 1), planMinY, planHeight, 5000);
+		const x = inPlan(
+			hashUnit(seed, layerChain, index, 0),
+			planMinX,
+			planMaxX - planMinX,
+			5000,
+		);
+		const y = inPlan(
+			hashUnit(seed, layerChain, index, 1),
+			planMinY,
+			planHeight,
+			5000,
+		);
 		// A direction from two signed draws, normalised: no cosine, so every engine agrees.
 		let dx = hashUnit(seed, layerChain, index, 2) * 2 - 1;
 		let dy = hashUnit(seed, layerChain, index, 3) * 2 - 1;
@@ -48,8 +58,12 @@ function drawn(seed: number) {
 		const points: [number, number][] = [];
 		for (let k = 0; k < 5; k++) {
 			const along = (k / 4) * 2 - 1;
-			const side = (hashUnit(seed, layerChain, index, 10 + k) * 2 - 1) * half * 0.4;
-			points.push([x + dx * half * along - dy * side, y + dy * half * along + dx * side]);
+			const side =
+				(hashUnit(seed, layerChain, index, 10 + k) * 2 - 1) * half * 0.4;
+			points.push([
+				x + dx * half * along - dy * side,
+				y + dy * half * along + dx * side,
+			]);
 		}
 		list.push({
 			points,
@@ -60,8 +74,18 @@ function drawn(seed: number) {
 	const bowls: Basin[] = [];
 	for (let index = 0; index < basins; index++)
 		bowls.push({
-			x: inPlan(hashUnit(seed, layerBasin, index, 0), planMinX, planMaxX - planMinX, 4000),
-			y: inPlan(hashUnit(seed, layerBasin, index, 1), planMinY, planHeight, 4000),
+			x: inPlan(
+				hashUnit(seed, layerBasin, index, 0),
+				planMinX,
+				planMaxX - planMinX,
+				4000,
+			),
+			y: inPlan(
+				hashUnit(seed, layerBasin, index, 1),
+				planMinY,
+				planHeight,
+				4000,
+			),
 			radius: 2200 + hashUnit(seed, layerBasin, index, 2) * 2200,
 			depth: 25 + hashUnit(seed, layerBasin, index, 3) * 25,
 		});
@@ -98,12 +122,14 @@ export function macroRelief(seed: number, x: number, y: number): number {
 			}
 		}
 		// The edge is warped by noise so that it is never a straight line.
-		const warp = 0.7 + 0.6 * valueNoise(seed, layerEdge + index, x / 900, y / 900);
+		const warp =
+			0.7 + 0.6 * valueNoise(seed, layerEdge + index, x / 900, y / 900);
 		const distance = Math.sqrt(best) * warp;
 		if (distance >= chain.reach) continue;
 		// The crest falls away at both ends and rises and sags along the spine.
 		const taper = smoothstep(0, 0.2, spine) * (1 - smoothstep(0.8, 1, spine));
-		const swell = 0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
+		const swell =
+			0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
 		const slope = 1 - smoothstep(0, chain.reach, distance);
 		height += chain.crest * taper * swell * slope * slope;
 	}
