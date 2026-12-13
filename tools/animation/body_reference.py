@@ -39,6 +39,17 @@ def world_points(objects):
 source, output = sys.argv[sys.argv.index("--") + 1:][:2]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
+# The import leaves the figure in the pose the file ends on (a sneak, leaning forward). Pieces are looked at and worn in the
+# idle stance, so the reference is read in it too, the same way tools/animation/render_worn_views.py puts the figure.
+rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+idle = bpy.data.actions.get("Idle_rig")
+if idle is not None:
+    rig.animation_data_create().action = idle
+    if getattr(idle, "slots", None):
+        rig.animation_data.action_slot = idle.slots[0]
+    bpy.context.scene.frame_set(int(idle.frame_range[0]))
+else:
+    rig.data.pose_position = "REST"
 bpy.context.view_layer.update()
 helmet = next(o for o in bpy.data.objects if o.name == "garment-helmet")
 meshes = [helmet, *[c for c in helmet.children_recursive if c.type == "MESH"]]
@@ -102,5 +113,5 @@ def landmarks():
 body = landmarks()
 print("CHECK bones", len(body["bones"]), "torso rows", len(body["torso"]), "sole", body["sole_z"])
 with open(output, "w") as f:
-    json.dump({"brim_m": round(brim, 4), "step": STEP, "rows": rows, **body}, f, separators=(",", ":"))
+    json.dump({"pose": "idle" if idle is not None else "rest", "brim_m": round(brim, 4), "step": STEP, "rows": rows, **body}, f, separators=(",", ":"))
 print("CHECK wrote", output, len(rows), "rows")

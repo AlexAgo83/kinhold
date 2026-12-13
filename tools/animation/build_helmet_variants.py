@@ -31,6 +31,9 @@ def lerp(a, b, t):
     return a + (b - a) * t
 
 
+HEAD_TOP = 0.30
+
+
 def load_envelope():
     """The union of the two bodies' heads: z -> (centre x, centre y, half x, half y), smoothed, with a neck and the
     shoulders below the last measured row."""
@@ -44,7 +47,12 @@ def load_envelope():
                             min(row["y0"], old[2]) if old else row["y0"], max(row["y1"], old[3]) if old else row["y1"]]
     zs = sorted(boxes, reverse=True)
     # The head rows end at the jaw: the rows under it are the measured jaw boxes narrowing to the neck.
-    rows = [(z, *boxes[z]) for z in zs if z >= -0.15]
+    # The skin's top is HEAD_TOP (body_reference.py prints "head height" 0.301 and 0.299 for the two bodies, read in the idle
+    # stance the sheets are rendered in); the banded rows above it are the band's own noise. The row at the top is the crown
+    # in small, so the rounded top starts there. The chin is near -0.41; the rows under -0.31 are the neck and the collar.
+    rows = [(z, *boxes[z]) for z in zs if -0.31 <= z <= HEAD_TOP - 0.01]
+    z1, x0, x1, y0, y1 = rows[0]
+    rows.insert(0, (HEAD_TOP, (x0 + x1) / 2 - (x1 - x0) * 0.22, (x0 + x1) / 2 + (x1 - x0) * 0.22, (y0 + y1) / 2 - (y1 - y0) * 0.22, (y0 + y1) / 2 + (y1 - y0) * 0.22))
     # The measured boxes count the figure's back (hood, cloak, leaning neck) as head: the box is 0.77 deep where a head
     # is about 0.64 (22 cm with hair). Keep the front, and cap the back at that depth, so the shells centre on the skull.
     rows = [(z, x0, x1, y0, min(y1, y0 + 0.64)) for z, x0, x1, y0, y1 in rows]
@@ -56,8 +64,8 @@ def load_envelope():
     rows = smooth
     # Under the jaw: the neck, then the shoulders (a drape for the coif; a gap the helmets do not use).
     cx = (rows[-1][1] + rows[-1][2]) / 2
-    rows += [(-0.3, cx - 0.17, cx + 0.17, -0.12, 0.2), (-0.55, cx - 0.2, cx + 0.2, -0.14, 0.2),
-             (-0.95, cx - 0.5, cx + 0.5, -0.3, 0.3), (-1.3, cx - 0.62, cx + 0.62, -0.32, 0.34)]
+    rows += [(-0.42, cx - 0.17, cx + 0.17, -0.12, 0.2), (-0.7, cx - 0.2, cx + 0.2, -0.14, 0.2),
+             (-1.1, cx - 0.5, cx + 0.5, -0.3, 0.3), (-1.45, cx - 0.62, cx + 0.62, -0.32, 0.34)]
     return rows
 
 
@@ -73,7 +81,7 @@ DOME_BASE = 0.0
 DOME_TOP = [None]
 DOME_EXP = [2.4]
 # Crown rise above the head's top and the dome exponent per cap: swept in one run (KH_HELMET_SWEEP), then fixed here.
-CAP = {"leather": (0.015, 3.0), "skullcap": (0.03, 4.0), "crest": (0.06, 1.4)}  # leather and skullcap: the crown rise only
+CAP = {"leather": (0.015, 3.0), "skullcap": (0.03, 4.0), "crest": (0.12, 1.4)}  # leather and skullcap: the crown rise only
 CREST_FLARE = 0.04  # how much further off the head the cone stands at the crown than at the brow
 CREST_GAP = 0.018  # the nasal helm stands this far off the skin all round
 SKULL_DROP = 0.0  # how far the back of the iron cap hangs lower than the front
@@ -219,7 +227,7 @@ def leather_dome():
             row = []
             for j in range(5):
                 phi = (j / 4 - 0.5) * 2 * half / max(ehy, 0.1)
-                row.append(m.bm.verts.new(Vector((ex + side * (ehx + 0.03) * cos(phi), ey + (ehy + 0.03) * sin(phi), z))))
+                row.append(m.bm.verts.new(Vector((ex + side * (ehx + 0.045) * cos(phi), ey + (ehy + 0.045) * sin(phi), z))))
             rows.append(row)
         for r0, r1 in zip(rows, rows[1:]):
             for j in range(4):
@@ -247,9 +255,9 @@ def coif_hood():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
     drape = lambda z: 0.014 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4))
-    loft(m, "mail", dome_levels(top, -0.62, 20), drape)
+    loft(m, "mail", dome_levels(top, -0.5, 18), drape)
     # Rows of mail: thin proud bands round the drape and the brow, so the hood reads as rings and not as a sheet.
-    for z in (0.02, -0.28, -0.36, -0.44, -0.52):
+    for z in (0.02, -0.30, -0.37, -0.44):
         loft(m, "steel", levels(z + 0.008, z - 0.008, 2), lambda zz: drape(zz) + 0.008, close_top=False)
     cx, cy, hx, hy = envelope(0.0)
     cut = []
@@ -276,9 +284,9 @@ def skullcap_dome():
     a thin rolled rim with a row of rivets round it."""
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    loft(m, "iron", dome_levels(top, 0.05, 13), 0.018, drop=SKULL_DROP)
-    loft(m, "steel", levels(0.08, 0.05, 2), 0.024, drop=SKULL_DROP, close_top=False)
-    ring = ring_points(0.065, 0.03, drop=SKULL_DROP)
+    loft(m, "iron", dome_levels(top, -0.07, 14), 0.018, drop=SKULL_DROP)
+    loft(m, "steel", levels(-0.04, -0.07, 2), 0.024, drop=SKULL_DROP, close_top=False)
+    ring = ring_points(-0.055, 0.03, drop=SKULL_DROP)
     for k in range(0, RING, 2):
         m.ball("steel", 0.012, tuple(ring[k]))
     return m.object("helmet-skullcap")
@@ -304,7 +312,7 @@ def crest_dome():
         cx, cy, hx, hy = envelope(0.0)
         # The nasal bar: a broad iron strap from the brow down over the nose, clear of the face.
         strap(m, "steel", 0, levels(0.03, -0.21, 9), 0.0, r=0.034,
-              ring_fn=lambda z, g: ring_points(z, 0.0, front=0.11))
+              ring_fn=lambda z, g: ring_points(z, 0.022))
         # Four bands from the brow band to the point, as on the segmented nasal helms (the nasal bar is the fourth at the front).
         flare = lambda z: CREST_GAP + CREST_FLARE * min(1.0, max(0.0, z / 0.6)) ** 1.5
         for k in (4, 8, 12):
