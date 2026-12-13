@@ -62,6 +62,7 @@ def load_envelope():
 
 
 ROWS = load_envelope()
+CROWN_P = [2.0]  # 2 rounds the crown like a circle; near 1 it runs straight to a point
 CROWN_H = [0.015]  # the skin's top is the last row; this much is left for the hair above it (0.5 cm)
 CROWN = CROWN_H[0]
 TOP = ROWS[0][0] + CROWN
@@ -72,7 +73,9 @@ DOME_BASE = 0.0
 DOME_TOP = [None]
 DOME_EXP = [2.4]
 # Crown rise above the head's top and the dome exponent per cap: swept in one run (KH_HELMET_SWEEP), then fixed here.
-CAP = {"leather": (0.015, 3.0), "skullcap": (0.03, 4.0), "crest": (0.12, 2.4)}
+CAP = {"leather": (0.015, 3.0), "skullcap": (0.03, 4.0), "crest": (0.06, 1.4)}  # leather and skullcap: the crown rise only
+CREST_FLARE = 0.04  # how much further off the head the cone stands at the crown than at the brow
+CREST_GAP = 0.018  # the nasal helm stands this far off the skin all round
 SKULL_DROP = 0.0  # how far the back of the iron cap hangs lower than the front
 
 
@@ -106,7 +109,7 @@ def envelope_box(z):
         t = min(1, (z - ROWS[0][0]) / CROWN_H[0])
         z0, x0, x1, y0, y1 = ROWS[0]
         # A round crown: the box narrows like a circle's edge over the last 0.10 above the top row.
-        shrink = max(0.0, 1 - t * t) ** 0.5
+        shrink = max(0.0, 1 - t ** CROWN_P[0]) ** (1 / CROWN_P[0])
         return ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * shrink, (y1 - y0) / 2 * shrink)
     for upper, lower in zip(ROWS, ROWS[1:]):
         if lower[0] <= z <= upper[0]:
@@ -188,27 +191,42 @@ def strap(m, colour, k, zs, gap, r=0.016, ring_fn=None):
 
 
 def leather():
-    DOME[0] = True
-    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["leather"][0], CAP["leather"][1]
+    # The shell hugs the head's own box at every height (a taper, not a bucket): the crown over the skin is rounded off
+    # over `rise` plus the hair allowance, then leather_dome lofts rings through that envelope.
+    CROWN_H[0] = 0.015 + CAP["leather"][0]
     try:
         return leather_dome()
     finally:
-        DOME[0], DOME_TOP[0], DOME_EXP[0] = False, None, 2.4
+        CROWN_H[0] = 0.015
 
 
 def leather_dome():
     m = Mesh()
-    top = TOP + CAP["leather"][0]
+    top = ROWS[0][0] + CROWN_H[0]
     loft(m, "leather", dome_levels(top, -0.02, 13), 0.012, drop=0.03)
     # A band round the brow, a little proud, and the flaps hanging at the ears down to the jaw.
     # A thick rolled brim round the head.
     loft(m, "twine", levels(0.06, -0.03, 4), lambda z: 0.022 + 0.014 * sin(pi * (0.06 - z) / 0.09), drop=0.03, close_top=False)
     cx, cy, hx, hy = envelope(-0.08)
     for side in (-1, 1):
-        # An ear flap: a tapering tongue of leather hanging from the brim, with a cord to tie under the chin.
-        for z, w, t in ((-0.06, 0.2, 0.03), (-0.13, 0.17, 0.026), (-0.2, 0.13, 0.024), (-0.26, 0.085, 0.02)):
-            m.box("leather", (t, w, 0.075), (cx + side * (hx + 0.036), cy + 0.04, z))
-        m.tube("twine", 0.01, 0.01, 0.2, (cx + side * (hx + 0.04), cy - 0.02, -0.38), segments=5, caps=True)
+        # An ear flap: one tapering panel curved round the side of the head, from the brim down past the ear to the jaw,
+        # with a cord to tie under the chin.
+        zs_flap = levels(-0.03, -0.30, 8)
+        rows = []
+        for z in zs_flap:
+            ex, ey, ehx, ehy = envelope(max(z, -0.14))
+            half = 0.115 - 0.06 * (-0.03 - z) / 0.27  # a flap 0.23 wide at the brim, 0.11 at the tip
+            row = []
+            for j in range(5):
+                phi = (j / 4 - 0.5) * 2 * half / max(ehy, 0.1)
+                row.append(m.bm.verts.new(Vector((ex + side * (ehx + 0.03) * cos(phi), ey + (ehy + 0.03) * sin(phi), z))))
+            rows.append(row)
+        for r0, r1 in zip(rows, rows[1:]):
+            for j in range(4):
+                m.bm.faces.new((r0[j], r0[j + 1], r1[j + 1], r1[j]))
+        m._paint([v for r in rows for v in r], "leather")
+        tip = rows[-1][2].co
+        m.tube("twine", 0.012, 0.012, 0.16, (tip.x, tip.y - 0.0, tip.z - 0.08), segments=5, caps=True)
     # The quilting seams run over the crown and meet at the top, like the panels of a real padded cap.
     zs = levels(top - 0.01, -0.01, 9)
     for k in (0, 4, 8, 12):
@@ -217,78 +235,80 @@ def leather_dome():
 
 
 def coif():
+    # A close hood: rounded over the crown (the shared crown is too low for a drape), face opening about 15 by 18 cm.
+    CROWN_H[0] = 0.045
+    try:
+        return coif_hood()
+    finally:
+        CROWN_H[0] = 0.015
+
+
+def coif_hood():
     m = Mesh()
-    rings = loft(m, "mail", dome_levels(TOP, -0.62, 20), lambda z: 0.012 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4)))
-    # The face opening: an oval in the front rings between the brow and the chin.
+    top = ROWS[0][0] + CROWN_H[0]
+    loft(m, "mail", dome_levels(top, -0.62, 20), lambda z: 0.012 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4)))
+    cx, cy, hx, hy = envelope(0.0)
     cut = []
     for face in list(m.bm.faces):
         c = face.calc_center_median()
-        cx, cy, hx, hy = envelope(0.0)
-        if c.y < cy - hy * 0.4 and ((c.x - cx) / (hx * 0.72)) ** 2 + ((c.z + 0.07) / 0.25) ** 2 < 1:
+        if c.y < cy - hy * 0.4 and ((c.x - cx) / (hx * 0.85)) ** 2 + ((c.z + 0.07) / 0.26) ** 2 < 1:
             cut.append(face)
     bmesh.ops.delete(m.bm, geom=cut, context="FACES_ONLY")
     return m.object("helmet-coif")
 
 
 def skullcap():
-    DOME[0] = True
-    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["skullcap"][0], CAP["skullcap"][1]
+    # The shell hugs the head's own box at every height (a taper, not a bucket): the crown over the skin is rounded off
+    # over `rise` plus the hair allowance, then skullcap_dome lofts rings through that envelope.
+    CROWN_H[0] = 0.015 + CAP["skullcap"][0]
     try:
         return skullcap_dome()
     finally:
-        DOME[0], DOME_TOP[0], DOME_EXP[0] = False, None, 2.4
+        CROWN_H[0] = 0.015
 
 
 def skullcap_dome():
+    """An iron cervelliere: a close, hemispherical bowl (https://en.wikipedia.org/wiki/Cervelliere), no point, no heavy ribs;
+    a thin rolled rim with a row of rivets round it."""
     m = Mesh()
-    top = TOP + CAP["skullcap"][0]
-    loft(m, "iron", dome_levels(top, -0.03, 13), 0.018, drop=SKULL_DROP)
-    rim = loft(m, "iron", levels(0.012, -0.012, 2), 0.02, drop=SKULL_DROP, close_top=False)
-    # Four iron ribs from the rim to the knob, and a brow band: a riveted cap of plates.
-    zs = levels(top - 0.01, 0.0, 9)
-    for k in (0, 4, 8, 12):
-        strap(m, "steel", k, zs, 0.026, r=0.02, ring_fn=lambda z, g: ring_points(z, g, drop=SKULL_DROP * max(0.0, 1 - z / 0.1)))
-    m.ball("steel", 0.034, (envelope(top - 0.03)[0], envelope(top - 0.03)[1], top + 0.004))
+    top = ROWS[0][0] + CROWN_H[0]
+    loft(m, "iron", dome_levels(top, 0.05, 13), 0.018, drop=SKULL_DROP)
+    loft(m, "steel", levels(0.08, 0.05, 2), 0.024, drop=SKULL_DROP, close_top=False)
+    ring = ring_points(0.065, 0.03, drop=SKULL_DROP)
+    for k in range(0, RING, 2):
+        m.ball("steel", 0.012, tuple(ring[k]))
     return m.object("helmet-skullcap")
 
 
 def crest():
-    DOME[0] = True
+    # A cone rising to a point (the Bayeux and Olomouc silhouette): the shell hugs the head below the crown, stands further off it
+    # the higher it goes, and runs straight to the apex instead of rounding off.
+    CROWN_H[0], CROWN_P[0] = 0.015 + CAP["crest"][0], CAP["crest"][1]
     try:
         return crest_dome()
     finally:
-        DOME[0] = False
+        CROWN_H[0], CROWN_P[0] = 0.015, 2.0
 
 
 def crest_dome():
-    """A nasal helm: a conical crown rising to a point, an iron brow band, a long nasal bar, a horsehair crest."""
-    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["crest"][0], CAP["crest"][1]
+    """A nasal helm: an ogive bowl rising to a point, a riveted brow band, four bands to the point and a nasal bar. No crest: no source shows one."""
     try:
         m = Mesh()
-        top = TOP + CAP["crest"][0]
-        loft(m, "iron", dome_levels(top, -0.05, 16), 0.018, drop=0.17)
-        loft(m, "steel", levels(0.03, -0.02, 2), 0.024, drop=0.05, close_top=False)
+        top = ROWS[0][0] + CROWN_H[0]
+        loft(m, "iron", dome_levels(top, 0.0, 16), lambda z: CREST_GAP + CREST_FLARE * min(1.0, max(0.0, z / 0.6)) ** 1.5, drop=0.17)
+        loft(m, "steel", levels(0.09, 0.0, 3), 0.026, drop=0.05, close_top=False)  # a riveted brow band 3 cm high
         cx, cy, hx, hy = envelope(0.0)
         # The nasal bar: a broad iron strap from the brow down over the nose, clear of the face.
         strap(m, "steel", 0, levels(0.03, -0.21, 9), 0.0, r=0.034,
               ring_fn=lambda z, g: ring_points(z, 0.0, front=0.11))
-        for k in (4, 12):
-            strap(m, "steel", k, levels(top - 0.01, 0.0, 9), 0.026, r=0.016)
+        # Four bands from the brow band to the point, as on the segmented nasal helms (the nasal bar is the fourth at the front).
+        flare = lambda z: CREST_GAP + CREST_FLARE * min(1.0, max(0.0, z / 0.6)) ** 1.5
+        for k in (4, 8, 12):
+            strap(m, "steel", k, levels(top - 0.02, 0.0, 12), lambda z: flare(z) + 0.012, r=0.016)
 
-        def ridge(y):
-            for z in levels(top, 0.0, 60):
-                ex, ey, ehx, ehy = envelope(z)
-                if ey - ehy - 0.018 <= y <= ey + ehy + 0.018:
-                    return z
-            return 0.0
-
-        ys = [cy - hy + 0.04 + (2 * hy - 0.08) * k / 14 for k in range(15)]
-        for k, y in enumerate(ys):
-            height = 0.05 + 0.12 * sin(pi * k / 14) ** 0.7
-            m.ball("horsehair", 0.05, (cx, y, ridge(y) + height * 0.2), scale=(0.35, 0.9, height / 0.05 * 0.7))
         return m.object("helmet-crest")
     finally:
-        DOME_TOP[0], DOME_EXP[0] = None, 2.4
+        pass
 
 
 GREAT_TOP, GREAT_BOTTOM, GREAT_BACK, GREAT_FRONT = 0.64, -0.37, 0.09, 0.33
@@ -456,22 +476,34 @@ args = sys.argv[sys.argv.index("--") + 1:]
 out = args[0]
 only = args[1:]  # variant names (leather coif skullcap crest great skull): build only those, for a quick look
 os.makedirs(out, exist_ok=True)
-if os.environ.get("KH_HELMET_SWEEP"):
-    # KH_HELMET_SWEEP=1: every candidate of the great helm's top and bottom in one run, measures only, nothing exported.
-    skin = ROWS[0][0]
-    for gt in (0.62, 0.64, 0.66, 0.68, 0.70):
-        for gb in (-0.34, -0.37, -0.40):
-            GREAT_TOP, GREAT_BOTTOM = gt, gb
-            bpy.ops.wm.read_factory_settings(use_empty=True)
-            print("CHECK sweep great top", gt, "bottom", gb, "over the skin", round((gt - skin) * 34.3, 1), "cm height", round((gt - gb) * 34.3, 1), "cm")
-            measure(great())
-    sys.exit(0)
+# Height over width of the shell, the sheet's number (docs/design/equipment-craft.md, research pass 2).
+RATIO = {"crest": (1.0, 1.4), "skullcap": (0.74, 1.0)}
+
+
+def report(obj, variant):
+    """Size lines for the checks-only run: cm of the figure (1 unit is 34.3 cm), the ratio and where it stands on the sheet."""
+    pts = [v.co for v in obj.data.vertices]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    w, d, h = (hi[0] - lo[0]) * 34.3, (hi[1] - lo[1]) * 34.3, (hi[2] - lo[2]) * 34.3
+    over = (hi[2] - ROWS[0][0]) * 34.3
+    note = ""
+    if variant in RATIO:
+        low, high = RATIO[variant]
+        note = "sheet %.2f to %.2f: %s" % (low, high, "ok" if low <= h / w <= high else "OUT")
+    print("CHECK size", variant, "height %.1f cm width %.1f cm depth %.1f cm ratio %.2f, apex %.1f cm over the skin" % (h, w, d, h / w, over), note)
+
+
+checks_only = bool(os.environ.get("KH_CHECKS_ONLY"))
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     if only and variant not in only:
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build()
     measure(obj)
+    report(obj, variant)
+    if checks_only:
+        continue
     # Bevel the hard edges a hair: the plates catch the light along their edges, as a stylized metal piece does.
     bevel = obj.modifiers.new("edges", "BEVEL")
     bevel.width = 0.005
@@ -490,4 +522,4 @@ for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullc
     bpy.context.view_layer.objects.active = obj
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, f"helmet-{variant}.glb"), export_format="GLB", use_selection=True)
     icon(obj, os.path.join(out, f"{variant}.webp"))
-print("CHECK done", out)
+print("CHECK done", out, "(checks only)" if checks_only else "")
