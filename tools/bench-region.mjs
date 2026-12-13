@@ -15,6 +15,10 @@ const near = options.includes("--near");
 const still = options.includes("--static");
 // --cpuprofile records the main thread over the measured frames and prints the functions that took the most time.
 const cpuProfile = options.includes("--cpuprofile");
+// --dpr=N sets the device pixel ratio: 2 draws a page as a Retina screen does, with four times the pixels.
+const pixelRatio = Number(
+	options.find((option) => option.startsWith("--dpr="))?.slice(6) ?? 1,
+);
 // --size=WxH sets the page size, 1920x1080 by default.
 const sized = options
 	.find((option) => option.startsWith("--size="))
@@ -78,6 +82,7 @@ const stats = (values) => ({
 async function open(mode, viewport, colorScheme, capture = false) {
 	const page = await browser.newPage({
 		viewport,
+		deviceScaleFactor: pixelRatio,
 		colorScheme,
 		reducedMotion: near ? "no-preference" : "reduce",
 	});
