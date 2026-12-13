@@ -1,7 +1,7 @@
 // OpenSimplex2 (2D) and its fractal sum, ported from FastNoise Lite (https://github.com/Auburn/FastNoiseLite,
 // npm fastnoise-lite 1.1.1, JavaScript port by Patrick U). The source is under the MIT licence:
 //
-//   Copyright(c) 2023 Jordan Peck (jordan.me2@gmail.com)
+//   Copyright(c) 2023 Jordan Peck
 //   Copyright(c) 2023 Contributors
 //
 //   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
