@@ -57,7 +57,7 @@ function kept(
 export const seaFloor = -60;
 
 /** The elliptic distance of a point from the middle of the island: 1 is the mean shore. */
-export function islandDistance(x: number, y: number): number {
+function islandDistance(x: number, y: number): number {
 	const dx = (x - centreX) / radiusX;
 	const dy = (y - centreY) / radiusY;
 	return Math.sqrt(dx * dx + dy * dy);

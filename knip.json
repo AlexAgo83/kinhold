@@ -2,7 +2,8 @@
 	"entry": [
 		"tools/{bench-region,bench-scenes,bench-world-tile,biome-relief,figure-captures,flora-density,road-slope,thistlewake-profile}.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
-		"tools/gpu-guard.ts"
+		"tools/gpu-guard.ts",
+		"tools/world-top.ts"
 	],
 	"project": ["src/**/*.ts", "tools/**/*.{ts,mjs}", "*.config.ts"]
 }
