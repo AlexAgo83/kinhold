@@ -175,6 +175,7 @@ async function startGame(page: Page) {
 			"bushes",
 			"plant-pick",
 			"markers-scaled",
+			"dev-options",
 			"roam",
 			"mass",
 			"outnumber",
@@ -201,6 +202,21 @@ async function startGame(page: Page) {
 			localStorage.setItem(
 				"kinfall.settings",
 				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
+	if (scenario === "dev-options")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({
+					...stored,
+					pauseOnFight: false,
+					peaceful: true,
+					teleport: true,
+				}),
 			);
 		});
 	await page.goto("/");
@@ -449,6 +465,32 @@ async function bushes(
 	await around(page, canvas, "bush-path", "bush-ripe", shot);
 	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
 	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
+}
+
+/**
+ * The developer options with real input: peaceful mode keeps hostiles away over a day, and a plain right
+ * click on the ground puts the lead there at once (CHECK lines give the metres it moved).
+ */
+async function developerOptions(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	const lead = async () =>
+		(await read<{ position: Point }>(canvas, "data-player")).position;
+	const before = await lead();
+	await page.mouse.click(1000, 300, { button: "right" });
+	await settleFrames(page, 600);
+	const after = await lead();
+	const moved = Math.hypot(after.x - before.x, after.y - before.y);
+	console.log(`CHECK teleport moved ${moved.toFixed(1)} m`);
+	expect(moved).toBeGreaterThan(5);
+	await shot("teleported");
+	await stepRegionClock(page, 20000);
+	const journal = await page.locator(".kf-hud-journal").innerText();
+	console.log(`CHECK journal ${JSON.stringify(journal)}`);
+	expect(journal).not.toMatch(/pillards|meute|loup/i);
+	await shot("peaceful");
 }
 
 /** The journal screen with real keys: J opens it, a tab filters, Escape closes it, J opens it again. */
@@ -819,6 +861,7 @@ const scenarios: Record<
 	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
 	"markers-scaled": (page, canvas, shot) => scaledMarkers(page, canvas, shot),
 	journal: (page, _canvas, shot) => journalScreenShots(page, shot),
+	"dev-options": (page, canvas, shot) => developerOptions(page, canvas, shot),
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"arrival-2": (page, canvas, shot) =>

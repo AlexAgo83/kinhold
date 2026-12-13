@@ -123,6 +123,14 @@ export function regionMember(
 				if (cue.left <= 0) cue = undefined;
 			}
 		},
+		/** Puts the member on a point at once, dropping any walk: the developer's teleport. */
+		place(point: MapPoint) {
+			player.position.x = point.x;
+			player.position.z = point.y;
+			player.position.y = ground.height(point.x, point.y);
+			figure.position.copyFrom(player.position);
+			orders.add(point, "move", false);
+		},
 		/** Moves and animates the figure once per draw. */
 		paint(elapsed: number, reduced: boolean) {
 			const { goals } = orders;
