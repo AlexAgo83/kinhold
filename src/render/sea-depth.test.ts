@@ -16,13 +16,13 @@ test("the opacity only grows with the depth", () => {
 	}
 });
 
-test("the colour goes from turquoise in the shallows to the deep blue, never out of range", () => {
+test("the colour goes from a lighter turquoise in the shallows to the unchanged deep blue", () => {
 	const [shallowRed] = seaColour(0);
-	const [deepRed] = seaColour(100);
-	expect(shallowRed).toBeGreaterThan(deepRed);
+	expect(shallowRed).toBeGreaterThan(1);
+	expect(seaColour(100)).toEqual([1, 1, 1]);
 	for (const depth of [0, 3, 10, 30, 200])
 		for (const channel of seaColour(depth)) {
-			expect(channel).toBeGreaterThanOrEqual(0);
-			expect(channel).toBeLessThanOrEqual(1);
+			expect(channel).toBeGreaterThanOrEqual(1);
+			expect(channel).toBeLessThanOrEqual(3);
 		}
 });

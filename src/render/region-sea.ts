@@ -28,7 +28,7 @@ export function buildSea(
 	},
 ) {
 	const sea = new StandardMaterial("sea", scene);
-	sea.diffuseColor = new Color3(1, 1, 1);
+	sea.diffuseColor = new Color3(0.06, 0.16, 0.22);
 	sea.emissiveColor = new Color3(0.02, 0.06, 0.09);
 	sea.specularColor = new Color3(0.45, 0.5, 0.52);
 	sea.specularPower = 80;

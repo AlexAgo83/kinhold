@@ -9,15 +9,17 @@ export const deepAlpha = 0.94;
 /** The depth from which the water is fully opaque, and from which it has its deep colour. */
 const opaqueAt = 8;
 const deepAt = 30;
-const shallow = [0.14, 0.4, 0.4] as const;
-const deep = [0.06, 0.16, 0.22] as const;
+// The sea material keeps its deep colour; the vertex colour multiplies it, so the deep water is unchanged (1) and
+// the shallows are a lighter turquoise (the multiplier may pass 1).
+const shallow = [2.3, 2.5, 1.8] as const;
+const deep = [1, 1, 1] as const;
 
 /** The opacity of the sea at a depth: 0 at the waterline and above it, `deepAlpha` from 8 m down. */
 export function seaAlpha(depth: number): number {
 	return deepAlpha * smoothstep(0, opaqueAt, depth);
 }
 
-/** The colour of the sea at a depth, each channel from 0 to 1. */
+/** The multiplier of the sea's deep colour at a depth, per channel: 1 in the deep, lighter and greener in the shallows. */
 export function seaColour(depth: number): [number, number, number] {
 	const t = smoothstep(0, deepAt, depth);
 	return [
