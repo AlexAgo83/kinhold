@@ -388,6 +388,48 @@ export function nearestWithin(
 	return best <= range * range ? best : Number.POSITIVE_INFINITY;
 }
 
+/**
+ * Fills `hit` with the nearest river segment within `range` metres of a point, read from every cell the range
+ * covers (as `nearestWithin` does); false when no river comes that near. Exact within the range: the cell that
+ * holds a segment's nearest point lists it.
+ */
+export function riverHitAround(
+	waters: Waterways,
+	x: number,
+	y: number,
+	range: number,
+	hit: RoadHit,
+): boolean {
+	const index = waters.rivers;
+	let best = Number.POSITIVE_INFINITY;
+	const lastColumn = cellOf(x + range, planMinX);
+	const lastRow = cellOf(y + range, planMinY);
+	for (let row = cellOf(y - range, planMinY); row <= lastRow; row++)
+		for (
+			let column = cellOf(x - range, planMinX);
+			column <= lastColumn;
+			column++
+		) {
+			const list = index.cells[row * gridSide + column];
+			if (!list) continue;
+			for (let k = 0; k < list.length; k++) {
+				const segment = list[k] as number;
+				const distance = segmentDistanceSquared(
+					index.segments,
+					segment * 4,
+					x,
+					y,
+				);
+				if (distance < best) {
+					best = distance;
+					hit.segment = segment;
+				}
+			}
+		}
+	hit.distanceSquared = best;
+	return best <= range * range;
+}
+
 function segmentDistanceSquared(
 	segments: Float64Array,
 	at: number,

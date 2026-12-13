@@ -230,8 +230,13 @@ export function lootHud(
 		known = list;
 		selection.keep(list);
 		showCard();
+		// Read once per update, not per marker: a style or size read per marker and per frame forced the browser to
+		// recompute the page's styles for every loot marker (M-2213).
+		const listed = new Set(list.map((entry) => entry.id));
+		const { width, height } = cssSize(canvas);
+		let zoom: number | undefined;
 		for (const [id, button] of markers)
-			if (!list.some((entry) => entry.id === id)) {
+			if (!listed.has(id)) {
 				button.remove();
 				markers.delete(id);
 			}
@@ -263,13 +268,15 @@ export function lootHud(
 				!withinRange(marker.distance) ||
 				marker.x < 0 ||
 				marker.y < 0 ||
-				marker.x >= cssSize(canvas).width ||
-				marker.y >= cssSize(canvas).height;
+				marker.x >= width ||
+				marker.y >= height;
 			button.dataset.near = String(marker.near);
 			// A body searched to the last item stays marked as emptied.
 			button.dataset.empty = String(marker.count === 0);
-			// The marker is zoomed by the interface scale, and CSS zoom scales left/top too.
-			const zoom = Number(getComputedStyle(button).zoom) || 1;
+			// A hidden marker is placed when it shows again.
+			if (button.hidden) continue;
+			// The marker is zoomed by the interface scale, and CSS zoom scales left/top too. Every marker shares it.
+			zoom ??= Number(getComputedStyle(button).zoom) || 1;
 			button.style.left = `${marker.x / zoom}px`;
 			button.style.top = `${marker.y / zoom}px`;
 		}
