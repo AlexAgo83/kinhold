@@ -1,4 +1,9 @@
-import { startFord, waterways } from "./polylines";
+import {
+	type RoadHit,
+	riverHitAround,
+	startFord,
+	waterways,
+} from "./polylines";
 import { startSite } from "./start-site";
 
 /**
@@ -11,41 +16,78 @@ export { startFord };
 /** How far along a river from the point nearest the site its deep point lies, in metres: past a shallow bank. */
 const deepAlong = 90;
 
-/** The nearest point of any river of a seed to (x, y), its distance in metres and the segment it lies on. */
+/** The ranges the nearest river is looked for in, in metres, before every segment is read. */
+const ranges = [128, 512, 2048, 8192];
+const around: RoadHit = { segment: -1, t: 0, distanceSquared: 0 };
+
+/**
+ * The nearest point of any river of a seed to (x, y), its distance in metres and the segment it lies on. Read
+ * through the rivers' grid in widening ranges (M-2213): the app asks it for every plant and every frame, and a
+ * scan of all the segments cost the frame about 24 ms.
+ */
 export function nearestRiverPoint(
 	seed: number,
 	x: number,
 	y: number,
 ): { x: number; y: number; distance: number; segment: number } {
-	const segments = waterways(seed).rivers.segments;
-	let best = Number.POSITIVE_INFINITY;
-	let bestX = x;
-	let bestY = y;
-	let bestSegment = -1;
-	for (let at = 0; at < segments.length; at += 4) {
-		const ax = segments[at] as number;
-		const ay = segments[at + 1] as number;
-		const dx = (segments[at + 2] as number) - ax;
-		const dy = (segments[at + 3] as number) - ay;
-		const length = dx * dx + dy * dy;
-		let t = length === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length;
-		t = t < 0 ? 0 : Math.min(t, 1);
-		const px = ax + t * dx;
-		const py = ay + t * dy;
-		const distance = (px - x) * (px - x) + (py - y) * (py - y);
-		if (distance < best) {
-			best = distance;
-			bestX = px;
-			bestY = py;
-			bestSegment = at / 4;
+	const waters = waterways(seed);
+	const segments = waters.rivers.segments;
+	let found = -1;
+	for (const range of ranges)
+		if (riverHitAround(waters, x, y, range, around)) {
+			found = around.segment;
+			break;
+		}
+	if (found < 0) {
+		let best = Number.POSITIVE_INFINITY;
+		for (let at = 0; at < segments.length; at += 4) {
+			const distance = pointOn(segments, at, x, y);
+			if (distance < best) {
+				best = distance;
+				found = at / 4;
+			}
 		}
 	}
+	if (found < 0)
+		return { x, y, distance: Number.POSITIVE_INFINITY, segment: -1 };
+	const distance = pointOn(segments, found * 4, x, y);
 	return {
-		x: bestX,
-		y: bestY,
-		distance: Math.sqrt(best),
-		segment: bestSegment,
+		x: point.x,
+		y: point.y,
+		distance: Math.sqrt(distance),
+		segment: found,
 	};
+}
+
+/** The nearest point of a segment to (x, y), left in `point`; returns its squared distance. */
+const point = { x: 0, y: 0 };
+function pointOn(segments: Float64Array, at: number, x: number, y: number) {
+	const ax = segments[at] as number;
+	const ay = segments[at + 1] as number;
+	const dx = (segments[at + 2] as number) - ax;
+	const dy = (segments[at + 3] as number) - ay;
+	const length = dx * dx + dy * dy;
+	let t = length === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length;
+	t = t < 0 ? 0 : Math.min(t, 1);
+	point.x = ax + t * dx;
+	point.y = ay + t * dy;
+	return (point.x - x) * (point.x - x) + (point.y - y) * (point.y - y);
+}
+
+/**
+ * The distance from (x, y) to the nearest river, exact up to `range` metres and `range` beyond: one read of the
+ * rivers' grid, about 0.4 microseconds where the exact distance costs 12 (M-2213). What the ground, the plants
+ * and the banks read for every vertex and every plant.
+ */
+export function riverDistanceWithin(
+	seed: number,
+	x: number,
+	y: number,
+	range: number,
+): number {
+	return riverHitAround(waterways(seed), x, y, range, around)
+		? Math.sqrt(around.distanceSquared)
+		: range;
 }
 
 /**

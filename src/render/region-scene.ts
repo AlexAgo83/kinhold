@@ -180,8 +180,8 @@ export async function startRegionScene(
 		region,
 		horizon,
 		start,
-		// Plants and ground keep off the start river (M-2064).
-		startArea.river,
+		// Plants and ground keep off the start river (M-2064), read within the reach they look at (M-2213).
+		startArea.near,
 		(update) => measureStreaming(update),
 		(x, z) => Math.hypot(x - clearing.x, z - clearing.y) < arrivalClearing,
 		game.generated,

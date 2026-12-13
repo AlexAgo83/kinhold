@@ -440,9 +440,10 @@ export function regionLootSession(
 							bushRegrowth,
 						),
 					);
+			const byId = new Map(containers.map((box) => [box.id, box]));
 			session.hud().update(
 				view.lootMarkers().flatMap((marker) => {
-					const box = containers.find((entry) => entry.id === marker.id);
+					const box = byId.get(marker.id);
 					return box
 						? [
 								{
