@@ -159,6 +159,44 @@ Following the audit above, the simulation has no start square any more: `start-s
 
 `tools/start-check.ts` round the ford (the former square), seeds 11 / 4101 / 9277 / 7, before and after: median ground unchanged (119 / 115 / 105 / 91 m before, 119 / 115 / 105 / 90 after); steepest grade 39 / 6 / 7 / 8 percent before, 46 / 31 / 45 / 22 after, the banks of the river now cut as anywhere; the ford 117 / 116 / 109 / 93 m before, 79 / 91 / 76 / 76 m after, on the river's bed and still dry; roads unchanged, rivers inside 6.9 / 7.0 / 6.5 / 7.1 km before, 6.9 / 7.9 / 6.5 / 7.1 after. The start sites: 11 at 4608, 1280 (water 556 m before, 215 m after, the river no longer kept apart); 4101 from 4096, 1280 to 5632, 2304 (water 200 m); 9277 from 6656, 1280 to 6144, 1792 (326 m); 7 from 4096, 1280 to 5120, 1536 (352 m): seeds 4101 and 7 no longer share the tributary end the square pinned. Golden checksums of the coarse field and the tiles round the ford re-pinned; the tests of the removed start river, ravines, look and planting are dropped.
 
+## Roads on the ground (M-2210)
+
+`npx tsx tools/road-profile.ts <seed> road|river` reads the 2 m tiles across six stretches of 400 m, one station every
+8 m. The natural ground at a station is the straight line between the heights 50 m to either side; the cut or fill is
+the height on the line minus it, and the lip the highest rise 4 to 40 m out over that line.
+
+| Seed | Roads before: cut/fill median, p95, max | Lip p95, max | After: cut/fill median, p95, max | Lip p95, max |
+| --- | --- | --- | --- | --- |
+| 7 | 8.4, 15.2, 16.7 m | 15.4, 16.9 m | -0.1, 1.5, 2.3 m | 1.7, 2.4 m |
+| 4101 | 2.3, 13.6, 16.2 m | 13.7, 16.3 m | 0.2, 2.5, 2.9 m | 2.6, 3.8 m |
+| 9277 | 3.6, 13.1, 14.1 m | 13.0, 14.2 m | -0.2, 1.5, 1.9 m | 1.5, 2.1 m |
+
+Why: `carve()` levelled the road bed to the coarse lattice height, the 32 m field without the Thistlewake grain the
+2 m samples add, which sinks the ground several metres in its hollows. On the worst stretch of seed 7 the bed stood
+15 m over the ground 16 m out: a causeway whose two walls read as mountain chains. The bed now moves towards the same
+ground without its fine grain (the profiles read with no grain), by half a metre at most. What is left of the cut or
+fill is the slope of the land across the road (the line 50 m to either side is not the ground under the road).
+
+Rivers keep their channel, cut a median 6.7 to 6.9 m under the line between the banks and sloped over 24 m (about
+25 to 40 percent, not a wall). Where a road crossed a river the causeway left a lip: the river lip p95 of seed 4101
+falls from 12.8 to 5.9 m and the maximum of seed 9277 from 66.5 to 2.3 m. The deepest river stations (down to 79 m
+on seed 4101) are lakes and ravines along the line, not the channel; widening the banks is left to a later slice.
+
+Captures (`tools/capture.sh <branch> road-bed`): the road of seed 7 at (712, -3755) and the river of seed 4101 at
+(1109, 1184), each from above (120 m, looking down across the line) and from the ground (20 m east of the line,
+looking along it).
+
+| | Before | After |
+| --- | --- | --- |
+| Road of seed 7 from the ground | ![](road-bed-road-ground-before.png) | ![](road-bed-road-ground-after.png) |
+| Road of seed 7 from above | ![](road-bed-road-above-before.png) | ![](road-bed-road-above-after.png) |
+| River of seed 4101 from the ground | ![](road-bed-river-ground-before.png) | ![](road-bed-river-ground-after.png) |
+
+Before, the road rode a causeway as tall as a cliff beside the company, and behind the river a road cut the hill as a
+straight ditch with stepped walls. After, the meadow runs flat across the road and the ditch is gone. From above, the
+road still shows two dark lines along its edges, where the bed meets the ground over a few metres: softening them is
+left to a later slice with the river banks.
+
 ## Slices to come
 
 5. Places and roads.
