@@ -38,6 +38,10 @@ The chains of `macro-relief.ts` now crest at 110 to 220 m (60 to 120 before), so
 
 `island.ts` exports `seaLevel = -40` (the sea floor is -60): 20 m of water offshore, and under every inland coarse ground of the seeds tried (lowest -37.6 m on seed 7, island.scenario.test.ts), so no inland hollow is flooded. `region-sea.ts` draws one flat sheet at that level, 180 km on a side round the plan, so the sea runs on to the fog in every direction; the ground draws the shoreline by cutting it, as for the lakes. The app gives the level as `StillWater.sea`. Measured: 42.7 % (seed 4101) and 40.9 % (seed 9277) of the 32 km plan lies under the sea level. No ground height changed, no pin moved. The map labels now read the seeded layout (`seededBiome`, `layoutWeights`) and say "The company is at sea" where the island is under half land (`worldMapHereSea`). Capture: horizon scenario view `sea-east` (seed 11, Saltmeadow east shore, ground 2 m). Note: the beach slope falls from the inland height over 600 m, so a mountain coast (seed 11, south, 960 m) ends in a cliff into the sea; softening it would change heights and is a later slice.
 
+## Map screen (M-2169): contour lines and a blue sea
+
+`world-map-contours.ts` cuts the field heights with marching squares (no dependency; claw had suggested d3-contour). `paintTerrain` strokes, under the rivers, the coast at the sea level (blue ink), a fine brown line every 100 m of height and a stronger one every 500 m, and the sea is painted blue, deepening over 20 m, instead of the biome colours that used to show past the shore. `map-A-contours.png` and `map-B-contours.png` are `paintTerrain` of the full 32 m field for seeds 4101 and 9277. Measured: paintTerrain 554 ms before, 546 to 659 ms after (run to run noise is of that size); the contour pass visits each cell once for all levels.
+
 ## Slices to come
 
 5. Places and roads.
