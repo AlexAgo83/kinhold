@@ -42,6 +42,10 @@ The chains of `macro-relief.ts` now crest at 110 to 220 m (60 to 120 before), so
 
 `world-map-contours.ts` cuts the field heights with marching squares (no dependency; claw had suggested d3-contour). `paintTerrain` strokes, under the rivers, the coast at the sea level (blue ink), a fine brown line every 100 m of height and a stronger one every 500 m, and the sea is painted blue, deepening over 20 m, instead of the biome colours that used to show past the shore. `map-A-contours.png` and `map-B-contours.png` are `paintTerrain` of the full 32 m field for seeds 4101 and 9277. Measured: paintTerrain 554 ms before, 546 to 659 ms after (run to run noise is of that size); the contour pass visits each cell once for all levels.
 
+## Plants and loot out of the water (M-2174)
+
+`waters.ts` `standingWater(seed, x, y)` is true where the coarse ground lies under the sea level plus 1.5 m, or within a basin lake's radius plus 8 m and under its level plus 2 m, or likewise for the cold lake. `dressing.blocked` (trees, grass, bushes, berries) and the start-area river distance that loot, the arrival and the flora read (`startArea.river`, returned as -1 in open water) both use it. The start square is dry by construction and unchanged. Not seen in game.
+
 ## Slices to come
 
 5. Places and roads.

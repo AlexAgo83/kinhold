@@ -18,6 +18,10 @@ const tile = (tx: number, ty: number) => {
 	return known;
 };
 
+// The fixed tile is generated here, once, outside the timed tests: its first build warms the seed's caches (the
+// island, the chains, the waterways) and took 2.0 s of a CI runner inside the first test (M-2174).
+tile(8, 0);
+
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
 	expect(fixed.heights).toBe(3593889683);
