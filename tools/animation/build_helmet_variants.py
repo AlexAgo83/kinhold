@@ -69,6 +69,9 @@ DOME = [False]
 DOME_BASE = 0.0
 DOME_TOP = [None]
 DOME_EXP = [2.4]
+# Crown rise above the head's top and the dome exponent per cap: swept in one run (KH_HELMET_SWEEP), then fixed here.
+CAP = {"leather": (0.03, 3.0), "skullcap": (0.03, 3.0), "crest": (0.15, 2.4)}
+SKULL_DROP = 0.0  # how far the back of the iron cap hangs lower than the front
 
 
 def dome_envelope(z):
@@ -184,15 +187,17 @@ def strap(m, colour, k, zs, gap, r=0.016, ring_fn=None):
 
 def leather():
     DOME[0] = True
+    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["leather"][0], CAP["leather"][1]
     try:
         return leather_dome()
     finally:
-        DOME[0] = False
+        DOME[0], DOME_TOP[0], DOME_EXP[0] = False, None, 2.4
 
 
 def leather_dome():
     m = Mesh()
-    loft(m, "leather", dome_levels(TOP, -0.02, 13), 0.012, drop=0.03)
+    top = TOP + CAP["leather"][0]
+    loft(m, "leather", dome_levels(top, -0.02, 13), 0.012, drop=0.03)
     # A band round the brow, a little proud, and the flaps hanging at the ears down to the jaw.
     # A thick rolled brim round the head.
     loft(m, "twine", levels(0.06, -0.03, 4), lambda z: 0.022 + 0.014 * sin(pi * (0.06 - z) / 0.09), drop=0.03, close_top=False)
@@ -203,7 +208,7 @@ def leather_dome():
             m.box("leather", (t, w, 0.075), (cx + side * (hx + 0.036), cy + 0.04, z))
         m.tube("twine", 0.01, 0.01, 0.2, (cx + side * (hx + 0.04), cy - 0.02, -0.38), segments=5, caps=True)
     # The quilting seams run over the crown and meet at the top, like the panels of a real padded cap.
-    zs = levels(TOP - 0.01, -0.01, 9)
+    zs = levels(top - 0.01, -0.01, 9)
     for k in (0, 4, 8, 12):
         strap(m, "twine", k, zs, 0.018, r=0.012)
     return m.object("helmet-leather")
@@ -225,21 +230,23 @@ def coif():
 
 def skullcap():
     DOME[0] = True
+    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["skullcap"][0], CAP["skullcap"][1]
     try:
         return skullcap_dome()
     finally:
-        DOME[0] = False
+        DOME[0], DOME_TOP[0], DOME_EXP[0] = False, None, 2.4
 
 
 def skullcap_dome():
     m = Mesh()
-    loft(m, "iron", dome_levels(TOP, -0.03, 13), 0.018, drop=0.09)
-    rim = loft(m, "iron", levels(0.012, -0.012, 2), 0.02, drop=0.09, close_top=False)
+    top = TOP + CAP["skullcap"][0]
+    loft(m, "iron", dome_levels(top, -0.03, 13), 0.018, drop=SKULL_DROP)
+    rim = loft(m, "iron", levels(0.012, -0.012, 2), 0.02, drop=SKULL_DROP, close_top=False)
     # Four iron ribs from the rim to the knob, and a brow band: a riveted cap of plates.
-    zs = levels(TOP - 0.01, 0.0, 9)
+    zs = levels(top - 0.01, 0.0, 9)
     for k in (0, 4, 8, 12):
-        strap(m, "steel", k, zs, 0.026, r=0.02, ring_fn=lambda z, g: ring_points(z, g, drop=0.09 * max(0.0, 1 - z / 0.1)))
-    m.ball("steel", 0.034, (envelope(TOP - 0.03)[0], envelope(TOP - 0.03)[1], TOP + 0.004))
+        strap(m, "steel", k, zs, 0.026, r=0.02, ring_fn=lambda z, g: ring_points(z, g, drop=SKULL_DROP * max(0.0, 1 - z / 0.1)))
+    m.ball("steel", 0.034, (envelope(top - 0.03)[0], envelope(top - 0.03)[1], top + 0.004))
     return m.object("helmet-skullcap")
 
 
@@ -253,10 +260,10 @@ def crest():
 
 def crest_dome():
     """A nasal helm: a conical crown rising to a point, an iron brow band, a long nasal bar, a horsehair crest."""
-    DOME_TOP[0], DOME_EXP[0] = TOP + 0.09, 1.45
+    DOME_TOP[0], DOME_EXP[0] = TOP + CAP["crest"][0], CAP["crest"][1]
     try:
         m = Mesh()
-        top = TOP + 0.09
+        top = TOP + CAP["crest"][0]
         loft(m, "iron", dome_levels(top, -0.05, 16), 0.018, drop=0.17)
         loft(m, "steel", levels(0.03, -0.02, 2), 0.024, drop=0.05, close_top=False)
         cx, cy, hx, hy = envelope(0.0)
@@ -439,12 +446,11 @@ only = args[1:]  # variant names (leather coif skullcap crest great skull): buil
 os.makedirs(out, exist_ok=True)
 if os.environ.get("KH_HELMET_SWEEP"):
     # KH_HELMET_SWEEP=1: every candidate of the great helm's top and bottom in one run, measures only, nothing exported.
-    for back in (0.0, 0.03, 0.06, 0.09, 0.12):
-        for front in (0.30, 0.33, 0.36):
-            GREAT_BACK, GREAT_FRONT = back, front
-            bpy.ops.wm.read_factory_settings(use_empty=True)
-            print("CHECK sweep great back", back, "front", front, "depth", round((2 * front + back) * 34.3, 1), "cm")
-            measure(great())
+    for drop in (0.09, 0.06, 0.03, 0.0):
+        SKULL_DROP = drop
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        print("CHECK sweep skullcap drop", drop)
+        measure(skullcap())
     sys.exit(0)
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     if only and variant not in only:
