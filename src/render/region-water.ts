@@ -24,6 +24,8 @@ export type StillWater = {
 	/** How deep a full Saltmeadow pool hollow is, in metres. */
 	poolDepth: number;
 	lake?: StillLake;
+	/** The lakes of the basins of the seed (basin-lakes.ts), drawn as the cold lake is. */
+	lakes?: readonly StillLake[];
 };
 
 /** Metres between the samples of a water sheet: the pools span hundreds of metres. */
@@ -89,14 +91,15 @@ export function buildTileWater(
 	const surface = new Float32Array(side * side);
 	/** 0 dry, 1 pool, 2 lake, 3 river. */
 	const kind = new Uint8Array(side * side);
-	const { lake } = water;
-	const lakeNear =
-		lake !== undefined &&
+	const near = (lake: StillLake) =>
 		Math.max(
 			Math.abs(lake.x - (originX + size / 2)),
 			Math.abs(lake.y - (originZ + size / 2)),
 		) <
-			size / 2 + lake.radius;
+		size / 2 + lake.radius;
+	const standing = [water.lake, ...(water.lakes ?? [])].filter(
+		(lake): lake is StillLake => lake !== undefined && near(lake),
+	);
 	for (let row = 0; row < side; row++)
 		for (let column = 0; column < side; column++) {
 			const x = originX + column * step;
@@ -111,13 +114,13 @@ export function buildTileWater(
 				kind[at] = 3;
 				continue;
 			}
-			if (
-				lakeNear &&
-				lake &&
-				lake.level > ground &&
-				(x - lake.x) * (x - lake.x) + (z - lake.y) * (z - lake.y) <
-					lake.radius * lake.radius
-			) {
+			const lake = standing.find(
+				(one) =>
+					one.level > ground &&
+					(x - one.x) * (x - one.x) + (z - one.y) * (z - one.y) <
+						one.radius * one.radius,
+			);
+			if (lake) {
 				surface[at] = lake.level;
 				kind[at] = 2;
 				continue;

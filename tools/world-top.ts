@@ -5,6 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
+import { basinLakes } from "../src/sim/world/basin-lakes";
 import {
 	biomeWeightsAt,
 	coarseHeightAt,
@@ -115,6 +116,26 @@ for (let k = 0; k < segments.length / 4; k++) {
 		}
 	}
 }
+// The basin lakes: a disc of water at the level of each, with its numbers.
+const lakes = basinLakes(seed);
+for (const lake of lakes) {
+	const cx = toColumn(lake.x);
+	const cy = toRow(lake.y);
+	const reach = (lake.radius / span) * width;
+	for (let py = Math.floor(cy - reach); py <= Math.ceil(cy + reach); py++)
+		for (let px = Math.floor(cx - reach); px <= Math.ceil(cx + reach); px++) {
+			if (px < 0 || py < 0 || px >= width || py >= height) continue;
+			if ((px - cx) ** 2 + (py - cy) ** 2 > reach * reach) continue;
+			const at = py * (width * 3 + 1) + 1 + px * 3;
+			pixels[at] = 30;
+			pixels[at + 1] = 78;
+			pixels[at + 2] = 120;
+		}
+	console.log(
+		`CHECK seed ${seed} lake at ${lake.x.toFixed(0)},${lake.y.toFixed(0)}: radius ${lake.radius.toFixed(0)} m, level ${lake.level.toFixed(1)} m, ${(lake.level - coarseHeightAt(seed, lake.x, lake.y)).toFixed(1)} m over its middle`,
+	);
+}
+console.log(`CHECK seed ${seed}: ${lakes.length} basin lakes`);
 const beds = riverBeds(seed);
 let falling = 0;
 for (const line of beds.lines) {

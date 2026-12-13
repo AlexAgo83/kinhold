@@ -51,6 +51,26 @@ test("a pool hollow and the cold lake each get their own water sheet, and dry gr
 	engine.dispose();
 });
 
+test("a basin lake is drawn like the cold lake, and a tile out of its reach stays dry", () => {
+	const engine = new NullEngine();
+	const scene = new Scene(engine);
+	const materials = stillWaterMaterials(scene);
+	const flat = () => 100;
+	const basin = { x: 128, y: 128, radius: 60, level: 103 };
+	const wet = buildTileWater(scene, materials, 0, 0, 256, flat, undefined, {
+		poolDepth: 0.45,
+		lakes: [basin],
+	});
+	expect(wet.meshes.map((mesh) => mesh.name)).toEqual(["cold-lake"]);
+	wet.dispose();
+	const dry = buildTileWater(scene, materials, 512, 0, 256, flat, undefined, {
+		poolDepth: 0.45,
+		lakes: [basin],
+	});
+	expect(dry.meshes).toHaveLength(0);
+	engine.dispose();
+});
+
 test("a river level over the ground draws river water, and none where the bed is dry", () => {
 	const engine = new NullEngine();
 	const scene = new Scene(engine);
