@@ -1,4 +1,7 @@
 import { Effect } from "@babylonjs/core/Materials/effect.js";
+// TerrainMaterial loads its shaders only when the first ground compiles, too late to patch them: load the
+// fragment shader now, so the patch below finds it (it registers itself once).
+import "@babylonjs/materials/terrain/terrain.fragment.js";
 import { courseThickness } from "./rock-strata";
 
 /**
