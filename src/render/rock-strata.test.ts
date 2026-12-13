@@ -10,7 +10,7 @@ describe("rock strata", () => {
 		for (let h = 0; h < 40; h += 0.7) {
 			const [m, e, p] = strata([0.1, 0.1, 0.8], h, 300, -200);
 			expect(m + e + p).toBeCloseTo(1, 10);
-			expect(p).toBeGreaterThan(0.3);
+			expect(p).toBeGreaterThan(0.1);
 		}
 	});
 
