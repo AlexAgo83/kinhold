@@ -19,7 +19,7 @@ import {
 } from "./ground-rock";
 import { seabedEarth, seabedShare, seabedTop } from "./ground-seabed";
 import { islandLand, seaLevel } from "./island";
-import { fillFractalNoiseGrid } from "./noise";
+import { fillFractalNoiseGrid, fractalNoise } from "./noise";
 import {
 	bedReach,
 	channelReach,
@@ -575,9 +575,11 @@ function catmullRom(a: number, b: number, c: number, d: number, t: number) {
 }
 
 /**
- * The rivers seen from (x, y), for the start's arrival, loot and sound: the distance to the nearest river's
- * line, the nearest point of it and the level of its water there, in metres. The level is the tiles' own: the
- * river's share of the channel below the coarse ground it was cut from (the coarse field holds the river bed).
+ * The rivers seen from (x, y), for the start's arrival, loot, sound and swimmers: the distance to the nearest river's
+ * line, the nearest point of it and the level of its water there, in metres. The level is the tiles' own: the river's
+ * share of the channel below the full ground it was cut from, with the biome relief and the fine grain, as
+ * `generateTile` draws it. The coarse field alone stood up to 10 m above the drawn water where a relief lowers the
+ * ground, and swimmers rode in the air over the river (M-2242).
  */
 export function startWaterAt(
 	seed: number,
@@ -589,10 +591,37 @@ export function startWaterAt(
 		distance: near.distance,
 		x: near.x,
 		y: near.y,
-		level:
-			coarseHeightAt(seed, near.x, near.y) -
-			Math.max((1 - riverFill) * channelDepth, channelCut),
+		level: Math.min(
+			uncutHeight(seed, near.x, near.y) - (1 - riverFill) * channelDepth,
+			uncutHeight(seed, near.x, near.y) - channelCut,
+		),
 	};
+}
+
+/** The lattices `uncutHeight` read last, by seed and tile; a few tiles round a swimmer or a listener. */
+const uncutLattices = new Map<string, Lattice>();
+
+/** The ground at a point before the waterways cut it: the height `generateTile` starts each sample from. */
+function uncutHeight(seed: number, x: number, y: number): number {
+	const tx = Math.floor(x / tileSize);
+	const ty = Math.floor(y / tileSize);
+	const key = `${seed}:${tx}:${ty}`;
+	let lattice = uncutLattices.get(key);
+	if (!lattice) {
+		if (uncutLattices.size >= 16) uncutLattices.clear();
+		lattice = coarseLattice(seed, tx, ty, profiles.length);
+		uncutLattices.set(key, lattice);
+	}
+	const detail = lattice.amplitude.some((swing) => swing !== 0)
+		? fractalNoise(
+				seed,
+				layerDetail,
+				x / detailScale,
+				y / detailScale,
+				detailOctaves,
+			)
+		: 0;
+	return heightAt(seed, x, y, tx, ty, lattice, detail);
 }
 
 /**
