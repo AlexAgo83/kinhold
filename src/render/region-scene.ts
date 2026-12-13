@@ -115,7 +115,6 @@ export async function startRegionScene(
 		// Not supported here: the plain depth buffer with the raised near plane still holds.
 	}
 	const region = await loadRegion();
-	const { regionMax, regionMin } = region;
 	// The party walks wherever the generated tiles reach.
 	const extent = detailExtent(region, game.generated);
 	// The whole plan, 32 km on a side, stays in view.
@@ -146,22 +145,45 @@ export async function startRegionScene(
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	// The arrival reads the generated ground and the start river (M-2005).
+	// Since M-2201 the company arrives round the generated start site of the seed, not the old baked square,
+	// anywhere the generated tiles reach.
 	const startArea = game.generated.start;
+	const site = startArea.site;
 	const arrive = (seed: number) =>
-		chooseArrival(region.start, seed, {
+		chooseArrival(site, seed, {
 			height: startArea.ground,
 			river: startArea.river,
 			water: startArea.water,
 			inside: (x, y) =>
-				Math.min(x - regionMin, y - regionMin, regionMax - x, regionMax - y) >
-				30,
+				Math.min(
+					x - extent.min,
+					y - extent.min,
+					extent.max - x,
+					extent.max - y,
+				) > 30,
 		});
 	const arrival =
 		company[0]?.spawn || game.atStart
 			? undefined
 			: arrive(game.arrivalSeed ?? regionSeed);
 	const clearing = arrival ?? arrive(regionSeed);
-	const saved = company[0]?.spawn?.position ?? arrival ?? region.start;
+	// The swim test (`atStart`) starts 40 m west of the deep water on dry ground: the camera looks east at first,
+	// so the river lies ahead.
+	const byWater = () => {
+		const deep = startArea.deep;
+		for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+			const at = {
+				x: deep.x - Math.cos(turn) * 40,
+				y: deep.y + Math.sin(turn) * 40,
+			};
+			if (startArea.river(at.x, at.y) >= 20) return at;
+		}
+		return { x: deep.x - 40, y: deep.y };
+	};
+	const saved =
+		company[0]?.spawn?.position ??
+		arrival ??
+		(game.atStart ? byWater() : site);
 	const start = {
 		x: clamp(saved.x, extent.min, extent.max),
 		y: clamp(saved.y, extent.min, extent.max),

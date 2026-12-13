@@ -16,6 +16,8 @@ export type StartArea = {
 	sound(x: number, y: number): readonly [number, number, number];
 	/** The nearest point of the river past the ford's shallows: browser tests swim there. */
 	deep: { x: number; y: number };
+	/** The generated start site of the seed (start-site.ts): a new game's company arrives round it. */
+	site: { x: number; y: number };
 };
 
 type GeneratedGround = {

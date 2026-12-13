@@ -6,6 +6,7 @@ import { poolDepth } from "../sim/world/biome-saltmeadow";
 import { createDressing } from "../sim/world/dressing";
 import { seaLevel } from "../sim/world/island";
 import { startDeepWater } from "../sim/world/start-river";
+import { startSite } from "../sim/world/start-site";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
 import { standingWater } from "../sim/world/waters";
 import {
@@ -156,6 +157,10 @@ export function startArea(seed: number): StartArea {
 		// Found on first use: it searches the start site of the seed (about 0.2 s).
 		get deep() {
 			return startDeepWater(seed);
+		},
+		// Found on first use, like the deep water: the search reads the coarse field of the seed.
+		get site() {
+			return startSite(seed);
 		},
 	};
 }
