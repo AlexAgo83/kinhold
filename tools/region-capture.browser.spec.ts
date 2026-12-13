@@ -174,6 +174,7 @@ async function startGame(page: Page) {
 			...playOn,
 			"bushes",
 			"plant-pick",
+			"markers-scaled",
 			"roam",
 			"mass",
 			"outnumber",
@@ -448,6 +449,51 @@ async function bushes(
 	await around(page, canvas, "bush-path", "bush-ripe", shot);
 	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
 	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
+}
+
+/**
+ * Loot markers at an interface scale below 1: CSS zoom scales left/top too, so a marker once drifted up and
+ * left of its object. Holds Alt to show them all, logs each box against the object's anchor (CHECK lines),
+ * and fails when one is off by more than 2 px.
+ */
+async function scaledMarkers(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	await page.evaluate(() =>
+		document.documentElement.style.setProperty("--ford-scale", "0.7"),
+	);
+	await closeTo(page, canvas, "herbs-path");
+	await settleFrames(page, 1500);
+	await page.keyboard.down("Alt");
+	await settleFrames(page, 600);
+	const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
+	const seen = await page.evaluate(() =>
+		[
+			...document.querySelectorAll<HTMLElement>(".kf-loot-marker:not([hidden])"),
+		].map((el) => {
+			const box = el.getBoundingClientRect();
+			return {
+				id: el.dataset.loot ?? "",
+				x: box.left + box.width / 2,
+				bottom: box.bottom,
+				height: box.height,
+			};
+		}),
+	);
+	await shot("markers-scaled");
+	await page.keyboard.up("Alt");
+	expect(seen.length).toBeGreaterThan(0);
+	for (const box of seen) {
+		const anchor = loot.find(({ id }) => id === box.id);
+		if (!anchor) continue;
+		const dx = box.x - anchor.x;
+		const dy = box.bottom + box.height * 0.3 - anchor.y;
+		console.log(`CHECK marker ${box.id} dx=${dx.toFixed(1)} dy=${dy.toFixed(1)}`);
+		expect(Math.abs(dx)).toBeLessThan(2);
+		expect(Math.abs(dy)).toBeLessThan(2);
+	}
 }
 
 /**
@@ -746,6 +792,7 @@ const scenarios: Record<
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
+	"markers-scaled": (page, canvas, shot) => scaledMarkers(page, canvas, shot),
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"arrival-2": (page, canvas, shot) =>
