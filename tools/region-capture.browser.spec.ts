@@ -54,6 +54,7 @@ import { recruitShots } from "./capture-recruit";
 import { residentShots } from "./capture-resident";
 import { keepingShots } from "./capture-resident-keeping";
 import { restShots } from "./capture-rest";
+import { riverStepsShots } from "./capture-river-steps";
 import { roadBedShots } from "./capture-road-bed";
 import { roamShots } from "./capture-roam";
 import { saltNightShots } from "./capture-salt-night";
@@ -104,6 +105,7 @@ const moving = [
 	"biome-look",
 	"horizon",
 	"shore",
+	"river-steps",
 	"biome-light",
 	"biome-light-dusk",
 	"biome-evening",
@@ -140,6 +142,7 @@ async function startGame(page: Page) {
 			"biome-look",
 			"horizon",
 			"shore",
+			"river-steps",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -198,6 +201,7 @@ async function startGame(page: Page) {
 			"biome-look",
 			"horizon",
 			"shore",
+			"river-steps",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -855,6 +859,7 @@ const scenarios: Record<
 		),
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
 	shore: (page, canvas, shot) => shoreShots(page, canvas, shot),
+	"river-steps": (page, canvas, shot) => riverStepsShots(page, canvas, shot),
 	"biome-evening": (page, canvas, shot) =>
 		biomeEveningShots(
 			page,
