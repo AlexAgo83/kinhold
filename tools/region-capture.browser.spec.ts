@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { beltsStudioShots } from "./capture-belts";
 import { biomeWalkShots } from "./capture-biome-walk";
 import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
@@ -909,6 +910,7 @@ for (const theme of captureThemes()) {
 				"skin",
 				"helmet-studio",
 				"boots-studio",
+				"belts-studio",
 				"shirt-studio",
 				"garment-studio",
 				"flora-studio",
@@ -946,6 +948,8 @@ for (const theme of captureThemes()) {
 			await helmetStudioShots(page, creatorShot);
 		else if (scenario === "boots-studio")
 			await bootsStudioShots(page, creatorShot);
+		else if (scenario === "belts-studio")
+			await beltsStudioShots(page, creatorShot);
 		else if (scenario === "shirt-studio")
 			await garmentStudioShots(page, creatorShot);
 		else if (scenario === "garment-studio")
