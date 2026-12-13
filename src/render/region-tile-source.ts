@@ -10,6 +10,11 @@ export type StartArea = {
 	ground(x: number, y: number): number;
 	/** The distance to the start river's line, in metres. */
 	river(x: number, y: number): number;
+	/**
+	 * The same distance, exact up to `nearRiver` metres and `nearRiver` beyond: cheap enough for every vertex of
+	 * the ground and every plant, which never look further.
+	 */
+	near(x: number, y: number): number;
 	/** The level of the start river's water at a point, in metres; minus infinity where it is not drawn. */
 	water(x: number, y: number): number;
 	/** The point of the river nearest (x, y), at its water's level: where it is heard from. */

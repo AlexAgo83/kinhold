@@ -1,5 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
+import { type ViewState, viewLine } from "./view-line";
 
 export function hudPanel(className: string, edge: string) {
 	const root = element("section", `kf-hud-panel kf-paper ${className}`);
@@ -82,13 +83,31 @@ export function performancePanel({ locale, formatMessage }: Translator) {
 			instances: row.insertCell(),
 		};
 	});
-	root.append(header, totals, graph, table);
+	// The seed and the camera as one line to paste with a screenshot, so the scene can be reproduced.
+	const place = element("div", "kf-hud-view");
+	const placeText = element("code", "kf-hud-view-text");
+	const copy = element(
+		"button",
+		"kf-hud-view-copy",
+		formatMessage("hudCopyView"),
+	);
+	copy.type = "button";
+	let line = "";
+	copy.addEventListener("click", () => {
+		if (line) void navigator.clipboard?.writeText(line);
+	});
+	place.append(placeText, copy);
+	root.append(header, totals, graph, table, place);
 	const context = graph.getContext("2d");
 	return {
 		root,
-		update(wanted: boolean, sample?: PerformanceSample) {
+		update(wanted: boolean, sample?: PerformanceSample, view?: ViewState) {
 			root.hidden = !wanted;
 			if (!wanted || !sample) return;
+			if (view) {
+				line = viewLine(view);
+				placeText.textContent = line;
+			}
 			meta.textContent = formatMessage("hudFrameSummary", {
 				median: formatMs(sample.median),
 				p95: formatMs(sample.p95),

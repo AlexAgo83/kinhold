@@ -1000,6 +1000,11 @@ export async function startRegionSession(
 		},
 	});
 	let performancePaint = -Infinity;
+	// The seed and the camera of this frame, for the developer panel (ui/view-line.ts).
+	const viewState = () => {
+		const { position, target } = view.listener();
+		return { seed: worldSeed, camera: position, target };
+	};
 	function paint() {
 		const now = performance.now();
 		const elapsed = clock.elapsed();
@@ -1048,6 +1053,7 @@ export async function startRegionSession(
 			hud.performance(
 				settings.performancePanel,
 				settings.performancePanel ? view.timing() : undefined,
+				settings.performancePanel ? viewState() : undefined,
 			);
 			performancePaint = settings.performancePanel ? now : -Infinity;
 		}

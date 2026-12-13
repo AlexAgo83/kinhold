@@ -11,6 +11,24 @@ const themes = captures ? captureThemes() : [];
 const passes = options.includes("--passes");
 const compact = options.includes("--compact");
 const near = options.includes("--near");
+// --static holds the first view: no streaming, the frame a player sees standing still (M-2213).
+const still = options.includes("--static");
+// --cpuprofile records the main thread over the measured frames and prints the functions that took the most time.
+const cpuProfile = options.includes("--cpuprofile");
+// --dpr=N sets the device pixel ratio: 2 draws a page as a Retina screen does, with four times the pixels.
+const pixelRatio = Number(
+	options.find((option) => option.startsWith("--dpr="))?.slice(6) ?? 1,
+);
+// --settle=S waits S seconds at the first view before measuring, so the first tiles have streamed in.
+const settle = Number(
+	options.find((option) => option.startsWith("--settle="))?.slice(9) ?? 0,
+);
+// --size=WxH sets the page size, 1920x1080 by default.
+const sized = options
+	.find((option) => option.startsWith("--size="))
+	?.slice(7)
+	.split("x")
+	.map(Number);
 const out = ".jarvis-artifacts";
 await mkdir(out, { recursive: true });
 
@@ -41,6 +59,10 @@ const modes = {
 	vegetation: "flora",
 	shadows: "shadows",
 	post: "ssao,bloom,dof",
+	// One post-processing effect off at a time, to tell their costs apart.
+	ssao: "ssao",
+	bloom: "bloom",
+	dof: "dof",
 };
 const regionViews = [
 	{ x: 1030, z: 1030, distance: 22, yaw: Math.PI / 2, pitch: 0.84 },
@@ -68,6 +90,7 @@ const stats = (values) => ({
 async function open(mode, viewport, colorScheme, capture = false) {
 	const page = await browser.newPage({
 		viewport,
+		deviceScaleFactor: pixelRatio,
 		colorScheme,
 		reducedMotion: near ? "no-preference" : "reduce",
 	});
@@ -117,8 +140,9 @@ async function open(mode, viewport, colorScheme, capture = false) {
 	);
 	return page;
 }
-const size =
-	compact && software
+const size = sized
+	? { width: sized[0], height: sized[1] }
+	: compact && software
 		? { width: 640, height: 360 }
 		: { width: 1920, height: 1080 };
 const results = {};
@@ -132,8 +156,22 @@ try {
 	for (const mode of capturesOnly ? [] : routeModes) {
 		if (!Object.hasOwn(modes, mode)) throw new Error(`Unknown pass: ${mode}`);
 		const page = await open(mode, size, "light");
+		if (settle) {
+			await page.evaluate((views) => {
+				window.kinfallRegionProfile.view = views[0];
+			}, views);
+			await page.waitForTimeout(settle * 1000);
+		}
+		const session = cpuProfile
+			? await page.context().newCDPSession(page)
+			: undefined;
+		if (session) {
+			await session.send("Profiler.enable");
+			await session.send("Profiler.setSamplingInterval", { interval: 200 });
+			await session.send("Profiler.start");
+		}
 		const result = await page.evaluate(
-			async ({ views, count }) => {
+			async ({ views, still, count }) => {
 				const profile = window.kinfallRegionProfile;
 				const wait = () => new Promise(requestAnimationFrame);
 				const frame = async () => {
@@ -148,12 +186,14 @@ try {
 					const from = views[leg - 1];
 					const to = views[leg];
 					for (let i = 1; i <= count; i++) {
-						profile.view = Object.fromEntries(
-							Object.keys(from).map((key) => [
-								key,
-								from[key] + ((to[key] - from[key]) * i) / count,
-							]),
-						);
+						profile.view = still
+							? views[0]
+							: Object.fromEntries(
+									Object.keys(from).map((key) => [
+										key,
+										from[key] + ((to[key] - from[key]) * i) / count,
+									]),
+								);
 						await frame();
 					}
 				}
@@ -166,8 +206,31 @@ try {
 					size: [canvas.width, canvas.height],
 				};
 			},
-			{ views, count: compact && software ? 12 : software ? 24 : 45 },
+			{ views, still, count: compact && software ? 12 : software ? 24 : 45 },
 		);
+		if (session) {
+			const { profile } = await session.send("Profiler.stop");
+			await writeFile(
+				`${out}/region-${label}-${mode}.cpuprofile`,
+				JSON.stringify(profile),
+			);
+			const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
+			const self = new Map();
+			const gaps = profile.timeDeltas;
+			profile.samples.forEach((id, index) => {
+				const { functionName, url, lineNumber } = nodes.get(id).callFrame;
+				const name = `${functionName || "(anonymous)"} ${url.split("/").pop()}:${lineNumber + 1}`;
+				self.set(name, (self.get(name) ?? 0) + (gaps[index] ?? 0) / 1000);
+			});
+			const total = [...self.values()].reduce((sum, ms) => sum + ms, 0);
+			console.log(
+				`CHECK cpu profile ${mode}: ${total.toFixed(0)} ms sampled; most self time:`,
+			);
+			for (const [name, ms] of [...self]
+				.sort((a, b) => b[1] - a[1])
+				.slice(0, 25))
+				console.log(`  ${ms.toFixed(0).padStart(6)} ms  ${name}`);
+		}
 		results[mode] = {
 			gpu: result.gpu,
 			gpuTimer: result.gpuTimer,

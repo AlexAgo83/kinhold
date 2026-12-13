@@ -141,6 +141,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/ford-flora.ts](../src/render/ford-flora.ts)
 - [src/render/ford-ground.ts](../src/render/ford-ground.ts)
 - [src/render/ford-light.ts](../src/render/ford-light.ts) +test
+- [src/render/ford-occlusion.ts](../src/render/ford-occlusion.ts)
 - [src/render/ford-pawns.ts](../src/render/ford-pawns.ts)
 - [src/render/ford-plants.ts](../src/render/ford-plants.ts)
 - [src/render/frame-capture.ts](../src/render/frame-capture.ts) +test
@@ -365,6 +366,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/studio-transport.ts](../src/ui/studio-transport.ts)
 - [src/ui/tokens.css](../src/ui/tokens.css) +test
 - [src/ui/update-notice.css](../src/ui/update-notice.css)
+- [src/ui/view-line.ts](../src/ui/view-line.ts) +test
 - [src/ui/world-map-panel.css](../src/ui/world-map-panel.css)
 - [tools/animation/faces/man-faces.json](../tools/animation/faces/man-faces.json)
 - [tools/animation/faces/woman-faces.json](../tools/animation/faces/woman-faces.json)
@@ -377,6 +379,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/bench-region.mjs](../tools/bench-region.mjs)
 - [tools/bench-scenes.mjs](../tools/bench-scenes.mjs)
 - [tools/bench-world-tile.mjs](../tools/bench-world-tile.mjs)
+- [tools/bench.sh](../tools/bench.sh)
 - [tools/biome-relief.mjs](../tools/biome-relief.mjs)
 - [tools/body-reference.sh](../tools/body-reference.sh)
 - [tools/boot.browser.spec.ts](../tools/boot.browser.spec.ts)
@@ -416,10 +419,12 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-resident-keeping.ts](../tools/capture-resident-keeping.ts)
 - [tools/capture-resident.ts](../tools/capture-resident.ts)
 - [tools/capture-rest.ts](../tools/capture-rest.ts)
+- [tools/capture-road-bed.ts](../tools/capture-road-bed.ts)
 - [tools/capture-roam.ts](../tools/capture-roam.ts)
 - [tools/capture-salt-night.ts](../tools/capture-salt-night.ts)
 - [tools/capture-settings.ts](../tools/capture-settings.ts)
 - [tools/capture-sheet.ts](../tools/capture-sheet.ts)
+- [tools/capture-shore.ts](../tools/capture-shore.ts)
 - [tools/capture-skin.ts](../tools/capture-skin.ts)
 - [tools/capture-start-pair.ts](../tools/capture-start-pair.ts)
 - [tools/capture-themes.mjs](../tools/capture-themes.mjs) +test
@@ -444,6 +449,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/gpu-guard.ts](../tools/gpu-guard.ts)
 - [tools/handedness-ground.mjs](../tools/handedness-ground.mjs)
 - [tools/handedness-standard.mjs](../tools/handedness-standard.mjs)
+- [tools/helmet-look.sh](../tools/helmet-look.sh)
 - [tools/home-menu.browser.spec.ts](../tools/home-menu.browser.spec.ts)
 - [tools/idle-poses.browser.spec.ts](../tools/idle-poses.browser.spec.ts)
 - [tools/install-gitleaks.sh](../tools/install-gitleaks.sh)
@@ -502,6 +508,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/region.browser.spec.ts](../tools/region.browser.spec.ts)
 - [tools/repository-files.mjs](../tools/repository-files.mjs)
 - [tools/road-grade.ts](../tools/road-grade.ts)
+- [tools/road-profile.ts](../tools/road-profile.ts)
 - [tools/road-slope.mjs](../tools/road-slope.mjs)
 - [tools/rock-share.ts](../tools/rock-share.ts)
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
@@ -518,5 +525,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
 - [tools/world-top.ts](../tools/world-top.ts)
+- [tools/worn-views.sh](../tools/worn-views.sh)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)

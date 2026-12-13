@@ -5,7 +5,7 @@ import { createBiomeLook } from "../sim/world/biome-look";
 import { poolDepth } from "../sim/world/biome-saltmeadow";
 import { createDressing } from "../sim/world/dressing";
 import { seaLevel } from "../sim/world/island";
-import { startDeepWater } from "../sim/world/start-river";
+import { riverDistanceWithin, startDeepWater } from "../sim/world/start-river";
 import { startSite } from "../sim/world/start-site";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
 import { standingWater } from "../sim/world/waters";
@@ -138,6 +138,9 @@ export function createGeneratedTiles(
 	};
 }
 
+/** How far the ground, the plants and the banks look for a river, in metres: past the 256 m of a ground patch. */
+const nearRiver = 320;
+
 /** What a new game's arrival and the ford read of the generated start area of a world seed. */
 export function startArea(seed: number): StartArea {
 	return {
@@ -145,6 +148,10 @@ export function startArea(seed: number): StartArea {
 		// Open water (the sea and the lakes) counts as the river: loot, flora and the arrival keep out of it.
 		river: (x, y) =>
 			standingWater(seed, x, y) ? -1 : startWaterAt(seed, x, y).distance,
+		near: (x, y) =>
+			standingWater(seed, x, y)
+				? -1
+				: riverDistanceWithin(seed, x, y, nearRiver),
 		water: (x, y) => {
 			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet.
 			const { distance, level } = startWaterAt(seed, x, y);
