@@ -1,16 +1,20 @@
 """The helmets of the board docs/design/boards/helmets.html that are modelled here, not generated: a padded leather
-cap, a mail coif and an iron skullcap, each one mesh, brim plane at height 0, centred and 1 m across it, the front
-toward -Y, exactly as tools/animation/prepare_generated_helmet.py writes the kettle helmet, so
-src/render/figure-helmets.ts seats them on the head bone the same way. Every line starting with CHECK is a measure.
+cap, a mail coif, an iron skullcap, a nasal helm with a crest, a great helm and a beast skull crown. Each one mesh,
+in the helmet frame of `src/render/figure-helmets.ts`: the figure helmet's brim width is 1, the brim plane is height 0,
+the front is toward -Y. They are built on the real head of the game's figures: `tools/animation/references/body-*.json`
+(written by tools/body-reference.sh from the built figures) give the box the head fills at every height, and every
+helmet is a shell lofted from those boxes, so it follows the skull of the man and of the woman (the union of both).
+Every line starting with CHECK is a measure: the smallest gap and the deepest penetration of the skull proxy per helmet.
 
 Run through Blender 4.2 or later:
 blender -b --python-exit-code 1 -P tools/animation/build_helmet_variants.py -- OUT_DIR
 It writes helmet-<variant>.glb and <variant>.webp (the 2 by 2 backpack icon) into OUT_DIR.
 """
 
+import json
 import os
 import sys
-from math import cos, radians, sin, sqrt
+from math import cos, pi, radians, sin
 
 import bmesh
 import bpy
@@ -19,114 +23,213 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figure_item_models import Mesh  # noqa: E402
 
-RX, RY = 0.5, 0.56
-TURN = Matrix.Diagonal((1, RY / RX, 1, 1))
+RING = 16
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def ring(m, colour, r1, r2, depth, z, caps=False):
-    return m.tube(colour, r1, r2, depth, (0, 0, z), segments=10, turn=TURN, caps=caps)
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def load_envelope():
+    """The union of the two bodies' heads: z -> (centre x, centre y, half x, half y), smoothed, with a neck and the
+    shoulders below the last measured row."""
+    boxes = {}
+    for body in ("man", "woman"):
+        with open(os.path.join(HERE, "references", f"body-{body}.json")) as f:
+            for row in json.load(f)["rows"]:
+                z = row["z"]
+                old = boxes.get(z)
+                boxes[z] = [min(row["x0"], old[0]) if old else row["x0"], max(row["x1"], old[1]) if old else row["x1"],
+                            min(row["y0"], old[2]) if old else row["y0"], max(row["y1"], old[3]) if old else row["y1"]]
+    zs = sorted(boxes, reverse=True)
+    # The head rows end at the jaw: the rows under it are the measured jaw boxes narrowing to the neck.
+    rows = [(z, *boxes[z]) for z in zs if z >= -0.15]
+    # Smooth the sparse mesh: each bound is the mean of its neighbours and itself.
+    smooth = []
+    for i, row in enumerate(rows):
+        near = rows[max(0, i - 1):i + 2]
+        smooth.append((row[0], *(sum(r[k] for r in near) / len(near) for k in range(1, 5))))
+    rows = smooth
+    # Under the jaw: the neck, then the shoulders (a drape for the coif; a gap the helmets do not use).
+    cx = (rows[-1][1] + rows[-1][2]) / 2
+    rows += [(-0.3, cx - 0.17, cx + 0.17, -0.12, 0.2), (-0.55, cx - 0.2, cx + 0.2, -0.14, 0.2),
+             (-0.95, cx - 0.5, cx + 0.5, -0.3, 0.3), (-1.3, cx - 0.62, cx + 0.62, -0.32, 0.34)]
+    return rows
+
+
+ROWS = load_envelope()
+TOP = ROWS[0][0] + 0.05
+
+
+def envelope(z):
+    """(centre x, centre y, half x, half y) of the head, neck or shoulders at height z."""
+    if z >= ROWS[0][0]:
+        t = min(1, (z - ROWS[0][0]) / 0.05)
+        z0, x0, x1, y0, y1 = ROWS[0]
+        shrink = max(0.0, 1 - t * t)
+        return ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * shrink, (y1 - y0) / 2 * shrink)
+    for upper, lower in zip(ROWS, ROWS[1:]):
+        if lower[0] <= z <= upper[0]:
+            t = (upper[0] - z) / (upper[0] - lower[0])
+            box = [lerp(upper[k], lower[k], t) for k in range(1, 5)]
+            return ((box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[1] - box[0]) / 2, (box[3] - box[2]) / 2)
+    z0, x0, x1, y0, y1 = ROWS[-1]
+    return ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2)
+
+
+def ring_points(z, gap, scale=1.0, drop=0.0, bulge=None):
+    """One ring of the shell: a superellipse round the head box at z, `gap` outside it. `drop` lowers the back of the ring."""
+    cx, cy, hx, hy = envelope(z)
+    points = []
+    for k in range(RING):
+        a = 2 * pi * k / RING
+        px = cx + (hx * scale + gap) * abs(sin(a)) ** 0.85 * (1 if sin(a) >= 0 else -1)
+        py = cy - (hy * scale + gap) * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
+        extra = drop * max(0.0, (py - cy) / max(hy, 0.05))
+        points.append(Vector((px, py, z - extra)))
+    return points
+
+
+def loft(m, colour, levels, gap, drop=0.0, close_top=True, ring_fn=None):
+    """A shell through the head boxes at the heights `levels` (top first), closed over the crown."""
+    rings = []
+    for i, z in enumerate(levels):
+        g = gap(z) if callable(gap) else gap
+        pts = ring_fn(z, g) if ring_fn else ring_points(z, g, drop=drop if i == len(levels) - 1 else 0.0)
+        rings.append([m.bm.verts.new(p) for p in pts])
+    faces = []
+    for upper, lower in zip(rings, rings[1:]):
+        for k in range(RING):
+            faces.append(m.bm.faces.new((upper[k], upper[(k + 1) % RING], lower[(k + 1) % RING], lower[k])))
+    if close_top:
+        cx, cy, _, _ = envelope(levels[0])
+        apex = m.bm.verts.new((cx, cy, levels[0] + 0.02))
+        for k in range(RING):
+            faces.append(m.bm.faces.new((rings[0][(k + 1) % RING], rings[0][k], apex)))
+    m._paint([v for r in rings for v in r], colour)
+    return rings
+
+
+def levels(top, bottom, count):
+    return [lerp(top, bottom, i / (count - 1)) for i in range(count)]
+
+
+def surface_z(y, gap):
+    """The height of the shell over the median plane at front-to-back position y (for a crest along the ridge)."""
+    best = None
+    for z in levels(TOP, 0.0, 40):
+        cx, cy, hx, hy = envelope(z)
+        if cy - hy - gap <= y <= cy + hy + gap:
+            best = z
+            break
+    return best if best is not None else 0.0
 
 
 def leather():
     m = Mesh()
-    m.ball("leather", 1, (0, 0, 0), scale=(RX + 0.012, RY + 0.012, 0.46), top_only=True)
-    ring(m, "hide", RX + 0.02, RX + 0.02, 0.07, 0.015)
-    # Ear flaps hang to the jaw, and a chin band joins them under it.
+    loft(m, "leather", levels(TOP, -0.02, 11), 0.012, drop=0.03)
+    # Ear flaps follow the cheek line: a plate on each side from the temple down past the ear.
+    cx, cy, hx, hy = envelope(-0.08)
     for side in (-1, 1):
-        m.box("leather", (0.05, 0.3, 0.36), (side * (RX + 0.01), 0.04, -0.2))
-    # The quilting seam along the crown, sunk into the dome so its ends do not stand off it.
-    m.box("twine", (0.035, 0.5, 0.03), (0, 0, 0.43))
+        m.box("leather", (0.035, 0.2, 0.24), (cx + side * (hx + 0.02), cy + 0.02, -0.12))
+        m.box("twine", (0.02, 0.03, 0.12), (cx + side * (hx + 0.025), cy - 0.04, -0.3))
+    # The quilting seam along the crown.
+    for y in (-0.2, -0.05, 0.1, 0.25):
+        m.box("twine", (0.03, 0.12, 0.02), (0, y, surface_z(y, 0.012) + 0.005))
     return m.object("helmet-leather")
 
 
 def coif():
     m = Mesh()
-    m.ball("mail", 1, (0, 0, 0), scale=(RX + 0.025, RY + 0.025, 0.4), top_only=True)
-    cowl = m.tube("mail", RX + 0.07, RX + 0.035, 0.5, (0, 0, -0.27), segments=12, turn=TURN, caps=False)
-    # Cut the cowl into small panels first, so the face opening is an oval and not whole columns of the cloth.
-    edges = {e for v in cowl for e in v.link_edges}
-    bmesh.ops.subdivide_edges(m.bm, edges=list(edges), cuts=3, use_grid_fill=True)
-    cowl = [v for v in m.bm.verts if v.co.z < -0.05]
-    # The face opening, an oval from the brow to under the chin.
+    rings = loft(m, "mail", levels(TOP, -1.05, 22), lambda z: 0.012 if z > -0.2 else (0.02 + 0.03 * min(1, (-0.2 - z) / 0.5)))
+    # The face opening: an oval in the front rings between the brow and the chin.
     cut = []
-    for face in {f for v in cowl for f in v.link_faces}:
+    for face in list(m.bm.faces):
         c = face.calc_center_median()
-        if c.y < 0 and (c.x / 0.3) ** 2 + ((c.z + 0.2) / 0.26) ** 2 < 1:
+        cx, cy, hx, hy = envelope(0.0)
+        if c.y < cy - hy * 0.4 and ((c.x - cx) / (hx * 0.72)) ** 2 + ((c.z + 0.07) / 0.25) ** 2 < 1:
             cut.append(face)
-    bmesh.ops.delete(m.bm, geom=cut, context="FACES")
-    ring(m, "mail", RX + 0.045, RX + 0.045, 0.05, -0.02)
+    bmesh.ops.delete(m.bm, geom=cut, context="FACES_ONLY")
     return m.object("helmet-coif")
 
 
 def skullcap():
     m = Mesh()
-    m.ball("iron", 1, (0, 0, 0), scale=(RX + 0.01, RY + 0.01, 0.5), top_only=True)
-    ring(m, "steel", RX + 0.03, RX + 0.03, 0.08, 0.02)
-    m.ball("steel", 0.05, (0, 0, 0.5))
-    for k in range(10):
-        a = radians(k * 36 + 18)
-        m.ball("steel", 0.028, ((RX + 0.045) * cos(a), (RY + 0.045) * sin(a), 0.02), scale=(1, 1, 1))
+    loft(m, "iron", levels(TOP, -0.03, 11), 0.018, drop=0.09)
+    rim = loft(m, "steel", levels(0.03, -0.03, 2), 0.026, drop=0.09, close_top=False)
+    for k in range(0, RING, 2):
+        v = rim[0][k].co
+        m.ball("steel", 0.016, (v.x, v.y, v.z))
+    m.ball("steel", 0.03, (envelope(TOP - 0.02)[0], envelope(TOP - 0.02)[1], TOP + 0.005))
     return m.object("helmet-skullcap")
 
 
 def crest():
-    """A nasal helm: an iron dome, a bar down the nose and a hank of dyed horsehair along the ridge."""
     m = Mesh()
-    m.ball("iron", 1, (0, 0, 0), scale=(RX + 0.01, RY + 0.01, 0.5), top_only=True)
-    ring(m, "steel", RX + 0.03, RX + 0.03, 0.08, 0.02)
-    m.box("steel", (0.07, 0.035, 0.38), (0, -(RY + 0.035), -0.15))
-    heights = [0.08, 0.16, 0.22, 0.24, 0.22, 0.16, 0.08]
-    for k, h in enumerate(heights):
-        y = -0.42 + k * 0.14
-        top = 0.5 * sqrt(max(0, 1 - (y / (RY + 0.01)) ** 2))
-        m.box("horsehair", (0.06, 0.15, h), (0, y, top + h / 2 - 0.03))
+    loft(m, "iron", levels(TOP, -0.03, 11), 0.018, drop=0.05)
+    loft(m, "steel", levels(0.03, -0.03, 2), 0.026, drop=0.05, close_top=False)
+    cx, cy, hx, hy = envelope(0.0)
+    # The nasal bar follows the nose line from the brow down.
+    for k, z in enumerate((-0.01, -0.07, -0.13, -0.19)):
+        _, ccy, _, hhy = envelope(0.0)
+        m.box("steel", (0.045, 0.03, 0.07), (cx, ccy - hhy - 0.02 - 0.025 * k * (0 if z > -0.1 else 1), z))
+    # The horsehair crest follows the ridge from the brow to the nape.
+    for y in [cy - hy + 0.05 + 0.065 * k for k in range(int((2 * hy) / 0.065) - 1)]:
+        base = surface_z(y, 0.018)
+        t = (y - (cy - hy)) / (2 * hy)
+        height = 0.05 + 0.17 * sin(pi * t) ** 0.8
+        m.box("horsehair", (0.05, 0.075, height), (cx, y, base + height / 2 - 0.02))
     return m.object("helmet-crest")
 
 
 def great():
-    """A closed great helm: a flat-topped pot of plate over the whole head with an eye slit and breath holes."""
     m = Mesh()
-    r, ry = RX + 0.07, RY + 0.07
-    m.tube("iron", r, r, 0.95, (0, 0, -0.4), segments=12, turn=TURN, caps=False)
-    m.ball("iron", 1, (0, 0, 0.075), scale=(r, ry, 0.2), top_only=True)
-    ring(m, "steel", r + 0.015, r + 0.015, 0.06, 0.05)
-    ring(m, "steel", r + 0.015, r + 0.015, 0.06, -0.78)
-    m.box("slit", (0.7, 0.04, 0.07), (0, -(ry + 0.015), -0.2))
-    m.box("steel", (0.07, 0.03, 0.85), (0, -(ry + 0.03), -0.36))
+    # A rounded pot: the head with a thick gap, flat on the crown, tapering a little to the neck.
+    loft(m, "iron", levels(TOP, -0.45, 14), lambda z: 0.045 + 0.02 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5, drop=0.0)
+    cx, cy, hx, hy = envelope(0.1)
+    front = cy - hy - 0.075
+    m.box("slit", (hx * 1.4, 0.03, 0.04), (cx, front, 0.1))
+    m.box("steel", (0.05, 0.03, 0.6), (cx, front - 0.01, -0.12))
     for k in range(3):
         for side in (-1, 1):
-            m.box("slit", (0.045, 0.03, 0.045), (side * 0.2, -(ry + 0.01), -0.42 - k * 0.1))
+            m.box("slit", (0.03, 0.03, 0.03), (cx + side * 0.14, front - 0.005, -0.08 - k * 0.07))
     return m.object("helmet-great")
 
 
 def skull():
-    """A beast skull crown: the dome of an elk skull in bone with dark sockets and two curved horns."""
     m = Mesh()
-    m.ball("bone", 1, (0, 0, 0), scale=(RX + 0.02, RY + 0.02, 0.42), top_only=True)
-    ring(m, "leather", RX + 0.03, RX + 0.03, 0.06, 0.01)
+    loft(m, "bone", levels(TOP, -0.01, 11), 0.02, drop=0.03)
+    loft(m, "leather", levels(0.02, -0.02, 2), 0.028, drop=0.03, close_top=False)
+    cx, cy, hx, hy = envelope(0.3)
     for side in (-1, 1):
-        m.ball("slit", 0.06, (side * 0.16, -(RY - 0.07), 0.2), scale=(1, 0.5, 1.1))
-        x, z = side * 0.4, 0.2
-        for angle, length, r1, r2 in ((50, 0.26, 0.11, 0.09), (20, 0.26, 0.09, 0.07), (-15, 0.24, 0.07, 0.05), (-45, 0.2, 0.05, 0.025)):
+        m.ball("slit", 0.045, (cx + side * 0.1, cy - hy - 0.0, 0.27), scale=(1, 0.5, 1.1))
+        x, z = cx + side * (hx + 0.03), 0.32
+        for angle, length, r1, r2 in ((55, 0.16, 0.05, 0.042), (22, 0.17, 0.042, 0.034), (-12, 0.16, 0.034, 0.024), (-42, 0.14, 0.024, 0.012)):
             a = radians(angle)
             dx, dz = side * sin(a), cos(a)
-            m.tube("bone", r1, r2, length, (x + dx * length / 2, 0, z + dz * length / 2), segments=6,
+            m.tube("bone", r1, r2, length, (x + dx * length / 2, cy, z + dz * length / 2), segments=6,
                    turn=Matrix.Rotation(side * a, 4, "Y"), caps=True)
             x, z = x + dx * length, z + dz * length
     return m.object("helmet-skull")
 
 
-def fit(obj):
-    """Brim plane at 0 (already), centred on the brim, 1 m across."""
-    points = [v.co for v in obj.data.vertices]
-    cx = (min(p.x for p in points) + max(p.x for p in points)) / 2
-    cy = (min(p.y for p in points) + max(p.y for p in points)) / 2
-    widest = max(p.x for p in points) - min(p.x for p in points)
-    # The width across the brim band, not the cowl: measure the dome's own width at the plane.
-    band = [p for p in points if abs(p.z) < 0.06]
-    across = max(p.x for p in band) - min(p.x for p in band)
-    obj.data.transform(Matrix.Scale(1 / across, 4) @ Matrix.Translation((-cx, -cy, 0)))
-    print("CHECK", obj.name, "brim across", round(across, 3), "widest", round(widest, 3), "of", len(obj.data.polygons), "faces")
+def measure(obj):
+    """The smallest gap and the deepest penetration of the skull proxy (the head box at each height) against the helmet's
+    rings, in millimetres of the figure (1 unit is the brim width of 0.34 m)."""
+    worst_in, worst_gap = 0.0, 9.0
+    for v in obj.data.vertices:
+        if v.co.z > TOP or v.co.z < -0.45:
+            continue
+        cx, cy, hx, hy = envelope(v.co.z)
+        # How far outside the head's own superellipse the vertex stands, along its ray from the centre.
+        dx, dy = (v.co.x - cx), (v.co.y - cy)
+        r = ((abs(dx) / max(hx, 0.02)) ** 2 + (abs(dy) / max(hy, 0.02)) ** 2) ** 0.5
+        if r < 1.0:
+            worst_in = max(worst_in, (1 - r) * min(hx, hy))
+        else:
+            worst_gap = min(worst_gap, (r - 1) * min(hx, hy))
+    print("CHECK", obj.name, "deepest penetration", round(worst_in * 343, 1), "mm, smallest gap", round(worst_gap * 343, 1), "mm")
 
 
 def icon(obj, path):
@@ -168,7 +271,7 @@ os.makedirs(out, exist_ok=True)
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build()
-    fit(obj)
+    measure(obj)
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
