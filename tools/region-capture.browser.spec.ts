@@ -58,6 +58,7 @@ import { roamShots } from "./capture-roam";
 import { saltNightShots } from "./capture-salt-night";
 import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
+import { shoreShots } from "./capture-shore";
 import { skinShots } from "./capture-skin";
 import { captureThemes } from "./capture-themes.mjs";
 import { walkBroadShots } from "./capture-walk-broad";
@@ -100,6 +101,7 @@ const moving = [
 	"biome-walk",
 	"biome-look",
 	"horizon",
+	"shore",
 	"biome-light",
 	"biome-light-dusk",
 	"biome-evening",
@@ -134,6 +136,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"horizon",
+			"shore",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -190,6 +193,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"horizon",
+			"shore",
 			"biome-light",
 			"biome-light-dusk",
 			"biome-evening",
@@ -203,6 +207,16 @@ async function startGame(page: Page) {
 			localStorage.setItem(
 				"kinfall.settings",
 				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
+	if (scenario === "dev-view")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({ ...stored, performancePanel: true }),
 			);
 		});
 	if (scenario === "dev-options")
@@ -835,6 +849,7 @@ const scenarios: Record<
 			scenarioArg,
 		),
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
+	shore: (page, canvas, shot) => shoreShots(page, canvas, shot),
 	"biome-evening": (page, canvas, shot) =>
 		biomeEveningShots(
 			page,
@@ -857,6 +872,11 @@ const scenarios: Record<
 	wind: (page, _canvas, shot) => wind(page, shot),
 	"wind-low": (page, _canvas, shot) => wind(page, shot),
 	"wind-default": (page, _canvas, shot) => wind(page, shot),
+	// The developer panel with the seed and the camera line (settings: performance panel on).
+	"dev-view": async (page, _canvas, shot) => {
+		await page.waitForTimeout(1500);
+		await shot("dev-view");
+	},
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
