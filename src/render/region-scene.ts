@@ -105,7 +105,15 @@ export async function startRegionScene(
 	scene.skipPointerDownPicking = true;
 	scene.skipPointerUpPicking = true;
 	const camera = new FreeCamera("region-camera", Vector3.Zero(), scene);
-	camera.minZ = 0.15;
+	// The depth range spans 0.5 m to 32 km: a closer near plane leaves the 24 bit depth buffer no resolution past a
+	// few kilometres, where the sea sheet, the horizon underlay and the ground meet and flicker as the camera moves
+	// (M-2185). A reversed depth buffer, where the card supports it, spends the float precision on the distance.
+	camera.minZ = 0.5;
+	try {
+		engine.useReverseDepthBuffer = true;
+	} catch {
+		// Not supported here: the plain depth buffer with the raised near plane still holds.
+	}
 	const region = await loadRegion();
 	const { regionMax, regionMin } = region;
 	// The party walks wherever the generated tiles reach.

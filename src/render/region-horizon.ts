@@ -7,7 +7,7 @@ import { buildFordGround } from "./ford-ground";
 import { clamp, type Region, sampleSurface } from "./region-terrain";
 
 /** Metres the underlay sinks under the detail square, so the detail ground always covers it. */
-const inset = 15;
+const inset = 24;
 /** Metres a texel of the horizon's ground mix covers. */
 const mixCell = 32;
 /** Ground weights (meadow, path, bed) of the generated biomes, in `biomeIds` order. */
