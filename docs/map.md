@@ -190,6 +190,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/skin-paint.ts](../src/render/skin-paint.ts) +test +scenario
 - [src/render/sky-clouds.ts](../src/render/sky-clouds.ts) +test
 - [src/render/sky-dome.ts](../src/render/sky-dome.ts)
+- [src/render/swimmers.ts](../src/render/swimmers.ts) +test
 - [src/render/terrain.ts](../src/render/terrain.ts)
 - [src/render/world-handedness.ts](../src/render/world-handedness.ts) +test
 - [src/render/world-life.ts](../src/render/world-life.ts) +test
@@ -422,6 +423,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-resident-keeping.ts](../tools/capture-resident-keeping.ts)
 - [tools/capture-resident.ts](../tools/capture-resident.ts)
 - [tools/capture-rest.ts](../tools/capture-rest.ts)
+- [tools/capture-river-steps.ts](../tools/capture-river-steps.ts)
 - [tools/capture-road-bed.ts](../tools/capture-road-bed.ts)
 - [tools/capture-roam.ts](../tools/capture-roam.ts)
 - [tools/capture-salt-night.ts](../tools/capture-salt-night.ts)
@@ -430,6 +432,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-shore.ts](../tools/capture-shore.ts)
 - [tools/capture-skin.ts](../tools/capture-skin.ts)
 - [tools/capture-start-pair.ts](../tools/capture-start-pair.ts)
+- [tools/capture-swim.ts](../tools/capture-swim.ts)
 - [tools/capture-themes.mjs](../tools/capture-themes.mjs) +test
 - [tools/capture-walk-broad.ts](../tools/capture-walk-broad.ts)
 - [tools/capture.sh](../tools/capture.sh)

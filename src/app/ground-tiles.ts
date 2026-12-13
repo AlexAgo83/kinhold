@@ -8,7 +8,7 @@ import { seaLevel } from "../sim/world/island";
 import { riverDistanceWithin, startDeepWater } from "../sim/world/start-river";
 import { startSite } from "../sim/world/start-site";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
-import { standingWater } from "../sim/world/waters";
+import { standingLevel, standingWater } from "../sim/world/waters";
 import {
 	insidePlan,
 	planMinY,
@@ -153,9 +153,13 @@ export function startArea(seed: number): StartArea {
 				? -1
 				: riverDistanceWithin(seed, x, y, nearRiver),
 		water: (x, y) => {
-			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet.
+			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet. The sea
+			// and the lakes are water too, so a body swims there (M-2202).
 			const { distance, level } = startWaterAt(seed, x, y);
-			return distance < 12 ? level : Number.NEGATIVE_INFINITY;
+			return Math.max(
+				distance < 12 ? level : Number.NEGATIVE_INFINITY,
+				standingLevel(seed, x, y),
+			);
 		},
 		sound: (x, y) => {
 			const { x: nearX, y: nearY, level } = startWaterAt(seed, x, y);

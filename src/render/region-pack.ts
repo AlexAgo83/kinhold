@@ -10,6 +10,7 @@ import { bodyOnScreen, type Project, selectionRing } from "./field-picking";
 import { fordMaterial, type fordPawnModels } from "./ford-pawns";
 import { crowdOf } from "./member-spread";
 import { regionBlood } from "./region-blood";
+import { swimmerHeight, swimPose, swimSink, type Water } from "./swimmers";
 
 const mange = Color3.FromHexString("#6b5238");
 
@@ -19,6 +20,8 @@ export function regionPack(
 	scene: Scene,
 	makePawn: ReturnType<typeof fordPawnModels>,
 	height: (x: number, y: number) => number,
+	/** Deep water: a hostile or a deer in it swims at the surface (see `swimmers.ts`). */
+	water?: Water,
 ) {
 	const bodies: {
 		node: TransformNode;
@@ -146,7 +149,18 @@ export function regionPack(
 				}
 				body.node.setEnabled(dog.state !== "gone");
 				const before = body.node.position.clone();
-				body.node.position.set(dog.x, height(dog.x, dog.y), dog.y);
+				const swim = swimmerHeight(
+					dog.state === "dead" ? undefined : water,
+					height,
+					dog.x,
+					dog.y,
+					body.seed !== undefined
+						? swimSink.figure
+						: body.deer
+							? swimSink.deer
+							: swimSink.wolf,
+				);
+				body.node.position.set(dog.x, swim.y, dog.y);
 				body.node.rotation.y = dog.heading;
 				const moved = Math.hypot(
 					body.node.position.x - before.x,
@@ -166,21 +180,23 @@ export function regionPack(
 				const pose =
 					dog.state === "dead"
 						? "down"
-						: body.cue
-							? body.cue.pose
-							: dog.state === "bite"
-								? strikeCue(
-										dog.seed === undefined ? "bite" : (dog.weapon ?? "knife"),
-									)
-								: dog.circling
-									? "walk"
-									: dog.state === "graze"
-										? "work"
-										: dog.state === "chase" || dog.state === "flee"
-											? "run"
-											: dog.state === "roam" && (body.still ?? 0) < 500
-												? "walk"
-												: "idle";
+						: swim.afloat && body.cue?.pose !== "stagger"
+							? swimPose(moved > 1e-4 || (body.still ?? 0) < 500)
+							: body.cue
+								? body.cue.pose
+								: dog.state === "bite"
+									? strikeCue(
+											dog.seed === undefined ? "bite" : (dog.weapon ?? "knife"),
+										)
+									: dog.circling
+										? "walk"
+										: dog.state === "graze"
+											? "work"
+											: dog.state === "chase" || dog.state === "flee"
+												? "run"
+												: dog.state === "roam" && (body.still ?? 0) < 500
+													? "walk"
+													: "idle";
 				// A raider has its blade out while it hunts, and sheathes it when it is beaten or has run.
 				if (dog.seed !== undefined)
 					body.pawn.draw(
