@@ -272,7 +272,8 @@ def hang_belts(rig, clothes):
     to the clothes it lies on. The waist sits a hand above the hips, over the belt knife's row."""
     idle(rig)
     waist = (rig.matrix_world @ rig.pose.bones["hips"].head).z + 0.06
-    found = [p for o in clothes for p in points(o) if abs(p.z - waist) < 0.02]
+    # Only the torso: sleeves hanging near the hips (the woman's reach 0.3 m out) would widen the band.
+    found = [p for o in clothes for p in points(o) if abs(p.z - waist) < 0.02 and abs(p.x) < 0.2]
     low = Vector(min(p[i] for p in found) for i in range(3))
     high = Vector(max(p[i] for p in found) for i in range(3))
     rx, ry = (high.x - low.x) / 2 + 0.006, (high.y - low.y) / 2 + 0.006
