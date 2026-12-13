@@ -178,3 +178,8 @@ On 2026-12-11 the operator rejected the five generated garments (hemp shirt, lea
 5. `tools/capture.sh <branch> garment-studio:<item>` and `garment:<item>` (the Studio, then the game with real clicks) capture it on both bodies; `shirt-studio` and `shirt` take the first declared garment.
 
 Add a test row in `src/render/figure-equipment.test.ts` only when the garment brings a new covering rule.
+
+## Belts
+
+`garment-belt-rope`, `garment-belt-leather` and `garment-belt-pouch` are hand-modelled in Blender (`belt` in `tools/animation/figure_item_models.py`, no generation) and fitted by `hang_belts` in `tools/animation/figure_items.py`: a ring a hand above the hips, measured over the torso only (the sleeves hanging at the hips would widen it), bound to the tunic and trousers it lies on. They are the Belt slot's variants in the Studio; `itemGarments` maps `ropeBelt`, `leatherBelt` and `pouchBelt` to them. The belt knife's row is below the band; the cloak and the sheaths are not checked against it. `tools/capture.sh <branch> belts-studio` shoots each belt on both bodies from the front, side and back. The items still have no icon of their own.
+
