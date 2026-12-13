@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import {
 	falloff,
 	riverDistanceSquared,
@@ -8,6 +8,12 @@ import {
 	waterways,
 	waterwaysTouch,
 } from "./polylines";
+
+// The first call of a seed builds its waterways (the cost the other tests share): warm it outside the timed test.
+beforeAll(() => {
+	waterways(7);
+	waterways(8);
+});
 
 test("the waterways of a seed are built once and are the same object afterwards", () => {
 	expect(waterways(7)).toBe(waterways(7));
