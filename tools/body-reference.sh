@@ -41,5 +41,9 @@ grep -q REFERENCE_DONE "$log" || { echo "The measure on the host failed" >&2; ex
 for body in man woman; do
 	echo "cat ~/$dir/reference/body-$body.json" | remote >"tools/animation/references/body-$body.json"
 	[ -s "tools/animation/references/body-$body.json" ] || { echo "No reference came back" >&2; exit 1; }
+	echo "cat ~/$dir/reference/body-$body-surface.obj" | remote >"tools/animation/references/body-$body-surface.obj"
+	[ -s "tools/animation/references/body-$body-surface.obj" ] || { echo "No surface came back" >&2; exit 1; }
+	# The JSON is committed in Biome's format; format it when the repository's Biome is installed.
+	if [ -x node_modules/.bin/biome ]; then node_modules/.bin/biome format --write "tools/animation/references/body-$body.json" >/dev/null; fi
 done
 echo "CHECK references written in tools/animation/references"

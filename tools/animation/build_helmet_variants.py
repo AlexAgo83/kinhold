@@ -19,6 +19,7 @@ from math import cos, pi, radians, sin
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figure_item_models import Mesh  # noqa: E402
@@ -92,6 +93,46 @@ def load_mantle():
 
 
 MANTLE = load_mantle()
+
+
+def load_surfaces():
+    """The thinned outer surface (skin and tunic) of the man and of the woman, as BVH trees, from references/body-*-surface.obj."""
+    trees = []
+    for body in ("man", "woman"):
+        verts, faces = [], []
+        with open(os.path.join(HERE, "references", f"body-{body}-surface.obj")) as f:
+            for line in f:
+                parts = line.split()
+                if parts and parts[0] == "v":
+                    verts.append(Vector(tuple(float(x) for x in parts[1:4])))
+                elif parts and parts[0] == "f":
+                    faces.append(tuple(int(x) - 1 for x in parts[1:4]))
+        trees.append((BVHTree.FromPolygons(verts, faces), verts))
+    return trees
+
+
+SURFACES = load_surfaces()
+SNAP_FROM, SNAP_TO = -0.12, -0.2  # the hood follows the head's box above and the body's surface below, blended between
+
+
+def snap(p, gap):
+    """Move a hood point onto the body's surface plus `gap`, along the surface normal: the nearest point of the larger of the man's
+    and the woman's surface, so one hood clears both. The cape follows the slope of the shoulders instead of leaving them as a plate."""
+    t = min(1.0, max(0.0, (SNAP_FROM - p.z) / (SNAP_FROM - SNAP_TO)))
+    if t == 0.0:
+        return p
+    best = None
+    for tree, _ in SURFACES:
+        hit = tree.find_nearest(p)
+        if hit[0] is None:
+            continue
+        location, normal = hit[0], hit[1]
+        if normal.dot(p - location) < 0:
+            normal = -normal
+        q = location + normal * gap
+        if best is None or (q.x ** 2 + (q.y - 0.05) ** 2) > (best.x ** 2 + (best.y - 0.05) ** 2) or q.z > best.z + 0.02:
+            best = q
+    return p.lerp(best, t) if best is not None else p
 
 
 def mantle_ring(z, gap):
@@ -292,7 +333,7 @@ def coif():
         CROWN_H[0], RING = 0.015, 16
 
 
-COIF_GAP = 0.012  # 4 mm of the figure, the reference clearance, all the way down
+COIF_GAP = 0.018  # 6 mm: the 4 mm clearance plus the 2 mm the thinned body surface can sit under the real skin
 
 
 def coif_ring(z, extra=0.0):
@@ -313,11 +354,23 @@ def coif_ring(z, extra=0.0):
 def coif_hood():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    zs = dome_levels(top, -0.12, 18) + [-0.12 - 0.04 * i for i in range(1, 3)] + [-0.2 - 0.05 * i for i in range(0, 9)]
-    loft(m, "mail", zs, 0.0, ring_fn=lambda z, g: coif_ring(z))
+    zs = dome_levels(top, -0.12, 18) + [-0.12 - 0.04 * i for i in range(1, 3)] + [-0.2 - 0.05 * i for i in range(0, 6)]
+    # The hood stops at the base of the neck (about 15 cm under the chin): no cape over the shoulders. The rings below the jaw
+    # start outside the body, then snap() lays them on its surface.
+    loft(m, "mail", zs, 0.0, ring_fn=lambda z, g: coif_ring(z, 0.0))
+    # From the neck down the gap grows to 1 cm: the thinned surface and the tunic's creases can stand a few mm above the average.
+    for v in m.bm.verts:
+        v.co = snap(v.co, COIF_GAP + 0.006 * min(1.0, max(0.0, (-0.25 - v.co.z) / 0.1)))
+    # Smooth the lower rings so the cape hangs as one cloth and not as the facets of the thinned surface.
+    low = [v for v in m.bm.verts if v.co.z < -0.15]
+    for _ in range(3):
+        bmesh.ops.smooth_vert(m.bm, verts=low, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     # Rows of mail: thin bands round the hood, so it reads as rings and not as a sheet.
-    for z in (0.02, -0.30, -0.40, -0.50):
+    for z in (0.02, -0.30, -0.43):
+        before = set(m.bm.verts)
         loft(m, "steel", levels(z + 0.008, z - 0.008, 2), 0.0, close_top=False, ring_fn=lambda zz, g: coif_ring(zz, 0.008))
+        for v in set(m.bm.verts) - before:
+            v.co = snap(v.co, COIF_GAP + 0.006 + 0.008)
     cx, cy, hx, hy = envelope(0.0)
     zc, a, b = -0.07, hx * 0.85, 0.26
     cut = []
@@ -332,7 +385,7 @@ def coif_hood():
         t = 2 * pi * k / 40
         x, z = cx + a * cos(t), zc + b * sin(t)
         front = [p for p in coif_ring(z, 0.006) if p.y < cy]
-        pts.append(min(front, key=lambda p: abs(p.x - x)).copy())
+        pts.append(snap(min(front, key=lambda p: abs(p.x - x)).copy(), COIF_GAP + 0.006))
         pts[-1].x = x
     for p0, p1 in zip(pts, pts[1:] + pts[:1]):
         d = p1 - p0
@@ -645,6 +698,42 @@ os.makedirs(out, exist_ok=True)
 RATIO = {"crest": (1.0, 1.4), "skullcap": (0.74, 1.0)}
 
 
+def cape_check(obj):
+    """The hood against both bodies, in lines: distance from the hood's lower vertices to the skin and tunic (min, p5, p95, max per
+    zone, in mm), and the body points that stand through the hood instead of under it."""
+    brim_mm = 336.0
+    hood = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
+    zones = {"chin": (-0.12, -0.3), "neck": (-0.3, -0.46)}
+    for body, (tree, points) in zip(("man", "woman"), SURFACES):
+        for name, (top, bottom) in zones.items():
+            gaps = []
+            for v in obj.data.vertices:
+                if bottom <= v.co.z < top:
+                    hit = tree.find_nearest(v.co)
+                    if hit[0] is not None:
+                        gaps.append((v.co - hit[0]).length * brim_mm)
+            if not gaps:
+                continue
+            gaps.sort()
+            pick = lambda f: gaps[min(len(gaps) - 1, int(f * len(gaps)))]
+            print(f"CHECK cape {body} {name} gap to the body min {gaps[0]:.1f} p5 {pick(0.05):.1f} p95 {pick(0.95):.1f} max {gaps[-1]:.1f} mm over {len(gaps)} points")
+        # Body points that should be under the hood: look out from each along the way up and out; one with no hood above it stands
+        # through the hood. Only points within 3 cm of the hood count: the arm and the chest beyond its edge are not under it.
+        through, total, deepest = 0, 0, 0.0
+        for q in points:
+            if not -0.7 < q.z < -0.12:
+                continue
+            near = hood.find_nearest(q)
+            if near[0] is None or (q - near[0]).length * brim_mm > 30:
+                continue
+            total += 1
+            d = (q - Vector((0.0, 0.05, q.z - 0.5))).normalized()
+            if hood.ray_cast(q, d, 0.3)[0] is None and hood.ray_cast(q, Vector((0, 0, 1)), 0.3)[0] is None:
+                through += 1
+                deepest = max(deepest, (q - near[0]).length * brim_mm)
+        print(f"CHECK cape {body} body points standing through the hood {through} of {total} near it, farthest {deepest:.1f} mm from it")
+
+
 def report(obj, variant):
     """Size lines for the checks-only run: cm of the figure (1 unit is 34.3 cm), the ratio and where it stands on the sheet."""
     pts = [v.co for v in obj.data.vertices]
@@ -667,6 +756,8 @@ for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullc
     obj = build()
     measure(obj)
     head_check(obj)
+    if variant == "coif":
+        cape_check(obj)
     report(obj, variant)
     if checks_only:
         continue

@@ -165,6 +165,45 @@ def mantle():
     return rows
 
 
+def surface():
+    """The outer surface of the head's lower half, the neck, the shoulders and the chest (skin and tunic), in the helmet frame,
+    thinned to a 2 cm grid by vertex clustering, as OBJ text. A coif is snapped onto it at a constant gap and measured against it."""
+    names = ("head-face-a", "garment-tunic", "garment-shirt")
+    cell = 0.02
+    ids, verts, faces, seen = {}, [], [], set()
+    graph = bpy.context.evaluated_depsgraph_get()
+    for obj in (o for o in bpy.data.objects if o.type == "MESH" and (o.name in names or o.name.startswith("skin"))):
+        evaluated = obj.evaluated_get(graph)
+        mesh = evaluated.to_mesh()
+        local = []
+        for v in mesh.vertices:
+            q = (evaluated.matrix_world @ v.co - centre) / brim
+            if -0.9 <= q.z <= -0.05 and abs(q.x) < 0.8 and abs(q.y) < 0.8:
+                key = (round(q.x / cell), round(q.y / cell), round(q.z / cell))
+                if key not in ids:
+                    ids[key] = len(verts)
+                    verts.append(Vector((key[0] * cell, key[1] * cell, key[2] * cell)))
+                local.append(ids[key])
+            else:
+                local.append(None)
+        for poly in mesh.polygons:
+            corner = [local[i] for i in poly.vertices]
+            if None in corner:
+                continue
+            for i in range(1, len(corner) - 1):
+                tri = (corner[0], corner[i], corner[i + 1])
+                if len(set(tri)) == 3 and tuple(sorted(tri)) not in seen:
+                    seen.add(tuple(sorted(tri)))
+                    faces.append(tri)
+        evaluated.to_mesh_clear()
+    lines = ["v %.3f %.3f %.3f" % tuple(v) for v in verts] + ["f %d %d %d" % (a + 1, b + 1, c + 1) for a, b, c in faces]
+    return "\n".join(lines) + "\n", len(verts), len(faces)
+
+
+text, count, triangles = surface()
+with open(output[: -len(".json")] + "-surface.obj", "w") as f:
+    f.write(text)
+print("CHECK surface", count, "points", triangles, "triangles")
 body = landmarks()
 body["mantle"] = mantle()
 print("CHECK bones", len(body["bones"]), "torso rows", len(body["torso"]), "sole", body["sole_z"])
