@@ -20,7 +20,7 @@ test("the colour goes from a lighter turquoise in the shallows to the unchanged 
 	const [shallowRed] = seaColour(0);
 	expect(shallowRed).toBeGreaterThan(1);
 	expect(seaColour(100)).toEqual([1, 1, 1]);
-	for (const depth of [0, 3, 10, 30, 200])
+	for (const depth of [0, 3, 10, 14, 200])
 		for (const channel of seaColour(depth)) {
 			expect(channel).toBeGreaterThanOrEqual(1);
 			expect(channel).toBeLessThanOrEqual(3);

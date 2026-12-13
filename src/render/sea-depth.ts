@@ -8,7 +8,7 @@ import { smoothstep } from "../sim/world/biome-profile";
 export const deepAlpha = 0.94;
 /** The depth from which the water is fully opaque, and from which it has its deep colour. */
 const opaqueAt = 8;
-const deepAt = 30;
+const deepAt = 14;
 // The sea material keeps its deep colour; the vertex colour multiplies it, so the deep water is unchanged (1) and
 // the shallows are a lighter turquoise (the multiplier may pass 1).
 const shallow = [2.3, 2.5, 1.8] as const;
