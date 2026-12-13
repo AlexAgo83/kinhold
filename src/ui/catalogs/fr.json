@@ -1214,6 +1214,7 @@
 	"worldMapExplored": "Exploré",
 	"worldMapExploredShare": "{percent} du Broad",
 	"worldMapHere": "La compagnie se trouve en {biome}",
+	"worldMapHereSea": "La compagnie est en pleine mer",
 	"worldMapPlace": "Lieu connu le plus proche",
 	"worldMapNoPlace": "Aucun lieu connu pour l'instant.",
 	"worldMapVisited": "Visité",

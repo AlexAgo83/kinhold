@@ -29,6 +29,7 @@ import { regionPack } from "./region-pack";
 import { profileRegion } from "./region-profile";
 import { regionResident } from "./region-resident";
 import { riverFlow, startGround } from "./region-river";
+import { buildSea } from "./region-sea";
 import { clamp, loadRegion } from "./region-terrain";
 import { detailExtent, type GeneratedTiles } from "./region-tile-source";
 import { createRegionTiles } from "./region-tiles";
@@ -113,6 +114,9 @@ export async function startRegionScene(
 	camera.maxZ = 32768;
 	camera.fov = fieldOfView;
 	const horizon = await buildRegionHorizon(scene, region, game.world, extent);
+	// The sea round the island: the plan sits in the middle of a sheet of water that runs on to the fog.
+	const sea = game.generated?.water?.sea;
+	if (sea !== undefined) buildSea(scene, sea, { x: 6144, z: 0, reach: 90000 });
 	// A new game arrives by the terrain, away from the river on high gentle ground; a save keeps its places.
 	// The region's seed is fixed, so the clearing round the arrival stays the same from one load to the next.
 	// The arrival reads the generated ground and the start river (M-2005).

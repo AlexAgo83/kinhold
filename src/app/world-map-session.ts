@@ -4,7 +4,6 @@
 
 import type { MapPoint } from "../sim/point";
 import {
-	biomeAt,
 	insidePlan,
 	places,
 	planMaxX,
@@ -19,7 +18,7 @@ import { keyLabel } from "../ui/settings";
 import { worldMapPanel } from "../ui/world-map-panel";
 import { placeNames } from "./region-exploring";
 import { computeField, type Field, planExtent } from "./world-field";
-import { biomeLabels } from "./world-legend";
+import { atSea, biomeLabels, seededBiome } from "./world-legend";
 import {
 	cameraCone,
 	coneMetres,
@@ -221,9 +220,11 @@ export function worldMapSession(deps: {
 			}),
 			here:
 				at && insidePlan(at.x, at.y)
-					? translator.formatMessage("worldMapHere", {
-							biome: msg(biomeLabels[biomeAt(at.x, at.y)]),
-						})
+					? atSea(deps.seed, at.x, at.y)
+						? msg("worldMapHereSea")
+						: translator.formatMessage("worldMapHere", {
+								biome: msg(biomeLabels[seededBiome(deps.seed, at.x, at.y)]),
+							})
 					: "",
 			place: nearest
 				? {

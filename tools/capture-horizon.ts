@@ -14,6 +14,12 @@ const views = [
 		camera: { zoom: 120, pitch: 58 * degrees, yaw: 90 * degrees },
 	},
 	{
+		// Saltmeadow's east shore on seed 11: ground at 2 m, then the beach into the sea (M-2162).
+		name: "sea-east",
+		at: { x: 18700, y: 0 },
+		camera: { zoom: 40, pitch: 12 * degrees, yaw: 90 * degrees },
+	},
+	{
 		name: "lanternfell-3km",
 		at: { x: 1000, y: 5800 },
 		camera: { zoom: 14, pitch: 4 * degrees, yaw: 0 },

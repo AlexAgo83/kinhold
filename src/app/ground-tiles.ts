@@ -4,6 +4,7 @@ import { coldLake } from "../sim/world/biome-lantern";
 import { createBiomeLook } from "../sim/world/biome-look";
 import { poolDepth } from "../sim/world/biome-saltmeadow";
 import { createDressing } from "../sim/world/dressing";
+import { seaLevel } from "../sim/world/island";
 import { startDeepWater } from "../sim/world/start-river";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
 import {
@@ -107,6 +108,7 @@ export function createGeneratedTiles(
 		water: {
 			poolDepth,
 			lake: coldLake(seed),
+			sea: seaLevel,
 			// Found on first use (about 0.2 s), when the first tile's water is built.
 			get lakes() {
 				return basinLakes(seed);
