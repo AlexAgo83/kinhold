@@ -6,7 +6,12 @@
  */
 import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
 import { seaLevel } from "../src/sim/world/island";
-import { roadDistanceSquared, waterways } from "../src/sim/world/polylines";
+import {
+	roadDistanceSquared,
+	startCourse,
+	startFord,
+	waterways,
+} from "../src/sim/world/polylines";
 import { biomeIds } from "../src/sim/world/world-plan";
 
 const min = -2048;
@@ -71,11 +76,26 @@ for (const seed of process.argv.slice(2).map(Number)) {
 		return metres;
 	};
 	const roadKm = (inside(waters.roads.segments) / 1000).toFixed(1);
-	const riverKm = (inside(waters.rivers.segments) / 1000).toFixed(1);
+	// The Great river across the square is the start river's course (polylines.ts `startCourse`), kept out of
+	// the rivers' index: counted with it, with the distance from the seed's ford to it.
+	const course = startCourse(seed);
+	const courseSegments = new Float64Array(Math.max(0, course.length - 1) * 4);
+	course.slice(1).forEach(([x, y], k) => {
+		const [px, py] = course[k] as [number, number];
+		courseSegments.set([px, py, x, y], k * 4);
+	});
+	const riverKm = (
+		(inside(waters.rivers.segments) + inside(courseSegments)) /
+		1000
+	).toFixed(1);
+	const seedFord = startFord(seed);
+	const fordRiver = Math.min(
+		...course.map(([x, y]) => Math.hypot(x - seedFord.x, y - seedFord.y)),
+	).toFixed(0);
 	const fordRoad = Math.sqrt(
 		roadDistanceSquared(waters, ford.x, ford.y),
 	).toFixed(0);
 	console.log(
-		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km, roads ${roadKm} km and rivers ${riverKm} km inside, road ${fordRoad} m from the ford`,
+		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km, roads ${roadKm} km and rivers ${riverKm} km inside, road ${fordRoad} m from the ford, river ${fordRiver} m from the seed's ford`,
 	);
 }

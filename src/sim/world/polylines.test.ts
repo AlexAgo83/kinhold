@@ -20,12 +20,19 @@ test("the same seed gives the same lines and another seed moves them", () => {
 	expect(Array.from(b)).not.toEqual(Array.from(a));
 });
 
-test("the lines end exactly on the baked square, whatever the seed", () => {
-	// The Great river leaves the baked square at (283.84, -2048) and enters it at (1797.68, 4096).
+test("the Great river outside the start square meets its start course on the square's border, whatever the seed", () => {
+	// Since M-2191 the river is routed across the square; its course there is kept apart for the start river.
 	for (const seed of [1, 7, 99]) {
 		const waters = waterways(seed);
-		expect(riverDistanceSquared(waters, 283.84, -2048)).toBeLessThan(1e-6);
-		expect(riverDistanceSquared(waters, 1797.68, 4096)).toBeLessThan(1e-6);
+		const course = waters.start;
+		expect(course.length).toBeGreaterThan(2);
+		for (const [x, y] of [course[0], course[course.length - 1]] as [
+			number,
+			number,
+		][]) {
+			expect(y === -2048 || y === 4096 || x === -2048 || x === 4096).toBe(true);
+			expect(riverDistanceSquared(waters, x, y)).toBeLessThan(1e-6);
+		}
 	}
 });
 

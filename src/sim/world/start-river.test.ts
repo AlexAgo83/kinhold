@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
-import { riverExits } from "./polylines";
+import { riverDistanceSquared, startCourse, waterways } from "./polylines";
 import {
 	startFord,
 	startRiverDistanceSquared,
 	startValley,
 } from "./start-river";
+import { startSquareMax, startSquareMin } from "./start-square";
 
 const seeds = [7, 11, 1234, 99, 2024];
 
@@ -15,25 +16,25 @@ test("the ford lies within 150 m of the centre of the start square for every see
 	}
 });
 
-test("the river across the square starts and ends on the fixed exits and crosses the ford", () => {
+test("the river across the square runs from border to border through the ford, where the outer river meets it", () => {
 	for (const seed of seeds) {
-		for (const exit of riverExits)
-			expect(startRiverDistanceSquared(seed, exit.x, exit.y)).toBeLessThan(
-				1e-6,
-			);
+		const course = startCourse(seed);
+		for (const [x, y] of [course[0], course[course.length - 1]] as [
+			number,
+			number,
+		][]) {
+			const onBorder =
+				x === startSquareMin ||
+				x === startSquareMax ||
+				y === startSquareMin ||
+				y === startSquareMax;
+			expect(onBorder).toBe(true);
+			expect(startRiverDistanceSquared(seed, x, y)).toBeLessThan(1e-6);
+			expect(riverDistanceSquared(waterways(seed), x, y)).toBeLessThan(1e-6);
+		}
 		const ford = startFord(seed);
 		expect(startRiverDistanceSquared(seed, ford.x, ford.y)).toBeLessThan(1e-6);
 	}
-});
-
-test("the river leaves each exit along the exit's own direction", () => {
-	// 30 m inside the square along the exit direction, the river is still within a few metres.
-	for (const seed of seeds)
-		for (const exit of riverExits) {
-			const x = exit.x - exit.dx * 30;
-			const y = exit.y - exit.dy * 30;
-			expect(startRiverDistanceSquared(seed, x, y)).toBeLessThan(4 * 4);
-		}
 });
 
 test("the hills open into a valley along the river and stay whole away from it", () => {
