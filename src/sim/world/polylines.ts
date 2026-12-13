@@ -5,7 +5,7 @@ import { valueNoise } from "./noise";
 import { lattice, routeRiver } from "./river-route";
 import { cutAtCoast } from "./road-coast";
 import { startSquareMax, startSquareMin } from "./start-square";
-import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
+import { type Point, places, planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
  * The waterways and roads of the procedural Broad: the Great river, its tributary, the Long Road,
@@ -81,13 +81,12 @@ const exits = new Map<Line, { start?: Exit; end?: Exit }>([
 ]);
 
 const roadLines: readonly Line[] = [
-	// The Long Road, west of the baked square and east of it.
+	// The Long Road, one line from the west edge to the east edge of the plan, across the start square.
 	[
 		[-10240, -507],
 		[-5130, 0],
 		[-2048, -763],
-	],
-	[
+		[1030, -400],
 		[4096, -1078],
 		[5130, -1014],
 		[9226, -2028],
@@ -95,25 +94,25 @@ const roadLines: readonly Line[] = [
 		[17418, -1014],
 		[22528, 0],
 	],
-	// The north track and the south track.
+	// The north track and the south track both start at the ford, where they meet.
 	[
+		[1030, 1030],
 		[527, 4096],
 		[2048, 8192],
 		[3062, 12288],
 	],
 	[
+		[1030, 1030],
 		[1063, -2048],
 		[-20, -5110],
 		[-1034, -9206],
 		[-1034, -11274],
 	],
-	// The Wanderhills trail, in two pieces around the baked square.
+	// The Wanderhills trail, one line from the south-west corner to the north-east corner, across the square.
 	[
 		[-8212, -14356],
 		[-2048, -6164],
 		[2650, -2048],
-	],
-	[
 		[4096, -781],
 		[6144, 1014],
 		[12308, 7178],
@@ -489,7 +488,10 @@ export function buildIndex(
 	const lattices = new Map<number, number>();
 	lines.forEach((line, lineNumber) => {
 		const shifted = line.map(([x, y], point): Point => {
-			const strength = fade(x, y) * shiftReach * 2;
+			// A road is shifted and routed everywhere, the start square included: it has no exception of its own.
+			// The anchors of the plan's places (the ford, the towns) stay where the plan puts them: a road meets its town.
+			const anchored = road && places.some((p) => p.x === x && p.y === y);
+			const strength = anchored ? 0 : (road ? 1 : fade(x, y)) * shiftReach * 2;
 			const joinKey = joinKeys.get(line);
 			const key =
 				joinKey !== undefined && point === line.length - 1
@@ -521,8 +523,9 @@ export function buildIndex(
 				? bent.flatMap((point, at): Point[] => {
 						const next = bent[at + 1];
 						return next &&
-							fade(point[0], point[1]) >= 1 &&
-							fade(next[0], next[1]) >= 1 &&
+							(road ||
+								(fade(point[0], point[1]) >= 1 &&
+									fade(next[0], next[1]) >= 1)) &&
 							!nearLake(point) &&
 							!nearLake(next)
 							? [point, ...routeRiver(point, next, ground, road)]
@@ -556,7 +559,7 @@ export function buildIndex(
 							(valueNoise(seed, layerWander, x / 900, y / 900) - 0.5) *
 							2 *
 							wander *
-							fade(x, y);
+							(road ? 1 : fade(x, y));
 						x += (sway * dy) / run;
 						y -= (sway * dx) / run;
 					}

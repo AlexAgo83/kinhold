@@ -32,16 +32,16 @@
 			"fullTile_7_8_0_heightsPixels": [4121112694, 492983664],
 			"coarseTile_7_14_minus9_heightsPixels": [1933017701, 620306499],
 			"legacyTileRows_tx_ty_heightsPixels": [
-				[0, 0, 1486068944, 504674773],
+				[0, 0, 2277633784, 1326681419],
 				[-1, 0, 2720321255, 1596604463]
 			],
 			"ochreTile_7_8_minus10_heightsPixels": [958791504, 2632597335],
-			"riverTile_7_2_5_heightsPixels": [2234219377, 2504864929],
+			"riverTile_7_2_5_heightsPixels": [1924018326, 1245375603],
 			"lanternfellLakeTownHighland_heightsPixels": [
-				334753164, 1042812609, 3914568035, 4002305835, 3970303852, 2082721293
+				334753164, 1042812609, 1257127314, 197903569, 3970303852, 2082721293
 			],
 			"saltmeadowLagoonPanEdge_heightsPixels": [
-				285424127, 2957419418, 2024880402, 2602286714, 126134272, 1032411467
+				316179332, 1101057588, 2024880402, 2602286714, 1496664313, 3437823549
 			],
 			"coarseField_7_32_heightsWeights": [851182192, 4094735629],
 			"determinismHashAndHeightSamples": [2992858790, 329684363, 1065145914]

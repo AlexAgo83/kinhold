@@ -6,6 +6,7 @@
  */
 import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
 import { seaLevel } from "../src/sim/world/island";
+import { roadDistanceSquared, waterways } from "../src/sim/world/polylines";
 import { biomeIds } from "../src/sim/world/world-plan";
 
 const min = -2048;
@@ -53,7 +54,28 @@ for (const seed of process.argv.slice(2).map(Number)) {
 				coast = Math.min(coast, r);
 				break;
 			}
+	// Road and river metres inside the square, and the distance from the ford to the nearest road.
+	const waters = waterways(seed);
+	const inside = (segments: Float64Array) => {
+		let metres = 0;
+		for (let k = 0; k < segments.length / 4; k++) {
+			const ax = segments[k * 4] as number;
+			const ay = segments[k * 4 + 1] as number;
+			const bx = segments[k * 4 + 2] as number;
+			const by = segments[k * 4 + 3] as number;
+			const mx = (ax + bx) / 2;
+			const my = (ay + by) / 2;
+			if (mx >= min && mx <= max && my >= min && my <= max)
+				metres += Math.hypot(bx - ax, by - ay);
+		}
+		return metres;
+	};
+	const roadKm = (inside(waters.roads.segments) / 1000).toFixed(1);
+	const riverKm = (inside(waters.rivers.segments) / 1000).toFixed(1);
+	const fordRoad = Math.sqrt(
+		roadDistanceSquared(waters, ford.x, ford.y),
+	).toFixed(0);
 	console.log(
-		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km`,
+		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km, roads ${roadKm} km and rivers ${riverKm} km inside, road ${fordRoad} m from the ford`,
 	);
 }
