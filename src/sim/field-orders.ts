@@ -1,5 +1,6 @@
 import { FIELD_STEP_MS, REAL_PER_SIMULATION } from "./game-clock";
 import type { MapPoint } from "./point";
+import { swims } from "./swim";
 
 export const gameSpeeds = [0, 1, 2, 3, 10] as const;
 export type GameSpeed = (typeof gameSpeeds)[number];
@@ -20,12 +21,8 @@ export const gaitPace = {
 	walk: 1.4,
 	run: 3.2,
 } as const satisfies Record<Gait, number>;
-/** Water deeper than this, in map units (about waist height), is swum rather than waded. */
-const swimDepth = 1.1;
 /** Swimming pace in map units per real second: slower than a walk, whatever the gait. */
 export const swimPace = 0.8;
-// shortcut: a heavy load does not yet forbid swimming; check carried weight here when loads matter.
-export const swims = (depth: number) => depth > swimDepth;
 export type ChestAction = "open" | "search" | "carry" | "examine";
 type FieldTask = FieldOrder | "idle" | "gathering" | "working" | "down";
 export type FieldEvent =
@@ -71,6 +68,7 @@ export function fieldOrders(
 	const tick = FIELD_STEP_MS;
 	let gait: Gait = "walk";
 	let task: FieldTask = "idle";
+	let swimming = false;
 	/** Game milliseconds left of getting up, and from which pose. */
 	let rising = 0;
 	let rose: RestPose = "sit";
@@ -135,6 +133,10 @@ export function fieldOrders(
 		},
 		/** Whether water this deep is swum, for the scene to pick the swimming clips. */
 		afloat: swims,
+		/** Whether the member stood in deep water at the last step, moving or treading water: swimming tires. */
+		get swimming() {
+			return swimming;
+		},
 		wait() {
 			if (task === "down") return;
 			this.wake();
@@ -228,6 +230,7 @@ export function fieldOrders(
 		) {
 			let point = position;
 			let heading: number | undefined;
+			swimming = swims(depth(position.x, position.y));
 			settling = Math.max(0, settling - elapsed);
 			if (rising > 0) {
 				rising = Math.max(0, rising - elapsed);

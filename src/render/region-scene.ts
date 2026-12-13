@@ -548,6 +548,8 @@ export async function startRegionScene(
 			...rest: Parameters<(typeof members)[number]["cue"]>
 		) => members[index]?.cue(...rest),
 		dogAt,
+		/** Water depth over the ground, in metres: the pack swims where it is deep. */
+		depth,
 		player: position,
 		placement,
 		face: (index: number, heading: number) => members[index]?.face(heading),

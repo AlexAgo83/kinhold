@@ -110,6 +110,8 @@ export type PackHooks = {
 		dogAt(point: MapPoint): number;
 		/** Ground a hostile may be shoved onto; all of it while the view does not say. */
 		walkable?: (x: number, y: number) => boolean;
+		/** Water depth over the ground, in metres: hostiles and members swim, and do not fight, where it is deep. */
+		depth?: (x: number, y: number) => number;
 		placements(): { position: MapPoint }[];
 		markers(): (MapPoint & { visible: boolean })[];
 		dogMarkers(): (MapPoint & { visible: boolean })[];

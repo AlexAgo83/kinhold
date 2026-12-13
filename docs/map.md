@@ -225,6 +225,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/pack-spacing.ts](../src/sim/pack-spacing.ts) +test +scenario
 - [src/sim/pack-stall.ts](../src/sim/pack-stall.ts) +test
 - [src/sim/pack-strike.ts](../src/sim/pack-strike.ts)
+- [src/sim/pack-swim.test.ts](../src/sim/pack-swim.test.ts)
 - [src/sim/pack.ts](../src/sim/pack.ts) +scenario
 - [src/sim/point.ts](../src/sim/point.ts)
 - [src/sim/random.ts](../src/sim/random.ts)
@@ -239,6 +240,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/resident-model.ts](../src/sim/resident-model.ts)
 - [src/sim/resident-save.ts](../src/sim/resident-save.ts)
 - [src/sim/resident.ts](../src/sim/resident.ts) +test +scenario
+- [src/sim/swim.ts](../src/sim/swim.ts)
 - [src/sim/tsconfig.json](../src/sim/tsconfig.json)
 - [src/sim/weather.ts](../src/sim/weather.ts) +test
 - [src/sim/world-explored-knowledge.ts](../src/sim/world-explored-knowledge.ts) +test

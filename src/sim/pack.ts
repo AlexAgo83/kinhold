@@ -36,6 +36,7 @@ import {
 import { separate } from "./pack-spacing";
 import { noteStalls } from "./pack-stall";
 import { strikeMember } from "./pack-strike";
+import { holdToSwim, swimSpeed, swims } from "./swim";
 
 export { reach, strikeHeading } from "./pack-rules";
 
@@ -209,7 +210,10 @@ export function stepPack(
 	/** Where the wind blows toward, radians on the map: deer smell those upwind of them. */
 	wind = 0,
 	deerManaged?: (dog: Dog) => boolean,
+	/** Water depth at a point, in metres: a body in deep water swims, slowly, and neither bites nor strikes. */
+	depth: (x: number, y: number) => number = () => 0,
 ): PackEvent[] {
+	const afloat = (point: MapPoint) => swims(depth(point.x, point.y));
 	const events: PackEvent[] = [];
 	const broken = (crew: Crew) =>
 		dogs.filter((dog) => crewOf(dog) === crew && dog.state === "dead").length >=
@@ -356,11 +360,24 @@ export function stepPack(
 			}
 			return;
 		}
+		// Nobody fights in deep water: a hostile there, or one whose prey swims, treads water and waits.
+		if (afloat(dog) || afloat(target)) {
+			dog.state = "lurk";
+			return;
+		}
 		dog.state = "bite";
 		bite(dog, index, prey, target, clock, random, hour, events);
 	});
+	// A body that set out in deep water covered no more than its swimming speed, however it ran.
+	dogs.forEach((dog, index) => {
+		const start = from[index];
+		if (start && afloat(start)) holdToSwim(dog, start, swimSpeed(dog), dt);
+	});
 	separate(dogs, company, dt, walkable);
-	noteStalls(dogs, from, dt, clock, runPace);
+	// A swimmer is held up by the water, not by a crowd: it is measured against its swimming speed.
+	noteStalls(dogs, from, dt, clock, (dog) =>
+		afloat(dog) ? Math.min(runPace(dog), swimSpeed(dog)) : runPace(dog),
+	);
 	company.forEach((member, index) => {
 		const strike = strikeMember(
 			dogs,
@@ -370,6 +387,7 @@ export function stepPack(
 			random,
 			hour,
 			memberNext,
+			afloat,
 		);
 		if (strike) events.push(strike);
 	});
