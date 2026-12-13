@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuilds both figures with their generated garments on a build host, brings the GLBs back and updates their hashes.
-#   KINFALL_BUILD_HOST=user@host tools/build-figures.sh [--sheet] [--sweep NAME=v1,v2,v3]
+#   KINFALL_BUILD_HOST=user@host tools/build-figures.sh [--sheet] [--sweep NAME=v1,v2,v3] [--preview KIND[,KIND]]
 # The two figures build one after the other (side by side the first is killed for memory), and a build that dies
 # from a signal (Blender exits 134 or 139 now and then) is run again, up to three times. The GLBs land in
 # assets/ford and tools/update-figure-hashes.mjs rewrites their sha256 in the model manifest and THIRD_PARTY.md.
@@ -16,6 +16,10 @@
 # KH_CHECKS_ONLY=1 stops each build right after the piece checks. Neither writes a GLB. A full export refuses to start
 # unless a run of either kind passed on this exact tools/animation tree (the receipt is .jarvis-artifacts/figure-receipt-<hash>);
 # KH_SKIP_RECEIPT=1 overrides it with a warning. Every build prints its phase times as CHECK PHASE lines.
+# --preview KIND[,KIND] builds nothing: it renders a contact sheet per `garment-<kind>-<variant>` of the GLBs in
+# assets/ford (tools/animation/render_gear_sheet.py: bare, dressed and cloaked; rest, walk and crouch; front, side and back),
+# both bodies side by side on the build host, prints its CHECK PREVIEW lines and brings the sheets back to
+# .jarvis-artifacts/gear-sheets. About a minute: the first look after a build, before any browser capture.
 # No host is named here. Everything goes through the one remote shell: the sources travel as base64 inside its
 # script and the results come back as its output, so no second command needs quoting.
 set -euo pipefail
@@ -27,11 +31,13 @@ render="${KINFALL_BLENDER_RENDER:-blender/blender}"
 packs="${KINFALL_PACKS:-kh-build/packs}"
 sheet=0
 sweep=""
+preview=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--sheet) sheet=1 ;;
 		--sweep) sweep="${2:?--sweep needs NAME=v1,v2,v3}"; shift ;;
 		--sweep=*) sweep="${1#--sweep=}" ;;
+		--preview) preview="${2:?--preview needs KIND[,KIND]}"; shift ;;
 		*) echo "Unknown option $1" >&2; exit 2 ;;
 	esac
 	shift
@@ -42,7 +48,7 @@ digest() { sha256sum 2>/dev/null || shasum -a 256; }
 tree_hash="$(find tools/animation -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | LC_ALL=C sort \
 	| while read -r file; do printf '%s ' "$file"; digest <"$file"; done | digest | cut -d' ' -f1)"
 receipt=".jarvis-artifacts/figure-receipt-$tree_hash"
-if [ -z "$sweep" ] && [ "$checks_only" != 1 ] && [ ! -f "$receipt" ]; then
+if [ -z "$preview" ] && [ -z "$sweep" ] && [ "$checks_only" != 1 ] && [ ! -f "$receipt" ]; then
 	if [ "${KH_SKIP_RECEIPT:-}" = 1 ]; then
 		echo "WARNING: no passing checks-only or sweep run for this tools/animation tree; exporting anyway (KH_SKIP_RECEIPT=1)" >&2
 	else
@@ -56,6 +62,50 @@ tar czf "$tarball" tools/animation
 
 remote() { ssh "$host" "$shell"; }
 fetch() { echo "cat ~/$dir/$1" | remote; }
+
+if [ -n "$preview" ]; then
+	# Nothing is built: the GLBs of assets/ford and the sheet script travel to the host, both bodies render at once.
+	for body in man woman; do
+		[ -s "assets/ford/$body-average-outfit.glb" ] || { echo "No assets/ford/$body-average-outfit.glb" >&2; exit 1; }
+	done
+	rm -rf .jarvis-artifacts/gear-sheets && mkdir -p .jarvis-artifacts/gear-sheets
+	{
+		cat <<HEAD
+set -e
+DIR=~/$dir/preview
+RENDER=~/$render
+KINDS='$preview'
+rm -rf "\$DIR" && mkdir -p "\$DIR/out"
+cd "\$DIR"
+base64 -d <<'SCRIPT' > render_gear_sheet.py
+HEAD
+		base64 <tools/animation/render_gear_sheet.py
+		echo SCRIPT
+		for body in man woman; do
+			echo "base64 -d <<'GLB' > $body.glb"
+			base64 <"assets/ford/$body-average-outfit.glb"
+			echo GLB
+		done
+		cat <<'REMOTE'
+for body in man woman; do
+  ( nice -n 10 "$RENDER" -b -P render_gear_sheet.py -- "$DIR/$body.glb" "$DIR/out/$body" "$KINDS" > "$DIR/$body.log" 2>&1 \
+    || echo "PREVIEW_FAILED $body" ) &
+done
+wait
+for body in man woman; do grep -aE "CHECK PREVIEW|Traceback|Error" "$DIR/$body.log" | grep -v EGL | sed "s/^/$body /" || true; done
+ls "$DIR/out" | grep sheet- | sed 's/^/FILE /'
+echo REMOTE_DONE
+REMOTE
+	} | remote | tee "$tarball.log"
+	grep -q REMOTE_DONE "$tarball.log" || { echo "Remote preview did not finish" >&2; exit 1; }
+	grep -q PREVIEW_FAILED "$tarball.log" && { echo "A preview render failed" >&2; exit 1; }
+	for name in $(sed -n 's/^FILE //p' "$tarball.log" | tr -d '\r'); do
+		echo "cat ~/$dir/preview/out/$name" | remote >".jarvis-artifacts/gear-sheets/$name"
+	done
+	rm -f "$tarball.log"
+	echo "Sheets in .jarvis-artifacts/gear-sheets"
+	exit 0
+fi
 
 {
 	cat <<HEAD
