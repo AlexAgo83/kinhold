@@ -62,8 +62,28 @@ ROWS = load_envelope()
 TOP = ROWS[0][0] + 0.045
 
 
+DOME = [False]
+DOME_BASE = 0.0
+
+
+def dome_envelope(z):
+    """A plain oval dome over the head: the half sizes at the brim height, narrowing to the crown like a rounded ellipsoid
+    (exponent 2.4, a little fuller than a sphere), centred on the brim ring, so the back is round and not the head's lean."""
+    cx, cy, hx, hy = envelope_box(DOME_BASE)
+    t = min(1.0, max(0.0, (z - DOME_BASE) / (TOP - DOME_BASE)))
+    shrink = (1 - t ** 2.4) ** (1 / 2.4)
+    return (cx, cy, hx * shrink, hy * shrink)
+
+
 def envelope(z):
-    """(centre x, centre y, half x, half y) of the head, neck or shoulders at height z."""
+    """(centre x, centre y, half x, half y) of the head, neck or shoulders at height z (a plain dome above the brim
+    while building the caps)."""
+    if DOME[0] and z >= DOME_BASE:
+        return dome_envelope(z)
+    return envelope_box(z)
+
+
+def envelope_box(z):
     if z >= ROWS[0][0]:
         t = min(1, (z - ROWS[0][0]) / 0.045)
         z0, x0, x1, y0, y1 = ROWS[0]
@@ -150,6 +170,14 @@ def strap(m, colour, k, zs, gap, r=0.016, ring_fn=None):
 
 
 def leather():
+    DOME[0] = True
+    try:
+        return leather_dome()
+    finally:
+        DOME[0] = False
+
+
+def leather_dome():
     m = Mesh()
     loft(m, "leather", dome_levels(TOP, -0.02, 13), 0.012, drop=0.03)
     # A band round the brow, a little proud, and the flaps hanging at the ears down to the jaw.
@@ -180,6 +208,14 @@ def coif():
 
 
 def skullcap():
+    DOME[0] = True
+    try:
+        return skullcap_dome()
+    finally:
+        DOME[0] = False
+
+
+def skullcap_dome():
     m = Mesh()
     loft(m, "iron", dome_levels(TOP, -0.03, 13), 0.018, drop=0.09)
     rim = loft(m, "steel", levels(0.012, -0.025, 2), 0.02, drop=0.09, close_top=False)
@@ -192,6 +228,14 @@ def skullcap():
 
 
 def crest():
+    DOME[0] = True
+    try:
+        return crest_dome()
+    finally:
+        DOME[0] = False
+
+
+def crest_dome():
     m = Mesh()
     loft(m, "iron", dome_levels(TOP, -0.03, 13), 0.018, drop=0.05)
     loft(m, "steel", levels(0.02, -0.02, 2), 0.022, drop=0.05, close_top=False)
