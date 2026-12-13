@@ -1,4 +1,8 @@
-import { smoothstep } from "../sim/world/biome-profile";
+/** 0 at `low`, 1 at `high`, smooth between (the render layer may not import simulation code, only its types). */
+const smoothstep = (low: number, high: number, value: number) => {
+	const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
+	return t * t * (3 - 2 * t);
+};
 
 /**
  * How the sea looks by its depth over the ground (M-2192): clear at the waterline, so the line where the sheet
