@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
-import { riverExits, waterways } from "./polylines";
+import { startCourse, waterways } from "./polylines";
 
 const dressing = createDressing(7);
 
@@ -110,9 +110,13 @@ test("no value rises above the peak the renderer sizes its candidates with", () 
 });
 
 test("the dressing measures the way to the plan's rivers, for the willows", () => {
-	// The Great river leaves the start square southward at a fixed point; the plan's noise fades to nothing
-	// next to the square, so 150 m down its exit the line is within a few metres.
-	const [south] = riverExits;
+	// The Great river leaves the start square at the south end of its course there; 150 m on along its last
+	// segment the outer river is within a few metres.
+	const course = startCourse(7);
+	const [ex, ey] = course[course.length - 1] as [number, number];
+	const [px, py] = course[course.length - 2] as [number, number];
+	const run = Math.sqrt((ex - px) ** 2 + (ey - py) ** 2);
+	const south = { x: ex, y: ey, dx: (ex - px) / run, dy: (ey - py) / run };
 	const along = { x: south.x + south.dx * 150, y: south.y + south.dy * 150 };
 	console.log(
 		`CHECK willow river ${dressing.riverDistance(along.x, along.y).toFixed(1)} m`,

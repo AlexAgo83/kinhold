@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { startFord } from "./start-river";
+import { riverDistanceSquared, startCourse, waterways } from "./polylines";
+import {
+	startFord,
+	startRiverDistanceSquared,
+	startValley,
+} from "./start-river";
+import { startSquareMax, startSquareMin } from "./start-square";
 import { generateTile } from "./tile-field";
 
 /** The profiled tile at each seed's ford, generated once for both tests (seed 7's is read by each). */
@@ -68,3 +74,32 @@ test.each([7, 11, 1234])(
 		expect(nearest).toBeLessThan(12);
 	},
 );
+
+// One test per seed: each routes its own seed's rivers (M-2191), more than a unit test may take.
+test.each([7, 11, 1234])(
+	"the river across the square of seed %i runs from border to border through the ford, where the outer river meets it",
+	(seed) => {
+		const course = startCourse(seed);
+		for (const [x, y] of [course[0], course[course.length - 1]] as [
+			number,
+			number,
+		][]) {
+			const onBorder =
+				x === startSquareMin ||
+				x === startSquareMax ||
+				y === startSquareMin ||
+				y === startSquareMax;
+			expect(onBorder).toBe(true);
+			expect(startRiverDistanceSquared(seed, x, y)).toBeLessThan(1e-6);
+			expect(riverDistanceSquared(waterways(seed), x, y)).toBeLessThan(1e-6);
+		}
+		const ford = startFord(seed);
+		expect(startRiverDistanceSquared(seed, ford.x, ford.y)).toBeLessThan(1e-6);
+	},
+);
+
+test("the hills open into a valley along the river and stay whole away from it", () => {
+	const ford = startFord(7);
+	expect(startValley(7, ford.x, ford.y)).toBe(0);
+	expect(startValley(7, -1500, 3500)).toBe(1);
+});
