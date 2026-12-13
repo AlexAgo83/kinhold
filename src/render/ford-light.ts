@@ -11,6 +11,7 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -206,13 +207,18 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		grade.vignetteColor.set(0.12, 0.08, 0.04, 0);
 		let occlusion: SSAO2RenderingPipeline | undefined;
 		try {
-			// Half the screen's CSS pixels whatever its density: a Retina screen draws the frame at twice the
-			// size each way, and occlusion at half of that cost the MacBook 10 ms a frame (M-2216). The occlusion is
-			// blurred, so a dense screen loses nothing it showed; a screen of density 1 is unchanged.
+			// Half the screen's CSS pixels whatever its density, the depth and normals it reads included: a Retina
+			// screen draws the frame at twice the size each way, and the occlusion's own full-size depth pass cost the
+			// MacBook about 10 ms a frame (M-2216). The occlusion is blurred, so a dense screen loses nothing it
+			// showed; a screen of density 1 keeps the same buffers.
 			const density = Math.max(1, globalThis.devicePixelRatio || 1);
-			occlusion = new SSAO2RenderingPipeline("ford-ao", scene, 0.5 / density, [
-				camera,
-			]);
+			occlusion = new SSAO2RenderingPipeline(
+				"ford-ao",
+				scene,
+				0.5 / density,
+				[camera],
+				density > 1 ? new GeometryBufferRenderer(scene, 0.5 / density) : false,
+			);
 		} catch (error) {
 			// Ambient occlusion is a finish, not a requirement.
 			console.warn("Ambient occlusion unavailable", error);
