@@ -150,6 +150,14 @@ Seeds 4101 and 7 share a spot: the tributary still ends where the square's borde
 
 Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
 
+## Shore captures (M-2198)
+
+`tools/capture.sh <branch> shore` shows two shallow shores of seed 11, each from above (the free camera 120 m away, looking out to sea) and from the beach (low, tilted to the horizon), twice 6 m apart so the sea's shimmer can be compared between near shots. The east coast at (19400, 0) is Saltmeadow, whose salt crust already holds the pebble layer; the west coast at (-5650, 0) is a Thistlewake meadow falling into water 8 m deep 200 m out. Main with the sea floor of M-2193, light theme:
+
+| East, from the beach | West, from above | West, from the beach | West, 6 m north |
+| --- | --- | --- | --- |
+| ![](shore-east-beach-a.png) | ![](shore-west-above-a.png) | ![](shore-west-beach-a.png) | ![](shore-west-beach-b.png) |
+
 ## Slices to come
 
 5. Places and roads.
