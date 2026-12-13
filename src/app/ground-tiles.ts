@@ -7,6 +7,7 @@ import { createDressing } from "../sim/world/dressing";
 import { seaLevel } from "../sim/world/island";
 import { startDeepWater } from "../sim/world/start-river";
 import { generatedGround, startWaterAt } from "../sim/world/tile-field";
+import { standingWater } from "../sim/world/waters";
 import {
 	insidePlan,
 	planMinY,
@@ -140,7 +141,9 @@ export function createGeneratedTiles(
 export function startArea(seed: number): StartArea {
 	return {
 		ground: generatedGround(seed),
-		river: (x, y) => startWaterAt(seed, x, y).distance,
+		// Open water (the sea and the lakes) counts as the river: loot, flora and the arrival keep out of it.
+		river: (x, y) =>
+			standingWater(seed, x, y) ? -1 : startWaterAt(seed, x, y).distance,
 		water: (x, y) => {
 			// The water is drawn within half the channel's reach (tile-field.ts): no higher ground is wet.
 			const { distance, level } = startWaterAt(seed, x, y);
