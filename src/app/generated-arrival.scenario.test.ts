@@ -1,13 +1,12 @@
 import { expect, test } from "vitest";
 import { arrivalFits, chooseArrival } from "../render/region-arrival";
 import { startFord } from "../sim/world/start-river";
-import {
-	startSquareMax as regionMax,
-	startSquareMin as regionMin,
-} from "../sim/world/start-square";
 import { startWaterAt } from "../sim/world/tile-field";
 import { startArea } from "./ground-tiles";
 
+/** The ground round the ford the region reads, in metres (the square the start was once baked on). */
+const regionMin = -2048;
+const regionMax = 4096;
 /** Where the region places a new game before the arrival moves it (region-terrain.ts). */
 const region = { start: { x: 1030, y: 1030 } };
 

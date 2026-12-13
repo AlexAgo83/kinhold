@@ -1,4 +1,3 @@
-import { smoothstep } from "./biome-profile";
 import { biomeWeightsAt } from "./coarse-field";
 import { valueNoise } from "./noise";
 import {
@@ -6,7 +5,6 @@ import {
 	roadDistanceSquared,
 	waterways,
 } from "./polylines";
-import { startBlend, startSquareDistance } from "./start-square";
 import { standingWater } from "./waters";
 
 /**
@@ -40,8 +38,6 @@ export const speciesKinds = [
 	"willow",
 	"thistle",
 ] as const;
-/** The species that grow in the start square as well, at their biome's full planting. */
-const startSpecies: ReadonlySet<SpeciesKind> = new Set(["willow", "thistle"]);
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
 export type DressingKind = SharedKind | SpeciesKind;
@@ -146,7 +142,6 @@ export function createDressing(seed: number): Dressing {
 		peak,
 		at(x, y) {
 			const biome = biomeWeightsAt(seed, x, y);
-			const reach = smoothstep(0, startBlend, startSquareDistance(x, y));
 			const patch = (index: number) =>
 				patchLow +
 				(patchHigh - patchLow) *
@@ -157,22 +152,17 @@ export function createDressing(seed: number): Dressing {
 				for (let id = 0; id < profiles.length; id++)
 					planting +=
 						(biome[id] as number) * (profiles[id] as SharedWeights)[kind];
-				out[kind] = 1 + reach * (planting * patch(index) - 1);
+				out[kind] = planting * patch(index);
 			}
 			for (const [index, kind] of speciesKinds.entries()) {
 				let planting = 0;
 				for (let id = 0; id < species[kind].length; id++)
 					planting += (biome[id] as number) * (species[kind][id] as number);
-				out[kind] =
-					(startSpecies.has(kind) ? 1 : reach) *
-					planting *
-					patch(dressingKinds.length + index);
+				out[kind] = planting * patch(dressingKinds.length + index);
 			}
 			return out;
 		},
 		blocked(x, y) {
-			// The start square plants by its own river (the start river), not by the plan's waterways.
-			if (startSquareDistance(x, y) === 0) return false;
 			if (standingWater(seed, x, y)) return true;
 			waters ??= waterways(seed);
 			return (

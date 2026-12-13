@@ -36,21 +36,7 @@ import {
 } from "./polylines";
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
-import {
-	ravineAt,
-	ravineField,
-	ravineGridTouches,
-	ravineWithin,
-} from "./start-drainage";
-import {
-	carvingValley,
-	startBedAt,
-	startChannelDepth,
-	startRiverDistanceSquared,
-	startRiverNear,
-	startRiverTouches,
-	startValley,
-} from "./start-river";
+import { nearestRiverPoint } from "./start-river";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -116,12 +102,6 @@ const roadHitSpot: RoadHit = { segment: 0, t: 0, distanceSquared: 0 };
 // Two lattice points beyond the tile on each side: the smooth read of the Thistlewake relief takes four
 // points across, one more than the bilinear read (M-2033).
 const latticeSide = tileSize / coarseCell + 5;
-/** The cut of a ravine or gully, in metres, under which the grain is calmed out on its floor (M-2056). */
-const calmCut = 0.6;
-/** How much of the grain the floor of a ravine or gully loses. */
-const calmShare = 0.6;
-/** Beyond this much of the hills kept at every corner of its cell, a sample is out of the start river's reach. */
-const searchValley = carvingValley(coarseCell * Math.SQRT2);
 const latticeOffset = 2;
 
 export type GeneratedTile = {
@@ -144,11 +124,10 @@ const channelCut = 0.2;
 /** Options of a generated tile. */
 export type TileOptions = {
 	/**
-	 * Shapes the Thistlewake ground with its biome profile (M-1951), the start area's since M-2005. `false`
-	 * leaves the profile out, the plain generator as it was before: the golden tiles and the profile tool
-	 * compare against it. Until M-2067 it also met the baked square's border.
+	 * Shapes the Thistlewake ground with its biome profile (M-1951), on by default. `false` leaves the profile
+	 * out, the plain generator as it was before: the golden tiles and the profile tool compare against it.
 	 */
-	startProfile?: boolean;
+	thistleProfile?: boolean;
 	/**
 	 * Called as each stage of the tile ends (lattice, heights, ground), so a
 	 * measuring tool can time them; the simulation itself reads no clock.
@@ -172,17 +151,6 @@ type Lattice = {
 	profileRelief: Float64Array[];
 	/** Per profile: whether its biome has any weight in this tile, so other tiles skip its cost. */
 	profileActive: boolean[];
-	/**
-	 * With the start profile, how much of the Thistlewake hills the valley along the river across the start
-	 * square leaves at the lattice points (start-river.ts): below 1 within 320 m of the river.
-	 */
-	valley?: Float64Array;
-	/** With the start profile, the ravines of the seed on their fine grid (start-drainage.ts). */
-	ravines?: Float64Array;
-	/** Per lattice cell, whether a ravine cuts it: a sample of a cell without one reads no ravine. */
-	ravineCells?: Uint8Array;
-	/** With the start profile, the start river's bed at the lattice points near it (startBedAt). */
-	bed?: Float64Array;
 };
 
 /**
@@ -204,35 +172,24 @@ export function generateTile(
 	const grid = tileSize / spacing + 1;
 	const originX = tx * tileSize;
 	const originY = ty * tileSize;
-	const startProfile = options.startProfile ?? true;
+	const profiled = options.thistleProfile ?? true;
 	const lattice = coarseLattice(
 		seed,
 		tx,
 		ty,
-		startProfile ? profiles.length : defaultProfileCount,
+		profiled ? profiles.length : defaultProfileCount,
 	);
 	options.mark?.("lattice");
 	const waters = waterways(seed);
 	// A tile with no river or road within reach skips every water test and stays byte for byte what
 	// it was before the waterways existed.
-	const startRiver =
-		startProfile &&
-		startRiverTouches(
-			seed,
-			originX - waterMargin,
-			originY - waterMargin,
-			originX + tileSize + waterMargin,
-			originY + tileSize + waterMargin,
-		);
-	const wet =
-		startRiver ||
-		waterwaysTouch(
-			waters,
-			originX - waterMargin,
-			originY - waterMargin,
-			originX + tileSize + waterMargin,
-			originY + tileSize + waterMargin,
-		);
+	const wet = waterwaysTouch(
+		waters,
+		originX - waterMargin,
+		originY - waterMargin,
+		originX + tileSize + waterMargin,
+		originY + tileSize + waterMargin,
+	);
 	// A road within reach of a Lanternfell tile grades the ground along it (road-grade.ts).
 	const graded =
 		lattice.profileActive[lanternProfile] === true &&
@@ -278,39 +235,16 @@ export function generateTile(
 			let height = heightAt(seed, x, y, tx, ty, lattice, field[at] as number);
 			const uncut = height;
 			if (riverSquared && roadSquared) {
-				// heightAt left the cell of this sample located: where every corner of it keeps more of the hills
-				// than a point within the reach of its channel (24 m) and a cell diagonal of the sample would, the
-				// sample is beyond that reach, so its search is skipped (the bilinear read is a mean of the corners).
-				const start =
-					startRiver &&
-					lattice.bed &&
-					bilinear(lattice.valley as Float64Array) <= searchValley
-						? startRiverDistanceSquared(seed, x, y)
-						: Number.POSITIVE_INFINITY;
-				// Its bed, read in the cell located by heightAt.
-				const bed =
-					start < channelReach * channelReach && lattice.bed
-						? bilinear(lattice.bed)
-						: 0;
 				const outer = riverDistanceSquared(waters, x, y);
 				const road = roadDistanceSquared(waters, x, y);
-				riverSquared[at] = Math.min(outer, start);
+				riverSquared[at] = outer;
 				roadSquared[at] = road;
 				height = carve(height, lattice, outer, road, channelDepth);
-				// The floor of the river across the start square is laid on its bed (startBedAt), which falls all the
-				// way downstream: cut through a swell, raised over a hollow, so no pond is left behind either.
-
-				if (start < channelReach * channelReach)
-					height += (bed - height) * falloff(start, channelReach);
-				const nearer = Math.min(outer, start);
 				if (
 					water &&
-					nearer < channelReach * channelReach &&
-					// Only in the channel: where another river cut the ground, or within half the start river's
-					// reach, whose floor is laid on its bed; a dip of the valley floor beside a river holds no water.
-					(start <= outer
-						? falloff(start, channelReach) > 0.5
-						: uncut - height > channelCut) &&
+					outer < channelReach * channelReach &&
+					// Only in the channel, where the river cut the ground: a dip beside a river holds no water.
+					uncut - height > channelCut &&
 					row >= 1 &&
 					column >= 1 &&
 					row <= grid &&
@@ -321,17 +255,13 @@ export function generateTile(
 					const index =
 						(((row - 1) / waterEvery) * waterSide + (column - 1) / waterEvery) *
 						2;
-					// The start river fills its share of the channel over its bed, shallow at the ford; another river
-					// its share below the ground it was cut from. The renderer draws it only where it is over the ground.
-					// Another river's water never stands over the ground it was cut from, so it stays between its banks.
-					water[index] =
-						start <= outer
-							? bed + riverFill * startChannelDepth(seed, x, y, channelDepth)
-							: Math.min(
-									uncut - (1 - riverFill) * channelDepth,
-									uncut - channelCut,
-								);
-					water[index + 1] = Math.sqrt(nearer);
+					// A river fills its share of the channel below the ground it was cut from, so it stays between
+					// its banks; the renderer draws it only where it is over the ground.
+					water[index] = Math.min(
+						uncut - (1 - riverFill) * channelDepth,
+						uncut - channelCut,
+					);
+					water[index + 1] = Math.sqrt(outer);
 				}
 			}
 			if (graded && roadHit(waters, x, y, roadHitSpot)) {
@@ -465,20 +395,6 @@ function coarseLattice(
 	const profileActive = profiles.map(() => false);
 	const firstX = tx * (tileSize / coarseCell) - latticeOffset;
 	const firstY = ty * (tileSize / coarseCell) - latticeOffset;
-	const valley =
-		profileCount > defaultProfileCount ? new Float64Array(count) : undefined;
-	const ravines =
-		valley &&
-		ravineGridTouches(
-			firstX * coarseCell,
-			firstY * coarseCell,
-			(firstX + latticeSide) * coarseCell,
-			(firstY + latticeSide) * coarseCell,
-		)
-			? ravineField(seed)
-			: undefined;
-	const ravineCells = ravines ? new Uint8Array(count) : undefined;
-	const bed = valley ? new Float64Array(count) : undefined;
 	// With the Thistlewake profile on, its own relief and grain replace the generic detail there, so the
 	// four octaves of detail noise are not paid where Thistlewake is the whole ground (M-2033).
 	const profiledBiome =
@@ -492,12 +408,6 @@ function coarseLattice(
 			const weights = biomeWeightsAt(seed, x, y);
 			const index = row * latticeSide + column;
 			height[index] = coarseHeightAt(seed, x, y, weights);
-			if (valley) valley[index] = startValley(seed, x, y);
-			// The start river's bed, wherever a sample of a cell of this point may be within its carving reach.
-			if (bed && (valley?.[index] as number) <= searchValley)
-				bed[index] = startBedAt(seed, x, y, channelDepth);
-			if (ravineCells && ravines)
-				ravineCells[index] = ravineWithin(ravines, x, y, coarseCell) ? 1 : 0;
 			let swing = 0;
 			let tilt = 0;
 			let slopeStart = 0;
@@ -523,11 +433,12 @@ function coarseLattice(
 					const mask = profile.mask(seed, x, y);
 					(profileMask[p] as Float64Array)[index] = mask;
 					if (profile.relief)
-						(profileRelief[p] as Float64Array)[index] =
-							profile.relief(seed, x, y, mask) *
-							// The Thistlewake hills open into a valley along the river across the start
-							// square; the grain stays on its floor (M-2033).
-							(p === defaultProfileCount ? (valley?.[index] ?? 1) : 1);
+						(profileRelief[p] as Float64Array)[index] = profile.relief(
+							seed,
+							x,
+							y,
+							mask,
+						);
 				}
 			}
 		}
@@ -543,10 +454,6 @@ function coarseLattice(
 		profileMask,
 		profileRelief,
 		profileActive,
-		valley,
-		ravines,
-		ravineCells,
-		bed,
 	};
 }
 
@@ -663,21 +570,23 @@ function catmullRom(a: number, b: number, c: number, d: number, t: number) {
 }
 
 /**
- * The start river seen from (x, y): the distance to its line, the level of its water and the nearest
- * point of its line, in metres. The bed is set once per seed for the channel's full depth, so it is read only here.
+ * The rivers seen from (x, y), for the start's arrival, loot and sound: the distance to the nearest river's
+ * line, the nearest point of it and the level of its water there, in metres. The level is the tiles' own: the
+ * river's share of the channel below the coarse ground it was cut from (the coarse field holds the river bed).
  */
 export function startWaterAt(
 	seed: number,
 	x: number,
 	y: number,
 ): { distance: number; level: number; x: number; y: number } {
-	const near = startRiverNear(seed, x, y, channelDepth);
-	const { distance, bed } = near;
+	const near = nearestRiverPoint(seed, x, y);
 	return {
-		distance,
+		distance: near.distance,
 		x: near.x,
 		y: near.y,
-		level: bed + riverFill * startChannelDepth(seed, x, y, channelDepth),
+		level:
+			coarseHeightAt(seed, near.x, near.y) -
+			Math.max((1 - riverFill) * channelDepth, channelCut),
 	};
 }
 
@@ -701,8 +610,8 @@ export function generatedGround(seed: number) {
 }
 
 /**
- * The slow ground at a point: the coarse lattice and the Thistlewake relief, without the fine grain, the
- * generic detail or the ravines. What the arrival reads, as it read the smooth field over the baked square.
+ * The slow ground at a point: the coarse lattice and the Thistlewake relief, without the fine grain or the
+ * generic detail. What the arrival reads.
  */
 function slowHeightAt(
 	x: number,
@@ -749,27 +658,8 @@ function heightAt(
 			: p === defaultProfileCount
 				? smooth(reliefs)
 				: bilinear(reliefs);
-		// The ravines the water carves through the start hills (start-drainage.ts, M-2035), and the gullies
-		// between them (erosion.ts, M-2056). The grain is calmed on their floors: a bump of it left a pit there.
-		const cut =
-			p === defaultProfileCount &&
-			lattice.ravines &&
-			lattice.ravineCells?.[cellAt]
-				? ravineAt(lattice.ravines, x, y)
-				: 0;
 		// The offset reads no lattice, so the located cell still holds for the next profile.
-		height +=
-			weight *
-			(profile.offset(
-				seed,
-				x,
-				y,
-				base,
-				mask,
-				relief,
-				cut > 0 ? 1 - calmShare * smoothstep(0, calmCut, cut) : 1,
-			) -
-				cut);
+		height += weight * profile.offset(seed, x, y, base, mask, relief, 1);
 	}
 	return height;
 }

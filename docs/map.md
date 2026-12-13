@@ -180,6 +180,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-tiles.ts](../src/render/region-tiles.ts)
 - [src/render/region-timing.ts](../src/render/region-timing.ts) +test
 - [src/render/region-water.ts](../src/render/region-water.ts) +test
+- [src/render/rock-strata.ts](../src/render/rock-strata.ts) +test
 - [src/render/salt-light.ts](../src/render/salt-light.ts) +test
 - [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
 - [src/render/sea-depth.ts](../src/render/sea-depth.ts) +test
@@ -255,7 +256,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/determinism.scenario.test.ts](../src/sim/world/determinism.scenario.test.ts)
 - [src/sim/world/determinism.test.ts](../src/sim/world/determinism.test.ts)
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
-- [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/ground-rock.ts](../src/sim/world/ground-rock.ts) +test
 - [src/sim/world/ground-seabed.ts](../src/sim/world/ground-seabed.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
@@ -271,12 +271,10 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/road-route.test.ts](../src/sim/world/road-route.test.ts)
 - [src/sim/world/salt-ground.ts](../src/sim/world/salt-ground.ts) +test
 - [src/sim/world/simplex.ts](../src/sim/world/simplex.ts) +test
-- [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-meadow.scenario.test.ts](../src/sim/world/start-meadow.scenario.test.ts)
-- [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
+- [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test
 - [src/sim/world/start-site.ts](../src/sim/world/start-site.ts) +scenario
-- [src/sim/world/start-square.ts](../src/sim/world/start-square.ts) +test +scenario
-- [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
+- [src/sim/world/start-square.scenario.test.ts](../src/sim/world/start-square.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
 - [src/sim/world/waters.ts](../src/sim/world/waters.ts) +scenario
 - [src/sim/world/world-plan.ts](../src/sim/world/world-plan.ts) +test

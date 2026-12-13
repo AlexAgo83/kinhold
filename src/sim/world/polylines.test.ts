@@ -4,6 +4,7 @@ import {
 	riverDistanceSquared,
 	roadBed,
 	roadDistanceSquared,
+	startFord,
 	waterways,
 	waterwaysTouch,
 } from "./polylines";
@@ -20,23 +21,16 @@ test("the same seed gives the same lines and another seed moves them", () => {
 	expect(Array.from(b)).not.toEqual(Array.from(a));
 });
 
-test("the Great river outside the start square meets its start course on the square's border, whatever the seed", () => {
-	// Since M-2191 the river is routed across the square; its course there is kept apart for the start river.
+test("the Great river runs through the ford of the plan, whatever the seed", () => {
 	for (const seed of [1, 7, 99]) {
-		const waters = waterways(seed);
-		const course = waters.start;
-		expect(course.length).toBeGreaterThan(2);
-		for (const [x, y] of [course[0], course[course.length - 1]] as [
-			number,
-			number,
-		][]) {
-			expect(y === -2048 || y === 4096 || x === -2048 || x === 4096).toBe(true);
-			expect(riverDistanceSquared(waters, x, y)).toBeLessThan(1e-6);
-		}
+		const ford = startFord(seed);
+		expect(riverDistanceSquared(waterways(seed), ford.x, ford.y)).toBeLessThan(
+			1e-6,
+		);
 	}
 });
 
-test("nothing is near a river or a road in the middle of the baked square's far corner", () => {
+test("nothing is near a river or a road in the plan's far south-east corner", () => {
 	const waters = waterways(7);
 	expect(riverDistanceSquared(waters, 20000, -14000)).toBe(
 		Number.POSITIVE_INFINITY,
@@ -47,7 +41,7 @@ test("nothing is near a river or a road in the middle of the baked square's far 
 	expect(waterwaysTouch(waters, 20000, -15000, 21000, -14000)).toBe(false);
 });
 
-test("a tile on the baked river touches the waterways", () => {
+test("a tile on the Great river south of the ford touches the waterways", () => {
 	expect(waterwaysTouch(waterways(7), 0, -2048, 1024, -1024)).toBe(true);
 });
 

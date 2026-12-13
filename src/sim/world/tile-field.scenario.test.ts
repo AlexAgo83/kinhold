@@ -17,7 +17,7 @@ const SMALL_GRID = 65;
 let fullTile: Tile | undefined;
 function fixedFullTile(): Tile {
 	// Pinned as it was before the generated start area (M-2005), which reaches this tile of Thistlewake.
-	fullTile ??= generateTile(7, 8, 0, undefined, { startProfile: false });
+	fullTile ??= generateTile(7, 8, 0, undefined, { thistleProfile: false });
 	return fullTile;
 }
 
@@ -72,7 +72,7 @@ function coarseTile(tx: number, ty: number): Tile {
 	let tile = coarseTiles.get(key);
 	if (!tile) {
 		// Pinned as they were before the biome profiles: the generated start area (M-2005) switched off.
-		tile = generateTile(7, tx, ty, SPACING, { startProfile: false });
+		tile = generateTile(7, tx, ty, SPACING, { thistleProfile: false });
 		coarseTiles.set(key, tile);
 	}
 	return tile;
@@ -111,7 +111,7 @@ test("the corner sample of four tiles is the same in all of them", () => {
 
 test("a coarse copy of a tile holds the very same heights as the full tile at the same positions", () => {
 	const full = fixedFullTile();
-	const coarse = generateTile(7, 8, 0, 16, { startProfile: false });
+	const coarse = generateTile(7, 8, 0, 16, { thistleProfile: false });
 	const stride = 8;
 	for (let row = 0; row < 65; row++) {
 		for (let column = 0; column < 65; column++) {
@@ -181,13 +181,13 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
 		// Re-pinned by M-2188: a road crossing the tile now sways.
-		[0, 0, 3090512320, 1092721909],
+		[0, 0, 2574060798, 2323865375],
 		[-1, 0, 3280371366, 3474363997],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
 		// As they were before the generated start area (M-2005), which reshapes these two Thistlewake tiles.
 		const tile = generateTile(7, tx, ty, SMALL_SPACING, {
-			startProfile: false,
+			thistleProfile: false,
 		});
 		expect(checksum(tile.heights), `heights at tile ${tx}, ${ty}`).toBe(
 			heights,

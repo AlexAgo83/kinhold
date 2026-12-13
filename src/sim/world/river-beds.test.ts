@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { coarseHeightAt, nearLake, riverBeds } from "./coarse-field";
-import { fade, riverSegments, waterways } from "./polylines";
+import { riverSegments, waterways } from "./polylines";
 
 const seeds = [1, 7, 12345];
 
@@ -47,11 +47,7 @@ test.each(seeds)(
 						n === count ? (first + count - 1) * 4 + 2 : (first + n) * 4;
 					const x = segments[at] as number;
 					const y = segments[at + 1] as number;
-					heights.push(
-						fade(x, y) < 1 || nearLake(x, y)
-							? undefined
-							: coarseHeightAt(seed, x, y),
-					);
+					heights.push(nearLake(x, y) ? undefined : coarseHeightAt(seed, x, y));
 				}
 				for (let n = 1; n <= count; n++) {
 					const here = heights[n];
