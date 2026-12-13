@@ -4,6 +4,9 @@ figure_items.py places them on the figure. Blades and sheaths are modelled with 
 and the tip toward -Z, the grip centre at the blade's origin and the throat at the sheath's.
 """
 
+import json
+import os
+
 import bmesh
 import bpy
 from math import radians
@@ -144,10 +147,14 @@ def sheath_mesh(name, sheath):
     return m.object(name)
 
 
-WEAPONS = {
-    "sword": ((0.52, 0.048, 0.009), (0.15, 0.024), (0.1, 0.015), (0.55, 0.064, 0.026)),
-    "knife": ((0.14, 0.028, 0.006), (0.05, 0.012), (0.085, 0.012), (0.16, 0.04, 0.018)),
-}
+def _weapons():
+    """The sword's and the knife's sizes, from item_specs.json: blade, guard, grip, sheath, in metres."""
+    with open(os.path.join(os.path.dirname(__file__), "item_specs.json")) as handle:
+        specs = json.load(handle)["weapons"]
+    return {name: tuple(tuple(w[key]) for key in ("blade", "guard", "grip", "sheath")) for name, w in specs.items()}
+
+
+WEAPONS = _weapons()
 
 
 def sheathed(kind, place, where):
@@ -232,54 +239,3 @@ def pack(name):
     for vertex in m.bm.verts:
         vertex.co.x *= 0.88
     return m.object(name)
-
-
-def rations():
-    """A cloth-wrapped bundle tied with twine, lying along X."""
-    m = Mesh()
-    m.box("cloth", (0.24, 0.1, 0.08), (0, 0, 0.04))
-    for x in (-0.07, 0.07):
-        m.box("twine", (0.012, 0.104, 0.084), (x, 0, 0.04))
-    m.ball("cloth", 0.025, (0.135, 0, 0.04), scale=(1, 0.8, 0.8))
-    return m.object("item-rations")
-
-
-def bandages():
-    """A roll of linen lying along X, its loose end trailing on the ground."""
-    m = Mesh()
-    m.tube("linen", 0.04, 0.04, 0.075, (0, 0, 0.04), segments=10, turn=Matrix.Rotation(radians(90), 4, "Y"))
-    m.box("linen", (0.068, 0.09, 0.004), (0, -0.075, 0.002))
-    return m.object("item-bandages")
-
-
-def venison():
-    """A lean cut of deer meat with a rim of fat, lying flat."""
-    m = Mesh()
-    m.ball("venison", 0.07, (0, 0, 0.025), scale=(1.3, 1, 0.38))
-    m.ball("fat", 0.03, (0.07, 0.03, 0.022), scale=(1.1, 0.7, 0.45))
-    return m.object("item-venison")
-
-
-def hide():
-    """A deer hide folded in two, hair out, the raw side showing at the fold."""
-    m = Mesh()
-    m.box("hide", (0.42, 0.3, 0.025), (0, 0, 0.0125))
-    m.box("hide", (0.38, 0.26, 0.025), (0.01, 0.01, 0.0375))
-    m.box("flesh", (0.36, 0.008, 0.045), (0, -0.152, 0.025))
-    m.box("hide", (0.08, 0.05, 0.02), (-0.24, 0.1, 0.01))
-    m.box("hide", (0.08, 0.05, 0.02), (0.24, -0.1, 0.01))
-    return m.object("item-hide")
-
-
-def bone():
-    """A long leg bone, knuckled at both ends, lying along X."""
-    m = Mesh()
-    m.tube("bone", 0.018, 0.015, 0.26, (0, 0, 0.022), segments=8, turn=Matrix.Rotation(radians(90), 4, "Y"))
-    for x in (-0.135, 0.135):
-        m.ball("bone", 0.026, (x, 0.012, 0.024), scale=(0.8, 1, 0.9))
-        m.ball("bone", 0.024, (x, -0.014, 0.022), scale=(0.8, 1, 0.9))
-    return m.object("item-bone")
-
-
-GAME = (venison, hide, bone)
-

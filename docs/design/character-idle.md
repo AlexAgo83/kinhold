@@ -179,6 +179,12 @@ On 2026-12-11 the operator rejected the five generated garments (hemp shirt, lea
 
 Add a test row in `src/render/figure-equipment.test.ts` only when the garment brings a new covering rule.
 
+## Item specs (M-2176)
+
+The carried items are described as data in `tools/animation/item_specs.json` and built by `tools/animation/item_spec.py` through the `Mesh` primitives of `figure_item_models.py`. `weapons` give the sword's and the knife's blade, guard, grip and sheath sizes in metres. `items` hold one entry per item of primitives (rations, bandages, venison, hide, bone): a `name` (the object name, `item-<kind>`) and `parts`, a list of `{"op": "box" | "tube" | "ball" | "prism", "colour": ...}` with the arguments of the matching `Mesh` method (`size`, `centre`, `r1`, `r2`, `depth`, `segments`, `turn` as `"y90"`, `radius`, `scale`, `top_only`, `sections`). Colours are the names of `COLOURS`. A new item of these primitives is one entry and no Python; `item_spec.load()` refuses an unknown primitive, a missing field or an empty list, naming the item (`tools/item-spec.scenario.test.ts`, no Blender). Belts, the pack, the helmet and the blade and sheath shapes stay code builders, as they depend on the body they fit.
+
+`tools/animation/dump_items.py` prints one `CHECK ITEM <name> <hash>` line per carried item (an order independent hash of its vertices, faces and materials), so a change of how the items are described is proved to leave their meshes untouched: M-2176 moved the five items and the two weapons onto specs and all 14 hashes (belts, helmet, pack and weapons included) matched the old code's, and the old code's hashes were the same on a second run.
+
 ## Belts
 
 `garment-belt-rope`, `garment-belt-leather` and `garment-belt-pouch` are hand-modelled in Blender (`belt` in `tools/animation/figure_item_models.py`, no generation) and fitted by `hang_belts` in `tools/animation/figure_items.py`: a ring a hand above the hips, measured over the torso only (the sleeves hanging at the hips would widen it), bound to the tunic and trousers it lies on. They are the Belt slot's variants in the Studio; `itemGarments` maps `ropeBelt`, `leatherBelt` and `pouchBelt` to them. The belt knife's row is below the band; the cloak and the sheaths are not checked against it. `tools/capture.sh <branch> belts-studio` shoots each belt on both bodies from the front, side and back. The items still have no icon of their own.
