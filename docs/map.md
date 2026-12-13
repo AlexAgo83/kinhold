@@ -449,6 +449,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/gpu-guard.ts](../tools/gpu-guard.ts)
 - [tools/handedness-ground.mjs](../tools/handedness-ground.mjs)
 - [tools/handedness-standard.mjs](../tools/handedness-standard.mjs)
+- [tools/helmet-look.sh](../tools/helmet-look.sh)
 - [tools/home-menu.browser.spec.ts](../tools/home-menu.browser.spec.ts)
 - [tools/idle-poses.browser.spec.ts](../tools/idle-poses.browser.spec.ts)
 - [tools/install-gitleaks.sh](../tools/install-gitleaks.sh)
