@@ -316,6 +316,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/ford-base.css](../src/ui/ford-base.css)
 - [src/ui/ford-preferences.ts](../src/ui/ford-preferences.ts)
 - [src/ui/game-over.ts](../src/ui/game-over.ts)
+- [src/ui/garment-names.test.ts](../src/ui/garment-names.test.ts)
 - [src/ui/ground-menu.ts](../src/ui/ground-menu.ts)
 - [src/ui/health-level.ts](../src/ui/health-level.ts) +test
 - [src/ui/health.css](../src/ui/health.css)
