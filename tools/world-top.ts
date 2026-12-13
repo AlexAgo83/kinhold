@@ -27,6 +27,7 @@ const tints = [
 ] as const;
 const pixels = Buffer.alloc((width * 3 + 1) * height);
 let landCells = 0;
+const share = [0, 0, 0, 0];
 let coast = 0;
 const wet = new Uint8Array(width * height);
 for (let row = 0; row < height; row++) {
@@ -44,6 +45,8 @@ for (let row = 0; row < height; row++) {
 		} else {
 			landCells++;
 			const weights = biomeWeightsAt(seed, x, y);
+			const top = weights.indexOf(Math.max(...weights));
+			share[top] = (share[top] ?? 0) + 1;
 			colour = [0, 0, 0];
 			const mix = [0, 0, 0];
 			for (let i = 0; i < 4; i++)
@@ -126,5 +129,5 @@ writeFileSync(
 );
 const cell = span / width;
 console.log(
-	`CHECK seed ${seed}: land ${((100 * landCells) / (width * height)).toFixed(1)} percent, coast ${((coast * cell) / 1000).toFixed(0)} km, every place on land ${allLand}`,
+	`CHECK seed ${seed}: land ${((100 * landCells) / (width * height)).toFixed(1)} percent, coast ${((coast * cell) / 1000).toFixed(0)} km, every place on land ${allLand}, biome shares lanternfell/saltmeadow/ochre/thistlewake ${share.map((n) => `${((100 * n) / landCells).toFixed(0)}%`).join("/")}`,
 );
