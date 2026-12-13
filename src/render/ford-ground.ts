@@ -7,6 +7,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
+import { useTriplanarGround } from "./ground-triplanar";
 import { groundNoise, groundSurface } from "./ground-variation";
 import { saltScaleNow, trackSalt } from "./salt-light";
 import { saltTint } from "./salt-tint";
@@ -202,6 +203,13 @@ export function fordGroundMaterial(
 	material.diffuseTexture1 = texture("meadow-diff", scene, tiles * repeats);
 	material.diffuseTexture2 = texture("path-diff", scene, tiles * repeats);
 	material.diffuseTexture3 = texture("bed-diff", scene, rocks);
+	// Steep faces read the photographs from the side too, at the same repeats per metre (M-2229).
+	if (!groundFlag("planar"))
+		useTriplanarGround([
+			(tiles * repeats) / side,
+			(tiles * repeats) / side,
+			rocks / side,
+		]);
 	if (detail && !groundFlag("nobump")) {
 		material.bumpTexture1 = texture("meadow-nor", scene, tiles * repeats);
 		material.bumpTexture2 = texture("path-nor", scene, tiles * repeats);
