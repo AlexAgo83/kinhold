@@ -11,28 +11,48 @@ says so.
 
 ## The method
 
-1. Read the sheet of the object: real size, the traits that make it recognisable, its side silhouette.
-2. Fix the head first. The measured boxes in `tools/animation/references/body-*.json` count the leaning back, the hood and
-   the cloak as head: the box is 0.77 unit deep (26 cm) where a head with hair is 0.64 unit (22 cm). Every shell is built on
-   the box with its back capped at that depth (`load_envelope` in `tools/animation/build_helmet_variants.py`). Skipping this
-   shifts every shell backwards and gives the hump seen on the first caps.
-3. Build the silhouette before any detail: a dome, a cone or a cylinder sized from the sheet, on the widest head box between
-   the brim and the crown (the forehead stands out higher than the brim).
-4. Add the plates as ribs that follow the shell (`strap`), the openings cut through the shell (delete the faces and put a dark
-   backing behind), the bands and the crest. Bevel the hard edges a hair (0.5 cm, one segment, angle limited at 35 degrees)
-   so the metal catches the light on its edges.
-5. Look at `tools/worn-views.sh` (six angles on the standing figure, about 12 s per piece with the GPU) and tick the sheet's
-   check list. Nothing is delivered while a point is open; open points are written in `docs/design/character-idle.md`.
+1. **Read the sheet** of the object: real size, the traits that make it recognisable, its side silhouette.
+2. **Measure the body standing.** `tools/body-reference.sh` reads the figures in their idle stance, the same stance
+   `tools/animation/render_worn_views.py` renders them in, never in the leaning "sneak" pose the glTF import leaves them in.
+   The reference was read in that sneak pose until 2026-12-13: the skin of the head ended at 0.61 brim unit where the standing
+   head ends at 0.30, so every shell stood about 11 cm too high. `tools/body-reference.test.ts` fails when the script stops
+   setting the idle action or when a reference file is not marked `"pose": "idle"`. Re-measure the head on a bare-head render
+   (a piece with no geometry) before trusting any number: the skin top, the brow and the chin must match the picture.
+3. **One reference head** for both bodies: the union of the man's and the woman's head boxes (`load_envelope` in
+   `tools/animation/build_helmet_variants.py`, top at `HEAD_TOP`), with one fixed clearance of 4 mm of the figure. Every shell
+   is a loft through that head at each height plus its gap, so it hugs the skull; a dome taken from the widest box floats
+   around the head and is the wrong method.
+4. **Build the silhouette before any detail:** a dome, a cone or a cylinder sized from the sheet's ratio (height over width).
+   Add the plates as ribs that follow the shell (`strap`), the bands, the rolled edges. Bevel the hard edges a hair (0.5 cm,
+   one segment, angle limited at 35 degrees).
+5. **Measure, do not tune by eye.** One Blender launch builds every piece: `KH_CHECKS_ONLY=1 tools/build-helmets.sh <all the
+   pieces>` prints `CHECK` lines only: the size and the ratio against the sheet, the penetration, and for every inner vertex
+   the distance to the reference head by BVH (`mathutils.bvhtree`): minimum, 5th percentile and the number under the clearance
+   per zone, plus the head vertices with no shell in front of them (the head through a lid). Correct from those lines, never
+   one value per launch. Never run two builds in the same output folder: the build wipes it.
+6. **One final render.** `tools/worn-views.sh <all the pieces>` on the build host (about 25 s for ten sheets, 0.3 s a view).
+   Read every sheet, man and woman, then show them in one message with the full upload paths, a line per piece on what
+   matches the sheet and what is left.
+7. **Ship by supervised mission.** All work goes through a supervised mission to oneself (queue, claim, push the branch,
+   done); nothing stays in a local commit.
+
+Tools for the 3D work live in `~/.local/share/claude-skills/<skill>/` on the operator's workstation and on the two build
+workers. The ones that pay off here: `blender-clothing` (fit and clipping of a garment on the body), `blender-asset-qa`
+(`qa_check`, `review_shots` on a saved asset), `blender-hardsurface-modeling` (bevel, boolean and weighted-normal stacks for the
+metal parts) and `blender-modeler` (the spec, blockout, measured check and multi-view critique loop).
 
 ## Check list used on every six-angle sheet
 
 - The silhouette in profile reads as the object with the picture filled black (the test that matters most: shape accounts
   for most of how an object is recognised, see the shape-language article below).
 - The shell sits on the skull: no skin through the shell (forehead, ear), no floating part, back round, not a hump.
+  Compare with the bare-head render: the shell's top is where the sheet says, not above the skull by the height of a hand.
 - Every trait of the sheet is on the picture, and none is a flat box stuck on the surface.
-- Openings are cut through the shell and read as dark slots.
-- Plates and ribs touch the shell; bands have a believable thickness.
-- The CHECK lines of `tools/build-helmets.sh` give the penetration (target under 10 mm) and the smallest gap.
+- Openings are cut through the shell and read as dark slots; a hole cut face by face needs a rolled edge over it.
+- Plates and ribs touch the shell; bands have a believable thickness; horns and crests grow out of the surface.
+- The `CHECK size` ratio is inside the sheet's range and the `CHECK bvh` lines show a minimum at or above the 4 mm clearance
+  in every zone (a leather flap or a mantle may sit lower than the head's own rows).
+- The CHECK lines are in the build output before any render; the sheets are read before they are shown.
 
 ## Head sizes (all helmets)
 
