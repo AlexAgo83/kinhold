@@ -15,6 +15,19 @@ const generated = {
 		"../../assets/ford/gear/helmet-hammered.glb?no-inline",
 		import.meta.url,
 	).href,
+	// Modelled here by tools/animation/build_helmet_variants.py (M-2187).
+	leather: new URL(
+		"../../assets/ford/gear/helmet-leather.glb?no-inline",
+		import.meta.url,
+	).href,
+	coif: new URL(
+		"../../assets/ford/gear/helmet-coif.glb?no-inline",
+		import.meta.url,
+	).href,
+	skullcap: new URL(
+		"../../assets/ford/gear/helmet-skullcap.glb?no-inline",
+		import.meta.url,
+	).href,
 } as const;
 
 /** The figure helmet's brim, in its own space: its width across and the height of its lowest band. */

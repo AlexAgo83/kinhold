@@ -4,6 +4,9 @@ export const fieldItems: ItemDefinitions = {
 	sword: { width: 1, height: 3, grams: 1900, slots: ["rightHand", "leftHand"] },
 	helmet: { width: 2, height: 2, grams: 2300, slots: ["head"] },
 	kettleHelmet: { width: 2, height: 2, grams: 2100, slots: ["head"] },
+	leatherCap: { width: 2, height: 2, grams: 450, slots: ["head"] },
+	mailCoif: { width: 2, height: 2, grams: 1600, slots: ["head"] },
+	ironCap: { width: 2, height: 2, grams: 1300, slots: ["head"] },
 	rations: {
 		width: 3,
 		height: 1,
@@ -89,6 +92,9 @@ export const itemGarments: Readonly<Record<string, string>> = {
 	gloves: "gloves",
 	helmet: "helmet",
 	kettleHelmet: "helmet-hammered",
+	leatherCap: "helmet-leather",
+	mailCoif: "helmet-coif",
+	ironCap: "helmet-skullcap",
 	pack: "pack",
 };
 

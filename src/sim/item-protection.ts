@@ -7,6 +7,9 @@ const itemProtection: Readonly<
 > = {
 	helmet: { head: 6 },
 	kettleHelmet: { head: 6 },
+	leatherCap: { head: 3 },
+	mailCoif: { head: 4 },
+	ironCap: { head: 5 },
 	hood: { head: 1 },
 	gambeson: { torso: 6, belly: 6, leftArm: 3, rightArm: 3 },
 	shirt: { torso: 1, belly: 1 },

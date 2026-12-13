@@ -92,6 +92,15 @@ export type Slot = {
 	};
 };
 
+/** Every head item of the game. */
+const helmetKinds = [
+	"helmet",
+	"kettleHelmet",
+	"leatherCap",
+	"mailCoif",
+	"ironCap",
+];
+
 /** Every member of the saved company puts `kind` on the head, in place of the helmet they carry; the lead takes `body`. */
 function wearing(slots: Slot[], kind: string, body: string) {
 	for (const { save } of slots)
@@ -101,10 +110,7 @@ function wearing(slots: Slot[], kind: string, body: string) {
 			const inventory = member.sheet?.inventory;
 			if (!inventory) continue;
 			inventory.items = inventory.items.filter(
-				(item) =>
-					item.at !== "head" &&
-					item.kind !== "helmet" &&
-					item.kind !== "kettleHelmet",
+				(item) => item.at !== "head" && !helmetKinds.includes(item.kind),
 			);
 			inventory.items.push({ id: kind, kind, at: "head" });
 		}
@@ -133,6 +139,10 @@ export async function helmetGameShots(
 		["man-after", "kettleHelmet", "man"],
 		["woman-before", "helmet", "woman"],
 		["woman-after", "kettleHelmet", "woman"],
+		["man-leather", "leatherCap", "man"],
+		["man-coif", "mailCoif", "man"],
+		["man-skullcap", "ironCap", "man"],
+		["woman-coif", "mailCoif", "woman"],
 	] as const) {
 		await page.evaluate(
 			(stored) => localStorage.setItem("kinfall.saves", stored),
