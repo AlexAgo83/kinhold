@@ -2,7 +2,7 @@
 
 Mockups `world-A-mockup.png` and `world-B-mockup.png` (two seeds, drawn by hand for the idea): the start region near the middle, three regions round it, ocean on every side, rivers that run downhill from the mountains to the sea.
 
-`world-A-rivers.png` and `world-B-rivers.png` are the real coarse field for seeds 4101 and 9277 (`npx tsx tools/world-top.ts <seed> <out.png>`, no browser): ground shaded by height, sea in blue, biome tint, the seven places marked.
+`world-A-lakes.png` and `world-B-lakes.png` are the real coarse field for seeds 4101 and 9277 (`npx tsx tools/world-top.ts <seed> <out.png>`, no browser): ground shaded by height, sea in blue, biome tint, the places marked, the rivers as lines and the basin lakes as dark discs.
 
 ## Slice 1 (M-2150): island and ocean
 
@@ -30,6 +30,10 @@ Known limits: the Great river still ends at the old plan ends, in the sea; the t
 
 The chains of `macro-relief.ts` now crest at 110 to 220 m (60 to 120 before), so they read on the map, and `chainSprings` returns the two highest points of each chain, at least 2 km apart. Measured on seeds 4101 and 9277: 4 and 5 seeded tributaries (7 and 8 river lines with the 3 of the plan; the rest of the springs stand in the sea, in the start apron or by the cold lake), and the bed of every line never rises after its divide. Pins that moved: the coarse field heights, the lake, town and highland tiles of Lanternfell, the full tile (8, 0) and the Checksum-layer tile, with their copies in the handedness baseline; the Saltmeadow and river tiles did not move. The macro-relief test now allows 400 m where two chains overlap.
 
+## Slice 3c (M-2160): lakes in the hollows
+
+`basin-lakes.ts` looks for hollows of the coarse ground on a 750 m lattice: a lake of 900 m radius whose level lies 0.3 m under the lowest ground of its ring (16 directions), at least 2 m over its middle, wholly on land (island and fade at 1.2 times the radius), outside the start square and its apron, 3.5 km from the cold lake and 1.8 km from any river; the six deepest at least 5 km apart. The bowls of `macro-relief.ts` are only 30 to 50 m deep and the ground of a biome moves more than that, so the lakes are found where the ground really is lowest rather than at the bowl centres. Nothing is carved: no ground height changed, no pinned checksum moved. The app gives the list to the renderer as `StillWater.lakes`, found on first use (about 0.2 s), and `region-water.ts` draws each as the cold lake is. Measured (seed 4101 / 9277): 3 and 3 lakes, levels 30 to 313 m and 63 to 387 m, 4 to 21 m and 2 to 15 m over their middle. Not yet seen in game (no capture of a lake taken), and a lake can stand on a slope of a hillside whose ring is uneven: the level follows the lowest shore, so the high side of the ring is dry bank.
+
 ## Slices to come
 
-3c. Lakes in the basins. 4. Map screen and horizon with the sea. 5. Places and roads.
+4. Map screen and horizon with the sea. 5. Places and roads.

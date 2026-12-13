@@ -1,4 +1,5 @@
 import type { GeneratedTiles, StartArea } from "../render/region-tile-source";
+import { basinLakes } from "../sim/world/basin-lakes";
 import { coldLake } from "../sim/world/biome-lantern";
 import { createBiomeLook } from "../sim/world/biome-look";
 import { poolDepth } from "../sim/world/biome-saltmeadow";
@@ -103,7 +104,14 @@ export function createGeneratedTiles(
 		start: startArea(seed),
 		dressing: createDressing(seed),
 		look: createBiomeLook(seed),
-		water: { poolDepth, lake: coldLake(seed) },
+		water: {
+			poolDepth,
+			lake: coldLake(seed),
+			// Found on first use (about 0.2 s), when the first tile's water is built.
+			get lakes() {
+				return basinLakes(seed);
+			},
+		},
 		generate: (x, z, signal) =>
 			new Promise((resolve, reject) => {
 				if (signal.aborted) {
