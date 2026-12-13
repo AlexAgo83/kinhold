@@ -54,6 +54,7 @@ import { recruitShots } from "./capture-recruit";
 import { residentShots } from "./capture-resident";
 import { keepingShots } from "./capture-resident-keeping";
 import { restShots } from "./capture-rest";
+import { roadBedShots } from "./capture-road-bed";
 import { roamShots } from "./capture-roam";
 import { saltNightShots } from "./capture-salt-night";
 import { settingsShots } from "./capture-settings";
@@ -98,6 +99,7 @@ const moving = [
 	"generated",
 	"walk-east",
 	"walk-broad",
+	"road-bed",
 	"biome-walk",
 	"biome-look",
 	"horizon",
@@ -133,6 +135,7 @@ async function startGame(page: Page) {
 			"arrival",
 			"arrival-2",
 			"walk-broad",
+			"road-bed",
 			"biome-walk",
 			"biome-look",
 			"horizon",
@@ -190,6 +193,7 @@ async function startGame(page: Page) {
 			"resident",
 			"resident-keeping",
 			"walk-broad",
+			"road-bed",
 			"biome-walk",
 			"biome-look",
 			"horizon",
@@ -739,6 +743,7 @@ const scenarios: Record<
 	garment: (page, _canvas, shot) => garmentGameShots(page, shot, scenarioArg),
 	// Wandering wolves walk into the company and charge it, while raiders roam by.
 	roam: (page, canvas, shot) => roamShots(page, canvas, shot),
+	"road-bed": (page, canvas, shot) => roadBedShots(page, canvas, shot),
 	hunt: (page, canvas, shot) => huntShots(page, canvas, shot),
 	"deer-scale": (page, canvas, shot) => deerScaleShots(page, canvas, shot),
 	// Eight members against eight raiders: the charge, the meeting and the melee, one opponent each.

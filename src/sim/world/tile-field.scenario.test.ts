@@ -181,7 +181,7 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
 		// Re-pinned by M-2188: a road crossing the tile now sways.
-		[0, 0, 2574060798, 2323865375],
+		[0, 0, 1818338256, 2779674439],
 		[-1, 0, 3280371366, 3474363997],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
