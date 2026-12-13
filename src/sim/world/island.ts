@@ -17,8 +17,10 @@ const radiusY = 13800;
 const bend = 0.16;
 /** The width of the beach band, as a share of the radius (about 600 m). */
 const beach = 600 / radiusX;
-/** Under this share of the radius the shore cannot be reached, whatever the noise does. */
-const inland = 1 - bend - beach - 0.02;
+/** The shelf inland of the beach where the relief rises from the shore, as a share of the radius (about 2 km). */
+const shelf = 2000 / radiusX;
+/** Under this share of the radius the shore and its shelf cannot be reached, whatever the noise does. */
+const inland = 1 - bend - beach - shelf - 0.02;
 /** Land is kept within `keepNear` metres of a place, fading out over `keepFade` more. */
 const keepNear = 900;
 const keepFade = 500;
@@ -33,6 +35,8 @@ const lakeNear = 2000;
 const startX = 1030;
 const startY = 1030;
 const startNear = 8800;
+/** The relief of the start square (about 5.8 km from its middle to a corner, plus its apron) is kept; land beyond it only. */
+const startReliefNear = 6400;
 /** The salt pan of Saltmeadow (docs/design/broad-plan.md), on the east side: land is kept round it too. */
 const panX = 17408;
 const panY = -6144;
@@ -70,30 +74,55 @@ function islandDistance(x: number, y: number): number {
 	return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** How much of a point is land, from 1 inland to 0 in the sea. */
-export function islandLand(seed: number, x: number, y: number): number {
+/**
+ * A point of the coast: `land` is how much of it is land, from 1 inland to 0 in the sea, and `relief` how much of its
+ * relief above the shore datum it keeps, from 0 at the waterline to 1 once the shelf is crossed, so a coast is a beach
+ * and a plain before it is a mountain. Land kept round the places, the start square, the salt pan and the cold lake
+ * keeps its full relief.
+ */
+function coast(
+	seed: number,
+	x: number,
+	y: number,
+): { land: number; relief: number } {
 	const base = islandDistance(x, y);
-	if (base < inland) return 1;
+	if (base < inland) return { land: 1, relief: 1 };
 	const shore =
 		base +
 		(simplexNoise(seed, layerCoast, x / 9000, y / 9000, 3) - 0.5) * 2 * bend +
 		(simplexNoise(seed, layerCoastFine, x / 1800, y / 1800, 2) - 0.5) * 0.04;
 	let land = 1 - smoothstep(1 - beach, 1, shore);
-	if (land >= 1) return 1;
+	let relief = smoothstep(0, 1, (1 - beach - shore) / shelf);
+	if (land >= 1 && relief >= 1) return { land, relief };
+	let keep = 0;
 	for (const place of places)
-		land = Math.max(land, kept(x, y, place.x, place.y, keepNear));
-	land = Math.max(land, kept(x, y, startX, startY, startNear));
-	land = Math.max(land, kept(x, y, panX, panY, panNear));
-	return Math.max(land, kept(x, y, lakeX, lakeY, lakeNear));
+		keep = Math.max(keep, kept(x, y, place.x, place.y, keepNear));
+	keep = Math.max(keep, kept(x, y, panX, panY, panNear));
+	keep = Math.max(keep, kept(x, y, lakeX, lakeY, lakeNear));
+	const startKeep = kept(x, y, startX, startY, startReliefNear);
+	// Land is kept far round the start, but only its own square keeps its relief: beyond that the shelf applies.
+	land = Math.max(land, keep, kept(x, y, startX, startY, startNear));
+	relief = Math.max(relief, keep, startKeep);
+	return { land, relief };
 }
 
-/** The ground height with the sea laid over it: the ground inland, the sea floor beyond the shore. */
+/** How much of a point is land, from 1 inland to 0 in the sea. */
+export function islandLand(seed: number, x: number, y: number): number {
+	return coast(seed, x, y).land;
+}
+
+/** The height every shore rises from: 4 m over the water, so the first stretch of the shelf stays dry. */
+const shoreDatum = seaLevel + 4;
+
+/** The ground height with the sea laid over it: the ground inland, a shelf rising from the shore, the sea floor beyond. */
 export function withSea(
 	seed: number,
 	x: number,
 	y: number,
 	ground: number,
 ): number {
-	const land = islandLand(seed, x, y);
-	return land >= 1 ? ground : seaFloor + (ground - seaFloor) * land;
+	const { land, relief } = coast(seed, x, y);
+	if (land >= 1 && relief >= 1) return ground;
+	const shaped = shoreDatum + (ground - shoreDatum) * relief;
+	return seaFloor + (shaped - seaFloor) * land;
 }
