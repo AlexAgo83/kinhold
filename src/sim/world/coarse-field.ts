@@ -445,9 +445,35 @@ function underRiverBed(
 	if (fade(x, y) < 1 || nearLake(x, y)) return height;
 	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
 	const beds = riverBeds(seed);
-	return Math.min(
+	const segments = riverSegments(waterways(seed));
+	const count = segments.length / 4;
+	// The segments are shorter than a distant cell since the rivers meander (polylines.ts `sway`): the
+	// lowest bed is read over the nearest segment and up to `bedSpan` joined segments on either side.
+	let low = Math.min(
 		height,
 		beds.start[nearHit.segment] as number,
 		beds.end[nearHit.segment] as number,
 	);
+	for (
+		let k = nearHit.segment + 1;
+		k < count &&
+		k <= nearHit.segment + bedSpan &&
+		segments[k * 4] === segments[k * 4 - 2] &&
+		segments[k * 4 + 1] === segments[k * 4 - 1];
+		k++
+	)
+		low = Math.min(low, beds.end[k] as number);
+	for (
+		let k = nearHit.segment - 1;
+		k >= 0 &&
+		k >= nearHit.segment - bedSpan &&
+		segments[k * 4 + 2] === segments[k * 4 + 4] &&
+		segments[k * 4 + 3] === segments[k * 4 + 5];
+		k--
+	)
+		low = Math.min(low, beds.start[k] as number);
+	return low;
 }
+
+/** How many joined river segments on either side of the nearest one a distant sample's bed is read over. */
+const bedSpan = 3;
