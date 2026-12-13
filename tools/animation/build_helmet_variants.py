@@ -203,7 +203,7 @@ def leather():
 def leather_dome():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    loft(m, "leather", dome_levels(top, -0.02, 13), 0.012, drop=0.03)
+    loft(m, "leather", dome_levels(top, -0.02, 13), 0.016, drop=0.03)
     # A band round the brow, a little proud, and the flaps hanging at the ears down to the jaw.
     # A thick rolled brim round the head.
     loft(m, "twine", levels(0.06, -0.03, 4), lambda z: 0.022 + 0.014 * sin(pi * (0.06 - z) / 0.09), drop=0.03, close_top=False)
@@ -246,7 +246,11 @@ def coif():
 def coif_hood():
     m = Mesh()
     top = ROWS[0][0] + CROWN_H[0]
-    loft(m, "mail", dome_levels(top, -0.62, 20), lambda z: 0.012 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4)))
+    drape = lambda z: 0.014 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4))
+    loft(m, "mail", dome_levels(top, -0.62, 20), drape)
+    # Rows of mail: thin proud bands round the drape and the brow, so the hood reads as rings and not as a sheet.
+    for z in (0.02, -0.28, -0.36, -0.44, -0.52):
+        loft(m, "steel", levels(z + 0.008, z - 0.008, 2), lambda zz: drape(zz) + 0.008, close_top=False)
     cx, cy, hx, hy = envelope(0.0)
     cut = []
     for face in list(m.bm.faces):
@@ -438,6 +442,86 @@ def measure(obj):
           "| by zone", {k: round(z * 343, 1) for k, z in sorted(zones.items())}, "worst at", where)
 
 
+CLEARANCE = 0.012  # the fixed clearance of the reference head, 4 mm of the figure (1 unit is 0.343 m)
+
+
+def reference_head():
+    """One head for both bodies: the union of their boxes (ROWS), as a closed mesh of rings from the neck to the crown, and
+    its BVH. Every helmet is measured against this one surface, with the same clearance."""
+    from mathutils.bvhtree import BVHTree
+    verts, faces, rings = [], [], []
+    zs = [ROWS[0][0] * (1 - i / 6) + (ROWS[0][0] - 0.02) * (i / 6) for i in range(0)]
+    heights = [z for z, *_ in ROWS if -0.2 <= z <= ROWS[0][0]]
+    crown = [ROWS[0][0] + CROWN_H[0] * (1 - cos(pi / 2 * i / 5)) for i in range(1, 6)]
+    for z in sorted(heights + crown):
+        cx, cy, hx, hy = envelope_box(z)
+        ring = []
+        for k in range(RING):
+            a = 2 * pi * k / RING
+            ring.append(len(verts))
+            verts.append((cx + hx * cos(a), cy + hy * sin(a), z))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(RING):
+            faces.append((r0[k], r0[(k + 1) % RING], r1[(k + 1) % RING], r1[k]))
+    faces.append(tuple(reversed(rings[0])))
+    faces.append(tuple(rings[-1]))
+    return verts, faces, BVHTree.FromPolygons(verts, faces)
+
+
+def head_check(obj):
+    """Measured against the reference head by BVH: for every inner vertex of the helmet, its distance to the head surface
+    (negative inside the head), by zone: the minimum, the 5th percentile and how many stand closer than the clearance;
+    and, for every head vertex, whether a ray straight out of it meets the helmet (a miss is the head through the shell)."""
+    from mathutils.bvhtree import BVHTree
+    hv, hf, head = reference_head()
+    mesh = obj.data
+    shell = BVHTree.FromPolygons([tuple(v.co) for v in mesh.vertices], [tuple(p.vertices) for p in mesh.polygons])
+    by_zone = {}
+    for v in mesh.vertices:
+        if v.co.z > TOP + 0.01 or v.co.z < -0.2:
+            continue
+        hit = head.find_nearest(v.co)
+        if hit[0] is None:
+            continue
+        cx, cy, hx, hy = envelope_box(v.co.z)
+        inside = ((v.co.x - cx) / max(hx, 0.02)) ** 2 + ((v.co.y - cy) / max(hy, 0.02)) ** 2 < 1.0 and v.co.z <= ROWS[0][0]
+        d = hit[3] * (-1 if inside else 1)
+        if d > 0.08:
+            continue  # decoration far off the skin (horns, straps) is not the inner wall
+        dx, dy = v.co.x - cx, v.co.y - cy
+        if v.co.z > ROWS[0][0] - 0.1:
+            zone = "top"
+        elif v.co.z < -0.1:
+            zone = "neck"
+        elif abs(dx) / max(hx, 0.02) > abs(dy) / max(hy, 0.02):
+            zone = "sides"
+        else:
+            zone = "front" if dy < 0 else "back"
+        by_zone.setdefault(zone, []).append(d)
+    for zone, ds in sorted(by_zone.items()):
+        ds.sort()
+        p5 = ds[int(len(ds) * 0.05)]
+        under = sum(1 for d in ds if d < CLEARANCE)
+        print("CHECK bvh", obj.name, zone, "min %.1f mm, p5 %.1f mm, %d of %d under the %.0f mm clearance" % (
+            ds[0] * 343, p5 * 343, under, len(ds), CLEARANCE * 343))
+    misses = {}
+    for i, p in enumerate(hv):
+        if p[2] < -0.1:
+            continue
+        cx, cy, _, _ = envelope_box(p[2])
+        d = Vector((p[0] - cx, p[1] - cy, 0.0))
+        if d.length < 1e-6:
+            d = Vector((0.0, 0.0, 1.0))
+        if p[2] >= ROWS[0][0] - 0.03:
+            d = Vector((d.x * 0.3, d.y * 0.3, 1.0))
+        hit = shell.ray_cast(Vector(p), d.normalized())
+        if hit[0] is None:
+            zone = "top" if p[2] > ROWS[0][0] - 0.1 else ("front" if p[1] < cy else "sides/back")
+            misses[zone] = misses.get(zone, 0) + 1
+    print("CHECK bvh", obj.name, "head vertices with no shell in front of them (poking through or an opening):", misses or "none")
+
+
 def icon(obj, path):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
@@ -501,6 +585,7 @@ for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullc
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build()
     measure(obj)
+    head_check(obj)
     report(obj, variant)
     if checks_only:
         continue
