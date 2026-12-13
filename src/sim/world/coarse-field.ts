@@ -1,3 +1,4 @@
+import { layoutWeights } from "./biome-layout";
 import { smoothstep } from "./biome-profile";
 import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
 import { withSea } from "./island";
@@ -58,38 +59,7 @@ export function biomeWeightsAt(
 	x: number,
 	y: number,
 ): [number, number, number, number] {
-	const shiftX =
-		(fractalNoise(seed, layerShiftX, x / 4096, y / 4096, 3) - 0.5) *
-		2 *
-		outlineShift;
-	const shiftY =
-		(fractalNoise(seed, layerShiftY, x / 4096, y / 4096, 3) - 0.5) *
-		2 *
-		outlineShift;
-	const wx = x + shiftX;
-	const wy = y + shiftY;
-	const weights: [number, number, number, number] = [0, 0, 0, 0];
-	let total = 0;
-	for (let index = 0; index < biomeIds.length - 1; index++) {
-		const polygon =
-			biomePolygons[biomeIds[index] as keyof typeof biomePolygons];
-		const near = Math.min(
-			polygonEdgeDistanceSquared(wx, wy, polygon) / fadeSquared,
-			1,
-		);
-		const weight = insidePolygon(wx, wy, polygon)
-			? 0.5 + 0.5 * near
-			: 0.5 - 0.5 * near;
-		weights[index] = weight;
-		total += weight;
-	}
-	if (total > 1) {
-		for (let index = 0; index < 3; index++)
-			weights[index] = (weights[index] as number) / total;
-		total = 1;
-	}
-	weights[3] = 1 - total;
-	return weights;
+	return layoutWeights(seed, x, y);
 }
 
 /** The height in metres of one biome's ground at a point. */

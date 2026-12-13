@@ -86,11 +86,12 @@ test("neighbouring tiles agree across the river, heights and ground", () => {
 });
 
 test("the Long Road wears a strip of bare earth across its tiles", () => {
-	// Tiles on the eastern Long Road, around (9226, -2028) in the plan frame. At 16 m a road
+	// Tiles on the Long Road across the east of Thistlewake, around (5200, -1500) in the plan frame (Saltmeadow ground
+	// hides the strip, so the east is left out). At 16 m a road
 	// crossing a tile wears about one sample in ten; elsewhere no sample is that bare.
 	let worn = 0;
-	for (let ty = -3; ty <= -1; ty++)
-		for (let tx = 6; tx <= 10; tx++) {
+	for (let ty = -2; ty <= -1; ty++)
+		for (let tx = 4; tx <= 7; tx++) {
 			const { pixels } = generateTile(SEED, tx, ty, 16);
 			let bare = 0;
 			for (let index = 0; index < 65 * 65; index++)
@@ -124,4 +125,4 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 	expect(checksum(built.pixels)).toBe(PINNED_RIVER.pixels);
 });
 
-const PINNED_RIVER = { heights: 1256756992, pixels: 2337187661 };
+const PINNED_RIVER = { heights: 2917550412, pixels: 287603775 };

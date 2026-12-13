@@ -56,7 +56,7 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
 		{ heights: 1624696924, pixels: 3824670797 },
 		{ heights: 4100527689, pixels: 642633455 },
-		{ heights: 443150808, pixels: 640665231 },
+		{ heights: 2534751939, pixels: 525485973 },
 	]);
 });
 

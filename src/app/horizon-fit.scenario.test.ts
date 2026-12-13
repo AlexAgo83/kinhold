@@ -11,7 +11,7 @@ import { planMinX, planMinY } from "../sim/world/world-plan";
  */
 const spots = {
 	"thistlewake-east": { x: 6200, y: 400 },
-	lanternfell: { x: 1000, y: 8800 },
+	lanternfell: { x: 4500, y: 11000 },
 	saltmeadow: { x: 15200, y: -4200 },
 	ochre: { x: 2000, y: -7600 },
 } as const;
