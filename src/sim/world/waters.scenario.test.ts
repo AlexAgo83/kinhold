@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { basinLakes } from "./basin-lakes";
 import { coarseHeightAt } from "./coarse-field";
 import { createDressing } from "./dressing";
-import { standingWater } from "./waters";
+import { seaLevel } from "./island";
+import { standingLevel, standingWater } from "./waters";
 
 test("the open sea and a basin lake are water, inland ground and the start square are not", () => {
 	const seed = 4101;
@@ -23,4 +24,12 @@ test("the flora keeps out of the sea and of a lake", () => {
 	expect(dressing.blocked(-10000, -16000)).toBe(true);
 	const lake = basinLakes(seed)[0];
 	if (lake) expect(dressing.blocked(lake.x, lake.y)).toBe(true);
+});
+
+test("open water has a surface to swim in: the sea level out at sea, a lake's level in it, none inland", () => {
+	const seed = 4101;
+	expect(standingLevel(seed, -10000, -16000)).toBe(seaLevel);
+	const lake = basinLakes(seed)[0];
+	if (lake) expect(standingLevel(seed, lake.x, lake.y)).toBe(lake.level);
+	expect(standingLevel(seed, 1030, 1030)).toBe(Number.NEGATIVE_INFINITY);
 });

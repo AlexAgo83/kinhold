@@ -23,3 +23,19 @@ export function standingWater(seed: number, x: number, y: number): boolean {
 	}
 	return false;
 }
+
+/**
+ * The surface of the open water over a point, in metres: the sea level where the ground lies under it, a lake's
+ * level within its radius, and minus infinity on dry ground. What a body swims in besides the rivers (M-2202).
+ */
+export function standingLevel(seed: number, x: number, y: number): number {
+	let level = Number.NEGATIVE_INFINITY;
+	if (coarseHeightAt(seed, x, y) < seaLevel) level = seaLevel;
+	for (const lake of [coldLake(seed), ...basinLakes(seed)]) {
+		const dx = x - lake.x;
+		const dy = y - lake.y;
+		if (dx * dx + dy * dy <= lake.radius * lake.radius)
+			level = Math.max(level, lake.level);
+	}
+	return level;
+}
