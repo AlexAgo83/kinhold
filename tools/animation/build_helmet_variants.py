@@ -78,14 +78,14 @@ def envelope(z):
     return ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2)
 
 
-def ring_points(z, gap, scale=1.0, drop=0.0, bulge=None):
+def ring_points(z, gap, scale=1.0, drop=0.0, front=0.0):
     """One ring of the shell: a superellipse round the head box at z, `gap` outside it. `drop` lowers the back of the ring."""
     cx, cy, hx, hy = envelope(z)
     points = []
     for k in range(RING):
         a = 2 * pi * k / RING
         px = cx + (hx * scale + gap) * abs(sin(a)) ** 0.85 * (1 if sin(a) >= 0 else -1)
-        py = cy - (hy * scale + gap) * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
+        py = cy - (hy * scale + gap + (front if cos(a) > 0 else 0.0)) * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
         extra = drop * max(0.0, (py - cy) / max(hy, 0.05))
         points.append(Vector((px, py, z - extra)))
     return points
@@ -142,7 +142,7 @@ def leather():
 
 def coif():
     m = Mesh()
-    rings = loft(m, "mail", levels(TOP, -1.05, 22), lambda z: 0.012 if z > -0.2 else (0.02 + 0.03 * min(1, (-0.2 - z) / 0.5)))
+    rings = loft(m, "mail", levels(TOP, -0.62, 18), lambda z: 0.012 if z > -0.2 else (0.02 + 0.045 * min(1, (-0.2 - z) / 0.4)))
     # The face opening: an oval in the front rings between the brow and the chin.
     cut = []
     for face in list(m.bm.faces):
@@ -168,32 +168,41 @@ def skullcap():
 def crest():
     m = Mesh()
     loft(m, "iron", levels(TOP, -0.03, 11), 0.018, drop=0.05)
-    loft(m, "steel", levels(0.03, -0.03, 2), 0.026, drop=0.05, close_top=False)
+    loft(m, "steel", levels(0.02, -0.02, 2), 0.022, drop=0.05, close_top=False)
     cx, cy, hx, hy = envelope(0.0)
     # The nasal bar follows the nose line from the brow down.
     for k, z in enumerate((-0.01, -0.07, -0.13, -0.19)):
         _, ccy, _, hhy = envelope(0.0)
         m.box("steel", (0.045, 0.03, 0.07), (cx, ccy - hhy - 0.02 - 0.025 * k * (0 if z > -0.1 else 1), z))
     # The horsehair crest follows the ridge from the brow to the nape.
-    for y in [cy - hy + 0.05 + 0.065 * k for k in range(int((2 * hy) / 0.065) - 1)]:
+    for y in [cy - hy + 0.04 + 0.034 * k for k in range(int((2 * hy) / 0.034) - 2)]:
         base = surface_z(y, 0.018)
         t = (y - (cy - hy)) / (2 * hy)
         height = 0.05 + 0.17 * sin(pi * t) ** 0.8
-        m.box("horsehair", (0.05, 0.075, height), (cx, y, base + height / 2 - 0.02))
+        m.box("horsehair", (0.034, 0.05, height), (cx, y, base + height / 2 - 0.02))
     return m.object("helmet-crest")
 
 
 def great():
     m = Mesh()
     # A rounded pot: the head with a thick gap, flat on the crown, tapering a little to the neck.
-    loft(m, "iron", levels(TOP, -0.45, 14), lambda z: 0.045 + 0.02 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5, drop=0.0)
+    loft(m, "iron", levels(TOP, -0.45, 14), lambda z: 0.06 + 0.04 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5, ring_fn=lambda z, g: ring_points(z, g, front=0.07 if z < 0.42 else 0.07 * (0.62 - z) / 0.2))
     cx, cy, hx, hy = envelope(0.1)
-    front = cy - hy - 0.075
+    front = cy - hy - 0.145
+    gap = lambda z: 0.06 + 0.04 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5
+    # A brow band and a neck rim round the pot, a little proud of it, and a crown band: the pot reads as plates.
+    for z0, z1 in ((0.17, 0.23), (-0.47, -0.41), (0.46, 0.5)):
+        loft(m, "steel", levels(z1, z0, 2), lambda z: gap(z) + 0.012, close_top=False, ring_fn=lambda z, g: ring_points(z, g, front=0.07 if z < 0.42 else 0.05))
     m.box("slit", (hx * 1.4, 0.03, 0.04), (cx, front, 0.1))
     m.box("steel", (0.05, 0.03, 0.6), (cx, front - 0.01, -0.12))
-    for k in range(3):
+    for k in range(4):
         for side in (-1, 1):
-            m.box("slit", (0.03, 0.03, 0.03), (cx + side * 0.14, front - 0.005, -0.08 - k * 0.07))
+            m.box("slit", (0.026, 0.03, 0.026), (cx + side * 0.15, front - 0.005, -0.06 - k * 0.07))
+    for k in range(RING):
+        a = 2 * pi * k / RING
+        ring_x = cx + (hx + gap(0.2) + 0.016) * sin(a)
+        ring_y = cy - (hy + gap(0.2) + 0.016) * cos(a)
+        m.ball("steel", 0.016, (ring_x, ring_y, 0.2))
     return m.object("helmet-great")
 
 
