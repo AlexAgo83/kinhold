@@ -7,8 +7,8 @@
 import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
 import { seaLevel } from "../src/sim/world/island";
 import {
-	roadDistanceSquared,
 	riverDistanceSquared,
+	roadDistanceSquared,
 	startFord,
 	waterways,
 } from "../src/sim/world/polylines";
