@@ -5,14 +5,16 @@ import { generateTile } from "./tile-field";
 // 7 m above the dry bank beside it on seed 1234, a sheet hanging in the air (M-2056). No water point inside a
 // tile stands more than a metre over a dry neighbour now (the tile's edge points are left to agree with the
 // next tile). One seed: the routing of a seed's river and ravines is most of the time of this test.
-test("the start river's water never stands over the dry bank beside it", () => {
-	for (const [seed, tx, ty] of [
-		[1234, 0, 0],
-		[1234, 1, 1],
-	] as const) {
+// One test per tile, each near the 2 s budget of a scenario test once the river is routed across the square.
+test.each([
+	[1234, 0, 0],
+	[1234, 1, 1],
+] as const)(
+	"the start river's water never stands over the dry bank beside it (seed %i, tile %i, %i)",
+	(seed, tx, ty) => {
 		const tile = generateTile(seed, tx, ty, 8);
 		const water = tile.water;
-		if (!water) continue;
+		if (!water) return;
 		const side = Math.round(Math.sqrt(water.length / 2));
 		const grid = Math.round(Math.sqrt(tile.heights.length));
 		const every = (grid - 1) / (side - 1);
@@ -34,5 +36,5 @@ test("the start river's water never stands over the dry bank beside it", () => {
 						worst = Math.max(worst, level - ground(r + dr, c + dc));
 			}
 		expect(worst, `seed ${seed} tile ${tx},${ty}`).toBeLessThan(1);
-	}
-});
+	},
+);

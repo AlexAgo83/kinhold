@@ -62,6 +62,8 @@ describe("the terrain of the world map", () => {
 	const terrain = paintTerrain(field, 11, side);
 	// The other seed's rivers are routed once here, not inside the timed test (the start square too since M-2191).
 	waterways(4000000000);
+	// Painted here too: the first painting of another seed builds its whole coarse ground, past a unit test's budget.
+	const otherSmall = paintTerrain(other, 4000000000, 64);
 
 	it("is opaque, deterministic and different for another seed", () => {
 		const small = paintTerrain(field, 11, 64);
@@ -69,7 +71,7 @@ describe("the terrain of the world map", () => {
 			small.every((value, index) => index % 4 !== 3 || value === 255),
 		).toBe(true);
 		expect(paintTerrain(field, 11, 64)).toEqual(small);
-		expect(paintTerrain(other, 4000000000, 64)).not.toEqual(small);
+		expect(otherSmall).not.toEqual(small);
 	});
 
 	it("paints each biome in its own hue", () => {
