@@ -23,8 +23,9 @@ function fixedFullTile(): Tile {
 
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
-	heights: 928933963,
-	pixels: 603581427,
+	// Re-pinned by M-2150: this tile reaches the island shore (about a tenth of its samples).
+	heights: 2572587111,
+	pixels: 2932213819,
 };
 
 type Tile = ReturnType<typeof generateTile>;
