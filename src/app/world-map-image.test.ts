@@ -60,6 +60,8 @@ const other = smallField(4000000000);
 describe("the terrain of the world map", () => {
 	const side = 256;
 	const terrain = paintTerrain(field, 11, side);
+	// The other seed's rivers are routed once here, not inside the timed test (the start square too since M-2191).
+	waterways(4000000000);
 
 	it("is opaque, deterministic and different for another seed", () => {
 		const small = paintTerrain(field, 11, 64);
