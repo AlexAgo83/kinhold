@@ -23,6 +23,7 @@ import {
 	tileWindow,
 } from "./region-tile-source";
 import { buildTileWater, stillWaterMaterials } from "./region-water";
+import { strata } from "./rock-strata";
 
 const loadRadius = 1500;
 const unloadRadius = 2500;
@@ -69,7 +70,12 @@ async function loadTile(
 			const at = (row * grid + col) * 4;
 			const earth = (pixels[at + 1] ?? 0) / 255;
 			const rock = (pixels[at + 2] ?? 0) / 255;
-			return [(1 - earth) * (1 - rock), earth * (1 - rock), rock];
+			return strata(
+				[(1 - earth) * (1 - rock), earth * (1 - rock), rock],
+				height(worldX, worldZ),
+				worldX,
+				worldZ,
+			);
 		};
 		// Saltmeadow's salt rides in the alpha byte of a generated tile (salt-tint.ts).
 		const salt = (worldX: number, worldZ: number) => {

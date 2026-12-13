@@ -149,6 +149,9 @@ The start is to come from the generated world, not from a fixed square. Every pl
 Seeds 4101 and 7 share a spot: the tributary still ends where the square's border pins it, the same for every seed, so the same water lies 217 m from it. The removals of the second part free that end.
 
 Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
+## Rock in courses (M-2196)
+
+The ground material blends only three textures (meadow, earth, pebbles) and rock rides on the pebble layer, so a cliff was one flat tone. Route chosen after measuring that: no fourth layer (it needs a custom material), but a render-only split in `src/render/rock-strata.ts`: where the rock weight is high, up to 85 % of it moves to the earth layer in bands of about 3.4 m (with a 0.9 m fine course and a slow tilt so they do not read as contour lines), a pure function of the height, applied in the tile `mix` of `region-tiles.ts`. No simulation value changes, no pin moves. Seen on the GPU worker (`biome-look`, Lanternfell slopes): a faint banding of dark and pale courses across the slope. Plainly: the earth and pebble textures are close in tone on the rock, so the contrast is subtle; a strong stratified face needs a rock texture of its own (a fourth layer through a custom material), which is the next step if the operator wants it stronger.
 
 ## Slices to come
 
