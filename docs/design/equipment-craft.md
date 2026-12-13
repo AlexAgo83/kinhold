@@ -207,6 +207,36 @@ Silhouette: gambeson is boxy and thick at the shoulder and arm; mail hangs and b
 Mistakes to avoid: a smooth grey tube for mail (the ring pattern is the whole recognition), quilting lines that run
 sideways, a hauberk that stops at the hip and reads as a vest.
 
+## Body armour as clothing: layers and attachment points (2026-12-14)
+
+Body armour is clothing, not a helmet: it is built on the tunic, follows the skeleton, and is checked in the game's poses. The
+layers, from the skin out: tunic (the figure's own `garment-tunic`), gambeson (the tunic pushed out about 1.5 cm and
+thickened, quilted), mail hauberk (over the gambeson, a further 1 cm out, longer, with the ring texture). Each layer is
+built from the one under it, never from a box, and takes its skin weights from the body (nearest body vertices, as
+`tools/animation/figure_pieces.py` already does for generated tunics: `place`, `fit_rings`, `skin`, `attach`).
+
+Attachment points, measured on the standing reference (`tools/animation/references/body-{man,woman}.json`, metres in the
+figure's frame, z up from the sole). Each one gets a `CHECK` line in the torso build (value on the built piece, the value
+below, and the difference in mm); a point that is off by more than 1 cm is a defect.
+
+| Point | Man | Woman | What hangs there |
+|---|---|---|---|
+| Neck base (collar edge) | z 1.51, width 0.39 | z 1.46, width 0.31 | the collar of the gambeson; the coif ends just above (see the coif section) |
+| Shoulder line (clavicle heads) | z 1.495, x +-0.031 | z 1.43, x +-0.029 | the seam of the shoulder; the sleeve starts at the upper arm bone and follows it |
+| Chest, widest | z 1.16 to 1.41, 0.48 m wide, 0.37 m deep | z 1.16 to 1.21, 0.48 m wide, 0.33 m deep | the garment's widest ring; nothing narrower than this plus 1 cm of clearance |
+| Waist, narrowest | z 0.86, 0.35 m wide | z 0.86, 0.38 m wide | the belt line; the hauberk bunches over it |
+| Hip bone (hips) | z 0.95 | z 0.93 | the baldric ends here on the sword side; the scabbard hangs from the belt on this side |
+| Hem | gambeson mid thigh (z about 0.75), mail upper thigh to knee (0.65 to 0.5) | 0.05 m lower on the woman | free edge, slits at the sides for walking |
+
+Not yet measured (to add to the reference, then to this table, before the pieces use them): the baldric line (shoulder to
+opposite hip over the chest), the shield strap (shoulder and forearm), the sleeve ends at the wrist. Until each has a measured
+value and a `CHECK` line, the item that uses it is not described as attached.
+
+Checks on the built layers, in the same single launch as the others: skin through the garment (penetration by zone, in mm),
+gap to the layer under it (a constant 1.5 cm for the gambeson, 1 cm for the mail, min and max), nothing floating, in four
+game poses (rest, walk, strike, arms up) with the figure's own animation clips. Method: skills `blender-clothing` and
+`blender-asset-qa`.
+
 ## References for the method
 
 - Shape language and silhouette: https://rocketbrush.com/blog/shape-language-in-game-character-design-how-to-make-characters-readable-and-consistent
