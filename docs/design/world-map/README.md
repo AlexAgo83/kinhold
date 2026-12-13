@@ -208,3 +208,7 @@ left to a later slice with the river banks.
 ## Slices to come
 
 5. Places and roads.
+
+## River walls in a steep gorge (M-2226)
+
+On seed 2198473683 the river of a gorge (around x 1570, y -8200) was drawn as a staircase of translucent walls. A basin lake of 900 m radius stood 85 m above the river, 880 m from it: the lakes keep 1 800 m clear of every river, but the test read only the rivers listed in the grid cell of the lake's middle, about 100 m around it. It now reads every river within the clearance, as the road test already did. Captured with `tools/capture.sh <branch> river-steps` at the operator's view: [before](river-steps-before.png), [after](river-steps-after.png). The stretched texture of the gorge's steep walls is a separate issue.
