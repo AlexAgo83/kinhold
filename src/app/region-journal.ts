@@ -3,6 +3,9 @@ import type { MapPoint } from "../sim/point";
 import type { JournalEntry } from "../ui/region-hud-panels";
 import { messages } from "./region-messages";
 
+/** Messages that raise the alert flag: a feral pack or bandits have seen the company. */
+const alerts = new Set(["hudEventPackSeen", "hudEventBanditsSeen"]);
+
 /** Lines the journal screen remembers. */
 const HISTORY = 200;
 
@@ -25,7 +28,7 @@ export function regionJournal(
 			...time(),
 			message,
 			point,
-			alert: message === "hudEventPackSeen",
+			alert: typeof message === "string" && alerts.has(message),
 		};
 		if (who) entry.who = who;
 		events.unshift(entry);
