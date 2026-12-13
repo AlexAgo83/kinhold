@@ -620,6 +620,20 @@ export async function startRegionScene(
 					false,
 				);
 		},
+		/** The developer's teleport: puts the chosen members on the ground point under a screen point at once. */
+		teleportTo(screen: MapPoint, chosen: readonly number[]) {
+			const pointer = ray(screen);
+			const hit =
+				scene.pickWithRay(pointer, (mesh) => mesh.name === resources.ground) ??
+				scene.pickWithRay(pointer, (mesh) => mesh === horizon.mesh);
+			if (!hit?.hit || !hit.pickedPoint) return undefined;
+			const point = {
+				x: clamp(hit.pickedPoint.x, extent.min, extent.max),
+				y: clamp(hit.pickedPoint.z, extent.min, extent.max),
+			};
+			for (const index of chosen) members[index]?.place(point);
+			return point;
+		},
 		/** Sends the chosen members (roster indices) to a screen point, spread around it so they do not pile up. */
 		walkTo(
 			screen: MapPoint,

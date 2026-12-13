@@ -135,7 +135,12 @@ export function performancePanel({ locale, formatMessage }: Translator) {
 }
 
 export type JournalEntry = {
+	/** The game day, from 1. */
+	day: number;
 	hour: number;
+	/** The member the line is about, when there is one. */
+	who?: (formatMessage: Translator["formatMessage"]) => string;
+	alert?: boolean;
 	message:
 		| PlainMessage
 		| ((formatMessage: Translator["formatMessage"]) => string);

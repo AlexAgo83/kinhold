@@ -86,6 +86,10 @@ export type Settings = {
 	jumpToAttacked: boolean;
 	/** A new game starts with the player and two companions; off, with the player alone. */
 	startWithThree: boolean;
+	/** Developer: no hostile comes, and those about leave. */
+	peaceful: boolean;
+	/** Developer: a plain right click on the ground puts the lead there at once. */
+	teleport: boolean;
 	sound: SoundLevels;
 	playlist: PlaylistSettings;
 	camera: CameraSettings;
@@ -127,6 +131,8 @@ export function loadSettings(
 		pauseOnFight: stored.pauseOnFight !== false,
 		jumpToAttacked: stored.jumpToAttacked === true,
 		startWithThree: stored.startWithThree === true,
+		peaceful: stored.peaceful === true,
+		teleport: stored.teleport === true,
 		sound: loadSound(stored.sound),
 		playlist: loadPlaylist(stored.playlist, playlistTracks),
 		camera: loadCamera(stored.camera),
@@ -352,10 +358,12 @@ export function settingsDialog(
 		settings.pauseOnFight = true;
 		settings.jumpToAttacked = false;
 		settings.startWithThree = false;
+		settings.peaceful = false;
+		settings.teleport = false;
 		Object.assign(settings.sound, defaultSound);
 		Object.assign(settings.playlist, loadPlaylist());
 		Object.assign(settings.camera, defaultCamera);
-		preferences.set("scale", 100);
+		preferences.set("scale", 75);
 		preferences.set("theme", "system");
 		setReducedMotion(false);
 		change();

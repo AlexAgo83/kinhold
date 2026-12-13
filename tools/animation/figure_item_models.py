@@ -186,6 +186,32 @@ def helmet(head_size):
     return m.object("garment-helmet")
 
 
+def belt(kind, rx, ry):
+    """A belt ring round the waist, its origin the middle of the waist and its front toward -Y; `rx` and `ry`
+    are the half widths of the clothes it goes over. A rope with a knot and two hanging ends, a leather
+    belt with an iron buckle, or the same with a leather pouch at the right hip."""
+    m = Mesh()
+    height = 0.018 if kind == "rope" else 0.04
+    band = m.tube("twine" if kind == "rope" else "leather", rx, rx, height, segments=24,
+                  turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
+    faces = {f for v in band for f in v.link_faces}
+    bmesh.ops.recalc_face_normals(m.bm, faces=list(faces))
+    bmesh.ops.solidify(m.bm, geom=[*band, *{e for v in band for e in v.link_edges}, *faces], thickness=0.004)
+    front = -ry - 0.006
+    if kind == "rope":
+        m.tube("twine", 0.013, 0.013, 0.034, (0.03, front, 0), segments=6)
+        m.tube("twine", 0.006, 0.006, 0.13, (0.026, front - 0.004, -0.08), segments=5)
+        m.tube("twine", 0.006, 0.006, 0.1, (0.04, front - 0.004, -0.065), segments=5)
+    else:
+        m.box("iron", (0.05, 0.01, 0.034), (0, front, 0))
+        m.box("leather", (0.1, 0.008, 0.026), (0.07, front + 0.001, 0))
+    if kind == "pouch":
+        m.box("leather", (0.055, 0.1, 0.11), (-rx - 0.03, 0, -0.075))
+        m.box("leather", (0.06, 0.104, 0.034), (-rx - 0.03, 0, -0.03))
+        m.box("iron", (0.012, 0.02, 0.016), (-rx - 0.062, 0, -0.04))
+    return m.object(f"garment-belt-{kind}")
+
+
 def pack(name):
     """A canvas backpack with a flap and a rolled blanket; its origin is the middle of the side worn
     against the back, and it stands up along +Z with its back toward -Y."""

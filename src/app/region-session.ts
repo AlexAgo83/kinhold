@@ -121,11 +121,12 @@ export async function startRegionSession(
 		regionDefinition.biome,
 		() => time().hour,
 	);
-	const { events, journal, record } = regionJournal(
-		() => time().hour,
+	const { events, history, journal, record } = regionJournal(
+		time,
 		(list) => hud.journal(list),
 		(event, point) => sounds.event(event, point),
 		(point) => lead().fieldCharacter.search(point),
+		(list) => hud.journalScreen.refresh(list),
 	);
 	// Set once the camp exists below: until then no one is warmed.
 	let warmth = (_index: number) => false;
@@ -201,6 +202,7 @@ export async function startRegionSession(
 			? window.kinfallTestClock.roamSeed
 			: Math.floor(Math.random() * 2 ** 32),
 		calm: window.kinfallTestClock?.calm,
+		peaceful: () => settings.peaceful,
 		deerManaged: (deer: Dog): boolean => residents.huntingDeer(deer),
 		keepsDeer: (deer: Dog): boolean => residents.keepsDeer(deer),
 		journal,
@@ -461,6 +463,7 @@ export async function startRegionSession(
 			worldMap.translate(translator);
 			hud.mapKey(mapKeyLabel);
 			hud.journal(events);
+			hud.journalScreen.refresh(history);
 			update();
 			dialog.close();
 			openSettings();
@@ -881,6 +884,12 @@ export async function startRegionSession(
 					return action.hold
 						? hud.loot.showContext(choice.id, action.point)
 						: hud.loot.runDefault(choice.id);
+				if (!action.hold && settings.teleport) {
+					// Developer mode: the lead steps to the point at once, so the tiles around it load.
+					const there = view.teleportTo(action.point, [leader]);
+					if (there) view.rig.centre(there, false, true);
+					return;
+				}
 				if (!action.hold) return move(action.point, action.queue);
 				if (!selected) return;
 				groundPoint = action.point;
@@ -911,6 +920,9 @@ export async function startRegionSession(
 				break;
 			case "sheet":
 				openSheet();
+				break;
+			case "journal":
+				hud.journalScreen.toggle(history);
 				break;
 			case "cancel":
 				if (hud.closePanel()) return;

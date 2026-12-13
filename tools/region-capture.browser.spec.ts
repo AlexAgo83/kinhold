@@ -7,6 +7,7 @@ import {
 	test,
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
+import { beltsStudioShots } from "./capture-belts";
 import { biomeWalkShots } from "./capture-biome-walk";
 import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
@@ -174,6 +175,8 @@ async function startGame(page: Page) {
 			...playOn,
 			"bushes",
 			"plant-pick",
+			"markers-scaled",
+			"dev-options",
 			"roam",
 			"mass",
 			"outnumber",
@@ -200,6 +203,21 @@ async function startGame(page: Page) {
 			localStorage.setItem(
 				"kinfall.settings",
 				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
+	if (scenario === "dev-options")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({
+					...stored,
+					pauseOnFight: false,
+					peaceful: true,
+					teleport: true,
+				}),
 			);
 		});
 	await page.goto("/");
@@ -448,6 +466,102 @@ async function bushes(
 	await around(page, canvas, "bush-path", "bush-ripe", shot);
 	// Picked and green bushes come from the session state, proven by region-loot-session.test.ts and by the
 	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
+}
+
+/**
+ * The developer options with real input: peaceful mode keeps hostiles away over a day, and a plain right
+ * click on the ground puts the lead there at once (CHECK lines give the metres it moved).
+ */
+async function developerOptions(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	const lead = async () =>
+		(await read<{ position: Point }>(canvas, "data-player")).position;
+	const before = await lead();
+	await page.mouse.click(1000, 300, { button: "right" });
+	await settleFrames(page, 600);
+	const after = await lead();
+	const moved = Math.hypot(after.x - before.x, after.y - before.y);
+	console.log(`CHECK teleport moved ${moved.toFixed(1)} m`);
+	expect(moved).toBeGreaterThan(5);
+	await shot("teleported");
+	await stepRegionClock(page, 20000);
+	const journal = await page.locator(".kf-hud-journal").innerText();
+	console.log(`CHECK journal ${JSON.stringify(journal)}`);
+	expect(journal).not.toMatch(/pillards|meute|loup/i);
+	await shot("peaceful");
+}
+
+/** The journal screen with real keys: J opens it, a tab filters, Escape closes it, J opens it again. */
+async function journalScreenShots(
+	page: Page,
+	shot: (name: string) => Promise<void>,
+) {
+	const screen = page.locator(".kf-journal");
+	await page.keyboard.press("j");
+	await expect(screen).toBeVisible();
+	await settleFrames(page, 600);
+	await shot("journal-all");
+	await page.locator(".kf-journal__tab").nth(2).click();
+	await settleFrames(page, 300);
+	await shot("journal-alerts");
+	await page.keyboard.press("Escape");
+	await expect(screen).toBeHidden();
+	await page.keyboard.press("j");
+	await expect(screen).toBeVisible();
+	await page.keyboard.press("j");
+	await expect(screen).toBeHidden();
+}
+
+/**
+ * Loot markers at an interface scale below 1: CSS zoom scales left/top too, so a marker once drifted up and
+ * left of its object. Holds Alt to show them all, logs each box against the object's anchor (CHECK lines),
+ * and fails when one is off by more than 2 px.
+ */
+async function scaledMarkers(
+	page: Page,
+	canvas: Locator,
+	shot: (name: string) => Promise<void>,
+) {
+	await page.evaluate(() =>
+		document.documentElement.style.setProperty("--ford-scale", "0.7"),
+	);
+	await closeTo(page, canvas, "herbs-path");
+	await settleFrames(page, 1500);
+	await page.keyboard.down("Alt");
+	await settleFrames(page, 600);
+	const loot = await read<(Point & { id: string })[]>(canvas, "data-loot");
+	const seen = await page.evaluate(() =>
+		[
+			...document.querySelectorAll<HTMLElement>(
+				".kf-loot-marker:not([hidden])",
+			),
+		].map((el) => {
+			const box = el.getBoundingClientRect();
+			return {
+				id: el.dataset.loot ?? "",
+				x: box.left + box.width / 2,
+				bottom: box.bottom,
+				height: box.height,
+			};
+		}),
+	);
+	await shot("markers-scaled");
+	await page.keyboard.up("Alt");
+	expect(seen.length).toBeGreaterThan(0);
+	for (const box of seen) {
+		const anchor = loot.find(({ id }) => id === box.id);
+		if (!anchor) continue;
+		const dx = box.x - anchor.x;
+		const dy = box.bottom + box.height * 0.3 - anchor.y;
+		console.log(
+			`CHECK marker ${box.id} dx=${dx.toFixed(1)} dy=${dy.toFixed(1)}`,
+		);
+		expect(Math.abs(dx)).toBeLessThan(2);
+		expect(Math.abs(dy)).toBeLessThan(2);
+	}
 }
 
 /**
@@ -746,6 +860,9 @@ const scenarios: Record<
 	gust: (page, _canvas, shot) => gust(page, shot),
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
+	"markers-scaled": (page, canvas, shot) => scaledMarkers(page, canvas, shot),
+	journal: (page, _canvas, shot) => journalScreenShots(page, shot),
+	"dev-options": (page, canvas, shot) => developerOptions(page, canvas, shot),
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"arrival-2": (page, canvas, shot) =>
@@ -793,6 +910,7 @@ for (const theme of captureThemes()) {
 				"skin",
 				"helmet-studio",
 				"boots-studio",
+				"belts-studio",
 				"shirt-studio",
 				"garment-studio",
 				"flora-studio",
@@ -830,6 +948,8 @@ for (const theme of captureThemes()) {
 			await helmetStudioShots(page, creatorShot);
 		else if (scenario === "boots-studio")
 			await bootsStudioShots(page, creatorShot);
+		else if (scenario === "belts-studio")
+			await beltsStudioShots(page, creatorShot);
 		else if (scenario === "shirt-studio")
 			await garmentStudioShots(page, creatorShot);
 		else if (scenario === "garment-studio")

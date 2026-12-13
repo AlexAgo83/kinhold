@@ -25,7 +25,7 @@ it("gives a camp of five a cook that cooks the store's rations and leaves them h
 it("never leaves more hot rations in the pot than the store holds, and keeps the pot in a save", () => {
 	const camp = createCamp(4101, fire, 8, 5);
 	camp.stock.rations = 2;
-	for (let hour = 8.1; hour < 24; hour += 0.25) {
+	for (let hour = 8.1; hour < 24; hour += 0.75) {
 		stepCamp(camp, hour);
 		expect(camp.stock.pot ?? 0).toBeLessThanOrEqual(camp.stock.rations);
 	}

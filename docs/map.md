@@ -42,7 +42,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-combat.ts](../src/app/region-combat.ts) +test
 - [src/app/region-company.ts](../src/app/region-company.ts)
 - [src/app/region-exploring.ts](../src/app/region-exploring.ts) +test
-- [src/app/region-journal.ts](../src/app/region-journal.ts)
+- [src/app/region-journal.ts](../src/app/region-journal.ts) +test
 - [src/app/region-loot-session.ts](../src/app/region-loot-session.ts) +test
 - [src/app/region-messages.ts](../src/app/region-messages.ts)
 - [src/app/region-orders.scenario.test.ts](../src/app/region-orders.scenario.test.ts)
@@ -248,6 +248,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
 - [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
+- [src/sim/world/island.ts](../src/sim/world/island.ts) +test
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
@@ -312,6 +313,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/item-icons.ts](../src/ui/item-icons.ts)
 - [src/ui/item-labels.ts](../src/ui/item-labels.ts)
 - [src/ui/item-tile.ts](../src/ui/item-tile.ts)
+- [src/ui/journal-screen.css](../src/ui/journal-screen.css)
 - [src/ui/load-detail.ts](../src/ui/load-detail.ts)
 - [src/ui/load-list.ts](../src/ui/load-list.ts) +test
 - [src/ui/load-menu.css](../src/ui/load-menu.css)
@@ -363,6 +365,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/build-figures-receipt.scenario.test.ts](../tools/build-figures-receipt.scenario.test.ts)
 - [tools/build-figures.sh](../tools/build-figures.sh)
 - [tools/build-output.test.ts](../tools/build-output.test.ts)
+- [tools/capture-belts.ts](../tools/capture-belts.ts)
 - [tools/capture-biome-walk.ts](../tools/capture-biome-walk.ts)
 - [tools/capture-body.ts](../tools/capture-body.ts)
 - [tools/capture-boots.ts](../tools/capture-boots.ts)
@@ -484,5 +487,6 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/world-map-render.mjs](../tools/world-map-render.mjs)
 - [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)
+- [tools/world-top.ts](../tools/world-top.ts)
 - [vite.config.ts](../vite.config.ts)
 - [vitest.config.ts](../vitest.config.ts)

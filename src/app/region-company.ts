@@ -20,7 +20,11 @@ export function regionCompany(
 		translator: () => Translator;
 		lowPreset: () => boolean;
 		changed: () => void;
-		journal(message: JournalEntry["message"], point: MapPoint): void;
+		journal(
+			message: JournalEntry["message"],
+			point: MapPoint,
+			who?: JournalEntry["who"],
+		): void;
 		/** Whether the member (by roster index) sits by the company's lit fire. */
 		warm?: (index: number) => boolean;
 	},
@@ -46,6 +50,7 @@ export function regionCompany(
 							level: event.level,
 						}),
 					point,
+					name,
 				),
 			() => orders?.restPose,
 			() => session.warm?.(index) ?? false,
@@ -91,14 +96,22 @@ export function regionCompany(
 /** Watches every member, with a journal line where they stand; true once the whole company is dead. */
 export function watchCompany(
 	company: ReturnType<typeof regionCompany>,
-	journal: (message: JournalEntry["message"], point: MapPoint) => void,
+	journal: (
+		message: JournalEntry["message"],
+		point: MapPoint,
+		who?: JournalEntry["who"],
+	) => void,
 	places: () => { position: MapPoint }[],
 ) {
 	company.forEach((member, index) => {
 		const event = member.watch();
 		const place = event && places()[index];
 		if (event && place)
-			journal((msg) => msg(event, { name: member.name(msg) }), place.position);
+			journal(
+				(msg) => msg(event, { name: member.name(msg) }),
+				place.position,
+				member.name,
+			);
 	});
 	return company.every(({ orders }) => orders.down);
 }

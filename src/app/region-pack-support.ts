@@ -138,6 +138,8 @@ export type PackHooks = {
 	seed?: number;
 	/** Browser tests only: neither the scripted dusk pack nor the scripted raiders come. */
 	calm?: boolean;
+	/** The developer's peaceful mode: no hostile comes, and those about leave. */
+	peaceful?: () => boolean;
 	deerManaged?: (deer: Dog) => boolean;
 	keepsDeer?: (deer: Dog) => boolean;
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;

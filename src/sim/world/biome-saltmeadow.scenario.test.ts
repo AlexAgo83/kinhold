@@ -8,7 +8,7 @@ const GRID = 65;
 
 /** Tiles of the Saltmeadow plan: the lagoon by the salt post, a deep pan, an edge towards Thistlewake. */
 const lagoon: [number, number] = [14, -3];
-const pan: [number, number] = [19, -9];
+const pan: [number, number] = [15, -1];
 const edge: [number, number] = [13, -2];
 
 const cache = new Map<string, ReturnType<typeof generateTile>>();
@@ -59,7 +59,8 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 	}));
 	expect(sums).toEqual([
 		{ heights: 1778411679, pixels: 5826190 },
-		{ heights: 290459075, pixels: 3418021334 },
+		// M-2150 moved the pan tile from (19,-9), now in the sea, to the inland pan (15,-1).
+		{ heights: 2024880402, pixels: 2602286714 },
 		{ heights: 2357668122, pixels: 3685920071 },
 	]);
 });

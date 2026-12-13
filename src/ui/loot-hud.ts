@@ -268,8 +268,10 @@ export function lootHud(
 			button.dataset.near = String(marker.near);
 			// A body searched to the last item stays marked as emptied.
 			button.dataset.empty = String(marker.count === 0);
-			button.style.left = `${marker.x}px`;
-			button.style.top = `${marker.y}px`;
+			// The marker is zoomed by the interface scale, and CSS zoom scales left/top too.
+			const zoom = Number(getComputedStyle(button).zoom) || 1;
+			button.style.left = `${marker.x / zoom}px`;
+			button.style.top = `${marker.y / zoom}px`;
 		}
 	}
 

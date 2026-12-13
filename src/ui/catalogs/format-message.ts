@@ -60,6 +60,7 @@ type MessageParameters = {
 	hudCpuGpu: { cpu: string; gpu: string };
 	hudMilliseconds: { value: string };
 	hudEventHour: { hour: number };
+	journalDay: { day: number };
 	hudKeyHint: { label: string; key: string };
 	worldMapExploredShare: { percent: string };
 	worldMapHere: { biome: string };

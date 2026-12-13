@@ -178,3 +178,12 @@ On 2026-12-11 the operator rejected the five generated garments (hemp shirt, lea
 5. `tools/capture.sh <branch> garment-studio:<item>` and `garment:<item>` (the Studio, then the game with real clicks) capture it on both bodies; `shirt-studio` and `shirt` take the first declared garment.
 
 Add a test row in `src/render/figure-equipment.test.ts` only when the garment brings a new covering rule.
+
+## Belts
+
+`garment-belt-rope`, `garment-belt-leather` and `garment-belt-pouch` are hand-modelled in Blender (`belt` in `tools/animation/figure_item_models.py`, no generation) and fitted by `hang_belts` in `tools/animation/figure_items.py`: a ring a hand above the hips, measured over the torso only (the sleeves hanging at the hips would widen it), bound to the tunic and trousers it lies on. They are the Belt slot's variants in the Studio; `itemGarments` maps `ropeBelt`, `leatherBelt` and `pouchBelt` to them. The belt knife's row is below the band; the cloak and the sheaths are not checked against it. `tools/capture.sh <branch> belts-studio` shoots each belt on both bodies from the front, side and back. The items still have no icon of their own.
+
+## Quick look at a built figure
+
+`KINFALL_BUILD_HOST=user@host tools/build-figures.sh --preview KIND[,KIND]` (for example `--preview belt`) builds nothing: it sends the GLBs of `assets/ford` and `tools/animation/render_gear_sheet.py` to the build host, renders both bodies side by side with Blender 4.2 and brings back one contact sheet per `garment-<kind>-<variant>` into `.jarvis-artifacts/gear-sheets`. Each sheet has three rows (the piece on the bare skin, over the tunic, trousers and boots, and under the cloak too), and each row shows rest, walk and crouch from the front, side and back. It prints `CHECK PREVIEW` lines with each piece's vertex count, size and height. Take this look first after a build: a full rebuild takes ten minutes and a browser capture of the Studio three, and the sheet showed in one pass what the Studio captures had hidden (a ragged band at the hem, a pouch weighted to the arm).
+

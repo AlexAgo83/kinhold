@@ -617,7 +617,18 @@ export function regionPackSession(
 						: group;
 				seen = false;
 			};
-			if (roamSeed !== undefined) {
+			// The developer's peaceful mode: every hostile still about is gone, and none comes.
+			const peaceful = session.peaceful?.() === true;
+			if (peaceful) {
+				for (const dog of dogs)
+					if (
+						dog.kind !== "deer" &&
+						!dog.spared &&
+						dog.state !== "dead" &&
+						dog.state !== "gone"
+					)
+						dog.state = "gone";
+			} else if (roamSeed !== undefined) {
 				// Wandering bands come and go around the company, by square, drawn from the world seed and the day.
 				const around = places.map(({ position }) => position);
 				if (roamDay !== day) {
@@ -645,6 +656,7 @@ export function regionPackSession(
 			}
 			const band =
 				roamSeed === undefined &&
+				!peaceful &&
 				!session.calm &&
 				lead &&
 				!packActive(dogs.filter(({ kind }) => kind))

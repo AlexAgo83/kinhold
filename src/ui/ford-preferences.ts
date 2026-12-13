@@ -22,7 +22,7 @@ export function fordPreferences(defaultLanguage: Preferences["language"]) {
 	const values: Preferences = {
 		language:
 			language === "en" || language === "fr" ? language : defaultLanguage,
-		scale: scale >= 75 && scale <= 150 ? scale : 100,
+		scale: scale >= 75 && scale <= 150 ? scale : 75,
 		hints: read("hints") !== "false",
 		automatic: read("automatic") !== "false",
 		theme: theme === "parchment" || theme === "dusk" ? theme : "system",

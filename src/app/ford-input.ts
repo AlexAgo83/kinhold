@@ -8,7 +8,9 @@ export type FordAction =
 	| { type: "command"; point: MapPoint; queue?: boolean; hold?: boolean }
 	| { type: "box"; start: MapPoint; end: MapPoint; add: boolean }
 	| { type: "group"; number: number; assign?: boolean }
-	| { type: "pause" | "cancel" | "attach" | "sheet" | "performance" }
+	| {
+			type: "pause" | "cancel" | "attach" | "sheet" | "journal" | "performance";
+	  }
 	| { type: "order"; order: FieldOrder }
 	| { type: "gait"; gait: Gait }
 	| { type: "fight"; stance: "attack" | "hold" | "flee" }
@@ -127,6 +129,11 @@ export function bindFordInput(
 				}
 				send({ type: "sheet" });
 			}
+			return;
+		}
+		if (!event.ctrlKey && code === "KeyJ") {
+			event.preventDefault();
+			if (!event.repeat) send({ type: "journal" });
 			return;
 		}
 		if (!event.ctrlKey && (pan(code) || turn(code))) {

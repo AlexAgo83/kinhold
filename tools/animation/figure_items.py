@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-from figure_item_models import Mesh, WEAPONS, bandages, blade_mesh, helmet, pack, rations, sheathed, whole
+from figure_item_models import Mesh, WEAPONS, bandages, belt, blade_mesh, helmet, pack, rations, sheathed, whole
 from figure_motion import CORE, GAITS, add_swing_bone, fit_pack, idle, press_under, sample_frames, swing_clear, \
     world_tree
 from garment_cloth import attach, posed_collider
@@ -65,7 +65,7 @@ def bounds(objects, keep=lambda p: True):
     return Vector(min(p[i] for p in found) for i in range(3)), Vector(max(p[i] for p in found) for i in range(3))
 
 
-def skin_like(obj, rig, sources, rigid=False):
+def skin_like(obj, rig, sources, rigid=False, ignore=()):
     """Give each vertex the weights of the nearest source vertex in the current pose, move it back to
     the rest pose and bind it, so it deforms like the surface it lies on. A rigid object takes the
     average of those weights on every vertex, so it moves with that surface without bending."""
@@ -76,7 +76,8 @@ def skin_like(obj, rig, sources, rigid=False):
         mesh = evaluated.to_mesh()
         names = {g.index: g.name for g in source.vertex_groups}
         for posed, v in zip(mesh.vertices, source.data.vertices):
-            groups = {names[g.group]: g.weight for g in v.groups if g.weight > 0.01 and names[g.group] in rig.pose.bones}
+            groups = {names[g.group]: g.weight for g in v.groups if g.weight > 0.01 and names[g.group] in rig.pose.bones
+                      and not any(part in names[g.group].lower() for part in ignore)}
             if groups:
                 found.append((evaluated.matrix_world @ posed.co, groups))
         evaluated.to_mesh_clear()
@@ -265,6 +266,35 @@ def pack_straps(rig, bag, body, shoulder, middle):
         bmesh.ops.solidify(straps.bm, geom=[*{e for f in faces for e in f.edges}, *faces], thickness=0.003)
     obj = straps.object("garment-pack@cloak@straps")
     skin_like(obj, rig, body)
+
+
+# Bones a belt never takes weight from, and how far it stands off the clothes (the hem and the cloth ripple under it).
+ARMS = ("arm", "hand", "clavicle", "shoulder", "thumb", "index", "middle", "ring", "pinky", "neck", "head")
+BELT_CLEAR = 0.014
+
+
+def hang_belts(rig, clothes):
+    """Fit the rope, leather and pouch belts round the waist over the clothes, in the idle pose, and bind each
+    to the clothes it lies on. The waist sits a hand above the hips, over the belt knife's row."""
+    idle(rig)
+    waist = (rig.matrix_world @ rig.pose.bones["hips"].head).z + 0.06
+    # Only the torso: sleeves hanging near the hips (the woman's reach 0.3 m out) would widen the band.
+    found = [p for o in clothes for p in points(o) if abs(p.z - waist) < 0.02 and abs(p.x) < 0.2]
+    low = Vector(min(p[i] for p in found) for i in range(3))
+    high = Vector(max(p[i] for p in found) for i in range(3))
+    rx, ry = (high.x - low.x) / 2 + BELT_CLEAR, (high.y - low.y) / 2 + BELT_CLEAR
+    centre = ((high.x + low.x) / 2, (high.y + low.y) / 2, waist)
+    print(f"CHECK belt waist z {waist:.3f} half widths {rx:.3f} x {ry:.3f}")
+    made = []
+    for kind in ("rope", "leather", "pouch"):
+        obj = belt(kind, rx, ry)
+        obj.matrix_world = Matrix.Translation(centre)
+        bpy.context.view_layer.update()
+        # The belt follows the waist and hips, never the arms or hands beside them (the woman's pouch swung with
+        # her arm), and the whole belt takes the mean of the weights beneath it, so it moves as one ring: per-vertex weights tore its edge.
+        skin_like(obj, rig, clothes, rigid=True, ignore=ARMS)
+        made.append(obj)
+    return made
 
 
 def hang_gear(rig, head_meshes, body_meshes, cloak, sheaths=()):
