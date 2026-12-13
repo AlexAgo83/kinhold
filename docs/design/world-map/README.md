@@ -26,6 +26,10 @@ Measured on seeds 4101 and 9277: 3 seeded tributaries each next to the 3 plan li
 
 Known limits: the Great river still ends at the old plan ends, in the sea; the tributary's bed at its mouth is not forced equal to the Great river's, so a small step can show at a confluence; there are few rivers compared with the mockup (one per chain), and most reach the coast rather than the Great river; no lakes yet (slice 3b).
 
+## Slice 3b (M-2159): higher chains, two springs per chain
+
+The chains of `macro-relief.ts` now crest at 110 to 220 m (60 to 120 before), so they read on the map, and `chainSprings` returns the two highest points of each chain, at least 2 km apart. Measured on seeds 4101 and 9277: 4 and 5 seeded tributaries (7 and 8 river lines with the 3 of the plan; the rest of the springs stand in the sea, in the start apron or by the cold lake), and the bed of every line never rises after its divide. Pins that moved: the coarse field heights, the lake, town and highland tiles of Lanternfell, the full tile (8, 0) and the Checksum-layer tile, with their copies in the handedness baseline; the Saltmeadow and river tiles did not move. The macro-relief test now allows 400 m where two chains overlap.
+
 ## Slices to come
 
-3b. Lakes in the basins. 4. Map screen and horizon with the sea. 5. Places and roads.
+3c. Lakes in the basins. 4. Map screen and horizon with the sea. 5. Places and roads.

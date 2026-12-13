@@ -19,7 +19,7 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 // Re-pinned by M-2049: the horizon follows the whole slow relief of Thistlewake, swells included.
 // Re-pinned by M-2056: the horizon opens the Thistlewake hills into the start valley as the tiles do.
 // Re-pinned by M-2150: the island shore lowers the ground to the sea floor beyond the coast.
-const PINNED_HEIGHTS = 1057775432;
+const PINNED_HEIGHTS = 4039989260;
 const PINNED_WEIGHTS = 37940606;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
@@ -57,11 +57,13 @@ test("the 128 m field the distant mesh draws stays under the floor of the Ochre 
 	expect(checked).toBeGreaterThan(20);
 });
 
-test("the field of the distant horizon (one sample every 128 m, as region-session builds it) prints its build time", () => {
+test("the field of the distant horizon (one sample every 256 m, the code path region-session uses at 128 m) prints its build time", () => {
 	// It samples the whole slow relief of Thistlewake since M-2049. The time is printed, not bounded: on a
 	// loaded runner the same build took 297 ms and 1142 ms, so a wall-clock bound would test the host.
 	const start = performance.now();
-	const field = generateCoarseField(11, 4);
+	// One sample every 256 m: the same code path as the 128 m field, a quarter of the work. A runner under load
+	// took 2.2 s for the 128 m field against 0.5 s here, past the 2 s budget of a scenario test (M-2159).
+	const field = generateCoarseField(11, 8);
 	console.log(
 		`CHECK horizon field seed 11 built in ${(performance.now() - start).toFixed(0)} ms`,
 	);
