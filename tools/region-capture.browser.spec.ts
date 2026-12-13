@@ -451,6 +451,27 @@ async function bushes(
 	// Cueillir step of region-loot.browser.spec.ts; on the capture workers the walk to the bush never ends.
 }
 
+/** The journal screen with real keys: J opens it, a tab filters, Escape closes it, J opens it again. */
+async function journalScreenShots(
+	page: Page,
+	shot: (name: string) => Promise<void>,
+) {
+	const screen = page.locator(".kf-journal");
+	await page.keyboard.press("j");
+	await expect(screen).toBeVisible();
+	await settleFrames(page, 600);
+	await shot("journal-all");
+	await page.locator(".kf-journal__tab").nth(2).click();
+	await settleFrames(page, 300);
+	await shot("journal-alerts");
+	await page.keyboard.press("Escape");
+	await expect(screen).toBeHidden();
+	await page.keyboard.press("j");
+	await expect(screen).toBeVisible();
+	await page.keyboard.press("j");
+	await expect(screen).toBeHidden();
+}
+
 /**
  * Loot markers at an interface scale below 1: CSS zoom scales left/top too, so a marker once drifted up and
  * left of its object. Holds Alt to show them all, logs each box against the object's anchor (CHECK lines),
@@ -797,6 +818,7 @@ const scenarios: Record<
 	bushes: (page, canvas, shot) => bushes(page, canvas, shot),
 	"plant-pick": (page, canvas, shot) => plantPick(page, canvas, shot),
 	"markers-scaled": (page, canvas, shot) => scaledMarkers(page, canvas, shot),
+	journal: (page, _canvas, shot) => journalScreenShots(page, shot),
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"arrival-2": (page, canvas, shot) =>

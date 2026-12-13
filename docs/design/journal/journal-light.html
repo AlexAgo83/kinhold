@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--bg:#ece4d2;--panel:#e4dac2;--line:#c8b48a;--ink:#2a2420;--mute:#6b5f4c;--red:#9a4a30;--gold:#b8863a;--slot:#d9cdb0}
+*{box-sizing:border-box}body{margin:0;width:1366px;height:768px;background:linear-gradient(#8db255,#7aa047);font-family:Karla,system-ui,sans-serif;color:var(--ink);display:grid;place-items:center}
+.veil{position:absolute;inset:0;background:#2a24208c}
+.win{position:relative;width:900px;height:640px;background:var(--bg);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:4px;display:grid;grid-template-rows:auto auto 1fr auto}
+header{display:flex;align-items:baseline;gap:18px;padding:14px 24px 10px;border-bottom:1px solid var(--line)}
+h1{font:600 34px "Cormorant Garamond",Georgia,serif;margin:0}header small{color:var(--mute);font-size:14px}
+header .key{margin-left:auto;border:1px solid var(--ink);padding:1px 8px;font-size:13px;background:var(--panel)}
+.tabs{display:flex;gap:2px;padding:10px 24px 0;border-bottom:1px solid var(--line)}
+.tabs span{padding:6px 16px;font-size:13px;color:var(--mute)}.tabs .on{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-bottom:0;margin-bottom:-1px}
+.tabs .who{margin-left:auto;padding:6px 0;font-size:12px}
+.list{overflow:hidden;padding:0 24px}
+.day{font:600 18px "Cormorant Garamond",Georgia,serif;color:var(--mute);padding:12px 0 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.day small{font:12px Karla,sans-serif}
+.row{display:grid;grid-template-columns:52px 96px 1fr 24px;gap:10px;align-items:baseline;padding:9px 6px;border-bottom:1px solid #d6c9a8;font-size:14px}
+.row:nth-child(odd){background:#e9dfc8}
+.row time{color:var(--mute);font-size:13px}.row em{font-style:normal;font-size:12px;border:1px solid var(--line);background:var(--panel);padding:1px 8px;text-align:center}
+.row i{font-style:normal;color:var(--mute);text-align:right}
+.row.alert{box-shadow:inset 3px 0 0 var(--red)}.row.alert em{border-color:var(--red);color:var(--red)}
+.row.sel{background:var(--panel);outline:1px solid var(--gold);outline-offset:-1px}
+footer{display:flex;justify-content:space-between;padding:10px 24px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+</style><body><div class="veil"></div><div class="win">
+<header><h1>Journal</h1><small>Jour 4, 14 h · Fin d'été, ciel clair</small><span class="key">J</span></header>
+<div class="tabs"><span class="on">Tout</span><span>Compagnie</span><span>Alertes</span><span>Monde</span><span class="who">Cliquer une ligne pour aller sur place</span></div>
+<div class="list">
+<div class="day">Jour 4 <small>aujourd'hui</small></div>
+<div class="row sel"><time>14 h</time><em>Corentin</em><span>a vu des traces de loup au gué.</span><i>›</i></div>
+<div class="row"><time>13 h</time><em>Ysolde</em><span>a trouvé du bois sec.</span><i>›</i></div>
+<div class="row alert"><time>11 h</time><em>Alerte</em><span>Pause : un voyageur approche.</span><i>›</i></div>
+<div class="row"><time>10 h</time><em>Maëlle</em><span>a cueilli 6 baies près du moulin.</span><i>›</i></div>
+<div class="row"><time>8 h</time><em>Compagnie</em><span>Le feu de camp s'est éteint.</span><i>›</i></div>
+<div class="day">Jour 3</div>
+<div class="row"><time>20 h</time><em>Ysolde</em><span>s'est endormie près du feu.</span><i>›</i></div>
+<div class="row alert"><time>17 h</time><em>Alerte</em><span>Corentin est blessé au bras gauche.</span><i>›</i></div>
+<div class="row"><time>15 h</time><em>Maëlle</em><span>a fouillé le coffre du moulin.</span><i>›</i></div>
+<div class="row"><time>9 h</time><em>Compagnie</em><span>Vous êtes arrivés au gué.</span><i>›</i></div>
+</div>
+<footer><span>Le plus récent en haut · le journal du coin haut droit montre les trois dernières lignes</span><span>J ou Échap pour fermer</span></footer>
+</div></body>
