@@ -95,6 +95,8 @@ export async function startRegionScene(
 		arrivalSeed?: number;
 		/** A new game starts at the region's start instead, by the river. */
 		atStart?: boolean;
+		/** A new game starts on dry ground west of the start river's deep water: the swim test. */
+		byWater?: boolean;
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -163,11 +165,11 @@ export async function startRegionScene(
 				) > 30,
 		});
 	const arrival =
-		company[0]?.spawn || game.atStart
+		company[0]?.spawn || game.atStart || game.byWater
 			? undefined
 			: arrive(game.arrivalSeed ?? regionSeed);
 	const clearing = arrival ?? arrive(regionSeed);
-	// The swim test (`atStart`) starts 40 m west of the deep water on dry ground: the camera looks east at first,
+	// The swim test (`byWater`) starts 40 m west of the deep water on dry ground: the camera looks east at first,
 	// so the river lies ahead.
 	const byWater = () => {
 		const deep = startArea.deep;
@@ -183,7 +185,7 @@ export async function startRegionScene(
 	const saved =
 		company[0]?.spawn?.position ??
 		arrival ??
-		(game.atStart ? byWater() : site);
+		(game.byWater ? byWater() : game.atStart ? region.start : site);
 	const start = {
 		x: clamp(saved.x, extent.min, extent.max),
 		y: clamp(saved.y, extent.min, extent.max),
