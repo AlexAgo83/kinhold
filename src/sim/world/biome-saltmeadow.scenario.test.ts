@@ -59,10 +59,10 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 	}));
 	expect(sums).toEqual([
 		// Re-pinned by M-2188 (meandering rivers, swaying roads): the lagoon and edge tiles.
-		{ heights: 3637267766, pixels: 932135504 },
+		{ heights: 1263891132, pixels: 1546545230 },
 		// M-2150 moved the pan tile from (19,-9), now in the sea, to the inland pan (15,-1).
 		{ heights: 2024880402, pixels: 2602286714 },
-		{ heights: 327285296, pixels: 10211715 },
+		{ heights: 382763238, pixels: 2784786603 },
 	]);
 });
 

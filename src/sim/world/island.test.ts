@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { islandLand, seaFloor, withSea } from "./island";
+import { islandLand, seaFloor, swell, swellHeight, withSea } from "./island";
 import { places } from "./world-plan";
 
 describe("island", () => {
@@ -30,5 +30,20 @@ describe("island", () => {
 			);
 		expect(row(4101)).toEqual(row(4101));
 		expect(row(4101)).not.toEqual(row(9277));
+	});
+
+	it("swells toward the centre and leaves the shore alone", () => {
+		expect(swell(6144, 0)).toBe(swellHeight);
+		let last = swellHeight;
+		for (let x = 6144; x <= 22528; x += 512) {
+			const height = swell(x, 0);
+			expect(height).toBeLessThanOrEqual(last);
+			last = height;
+		}
+		// Past the inland the shelf and the beach take over unchanged: no swell at 9 km and beyond.
+		expect(swell(6144 + 9000, 0)).toBe(0);
+		expect(swell(6144, 13000)).toBe(0);
+		for (const seed of [4101, 9277])
+			expect(withSea(seed, 6144, 0, 100)).toBe(100 + swellHeight);
 	});
 });

@@ -128,4 +128,4 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 
 // Re-pinned by M-2188: the river meanders through the tile.
 // Re-pinned by M-2191: the Great river is routed into the start square, which moves it here.
-const PINNED_RIVER = { heights: 3723868036, pixels: 3827495349 };
+const PINNED_RIVER = { heights: 233215516, pixels: 75832541 };

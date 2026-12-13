@@ -125,8 +125,8 @@ test("a coarse copy of a tile holds the very same heights as the full tile at th
 test("a full tile keeps its golden checksum and uses a range of heights", () => {
 	const tile = fixedFullTile();
 	expect(tile.heights.length).toBe(tileGrid * tileGrid);
-	expect(checksum(tile.heights)).toBe(4121112694);
-	expect(checksum(tile.pixels)).toBe(492983664);
+	expect(checksum(tile.heights)).toBe(2246023769);
+	expect(checksum(tile.pixels)).toBe(2620185029);
 	let low = 65535;
 	let high = 0;
 	for (const value of tile.heights) {
@@ -181,8 +181,8 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
 		// Re-pinned by M-2188: a road crossing the tile now sways.
-		[0, 0, 3444514092, 2181330509],
-		[-1, 0, 2720321255, 1596604463],
+		[0, 0, 3090512320, 1092721909],
+		[-1, 0, 3280371366, 3474363997],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
 		// As they were before the generated start area (M-2005), which reshapes these two Thistlewake tiles.
