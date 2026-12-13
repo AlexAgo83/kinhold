@@ -45,6 +45,9 @@ def load_envelope():
     zs = sorted(boxes, reverse=True)
     # The head rows end at the jaw: the rows under it are the measured jaw boxes narrowing to the neck.
     rows = [(z, *boxes[z]) for z in zs if z >= -0.15]
+    # The measured boxes count the figure's back (hood, cloak, leaning neck) as head: the box is 0.77 deep where a head
+    # is about 0.64 (22 cm with hair). Keep the front, and cap the back at that depth, so the shells centre on the skull.
+    rows = [(z, x0, x1, y0, min(y1, y0 + 0.64)) for z, x0, x1, y0, y1 in rows]
     # Smooth the sparse mesh: each bound is the mean of its neighbours and itself.
     smooth = []
     for i, row in enumerate(rows):
@@ -64,6 +67,8 @@ TOP = ROWS[0][0] + 0.045
 
 DOME = [False]
 DOME_BASE = 0.0
+DOME_TOP = [None]
+DOME_EXP = [2.4]
 
 
 def dome_envelope(z):
@@ -76,8 +81,10 @@ def dome_envelope(z):
     y0 = min(b[1] - b[3] for b in boxes)
     y1 = max(b[1] + b[3] for b in boxes)
     cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
-    t = min(1.0, max(0.0, (z - DOME_BASE) / (TOP - DOME_BASE)))
-    shrink = (1 - t ** 2.4) ** (1 / 2.4)
+    top = DOME_TOP[0] or TOP
+    t = min(1.0, max(0.0, (z - DOME_BASE) / (top - DOME_BASE)))
+    n = DOME_EXP[0]
+    shrink = (1 - t ** n) ** (1 / n)
     return (cx, cy, hx * shrink, hy * shrink)
 
 
@@ -187,11 +194,14 @@ def leather_dome():
     m = Mesh()
     loft(m, "leather", dome_levels(TOP, -0.02, 13), 0.012, drop=0.03)
     # A band round the brow, a little proud, and the flaps hanging at the ears down to the jaw.
-    loft(m, "twine", levels(0.07, -0.02, 2), 0.02, drop=0.03, close_top=False)
+    # A thick rolled brim round the head.
+    loft(m, "twine", levels(0.06, -0.03, 4), lambda z: 0.022 + 0.014 * sin(pi * (0.06 - z) / 0.09), drop=0.03, close_top=False)
     cx, cy, hx, hy = envelope(-0.08)
     for side in (-1, 1):
-        m.box("leather", (0.03, 0.16, 0.2), (cx + side * (hx + 0.02), cy + 0.03, -0.1))
-        m.box("twine", (0.022, 0.03, 0.1), (cx + side * (hx + 0.028), cy - 0.02, -0.25))
+        # An ear flap: a tapering tongue of leather hanging from the brim, with a cord to tie under the chin.
+        for z, w, t in ((-0.06, 0.2, 0.03), (-0.13, 0.17, 0.026), (-0.2, 0.13, 0.024), (-0.26, 0.085, 0.02)):
+            m.box("leather", (t, w, 0.075), (cx + side * (hx + 0.036), cy + 0.04, z))
+        m.tube("twine", 0.01, 0.01, 0.2, (cx + side * (hx + 0.04), cy - 0.02, -0.38), segments=5, caps=True)
     # The quilting seams run over the crown and meet at the top, like the panels of a real padded cap.
     zs = levels(TOP - 0.01, -0.01, 9)
     for k in (0, 4, 8, 12):
@@ -224,7 +234,7 @@ def skullcap():
 def skullcap_dome():
     m = Mesh()
     loft(m, "iron", dome_levels(TOP, -0.03, 13), 0.018, drop=0.09)
-    rim = loft(m, "steel", levels(0.012, -0.025, 2), 0.02, drop=0.09, close_top=False)
+    rim = loft(m, "iron", levels(0.012, -0.012, 2), 0.02, drop=0.09, close_top=False)
     # Four iron ribs from the rim to the knob, and a brow band: a riveted cap of plates.
     zs = levels(TOP - 0.01, 0.0, 9)
     for k in (0, 4, 8, 12):
@@ -242,21 +252,34 @@ def crest():
 
 
 def crest_dome():
-    m = Mesh()
-    loft(m, "iron", dome_levels(TOP, -0.03, 13), 0.018, drop=0.05)
-    loft(m, "steel", levels(0.02, -0.02, 2), 0.022, drop=0.05, close_top=False)
-    cx, cy, hx, hy = envelope(0.0)
-    # The nasal bar: a broad iron strap down the face from the brow to the lip.
-    strap(m, "steel", 0, levels(0.05, -0.2, 7), 0.045, r=0.03, ring_fn=lambda z, g: ring_points(z, g, front=0.03))
-    for k in (4, 12):
-        strap(m, "steel", k, levels(TOP - 0.01, 0.0, 9), 0.026, r=0.016)
-    # The horsehair crest follows the ridge from the brow to the nape.
-    for y in [cy - hy + 0.04 + 0.034 * k for k in range(int((2 * hy) / 0.034) - 2)]:
-        base = surface_z(y, 0.018)
-        t = (y - (cy - hy)) / (2 * hy)
-        height = 0.05 + 0.17 * sin(pi * t) ** 0.8
-        m.box("horsehair", (0.034, 0.05, height), (cx, y, base + height / 2 - 0.02))
-    return m.object("helmet-crest")
+    """A nasal helm: a conical crown rising to a point, an iron brow band, a long nasal bar, a horsehair crest."""
+    DOME_TOP[0], DOME_EXP[0] = TOP + 0.09, 1.45
+    try:
+        m = Mesh()
+        top = TOP + 0.09
+        loft(m, "iron", dome_levels(top, -0.05, 16), 0.018, drop=0.17)
+        loft(m, "steel", levels(0.03, -0.02, 2), 0.024, drop=0.05, close_top=False)
+        cx, cy, hx, hy = envelope(0.0)
+        # The nasal bar: a broad iron strap from the brow down over the nose, clear of the face.
+        strap(m, "steel", 0, levels(0.03, -0.21, 9), 0.0, r=0.034,
+              ring_fn=lambda z, g: ring_points(z, 0.0, front=0.11))
+        for k in (4, 12):
+            strap(m, "steel", k, levels(top - 0.01, 0.0, 9), 0.026, r=0.016)
+
+        def ridge(y):
+            for z in levels(top, 0.0, 60):
+                ex, ey, ehx, ehy = envelope(z)
+                if ey - ehy - 0.018 <= y <= ey + ehy + 0.018:
+                    return z
+            return 0.0
+
+        ys = [cy - hy + 0.04 + (2 * hy - 0.08) * k / 14 for k in range(15)]
+        for k, y in enumerate(ys):
+            height = 0.05 + 0.12 * sin(pi * k / 14) ** 0.7
+            m.ball("horsehair", 0.05, (cx, y, ridge(y) + height * 0.2), scale=(0.35, 0.9, height / 0.05 * 0.7))
+        return m.object("helmet-crest")
+    finally:
+        DOME_TOP[0], DOME_EXP[0] = None, 2.4
 
 
 def great():

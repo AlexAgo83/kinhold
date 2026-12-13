@@ -64,13 +64,15 @@ describe("the terrain of the world map", () => {
 	waterways(4000000000);
 	// Painted here too: the first painting of another seed builds its whole coarse ground, past a unit test's budget.
 	const otherSmall = paintTerrain(other, 4000000000, 64);
+	// Both paintings of the seed are made here, outside the timed test: two paintings plus the comparisons ran past the budget on a slower runner.
+	const small = paintTerrain(field, 11, 64);
+	const smallAgain = paintTerrain(field, 11, 64);
 
 	it("is opaque, deterministic and different for another seed", () => {
-		const small = paintTerrain(field, 11, 64);
 		expect(
 			small.every((value, index) => index % 4 !== 3 || value === 255),
 		).toBe(true);
-		expect(paintTerrain(field, 11, 64)).toEqual(small);
+		expect(smallAgain).toEqual(small);
 		expect(otherSmall).not.toEqual(small);
 	});
 
