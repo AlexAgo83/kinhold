@@ -69,7 +69,13 @@ DOME_BASE = 0.0
 def dome_envelope(z):
     """A plain oval dome over the head: the half sizes at the brim height, narrowing to the crown like a rounded ellipsoid
     (exponent 2.4, a little fuller than a sphere), centred on the brim ring, so the back is round and not the head's lean."""
-    cx, cy, hx, hy = envelope_box(DOME_BASE)
+    # The widest the head gets between the brim and the crown (the forehead stands further out higher up).
+    boxes = [envelope_box(DOME_BASE + (TOP - DOME_BASE) * i / 10) for i in range(8)]
+    x0 = min(b[0] - b[2] for b in boxes)
+    x1 = max(b[0] + b[2] for b in boxes)
+    y0 = min(b[1] - b[3] for b in boxes)
+    y1 = max(b[1] + b[3] for b in boxes)
+    cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
     t = min(1.0, max(0.0, (z - DOME_BASE) / (TOP - DOME_BASE)))
     shrink = (1 - t ** 2.4) ** (1 / 2.4)
     return (cx, cy, hx * shrink, hy * shrink)
