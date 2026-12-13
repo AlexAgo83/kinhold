@@ -1,7 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { createDressing, dressingKinds, speciesKinds } from "./dressing";
-import { startFord, waterways } from "./polylines";
-import { startSite } from "./start-site";
+import { waterways } from "./polylines";
 
 const dressing = createDressing(7);
 
@@ -94,14 +93,4 @@ test("no value rises above the peak the renderer sizes its candidates with", () 
 		for (const kind of [...dressingKinds, ...speciesKinds])
 			expect(at[kind]).toBeLessThanOrEqual(dressing.peak[kind]);
 	}
-});
-
-test("the dressing measures the way to the plan's rivers, for the willows", () => {
-	// The Great river runs through the ford of the plan; the start site keeps 150 m to 1 km from any water.
-	const ford = startFord(7);
-	const at = dressing.riverDistance(ford.x, ford.y);
-	console.log(`CHECK willow river ${at.toFixed(1)} m`);
-	expect(at).toBeLessThan(15);
-	const site = startSite(7);
-	expect(dressing.riverDistance(site.x, site.y)).toBeGreaterThan(140);
 });

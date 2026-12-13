@@ -3,8 +3,10 @@ import { createDressing } from "./dressing";
 import {
 	riverDistanceSquared,
 	roadDistanceSquared,
+	startFord,
 	waterways,
 } from "./polylines";
+import { startSite } from "./start-site";
 
 test("no plant grows in a river channel or on a road bed", () => {
 	const seed = 7;
@@ -30,4 +32,16 @@ test("no plant grows in a river channel or on a road bed", () => {
 		}
 	}
 	expect(outside).toBeGreaterThan(20);
+});
+
+// A scenario: the start site is searched on the seed (about 0.2 s).
+test("the dressing measures the way to the plan's rivers, for the willows", () => {
+	// The Great river runs through the ford of the plan; the start site keeps 150 m to 1 km from any water.
+	const dressing = createDressing(7);
+	const ford = startFord(7);
+	const at = dressing.riverDistance(ford.x, ford.y);
+	console.log(`CHECK willow river ${at.toFixed(1)} m`);
+	expect(at).toBeLessThan(15);
+	const site = startSite(7);
+	expect(dressing.riverDistance(site.x, site.y)).toBeGreaterThan(140);
 });

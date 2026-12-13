@@ -153,6 +153,9 @@ export function startArea(seed: number): StartArea {
 			const { x: nearX, y: nearY, level } = startWaterAt(seed, x, y);
 			return [nearX, level, nearY] as const;
 		},
-		deep: startDeepWater(seed),
+		// Found on first use: it searches the start site of the seed (about 0.2 s).
+		get deep() {
+			return startDeepWater(seed);
+		},
 	};
 }
