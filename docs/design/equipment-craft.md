@@ -130,6 +130,63 @@ are a design choice for the beast, not a historical claim.
 Traits: a long snout, sunken sockets under a heavy brow, a row of teeth, thick curved horns.
 Mistakes: a plain white dome with two black dots (the first version); a snout that opens the shell and shows the head.
 
+## Round shield (no item yet)
+
+Real sizes
+- Viking Age shields: 80 to 90 cm across; the Gokstad shields 90 to 94 cm, 7 to 9 mm thick near the centre, thinner at the
+  rim, planks of fir or similar; 6 to 12 mm in general; a boss about 15 cm across, 3 to 5 mm of iron, over a hole of about
+  10 cm for the hand; 2.5 to 5.5 kg, about 4.9 kg for an average one (84 cm, 9 mm, boss, leather cover). Sources:
+  https://www.hurstwic.org/history/articles/manufacturing/text/viking_shields.htm,
+  https://www.tandfonline.com/doi/full/10.1080/17416124.2023.2187199, https://www.science-and-fiction.org/swordfighting/viking_shield.html.
+
+Game size: 0.9 m across (2.6 brim units), 0.8 cm thick, boss 15 cm.
+
+Traits: a flat disc of planks, a central boss, a rim band (leather or iron), a painted or plain face, an arm strap and a
+handle on the back (visible when carried on the arm), a cord for the back.
+
+Silhouette: a disc seen from the front, a thin line with the boss as a dome from the side.
+
+Mistakes to avoid: a thick saucer (shields are thin), a boss as wide as a third of the shield, no handle on the back.
+
+## Arming sword (items `short-sword`, `knife` are the smaller game pieces)
+
+Real sizes
+- Arming sword (Oakeshott types XI to XIII): about 91 cm long and 1.1 kg in general; type XII about 97 cm over all with an
+  84 cm blade and a 11 cm grip, 1.2 kg; type XI blade about 94 cm (37 in), grip 9 to 10 cm; a maker's arming sword 99 cm
+  over all, 81 cm blade, 18 cm handle, 0.9 to 1.4 kg. Sources: https://albion-swords.com/articles/oakeshott-typology.htm,
+  https://en.wikipedia.org/wiki/Oakeshott_typology, https://myarmoury.com/feature_spotxii.html. The typology is modern and the
+  retailer figures are approximate.
+
+Game size: the figure's short sword is shorter than an arming sword (the hip carry limits the length); the blade/grip ratio
+stays about 8 to 1.
+
+Traits: a lenticular blade with a fuller, a straight crossguard, a grip for one hand, a round or wheel pommel, a scabbard
+with a chape; the balance point near the guard.
+
+Mistakes to avoid: a blade as wide as a hand, a guard longer than the width of the hand, a pommel as big as a fist, a flat
+slab with no fuller.
+
+## Body armour: gambeson and mail (items `tunic`, `shirt` are the cloth under it)
+
+Real sizes
+- Gambeson (aketon): padded cloth in many layers (4 to 35 depending on the source, up to 30 of cotton, linen or wool),
+  quilted in vertical channels about 2.5 cm (1 in) apart, mid thigh to knee long following the hauberk it sits under (to
+  the knee in the 12th and 13th centuries, shorter in the 14th). Sources: https://www.armourarchive.org/essays/simple_gambeson/,
+  http://myarmoury.com/feature_spot_quilted.php, https://en.wikipedia.org/wiki/Gambeson.
+- Mail hauberk: knee length (about 106 cm for a long shirt, 90 cm to the upper thigh), sleeves 45 to 60 cm from the shoulder
+  or 48 cm of arm, rings of 6 to 9 mm of inner diameter in wire of about 1.5 to 1.6 mm, 9 to 18 kg, cut 10 cm wider than the
+  chest because mail does not stretch. Sources: https://www.historicalreproductions.com/hauberk-full-sleeves-chainmail-shirt-941.html,
+  https://wojmir.pl/en/produkt/hauberk-shirt-of-mail/, https://www.darkknightarmoury.com/product/riveted-long-sleeved-chainmail-hauberk/
+  (maker listings, they differ).
+
+Traits: gambeson: vertical quilting lines, a high stiff collar, laced or buttoned front, a wide hem; mail: a fine ring
+pattern that shows in the texture, short sleeves or long, slits at the hem for walking, drape over the shoulders.
+
+Silhouette: gambeson is boxy and thick at the shoulder and arm; mail hangs and bunches at the waist under a belt.
+
+Mistakes to avoid: a smooth grey tube for mail (the ring pattern is the whole recognition), quilting lines that run
+sideways, a hauberk that stops at the hip and reads as a vest.
+
 ## References for the method
 
 - Shape language and silhouette: https://rocketbrush.com/blog/shape-language-in-game-character-design-how-to-make-characters-readable-and-consistent
@@ -147,4 +204,4 @@ Mistakes: a plain white dome with two black dots (the first version); a snout th
 - Skull crown: plain white, heavy horns.
 - Penetration above 10 mm for the skullcap and the nasal helm (a front box wider than the skin).
 - Weighted normals and the shrinkwrap fit are not used yet.
-- Sheets for armour, weapons and shields are the next slices.
+- Sheets for armour, the sword and the shield are written; helmets are the only objects rebuilt on their sheet so far. Next: rebuild the other objects against their sheets.
