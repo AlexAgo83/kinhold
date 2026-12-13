@@ -142,3 +142,19 @@ export function macroRelief(seed: number, x: number, y: number): number {
 	}
 	return height * share;
 }
+
+/** The highest point of each chain of a seed along its spine, where a river may rise: the point and its height in metres. */
+export function chainSprings(
+	seed: number,
+): { x: number; y: number; height: number }[] {
+	return drawn(seed).chains.map((chain, index) => {
+		let best = { x: 0, y: 0, height: Number.NEGATIVE_INFINITY };
+		for (const [x, y] of chain.points.slice(1, -1)) {
+			const swell =
+				0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
+			const height = chain.crest * swell;
+			if (height > best.height) best = { x, y, height };
+		}
+		return best;
+	});
+}

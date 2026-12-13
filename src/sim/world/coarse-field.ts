@@ -8,6 +8,7 @@ import {
 	anyCell,
 	fade,
 	falloff,
+	joinTargets,
 	type RoadHit,
 	riverDistanceSquared,
 	riverHit,
@@ -15,9 +16,11 @@ import {
 	riverReach,
 	riverSegments,
 	useRiverRelief,
+	useSeededRivers,
 	valleyReach,
 	waterways,
 } from "./polylines";
+import { seededRivers } from "./river-sources";
 import { startValley } from "./start-river";
 import {
 	type BiomeId,
@@ -235,6 +238,13 @@ function reliefHeightAt(
 
 useRiverRelief((seed, x, y) =>
 	reliefHeightAt(seed, x, y, biomeWeightsAt(seed, x, y)),
+);
+useSeededRivers((seed) =>
+	seededRivers(
+		seed,
+		(x, y) => reliefHeightAt(seed, x, y, biomeWeightsAt(seed, x, y)),
+		joinTargets,
+	),
 );
 
 /** The ground of the coarse field at a point, before any river bed is laid. */

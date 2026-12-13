@@ -2,7 +2,7 @@
 
 Mockups `world-A-mockup.png` and `world-B-mockup.png` (two seeds, drawn by hand for the idea): the start region near the middle, three regions round it, ocean on every side, rivers that run downhill from the mountains to the sea.
 
-`world-A-biomes.png` and `world-B-biomes.png` are the real coarse field for seeds 4101 and 9277 (`npx tsx tools/world-top.ts <seed> <out.png>`, no browser): ground shaded by height, sea in blue, biome tint, the seven places marked.
+`world-A-rivers.png` and `world-B-rivers.png` are the real coarse field for seeds 4101 and 9277 (`npx tsx tools/world-top.ts <seed> <out.png>`, no browser): ground shaded by height, sea in blue, biome tint, the seven places marked.
 
 ## Slice 1 (M-2150): island and ocean
 
@@ -18,6 +18,14 @@ Pins changed only where the layout reaches: the coarse field, the highland, lago
 
 Known limits: the core is a blob close to a circle; the ravine fields, woods and the salt pan of the plan still sit at their old places and now fall into other biomes in places; the map screen labels still use the plan polygons (`biomeAt`); the Saltmeadow ground hides the road strip.
 
+## Slice 3a (M-2158): tributaries from the chains
+
+`src/sim/world/river-sources.ts` draws one river per mountain chain of the seed (`chainSprings` in `macro-relief.ts`: the highest point along each chain's spine). A spring must stand on land and outside the start square and its apron, and away from the cold lake. The river runs to the nearest control point of the Great river that lies at least 15 m lower (and is not much farther than the coast), else to the coast along a ray from the middle of the island. Control points every 2.5 km are moved sideways (at most 1.5 km, and 750 m from the previous one) onto the lowest ground, and a line whose control points would climb is dropped for the coast, or for nothing. The last point of a joined line takes the same move as the Great river's control point (`joinTargets` in `polylines.ts`), so the confluence has no gap. `waterways(seed)` appends the lines after the plan lines; the roads keep their numbering.
+
+Measured on seeds 4101 and 9277: 3 seeded tributaries each next to the 3 plan lines (6 river lines), and the bed of all 6 never rises after its divide (`river-beds.test.ts` passes). The pins that moved: the coarse field heights only (and its copy in the handedness baseline); no tile checksum changed.
+
+Known limits: the Great river still ends at the old plan ends, in the sea; the tributary's bed at its mouth is not forced equal to the Great river's, so a small step can show at a confluence; there are few rivers compared with the mockup (one per chain), and most reach the coast rather than the Great river; no lakes yet (slice 3b).
+
 ## Slices to come
 
-3. Rivers by flow, with lakes. 4. Map screen and horizon with the sea. 5. Places and roads.
+3b. Lakes in the basins. 4. Map screen and horizon with the sea. 5. Places and roads.
