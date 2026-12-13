@@ -291,8 +291,8 @@ def hang_belts(rig, clothes):
         obj.matrix_world = Matrix.Translation(centre)
         bpy.context.view_layer.update()
         # The belt follows the waist and hips, never the arms or hands beside them (the woman's pouch swung with
-        # her arm), and every vertex takes its weights from the clothes beneath it.
-        skin_like(obj, rig, clothes, ignore=ARMS)
+        # her arm), and the whole belt takes the mean of the weights beneath it, so it moves as one ring: per-vertex weights tore its edge.
+        skin_like(obj, rig, clothes, rigid=True, ignore=ARMS)
         made.append(obj)
     return made
 
