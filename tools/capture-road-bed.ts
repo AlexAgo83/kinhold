@@ -12,7 +12,14 @@ const degrees = Math.PI / 180;
 const places = [
 	// The road runs about south here, the river about south-west: the ground shots look along them.
 	{ name: "road", seed: 7, x: 712, y: -3755, along: 180 * degrees, side: 20 },
-	{ name: "river", seed: 4101, x: 1109, y: 1184, along: 217 * degrees, side: 20 },
+	{
+		name: "river",
+		seed: 4101,
+		x: 1109,
+		y: 1184,
+		along: 217 * degrees,
+		side: 20,
+	},
 ] as const;
 const shots = [
 	{ name: "above", ground: false, camera: { zoom: 120, pitch: 58 * degrees } },
