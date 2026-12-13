@@ -59,13 +59,13 @@ def load_envelope():
 
 
 ROWS = load_envelope()
-TOP = ROWS[0][0] + 0.10
+TOP = ROWS[0][0] + 0.045
 
 
 def envelope(z):
     """(centre x, centre y, half x, half y) of the head, neck or shoulders at height z."""
     if z >= ROWS[0][0]:
-        t = min(1, (z - ROWS[0][0]) / 0.10)
+        t = min(1, (z - ROWS[0][0]) / 0.045)
         z0, x0, x1, y0, y1 = ROWS[0]
         # A round crown: the box narrows like a circle's edge over the last 0.10 above the top row.
         shrink = max(0.0, 1 - t * t) ** 0.5
