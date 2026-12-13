@@ -59,14 +59,10 @@ test.each([1, 7, 11])(
 				console.log(
 					`CHECK horizon-fit seed ${seed} ${name} ${span(after)} m, mean ${mean(after).toFixed(1)} m`,
 				);
-				// Never above the ground by the 15 m the horizon sinks under the detail tiles, so it cannot pierce them.
-				// Lanternfell gets 20 m: its river corridor (the bed, 96 m wide at most) is narrower than a 128 m
-				// horizon cell, so a sample over it stands a little higher than the bed the tiles cut (M-2118).
-				// Ochre Steps gets 18 m: its terraces stand 15 to 16 m over the horizon on every seed tried (the margin was always
-				// thin there, and the wider foothill blend of M-2181 nudged it past 15); the horizon inset is the next thing to raise.
-				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(
-					name === "lanternfell" ? 20 : name === "ochre" ? 18 : 15,
-				);
+				// Never above the ground by the 24 m the horizon sinks under the detail tiles, so it cannot pierce them
+				// (M-2185 raised the inset from 15 m: Lanternfell's narrow river corridor and the Ochre terraces stand
+				// 16 to 20 m over the horizon cells, and the horizon showed through the ground there).
+				expect(Math.max(...after), `${name} seed ${seed}`).toBeLessThan(24);
 				// Where the coarse field is the tiles' own level (Saltmeadow), or follows their profile's slow relief
 				// (Thistlewake, horizonHeightAt), the horizon lies on them.
 				if (name === "saltmeadow" || name === "thistlewake-east")
