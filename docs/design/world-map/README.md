@@ -110,6 +110,12 @@ The inland was a plateau of uniform relief with a slope only at the coast. `with
 
 `tools/start-check.ts`, seeds 11 / 4101 / 9277 / 7, before and after: median ground 107 / 98 / 90 / 77 m before, 119 / 115 / 105 / 91 after; steepest 38 / 7 / 7 / 6 percent before, 39 / 6 / 7 / 8 after; the ford 14 to 15 m higher and still dry; rivers and roads in the square and their distance to the ford unchanged. `tools/world-top.ts`, seeds 11 / 4101: land share, coast length, river lines and lakes unchanged; the 4101 basin lake level 21.0 m before, 36.0 m after; steepest road grades 78 / 147 percent before, 77 / 148 after. The golden checksums of the coarse field and of the inland tiles moved and are re-pinned.
 
+Seen low from 3 km south of the study spot (`horizon` capture, seed 11, light theme), before and after: the view lies near the swell's foot (about 1 m higher), so it barely changes; the rise is spread over 9 km and reads on the map rather than in one view. A first run of the after capture showed bands of sky reflection over the near meadow; a second run of the same commit was clean, so it was a transient of that run, not of the ground.
+
+| Before | After |
+| --- | --- |
+| ![](swell-north-before.png) | ![](swell-north-after.png) |
+
 ## Slices to come
 
 5. Places and roads.
