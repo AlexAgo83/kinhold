@@ -31,6 +31,15 @@ const icons: Readonly<Record<string, string>> = {
 	venison: new URL("../../assets/ui/items/venison.webp", import.meta.url).href,
 	hide: new URL("../../assets/ui/items/hide.webp", import.meta.url).href,
 	bone: new URL("../../assets/ui/items/bone.webp", import.meta.url).href,
+	// Rendered from the figure's belts by tools/animation/render_item_icons.py.
+	ropeBelt: new URL("../../assets/ui/items/rope-belt.webp", import.meta.url)
+		.href,
+	leatherBelt: new URL(
+		"../../assets/ui/items/leather-belt.webp",
+		import.meta.url,
+	).href,
+	pouchBelt: new URL("../../assets/ui/items/pouch-belt.webp", import.meta.url)
+		.href,
 };
 
 /** A kind without a picture of its own shows the one of the kind it derives from (copy of src/sim/item-looks.ts, held to it by src/app/item-looks.test.ts). */

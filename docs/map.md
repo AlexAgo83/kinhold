@@ -466,6 +466,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/music/specs/26-ochre-day-dust.json](../tools/music/specs/26-ochre-day-dust.json)
 - [tools/music/specs/27-ochre-night-canyon.json](../tools/music/specs/27-ochre-night-canyon.json)
 - [tools/music/specs/28-ochre-night-embers.json](../tools/music/specs/28-ochre-night-embers.json)
+- [tools/new-item.sh](../tools/new-item.sh)
 - [tools/privacy.test.ts](../tools/privacy.test.ts)
 - [tools/reference/thistlewake-baked.json](../tools/reference/thistlewake-baked.json)
 - [tools/region-browser-settings.ts](../tools/region-browser-settings.ts)
@@ -496,6 +497,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/third-party.test.ts](../tools/third-party.test.ts)
 - [tools/thistlewake-profile.mjs](../tools/thistlewake-profile.mjs)
 - [tools/update-figure-hashes.mjs](../tools/update-figure-hashes.mjs) +test
+- [tools/update-item-hashes.mjs](../tools/update-item-hashes.mjs) +test
 - [tools/world-map-render.mjs](../tools/world-map-render.mjs)
 - [tools/world-map.browser.spec.ts](../tools/world-map.browser.spec.ts)
 - [tools/world-studio.browser.spec.ts](../tools/world-studio.browser.spec.ts)

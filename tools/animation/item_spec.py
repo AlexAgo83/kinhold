@@ -30,7 +30,7 @@ def load(path=SPECS_PATH):
         if set(weapon) != {"blade", "guard", "grip", "sheath"}:
             raise ValueError(f"weapon {name}: needs blade, guard, grip and sheath")
     for name, item in specs["items"].items():
-        if "name" not in item or not item.get("parts"):
+        if "name" not in item or not item.get("parts") or not set(item) <= {"name", "parts", "home", "cell"}:
             raise ValueError(f"item {name}: needs a name and at least one part")
         for at, part in enumerate(item["parts"]):
             op = part.get("op")
@@ -71,4 +71,9 @@ def simple_item(item_id):
     return lambda: build_item(item_id)
 
 
-GAME = tuple(simple_item(kind) for kind in ("venison", "hide", "bone"))
+def game_items(specs=None):
+    """The items modelled in game-items.glb: {kind: object name}, in file order."""
+    return {kind: item["name"] for kind, item in (specs or load())["items"].items() if item.get("home") == "game"}
+
+
+GAME = tuple(simple_item(kind) for kind in game_items())
