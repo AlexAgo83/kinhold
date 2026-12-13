@@ -104,6 +104,51 @@ The ground changes under the water as it does with slope and altitude (M-2184). 
 
 Measured with `tools/seabed-share.ts` (every second 16 m tile of the plan holding both land and ground under the sea level, pebble weight above half), seeds 11 / 4101: under the sea 14.6 / 10.5 percent before, 95.5 / 95.8 after; in the first 6 m under the sea level 19.4 / 9.8 before, 54.8 / 54.3 after (the share reaches half at about 2.75 m); on land 20.7 / 19.5 percent before and after. Time for the 240 tiles: 3.5 / 3.8 s before, 4.7 / 4.5 s after on a loaded host (load about 7 to 14, so the difference is mostly the host; `nearSea` reads `islandLand` 25 times a tile). Unit tests hold the thresholds and that both shares only grow with depth. Pins: none moved (no pinned tile holds ground under the sea level where the sea reaches). Captures on the GPU worker (RTX A2000, light theme), `horizon` scenario: the `sea-north` views of seed 11 now look over open water, where the floor shows a mottled gravel after against a smoother floor before; images `seabed-sea-north-before.png`, `seabed-sea-north-after.png`, `seabed-sea-north-wide-before.png`, `seabed-sea-north-wide-after.png`. They are not the shallow shore the mission asked for, since the coast moved there with M-2162, so a shore view from above and from the beach is added by M-2198 (`shore` scenario).
 
+## A central swell (M-2200)
+
+The inland was a plateau of uniform relief with a slope only at the coast. `withSea` (island.ts) now raises it by `swell`: 40 m at the island centre (6144, 0), falling by a smoothstep of the elliptic distance to 0 at `inland` (0.63 of the radius, about 8.7 km), before the shelf, so the beach, the shore and the sea floor do not move. The top is flat and the steepest slope is 1.5 x 40 m over 8.7 km, 0.7 percent. It only adds height (no inland hollow nears the sea level) and falls toward the sea (the rivers still run down to it: every routed bed still never rises after its divide).
+
+`tools/start-check.ts`, seeds 11 / 4101 / 9277 / 7, before and after: median ground 107 / 98 / 90 / 77 m before, 119 / 115 / 105 / 91 after; steepest 38 / 7 / 7 / 6 percent before, 39 / 6 / 7 / 8 after; the ford 14 to 15 m higher and still dry; rivers and roads in the square and their distance to the ford unchanged. `tools/world-top.ts`, seeds 11 / 4101: land share, coast length, river lines and lakes unchanged; the 4101 basin lake level 21.0 m before, 36.0 m after; steepest road grades 78 / 147 percent before, 77 / 148 after. The golden checksums of the coarse field and of the inland tiles moved and are re-pinned.
+
+Seen low from 3 km south of the study spot (`horizon` capture, seed 11, light theme), before and after: the view lies near the swell's foot (about 1 m higher), so it barely changes; the rise is spread over 9 km and reads on the map rather than in one view. A first run of the after capture showed bands of sky reflection over the near meadow; a second run of the same commit was clean, so it was a transient of that run, not of the ground.
+
+| Before | After |
+| --- | --- |
+| ![](swell-north-before.png) | ![](swell-north-after.png) |
+
+## The start without a square (M-2201, first part: audit and start search)
+
+The start is to come from the generated world, not from a fixed square. Every place that treats the square apart, with its verdict:
+
+| Where | What it does | Verdict |
+| --- | --- | --- |
+| `start-square.ts` | The square (-2048..4096 on both axes), `startSquareDistance` and `startBlend` | Remove |
+| `start-river.ts` | The Great river's valley, ford and fitted bed in the square, `startValley`, `startDeepWater` | Remove: the river is an ordinary routed river |
+| `start-drainage.ts` | Ravines carved by erosion over the start hills only | Remove |
+| `erosion.ts` | The erosion pass `start-drainage.ts` runs | Remove with it if nothing else reads it |
+| `tile-field.ts` | The `startProfile` option, the start valley on the lattice and the ravine grid | Remove |
+| `coarse-field.ts` | `startValley` in the lattice; `fade` holds river beds and meanders off the square | Remove |
+| `polylines.ts` | `fade` round the square, the ford anchor (`startFord`), the start course split (`startCourse`, `Waterways.start`) | Remove |
+| `basin-lakes.ts`, `river-sources.ts` | No lake and no river source inside the square (`fade`) | Remove |
+| `biome-look.ts` | The start's own look blended in within `startBlend` of the square | Remove: the look is the biome's |
+| `dressing.ts` | The start's own planting, nothing else inside the square | Remove |
+| `app/ground-tiles.ts` `startArea`, `render/region-tile-source.ts`, `render/region-scene.ts` | Hand the renderer the start river, its water and its deep point for the ford region, the loot ground and the arrival | Remove: read the generated tiles round the start site |
+| `render/region-arrival.ts` `chooseArrival` | Picks the arrival on the start's own bank, away from the river | Legitimate, kept: it places the company round the start site |
+| `app/save-moved.ts`, `app/region-session.ts` | Move an old save's camp with its leader to the arrival | Legitimate, kept: old saves keep their position |
+| `app/world-map.ts`, `app/world-view.ts` | The square drawn on the map and the World tab's start toggle | Replace by the start site |
+
+`startSite(seed)` (start-site.ts) searches the start on a 256 m grid within 5 km of the island centre: dry inland ground (`islandLand` 1, 20 m over the sea level), no grade over 5 percent to the coarse ground 128 m round it in eight directions, a river or basin lake shore between 150 m and 1 km. The seed picks among them the lowest of the distance to the centre (share of 5 km), a hash of the seed and the spot (weight 0.6) and the distance to the water (share of 1 km, weight 0.4). About 0.2 s a seed, once. `tools/start-check.ts` prints it (with the swell of M-2200, before the removals):
+
+| Seed | Site | Ground | Slope | Water | Coast |
+| --- | --- | --- | --- | --- | --- |
+| 11 | 4608, 1280 | 232 m | 2.7 % | 556 m | 10.6 km |
+| 4101 | 4096, 1280 | 109 m | 1.5 % | 217 m | 9.4 km |
+| 9277 | 6656, 1280 | 116 m | 0.9 % | 457 m | 10.3 km |
+| 7 | 4096, 1280 | 129 m | 2.8 % | 217 m | 10.1 km |
+
+Seeds 4101 and 7 share a spot: the tributary still ends where the square's border pins it, the same for every seed, so the same water lies 217 m from it. The removals of the second part free that end.
+
+Nothing reads the site yet: the second part removes the square's code, places a new game's company at the site (seeded, saved with the game), and keeps an old save where it stands. The trench of M-2194 and the tributaries and lakes of M-2195 in the square were dropped: once the square is gone the ground there comes from the common generator.
 ## Rock in courses (M-2196)
 
 The ground material blends only three textures (meadow, earth, pebbles) and rock rides on the pebble layer, so a cliff was one flat tone. Route chosen after measuring that: no fourth layer (it needs a custom material), but a render-only split in `src/render/rock-strata.ts`: where the rock weight is high, up to 85 % of it moves to the earth layer in bands of about 3.4 m (with a 0.9 m fine course and a slow tilt so they do not read as contour lines), a pure function of the height, applied in the tile `mix` of `region-tiles.ts`. No simulation value changes, no pin moves. Seen on the GPU worker (`biome-look`, Lanternfell slopes): a faint banding of dark and pale courses across the slope. Plainly: the earth and pebble textures are close in tone on the rock, so the contrast is subtle; a strong stratified face needs a rock texture of its own (a fourth layer through a custom material), which is the next step if the operator wants it stronger.

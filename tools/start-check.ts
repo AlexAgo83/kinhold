@@ -12,6 +12,7 @@ import {
 	startFord,
 	waterways,
 } from "../src/sim/world/polylines";
+import { startSite } from "../src/sim/world/start-site";
 import { biomeIds } from "../src/sim/world/world-plan";
 
 const min = -2048;
@@ -45,20 +46,7 @@ for (const seed of process.argv.slice(2).map(Number)) {
 		}
 	heights.sort((a, b) => a - b);
 	const fordHeight = coarseHeightAt(seed, ford.x, ford.y);
-	let coast = Number.POSITIVE_INFINITY;
-	for (let degrees = 0; degrees < 360; degrees += 10)
-		for (let r = 100; r < 20000; r += 100)
-			if (
-				coarseHeightAt(
-					seed,
-					ford.x + Math.cos((degrees * Math.PI) / 180) * r,
-					ford.y + Math.sin((degrees * Math.PI) / 180) * r,
-				) <
-				seaLevel + 1
-			) {
-				coast = Math.min(coast, r);
-				break;
-			}
+	const coast = coastFrom(seed, ford.x, ford.y);
 	// Road and river metres inside the square, and the distance from the ford to the nearest road.
 	const waters = waterways(seed);
 	const inside = (segments: Float64Array) => {
@@ -98,4 +86,28 @@ for (const seed of process.argv.slice(2).map(Number)) {
 	console.log(
 		`CHECK start seed ${seed}: ground ${heights[0]?.toFixed(0)}..${heights.at(-1)?.toFixed(0)} median ${heights[Math.floor(heights.length / 2)]?.toFixed(0)} m, steepest ${(steepest * 100).toFixed(0)} percent, under water ${((wet / count) * 100).toFixed(1)} percent, biomes ${biomeIds.map((id, k) => `${id} ${(((shares[k] ?? 0) / count) * 100).toFixed(0)}%`).join(" ")}, ford ${fordHeight.toFixed(0)} m ${fordHeight >= seaLevel + 1.5 ? "dry" : "WET"}, coast ${(coast / 1000).toFixed(1)} km, roads ${roadKm} km and rivers ${riverKm} km inside, road ${fordRoad} m from the ford, river ${fordRiver} m from the seed's ford`,
 	);
+	// The start found on the generated world (M-2201), which replaces the square.
+	const site = startSite(seed);
+	console.log(
+		`CHECK start site seed ${seed}: at ${site.x},${site.y}, ground ${site.ground.toFixed(0)} m, slope ${(site.slope * 100).toFixed(1)} percent over 128 m, water ${site.water.toFixed(0)} m, coast ${(coastFrom(seed, site.x, site.y) / 1000).toFixed(1)} km`,
+	);
+}
+
+/** The distance from a point to the coast: rays every 10 degrees, 100 m steps, to the first ground under the sea. */
+function coastFrom(seed: number, x: number, y: number): number {
+	let coast = Number.POSITIVE_INFINITY;
+	for (let degrees = 0; degrees < 360; degrees += 10)
+		for (let r = 100; r < 20000; r += 100)
+			if (
+				coarseHeightAt(
+					seed,
+					x + Math.cos((degrees * Math.PI) / 180) * r,
+					y + Math.sin((degrees * Math.PI) / 180) * r,
+				) <
+				seaLevel + 1
+			) {
+				coast = Math.min(coast, r);
+				break;
+			}
+	return coast;
 }

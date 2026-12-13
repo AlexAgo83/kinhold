@@ -16,6 +16,8 @@ if [ "${1:-}" = "--build" ]; then build_only=1; shift; fi
 id="${1:?usage: tools/new-item.sh <id> game parts [options]  |  tools/new-item.sh --build <id>}"
 if [ -z "$build_only" ]; then
 	python3 tools/animation/new_item.py "$@"
+	# The sizes a worn or carried item should start from, measured on the figures (tools/body-reference.sh).
+	python3 tools/animation/proportions.py all || true
 fi
 kebab="$(python3 -c 'import re,sys; print("-".join(w.lower() for w in re.findall(r"[A-Z]?[a-z0-9]+", sys.argv[1])))' "$id")"
 host="${KINFALL_BUILD_HOST:-}"

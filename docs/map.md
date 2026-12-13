@@ -275,6 +275,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/start-drainage.ts](../src/sim/world/start-drainage.ts) +scenario
 - [src/sim/world/start-meadow.scenario.test.ts](../src/sim/world/start-meadow.scenario.test.ts)
 - [src/sim/world/start-river.ts](../src/sim/world/start-river.ts) +test +scenario
+- [src/sim/world/start-site.ts](../src/sim/world/start-site.ts) +scenario
 - [src/sim/world/start-square.ts](../src/sim/world/start-square.ts) +test +scenario
 - [src/sim/world/start-water.scenario.test.ts](../src/sim/world/start-water.scenario.test.ts)
 - [src/sim/world/tile-field.ts](../src/sim/world/tile-field.ts) +test +scenario
@@ -372,12 +373,15 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/animation/faces/woman-faces.json](../tools/animation/faces/woman-faces.json)
 - [tools/animation/garments.json](../tools/animation/garments.json)
 - [tools/animation/item_specs.json](../tools/animation/item_specs.json)
+- [tools/animation/references/body-man.json](../tools/animation/references/body-man.json)
+- [tools/animation/references/body-woman.json](../tools/animation/references/body-woman.json)
 - [tools/architecture.test.ts](../tools/architecture.test.ts)
 - [tools/baked-reference.mjs](../tools/baked-reference.mjs)
 - [tools/bench-region.mjs](../tools/bench-region.mjs)
 - [tools/bench-scenes.mjs](../tools/bench-scenes.mjs)
 - [tools/bench-world-tile.mjs](../tools/bench-world-tile.mjs)
 - [tools/biome-relief.mjs](../tools/biome-relief.mjs)
+- [tools/body-reference.sh](../tools/body-reference.sh)
 - [tools/boot.browser.spec.ts](../tools/boot.browser.spec.ts)
 - [tools/border-grade.ts](../tools/border-grade.ts)
 - [tools/browser-suite.mjs](../tools/browser-suite.mjs)
@@ -426,6 +430,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture.sh](../tools/capture.sh)
 - [tools/changelog.mjs](../tools/changelog.mjs) +test
 - [tools/character-creator.browser.spec.ts](../tools/character-creator.browser.spec.ts)
+- [tools/check-items.sh](../tools/check-items.sh)
 - [tools/check-version.mjs](../tools/check-version.mjs)
 - [tools/ci.mjs](../tools/ci.mjs)
 - [tools/client-update.browser.spec.ts](../tools/client-update.browser.spec.ts)

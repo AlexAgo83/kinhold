@@ -103,10 +103,28 @@ export function islandLand(seed: number, x: number, y: number): number {
 	return coast(seed, x, y).land;
 }
 
+/**
+ * The central swell (M-2200): the inland rises gently toward the middle of the island, `swellHeight` metres at the
+ * centre, by a smoothstep of the elliptic distance that is flat at the top and reaches 0 at `inland`, before the
+ * shelf and the shore: the coast, the beach and the sea floor do not move. Its steepest slope is 1.5 x 40 m over
+ * 8.7 km, 0.7 percent, under what a road or the start meadow notices; it only adds height, so no inland hollow
+ * sinks toward the sea level, and it falls away from the centre, so the rivers still run down to the sea.
+ */
+export const swellHeight = 40;
+export function swell(x: number, y: number): number {
+	const distance = islandDistance(x, y);
+	return distance >= inland
+		? 0
+		: swellHeight * (1 - smoothstep(0, inland, distance));
+}
+
 /** The height every shore rises from: 4 m over the water, so the first stretch of the shelf stays dry. */
 const shoreDatum = seaLevel + 4;
 
-/** The ground height with the sea laid over it: the ground inland, a shelf rising from the shore, the sea floor beyond. */
+/**
+ * The ground height with the sea laid over it: the ground inland raised by the central swell, a shelf rising from
+ * the shore, the sea floor beyond.
+ */
 export function withSea(
 	seed: number,
 	x: number,
@@ -114,7 +132,7 @@ export function withSea(
 	ground: number,
 ): number {
 	const { land, relief } = coast(seed, x, y);
-	if (land >= 1 && relief >= 1) return ground;
+	if (land >= 1 && relief >= 1) return ground + swell(x, y);
 	const shaped = shoreDatum + (ground - shoreDatum) * relief;
 	return seaFloor + (shaped - seaFloor) * land;
 }

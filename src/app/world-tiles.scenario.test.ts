@@ -19,14 +19,16 @@ const tile = (tx: number, ty: number) => {
 };
 
 // The fixed tile is generated here, once, outside the timed tests: its first build warms the seed's caches (the
-// island, the chains, the waterways) and took 2.0 s of a CI runner inside the first test (M-2174).
+// island, the chains, the waterways) and took 2.0 s of a CI runner inside the first test (M-2174). Its north
+// neighbour too: with the swell of M-2200 it took 2.05 s of a runner inside its test.
 tile(8, 0);
+tile(8, 1);
 
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
-	expect(fixed.heights).toBe(1530733303);
-	expect(fixed.ground).toBe(1820517336);
-	expect(hex(fixed.heights)).toBe("5b3d22f7");
+	expect(fixed.heights).toBe(955839235);
+	expect(fixed.ground).toBe(667427372);
+	expect(hex(fixed.heights)).toBe("38f8f303");
 });
 
 // A full tile costs over a second on a CI runner: each test below generates one new tile at most.
