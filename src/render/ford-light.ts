@@ -1,6 +1,7 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import { DepthOfFieldEffectBlurLevel } from "@babylonjs/core/PostProcesses/depthOfFieldEffect.js";
 import { benchOff, finishScale, watchFinishes } from "./bench-off";
+import { createOcclusion } from "./ford-occlusion";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
@@ -21,8 +22,6 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
-import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
-import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type { BiomeLook } from "../sim/world/biome-look";
 import { resources } from "./bench-resources";
@@ -205,30 +204,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 		grade.vignetteEnabled = true;
 		grade.vignetteWeight = 1.6;
 		grade.vignetteColor.set(0.12, 0.08, 0.04, 0);
-		let occlusion: SSAO2RenderingPipeline | undefined;
-		try {
-			// Half the screen's CSS pixels whatever its density, the depth and normals it reads included: a Retina
-			// screen draws the frame at twice the size each way, and the occlusion's own full-size depth pass cost the
-			// MacBook about 10 ms a frame (M-2216). The occlusion is blurred, so a dense screen loses nothing it
-			// showed; a screen of density 1 keeps the same buffers.
-			const density = Math.max(1, globalThis.devicePixelRatio || 1);
-			occlusion = new SSAO2RenderingPipeline(
-				"ford-ao",
-				scene,
-				0.5 / density,
-				[camera],
-				density > 1 ? new GeometryBufferRenderer(scene, 0.5 / density) : false,
-			);
-		} catch (error) {
-			// Ambient occlusion is a finish, not a requirement.
-			console.warn("Ambient occlusion unavailable", error);
-		}
-		if (occlusion) {
-			occlusion.radius = 1.4;
-			occlusion.totalStrength = 1.1;
-			occlusion.samples = 16;
-			occlusion.maxZ = 160;
-		}
+		const occlusion = createOcclusion(scene, camera);
 		// Depth of field keeps what the camera looks at sharp and blurs the background. Babylon measures
 		// focus in millimetres; a focal length proportional to the focus distance gives the same blur at
 		// every zoom: a soft blur that grows with distance, half of its full strength far behind.
