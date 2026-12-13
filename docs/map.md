@@ -42,7 +42,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-combat.ts](../src/app/region-combat.ts) +test
 - [src/app/region-company.ts](../src/app/region-company.ts)
 - [src/app/region-exploring.ts](../src/app/region-exploring.ts) +test
-- [src/app/region-journal.ts](../src/app/region-journal.ts)
+- [src/app/region-journal.ts](../src/app/region-journal.ts) +test
 - [src/app/region-loot-session.ts](../src/app/region-loot-session.ts) +test
 - [src/app/region-messages.ts](../src/app/region-messages.ts)
 - [src/app/region-orders.scenario.test.ts](../src/app/region-orders.scenario.test.ts)
@@ -312,6 +312,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/item-icons.ts](../src/ui/item-icons.ts)
 - [src/ui/item-labels.ts](../src/ui/item-labels.ts)
 - [src/ui/item-tile.ts](../src/ui/item-tile.ts)
+- [src/ui/journal-screen.css](../src/ui/journal-screen.css)
 - [src/ui/load-detail.ts](../src/ui/load-detail.ts)
 - [src/ui/load-list.ts](../src/ui/load-list.ts) +test
 - [src/ui/load-menu.css](../src/ui/load-menu.css)
