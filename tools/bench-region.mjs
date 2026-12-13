@@ -15,6 +15,14 @@ const near = options.includes("--near");
 const still = options.includes("--static");
 // --cpuprofile records the main thread over the measured frames and prints the functions that took the most time.
 const cpuProfile = options.includes("--cpuprofile");
+// --dpr=N sets the device pixel ratio: 2 draws a page as a Retina screen does, with four times the pixels.
+const pixelRatio = Number(
+	options.find((option) => option.startsWith("--dpr="))?.slice(6) ?? 1,
+);
+// --settle=S waits S seconds at the first view before measuring, so the first tiles have streamed in.
+const settle = Number(
+	options.find((option) => option.startsWith("--settle="))?.slice(9) ?? 0,
+);
 // --size=WxH sets the page size, 1920x1080 by default.
 const sized = options
 	.find((option) => option.startsWith("--size="))
@@ -51,6 +59,10 @@ const modes = {
 	vegetation: "flora",
 	shadows: "shadows",
 	post: "ssao,bloom,dof",
+	// One post-processing effect off at a time, to tell their costs apart.
+	ssao: "ssao",
+	bloom: "bloom",
+	dof: "dof",
 };
 const regionViews = [
 	{ x: 1030, z: 1030, distance: 22, yaw: Math.PI / 2, pitch: 0.84 },
@@ -78,6 +90,7 @@ const stats = (values) => ({
 async function open(mode, viewport, colorScheme, capture = false) {
 	const page = await browser.newPage({
 		viewport,
+		deviceScaleFactor: pixelRatio,
 		colorScheme,
 		reducedMotion: near ? "no-preference" : "reduce",
 	});
@@ -143,6 +156,12 @@ try {
 	for (const mode of capturesOnly ? [] : routeModes) {
 		if (!Object.hasOwn(modes, mode)) throw new Error(`Unknown pass: ${mode}`);
 		const page = await open(mode, size, "light");
+		if (settle) {
+			await page.evaluate((views) => {
+				window.kinfallRegionProfile.view = views[0];
+			}, views);
+			await page.waitForTimeout(settle * 1000);
+		}
 		const session = cpuProfile
 			? await page.context().newCDPSession(page)
 			: undefined;

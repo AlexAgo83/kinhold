@@ -257,3 +257,19 @@ The local before-and-after runs used the compact route, high preset and Chromium
 The full pass's combined per-frame grass, trees and flora submission CPU moved from 6.3 / 19.2 ms to 1 / 1,174.2 ms (median / p95). Active counts changed during the route, so the table describes the submitted workload, including dressing progress. The candidate had zero intervals with more than 16 ms attributed to CPU streaming. Tree submission still stalled in some candidate frames, and the vegetation-hidden ablation was slower on the candidate. Software rasterization and asynchronous waits dominate these wall times.
 
 The local artifacts `region-final-before.json` and `region-final-after.json` include the systems for every sampled frame and a separate list of all frames over 16 ms. The local `region-timing-baseline.patch` applies the instrumentation to the checkout before the scheduling and batching changes. Repeat that instrumented baseline and the candidate at 1920 × 1080 on the RTX A2000 class. Check that the full-pass wall p95 is under 16 ms, the median has stayed at or below the hardware baseline, vegetation CPU is at most half the baseline, and the vegetation transitions preserve the default view.
+
+## The region on a Retina MacBook (M-2213, M-2216)
+
+`tools/bench-region.mjs --static --settle=40 --size=1512x945 --dpr=2` on the operator's MacBook (Apple M3 Pro, Chrome,
+ANGLE on Metal), camera still at the bench's first view, 3024 x 1890 pixels drawn. On Metal the GPU timer reads more
+than the frame itself (80 ms of GPU in a 27 ms frame): read the frame time, and the gain when a pass is turned off.
+
+| Run (frame median) | Full | Occlusion off | Depth of field off | Bloom off |
+| --- | ---: | ---: | ---: | ---: |
+| Before M-2216 | 26.9 ms | 17.3 ms | 22.9 ms | 25.5 ms |
+| Occlusion at half the CSS pixels, its own depth and normals at that size | 20.5 ms | 15.7 ms | 13.1 ms | |
+
+The ambient occlusion read a depth and normal pass of the whole scene at the Retina size: it now draws its own at
+half the screen's CSS pixels, as on a screen of density 1, where nothing changes. The depth of field is the next cost
+(about 7 ms on this screen). On the capture host's RTX A2000 at the same density the whole frame takes 10.7 ms once the
+first tiles have streamed in (6.3 ms CPU, 6.3 ms GPU).
