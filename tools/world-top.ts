@@ -5,8 +5,13 @@
  */
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
-import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
+import {
+	biomeWeightsAt,
+	coarseHeightAt,
+	riverBeds,
+} from "../src/sim/world/coarse-field";
 import { islandLand } from "../src/sim/world/island";
+import { riverSegments, waterways } from "../src/sim/world/polylines";
 import {
 	places,
 	planMaxX,
@@ -77,6 +82,54 @@ for (let row = 1; row < height - 1; row++)
 			pixels[at + 2] = 38;
 		}
 	}
+// The rivers: every segment of the waterways, drawn as a blue line.
+const waters = waterways(seed);
+const segments = riverSegments(waters);
+const toColumn = (x: number) => ((x - planMinX) / span) * width;
+const toRow = (y: number) => ((planMinY + span - y) / span) * height;
+for (let k = 0; k < segments.length / 4; k++) {
+	const ax = toColumn(segments[k * 4] as number);
+	const ay = toRow(segments[k * 4 + 1] as number);
+	const bx = toColumn(segments[k * 4 + 2] as number);
+	const by = toRow(segments[k * 4 + 3] as number);
+	const steps = Math.max(
+		1,
+		Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2),
+	);
+	for (let step = 0; step <= steps; step++) {
+		const px = Math.round(ax + ((bx - ax) * step) / steps);
+		const py = Math.round(ay + ((by - ay) * step) / steps);
+		if (px < 0 || py < 0 || px >= width || py >= height) continue;
+		for (const [ox, oy] of [
+			[0, 0],
+			[1, 0],
+			[0, 1],
+		] as const) {
+			const cx = px + ox;
+			const cy = py + oy;
+			if (cx >= width || cy >= height) continue;
+			const at = cy * (width * 3 + 1) + 1 + cx * 3;
+			pixels[at] = 52;
+			pixels[at + 1] = 120;
+			pixels[at + 2] = 176;
+		}
+	}
+}
+const beds = riverBeds(seed);
+let falling = 0;
+for (const line of beds.lines) {
+	let ok = true;
+	for (let k = line.first; k < line.first + line.count; k++)
+		if (
+			(beds.end[k] as number) > (beds.start[k] as number) + 1e-6 &&
+			k >= line.first + line.divide
+		)
+			ok = false;
+	if (ok) falling++;
+}
+console.log(
+	`CHECK seed ${seed}: ${beds.lines.length} river lines, ${falling} with a bed that never rises after its divide`,
+);
 let allLand = true;
 for (const place of places) {
 	const land = islandLand(seed, place.x, place.y);

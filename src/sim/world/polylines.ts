@@ -160,7 +160,14 @@ export function waterways(seed: number): Waterways {
 	const known = cache.get(seed);
 	if (known) return known;
 	const built = {
-		rivers: buildIndex(seed, riverLines, 0, wanderRiver, riverReach, true),
+		rivers: buildIndex(
+			seed,
+			[...riverLines, ...seededLines(seed)],
+			0,
+			wanderRiver,
+			riverReach,
+			true,
+		),
 		roads: buildIndex(
 			seed,
 			roadLines,
@@ -435,6 +442,34 @@ export function useRiverRelief(
 	riverRelief = relief;
 }
 
+/**
+ * The control points of the Great river that a tributary may join, with the hash key their own moves use,
+ * so that a tributary ending on one of them is moved to the very same place (no gap at the confluence).
+ */
+export type JoinTarget = { point: Point; key: number };
+export const joinTargets: readonly JoinTarget[] = riverLines
+	.slice(0, 2)
+	.flatMap((line, lineNumber) =>
+		line.map((point, at): JoinTarget => ({ point, key: lineNumber * 64 + at })),
+	)
+	.filter(({ point }) => fade(point[0], point[1]) >= 1);
+
+/** A river line drawn from the seed, and the key of the Great river control point its last point is joined to, if any. */
+export type SeededRiver = { line: Line; join?: number };
+let seededRivers: ((seed: number) => SeededRiver[]) | undefined;
+export function useSeededRivers(draw: (seed: number) => SeededRiver[]) {
+	seededRivers = draw;
+}
+const joinKeys = new WeakMap<Line, number>();
+function seededLines(seed: number): Line[] {
+	const lines: Line[] = [];
+	for (const { line, join } of seededRivers?.(seed) ?? []) {
+		if (join !== undefined) joinKeys.set(line, join);
+		lines.push(line);
+	}
+	return lines;
+}
+
 /** The routed course of each line, kept because roads are indexed twice (road reach and grade reach) from the same routes. */
 const routedLines = new Map<string, Point[]>();
 
@@ -453,7 +488,11 @@ export function buildIndex(
 	lines.forEach((line, lineNumber) => {
 		const shifted = line.map(([x, y], point): Point => {
 			const strength = fade(x, y) * shiftReach * 2;
-			const key = (firstLine + lineNumber) * 64 + point;
+			const joinKey = joinKeys.get(line);
+			const key =
+				joinKey !== undefined && point === line.length - 1
+					? joinKey
+					: (firstLine + lineNumber) * 64 + point;
 			return [
 				x + (hashUnit(seed, layerShift, key, 0) - 0.5) * strength,
 				y + (hashUnit(seed, layerShift, key, 1) - 0.5) * strength,
