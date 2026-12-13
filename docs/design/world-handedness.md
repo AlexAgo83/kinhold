@@ -210,8 +210,10 @@ The operator asked for the Broad map east-right. The field and the Broad flip to
 
 Captures with `tools/capture.sh <branch> handedness` (seed 11 start, camera 60 m out at 35 degrees, then the Broad map): [map before](world-map/handedness-map-before.png), [map after](world-map/handedness-map-after.png), [north before](world-map/handedness-north-before.png), [north after](world-map/handedness-north-after.png), [west before](world-map/handedness-west-before.png), [west after](world-map/handedness-west-after.png). On the map, Furrow Market (east of the start) is now right of the company. In the field the trees, their shadows and the route dots fall where the mirror image of the old view puts them.
 
+Checked afterwards on a close view of the company facing east (`handedness-company`): the after view is the mirror image of the before one, with the river and hills to the north now on the left. The shadows at 10:00 now fall back and to the left, towards the west-north-west, as the morning sun in the east-south-east puts them; before the flip they fell to the right, mirrored. The figures and the small plants around them are all drawn, and nothing reads reflected on the figures at that distance. The compass needle's CSS transform was not readable from the capture, as the rotation sits on another element.
+
 Not checked, or seen but not settled:
-- Models loaded through glTF into the left-handed scene get Babylon's handedness root; flora bakes it into its vertices, so plants are drawn reflected left to right (invisible on trees, still to check on asymmetric objects, figures' hands and held items).
+- Models loaded through glTF into the left-handed scene get Babylon's handedness root, which converts them so they look as authored; flora bakes that root into its vertices, which should keep the same look. Still to check on an asymmetric object and on held items close up.
 - In one run the farthest trees and some small dark plants were missing from the first and third bearings; a second run showed the north trees. It reads as streaming that had not finished, not proven.
 - Sun and sky discs, wind on grass and rain, and the compass needle sign were not measured.
 - The `mirrored` switch is kept for comparisons; removing it is the last step once the points above are settled.
