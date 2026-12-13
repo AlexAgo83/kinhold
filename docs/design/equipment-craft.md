@@ -232,3 +232,23 @@ Ratios are what a helmet model must match; the game head is taller than a real o
   sized like the iron skullcap with the skull face on the front. https://en.wikipedia.org/wiki/Horned_helmet.
 - Not found: an orthographic profile drawing of the Gjermundbu helmet (its scheme is credited to the Museum of Cultural
   History, Oslo, https://sagy.vikingove.cz/en/the-helmet-from-gjermundbu/) and any apex angle. Fetch those before the next nasal helm.
+
+### Research pass 2, details read from the pages themselves
+
+- Gjermundbu helmet: round crown made of four triangular plates under a brow band 6 cm high (64 to 66 cm round), a spectacle
+  guard, mail rings round the lower edge; 14 pieces and at least 33 rivets; about a third of the original survives. No
+  published height or width. https://sagy.vikingove.cz/en/the-helmet-from-gjermundbu/, https://en.wikipedia.org/wiki/Gjermundbu_helmet.
+  So a Viking helmet is a rounded cap, not a cone: the cone is the Norman and Bayeux type.
+- Olomouc nasal helm, 11th to 12th century: 26.2 by 19 by 22.3 cm, 1.3 kg, forged iron, a conical bowl, a small hook at the end of
+  the nasal for a mail coif. https://www.khm.at/en/artworks/nasalhelm-372805.
+- Nasal helms come in three shapes: tall conical (the Bayeux silhouette), rounded and lower, and segmented with riveted bands;
+  one-piece skulls replaced the segmented ones. Metal is thickest at the rim and thinnest at the top. A decorative brow band is
+  3.3 cm wide on the Nemiya helm. The nasal must stand clear of the nose.
+  https://larpshopkeeper.com/blogs/articles/nasal-helmet-norman-viking-larp.
+- Cervelliere: a hemispherical, close-fitting skullcap of iron or steel, worn alone or over or under a mail coif; a great helm
+  goes over it. https://en.wikipedia.org/wiki/Cervelliere. So it has a round crown, not a point.
+- Arming cap: a padded version of the civilian coif, fitted to the head, ear lappets tied under the chin with a knot, gathered at
+  the temple, a centre seam. https://rowantreeworkshop.com.au/mans-coif-12th-14th-centuries/2018/.
+
+What this changes in the models: the iron skullcap is a hemisphere (no point, no heavy ribs), the Viking-type helm is a rounded
+cap with a 6 cm brow band, only the Norman type is a cone, the coif follows the arming cap's close fit.
