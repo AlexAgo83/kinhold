@@ -12,6 +12,7 @@ import type { MapPoint } from "../sim/point";
 import { heeds } from "../sim/recruit";
 import { residentSite } from "../sim/resident";
 import { campSizeOf } from "../sim/resident-camp";
+import { swims } from "../sim/swim";
 import { raining } from "../sim/weather";
 import { generateCoarseField } from "../sim/world/coarse-field";
 import {
@@ -531,6 +532,7 @@ export async function startRegionSession(
 				arrivalSeed: window.kinfallTestClock?.arrivalSeed,
 				atStart: window.kinfallTestClock?.atStart,
 				byWater: window.kinfallTestClock?.byWater,
+				swims,
 				layWildLoot: loaded?.loot
 					? undefined
 					: (ground, shift) => {
