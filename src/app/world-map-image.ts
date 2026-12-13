@@ -1,6 +1,7 @@
 // The picture of the world map: the terrain of a seed painted once, the fog of exploration composed over it.
 // The raster is composed in plan order, then drawn with east to the left.
 
+import { seaLevel } from "../sim/world/island";
 import { waterways } from "../sim/world/polylines";
 import {
 	type BiomeId,
@@ -10,6 +11,7 @@ import {
 } from "../sim/world/world-plan";
 import { type Explored, exploredCount } from "../sim/world-explored";
 import { type Field, planExtent } from "./world-field";
+import { contourSegments } from "./world-map-contours";
 import { fogSide, paintFog } from "./world-map-image-fog";
 import { strokeSegments } from "./world-map-image-lines";
 
@@ -43,6 +45,19 @@ const stone: readonly number[] = [232, 228, 216];
 const stoneFrom = 220;
 const stoneOver = 320;
 const stoneShare = 0.55;
+/** The sea: a blue that deepens a little with the depth under the sea level (M-2169). */
+const seaInk: readonly number[] = [132, 168, 188];
+const deepInk: readonly number[] = [98, 138, 164];
+
+/** The coast, a fine line every 100 m of height and a stronger one every 500 m, as topographic maps draw them. */
+const coastInk = { colour: [38, 96, 128], width: 1.6, opacity: 0.9 } as const;
+const contourInk = {
+	colour: [120, 92, 60],
+	width: 0.8,
+	opacity: 0.32,
+} as const;
+const indexInk = { colour: [120, 92, 60], width: 1.1, opacity: 0.5 } as const;
+const contourLevels = Array.from({ length: 14 }, (_, k) => (k + 1) * 100);
 
 const riverInk = { colour: [52, 140, 164], width: 3, opacity: 0.95 } as const;
 const roadInk = { colour: [104, 72, 50], width: 1.9, opacity: 0.95 } as const;
@@ -75,6 +90,16 @@ function cellLook(field: Field) {
 			const stoneWeight =
 				stoneShare *
 				clamp(((height[index] ?? 0) - stoneFrom) / stoneOver, 0, 1);
+			if ((height[index] ?? 0) < seaLevel) {
+				// Open water takes no biome colour and no relief shading.
+				const deep = clamp((seaLevel - (height[index] ?? 0)) / 20, 0, 1);
+				shade[index] = 1;
+				for (let channel = 0; channel < 3; channel++)
+					colour[index * 3 + channel] =
+						(seaInk[channel] ?? 0) +
+						((deepInk[channel] ?? 0) - (seaInk[channel] ?? 0)) * deep;
+				continue;
+			}
 			for (let channel = 0; channel < 3; channel++) {
 				let blended = 0;
 				let total = 0;
@@ -163,6 +188,14 @@ export function paintTerrain(
 	const zoom =
 		Math.max(0.5, side / mapSide) *
 		clamp(Math.sqrt(wholeBroad.extent / window.extent), 1, 6);
+	const lines = contourSegments(field, [seaLevel, ...contourLevels]);
+	for (const [k, segments] of lines.entries()) {
+		const ink = k === 0 ? coastInk : k % 5 === 0 ? indexInk : contourInk;
+		strokeSegments(pixels, side, segments, window, {
+			...ink,
+			width: ink.width * zoom,
+		});
+	}
 	strokeSegments(pixels, side, waters.rivers.segments, window, {
 		...riverInk,
 		width: riverInk.width * zoom,
