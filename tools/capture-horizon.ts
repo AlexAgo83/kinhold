@@ -14,15 +14,15 @@ const views = [
 		camera: { zoom: 120, pitch: 58 * degrees, yaw: 90 * degrees },
 	},
 	{
-		// Saltmeadow's east shore on seed 11: ground at 2 m, then the beach into the sea (M-2162).
-		name: "sea-east",
-		at: { x: 19350, y: 0 },
-		camera: { zoom: 120, pitch: 58 * degrees, yaw: 90 * degrees },
+		// The north shore of seed 11: ground at 73 m, then the beach into the sea (M-2162).
+		name: "sea-north",
+		at: { x: 6144, y: -13150 },
+		camera: { zoom: 120, pitch: 58 * degrees, yaw: 0 },
 	},
 	{
-		name: "sea-wide",
-		at: { x: 19200, y: 0 },
-		camera: { zoom: 120, pitch: 25 * degrees, yaw: 90 * degrees },
+		name: "sea-north-wide",
+		at: { x: 6144, y: -13150 },
+		camera: { zoom: 120, pitch: 25 * degrees, yaw: 0 },
 	},
 	{
 		name: "lanternfell-3km",
@@ -49,6 +49,15 @@ export async function horizonShots(
 				{ timeout: 120_000 },
 			)
 			.toBeGreaterThan(1);
+		// Wait until the detail tiles stop arriving, so a patch of coarse ground is told from real ground.
+		let last = -1;
+		for (let wait = 0; wait < 20; wait++) {
+			const now = Number(await canvas.getAttribute("data-detail-tiles"));
+			if (now === last) break;
+			last = now;
+			await page.waitForTimeout(3_000);
+		}
+		console.log(`CHECK horizon ${name}: ${last} detail tiles`);
 		if (name === "lanternfell-3km") {
 			// A saved tilt is not kept on load: tilt the free camera down to the horizon with a real middle drag
 			// upward, as a player would (2 pixels a degree past the lowest tilt, which clamps at 2 degrees).
