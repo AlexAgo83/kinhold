@@ -7,6 +7,7 @@ import {
 	waterways,
 } from "./polylines";
 import { startBlend, startSquareDistance } from "./start-square";
+import { standingWater } from "./waters";
 
 /**
  * L3 of the procedural Broad: how thickly each kind of plant grows at a point (world-generation.md,
@@ -172,6 +173,7 @@ export function createDressing(seed: number): Dressing {
 		blocked(x, y) {
 			// The start square plants by its own river (the start river), not by the plan's waterways.
 			if (startSquareDistance(x, y) === 0) return false;
+			if (standingWater(seed, x, y)) return true;
 			waters ??= waterways(seed);
 			return (
 				riverDistanceSquared(waters, x, y) < riverClear * riverClear ||
