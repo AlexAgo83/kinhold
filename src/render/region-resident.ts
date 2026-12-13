@@ -8,6 +8,7 @@ import type { ResidentView } from "../sim/resident";
 import { campfire } from "./campfire";
 import { bodyOnScreen, type Project } from "./field-picking";
 import type { fordPawnModels } from "./ford-pawns";
+import { swimmerHeight, swimPose, swimSink, type Water } from "./swimmers";
 
 /** What a resident wears: a shirt, braies and boots, as the raiders' plainest. */
 const garments = new Set(["shirt", "braies", "ridingBoots"]);
@@ -48,6 +49,8 @@ export function regionResident(
 	scene: Scene,
 	makePawn: ReturnType<typeof fordPawnModels>,
 	height: (x: number, z: number) => number,
+	/** Deep water: a resident in it swims at the surface (see `swimmers.ts`). */
+	water?: Water,
 ) {
 	const root = new TransformNode("residents", scene);
 	const fire = campfire(scene, height);
@@ -97,7 +100,14 @@ export function regionResident(
 				figures.set(view.index, figure);
 			}
 			const before = figure.node.position.clone();
-			figure.node.position.set(view.x, height(view.x, view.y), view.y);
+			const swim = swimmerHeight(
+				view.dead ? undefined : water,
+				height,
+				view.x,
+				view.y,
+				swimSink.figure,
+			);
+			figure.node.position.set(view.x, swim.y, view.y);
 			figure.node.rotation.y = view.heading;
 			figure.bed.position.set(
 				view.bed.x,
@@ -112,7 +122,12 @@ export function regionResident(
 				figure.node.position.x - before.x,
 				figure.node.position.z - before.z,
 			);
-			figure.pawn.pose(view.pose, step, reduced, moved);
+			figure.pawn.pose(
+				swim.afloat ? swimPose(moved > 1e-4) : view.pose,
+				step,
+				reduced,
+				moved,
+			);
 		}
 		// One fire for the camp: it burns while any resident's burns.
 		fire(

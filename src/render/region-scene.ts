@@ -95,6 +95,8 @@ export async function startRegionScene(
 		arrivalSeed?: number;
 		/** A new game starts at the region's start instead, by the river. */
 		atStart?: boolean;
+		/** Whether water this deep is swum: the simulation's rule, for the figures that are not members. */
+		swims?: (depth: number) => boolean;
 	},
 ) {
 	const engine = new Engine(canvas, true, { limitDeviceRatio: 2 }, true);
@@ -203,9 +205,14 @@ export async function startRegionScene(
 		loadGameItems(scene),
 	]);
 	const makePawn = fordPawnModels(scene, woman, wolf, [woman, man], deer);
-	const pack = regionPack(canvas, scene, makePawn, height);
+	// Hostiles, deer and residents in deep water swim at its surface; the rule is the simulation's.
+	const water = {
+		afloat: (x: number, z: number) => game.swims?.(depth(x, z)) ?? false,
+		surface,
+	};
+	const pack = regionPack(canvas, scene, makePawn, height, water);
 	const fire = campfire(scene, height);
-	const resident = regionResident(canvas, scene, makePawn, height);
+	const resident = regionResident(canvas, scene, makePawn, height, water);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const member = (
 		{ look, seed, spawn, orders }: CompanyFigure,
