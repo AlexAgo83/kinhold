@@ -54,9 +54,9 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 	expect(sums).toEqual([
 		// M-2150 moved the highland tile inland (4,8): its old place (-7,12) lies in the sea of the island.
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
-		{ heights: 334753164, pixels: 1042812609 },
-		{ heights: 1257127314, pixels: 197903569 },
-		{ heights: 3970303852, pixels: 2082721293 },
+		{ heights: 334753164, pixels: 1759774668 },
+		{ heights: 1257127314, pixels: 98569829 },
+		{ heights: 3970303852, pixels: 3831687424 },
 	]);
 });
 

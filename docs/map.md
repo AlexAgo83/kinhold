@@ -254,6 +254,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/determinism.test.ts](../src/sim/world/determinism.test.ts)
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
 - [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
+- [src/sim/world/ground-rock.ts](../src/sim/world/ground-rock.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
 - [src/sim/world/island.ts](../src/sim/world/island.ts) +test +scenario
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
@@ -495,6 +496,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/repository-files.mjs](../tools/repository-files.mjs)
 - [tools/road-grade.ts](../tools/road-grade.ts)
 - [tools/road-slope.mjs](../tools/road-slope.mjs)
+- [tools/rock-share.ts](../tools/rock-share.ts)
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
 - [tools/service-worker.js](../tools/service-worker.js)
 - [tools/settings-playlist.browser.spec.ts](../tools/settings-playlist.browser.spec.ts)

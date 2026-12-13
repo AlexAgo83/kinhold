@@ -200,7 +200,7 @@ test("an Ochre Steps ravine tile keeps its golden checksums", () => {
 	expect({
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
-	}).toEqual({ heights: 958791504, pixels: 2632597335 });
+	}).toEqual({ heights: 958791504, pixels: 3037170607 });
 });
 
 test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {

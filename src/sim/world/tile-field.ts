@@ -10,6 +10,13 @@ import {
 	encodeHeight,
 	type HeightRange,
 } from "./coarse-field";
+import {
+	altitudeEarth,
+	rockAltStart,
+	rockBed,
+	rockShare,
+	rockSlopeStart,
+} from "./ground-rock";
 import { fillFractalNoiseGrid } from "./noise";
 import {
 	bedReach,
@@ -153,6 +160,9 @@ type Lattice = {
 	height: Float64Array;
 	amplitude: Float64Array;
 	lean: Float64Array;
+	/** The slope and the height from which rock starts, blended by the biome weights (ground-rock.ts). */
+	rockSlope: Float64Array;
+	rockAlt: Float64Array;
 	/** Per profile: the weight of its biome and the value of its own mask at the lattice points. */
 	profileWeight: Float64Array[];
 	profileMask: Float64Array[];
@@ -366,12 +376,21 @@ export function generateTile(
 			const earth = Math.min(lean + steep * (1 - lean), 1);
 			const index = row * grid + column;
 			heights[index] = encodeHeight(height, heightRange);
-			let worn = earth;
-			let bed = 0;
+			// Rock and scree take the pebble layer where the ground is steep or high, and altitude wears the meadow.
+			const rockSlopeHere = bilinear(lattice.rockSlope);
+			const rockAltHere = bilinear(lattice.rockAlt);
+			const rock = rockShare(
+				rockSlopeHere,
+				rockAltHere,
+				Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+				height,
+			);
+			let worn = earth + (1 - earth) * altitudeEarth(rockAltHere, height);
+			let bed = rock * rockBed;
 			if (salty) {
 				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
 				saltAt(lattice);
-				bed = salt.crust * crustBed;
+				bed = Math.max(bed, salt.crust * crustBed);
 			}
 			if (riverSquared && roadSquared) {
 				const road = roadSquared[at] as number;
@@ -408,6 +427,8 @@ function coarseLattice(
 	const height = new Float64Array(count);
 	const amplitude = new Float64Array(count);
 	const lean = new Float64Array(count);
+	const rockSlope = new Float64Array(count);
+	const rockAlt = new Float64Array(count);
 	const profileWeight = profiles.map(() => new Float64Array(count));
 	const profileMask = profiles.map(() => new Float64Array(count));
 	const profileRelief = profiles.map(() => new Float64Array(count));
@@ -449,13 +470,19 @@ function coarseLattice(
 				ravineCells[index] = ravineWithin(ravines, x, y, coarseCell) ? 1 : 0;
 			let swing = 0;
 			let tilt = 0;
+			let slopeStart = 0;
+			let altStart = 0;
 			for (let k = 0; k < 4; k++) {
+				slopeStart += (weights[k] as number) * (rockSlopeStart[k] as number);
+				altStart += (weights[k] as number) * (rockAltStart[k] as number);
 				if (k !== profiledBiome)
 					swing += (weights[k] as number) * (detailAmplitude[k] as number);
 				tilt += (weights[k] as number) * (earthLean[k] as number);
 			}
 			amplitude[index] = swing;
 			lean[index] = tilt;
+			rockSlope[index] = slopeStart;
+			rockAlt[index] = altStart;
 			for (let p = 0; p < profileCount; p++) {
 				const weight = weights[profileBiome[p] as number] as number;
 				(profileWeight[p] as Float64Array)[index] = weight;
@@ -480,6 +507,8 @@ function coarseLattice(
 		height,
 		amplitude,
 		lean,
+		rockSlope,
+		rockAlt,
 		profileWeight,
 		profileMask,
 		profileRelief,
