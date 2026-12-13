@@ -198,3 +198,20 @@ What was measured on the NVIDIA card (renderer `ANGLE (Microsoft Corporation, D3
 - Even with the normal map off, 10 percent of the lower half differs: a second cause, not yet isolated (candidates: the grass and ground-cover shading, the ground colour mixing, the sky light).
 
 Not done in this slice and moved on: figures, flora, hand-held items and picking (the figure bones all read as one point at rest, so the anchor check built for it was removed; the next slice measures on the posed figure in the running game, through the screen positions of the hands), then the remaining slices 4 to 8 above. The default is unchanged: `mirrored` draws exactly as before.
+
+## East on the right (M-2231)
+
+The operator asked for the Broad map east-right. The field and the Broad flip together, so the standard handedness is now the default; `?handedness=mirrored` brings back the old view for comparisons only.
+
+- Field camera ([ford-camera.ts](../../src/render/ford-camera.ts)): screen right is `(cos(yaw), -sin(yaw))` in the standard world, so a right pan facing north goes east, and `direction` uses the same basis. The orbit drag is grab-to-orbit: a rightward drag turns the camera left, so the ground follows the pointer. The turn keys keep their plan bearings: turning right from north faces east.
+- Broad ([world-map-view.ts](../../src/app/world-map-view.ts), [world-map-session.ts](../../src/app/world-map-session.ts), [world-map-image.ts](../../src/app/world-map-image.ts), [world-map-image-labels.ts](../../src/app/world-map-image-labels.ts), [world-map-camera.ts](../../src/app/world-map-camera.ts)): the picture is drawn as laid out (no reflection), from its north-west corner; plan-to-pixel, its inverse and the drag use east-right; the company arrow points east-right; the cone lists its left edge first as seen in the game.
+- Sound: the audio engine already negated z for a left-handed world, so the field's sound was mirrored against the screen until now and matches it after the flip; nothing changed there.
+- Tests and browser checks that pinned east-left now pin east-right; the strategic and free cardinal sweeps expect the grab-to-orbit yaw.
+
+Captures with `tools/capture.sh <branch> handedness` (seed 11 start, camera 60 m out at 35 degrees, then the Broad map): [map before](world-map/handedness-map-before.png), [map after](world-map/handedness-map-after.png), [north before](world-map/handedness-north-before.png), [north after](world-map/handedness-north-after.png), [west before](world-map/handedness-west-before.png), [west after](world-map/handedness-west-after.png). On the map, Furrow Market (east of the start) is now right of the company. In the field the trees, their shadows and the route dots fall where the mirror image of the old view puts them.
+
+Not checked, or seen but not settled:
+- Models loaded through glTF into the left-handed scene get Babylon's handedness root; flora bakes it into its vertices, so plants are drawn reflected left to right (invisible on trees, still to check on asymmetric objects, figures' hands and held items).
+- In one run the farthest trees and some small dark plants were missing from the first and third bearings; a second run showed the north trees. It reads as streaming that had not finished, not proven.
+- Sun and sky discs, wind on grass and rain, and the compass needle sign were not measured.
+- The `mirrored` switch is kept for comparisons; removing it is the last step once the points above are settled.

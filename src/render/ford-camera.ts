@@ -1,4 +1,5 @@
 import type { MapPoint } from "../sim/point";
+import { type WorldHandedness, worldHandedness } from "./world-handedness";
 
 const fieldLimit = 25;
 const minimum = 5;
@@ -38,7 +39,10 @@ export function createFordCamera(
 	side: number,
 	reducedMotion: boolean,
 	minimumPosition = 0,
+	handedness: WorldHandedness = worldHandedness(),
 ) {
+	// Screen right is plan east at bearing 0 in the standard world, plan west in the mirrored one (M-2231).
+	const east = handedness === "standard" ? 1 : -1;
 	let attached = false;
 	let focus = { ...initial };
 	let distance = 14;
@@ -71,7 +75,7 @@ export function createFordCamera(
 	function move(dx: number, dy: number) {
 		attached = false;
 		// dx: screen right, dy: screen down, in metres.
-		const right = { x: -Math.cos(yaw), y: Math.sin(yaw) };
+		const right = { x: east * Math.cos(yaw), y: -east * Math.sin(yaw) };
 		const forward = { x: Math.sin(yaw), y: Math.cos(yaw) };
 		focus = {
 			x: clamp(focus.x + right.x * dx - forward.x * dy, minimumPosition, side),
@@ -198,7 +202,8 @@ export function createFordCamera(
 		},
 		/** Drag rotation in pixels; in the free camera a vertical drag tilts it. */
 		orbit(dx: number, dy = 0) {
-			yawGoal += dx * 0.008;
+			// The ground follows the pointer, as if grabbed: in the standard world a rightward drag turns left.
+			yawGoal -= east * dx * 0.008;
 			if (free)
 				freePitch = clamp(freePitch + dy * 0.005, 2 * degrees, 85 * degrees);
 			needsFrame = true;
@@ -230,8 +235,14 @@ export function createFordCamera(
 		},
 		direction(horizontal: number, vertical: number) {
 			return {
-				x: Math.round(Math.cos(yaw) * -horizontal + Math.sin(yaw) * vertical),
-				y: Math.round(Math.sin(yaw) * horizontal + Math.cos(yaw) * vertical),
+				x:
+					Math.round(
+						east * Math.cos(yaw) * horizontal + Math.sin(yaw) * vertical,
+					) || 0,
+				y:
+					Math.round(
+						-east * Math.sin(yaw) * horizontal + Math.cos(yaw) * vertical,
+					) || 0,
 			};
 		},
 		frameFight(_points: readonly MapPoint[]) {},

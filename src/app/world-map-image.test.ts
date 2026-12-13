@@ -180,7 +180,7 @@ describe("the labels of the map", () => {
 		expect(toMapPixel(22528, planMinY)).toEqual({ px: mapSide, py: mapSide });
 	});
 
-	it("puts place anchors on the mirrored picture without changing their text", () => {
+	it("puts place anchors on the picture, east to the right (M-2231)", () => {
 		const labels = mapLabels({
 			explored: createExplored(),
 			places: createPlaceStates(),
@@ -190,7 +190,7 @@ describe("the labels of the map", () => {
 		expect(labels).toContainEqual({
 			kind: "place",
 			text: "worldPlaceFurrowMarket",
-			px: mapSide - px,
+			px,
 			py,
 			state: "heard",
 		});

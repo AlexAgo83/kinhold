@@ -34,6 +34,7 @@ import {
 	settleFrames,
 	walkEastShots,
 } from "./capture-generated-tile";
+import { handednessShots } from "./capture-handedness";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
 import { horizonShots } from "./capture-horizon";
 import { deerScaleShots, huntShots } from "./capture-hunt";
@@ -107,6 +108,7 @@ const moving = [
 	"horizon",
 	"shore",
 	"river-steps",
+	"handedness",
 	"swim",
 	"biome-light",
 	"biome-light-dusk",
@@ -145,6 +147,7 @@ async function startGame(page: Page) {
 			"horizon",
 			"shore",
 			"river-steps",
+			"handedness",
 			"swim",
 			"biome-light",
 			"biome-light-dusk",
@@ -205,6 +208,7 @@ async function startGame(page: Page) {
 			"horizon",
 			"shore",
 			"river-steps",
+			"handedness",
 			"swim",
 			"biome-light",
 			"biome-light-dusk",
@@ -864,6 +868,7 @@ const scenarios: Record<
 	horizon: (page, canvas, shot) => horizonShots(page, canvas, shot),
 	shore: (page, canvas, shot) => shoreShots(page, canvas, shot),
 	"river-steps": (page, canvas, shot) => riverStepsShots(page, canvas, shot),
+	handedness: (page, canvas, shot) => handednessShots(page, canvas, shot),
 	swim: (page, canvas, shot) => swimShots(page, canvas, shot),
 	"biome-evening": (page, canvas, shot) =>
 		biomeEveningShots(

@@ -33,7 +33,7 @@ const biomeAnchors: Record<BiomeId, readonly [number, number]> = {
 export type MapLabel = {
 	kind: "biome" | "place";
 	text: string;
-	/** Pixels from the top left corner of the mirrored picture. */
+	/** Pixels from the top left corner of the picture. */
 	px: number;
 	py: number;
 	/** A biome name: whether its ground has been walked. A place: whether it was visited or only heard of. */
@@ -61,7 +61,7 @@ export function mapLabels({
 }: Layout): MapLabel[] {
 	const anchor = (x: number, y: number) => {
 		const { px, py } = toMapPixel(x, y, side, window);
-		return { px: side - px, py };
+		return { px, py };
 	};
 	const labels: MapLabel[] = [];
 	for (const id of biomeIds) {
