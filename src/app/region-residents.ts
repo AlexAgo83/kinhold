@@ -37,6 +37,8 @@ export function lootPlants(
 	start: MapPoint,
 	hostiles: () => MapPoint[] = () => [],
 	hunting?: ResidentWorld["hunting"],
+	/** Water depth over the ground, in metres: residents swim where it is deep. */
+	depth?: (x: number, y: number) => number,
 ): ResidentWorld {
 	const plantOf = (box: LootContainer): Plant => ({
 		id: box.id,
@@ -45,6 +47,7 @@ export function lootPlants(
 	});
 	return {
 		hunting,
+		depth,
 		threats: (from, reach) =>
 			hostiles().filter(
 				(spot) => Math.hypot(spot.x - from.x, spot.y - from.y) <= reach,

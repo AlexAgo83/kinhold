@@ -5,6 +5,7 @@ import { strikeMember } from "./pack-strike";
 import type { MapPoint } from "./point";
 import { seededRandom } from "./random";
 import { pace, type Resident, runFactor, walk } from "./resident-model";
+import { holdToSwim, swimSpeed, swims } from "./swim";
 
 export const huntReach = 100;
 export const foodPerResident = 1;
@@ -23,6 +24,8 @@ export type HuntingGround = {
 	animals(): readonly Dog[];
 	wind(hours: number): number;
 	walkable?(x: number, y: number): boolean;
+	/** Water depth over the ground, in metres: hunter and deer swim in deep water, and no blow is struck there. */
+	depth?(x: number, y: number): number;
 	died?(index: number, deer: Dog, hours: number): void;
 	/** Takes a carcass from the shared world. False if its meat has already been claimed. */
 	take?(index: number): boolean;
@@ -165,6 +168,8 @@ export function stepHunt(
 	const company = [hunter];
 	const targets = deer ? [deer] : [];
 	const next = [trip.nextStrike];
+	const afloat = (point: MapPoint) =>
+		swims(ground.depth?.(point.x, point.y) ?? 0);
 	while (trip.ticks < limit) {
 		const seconds = ++trip.ticks * huntTick;
 		const at = trip.started + seconds / secondsPerHour;
@@ -197,6 +202,11 @@ export function stepHunt(
 			continue;
 		}
 		const wind = ground.wind(at);
+		// Whoever sets out in deep water this tick covers no more than a swimmer.
+		const starts = {
+			hunter: { x: r.x, y: r.y },
+			deer: { x: deer.x, y: deer.y },
+		};
 		hunter.x = r.x;
 		hunter.y = r.y;
 		hunter.gait = "walk";
@@ -233,6 +243,12 @@ export function stepHunt(
 			random,
 			wind,
 		);
+		if (afloat(starts.hunter))
+			holdToSwim(r, starts.hunter, swimSpeed({ kind: "person" }), huntTick);
+		if (afloat(starts.deer))
+			holdToSwim(deer, starts.deer, swimSpeed(deer), huntTick);
+		hunter.x = r.x;
+		hunter.y = r.y;
 		if (events.length) {
 			ground.died?.(trip.target, deer, at);
 			continue;
@@ -244,7 +260,16 @@ export function stepHunt(
 		)
 			continue;
 		next[0] = trip.nextStrike;
-		const strike = strikeMember(targets, hunter, 0, seconds, random, at, next);
+		const strike = strikeMember(
+			targets,
+			hunter,
+			0,
+			seconds,
+			random,
+			at,
+			next,
+			afloat,
+		);
 		trip.nextStrike = next[0] ?? 0;
 		if (strike?.type === "strike" && strike.hit) {
 			trip.phase = "follow";

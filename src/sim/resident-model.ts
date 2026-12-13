@@ -81,6 +81,8 @@ export type ResidentWorld = {
 	/** The hostile animals within `reach` metres of a point, where they stand. */
 	threats(from: MapPoint, reach: number): MapPoint[];
 	hunting?: HuntingGround;
+	/** Water depth over the ground, in metres: a resident in deep water swims, slowly (see `swims`). */
+	depth?(x: number, y: number): number;
 };
 
 /** A world with nothing to pick and nothing to fear. */
