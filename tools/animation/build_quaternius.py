@@ -26,7 +26,7 @@ from figure_pieces import add_generated_pieces
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
 from garment_cloth import add_cloak_bone, clear_gait, cloak_and_capelet, wool
-from figure_items import clearance, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
+from figure_items import clearance, hang_belts, hang_gear, follow_sheaths, hang_weapons, idle, padded, report_crossings
 from retarget import MAP
 
 FPS = 60
@@ -433,6 +433,7 @@ def build(sex, packs, output, tune=None):
     join([hood, capelet], "garment-hood")
     cloak = objects["garment-cloak"]
     gear = hang_gear(rig, [objects["skin"], objects["skin-head"]], clothes, cloak, sheaths)
+    hang_belts(rig, clothes)
     print("cloak vertices following the sheaths:", follow_sheaths(cloak, rig, sheaths))
     # The cloth pressed under the pack follows the chest, except right over the belt knife below it.
     follow_sheaths(cloak, rig, [gear["pack+cloak"]], reach=0.2)
