@@ -1,6 +1,6 @@
 import { coarseHeightAt } from "./coarse-field";
 import { islandLand } from "./island";
-import { nearestWithin, riverDistanceSquared, waterways } from "./polylines";
+import { nearestWithin, waterways } from "./polylines";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -59,8 +59,14 @@ export function basinLakes(seed: number): BasinLake[] {
 	for (let y = planMinY; y < planMinY + planSpan; y += lattice)
 		for (let x = planMinX; x < planMaxX; x += lattice) {
 			if (!standsOnLand(seed, x, y, radius)) continue;
-			// A river's own valley is a hollow too, and its water is the river's: keep clear of every river.
-			if (riverDistanceSquared(waters, x, y) < (radius * 2) ** 2) continue;
+			// A river's own valley is a hollow too, and its water is the river's: keep clear of every river. Every river
+			// within the clearance counts: the grid cell of the middle lists only those within its reach, about 100 m,
+			// and a lake 85 m over a river 880 m from its middle drowned the river's gorge in walls of water (M-2226).
+			if (
+				nearestWithin(waters.rivers, x, y, radius * 2) <
+				Number.POSITIVE_INFINITY
+			)
+				continue;
 			// A road is not laid through a lake either: every road within the lake's clearance counts, not only
 			// those listed in the grid cell of its middle.
 			if (
