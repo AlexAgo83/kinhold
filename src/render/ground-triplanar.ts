@@ -13,7 +13,7 @@ import { courseThickness } from "./rock-strata";
  */
 
 /** The up component of the normal above which the ground is read from above only (about 23 degrees). */
-export const flatFacing = 0.92;
+const flatFacing = 0.92;
 /** The up component of the normal under which a face takes its blend from the height alone (about 53 degrees). */
 const cliffFacing = 0.6;
 
