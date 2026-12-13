@@ -46,6 +46,7 @@ import {
 } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import { loyalty } from "../sim/recruit";
+import { swimFatiguePerHour } from "../sim/swim";
 import { raining } from "../sim/weather";
 import type { Character } from "../ui/character-creator";
 import type {
@@ -113,6 +114,8 @@ export function fieldCharacterSession(
 	rest: () => RestPose | undefined = () => undefined,
 	/** Whether the character sits by a lit fire: it rests them and lifts their morale (see `camp`). */
 	warm: () => boolean = () => false,
+	/** Whether the character is swimming: it tires them, the more for what they carry (see `swimFatiguePerHour`). */
+	swimming: () => boolean = () => false,
 ) {
 	const profile =
 		saved?.profile ??
@@ -147,6 +150,16 @@ export function fieldCharacterSession(
 			night: isNight(now % HOURS_PER_DAY),
 		});
 		const hours = now - needsHour;
+		if (hours > 0 && swimming())
+			profile.needs.fatigue = Math.min(
+				100,
+				profile.needs.fatigue +
+					swimFatiguePerHour(
+						carriedGrams(inventory, fieldItems),
+						carryLimit(profile.stats.strength.level),
+					) *
+						hours,
+			);
 		if (hours > 0 && warm()) {
 			const comfort = fireComfort(hours);
 			profile.needs.fatigue = Math.max(

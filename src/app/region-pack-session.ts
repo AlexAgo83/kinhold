@@ -759,6 +759,7 @@ export function regionPackSession(
 						view.walkable,
 						windAt(total).direction,
 						session.deerManaged,
+						view.depth,
 					);
 					for (const event of fresh) {
 						popFor(session, dogs, event, health, (member) => ({

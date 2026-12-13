@@ -54,6 +54,7 @@ export function regionCompany(
 				),
 			() => orders?.restPose,
 			() => session.warm?.(index) ?? false,
+			() => orders?.swimming ?? false,
 		);
 		orders = fieldOrders(fieldCharacter.paceFactor, fieldCharacter.complete);
 		const own = orders;
