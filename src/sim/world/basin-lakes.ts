@@ -2,8 +2,8 @@ import { coarseHeightAt } from "./coarse-field";
 import { islandLand } from "./island";
 import {
 	fade,
+	nearestWithin,
 	riverDistanceSquared,
-	roadDistanceSquared,
 	waterways,
 } from "./polylines";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
@@ -66,8 +66,13 @@ export function basinLakes(seed: number): BasinLake[] {
 			if (!standsOnLand(seed, x, y, radius)) continue;
 			// A river's own valley is a hollow too, and its water is the river's: keep clear of every river.
 			if (riverDistanceSquared(waters, x, y) < (radius * 2) ** 2) continue;
-			// A road is not laid through a lake either.
-			if (roadDistanceSquared(waters, x, y) < (radius * 1.5) ** 2) continue;
+			// A road is not laid through a lake either: every road within the lake's clearance counts, not only
+			// those listed in the grid cell of its middle.
+			if (
+				nearestWithin(waters.roads, x, y, radius * 1.5) <
+				Number.POSITIVE_INFINITY
+			)
+				continue;
 			const lowest = Math.min(
 				...directions.map(([dx, dy]) =>
 					coarseHeightAt(seed, x + dx * radius, y + dy * radius),

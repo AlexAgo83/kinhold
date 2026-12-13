@@ -180,7 +180,8 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// Checksums taken from the generator before the profile mechanism existed: a profile adds nothing
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
-		[0, 0, 2277633784, 1326681419],
+		// Re-pinned by M-2188: a road crossing the tile now sways.
+		[0, 0, 3444514092, 2181330509],
 		[-1, 0, 2720321255, 1596604463],
 	];
 	for (const [tx, ty, heights, pixels] of before) {

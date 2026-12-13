@@ -3,7 +3,8 @@ import { basinLakes } from "./basin-lakes";
 import { coarseHeightAt } from "./coarse-field";
 import { islandLand } from "./island";
 
-const seeds = [4101, 9277];
+// Seed 9277 has no lake since a road may no longer cross one (M-2188): its only hollow lay under a road.
+const seeds = [4101, 11];
 
 test("a seed has a few lakes, each wholly on land and away from the start square", () => {
 	for (const seed of seeds) {
