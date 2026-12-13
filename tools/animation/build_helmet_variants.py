@@ -42,7 +42,7 @@ def leather():
 def coif():
     m = Mesh()
     m.ball("mail", 1, (0, 0, 0), scale=(RX + 0.03, RY + 0.03, 0.5), top_only=True)
-    cowl = m.tube("mail", RX + 0.12, RX + 0.04, 0.72, (0, 0, -0.4), segments=12, turn=TURN, caps=False)
+    cowl = m.tube("mail", RX + 0.07, RX + 0.035, 0.5, (0, 0, -0.27), segments=12, turn=TURN, caps=False)
     # Cut the cowl into small panels first, so the face opening is an oval and not whole columns of the cloth.
     edges = {e for v in cowl for e in v.link_edges}
     bmesh.ops.subdivide_edges(m.bm, edges=list(edges), cuts=3, use_grid_fill=True)
@@ -51,7 +51,7 @@ def coif():
     cut = []
     for face in {f for v in cowl for f in v.link_faces}:
         c = face.calc_center_median()
-        if c.y < 0 and (c.x / 0.3) ** 2 + ((c.z + 0.26) / 0.3) ** 2 < 1:
+        if c.y < 0 and (c.x / 0.3) ** 2 + ((c.z + 0.2) / 0.26) ** 2 < 1:
             cut.append(face)
     bmesh.ops.delete(m.bm, geom=cut, context="FACES")
     ring(m, "mail", RX + 0.045, RX + 0.045, 0.05, -0.02)
