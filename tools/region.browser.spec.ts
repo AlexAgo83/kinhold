@@ -437,6 +437,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 	await expect
 		.poll(async () => (await camera()).pitch)
 		.toBeCloseTo(75 * (Math.PI / 180), 2);
+	// A rightward drag turns the standard camera left (M-2231): east, north, west, south.
 	for (const [index, cardinal] of [
 		"east",
 		"north",
@@ -447,7 +448,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 			await orbit(196, 0);
 			await expect
 				.poll(async () => (await camera()).yaw)
-				.toBeCloseTo(Math.PI / 2 + index * 196 * 0.008, 2);
+				.toBeCloseTo(Math.PI / 2 - index * 196 * 0.008, 2);
 		}
 		await capture(`strategic-${cardinal}`);
 	}
@@ -465,7 +466,7 @@ test("shows land beyond Thistlewake in the four cardinal views", async ({
 			await orbit(196, 0);
 			await expect
 				.poll(async () => (await camera()).yaw)
-				.toBeCloseTo(Math.PI / 2 + (3 + index) * 196 * 0.008, 2);
+				.toBeCloseTo(Math.PI / 2 - (3 + index) * 196 * 0.008, 2);
 		}
 		await capture(`free-${cardinal}`);
 	}

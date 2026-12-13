@@ -102,7 +102,7 @@ for (const size of [
 		await page.mouse.up();
 		await expect
 			.poll(async () => (await viewOf(stage)).x)
-			.toBeGreaterThan(recentred.x + 100);
+			.toBeLessThan(recentred.x - 100);
 		const dragged = await viewOf(stage);
 		expect(dragged.y).toBeGreaterThan(recentred.y + 50);
 		await shot("map-dragged");
@@ -240,7 +240,8 @@ test("the map shows the camera with a view cone that turns with the camera", asy
 		expect(place?.py).toBeGreaterThan(0);
 		expect(place?.py).toBeLessThan(height);
 	}
-	expect(market?.px).toBeLessThan(company.x);
+	// East on the right (M-2231).
+	expect(market?.px).toBeGreaterThan(company.x);
 	expect(lanternfell?.py).toBeLessThan(company.y);
 	const shot = async (name: string) => {
 		const body = await page.screenshot();
