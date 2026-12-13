@@ -1,6 +1,6 @@
 /**
- * Swimmers off the west coast of seed 11 (M-2202, M-2223): the company 100 m out from the Thistlewake shore of the
- * `shore` scenario (M-2198), in about 4 m of water, with a wolf, a deer and a raider beside it. Each body in deep
+ * Swimmers off the west coast of seed 11 (M-2202, M-2223): the company 30 m out from the Thistlewake shore of the
+ * `shore` scenario (M-2198), in about 5 m of water, with a wolf, a deer and a raider beside it. Each body in deep
  * water swims at the surface: the members and the raider with their swim clips, the wolf and the deer paddling with
  * their walk, sunk to the back. Seen from above twice, from near and from farther. The poses each body plays are
  * printed as CHECK lines.
@@ -9,7 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { reloadAt, saveFromMenu } from "./capture-generated-tile";
 
 const degrees = Math.PI / 180;
-const out = { x: -5750, y: 0 };
+const out = { x: -5795, y: 0 };
 const views = [
 	{ name: "near", camera: { zoom: 16, pitch: 32 * degrees } },
 	{ name: "far", camera: { zoom: 30, pitch: 40 * degrees } },
