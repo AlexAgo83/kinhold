@@ -162,8 +162,6 @@ type Lattice = {
 	height: Float64Array;
 	amplitude: Float64Array;
 	lean: Float64Array;
-	/** How much of each lattice point is sea, from 0 inland to 1 offshore (1 - islandLand): where the sea floor rule applies. */
-	sea: Float64Array;
 	/** The slope and the height from which rock starts, blended by the biome weights (ground-rock.ts). */
 	rockSlope: Float64Array;
 	rockAlt: Float64Array;
@@ -351,6 +349,7 @@ export function generateTile(
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
+	const shore = nearSea(seed, originX, originY);
 	const run = spacing * 2;
 	// Thistlewake's weight on the lattice: read once where it is the same over the whole tile (the usual case).
 	const meadowLattice = lattice.profileActive[thistleProfile]
@@ -392,13 +391,10 @@ export function generateTile(
 			let worn = earth + (1 - earth) * altitudeEarth(rockAltHere, height);
 			let bed = rock * rockBed;
 			// Under the sea the meadow wears to wet earth and the floor turns to sand and gravel (ground-seabed.ts). Only
-			// where the sea reaches: a hollow inland under the sea level holds no sea water and keeps its ground.
-			if (height < seaLevel + seabedTop) {
-				const reached = Math.min(bilinear(lattice.sea) * 4, 1);
-				if (reached > 0) {
-					worn += (1 - worn) * seabedEarth(height) * reached;
-					bed = Math.max(bed, seabedShare(height) * reached);
-				}
+			// on a shore tile: a hollow inland under the sea level holds no sea water and keeps its ground.
+			if (shore && height < seaLevel + seabedTop) {
+				worn += (1 - worn) * seabedEarth(height);
+				bed = Math.max(bed, seabedShare(height));
 			}
 			if (salty) {
 				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
@@ -429,6 +425,27 @@ export function generateTile(
 	return { heights, pixels, water };
 }
 
+/**
+ * Whether the sea reaches a tile: some point of a 5 x 5 grid over the tile and `seaReach` metres round it is not wholly
+ * land (`islandLand`). The shallows start before the land share falls (the ground is under the sea level up to a few
+ * hundred metres inside the beach band), and a hollow inland lies kilometres from any such point.
+ */
+const seaReach = 512;
+function nearSea(seed: number, originX: number, originY: number): boolean {
+	const span = tileSize + seaReach * 2;
+	for (let row = 0; row <= 4; row++)
+		for (let column = 0; column <= 4; column++)
+			if (
+				islandLand(
+					seed,
+					originX - seaReach + (span * column) / 4,
+					originY - seaReach + (span * row) / 4,
+				) < 1
+			)
+				return true;
+	return false;
+}
+
 /** The coarse heights, detail amplitudes and earth lean at the lattice points the tile reads. */
 function coarseLattice(
 	seed: number,
@@ -440,7 +457,6 @@ function coarseLattice(
 	const height = new Float64Array(count);
 	const amplitude = new Float64Array(count);
 	const lean = new Float64Array(count);
-	const sea = new Float64Array(count);
 	const rockSlope = new Float64Array(count);
 	const rockAlt = new Float64Array(count);
 	const profileWeight = profiles.map(() => new Float64Array(count));
@@ -495,7 +511,6 @@ function coarseLattice(
 			}
 			amplitude[index] = swing;
 			lean[index] = tilt;
-			sea[index] = 1 - islandLand(seed, x, y);
 			rockSlope[index] = slopeStart;
 			rockAlt[index] = altStart;
 			for (let p = 0; p < profileCount; p++) {
@@ -522,7 +537,6 @@ function coarseLattice(
 		height,
 		amplitude,
 		lean,
-		sea,
 		rockSlope,
 		rockAlt,
 		profileWeight,
