@@ -59,6 +59,10 @@ const modes = {
 	vegetation: "flora",
 	shadows: "shadows",
 	post: "ssao,bloom,dof",
+	// One post-processing effect off at a time, to tell their costs apart.
+	ssao: "ssao",
+	bloom: "bloom",
+	dof: "dof",
 };
 const regionViews = [
 	{ x: 1030, z: 1030, distance: 22, yaw: Math.PI / 2, pitch: 0.84 },
