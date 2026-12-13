@@ -2,7 +2,7 @@
 
 Run through Blender 4.5 LTS:
   blender -b --python-exit-code 1 -P tools/animation/game_items.py -- assets/ford/items/game-items.glb
-They are modelled in figure_item_models.py like the carried items, but are never worn, so they stay out of
+They are described in item_specs.json like the carried items, but are never worn, so they stay out of
 the figure files: the ground (src/render/region-loot.ts) takes them from this file by their `item-<kind>`
 names, and render_item_icons.py draws their icons from it.
 """
@@ -13,7 +13,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from figure_item_models import GAME  # noqa: E402
+from item_spec import GAME  # noqa: E402
 
 
 def build(out):

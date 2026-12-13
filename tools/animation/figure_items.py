@@ -25,7 +25,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-from figure_item_models import Mesh, WEAPONS, bandages, belt, blade_mesh, helmet, pack, rations, sheathed, whole
+from figure_item_models import Mesh, WEAPONS, belt, blade_mesh, helmet, pack, sheathed, whole
+from item_spec import build_item
 from figure_motion import CORE, GAITS, add_swing_bone, fit_pack, idle, press_under, sample_frames, swing_clear, \
     world_tree
 from garment_cloth import attach, posed_collider
@@ -234,8 +235,7 @@ def hang_weapons(rig, body_meshes, loops=()):
     rig.data.pose_position = "POSE"
     for kind in WEAPONS:
         whole(kind)
-    rations()
-    bandages()
+    [build_item(kind) for kind in ("rations", "bandages")]
     return sheaths
 
 
