@@ -1,5 +1,6 @@
 import { smoothstep } from "./biome-profile";
 import { hashUnit } from "./hash";
+import { valueNoise } from "./noise";
 import { fade } from "./polylines";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
@@ -9,22 +10,15 @@ import { planMaxX, planMinX, planMinY } from "./world-plan";
  * its own ranges to cross and its own bowls to fill, and the rivers (river-route.ts) are routed round the
  * chains and gather in the basins. It fades to nothing on the start square and over 2 km round it, like the
  * rest of what the seed moves, and uses only the exact operations of the determinism kit (no exp, sin or
- * cos: the chains are segments and the falloffs are smoothsteps).
+ * cos: the chains are polylines and the falloffs are smoothsteps).
  */
 const chains = 4;
 const basins = 4;
 const layerChain = 71;
 const layerBasin = 72;
 
-/** One mountain chain: a segment, how far its slopes reach on either side and how high its crest stands. */
-type Chain = {
-	ax: number;
-	ay: number;
-	bx: number;
-	by: number;
-	reach: number;
-	crest: number;
-};
+/** One mountain chain: a meandering polyline, how far its slopes reach on either side and how high its crest stands. */
+type Chain = { points: [number, number][]; reach: number; crest: number };
 /** One basin: a centre, its radius and how deep its floor lies below the ground round it. */
 type Basin = { x: number; y: number; radius: number; depth: number };
 
@@ -33,6 +27,8 @@ const cache = new Map<number, { chains: Chain[]; basins: Basin[] }>();
 const planHeight = 32768;
 const inPlan = (unit: number, from: number, size: number, margin: number) =>
 	from + margin + unit * (size - 2 * margin);
+const layerEdge = 73;
+const layerCrest = 74;
 
 function drawn(seed: number) {
 	const known = cache.get(seed);
@@ -58,13 +54,21 @@ function drawn(seed: number) {
 		dx /= length;
 		dy /= length;
 		const half = 2500 + hashUnit(seed, layerChain, index, 4) * 3500;
+		// Five points along the spine, each pushed sideways by up to a fifth of the spine: it meanders.
+		const points: [number, number][] = [];
+		for (let k = 0; k < 5; k++) {
+			const along = (k / 4) * 2 - 1;
+			const side =
+				(hashUnit(seed, layerChain, index, 10 + k) * 2 - 1) * half * 0.4;
+			points.push([
+				x + dx * half * along - dy * side,
+				y + dy * half * along + dx * side,
+			]);
+		}
 		list.push({
-			ax: x - dx * half,
-			ay: y - dy * half,
-			bx: x + dx * half,
-			by: y + dy * half,
-			reach: 700 + hashUnit(seed, layerChain, index, 5) * 700,
-			crest: 90 + hashUnit(seed, layerChain, index, 6) * 90,
+			points,
+			reach: 1400 + hashUnit(seed, layerChain, index, 5) * 1000,
+			crest: 60 + hashUnit(seed, layerChain, index, 6) * 60,
 		});
 	}
 	const bowls: Basin[] = [];
@@ -97,19 +101,37 @@ export function macroRelief(seed: number, x: number, y: number): number {
 	if (share <= 0) return 0;
 	const { chains: ranges, basins: bowls } = drawn(seed);
 	let height = 0;
-	for (const chain of ranges) {
-		const dx = chain.bx - chain.ax;
-		const dy = chain.by - chain.ay;
-		const along =
-			((x - chain.ax) * dx + (y - chain.ay) * dy) / (dx * dx + dy * dy);
-		const t = along < 0 ? 0 : along > 1 ? 1 : along;
-		const px = chain.ax + t * dx - x;
-		const py = chain.ay + t * dy - y;
-		const distance = Math.sqrt(px * px + py * py);
+	for (const [index, chain] of ranges.entries()) {
+		// The nearest point of the polyline, and how far along the spine it lies (0 to 1).
+		let best = Number.POSITIVE_INFINITY;
+		let spine = 0;
+		const segments = chain.points.length - 1;
+		for (let k = 0; k < segments; k++) {
+			const [ax, ay] = chain.points[k] as [number, number];
+			const [bx, by] = chain.points[k + 1] as [number, number];
+			const dx = bx - ax;
+			const dy = by - ay;
+			const along = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+			const t = along < 0 ? 0 : along > 1 ? 1 : along;
+			const px = ax + t * dx - x;
+			const py = ay + t * dy - y;
+			const squared = px * px + py * py;
+			if (squared < best) {
+				best = squared;
+				spine = (k + t) / segments;
+			}
+		}
+		// The edge is warped by noise so that it is never a straight line.
+		const warp =
+			0.7 + 0.6 * valueNoise(seed, layerEdge + index, x / 900, y / 900);
+		const distance = Math.sqrt(best) * warp;
 		if (distance >= chain.reach) continue;
-		// The crest falls away at both ends of the chain, so it is a spine and not a wall.
-		const taper = smoothstep(0, 0.15, t) * (1 - smoothstep(0.85, 1, t));
-		height += chain.crest * taper * (1 - smoothstep(0, chain.reach, distance));
+		// The crest falls away at both ends and rises and sags along the spine.
+		const taper = smoothstep(0, 0.2, spine) * (1 - smoothstep(0.8, 1, spine));
+		const swell =
+			0.5 + 0.5 * valueNoise(seed, layerCrest + index, x / 1800, y / 1800);
+		const slope = 1 - smoothstep(0, chain.reach, distance);
+		height += chain.crest * taper * swell * slope * slope;
 	}
 	for (const bowl of bowls) {
 		const dx = x - bowl.x;
