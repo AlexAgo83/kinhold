@@ -99,6 +99,9 @@ const helmetKinds = [
 	"leatherCap",
 	"mailCoif",
 	"ironCap",
+	"nasalHelm",
+	"greatHelm",
+	"skullCrown",
 ];
 
 /** Every member of the saved company puts `kind` on the head, in place of the helmet they carry; the lead takes `body`. */
@@ -143,6 +146,12 @@ export async function helmetGameShots(
 		["man-coif", "mailCoif", "man"],
 		["man-skullcap", "ironCap", "man"],
 		["woman-coif", "mailCoif", "woman"],
+		["man-crest", "nasalHelm", "man"],
+		["man-great", "greatHelm", "man"],
+		["man-skull", "skullCrown", "man"],
+		["woman-crest", "nasalHelm", "woman"],
+		["woman-great", "greatHelm", "woman"],
+		["woman-skull", "skullCrown", "woman"],
 	] as const) {
 		await page.evaluate(
 			(stored) => localStorage.setItem("kinfall.saves", stored),
