@@ -17,3 +17,4 @@ public/render-assets/
 
 /perf/balance.json
 /perf/balance.md
+__pycache__/

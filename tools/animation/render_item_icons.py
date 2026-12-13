@@ -7,9 +7,13 @@ The carried items (figure_items.py) are taken off their bones first and shown up
 """
 
 import bpy
+import os
 import sys
 from math import radians
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from item_spec import game_items, load  # noqa: E402
 
 SIZE = 256
 # Item kind, and the figure piece that dresses it, with its `@cover` parts.
@@ -17,14 +21,18 @@ ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "ga
          "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves",
          "sword": "item-sword", "knife": "item-knife", "helmet": "garment-helmet", "pack": "item-pack",
          "rations": "item-rations", "bandages": "item-bandages",
-         "venison": "item-venison", "hide": "item-hide", "bone": "item-bone"}
+         "ropeBelt": "garment-belt-rope", "leatherBelt": "garment-belt-leather", "pouchBelt": "garment-belt-pouch"}
 # How each carried item turns about its upright axis to face the camera: blades show their flat, the
 # pack its flap.
-CARRIED = {"sword": 90, "knife": 90, "helmet": 0, "pack": 180, "rations": -20, "bandages": -20,
-           "venison": -20, "hide": -20, "bone": -20}
+CARRIED = {"sword": 90, "knife": 90, "helmet": 0, "pack": 180, "rations": -20, "bandages": -20}
 # Their backpack cells (content/field-inventory.ts): the picture takes the tile's shape, framed tight.
 CELLS = {"sword": (1, 3), "knife": (1, 2), "helmet": (2, 2), "pack": (2, 3), "rations": (3, 1), "bandages": (1, 1),
-         "venison": (1, 1), "hide": (2, 2), "bone": (2, 1)}
+         "ropeBelt": (1, 1), "leatherBelt": (2, 1), "pouchBelt": (2, 1)}
+# The items of game-items.glb come from item_specs.json: their object, their turn and their backpack cell.
+for _kind, _name in game_items().items():
+    ITEMS[_kind] = _name
+    CARRIED[_kind] = -20
+    CELLS[_kind] = tuple(load()["items"][_kind]["cell"])
 CELL = 160
 
 
