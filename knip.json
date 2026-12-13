@@ -3,7 +3,7 @@
 		"tools/{bench-region,bench-scenes,bench-world-tile,biome-relief,figure-captures,flora-density,road-slope,thistlewake-profile}.mjs",
 		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
 		"tools/gpu-guard.ts",
-		"tools/{border-grade,coast-grade,road-grade,rock-share,start-check,world-top}.ts"
+		"tools/{border-grade,coast-grade,road-grade,rock-share,seabed-share,start-check,world-top}.ts"
 	],
 	"project": ["src/**/*.ts", "tools/**/*.{ts,mjs}", "*.config.ts"]
 }

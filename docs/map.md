@@ -182,6 +182,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-water.ts](../src/render/region-water.ts) +test
 - [src/render/salt-light.ts](../src/render/salt-light.ts) +test
 - [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
+- [src/render/sea-depth.ts](../src/render/sea-depth.ts) +test
 - [src/render/skin-layers.ts](../src/render/skin-layers.ts) +test
 - [src/render/skin-paint-fixture.ts](../src/render/skin-paint-fixture.ts)
 - [src/render/skin-paint.ts](../src/render/skin-paint.ts) +test +scenario
@@ -256,6 +257,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/dressing.ts](../src/sim/world/dressing.ts) +test +scenario
 - [src/sim/world/erosion.ts](../src/sim/world/erosion.ts) +test
 - [src/sim/world/ground-rock.ts](../src/sim/world/ground-rock.ts) +test
+- [src/sim/world/ground-seabed.ts](../src/sim/world/ground-seabed.ts) +test
 - [src/sim/world/hash.ts](../src/sim/world/hash.ts)
 - [src/sim/world/island.ts](../src/sim/world/island.ts) +test +scenario
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
@@ -500,6 +502,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/road-slope.mjs](../tools/road-slope.mjs)
 - [tools/rock-share.ts](../tools/rock-share.ts)
 - [tools/scan-secrets.mjs](../tools/scan-secrets.mjs)
+- [tools/seabed-share.ts](../tools/seabed-share.ts)
 - [tools/service-worker.js](../tools/service-worker.js)
 - [tools/settings-playlist.browser.spec.ts](../tools/settings-playlist.browser.spec.ts)
 - [tools/start-check.ts](../tools/start-check.ts)

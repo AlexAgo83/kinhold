@@ -17,6 +17,8 @@ import {
 	rockShare,
 	rockSlopeStart,
 } from "./ground-rock";
+import { seabedEarth, seabedShare, seabedTop } from "./ground-seabed";
+import { islandLand, seaLevel } from "./island";
 import { fillFractalNoiseGrid } from "./noise";
 import {
 	bedReach,
@@ -347,6 +349,7 @@ export function generateTile(
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
+	const shore = nearSea(seed, originX, originY);
 	const run = spacing * 2;
 	// Thistlewake's weight on the lattice: read once where it is the same over the whole tile (the usual case).
 	const meadowLattice = lattice.profileActive[thistleProfile]
@@ -387,6 +390,12 @@ export function generateTile(
 			);
 			let worn = earth + (1 - earth) * altitudeEarth(rockAltHere, height);
 			let bed = rock * rockBed;
+			// Under the sea the meadow wears to wet earth and the floor turns to sand and gravel (ground-seabed.ts). Only
+			// on a shore tile: a hollow inland under the sea level holds no sea water and keeps its ground.
+			if (shore && height < seaLevel + seabedTop) {
+				worn += (1 - worn) * seabedEarth(height);
+				bed = Math.max(bed, seabedShare(height));
+			}
 			if (salty) {
 				// Salt crust shows as the pale pebble layer; the pools keep the earth and are darkened in the shader.
 				saltAt(lattice);
@@ -414,6 +423,27 @@ export function generateTile(
 	}
 	options.mark?.("ground");
 	return { heights, pixels, water };
+}
+
+/**
+ * Whether the sea reaches a tile: some point of a 5 x 5 grid over the tile and `seaReach` metres round it is not wholly
+ * land (`islandLand`). The shallows start before the land share falls (the ground is under the sea level up to a few
+ * hundred metres inside the beach band), and a hollow inland lies kilometres from any such point.
+ */
+const seaReach = 512;
+function nearSea(seed: number, originX: number, originY: number): boolean {
+	const span = tileSize + seaReach * 2;
+	for (let row = 0; row <= 4; row++)
+		for (let column = 0; column <= 4; column++)
+			if (
+				islandLand(
+					seed,
+					originX - seaReach + (span * column) / 4,
+					originY - seaReach + (span * row) / 4,
+				) < 1
+			)
+				return true;
+	return false;
 }
 
 /** The coarse heights, detail amplitudes and earth lean at the lattice points the tile reads. */
