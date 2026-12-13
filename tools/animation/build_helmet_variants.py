@@ -283,25 +283,47 @@ def crest_dome():
 
 
 def great():
+    """A great helm: an upright flat-topped cylinder of riveted plates, not a shell that follows the head. Sizes from the
+    sheet in docs/design/equipment-craft.md: a base of about 27 by 21 cm (a little deeper here, the head is 22 cm with
+    hair), 34 cm high, a slit 1.3 cm tall, bands at the brow, the crown and the neck."""
     m = Mesh()
-    # A rounded pot: the head with a thick gap, flat on the crown, tapering a little to the neck.
-    loft(m, "iron", dome_levels(TOP, -0.45, 16), lambda z: 0.06 + 0.04 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5, ring_fn=lambda z, g: ring_points(z, g, front=(0.07 + 0.08 * max(0.0, 1 - ((z + 0.05) / 0.4) ** 2)) if z < 0.42 else 0.07 * (0.62 - z) / 0.2))
-    cx, cy, hx, hy = envelope(0.1)
-    front = cy - hy - 0.145
-    gap = lambda z: 0.06 + 0.04 * max(0, -z) + 0.13 * min(1, max(0.0, (z - 0.38) / 0.25)) ** 1.5
-    # A brow band and a neck rim round the pot, a little proud of it, and a crown band: the pot reads as plates.
-    for z0, z1 in ((0.17, 0.23), (-0.47, -0.41), (0.46, 0.5)):
-        loft(m, "steel", levels(z1, z0, 2), lambda z: gap(z) + 0.012, close_top=False, ring_fn=lambda z, g: ring_points(z, g, front=0.07 if z < 0.42 else 0.05))
-    m.box("slit", (hx * 1.4, 0.03, 0.04), (cx, front, 0.1))
-    m.box("steel", (0.05, 0.03, 0.6), (cx, front - 0.01, -0.12))
+    cx, cy, _, _ = envelope(0.2)
+    half_w, half_d = 0.38, 0.36
+    top, bottom = 0.62, -0.46
+
+    def ring(z, g=0.0, k_extra=0.0):
+        """The cylinder's cross-section: a rounded rectangle (superellipse), rounded off over the last 4 cm of the crown."""
+        edge = min(1.0, max(0.0, (z - (top - 0.1)) / 0.1))
+        shrink = (1 - edge ** 2) ** 0.5 if edge > 0 else 1.0
+        pts = []
+        for k in range(RING):
+            a = 2 * pi * k / RING
+            px = cx + (half_w + g) * shrink * abs(sin(a)) ** 0.85 * (1 if sin(a) >= 0 else -1)
+            py = cy - (half_d + g) * shrink * abs(cos(a)) ** 0.85 * (1 if cos(a) >= 0 else -1)
+            pts.append(Vector((px, py, z)))
+        return pts
+
+    zs = sorted({top, top - 0.02, top - 0.06, top - 0.1, 0.4, 0.2, 0.13, 0.07, -0.1, -0.3, bottom}, reverse=True)
+    loft(m, "iron", zs, 0.0, ring_fn=lambda z, g: ring(z))
+    # Bands at the brow, the crown and the neck, proud of the plates; rivets are the ribs below.
+    for z1, z0 in ((0.24, 0.16), (0.56, 0.5), (-0.4, -0.46)):
+        loft(m, "steel", levels(z1, z0, 2), 0.014, close_top=False, ring_fn=lambda z, g: ring(z, g))
+    # The eye slit, cut through the plate between the levels 0.13 and 0.07, with a dark backing.
+    front_y = cy - half_d
+    cut = [f for f in m.bm.faces
+           if f.calc_center_median().y < cy - half_d * 0.4 and abs(f.calc_center_median().x - cx) < 0.2
+           and 0.07 <= f.calc_center_median().z <= 0.13]
+    bmesh.ops.delete(m.bm, geom=cut, context="FACES_ONLY")
+    m.box("slit", (0.46, 0.02, 0.07), (cx, front_y + 0.04, 0.1))
+    # A vertical bar down the middle of the face below the slit, and breath holes on both sides of it.
+    m.box("steel", (0.05, 0.03, 0.5), (cx, front_y - 0.012, -0.17))
     for k in range(4):
         for side in (-1, 1):
-            m.box("slit", (0.026, 0.03, 0.026), (cx + side * 0.15, front - 0.005, -0.06 - k * 0.07))
-    # A ridge down the middle of the face and a rib at each side from the crown to the neck: the pot of riveted plates.
-    face = lambda z, g: ring_points(z, g, front=(0.07 + 0.08 * max(0.0, 1 - ((z + 0.05) / 0.4) ** 2)) if z < 0.42 else 0.07 * (0.62 - z) / 0.2)
-    zs = levels(0.6, -0.44, 12)
-    for k in (0, 4, 12):
-        strap(m, "steel", k, zs, lambda z: gap(z) + 0.016, r=0.018, ring_fn=face)
+            m.box("slit", (0.026, 0.03, 0.026), (cx + side * 0.16, front_y - 0.005, -0.04 - k * 0.07))
+    # Vertical ribs at the sides and the back, from the crown to the neck.
+    rib_zs = levels(top - 0.02, bottom + 0.02, 12)
+    for k in (4, 8, 12):
+        strap(m, "steel", k, rib_zs, 0.012, r=0.016, ring_fn=lambda z, g: ring(z, g))
     return m.object("helmet-great")
 
 
@@ -396,9 +418,13 @@ def icon(obj, path):
         bpy.data.objects.remove(thing, do_unlink=True)
 
 
-out = sys.argv[sys.argv.index("--") + 1]
+args = sys.argv[sys.argv.index("--") + 1:]
+out = args[0]
+only = args[1:]  # variant names (leather coif skullcap crest great skull): build only those, for a quick look
 os.makedirs(out, exist_ok=True)
 for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullcap), ("crest", crest), ("great", great), ("skull", skull)):
+    if only and variant not in only:
+        continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build()
     measure(obj)
@@ -410,6 +436,11 @@ for variant, build in (("leather", leather), ("coif", coif), ("skullcap", skullc
     bevel.angle_limit = radians(35)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier="edges")
+    # A Weighted Normal modifier cleans the shading along the bevelled edges (flat plates, bright thin edge highlights).
+    weighted = obj.modifiers.new("normals", "WEIGHTED_NORMAL")
+    weighted.mode = "FACE_AREA"
+    weighted.keep_sharp = True
+    bpy.ops.object.modifier_apply(modifier="normals")
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
