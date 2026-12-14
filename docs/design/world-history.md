@@ -217,6 +217,19 @@ Built in M-2316. Code: `src/sim/history/materialise.ts`, `src/sim/history/delta.
 - The settlement is wider but still centred on the middle and north of the island: the east and west plains have no river within 14 cells, so nobody settles there; a second source of water (springs, lakes, the coast) would be a rule of its own.
 - Settled places are still discs on the Studio map, not built places (the rendering missions cite `docs/design/world-history-places.md`).
 
+## Slice 6 wiring: characters
+
+Built in M-2321, part 1 of 3 of wiring the history into the live scene. Code: `src/sim/history/live.ts` (the hand-over and the pure rules), `src/sim/history/materialise.ts` (now takes a `PersonRecord`), `src/app/region-history.ts` (the state in the scene), `src/app/history-worker.ts` (returns the hand-over), `src/app/region-residents.ts` (new optional `camp` dependency, so the same resident machinery serves a history settlement) and `src/app/region-session.ts` (steps it and draws its views with the company camp's).
+
+- **Hand-over.** When the worker finishes the thousand years it returns, for each standing camp, the living people it holds (up to 60) with their role, four skills, the age they have and the camp's faction (bandits count as Gleaners). The game keeps that list; the history itself is not kept.
+- **Who is a character.** While the player stands within 450 m of a settlement, its first five living people (by record id) become residents: nearest settlements first, 24 at most, the farthest dropped, people the delta marks as killed skipped. Each is built by `createCamp` (placement, fire, bed, name, needs) and then given the profile `materialise` draws from the record, so it walks, rests, lights a fire, can be inspected and, as any resident, can be hurt. When the player is no longer within 450 m the settlement's group is dropped: nothing about it is kept except what the delta of the next mission records. Their indexes start at 1000 so they never meet the company camp's own.
+- **Measured** (Node, seed 11, the world after 1000 years, one process): the hand-over is 1.4 ms for 60 settlements and 1373 people; choosing who materialises costs 0.017 ms a call (it runs every frame); the first materialisation of a settlement's five people is 3.0 ms; a step of the group is 0.02 ms. In the game the history is computed in the worker while the game loads (about 3 s, without blocking the frame).
+
+**Not done in this part**
+- The game boots in a real browser (Chromium on the GPU worker, scenario `arrival`) with the history worker running and the new code in the frame loop, and the capture shows the ordinary arrival scene with no error; but no materialised person has been observed yet. The unit tests prove the rules and the group, but where a settlement stands in the scene rests on one assumption, that the scene's map coordinates are the plan's (`pointOf` of a grid cell). The real-input playthrough (part 3) is the proof, and fixes the mapping if it is off.
+- Materialised people keep the resident machinery's behaviour (a fire, a bed, a camp routine); the gear drawn by `materialise` is not yet worn by the figure, and a killed person is not yet recorded in the delta (part 2).
+- Settlements have no places drawn yet (part 2).
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
