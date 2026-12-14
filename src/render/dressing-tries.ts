@@ -35,6 +35,10 @@ const kinds: Record<string, DressingKind> = {
 	willow_02: "willow",
 	thistle_01: "thistle",
 	thistle_02: "thistle",
+	reed_01: "reed",
+	reed_02: "reed",
+	birch_01: "birch",
+	birch_02: "birch",
 };
 
 /** The kinds that belong to one biome only (the renderer may import only the simulation's types). */
@@ -45,6 +49,8 @@ const species: Record<SpeciesKind, true> = {
 	glasswort: true,
 	willow: true,
 	thistle: true,
+	reed: true,
+	birch: true,
 };
 
 /** Whether a kind is one biome's own species, absent wherever no dressing is given. */

@@ -264,7 +264,7 @@ export function creekWeight(
 
 /** Birch copses: patches of a slow noise (cells of `birchCell` metres), on ground standing `birchRise` metres or more over its surroundings (the rolling high ground). */
 const birchCell = 160;
-const birchRise = -0.5;
+export const birchRise = -0.5;
 const birchLayer = 959;
 
 /** The share of Thistlewake's birch copses at a point, from 0 to 1, before the biome weight: noise patches on the higher ground (`crest` as the snow reads it). */

@@ -86,6 +86,34 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		reach: 80,
 		where: (x: number, z: number) => clumps(x, z, 18, 68 + n, 0.35),
 	})),
+	// Saltmeadow's reeds: dense stands, only as far as the reed marsh's dressing plants them.
+	...(
+		[
+			[1, 0.05, 0.85, 1.25],
+			[2, 0.035, 0.85, 1.2],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `reed_0${n}`,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 60,
+		where: (x: number, z: number) => clumps(x, z, 14, 72 + n, 0.25),
+	})),
+	// Thistlewake's birches: loose trees, only where the birch copses' dressing plants them.
+	...(
+		[
+			[1, 0.0016, 0.9, 1.2],
+			[2, 0.001, 0.9, 1.2],
+		] as const
+	).map(([n, density, low, high]) => ({
+		id: `birch_0${n}`,
+		tree: true,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 300,
+		sink: 0.1,
+		where: (x: number, z: number) => clumps(x, z, 50, 76 + n, 0.2),
+	})),
 	{
 		id: "acacia_01",
 		tree: true,

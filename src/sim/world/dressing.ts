@@ -6,10 +6,13 @@ import {
 	waterways,
 } from "./polylines";
 import {
+	birchRise,
+	birchShare,
 	darkWeight,
 	pineDensityOver,
 	pineDensityUnder,
 	pineSizeUnder,
+	reedShare,
 	snowWeight,
 } from "./sub-biome";
 import { standingWater } from "./waters";
@@ -45,6 +48,8 @@ export const speciesKinds = [
 	"glasswort",
 	"willow",
 	"thistle",
+	"reed",
+	"birch",
 ] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
@@ -117,6 +122,9 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	// Thistlewake's willows (along its rivers only, see `riverDistance`) and its thistles in the grass.
 	willow: [0, 0, 0, 1.6],
 	thistle: [0, 0, 0, 1.4],
+	// Saltmeadow's reeds in its reed marsh and Thistlewake's birches in its birch copses (sub-biome.ts).
+	reed: [0, 1.8, 0, 0],
+	birch: [0, 0, 0, 1.4],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
@@ -187,6 +195,12 @@ export function createDressing(seed: number): Dressing {
 					planting += (biome[id] as number) * (species[kind][id] as number);
 				out[kind] = planting * patch(dressingKinds.length + index);
 			}
+			// The reed marsh holds the reeds along the rivers, and the birch copses the birches in noise patches.
+			if (out.reed > 0) {
+				waters ??= waterways(seed);
+				out.reed *= reedShare(Math.sqrt(riverDistanceSquared(waters, x, y)));
+			}
+			if (out.birch > 0) out.birch *= birchShare(seed, x, y, birchRise + 1.5);
 			// Lanternfell's snowy ridges thin the pines.
 			if (out.pine > 0) out.pine *= pineDensityUnder(snowAt(x, y, biome));
 			// And its dark pine hollows, in the valleys under the snow line, thicken them.
