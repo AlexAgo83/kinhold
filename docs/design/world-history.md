@@ -1,0 +1,104 @@
+# World history: the thousand years before the player
+
+The player may arrive a thousand years after the map is generated. By then camps have formed, towns have prospered or died, factions have risen and fallen, and every one of those events happened through the lives of people who each had a role. This note designs the run that produces that history. It builds on [NPC life](npc-life.md), which says how a person and a camp behave while the player watches; this note says how the same rules are played forward, cheaply, before the player exists.
+
+## Principle
+
+Do not simulate a thousand years tick by tick. Play them in **coarse seasonal steps over light records**, with the same rules and the same numbers the live game uses, and turn a record into a full character only when the player comes near. The history is deterministic from the world seed, so it is never stored as a script: it is recomputed, or saved as the compact result.
+
+## Time model
+
+- One **cycle** is one game year (operator decision, 2026-12-14): four seasons, one step per season. A thousand years is **4000 steps**.
+- A step is not a tick. It resolves what a camp and its people do over about ninety days: food gathered and eaten, wood, shelter, births or arrivals, deaths, role changes, raids, trade, splits and mergers.
+- The live game keeps its own clock (a game day, an hour). The history stops at the arrival step and hands its state to the live simulation at the start day.
+
+## The four layers
+
+### 1. Resource fields
+
+Game, berries and herbs become **fields on the map**, one value per cell of a coarse grid (about 128 m, the grid the world map already uses), each with a capacity set by the biome and sub-biome (src/sim/world/sub-biome.ts) and a regrowth rate:
+
+| Field | Capacity from | Behaviour |
+|---|---|---|
+| Game | meadow, scrub and forest cells, water nearby | breeds toward capacity, falls under hunting, leaves overhunted cells |
+| Berries and fruit | shrub, birch and meadow cells | seasonal peak, regrows in a year |
+| Herbs | wet cells, flood meadows, bogs, oases | slow, spread thin |
+| Water | rivers, creeks, tarns, oases | fixed; a site without it is not viable |
+| Wood and stone | forest and rock cells | slow to regrow; depleted around a long-lived camp |
+
+The live game's berry bushes, game and herbs read the same fields, so the world the player finds is the one the history used. A cell that was stripped for centuries is still thin when the player arrives.
+
+### 2. People as records
+
+A person in the history is a **record**, a few dozen bytes in typed arrays:
+
+- identity: a stable id, the seed it was drawn from, the step it appeared;
+- place: the camp (or none) and the cell;
+- role: the standing assignment its camp gave it (hunter, gatherer, guard, cook, leather, builder, trader, chief), and a short list of the roles it held before;
+- skills: the live game's skills as small integers, grown by practice as in the live rules;
+- ties: its kin, its camp's grudges and debts it holds, one allegiance (a faction, or none);
+- fate: alive, dead (and the step and cause), or gone (left the region).
+
+The record carries enough to draw a full character from its seed on demand, and enough **biography** to read back: "founded Rushford in year 212, hunter, killed raiding the Gleaners in year 240". A person with a role in a notable event keeps a few event marks; the rest fade to a count.
+
+### 3. Camps and places
+
+A camp is a group with a site, a store and a list of lacks (npc-life.md). One step of a camp:
+
+1. **Gather and hunt**: each worker takes from the cells in reach, by role and skill; the fields fall.
+2. **Eat and shelter**: the store feeds the members; winter needs shelter and wood.
+3. **Settle the lacks**: it offers each lack to the best suited member; a surplus frees a person to specialise (the three conditions of npc-life.md: a recurring demand, specialising pays, a surplus to feed it).
+4. **Grow or shrink**: a fed, safe camp draws newcomers and keeps its young; a hungry or beaten one loses people, splits (a group leaves to found a camp further away, keeping a tie) or dies out and leaves a **ruin**.
+5. **Meet others**: neighbours trade, ally, rival or raid by distance, surplus and grudge.
+
+Tiers (camp, hamlet, village, town, city) are names for what exists, never thresholds (npc-life.md). A village forms where several camps gather around a rich place (water, a road, a ford); a city where a town becomes a crossroads. Decline is the same rules read backwards: the site is depleted, the road moves, a faction takes the tribute, and people leave.
+
+### 4. Factions
+
+Each person holds an opinion on the Seals (keep them shut, open them, take what leaks, stay out). A settlement takes the opinion most of its people hold; the four factions (the Latch, the Prisers, the Gleaners, the Furrow) are the gathering of places that think alike. Alliances, tributes and wars between them are decided by the same step rules at the scale of places; an empire is a faction that holds many places for a long time. None of it is placed: it is whatever the run produced.
+
+## Compute budget
+
+The run happens when a world is created (or a save is first opened), so it must be fast enough not to be felt.
+
+- Target: **under 3 seconds** for a thousand years, a few thousand records alive at once, off the main thread (a worker), with a progress counter.
+- 4000 steps times about 3000 records is 12 million person-steps: about 250 ns each in typed arrays, which is reachable with flat arrays, one pass per camp, and no allocation in the loop. A camp, not a person, is the unit of work for resources and trade; a person is touched for fate, role and skill only.
+- If it runs long, the fix is a coarser step for quiet places (a camp whose state did not change skips a step), not fewer years.
+
+## Determinism
+
+- A pure function of the world seed: the same seed gives the same thousand years, on any machine.
+- Integer or fixed-point arithmetic in the step, the project's seeded random (`seededRandom`), no wall clock, no `Math.sin` in `src/sim/world` (triangle waves only, as the determinism test requires).
+- Unit tests pin a few summary numbers per seed (settlements alive and ruined, population, largest faction) so a change to a rule is a visible, reviewed diff.
+
+## Saving
+
+- A new game stores the **seed and the history version**, not the history: the run is recomputed on load if the version matches.
+- What the live game changes afterwards (a camp the player joined, a person who died in play) is saved as a small **delta over the history**, so replacing a rule later does not rewrite a played world. If the version no longer matches, the save keeps the old result (compact records, a few hundred kilobytes) rather than recomputing.
+
+## Materialising people
+
+- Records far from the player stay records; the live game's out-of-sight follow (one-hour steps) applies only to the camps near the company.
+- When the player nears a camp, its people become **full characters**: profile, body, inventory, apparel and routine drawn from the record's seed, with the skills and wounds the biography implies. Leaving, they fall back to records and keep what happened.
+- A dead person stays dead, and the body or the ruin tells the story the biography holds.
+
+## Delivery slices
+
+Each slice is playable or testable alone, in this order:
+
+1. **Resource fields**: game, berries, herbs as grid fields with capacity, regrowth and depletion; the live game's berry bushes and game read them. Proof: a depleted cell recovers over a year; determinism test.
+2. **Person records and lives**: the record, role changes, fate, in a small history of one camp over 100 years. Proof: stable biography per seed, budget measured.
+3. **Camp rules in coarse steps**: the five-part step above for one region of the map, camps founding, splitting and dying. Proof: a plausible size distribution over seeds.
+4. **Whole-map history, 1000 years**: all of it, the compute budget, the worker, the progress counter; ruins and settled places appear on the map and in the world. Proof: under 3 seconds, determinism across machines.
+5. **Factions and places growing and falling**: opinions, alliances, tributes, wars, empires and their fall. Proof: at least one rising and one fallen power on most seeds.
+6. **Materialising and saving**: records to full characters near the player, the delta over the history. Proof: a real-input playthrough that walks into an old town.
+
+Slice 1 touches `src/sim/world` (fields) and the live berry and game code; slices 2 to 4 are new `src/sim` modules; slices 5 and 6 touch the world map, the save and the camp code.
+
+## Open questions
+
+1. **Ageing and births (needs the operator).** npc-life.md records two decisions of 2026-12-10: nobody is born and nobody ages, newcomers renew the population. A thousand years of that means the same few people live a thousand years unless hunger or violence takes them, and "a town grew" can only mean people arrived. Options: keep it (a town is its newcomers; history is a story of arrivals and deaths in conflict); or let the **history run** age and breed people while the live game keeps people ageless, so the player meets the survivors of a living society; or allow births and ageing everywhere.
+2. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
+3. **Season and warmth**: how winters set the shelter and wood a camp needs, which drives most decline.
+4. **How much of the biography the player can read**: ruins, graves, a chronicle, a town's own telling, or only what people say.
+5. **Whether the player's arrival year is fixed or chosen**, and whether a shorter history can be picked for a faster start.

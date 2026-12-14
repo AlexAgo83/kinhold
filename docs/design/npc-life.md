@@ -109,6 +109,8 @@ A camp keeps living when the camera is far: it eats from its store, gathers, los
 
 The player has no action of its own: it can do whatever another person could. Trade, offer help, ask for a place by the fire, recruit a member who wants to come, steal or attack. A camp judges the player by its acts, as it would any stranger, and remembers them, as members do.
 
+The thousand years of history that precede the player, with the resource fields, the person records and the delivery slices, are designed in [World history](world-history.md).
+
 ## Open questions
 
 - Where the single currency comes from: rare Saalmun coins found in ruins and on bodies, a faction's mint, or another source.
