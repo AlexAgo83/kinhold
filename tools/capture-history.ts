@@ -20,6 +20,7 @@ export async function historyStudioShots(
 	arg: string | undefined,
 ) {
 	const [id = "game", mode] = (arg ?? "game").split("-");
+	page.setDefaultTimeout(60_000);
 	const label = kinds[id];
 	if (!label) throw new Error(`Unknown field ${id}`);
 	await page.goto("/?viewer=1&lang=fr&tab=world");
