@@ -7,8 +7,8 @@ import { placesOf } from "../sim/world/seed-places";
 import { biomeIds, planMinX, planMinY } from "../sim/world/world-plan";
 import { createExplored, markExplored } from "../sim/world-explored";
 import { createPlaceStates, visitPlaces } from "../sim/world-places";
+import en from "../ui/catalogs/en.json";
 import type { Field } from "./world-field";
-import { biomeLabels } from "./world-legend";
 import {
 	composeFog,
 	mapSide,
@@ -22,6 +22,7 @@ import {
 	type LabelContext,
 	mapLabels,
 } from "./world-map-image-labels";
+import { biomeBox } from "./world-map-label-fit";
 
 /** A coarse field of one cell per two generation tiles (2,048 m): the real functions, under three hundred samples. */
 function smallField(seed: number): Field {
@@ -199,19 +200,24 @@ describe("the labels of the map", () => {
 				seed,
 				explored: createExplored(),
 				places: createPlaceStates(),
-				msg,
+				// Real names: the fit pass measures the text, so a catalog key would be far too wide.
+				msg: (key) => (en as Record<string, string>)[key] ?? key,
 			});
-			for (const id of biomeIds) {
-				const label = labels.find(
-					(each) =>
-						each.kind === "biome" &&
-						each.text === biomeLabels[id].toLocaleUpperCase(),
-				);
+			for (const [at, id] of biomeIds.entries()) {
+				const label = labels.filter((each) => each.kind === "biome")[at];
 				if (!label) throw new Error(`No label for ${id}`);
 				// Back from the picture to the plan: north up, the Broad's square spread over mapSide pixels.
-				const x = planMinX + (label.px / mapSide) * (22528 - planMinX);
+				// A name pulled in from the frame's edge may only keep an end of it on its ground.
+				const half = biomeBox(label, 1).w / 2;
 				const y = 16384 - (label.py / mapSide) * (16384 - planMinY);
-				expect(biomeOf(seed, x, y), `${id} seed ${seed}`).toBe(id);
+				const on = [-half, 0, half].map((shift) =>
+					biomeOf(
+						seed,
+						planMinX + ((label.px + shift) / mapSide) * (22528 - planMinX),
+						y,
+					),
+				);
+				expect(on, `${id} seed ${seed}`).toContain(id);
 			}
 		}
 	});
