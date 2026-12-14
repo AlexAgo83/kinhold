@@ -51,3 +51,13 @@ The first pass shot the scree and the dark pines at the same point (the grid max
 - **Scree, south-facing slope**: still near black, and the blend there is 80 percent pebble, 20 percent earth (generated tile, measured), neither photograph is dark (checked: `bed-diff.jpg` is light grey-tan, `path-diff.jpg` mid brown). Tried and reverted: keeping the pebbles on steep faces in the cliff-strata read (`ground-triplanar.ts`), the frame did not change. So the darkness is lighting or shading of that aspect, not the ground layers. The point is at the foot of a steep ravine wall. Not yet found: a capture of the same point at 9 h and 15 h would tell shadow from material.
 - **Dunes** (duneBed 0.9 to 0.6): still a very pale plane with a faint blue tint; reads as sand or snow more than dunes. The ridges are low at this height of view.
 - **Creeks** (width doubled): the mud bands are hard to tell from the ground at this height; no visible creek. Needs a higher viewpoint or water in the channel.
+
+## The black south-facing scree, narrowed down (M-2294)
+
+Same point (seed 11, -9360 400), one thing changed at a time:
+
+- At 15 h (`world-map/sub-biomes/scree-south-15h.png`) the ground is visibly lighter and textured than at 12 h, so the darkness follows the sun. (The 9 h frame of the next day is black everywhere: the squad had fallen, not a usable frame.)
+- Shadows off (`groundDebug=noshadow`, `scree-south-noshadow.png`), normal map off (`nobump`) and the steep-face photograph reads off (`planar`): all three frames stay black. So it is not the shadow map, not the normal map and not the steep-face read.
+- Lifting the ground colour of the sky light (`#6b6248` to `#a09574`, `ford-light.ts`) barely changes the frame, so it was reverted.
+
+What is left: the face receives almost no direct light (its normal is turned from the sun) and the sky fill on it is small. The next thing to check is the terrain normals on steep faces (the handedness work in `world-handedness.ts` mirrors them: a flipped normal on one aspect would give exactly a black face on one side and a dim one on the other, as the north- and south-facing frames show), or a stronger fill for steep ground in the terrain shader.
