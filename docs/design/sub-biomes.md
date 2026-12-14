@@ -20,13 +20,19 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The generator raises the pebble layer of the ground blend to the scree share (up to 0.95), so loose grey stone shows through the meadow on the slopes. No new data goes to the renderer: the blend already carries it.
 - **Not covered.** The plants are not thinned yet (the dressing reads a chunk's middle, where no slope is known), no lichen, the path costs no more to walk, no captures yet.
 
-## Ten more to come
+## Tarns and peat bog (M-2272)
+
+- **Where.** Lanternfell's hollows: the fine ground standing 1 to 6 m under the coarse ground round it (the opposite of a crest), on ground gentler than 0.12 rise over run, times Lanternfell's weight; snow and scree take the ground first (`bogWeight`).
+- **The ground.** The generator wears the meadow layer to the earth layer by up to 90 percent and takes the pebbles out, so the hollows read as dark wet earth.
+- **Not covered.** No standing pools, no cotton grass, the pines are not removed yet (the dressing has no hollow depth at a chunk's middle), no captures.
+
+## Nine more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
 ### Lanternfell
 
-1. **Tarns and peat bog.** In hollows of the high ground (height under the mean of its ring of coarse samples), wet dark earth, standing pools and cotton grass; no pines. Reads the coarse relief like the basin lakes.
+1. **Tarns and peat bog (built, see above).** In hollows of the high ground (height under the mean of its ring of coarse samples), wet dark earth, standing pools and cotton grass; no pines. Reads the coarse relief like the basin lakes.
 2. **Scree slopes (built, see above).** On steep faces under the crests, loose grey stone over the rock layer, no plants but lichen; the path costs more to walk. Reads the slope the rock share already uses.
 3. **Dark pine hollows.** In the valleys below the snow line, pines at twice the density and taller, a darker ground under them; the forest of broad-plan.md made into a weight instead of the whole biome.
 

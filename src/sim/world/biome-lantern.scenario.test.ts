@@ -70,7 +70,7 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		// M-2150 moved the highland tile inland (4,8): its old place (-7,12) lies in the sea of the island.
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
 		// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
-		{ heights: 2610887241, pixels: 1575561865 },
+		{ heights: 2610887241, pixels: 2894197369 },
 		{ heights: 3323178599, pixels: 1164341223 },
 		{ heights: 325347581, pixels: 243180295 },
 	]);

@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import {
+	bogShare,
+	bogWeight,
 	pineDensityUnder,
 	pineSizeUnder,
 	screeShare,
@@ -63,4 +65,12 @@ test("scree is a weight inside Lanternfell and snow lies over it", () => {
 	expect(screeWeight(0, 0.9)).toBe(0);
 	expect(screeWeight(0.5, 0.9)).toBe(0.5);
 	expect(screeWeight(1, 0.9, 0, 1)).toBe(0);
+});
+
+test("bog fills hollows on gentle ground and gives way to snow and scree", () => {
+	expect(bogShare(0, 0)).toBe(0);
+	expect(bogShare(0, -8)).toBe(1);
+	expect(bogShare(0.3, -8)).toBe(0);
+	expect(bogWeight(0, 0, -8)).toBe(0);
+	expect(bogWeight(1, 0, -8, 1)).toBe(0);
 });
