@@ -17,6 +17,7 @@ import { chaseShots } from "./capture-chase";
 import { cursorShots } from "./capture-cursors";
 import { exposureShots } from "./capture-exposure";
 import { colourShots, faceShots } from "./capture-face";
+import { faunaShots } from "./capture-fauna";
 import { closeOnFight } from "./capture-fight";
 import { fleeShots } from "./capture-flee";
 import {
@@ -109,6 +110,7 @@ const moving = [
 	"biome-look",
 	"biome-layout",
 	"sub-biomes",
+	"fauna",
 	"horizon",
 	"shore",
 	"river-steps",
@@ -150,6 +152,7 @@ async function startGame(page: Page) {
 			"biome-look",
 			"biome-layout",
 			"sub-biomes",
+			"fauna",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -175,7 +178,8 @@ async function startGame(page: Page) {
 					? 7
 					: scenario === "salt-night" ||
 							scenario === "biome-light" ||
-							scenario === "sub-biomes"
+							scenario === "sub-biomes" ||
+							scenario === "fauna"
 						? 12
 						: scenario?.endsWith("dawn") || scenario === "moon-set"
 							? 5
@@ -217,6 +221,7 @@ async function startGame(page: Page) {
 			"biome-look",
 			"biome-layout",
 			"sub-biomes",
+			"fauna",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -896,6 +901,8 @@ const scenarios: Record<
 			() => faceEast(page, canvas),
 			scenarioArg,
 		),
+	fauna: (page, canvas, shot) =>
+		faunaShots(page, canvas, shot, () => faceEast(page, canvas), scenarioArg),
 	"biome-look": (page, canvas, shot) =>
 		biomeLookShots(
 			page,

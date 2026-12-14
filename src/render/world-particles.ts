@@ -200,6 +200,8 @@ export function blendKinds(
 export function worldParticles(
 	scene: Scene,
 	caps: Record<ParticleKind, number>,
+	/** Capture aid (`?fauna=boost`): birds and butterflies drawn four times larger and closer, so a frame shows them. */
+	boost = false,
 ) {
 	const systems = (Object.keys(looks) as ParticleKind[])
 		.filter((kind) => caps[kind] > 0)
@@ -220,13 +222,19 @@ export function worldParticles(
 				system.color2.b,
 				0,
 			);
-			[system.minSize, system.maxSize] = look.size;
+			const grow =
+				boost && (kind === "birds" || kind === "butterflies") ? 3 : 1;
+			[system.minSize, system.maxSize] = [
+				look.size[0] * grow,
+				look.size[1] * grow,
+			];
 			[system.minLifeTime, system.maxLifeTime] = look.life;
-			system.minEmitBox = new Vector3(-look.box[0], look.box[1], -look.box[0]);
+			const across = boost && kind === "birds" ? look.box[0] / 4 : look.box[0];
+			system.minEmitBox = new Vector3(-across, look.box[1], -across);
 			system.maxEmitBox = new Vector3(
-				look.box[0],
-				look.box[1] + look.box[2],
-				look.box[0],
+				across,
+				look.box[1] + look.box[2] / (boost && kind === "birds" ? 4 : 1),
+				across,
 			);
 			system.minEmitPower = look.speed * 0.6;
 			system.maxEmitPower = look.speed;
@@ -261,7 +269,10 @@ export function worldParticles(
 						if (!mix) continue;
 						system.color1 = Color4.FromHexString(`${mix.colours[0]}ff`);
 						system.color2 = Color4.FromHexString(`${mix.colours[1]}ff`);
-						[system.minSize, system.maxSize] = mix.size;
+						[system.minSize, system.maxSize] = [
+							mix.size[0] * (boost ? 4 : 1),
+							mix.size[1] * (boost ? 4 : 1),
+						];
 					}
 				}
 			}

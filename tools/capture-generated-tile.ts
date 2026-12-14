@@ -111,6 +111,8 @@ type Reload = {
 	camera?: Record<string, number | boolean>;
 	/** The ground debug flags to load with (see groundFlag in src/render/world-handedness.ts), joined with a plus sign. */
 	groundDebug?: string;
+	/** Loads with `fauna=boost` (see worldParticles): the birds and butterflies are drawn larger and closer. */
+	fauna?: boolean;
 };
 
 /**
@@ -144,7 +146,7 @@ export async function reloadAt(page: Page, east: number, options: Reload = {}) {
 	);
 	if (!id) throw new Error("The game was not saved");
 	await page.goto(
-		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}${options.groundDebug ? `&groundDebug=${options.groundDebug}` : ""}`,
+		`/?region=1&load=1&slot=${id}${options.feet ? "&inspectFeet=1" : ""}${options.groundDebug ? `&groundDebug=${options.groundDebug}` : ""}${options.fauna ? "&fauna=boost" : ""}`,
 	);
 	await expect(page.locator(".kf-loading")).toBeHidden({ timeout: 120_000 });
 	const loaded = page.locator(".kf-base-canvas[data-ready=true]");

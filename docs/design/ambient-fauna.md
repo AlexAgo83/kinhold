@@ -7,11 +7,15 @@ Render-only life in the air (no simulation, no save). First slice (M-2301), reus
 
 ## Captures
 
-The plants frames of seed 11 were taken with the change in place. Neither birds nor butterflies can be told apart in them: the birds fly 45 m up and the butterflies are 0.3 to 0.5 m sprites at foot-level distance, so at 1366 px they are a few pixels. This slice is therefore proven by unit tests (blend, levels, caps) and not yet by a frame.
+`fauna:<seed>` (tools/capture-fauna.ts) takes one frame per biome at 12 h, facing the horizon, with `?fauna=boost`: birds and butterflies drawn four times larger, the birds starting within a quarter of their usual width and a quarter of their height, so a frame can show them. The flag is a capture aid only. Frames of seed 11: `docs/design/world-map/fauna/fauna-11-0*.png`.
+
+- **Seen**: a pale gull-sized bird over the Saltmeadow flats (white blob with a notch, soft) and a yellow butterfly over the Thistlewake meadow. Without the boost neither can be told apart (a few pixels at 1366 px).
+- **Not seen**: the other two biomes' birds (crows, vultures) did not fall in the frame in this run; the pools are small (6 birds, 14 butterflies), so a frame often holds none.
+- **Reading**: the bird sprite is a soft white-edged "v" and blurs at this size; a real model with flaps would read better.
 
 ## Left
 
 - Bird and butterfly models (`tools/animation/fauna_ambient.py`) with wing flaps, instead of sprites.
 - Birds settling on the ground, raptors circling.
 - Fish rises and shadows in rivers and the sea.
-- A dedicated capture scenario that frames the sky and a meadow close up.
+- Frames that guarantee a bird in view (a longer wait, or a seeded position for the boosted pool).
