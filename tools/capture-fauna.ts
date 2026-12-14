@@ -2,7 +2,7 @@
  * The ambient fauna (M-2304, docs/design/ambient-fauna.md): one seed per run, `fauna:<seed>`.
  *
  * For each biome a land point is searched where the biome's weight is high, the company is moved there at 12 h and
- * the view is shot with `fauna=boost` (birds and butterflies drawn three times larger and closer, see worldParticles)
+ * the view is shot with `fauna=boost` (birds and butterflies drawn four times larger and closer, see worldParticles)
  * facing the horizon so the sky and a meadow are in the frame. CHECK lines give the point.
  */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
