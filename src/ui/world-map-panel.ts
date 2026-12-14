@@ -1,5 +1,6 @@
 import type { PlainMessage, Translator } from "./catalogs/format-message";
 import { element } from "./dom";
+import { subBiomeIds, subBiomeLegend } from "./sub-biome-legend";
 import "./world-map-panel.css";
 
 export type WorldMapActions = {
@@ -102,8 +103,20 @@ export function worldMapPanel(actions: WorldMapActions) {
 			list.append(item);
 		}
 		key.append(list);
+		const subKey = card("worldMapSubBiomes");
+		const subList = element("ul", "kf-world-map__legend");
+		for (const id of subBiomeIds) {
+			const { ink, label } = subBiomeLegend[id];
+			const item = element("li", "");
+			const swatch = element("span", "kf-world-map__swatch");
+			swatch.style.background = `rgb(${ink[0]}, ${ink[1]}, ${ink[2]})`;
+			swatch.setAttribute("aria-hidden", "true");
+			item.append(swatch, msg(label));
+			subList.append(item);
+		}
+		subKey.append(subList);
 		const cards = element("aside", "kf-world-map__cards");
-		cards.append(explored, place, key);
+		cards.append(explored, place, key, subKey);
 
 		const body = element("div", "kf-world-map__body");
 		body.append(stage, cards);
