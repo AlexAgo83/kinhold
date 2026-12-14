@@ -46,6 +46,9 @@ export async function historyStudioShots(
 				name: "Pression de chasse sur la cellule choisie",
 			})
 			.click();
+		// Zoom in on the chosen cell so the hunted patch is more than a few pixels wide.
+		await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+		for (let i = 0; i < 7; i++) await page.mouse.wheel(0, -400);
 		for (const year of [0, 5, 60]) {
 			await at(year, "Été");
 			await shot(`history-${id}-hunt-${year}`);

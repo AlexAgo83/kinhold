@@ -68,6 +68,8 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 	let surface: HTMLCanvasElement | undefined;
 	let surfaceKey = "";
 	let maxima: Partial<Record<FieldKind, number>> = {};
+	// The cell the pointer last read, kept so the reading follows the slider.
+	let lastCell: number | undefined;
 
 	const reading = element("p", "kf-world__note");
 	const slider = element("input");
@@ -206,6 +208,16 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 		maxima = {};
 	}
 
+	function showReading() {
+		if (lastCell === undefined || !state || !fields) {
+			reading.textContent = "";
+			return;
+		}
+		const cell = lastCell;
+		const capacity = fields.capacity[kind][cell] as number;
+		reading.textContent = `${msg("historyReadCell")} ${cell % fieldSide}, ${Math.floor(cell / fieldSide)} · ${msg("historyReadLevel")} ${number.format(levelAt(state, kind, cell))} / ${number.format(targetAt(state, kind, cell))} · ${msg("historyReadCapacity")} ${number.format(capacity)}`;
+	}
+
 	function maximum(which: FieldKind) {
 		const known = maxima[which];
 		if (known !== undefined) return known;
@@ -277,6 +289,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			if (seed !== worldSeed) seed = worldSeed;
 			ensureFields();
 			replay();
+			showReading();
 			yearOutput.textContent = `${msg("historyYear")} ${number.format(Math.floor(year))} · ${msg(`historySeason_${seasonOf(targetStep())}` as Message)}`;
 			const picture = image();
 			if (!picture) return;
@@ -303,13 +316,8 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			context.restore();
 		},
 		read(x: number, y: number) {
-			const cell = this.cellOf(x, y);
-			if (cell === undefined || !state || !fields) {
-				reading.textContent = "";
-				return;
-			}
-			const capacity = fields.capacity[kind][cell] as number;
-			reading.textContent = `${msg("historyReadCell")} ${cell % fieldSide}, ${Math.floor(cell / fieldSide)} · ${msg("historyReadLevel")} ${number.format(levelAt(state, kind, cell))} / ${number.format(targetAt(state, kind, cell))} · ${msg("historyReadCapacity")} ${number.format(capacity)}`;
+			lastCell = this.cellOf(x, y);
+			showReading();
 		},
 		dataset() {
 			return `${seed}:${kind}:${yearOf(targetStep())}:${seasonOf(targetStep())}`;
