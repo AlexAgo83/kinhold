@@ -81,7 +81,12 @@ export function worldLife(
 			capsKey = key;
 			particles?.dispose();
 			particles = Object.values(caps).some(Boolean)
-				? worldParticles(scene, caps)
+				? worldParticles(
+						scene,
+						caps,
+						typeof location !== "undefined" &&
+							new URLSearchParams(location.search).get("fauna") === "boost",
+					)
 				: undefined;
 		}
 		const size = rainCap(quality === "custom" ? "high" : quality, still);
