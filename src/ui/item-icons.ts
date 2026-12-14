@@ -7,8 +7,10 @@ const icons: Readonly<Record<string, string>> = {
 	braies: new URL("../../assets/ui/items/braies.webp", import.meta.url).href,
 	boots: new URL("../../assets/ui/items/boots.webp", import.meta.url).href,
 	// Rendered from the figure's armour pieces by tools/animation/render_item_icons.py.
-	mailHauberk: new URL("../../assets/ui/items/mail-hauberk.webp", import.meta.url)
-		.href,
+	mailHauberk: new URL(
+		"../../assets/ui/items/mail-hauberk.webp",
+		import.meta.url,
+	).href,
 	paddedTrousers: new URL(
 		"../../assets/ui/items/padded-trousers.webp",
 		import.meta.url,
