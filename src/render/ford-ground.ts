@@ -8,7 +8,12 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { TerrainMaterial } from "@babylonjs/materials/terrain/terrainMaterial.js";
 import { resources } from "./bench-resources";
 import { useTriplanarGround } from "./ground-triplanar";
-import { groundNoise, groundSurface } from "./ground-variation";
+import {
+	groundNoise,
+	groundRelief,
+	groundSurface,
+	stoneLift,
+} from "./ground-variation";
 import { saltScaleNow, trackSalt } from "./salt-light";
 import { saltTint } from "./salt-tint";
 import { faceGround, fixGroundBump, groundFlag } from "./world-handedness";
@@ -57,6 +62,8 @@ export function buildFordGround(
 		 * alpha (ground-triplanar.ts); here the colour multipliers give way to white under it.
 		 */
 		snow?: (x: number, z: number) => number;
+		/** The pebble layer's weight in the blend map at a point, from 0 to 1: scree on a steep face (see stoneLift). */
+		pebble?: (x: number, z: number) => number;
 		/** The biome's ground colour multiplier at a point (see biome-light.ts). */
 		tint?: (x: number, z: number) => readonly [number, number, number];
 	},
@@ -92,9 +99,15 @@ export function buildFordGround(
 		const tint = Color3.Lerp(cool, warm, n);
 		const [gr, gg, gb] = groundSurface(x, z, height, tile?.water);
 		const [br, bg, bb] = tile?.tint?.(x, z) ?? [1, 1, 1];
-		const r = gr * br;
-		const g = gg * bg;
-		const b = gb * bb;
+		const pebble = tile?.pebble?.(x, z) ?? 0;
+		const [r, g, b] =
+			pebble > 0
+				? stoneLift(
+						[gr * br, gg * bg, gb * bb],
+						pebble,
+						groundRelief(x, z, height, tile?.water).slope,
+					)
+				: [gr * br, gg * bg, gb * bb];
 		const alpha = tile?.salt?.(x, z) ?? 255;
 		const [sr, sg, sb] = saltTint(alpha, scale);
 		if (alpha < 255)
