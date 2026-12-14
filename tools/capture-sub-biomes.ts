@@ -332,5 +332,13 @@ export async function subBiomeShots(
 			continue;
 		}
 		await shot(`sub-biomes-${seed}-${String(index).padStart(2, "0")}-${name}`);
+		if (name === "dunes" || name === "creeks") {
+			// The same place from higher up: ridges and channels read from the air, not at the feet.
+			await page.mouse.wheel(0, 1500);
+			await page.waitForTimeout(800);
+			await shot(
+				`sub-biomes-${seed}-${String(index).padStart(2, "0")}-${name}-high`,
+			);
+		}
 	}
 }
