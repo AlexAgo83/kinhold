@@ -12,6 +12,7 @@ import { biomeOf } from "../src/sim/world/biome-layout";
 import { followBiome } from "../src/sim/world/follow-biome";
 import { coldLakeOf, placesOf, saltPanOf } from "../src/sim/world/seed-places";
 import { type BiomeId, biomeAt, places } from "../src/sim/world/world-plan";
+import { exploredCount, exploredFromSave } from "../src/sim/world-explored";
 import {
 	createKnowledge,
 	knowledgeToSave,
@@ -115,12 +116,19 @@ export async function biomeLayoutShots(
 	await shot(`biome-layout-${seed}-0-map`);
 	await page.keyboard.press("KeyM");
 	await page.waitForTimeout(1000);
-	// Saved again on this build: the old save's explored tiles and visited places must come back unchanged.
+	// Saved again on this build: the old save's visited places must come back, and the explored tiles.
 	await saveFromMenu(page);
 	const kept = await savedKnowledge(page);
+	// The company stands 5 km from the ford after the load and marks its own tiles: every old tile must still be set.
+	const before = exploredFromSave(old.explored)?.bits ?? new Uint8Array();
+	const after = exploredFromSave(kept?.explored)?.bits ?? new Uint8Array();
+	const lost = before.reduce(
+		(sum, byte, index) => sum + (byte & ~(after[index] ?? 0) ? 1 : 0),
+		0,
+	);
 	const visited = kept?.places.visited.join(" ") ?? "none";
 	console.log(
-		`CHECK biome-layout ${seed} old save visited ${old.places.visited.join(" ")}, after load ${visited}; explored ${kept?.explored === old.explored ? "kept" : "CHANGED"}`,
+		`CHECK biome-layout ${seed} old save visited ${old.places.visited.join(" ")}, after load ${visited}; explored tiles ${exploredCount({ bits: before })} before, ${exploredCount({ bits: after })} after, ${lost === 0 ? "all kept" : `${lost} bytes LOST`}`,
 	);
 
 	let index = 0;
