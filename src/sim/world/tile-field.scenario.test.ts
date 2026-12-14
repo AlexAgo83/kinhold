@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { checksum } from "./checksum";
-import { generateTile, tileGrid } from "./tile-field";
+import { generateTile, startWaterAt, tileGrid } from "./tile-field";
 
 /** Coarse copies (8 m spacing, 129 x 129) keep the seam checks well inside the scenario budget. */
 const SPACING = 8;
@@ -216,4 +216,34 @@ test("ravines cut deep canyons in a ravine field and leave the plateau outside i
 	expect(spread(8, -10)).toBeGreaterThan(40);
 	expect(spread(-4, -11)).toBeGreaterThan(40);
 	expect(spread(4, -9)).toBeLessThan(15);
+});
+
+test("the swim surface is the drawn river's level, not the coarse ground's (M-2242)", () => {
+	// Seed 1019014744 at tile 5, 3 is the reported river, where the coarse level rode 5 to 10 m over the water.
+	for (const [seed, tx, ty] of [
+		[1019014744, 5, 3],
+		[11, 4, 1],
+		[7, 4, 1],
+	] as const) {
+		const water = generateTile(seed, tx, ty, SPACING).water;
+		const side = 1024 / 8 + 1;
+		let samples = 0;
+		for (let row = 0; row < side; row += 2)
+			for (let column = 0; column < side; column += 2) {
+				const level = water?.[(row * side + column) * 2] as number;
+				if (water === undefined || Number.isNaN(level)) continue;
+				const near = startWaterAt(
+					seed,
+					tx * 1024 + column * 8,
+					ty * 1024 + row * 8,
+				);
+				// On the river's line: away from it the drawn level is held under the nearer banks.
+				if (near.distance > 3) continue;
+				samples++;
+				expect(Math.abs(near.level - level)).toBeLessThan(0.5);
+			}
+		// Each tile holds its seed's start river (start-river.ts, startDeepWater).
+		expect(samples).toBeGreaterThanOrEqual(10);
+	}
+	expect(startWaterAt(1019014744, 5400, 3470).level).toBeLessThan(84);
 });
