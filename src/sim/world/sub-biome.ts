@@ -226,6 +226,42 @@ export function floodWeight(
 	return meadow <= 0 ? 0 : meadow * floodShare(distance, crest);
 }
 
+/** Tidal creeks: thin lines where a slow noise crosses its middle, on flats within `creekReach` metres of height over the sea level. */
+const creekCell = 70;
+const creekWidth = 0.035;
+const creekReach = 6;
+const creekLayer = 953;
+
+/** The share of Saltmeadow's tidal creeks at a point, from 0 to 1, before the biome weight: winding lines across low flats (`aboveSea` metres over the sea level). */
+export function creekShare(
+	seed: number,
+	x: number,
+	y: number,
+	aboveSea: number,
+): number {
+	const line =
+		1 -
+		smooth(
+			Math.abs(
+				valueNoise(seed, creekLayer, x / creekCell, y / creekCell) - 0.5,
+			) / creekWidth,
+		);
+	return (
+		line * (1 - smooth((aboveSea - creekReach + 2) / 2)) * smooth(aboveSea / 1)
+	);
+}
+
+/** The creek weight of a point: Saltmeadow's weight times the creeks' share. */
+export function creekWeight(
+	salt: number,
+	seed: number,
+	x: number,
+	y: number,
+	aboveSea: number,
+): number {
+	return salt <= 0 ? 0 : salt * creekShare(seed, x, y, aboveSea);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

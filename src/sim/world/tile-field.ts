@@ -41,6 +41,7 @@ import {
 	badlandsBand,
 	badlandsWeight,
 	bogWeight,
+	creekWeight,
 	duneWeight,
 	floodWeight,
 	mesaWeight,
@@ -64,6 +65,8 @@ const duneBed = 0.9;
 const reedEarth = 0.8;
 /** How far full flood meadow wears the ground to lush meadow. */
 const floodMeadow = 0.9;
+/** How far a full tidal creek wears the ground to wet mud (the earth layer). */
+const creekMud = 0.95;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -454,6 +457,17 @@ export function generateTile(
 						worn += (1 - worn) * reed * reedEarth;
 						bed *= 1 - reed;
 					}
+				}
+				const creek = creekWeight(
+					bilinear(lattice.profileWeight[saltProfile] as Float64Array),
+					seed,
+					x,
+					y,
+					height - seaLevel,
+				);
+				if (creek > 0) {
+					worn += (1 - worn) * creek * creekMud;
+					bed *= 1 - creek;
 				}
 				if (dune > 0) {
 					worn *= 1 - dune;

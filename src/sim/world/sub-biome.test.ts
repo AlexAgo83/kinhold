@@ -5,6 +5,8 @@ import {
 	badlandsWeight,
 	bogShare,
 	bogWeight,
+	creekShare,
+	creekWeight,
 	duneShare,
 	duneWeight,
 	floodShare,
@@ -125,4 +127,17 @@ test("flood meadows are low ground along a river inside Thistlewake", () => {
 	expect(floodShare(30, 6)).toBe(0);
 	expect(floodShare(200)).toBe(0);
 	expect(floodWeight(0, 30)).toBe(0);
+});
+
+test("tidal creeks are thin lines on low flats inside Saltmeadow", () => {
+	let lines = 0;
+	let cells = 0;
+	for (let i = 0; i < 400; i++) {
+		cells++;
+		if (creekShare(7, i * 7, i * 3, 2) > 0.5) lines++;
+	}
+	expect(lines).toBeGreaterThan(0);
+	expect(lines).toBeLessThan(cells / 3);
+	expect(creekShare(7, 100, 100, 30)).toBe(0);
+	expect(creekWeight(0, 7, 100, 100, 2)).toBe(0);
 });
