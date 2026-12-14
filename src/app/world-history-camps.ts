@@ -70,12 +70,34 @@ export function campsPanel(
 	const progressLine = element("p", "kf-world__note");
 	const summary = element("p", "kf-world__note");
 	const legend = element("p", "kf-world__note");
-	for (const tier of ["camp", "hamlet", "village"] as const) {
-		const dot = element("span", "", "● ");
-		dot.style.color = tierColour[tier];
-		legend.append(dot, `${msg(`historyTier_${tier}` as Message)} · `);
+	/** The legend follows the map: tiers by size, or the four factions, the bandits and the lines of the politics. */
+	function renderLegend(forMode: Mode) {
+		legend.replaceChildren();
+		const entries: [string, string][] =
+			forMode === "camps"
+				? (["camp", "hamlet", "village"] as const).map((tier) => [
+						tierColour[tier],
+						msg(`historyTier_${tier}` as Message),
+					])
+				: [
+						...factionKeys.map((key, index): [string, string] => [
+							factionColour[index] as string,
+							msg(`historyFaction_${key}` as Message),
+						]),
+						[banditColour, msg("historyBandits")],
+					];
+		for (const [colour, name] of entries) {
+			const dot = element("span", "", "● ");
+			dot.style.color = colour;
+			legend.append(dot, `${name} · `);
+		}
+		legend.append(
+			forMode === "camps"
+				? `✕ ${msg("historyRuins")} · ┄ ${msg("historyTie")}`
+				: `✕ ${msg("historyRuins")} · ${msg("historyLines")}`,
+		);
 	}
-	legend.append(`✕ ${msg("historyRuins")} · ┄ ${msg("historyTie")}`);
+	renderLegend("camps");
 	let mode: Mode = "camps";
 	const modes = studioSegments<Mode>(
 		translator,
@@ -87,6 +109,7 @@ export function campsPanel(
 		mode,
 		(value) => {
 			mode = value;
+			renderLegend(value);
 			redraw();
 		},
 	);
