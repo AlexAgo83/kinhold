@@ -445,3 +445,9 @@ test("what the company has explored is kept by a save and walking on is progress
 	expect(older?.explored).toBeUndefined();
 	expect(exploredCount(knowledgeFromSave(older?.explored).explored)).toBe(0);
 });
+
+test("a history delta survives an upgrade untouched, and a save without one stays without", () => {
+	const delta = { version: 6, killed: [[3, 1]], joined: -1 };
+	expect(upgradeSave({ ...save, history: delta })?.history).toEqual(delta);
+	expect(upgradeSave(save)?.history).toBeUndefined();
+});

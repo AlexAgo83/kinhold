@@ -1,5 +1,6 @@
 import type { LootContainer } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
+import type { HistoryDelta } from "../sim/history/delta";
 import type { MapPoint } from "../sim/point";
 import { type RegionSave, regionId, type SessionSave } from "./ford-save";
 import type { regionCompany } from "./region-company";
@@ -33,6 +34,7 @@ export function snapshot(
 	loot: LootContainer[],
 	camera?: CameraView,
 	game?: SessionSave,
+	history?: HistoryDelta,
 ): RegionSave {
 	return {
 		version: 11,
@@ -50,5 +52,6 @@ export function snapshot(
 		loot,
 		camera,
 		session: game,
+		...(history ? { history } : {}),
 	};
 }

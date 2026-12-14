@@ -1,4 +1,11 @@
 import {
+	emptyDelta,
+	type HistoryDelta,
+	isKilled,
+	kill,
+	readDelta,
+} from "../sim/history/delta";
+import {
 	materialising,
 	type PersonRecord,
 	pointOf,
@@ -28,12 +35,16 @@ export function regionHistory(deps: {
 	hours: () => number;
 	player: () => MapPoint | undefined;
 	world?: ResidentWorld;
-	/** People the save's delta marks as killed: they never materialise again. */
-	killed?: (camp: number, id: number) => boolean;
+	/** The delta a save kept, as read from it (anything unreadable is an empty delta). */
+	saved?: unknown;
 	/** Starts the history; a test passes the settlements straight in with `settle`. */
 	run?: boolean;
 }) {
 	let settlements: Settlement[] = [];
+	// The delta of this world: what the player changed. One saved under another history version is kept as it was and not applied.
+	const stored = readDelta(deps.saved);
+	let delta: HistoryDelta = stored.applies ? stored.delta : emptyDelta();
+	const foreign = stored.applies ? undefined : stored.delta;
 	const groups = new Map<
 		number,
 		{ residents: ReturnType<typeof regionResidents>; people: PersonRecord[] }
@@ -74,6 +85,11 @@ export function regionHistory(deps: {
 				camp: made,
 				world: deps.world,
 				company: deps.player,
+				// A history resident that dies is killed for good: its record is marked in the delta, whichever settlement it was.
+				died: (_at, _items, index) => {
+					const person = people[(index - firstIndex) % slots];
+					if (person) delta = kill(delta, camp, person.id);
+				},
 			}),
 			people,
 		};
@@ -83,7 +99,9 @@ export function regionHistory(deps: {
 	function update() {
 		const at = deps.player();
 		if (!at || settlements.length === 0) return;
-		const chosen = materialising(settlements, at, deps.killed);
+		const chosen = materialising(settlements, at, (camp, id) =>
+			isKilled(delta, camp, id),
+		);
 		const byCamp = new Map<number, PersonRecord[]>();
 		for (const person of chosen)
 			byCamp.set(person.camp, [...(byCamp.get(person.camp) ?? []), person]);
@@ -107,6 +125,10 @@ export function regionHistory(deps: {
 		},
 		/** The camps whose people are characters now, for what draws their places. */
 		materialised: () => [...groups.keys()],
+		/** What the save keeps: a delta from another history version as it was, else the kills of this play, or nothing. */
+		snapshot: (): HistoryDelta | undefined =>
+			foreign ??
+			(delta.killed.length > 0 || delta.joined >= 0 ? delta : undefined),
 		stop: () => stop?.(),
 	};
 }

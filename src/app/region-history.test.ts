@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { historyVersion } from "../sim/history/delta";
 import { pointOf, type Settlement } from "../sim/history/live";
 import { regionHistory } from "./region-history";
 
@@ -45,11 +46,62 @@ describe("the history in the region scene", () => {
 			worldSeed: 11,
 			hours: () => 8,
 			player: () => pointOf(cell),
-			killed: (camp, id) => camp === 4 && id < 2,
+			saved: {
+				version: historyVersion,
+				killed: [
+					[4, 0],
+					[4, 1],
+				],
+				joined: -1,
+			},
 			run: false,
 		});
 		history.settle([settlement]);
 		history.step();
 		expect(history.views().length).toBe(4);
+	});
+});
+
+describe("the delta the scene keeps", () => {
+	const make = (saved?: unknown) =>
+		regionHistory({
+			worldSeed: 11,
+			hours: () => 8,
+			player: () => pointOf(cell),
+			saved,
+			run: false,
+		});
+
+	it("has nothing to save until the player changes something", () => {
+		expect(make().snapshot()).toBeUndefined();
+	});
+
+	it("keeps a delta saved under another history version as it was, and applies none of it", () => {
+		const old = { version: historyVersion - 1, killed: [[4, 0]], joined: 4 };
+		const history = make(old);
+		history.settle([settlement]);
+		history.step();
+		expect(history.views().length).toBe(5);
+		expect(history.snapshot()).toEqual(old);
+	});
+
+	it("reads a delta from a save through JSON and applies it", () => {
+		const saved = JSON.parse(
+			JSON.stringify({
+				version: historyVersion,
+				killed: [
+					[4, 0],
+					[4, 1],
+					[4, 2],
+					[4, 3],
+				],
+				joined: -1,
+			}),
+		);
+		const history = make(saved);
+		history.settle([settlement]);
+		history.step();
+		expect(history.views().length).toBe(2);
+		expect(history.snapshot()?.killed.length).toBe(4);
 	});
 });
