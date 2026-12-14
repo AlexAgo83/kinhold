@@ -45,8 +45,31 @@ export async function handednessShots(
 		console.log(
 			`CHECK handedness ${name}: camera bearing ${Math.round(yaw / degrees)} degrees`,
 		);
+		// The compass needle points at north on the screen: with east on the right it turns by minus the bearing.
+		const needle = await page
+			.locator(".kf-hud-needle")
+			.first()
+			.evaluate((node) => getComputedStyle(node).transform)
+			.catch(() => "none");
+		console.log(`CHECK handedness ${name}: compass needle ${needle}`);
 		await shot(`handedness-${name}`);
 	}
+	// Close on the company, facing east: its figures, their hands and what they hold.
+	await reloadAt(page, start.x, {
+		north: start.y,
+		seed: 11,
+		camera: {
+			zoom: 7,
+			pitch: 20 * degrees,
+			yaw: 90 * degrees,
+			x: start.x,
+			y: start.y,
+			free: true,
+			attached: true,
+		},
+	});
+	await page.waitForTimeout(8_000);
+	await shot("handedness-company");
 	await page.keyboard.press("KeyM");
 	await page.waitForTimeout(4_000);
 	const marker = await page
