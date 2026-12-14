@@ -23,6 +23,7 @@ from figure_checks import check_pieces
 from figure_clips import close_loops, import_clips
 from figure_phases import mark
 from figure_layers import LAYER_NAMES, add_torso_layers
+from figure_legs import LEG_NAMES, add_leg_layers
 from figure_pieces import add_generated_pieces
 from figure_meshes import keep_faces, split_body
 from figure_texture import pixels, prepare_skin_atlas
@@ -410,6 +411,7 @@ def build(sex, packs, output, tune=None):
     check_pieces(pieces)
     # The armour layers stay out of `pieces`: the sheaths and the cloak are placed over the tunic, not over 25 mm of armour.
     add_torso_layers(rig)
+    add_leg_layers(rig)
     mark("checks")
     if tune:
         raise SystemExit(tune(rig, pieces))  # fit_sweep.py refits the pieces here instead of exporting
@@ -424,7 +426,7 @@ def build(sex, packs, output, tune=None):
     covered_body = [o for o in bpy.data.objects if o.type == "MESH" and (
         o.name.startswith("skin") and o.name != "skin-gloves"
         or o.name in ("garment-tunic", "garment-trousers", "garment-boots", "garment-shirt", "garment-shirt@tunic")
-        or o.name.startswith(("garment-tunic-", "garment-trousers-")) and o.name not in LAYER_NAMES)]
+        or o.name.startswith(("garment-tunic-", "garment-trousers-")) and o.name not in LAYER_NAMES + LEG_NAMES)]
     idle(rig)
     pads = padded(sheaths, margin=0.04)
     bare_legs = [objects[n] for n in ("garment-trousers", "skin-trousers", "skin-boots+trousers", "skin-boots+calf", "skin-shins") if n in objects]

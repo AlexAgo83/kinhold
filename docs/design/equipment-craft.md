@@ -237,6 +237,32 @@ gap to the layer under it (a constant 1.5 cm for the gambeson, 1 cm for the mail
 game poses (rest, walk, strike, arms up) with the figure's own animation clips. Method: skills `blender-clothing` and
 `blender-asset-qa`.
 
+## Legs and boots as clothing: layers and attachment points (2026-12-14)
+
+Same method as the torso: each layer is built from the one under it (the figure's own `garment-trousers` for the padded
+trousers, the padded trousers for the mail chausses, the figure's `garment-boots` for the heavy boots), pushed out along
+the outward normals (oriented from the leg bone axes, displacement smoothed) and bound with the same skin weights
+(`tools/animation/figure_legs.py`, which reuses the helpers of `figure_layers.py`).
+
+Attachment points, measured on the standing reference (`tools/animation/references/body-{man,woman}.json`, metres, z up
+from the ground plane). Each one gets a `CHECK` line in the legs build; more than 1 cm off is a defect.
+
+| Point | Man | Woman | What hangs there |
+|---|---|---|---|
+| Waist (hips bone head) | z 0.949 | z 0.932 | top edge of the trousers, the belt line |
+| Hip joint (thigh bone head) | z 0.971, x +-0.091 | z 0.944, x +-0.111 | where the leg skinning starts; the crotch seam is under it |
+| Knee (shin bone head) | z 0.542 | z 0.535 | the knee bends here: rings and quilting must not pinch, no gap in a crouch |
+| Ankle (foot bone head) | z 0.086, y +0.088 | z 0.071, y +0.077 | hem of the trousers; top of a low boot |
+| Ball of the foot | z 0.015, y -0.055 | z 0.015, y -0.062 | the sole bends here when walking |
+| Sole | z -0.012 | z -0.015 | on the ground at rest: 1.2 and 1.5 cm below the ground plane in the figure's frame, so the check measures the lowest boot vertex against these values, not against zero |
+| Top of the boot | measured on the built boot | same | a riding boot ends below the knee; the gap to the leg under it is the clearance |
+
+Layers: padded trousers 12 mm over the trousers (quilted, vertical channels), mail chausses 8 mm over them (rings), heavy
+boots 6 mm over the boots (leather). Checks in four game poses (rest, walk, crouch, punch): gap between a layer and the
+one under it (min and max, vertices outside 70 to 130 percent of the thickness), vertices behind the surface, lowest boot
+vertex against the sole value, nothing floating (gap max). The cloak and sheaths are placed over the bare trousers: the
+layers stay out of their calculation, the same open point as the torso.
+
 ## References for the method
 
 - Shape language and silhouette: https://rocketbrush.com/blog/shape-language-in-game-character-design-how-to-make-characters-readable-and-consistent
