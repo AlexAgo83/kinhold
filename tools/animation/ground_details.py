@@ -15,8 +15,8 @@ from flora_parts import Builder, hex_rgb, material
 def log(variant):
     """A fallen log lying on the ground, a pale heartwood disc at each end, a short broken branch stub."""
     rng = random.Random(601)
-    bark = material("log-bark", colour=hex_rgb("#7d6244"))
-    wood = material("log-wood", colour=hex_rgb("#d9bf8e"))
+    bark = material("log-bark", colour=hex_rgb("#8f5a2c"))
+    wood = material("log-wood", colour=hex_rgb("#f0cf92"))
     built = Builder()
     length = 2.6
     built.tube(bark, [Vector((-length / 2, 0, 0.26)), Vector((0, 0.04, 0.27)), Vector((length / 2, 0, 0.24))], [0.26, 0.28, 0.23], sides=8)
@@ -29,8 +29,8 @@ def log(variant):
 
 def stump(variant):
     """A tree stump: a short flared trunk with a pale cut top and a few roots."""
-    bark = material("stump-bark", colour=hex_rgb("#7a5d40"))
-    wood = material("stump-wood", colour=hex_rgb("#d4b886"))
+    bark = material("stump-bark", colour=hex_rgb("#8a5428"))
+    wood = material("stump-wood", colour=hex_rgb("#eccb8a"))
     built = Builder()
     built.tube(bark, [Vector((0, 0, 0)), Vector((0, 0, 0.18)), Vector((0, 0, 0.5))], [0.46, 0.34, 0.3], sides=9)
     built.tube(wood, [Vector((0, 0, 0.5)), Vector((0, 0, 0.51))], [0.28, 0.28], sides=9)
@@ -55,10 +55,10 @@ def stone(variant):
 def mushroom(variant):
     """A clump of three mushrooms: pale stalks and broad red-brown caps with cream spots."""
     rng = random.Random(619)
-    stalk = material("mushroom-stalk", colour=hex_rgb("#efe6d2"))
-    cap = material("mushroom-cap", colour=hex_rgb("#c8502e"))
+    stalk = material("mushroom-stalk", colour=hex_rgb("#f6ecd6"))
+    cap = material("mushroom-cap", colour=hex_rgb("#e0401f"))
     built = Builder()
-    for x, y, h in [(0, 0, 0.22), (0.2, 0.12, 0.15), (-0.16, 0.14, 0.12)]:
+    for x, y, h in [(0, 0, 0.34), (0.3, 0.18, 0.24), (-0.25, 0.2, 0.2)]:
         foot = Vector((x, y, 0))
         built.tube(stalk, [foot, foot + Vector((0, 0, h))], [h * 0.22, h * 0.18], sides=6)
         built.tube(cap, [foot + Vector((0, 0, h * 0.92)), foot + Vector((0, 0, h * 1.15)), foot + Vector((0, 0, h * 1.3))], [h * 0.62, h * 0.55, h * 0.18], sides=8)
