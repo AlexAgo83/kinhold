@@ -49,6 +49,11 @@ export function buildFordGround(
 		water?: (x: number, z: number) => number;
 		/** The alpha byte of the generated ground blend at a point (see salt-tint.ts). */
 		salt?: (x: number, z: number) => number;
+		/**
+		 * Lanternfell's snow at a point, from 0 to 1 (sub-biome.ts). The shader draws the snow from the blend map's
+		 * alpha (ground-triplanar.ts); here the colour multipliers give way to white under it.
+		 */
+		snow?: (x: number, z: number) => number;
 		/** The biome's ground colour multiplier at a point (see biome-light.ts). */
 		tint?: (x: number, z: number) => readonly [number, number, number];
 	},
@@ -91,7 +96,15 @@ export function buildFordGround(
 		const [sr, sg, sb] = saltTint(alpha, scale);
 		if (alpha < 255)
 			salted.push({ at: index * 4 + 2, chain: tint.b * b, alpha });
-		colors.push(tint.r * r * sr, tint.g * g * sg, tint.b * b * sb, 1);
+		// Under snow the colour multipliers give way to white, so the snow is not tinted green by the meadow's chain.
+		const white = tile?.snow?.(x, z) ?? 0;
+		const lift = (value: number) => value + (1 - value) * white;
+		colors.push(
+			lift(tint.r * r * sr),
+			lift(tint.g * g * sg),
+			lift(tint.b * b * sb),
+			1,
+		);
 		return index;
 	};
 	const edgeSteps = patch?.edgeSteps ?? 1;

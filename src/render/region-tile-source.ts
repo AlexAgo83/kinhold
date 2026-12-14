@@ -30,6 +30,8 @@ type GeneratedGround = {
 	pixels: ArrayBuffer;
 	/** The rivers' water: level and distance to the river's line in pairs, every 8 m (tile-field.ts). */
 	water?: ArrayBuffer;
+	/** Lanternfell's snow, one byte a sample, only on a tile that has some (tile-field.ts, sub-biome.ts). */
+	snow?: ArrayBuffer;
 };
 
 /**

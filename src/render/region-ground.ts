@@ -37,6 +37,8 @@ export function buildRegionGround(
 	salt?: (x: number, z: number) => number,
 	/** The biome's ground colour multiplier at a point (see the simulation's biome look). */
 	tint?: (x: number, z: number) => readonly [number, number, number],
+	/** Lanternfell's snow at a point, from 0 to 1, on a tile that has some (sub-biome.ts). */
+	snow?: (x: number, z: number) => number,
 ) {
 	const { tileSize, cells } = region;
 	const across = 4;
@@ -61,6 +63,7 @@ export function buildRegionGround(
 			material: detail ? nearMaterial : farMaterial,
 			water: river,
 			salt,
+			snow,
 			tint: tint && sampledTint(tint, x, z, size),
 			patch: {
 				u: (x - tileX) / tileSize,

@@ -218,6 +218,9 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 			// of the usual candidates, thicker by drawing extra ones. The weight is 1 over the baked square,
 			// where nothing changes: the extra candidates there are never drawn.
 			const kind = plantKind(plant.id);
+			// Lanternfell's snow shrinks its pines (sub-biome.ts): one size for the chunk, read at its middle.
+			const grown =
+				site.dressing?.size(kind, x0 + chunk / 2, z0 + chunk / 2) ?? 1;
 			// A biome's own species grows only where a dressing plants it, never on the baked meadow.
 			const weight = dressed?.[kind] ?? (isSpecies(kind) ? 0 : 1);
 			const peak = site.dressing?.peak[kind] ?? 1;
@@ -254,7 +257,8 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				)
 					continue;
 				const r = seeded(i, col * 31 + row, p * 23 + 5);
-				const size = plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r;
+				const size =
+					(plant.scale[0] + (plant.scale[1] - plant.scale[0]) * r) * grown;
 				const tilt = (plant.tilt ?? 0.08) * (r - 0.5);
 				const seat = seatPlant(
 					site.height,

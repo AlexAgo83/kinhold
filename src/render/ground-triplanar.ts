@@ -78,9 +78,35 @@ return texture2D(map,above);
 		.replace(mainStart, `${helper}${mainStart}`);
 }
 
+/** The last step of the three photographs' blend in the terrain shader, as Babylon writes it. */
+const layerBlend =
+	"baseColor.rgb=mix(diffuse2Color.rgb,diffuse3Color.rgb,baseColor.b);";
+/** Snow's colour at mid grain, and how far the pebble photograph's grain moves it. */
+const snowWhite = [0.88, 0.9, 0.95] as const;
+const snowGrain = 0.3;
+
+/**
+ * The terrain shader with Lanternfell's snow (sub-biome.ts, M-2248) as a fourth layer over the three photographs:
+ * the blend map's alpha, 255 for none and 0 for full (region-tiles.ts, `blendMap`), whitens the ground. The pebble
+ * photograph's grain shows through it, and a face steeper than about 45 degrees holds less of it. Undefined when the
+ * shader is not the one this was written against.
+ */
+export function snowSource(source: string) {
+	if (source.split(layerBlend).length !== 2) return undefined;
+	const white = snowWhite.map(float).join(",");
+	const snow = `float snowCover=1.-baseColor.a;
+if(snowCover>0.){float grain=dot(diffuse3Color.rgb,vec3(0.3,0.59,0.11));
+#ifdef NORMAL
+snowCover*=smoothstep(0.55,0.8,abs(normalize(vNormalW)).y);
+#endif
+baseColor.rgb=mix(baseColor.rgb,vec3(${white})*(${float(1 - snowGrain / 2)}+${float(snowGrain)}*grain),snowCover);}
+`;
+	return source.replace(layerBlend, layerBlend + snow);
+}
+
 let patched = false;
 
-/** Reads the ground's photographs from the side on steep faces, once per page; before any ground is built. */
+/** Reads the ground's photographs from the side on steep faces and adds the snow layer, once per page; before any ground is built. */
 export function useTriplanarGround(
 	perMetre: readonly [number, number, number],
 ) {
@@ -88,5 +114,7 @@ export function useTriplanarGround(
 	const source = Effect.ShadersStore.terrainPixelShader;
 	const next = source && triplanarSource(source, perMetre);
 	if (next) Effect.ShadersStore.terrainPixelShader = next;
+	const snowy = snowSource(Effect.ShadersStore.terrainPixelShader ?? "");
+	if (snowy) Effect.ShadersStore.terrainPixelShader = snowy;
 	patched = true;
 }

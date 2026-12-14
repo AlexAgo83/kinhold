@@ -1,7 +1,7 @@
 import { Effect } from "@babylonjs/core/Materials/effect.js";
 import { expect, it } from "vitest";
 import "@babylonjs/materials/terrain/terrain.fragment.js";
-import { triplanarSource } from "./ground-triplanar";
+import { snowSource, triplanarSource } from "./ground-triplanar";
 
 const terrain = () => Effect.ShadersStore.terrainPixelShader as string;
 
@@ -39,4 +39,14 @@ it("leaves a shader it does not know alone", () => {
 	expect(triplanarSource("void main(void){}", [1, 1, 1])).toBeUndefined();
 	const once = triplanarSource(terrain(), [1, 1, 1]) as string;
 	expect(triplanarSource(once, [1, 1, 1])).toBeUndefined();
+});
+
+it("adds the snow layer after the three photographs' blend, from the blend map's alpha (M-2248)", () => {
+	const source = Effect.ShadersStore.terrainPixelShader as string;
+	const snowy = snowSource(source);
+	expect(snowy).toBeDefined();
+	expect(snowy).toContain("float snowCover=1.-baseColor.a;");
+	const blend = snowy?.indexOf("baseColor.rgb=mix(diffuse2Color.rgb") ?? -1;
+	expect(snowy?.indexOf("snowCover") ?? -1).toBeGreaterThan(blend);
+	expect(snowSource("void main(void){}")).toBeUndefined();
 });

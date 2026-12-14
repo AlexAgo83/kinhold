@@ -1,0 +1,49 @@
+# Sub-biomes
+
+A biome is a weight at each point of the Broad (`biomeWeightsAt`, the seed's ring of biome-layout.md). A sub-biome is a weight inside its biome, from 0 to 1, read the same way. The weight that shows at a point is the biome's weight times the sub-biome's share there, so a sub-biome fades out with its biome at the border and never shows outside it. A share is a pure function of the seed, the position and what the simulation already knows there (height, slope, distance to water): the exact operations of the determinism kit only, with no trigonometry and no state. The ground, the plants and later the creatures and the loot read the weight as they read the biome weights.
+
+The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
+
+- a **share** before the biome weight (`snowShare`), and a **weight** that multiplies it by its biome's (`snowWeight`);
+- what it changes, as multipliers the other layers read: here the pines' density and size (`pineDensityUnder`, `pineSizeUnder`).
+
+## Pilot (M-2248): Lanternfell's snowy ridges
+
+- **Where.** Snow lies above a snow line of 420 m, about the upper fifth of Lanternfell on most seeds: seeds 7, 11 and 12 have their 90th percentile of Lanternfell ground at 636, 408 and 467 m. The seed's slow noise moves the line up or down by 30 m in cells of 900 m. A crest holds snow lower: where the fine ground stands over the coarse ground by up to 6 m, the line comes down by up to 60 m. The snow grows from none to full over 120 m of height, centred on the line.
+- **The ground.** A generated tile computes the snow at each sample and keeps it in its own byte array (`GeneratedTile.snow`), only on a tile with some snow. The three layer weights and the salt in the alpha byte are untouched, so no tile checksum moved. The worker sends the array with the tile. The renderer writes it into the alpha of the blend map it uploads (`blendMap` in region-tiles.ts: 255 for none, 0 for full; Saltmeadow's salt stays in the CPU copy for the vertex colours, and the shader never read that byte). The terrain shader patch (`snowSource` in ground-triplanar.ts) adds snow as a fourth layer after the three photographs' blend: a cold white with the pebble photograph's grain through it, held less on faces steeper than about 45 degrees. The vertex colour multipliers (meadow tints, biome tint) give way to white under the snow, so the snow is not tinted green.
+- **The pines.** The dressing reads the snow at a chunk's middle from the coarse height: under full snow pines grow at 35 percent of their density and at 60 percent of their size (`createDressing`, `Dressing.size`, ford-flora.ts).
+- **Not covered.** The horizon mesh and the baked start square carry no snow (alpha 255): the start square is Thistlewake, and the far ring shows the coarse colours. The world map does not draw snow yet.
+
+## Eleven more to come
+
+Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
+
+### Lanternfell
+
+1. **Tarns and peat bog.** In hollows of the high ground (height under the mean of its ring of coarse samples), wet dark earth, standing pools and cotton grass; no pines. Reads the coarse relief like the basin lakes.
+2. **Scree slopes.** On steep faces under the crests, loose grey stone over the rock layer, no plants but lichen; the path costs more to walk. Reads the slope the rock share already uses.
+3. **Dark pine hollows.** In the valleys below the snow line, pines at twice the density and taller, a darker ground under them; the forest of broad-plan.md made into a weight instead of the whole biome.
+
+### Saltmeadow
+
+4. **Reed marsh.** Along the lagoon's and the rivers' edges, tall reeds over damp earth; the company walks slower and is hidden. Reads the distance to standing water and rivers.
+5. **Dune belt.** Near the coast (`nearSea`), pale sand ridges with marram grass; reads the distance to the shore and the wind's side.
+6. **Tidal creeks.** Shallow channels across the flats near the pan, wet mud and glasswort; a grid of thin water lines in the ground's alpha.
+
+### Ochre Steps
+
+7. **Mesa tops.** On the flat high ground between the ravine fields, bare red stone with dry grass and few thorns; wide views. Reads the height over the ravine fields' floor.
+8. **Badlands.** On the soft slopes at the steps' feet, grey and ochre striped clay, gullies, no plants; reads slope and height bands.
+9. **Dry wash oasis.** Where a dry river bed of the Ochre Steps crosses low ground, a line of acacias and green scrub; water found by digging. Reads the river distance as the willows do.
+
+### Thistlewake
+
+10. **Flood meadows.** On the low ground along the Great river, lush green grass and flowers, willows; the hay meadows of the farmers. Reads the river distance and the height over the bed.
+11. **Birch copses.** On the rolling higher ground of the core, small birch woods in patches; reads a slow patch noise with the height.
+
+## Checks
+
+- `sub-biome.test.ts`: the snow grows with height, a crest holds it lower, it is a weight inside Lanternfell, the same point gives the same snow and the seed moves the line, the pines thin and shrink under it.
+- `sub-biome.scenario.test.ts`: a high Lanternfell tile of seed 7 (tile -8, -4, about 700 m) carries a full snow array, a Thistlewake tile none.
+- `ground-triplanar.test.ts`: the shader patch adds the snow after the three photographs' blend and refuses a shader it was not written against.
+- Captures: see below.

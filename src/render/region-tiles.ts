@@ -91,17 +91,40 @@ async function loadTile(
 			);
 			return pixels[(row * grid + col) * 4 + 3] ?? 255;
 		};
+		// Lanternfell's snow, one byte a sample where the tile has some (sub-biome.ts), from 0 to 1.
+		const snowBytes =
+			result.snow instanceof ArrayBuffer
+				? new Uint8Array(result.snow)
+				: undefined;
+		const snow =
+			snowBytes &&
+			((worldX: number, worldZ: number) => {
+				const col = clamp(
+					Math.round(worldX / region.cell) - x * region.cells,
+					0,
+					region.cells,
+				);
+				const row = clamp(
+					Math.round(worldZ / region.cell) - z * region.cells,
+					0,
+					region.cells,
+				);
+				return (snowBytes[row * grid + col] ?? 0) / 255;
+			});
 		return {
 			height,
 			mix,
 			salt,
+			snow,
+			snowBytes,
 			pixels,
 			// The rivers' water of a generated tile (region-water.ts draws it).
 			river:
 				result.water instanceof ArrayBuffer
 					? new Float32Array(result.water)
 					: undefined,
-			bytes: heights.byteLength + pixels.byteLength,
+			bytes:
+				heights.byteLength + pixels.byteLength + (snowBytes?.byteLength ?? 0),
 		};
 	});
 }
@@ -313,7 +336,7 @@ export async function createRegionTiles(
 		}
 		const grid = region.cells + 1;
 		const mix = RawTexture.CreateRGBATexture(
-			data.pixels,
+			blendMap(data.pixels, data.snowBytes),
 			grid,
 			grid,
 			scene,
@@ -335,6 +358,7 @@ export async function createRegionTiles(
 			river,
 			data.salt,
 			look && ((x, z) => look.at(x, z).ground),
+			data.snow,
 		);
 		if (water && waterMaterials)
 			tile.water = buildTileWater(
@@ -410,4 +434,21 @@ export async function createRegionTiles(
 		},
 		walkable,
 	};
+}
+
+/**
+ * The blend map the ground shader reads: the tile's three layer weights, and in the alpha its snow (255 none, 0 full),
+ * which the shader draws as a fourth layer (ground-triplanar.ts). The tile's own alpha carries Saltmeadow's salt for
+ * the vertex colours (salt-tint.ts), which the shader never reads: a tile with salt or snow gets a copy, the others
+ * are uploaded as they are.
+ */
+function blendMap(pixels: Uint8Array, snow?: Uint8Array): Uint8Array {
+	let salted = false;
+	for (let at = 3; at < pixels.length && !salted; at += 4)
+		salted = (pixels[at] as number) < 255;
+	if (!salted && !snow) return pixels;
+	const map = pixels.slice();
+	for (let index = 0; index < map.length / 4; index++)
+		map[index * 4 + 3] = 255 - (snow?.[index] ?? 0);
+	return map;
 }

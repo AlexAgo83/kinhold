@@ -1,11 +1,13 @@
-import { biomeWeightsAt } from "./coarse-field";
+import { biomeWeightsAt, coarseHeightAt } from "./coarse-field";
 import { valueNoise } from "./noise";
 import {
 	riverDistanceSquared,
 	roadDistanceSquared,
 	waterways,
 } from "./polylines";
+import { pineDensityUnder, pineSizeUnder, snowWeight } from "./sub-biome";
 import { standingWater } from "./waters";
+import { biomeIds } from "./world-plan";
 
 /**
  * L3 of the procedural Broad: how thickly each kind of plant grows at a point (world-generation.md,
@@ -59,7 +61,11 @@ export type Dressing = {
 	 * renderer's site river): a willow grows only near one.
 	 */
 	riverDistance(x: number, y: number): number;
+	/** The size multiplier of a kind at a point: 1, except the pines, smaller under Lanternfell's snow (sub-biome.ts). */
+	size(kind: DressingKind, x: number, y: number): number;
 };
+
+const lanternId = biomeIds.indexOf("lanternfell");
 
 const row = (
 	grass: number,
@@ -138,6 +144,19 @@ export function createDressing(seed: number): Dressing {
 	const peak = peakOf();
 	// The waterways of a seed are built on first use: the planting alone does not need them.
 	let waters: ReturnType<typeof waterways> | undefined;
+	// The snow of the last point asked: the renderer asks `at` and then `size` at the same chunk middle.
+	const last = { x: Number.NaN, y: Number.NaN, snow: 0 };
+	const snowAt = (x: number, y: number, biome = biomeWeightsAt(seed, x, y)) => {
+		if (x === last.x && y === last.y) return last.snow;
+		const lantern = biome[lanternId] as number;
+		last.x = x;
+		last.y = y;
+		last.snow =
+			lantern > 0
+				? snowWeight(seed, x, y, lantern, coarseHeightAt(seed, x, y, biome))
+				: 0;
+		return last.snow;
+	};
 	return {
 		peak,
 		at(x, y) {
@@ -160,6 +179,8 @@ export function createDressing(seed: number): Dressing {
 					planting += (biome[id] as number) * (species[kind][id] as number);
 				out[kind] = planting * patch(dressingKinds.length + index);
 			}
+			// Lanternfell's snowy ridges thin the pines.
+			if (out.pine > 0) out.pine *= pineDensityUnder(snowAt(x, y, biome));
 			return out;
 		},
 		blocked(x, y) {
@@ -169,6 +190,9 @@ export function createDressing(seed: number): Dressing {
 				riverDistanceSquared(waters, x, y) < riverClear * riverClear ||
 				roadDistanceSquared(waters, x, y) < roadClear * roadClear
 			);
+		},
+		size(kind, x, y) {
+			return kind === "pine" ? pineSizeUnder(snowAt(x, y)) : 1;
 		},
 		riverDistance(x, y) {
 			waters ??= waterways(seed);
