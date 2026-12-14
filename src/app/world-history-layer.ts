@@ -267,7 +267,12 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			focus = this.cellOf(x, y);
 			redraw();
 		},
-		paint(context: CanvasRenderingContext2D, view: View, worldSeed: number) {
+		paint(
+			context: CanvasRenderingContext2D,
+			view: View,
+			worldSeed: number,
+			dusk = false,
+		) {
 			if (!active) return;
 			if (seed !== worldSeed) seed = worldSeed;
 			ensureFields();
