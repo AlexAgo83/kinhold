@@ -1,14 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
-	angleApart,
-	apartAtLeast,
 	landPieces,
 	oneLand,
-	pseudoAngle,
 	ringLand,
 	ringOf,
 	ringWeights,
-	sectorMiddle,
 	todayRing,
 	westPinch,
 } from "./biome-layout";
@@ -38,8 +34,8 @@ describe("a ring per seed (M-2241, slice 1)", () => {
 			expect(ring.borders[0]).toBeGreaterThanOrEqual(1.4);
 			expect(ring.borders[0]).toBeLessThanOrEqual(2.6);
 		}
-		// Both arrangements the rules allow come out: Lanternfell north of the Ochre Steps, and south of them.
-		expect(new Set(rings.map((ring) => ring.order.join())).size).toBe(2);
+		// Every order of the three biomes along the horseshoe comes out (M-2244).
+		expect(new Set(rings.map((ring) => ring.order.join())).size).toBe(6);
 	});
 
 	test("keeps each biome's land within 2 percent of today's on the same island", () => {
@@ -123,32 +119,5 @@ describe("a ring per seed (M-2241, slice 1)", () => {
 		for (const seed of [...seeds, 11, 1019014744])
 			for (const share of landPieces(ringOf(seed)))
 				expect(share).toBeGreaterThanOrEqual(oneLand);
-	});
-
-	test("sets Lanternfell and the Ochre Steps on opposite sides of the start", () => {
-		for (const seed of seeds) {
-			const ring = ringOf(seed);
-			expect(
-				angleApart(
-					sectorMiddle(ring, "lanternfell"),
-					sectorMiddle(ring, "ochre-steps"),
-				),
-			).toBeGreaterThanOrEqual(apartAtLeast);
-		}
-		// Their drawn regions too: the bearings of their cells from the start.
-		for (const seed of seeds.slice(0, 8)) {
-			const cells = grid((x, y) => ringWeights(ringOf(seed), x, y));
-			const bearing = (biome: number) => {
-				let sx = 0;
-				let sy = 0;
-				cells.forEach((b, at) => {
-					if (b !== biome) return;
-					sx += planMinX + ((at % columns) + 0.5) * step - 1024;
-					sy += planMinY + (Math.floor(at / columns) + 0.5) * step - 1024;
-				});
-				return pseudoAngle(sx, sy);
-			};
-			expect(angleApart(bearing(0), bearing(2))).toBeGreaterThan(1.1);
-		}
 	});
 });

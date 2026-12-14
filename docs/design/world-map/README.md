@@ -219,4 +219,4 @@ The gorge of seed 2198473683 (M-2226) showed long vertical streaks down its wall
 
 ## Biomes that move per seed (M-2241, first slice)
 
-The outer biomes now have a layout per seed, not yet read by the game: see [biome-layout.md](../biome-layout.md) and its renders, [with the rule that keeps Lanternfell and the Ochre Steps apart](biome-layout-seeds.png) and [with any order](biome-layout-seeds-any-order.png).
+The outer biomes now have a layout per seed, not yet read by the game: see [biome-layout.md](../biome-layout.md) and its [render of six seeds](biome-layout-seeds.png). Any order of the three outer biomes comes out (M-2244).

@@ -241,8 +241,6 @@ export function ringLand(ring: Ring, seed = ring.seed): Record<Outer, number> {
  * apart in today's layout too (its largest piece holds 83 to 100 percent over 300 seeds).
  */
 export const oneLand = 0.8;
-/** How far apart the middles of Lanternfell's and the Ochre Steps' sectors stay, in pseudo-angle units (126 degrees). */
-export const apartAtLeast = 1.4;
 const cache = new Map<number, Ring>();
 
 /** The middle of a biome's sector in a ring, as a pseudo-angle. */
@@ -318,8 +316,8 @@ const orders: readonly [Outer, Outer, Outer][] = [
 /**
  * The ring of a seed: its first border on the west pinch, the three outer biomes in a seeded order along the horseshoe
  * of land round the core, each sector fitted to today's land of its biome. The seed tries the orders from a seeded
- * one on and keeps the first where Lanternfell and the Ochre Steps lie at least `apartAtLeast` apart and each biome's
- * land is one piece (`oneLand`); if none does, it keeps today's sectors.
+ * one on and keeps the first where each biome's land is one piece (`oneLand`); if none does, it keeps today's
+ * sectors. Any order may come out: Lanternfell may border the Ochre Steps (M-2244, the operator's choice).
  */
 export function ringOf(seed: number): Ring {
 	const known = cache.get(seed);
@@ -333,13 +331,7 @@ export function ringOf(seed: number): Ring {
 			start,
 			orders[(first + draw) % orders.length] as [Outer, Outer, Outer],
 		);
-		if (
-			angleApart(
-				sectorMiddle(tried, "lanternfell"),
-				sectorMiddle(tried, "ochre-steps"),
-			) >= apartAtLeast &&
-			landPieces(tried).every((share) => share >= oneLand)
-		) {
+		if (landPieces(tried).every((share) => share >= oneLand)) {
 			ring = tried;
 			break;
 		}
