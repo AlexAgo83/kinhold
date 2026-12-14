@@ -181,6 +181,23 @@ Built in M-2314. Code: `src/sim/history/people.ts` (a live list, adjustable capa
 - A ruin keeps only the cause of its last death; a person who changes camp becomes a new record.
 - Captures show summer only.
 
+## Slice 5: factions
+
+Built in M-2315. Code: `src/sim/history/faction.ts` (`politicsOf`), `src/app/history-worker.ts` (runs it after the camps), `src/app/world-history-camps.ts` and `src/app/world-history-layer.ts` (the Studio view).
+
+- **Rules, once a year, at the scale of places.** Each camp holds one opinion on the Seals and stands for what most of its people think (people do not hold opinions yet): keep them shut (the Latch), open them (the Prisers), take what leaks (the Gleaners), stay out (the Furrow). A camp that splits keeps its parent's opinion nine times in ten, a new band draws one. An opinion spreads from a neighbour within 14 cells (2 percent a year) and drifts by itself (0.4 percent). Two camps of different factions within 10 cells go to war at 3 percent a year times the hostility of the pair (the Latch and the Prisers most, the Latch and the Furrow least); strength is size, times a draw of 0.7 to 1.3, times one plus four times the faction's share of all people. A clear winner (ratio above 1.3) takes the camp over 7 times in 10, otherwise the loser pays a tribute until the factions match or a camp is gone. Relations settle to what the factions are like (the Latch and the Furrow, the Prisers and the Gleaners come to alliance at 30), a war knocks 12 off, and allies do not fight. Above 40 percent of the people a faction starts to lose camps to revolt. A faction holding 40 percent of the people and five camps for ten years is an empire; it falls under 33 percent. A small camp that has shrunk for eight years turns bandit (15 percent a year), raids a neighbour (5 percent a year) and turns honest again when it reaches ten people.
+- **Studio.** The camps map has a second view, by faction: discs in the faction colour (from the costumes), a translucent territory round each, brown lines for tributes, red for wars of the last eight years, black for raids of the last two, a stacked chart of the people of each faction over the thousand years with the shown year marked, and a line with the empires standing and fallen, the alliances and the bandits at that year. The legend follows the view.
+- **Measured** (Node, one process): the pass over the finished camps of a thousand years takes 118 to 264 ms on seeds 11 to 16, 4 to 9 percent of the 3 s budget, so it is cheap but not negligible. Per seed it counts 600 to 1130 wars, 190 to 340 tributes, 1150 to 1800 raids and 3 to 5 empires, nearly all of which fell (seed 16: 5 risen, 4 fallen). The scenario test runs 64 steady camps with turnover for 500 years on five seeds in about 0.5 s and every seed has risen and fallen powers (3 to 6 empires, 2 to 4 fallen); its summary is pinned.
+
+![Factions at year 300](world-history/history-factions-300-light.png)
+![Factions at year 1000](world-history/history-factions-1000-light.png)
+
+**Not done in this slice**
+- The politics read the finished camps and do not feed back into them: a war moves allegiance, it never kills a camp or starves one.
+- Opinions belong to camps, not to people; no named leaders; the four factions are fixed; no trade.
+- A first run of the rules gave balanced factions and no empire at all; the strength weighting, the conquest chance and the revolt curve were tuned until powers rose and fell, so the numbers above are tuned, not derived.
+- Only seeds 1 (Studio) and 11 to 18 were looked at; the live game does not read any of this yet (slice 6).
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
