@@ -67,6 +67,10 @@ const icons: Readonly<Record<string, string>> = {
 	).href,
 	pouchBelt: new URL("../../assets/ui/items/pouch-belt.webp", import.meta.url)
 		.href,
+	roundShield: new URL(
+		"../../assets/ui/items/round-shield.webp",
+		import.meta.url,
+	).href,
 };
 
 /** A kind without a picture of its own shows the one of the kind it derives from (copy of src/sim/item-looks.ts, held to it by src/app/item-looks.test.ts). */

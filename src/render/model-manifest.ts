@@ -154,6 +154,7 @@ export const objectModels = [
 	gameItem("object-venison", "venison"),
 	gameItem("object-hide", "hide"),
 	gameItem("object-bone", "bone"),
+	gameItem("object-round-shield", "roundShield"),
 	// Meat has no model of its own: a pile of it lies as a crate, as loose garments do.
 	builtObject("object-meat", "crate", "src/render/region-loot.ts", true),
 	builtObject("object-cooked-meat", "crate", "src/render/region-loot.ts", true),

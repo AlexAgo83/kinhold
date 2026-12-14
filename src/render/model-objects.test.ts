@@ -49,6 +49,7 @@ test("the objects tab lists every object the game lays down or carries", () => {
 		"object-venison",
 		"object-hide",
 		"object-bone",
+		"object-round-shield",
 		"object-meat",
 		"object-cooked-meat",
 		"object-chest",

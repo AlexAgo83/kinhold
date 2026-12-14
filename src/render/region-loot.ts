@@ -88,6 +88,7 @@ const groundModels: Readonly<
 	venison: { node: "item-venison" },
 	hide: { node: "item-hide" },
 	bone: { node: "item-bone" },
+	roundShield: { node: "item-round-shield" },
 };
 
 /** A copy of the item's own model from the figure file, resting on the ground; undefined without one. */
