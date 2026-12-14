@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import {
 	pineDensityUnder,
 	pineSizeUnder,
+	screeShare,
+	screeWeight,
 	snowLine,
 	snowShare,
 	snowWeight,
@@ -48,4 +50,17 @@ test("the pines thin and shrink under snow, and stay as they were without it", (
 	expect(pineSizeUnder(0)).toBe(1);
 	expect(pineDensityUnder(1)).toBeLessThan(0.5);
 	expect(pineSizeUnder(1)).toBeLessThan(0.7);
+});
+
+test("scree grows with the slope and gives way on a crest", () => {
+	expect(screeShare(0.2)).toBe(0);
+	expect(screeShare(0.9)).toBe(1);
+	expect(screeShare(0.6)).toBeGreaterThan(screeShare(0.5));
+	expect(screeShare(0.9, 6)).toBe(0);
+});
+
+test("scree is a weight inside Lanternfell and snow lies over it", () => {
+	expect(screeWeight(0, 0.9)).toBe(0);
+	expect(screeWeight(0.5, 0.9)).toBe(0.5);
+	expect(screeWeight(1, 0.9, 0, 1)).toBe(0);
 });

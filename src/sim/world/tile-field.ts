@@ -37,9 +37,11 @@ import {
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { nearestRiverPoint } from "./start-river";
-import { snowWeight } from "./sub-biome";
+import { screeWeight, snowWeight } from "./sub-biome";
 import { biomeIds } from "./world-plan";
 
+/** How far full scree takes the pebble layer: a little more than plain rock (ground-rock.ts), grey loose stone. */
+const screeBed = 0.95;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -354,6 +356,27 @@ export function generateTile(
 				if (river < bedReach * bedReach)
 					bed = Math.max(bed, falloff(river, bedReach));
 			}
+			if (lanternWeights) {
+				// Lanternfell's snow and scree (sub-biome.ts): scree takes the pebble layer, and snow lies over it.
+				const lantern = bilinear(lanternWeights);
+				const crest = height - bilinear(lattice.height);
+				const snowHere = snowWeight(seed, x, y, lantern, height, crest);
+				const snowByte = Math.floor(snowHere * 255 + 0.5);
+				if (snowByte > 0) {
+					snow ??= new Uint8Array(grid * grid);
+					snow[index] = snowByte;
+				}
+				const screeHere = screeWeight(
+					lantern,
+					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+					crest,
+					snowHere,
+				);
+				const screeByte = Math.floor(screeHere * 255 + 0.5);
+				if (screeByte > 0) {
+					bed = Math.max(bed, screeHere * screeBed);
+				}
+			}
 			const blue = Math.floor(bed * 255 + 0.5);
 			const red = Math.floor((1 - worn) * (1 - bed) * 255 + 0.5);
 			pixels[index * 4] = red;
@@ -365,20 +388,15 @@ export function generateTile(
 					: Math.max(255 - blue - red, 0);
 			pixels[index * 4 + 2] = blue;
 			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
-			if (lanternWeights) {
-				const lantern = bilinear(lanternWeights);
-				const crest = height - bilinear(lattice.height);
-				const share = snowWeight(seed, x, y, lantern, height, crest);
-				const byte = Math.floor(share * 255 + 0.5);
-				if (byte > 0) {
-					snow ??= new Uint8Array(grid * grid);
-					snow[index] = byte;
-				}
-			}
 		}
 	}
 	options.mark?.("ground");
-	return snow ? { heights, pixels, water, snow } : { heights, pixels, water };
+	return {
+		heights,
+		pixels,
+		water,
+		...(snow ? { snow } : {}),
+	};
 }
 
 /**
