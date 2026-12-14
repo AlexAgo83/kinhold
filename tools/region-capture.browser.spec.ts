@@ -64,6 +64,7 @@ import { settingsShots } from "./capture-settings";
 import { sheetShots } from "./capture-sheet";
 import { shoreShots } from "./capture-shore";
 import { skinShots } from "./capture-skin";
+import { subBiomeShots } from "./capture-sub-biomes";
 import { swimShots } from "./capture-swim";
 import { captureThemes } from "./capture-themes.mjs";
 import { walkBroadShots } from "./capture-walk-broad";
@@ -107,6 +108,7 @@ const moving = [
 	"biome-walk",
 	"biome-look",
 	"biome-layout",
+	"sub-biomes",
 	"horizon",
 	"shore",
 	"river-steps",
@@ -147,6 +149,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"biome-layout",
+			"sub-biomes",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -170,7 +173,9 @@ async function startGame(page: Page) {
 						scenario === "biome-look" ||
 						scenario === "biome-layout"
 					? 7
-					: scenario === "salt-night" || scenario === "biome-light"
+					: scenario === "salt-night" ||
+							scenario === "biome-light" ||
+							scenario === "sub-biomes"
 						? 12
 						: scenario?.endsWith("dawn") || scenario === "moon-set"
 							? 5
@@ -211,6 +216,7 @@ async function startGame(page: Page) {
 			"biome-walk",
 			"biome-look",
 			"biome-layout",
+			"sub-biomes",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -876,6 +882,14 @@ const scenarios: Record<
 		),
 	"biome-layout": (page, canvas, shot) =>
 		biomeLayoutShots(
+			page,
+			canvas,
+			shot,
+			() => faceEast(page, canvas),
+			scenarioArg,
+		),
+	"sub-biomes": (page, canvas, shot) =>
+		subBiomeShots(
 			page,
 			canvas,
 			shot,
