@@ -95,3 +95,11 @@ One plant for each of four sub-biomes, built by `tools/animation/flora_lot1.py` 
 - **Marsh iris**: big green fans with yellow flowers on the flood meadow; close in look to the gorse (both are green clumps with yellow), so a later pass could give the iris blue-violet flowers.
 
 The capture search for these kinds takes the best point of the planting weight; the lichen needs a slope up to 0.8 and the pine filter now applies only to the juniper frame.
+
+## Heather, poppy and cornflower (M-2300)
+
+Three plants for Thistlewake (and Lanternfell's understory for the heather), built by `tools/animation/flora_lot2.py`, planted as second plants by biome weight (heather 1.0 Lanternfell and 0.8 Thistlewake, poppy 1.6 and cornflower 1.4 Thistlewake). Frames: `plants-11-11..13-plant-*.png` (seed 11).
+
+- **Poppy and cornflower**: the best result of the plant work so far: drifts of scarlet and blue flowers on the green meadow, at the right size and density, readable from the feet to the horizon.
+- **Heather**: the first build was small dark purple blobs, almost black on the slope; lighter pink-purple and larger mounds (0.6 m by 1.2 m) now read as violet heather on the golden hillside, in loose patches.
+- **Render glitch seen once**: in one capture run the heather frame showed the ground as a purple and blue normal map (the bump texture drawn as colour). The same point rendered normally in the two other runs, so it is a texture-binding race of the terrain, not of this change. It may be related to the black ground of the south-facing scree (M-2294): worth checking the terrain material's texture loading order.
