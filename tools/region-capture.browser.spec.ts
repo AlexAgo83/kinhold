@@ -38,6 +38,7 @@ import {
 } from "./capture-generated-tile";
 import { handednessShots } from "./capture-handedness";
 import { helmetGameShots, helmetStudioShots } from "./capture-helmet";
+import { historyStudioShots } from "./capture-history";
 import { horizonShots } from "./capture-horizon";
 import { deerScaleShots, huntShots } from "./capture-hunt";
 import { massShots } from "./capture-mass";
@@ -1000,6 +1001,7 @@ for (const theme of captureThemes()) {
 				"shirt-studio",
 				"garment-studio",
 				"flora-studio",
+				"history-studio",
 			].includes(scenario ?? "")
 		)
 			throw new Error(
@@ -1042,6 +1044,8 @@ for (const theme of captureThemes()) {
 			await garmentStudioShots(page, creatorShot, scenarioArg);
 		else if (scenario === "flora-studio")
 			await floraStudioShots(page, creatorShot, scenarioArg);
+		else if (scenario === "history-studio")
+			await historyStudioShots(page, creatorShot, scenarioArg);
 		else if (run) await run(page, await startGame(page), shot);
 		await context.close();
 		if (scenario === "playthrough") await keepFilm(page.video(), folder);

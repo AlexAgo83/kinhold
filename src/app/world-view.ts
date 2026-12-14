@@ -13,6 +13,7 @@ import {
 	planExtent,
 } from "./world-field";
 import { drawFrame, rectOf } from "./world-frame";
+import { historyLayer } from "./world-history-layer";
 import { biomeLabels, biomeLegend } from "./world-legend";
 import {
 	broad,
@@ -88,6 +89,7 @@ export function worldView(
 	};
 	const status = element("p", "kf-world__note");
 
+	const history = historyLayer(translator, () => draw());
 	const layers = studioSegments<Layer>(
 		translator,
 		"worldLayers",
@@ -97,10 +99,12 @@ export function worldView(
 			["checksum", msg("worldLayerChecksum")],
 			["seams", msg("worldLayerSeams")],
 			["relief", msg("worldLayerRelief")],
+			["history", msg("worldLayerHistory")],
 		],
 		layer,
 		(value) => {
 			layer = value;
+			history.setActive(value === "history");
 			askTiles();
 			draw();
 		},
@@ -159,6 +163,7 @@ export function worldView(
 		element("h3", "", msg("worldTab")),
 		row(msg("worldLayers")).line,
 		layers.root,
+		history.root,
 		biomeLegend(msg),
 		row(msg("worldSeed")).line,
 		seedInput,
@@ -270,6 +275,7 @@ export function worldView(
 				windowTiles(windowCentre()),
 			);
 		}
+		if (layer === "history") history.paint(context, view, seed);
 		drawFrame(context, view, dusk, grid);
 		if (compare) {
 			context.strokeStyle = ink;
@@ -303,6 +309,7 @@ export function worldView(
 		canvas.dataset.worldState = state;
 		canvas.dataset.worldTile = selected ? `${selected.tx},${selected.ty}` : "";
 		canvas.dataset.worldLayer = layer;
+		canvas.dataset.worldHistory = history.isActive() ? history.dataset() : "";
 		const own = fields.get(seed);
 		canvas.dataset.worldField = own
 			? own.stride === 1
@@ -426,7 +433,9 @@ export function worldView(
 			});
 			draw();
 		}
-		read(pick(px, py));
+		const over = pick(px, py);
+		read(over);
+		if (over && history.isActive()) history.read(over.x, over.y);
 	});
 	canvas.addEventListener("pointerup", (event) => {
 		const click = drag && drag.moved < 5;
@@ -434,6 +443,7 @@ export function worldView(
 		if (!click) return;
 		const point = pick(scaled(event).px, scaled(event).py);
 		selected = point ? { tx: point.tx, ty: point.ty } : undefined;
+		if (point && history.isActive()) history.choose(point.x, point.y);
 		askTiles();
 		readTile();
 		draw();
