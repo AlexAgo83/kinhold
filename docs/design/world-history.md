@@ -105,6 +105,8 @@ Each slice is playable or testable alone, in this order:
 
 Slice 1 touches `src/sim/world` (fields) and the live berry and game code; slices 2 to 4 are new `src/sim` modules; slices 5 and 6 touch the world map, the save and the camp code.
 
+The look of a hamlet, a town and a ruin, with the rules for signs of age, is in [World history: what the places look like](world-history-places.md).
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
