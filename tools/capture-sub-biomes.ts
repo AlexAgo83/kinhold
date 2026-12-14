@@ -266,16 +266,26 @@ export async function subBiomeShots(
 	face: () => Promise<void>,
 	which: string | undefined,
 ) {
-	const seed = Number((which ?? "11").replace(/-?plants$/, "") || 11);
+	const seed = Number(
+		(which ?? "11").replace(/-?(plants|scree-hours)$/, "") || 11,
+	);
 	if (!Number.isInteger(seed)) throw new Error(`Unknown seed ${which}`);
-	const set = which?.endsWith("plants") ? "plants" : "sub-biomes";
+	const set = which?.endsWith("plants")
+		? "plants"
+		: which?.endsWith("scree-hours")
+			? "scree-hours"
+			: "sub-biomes";
 	const points =
-		set === "plants"
-			? plants.map(([name, kind]) => ({
-					name: `plant-${name}`,
-					at: plantPoint(seed, kind),
-				}))
-			: wanted.map(([name, find]) => ({ name, at: find(seed) }));
+		set === "scree-hours"
+			? wanted
+					.filter(([name]) => name === "scree-faces-south")
+					.map(([name, find]) => ({ name, at: find(seed) }))
+			: set === "plants"
+				? plants.map(([name, kind]) => ({
+						name: `plant-${name}`,
+						at: plantPoint(seed, kind),
+					}))
+				: wanted.map(([name, find]) => ({ name, at: find(seed) }));
 	for (const { name, at } of points)
 		console.log(
 			`CHECK sub-biomes ${seed} ${name} at ${at.x} ${at.y} score ${at.score.toFixed(2)}`,
@@ -300,6 +310,27 @@ export async function subBiomeShots(
 		console.log(
 			`CHECK sub-biomes ${seed} ${name} view at ${position.x.toFixed(0)} ${position.y.toFixed(0)}: ${JSON.stringify(frames)}`,
 		);
+		if (set === "scree-hours") {
+			// The same point with one ground feature off at a time: the shadows, the normal map, the steep-face reads.
+			for (const flag of ["noshadow", "nobump", "planar"]) {
+				await reloadAt(page, at.x, {
+					feet: true,
+					north: at.y,
+					seed,
+					groundDebug: flag,
+				});
+				await face();
+				await expect(canvas).toHaveAttribute("data-world-seed", String(seed));
+				await expect
+					.poll(async () =>
+						Number(await canvas.getAttribute("data-detail-tiles")),
+					)
+					.toBeGreaterThan(1);
+				await waitFloraBuilt(page, canvas, 10_000);
+				await shot(`sub-biomes-${seed}-${name}-${flag}`);
+			}
+			continue;
+		}
 		await shot(`sub-biomes-${seed}-${String(index).padStart(2, "0")}-${name}`);
 	}
 }
