@@ -101,8 +101,8 @@ export function worldLife(
 		rain?.frame(centre, wind, share, Vector3.Distance(camera.position, target));
 		const levels = particleLevels(hour, wind);
 		// Pollen, dust and fireflies stay down in the rain.
-		for (const kind of ["dust", "pollen", "fireflies"] as const)
+		for (const kind of ["dust", "pollen", "fireflies", "butterflies"] as const)
 			levels[kind] *= 1 - share;
-		particles?.frame(centre, wind, levels);
+		particles?.frame(centre, wind, levels, look?.biomes);
 	};
 }

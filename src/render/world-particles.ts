@@ -6,7 +6,13 @@ import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Wind } from "./world-wind";
 
-export type ParticleKind = "leaves" | "dust" | "pollen" | "fireflies" | "birds";
+export type ParticleKind =
+	| "leaves"
+	| "dust"
+	| "pollen"
+	| "fireflies"
+	| "birds"
+	| "butterflies";
 
 /** The most particles of each kind alive at once: the pools are made at this size and never grow. */
 const full: Record<ParticleKind, number> = {
@@ -15,6 +21,7 @@ const full: Record<ParticleKind, number> = {
 	pollen: 80,
 	fireflies: 50,
 	birds: 6,
+	butterflies: 14,
 };
 
 /** Particle pools by quality: none on the low preset or with reduced motion, half on medium. */
@@ -42,14 +49,27 @@ export function particleLevels(hour: number, wind: Wind) {
 		pollen: day * (1 - 0.6 * wind.strength),
 		fireflies: dark * (1 - wind.strength),
 		birds: hour >= 6 && hour < 19 ? 1 : 0,
+		// Butterflies fly in the warm, calm hours of the day only.
+		butterflies:
+			hour >= 9 && hour < 17 ? Math.max(0, 1 - 1.4 * wind.strength) : 0,
 	} satisfies Record<ParticleKind, number>;
 }
 
 /** A soft round sprite, or a small "v" for a bird, drawn once. */
-function sprite(scene: Scene, name: string, bird: boolean) {
+function sprite(scene: Scene, name: string, shape: "soft" | "bird" | "wings") {
 	const texture = new DynamicTexture(name, 32, scene, false);
 	const context = texture.getContext() as CanvasRenderingContext2D;
-	if (bird) {
+	if (shape === "wings") {
+		context.fillStyle = "white";
+		for (const [cx, rx] of [
+			[10, 8],
+			[22, 8],
+		] as const) {
+			context.beginPath();
+			context.ellipse(cx, 14, rx, 11, 0, 0, Math.PI * 2);
+			context.fill();
+		}
+	} else if (shape === "bird") {
 		context.strokeStyle = "white";
 		context.lineWidth = 3;
 		context.beginPath();
@@ -116,7 +136,61 @@ const looks: Record<ParticleKind, Look> = {
 		box: [80, 45, 70],
 		speed: 7,
 	},
+	butterflies: {
+		colours: ["#f0a030", "#f4d34a"],
+		size: [0.28, 0.45],
+		life: [5, 9],
+		box: [26, 0.3, 1.8],
+		speed: 0.5,
+	},
 };
+
+type Mix = { colours: [string, string]; size: [number, number] };
+
+/** The birds of each biome (Lanternfell crows, Saltmeadow gulls, Ochre Steps vultures, Thistlewake swallows). */
+const birdKinds: readonly Mix[] = [
+	{ colours: ["#2b2a28", "#3a3632"], size: [1.2, 1.8] },
+	{ colours: ["#f4f1e8", "#d8d4c8"], size: [1.0, 1.5] },
+	{ colours: ["#3b2e26", "#5a4636"], size: [2.0, 2.8] },
+	{ colours: ["#2f3f66", "#46567c"], size: [0.8, 1.2] },
+];
+
+/** The butterflies of each biome: pale blue, white, yellow, orange. */
+const butterflyKinds: readonly Mix[] = [
+	{ colours: ["#a9cdf0", "#d3e6f8"], size: [0.26, 0.4] },
+	{ colours: ["#f8f8ee", "#e8ecd8"], size: [0.28, 0.42] },
+	{ colours: ["#ecc34a", "#f6dc7a"], size: [0.28, 0.42] },
+	{ colours: ["#f0a030", "#f4d34a"], size: [0.3, 0.48] },
+];
+
+const channel = (hex: string, at: number) =>
+	Number.parseInt(hex.slice(1 + at * 2, 3 + at * 2), 16);
+
+/** The biome-weighted blend of the kinds' colours and sizes; the first kind when the weights are unknown. */
+export function blendKinds(
+	kinds: readonly Mix[],
+	weights?: readonly number[],
+): Mix {
+	const total = weights?.reduce((a, b) => a + b, 0) ?? 0;
+	const at = (index: number) =>
+		total > 0 ? (weights?.[index] ?? 0) / total : index === 0 ? 1 : 0;
+	const colour = (which: 0 | 1) =>
+		`#${[0, 1, 2]
+			.map((c) =>
+				Math.round(
+					kinds.reduce(
+						(sum, kind, i) => sum + channel(kind.colours[which], c) * at(i),
+						0,
+					),
+				)
+					.toString(16)
+					.padStart(2, "0"),
+			)
+			.join("")}`;
+	const size = (which: 0 | 1) =>
+		kinds.reduce((sum, kind, i) => sum + kind.size[which] * at(i), 0);
+	return { colours: [colour(0), colour(1)], size: [size(0), size(1)] };
+}
 
 /**
  * Light life in the air around the view: leaves and blades on gusts, dust by day, pollen by day, fireflies at
@@ -132,7 +206,11 @@ export function worldParticles(
 		.map((kind) => {
 			const look = looks[kind];
 			const system = new ParticleSystem(`world-${kind}`, caps[kind], scene);
-			system.particleTexture = sprite(scene, `world-${kind}`, kind === "birds");
+			system.particleTexture = sprite(
+				scene,
+				`world-${kind}`,
+				kind === "birds" ? "bird" : kind === "butterflies" ? "wings" : "soft",
+			);
 			system.emitter = new Vector3();
 			system.color1 = Color4.FromHexString(`${look.colours[0]}ff`);
 			system.color2 = Color4.FromHexString(`${look.colours[1]}ff`);
@@ -159,13 +237,34 @@ export function worldParticles(
 			system.start();
 			return { kind, system, look, emitter: system.emitter as Vector3 };
 		});
+	let seenBiomes = "";
 	return {
 		/** Centres the systems on a ground point and points them down the wind; `levels` from `particleLevels`. */
 		frame(
 			centre: { x: number; y: number; z: number },
 			wind: Wind,
 			levels: Record<ParticleKind, number>,
+			/** The biome weights at the centre: they choose the birds and the butterflies. */
+			biomes?: readonly number[],
 		) {
+			if (biomes) {
+				const key = biomes.map((w) => w.toFixed(2)).join();
+				if (key !== seenBiomes) {
+					seenBiomes = key;
+					for (const { kind, system } of systems) {
+						const mix =
+							kind === "birds"
+								? blendKinds(birdKinds, biomes)
+								: kind === "butterflies"
+									? blendKinds(butterflyKinds, biomes)
+									: undefined;
+						if (!mix) continue;
+						system.color1 = Color4.FromHexString(`${mix.colours[0]}ff`);
+						system.color2 = Color4.FromHexString(`${mix.colours[1]}ff`);
+						[system.minSize, system.maxSize] = mix.size;
+					}
+				}
+			}
 			const x = Math.cos(wind.direction);
 			const z = Math.sin(wind.direction);
 			for (const { kind, system, look, emitter } of systems) {
@@ -177,7 +276,7 @@ export function worldParticles(
 				);
 				system.direction2.set(
 					x * 0.8 + z * 0.3,
-					kind === "fireflies" ? 0.3 : 0.05,
+					kind === "fireflies" ? 0.3 : kind === "butterflies" ? 0.12 : 0.05,
 					z * 0.8 - x * 0.3,
 				);
 				const life = (look.life[0] + look.life[1]) / 2;

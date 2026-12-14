@@ -28,6 +28,8 @@ export type BiomeLook = {
 	sun: NoonDusk<Rgb>;
 	ambient: NoonDusk<Rgb>;
 	grade: NoonDusk<Grade>;
+	/** The biome weights at the point (Lanternfell, Saltmeadow, Ochre Steps, Thistlewake): the ambient fauna reads them. */
+	biomes?: readonly number[];
 };
 
 type Entry = Omit<BiomeLook, "share">;
@@ -168,6 +170,7 @@ export function createBiomeLook(seed: number) {
 			const share = 1;
 			return {
 				share,
+				biomes: weights,
 				ground: toward(
 					mix(weights, (entry) => entry.ground),
 					share,
