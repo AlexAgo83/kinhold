@@ -151,6 +151,41 @@ export function mesaWeight(ochre: number, slope: number, crest = 0): number {
 	return ochre <= 0 ? 0 : ochre * mesaShare(slope, crest);
 }
 
+/** The dune belt: land within `duneReach` metres of height over the sea level, in ridges `duneCell` metres across (long along x, short along y). */
+const duneReach = 14;
+const duneCell = 36;
+const duneLayer = 947;
+
+/**
+ * The share of Saltmeadow's dune belt at a point, from 0 to 1, before the biome weight: low land near the sea
+ * (`aboveSea` metres over the sea level, from 1 m), pale ridges where the slow noise is high.
+ */
+export function duneShare(
+	seed: number,
+	x: number,
+	y: number,
+	aboveSea: number,
+): number {
+	const coast =
+		smooth((aboveSea - 1) / 2) * (1 - smooth((aboveSea - duneReach + 4) / 4));
+	const ridge = smooth(
+		(valueNoise(seed, duneLayer, x / (duneCell * 2), y / duneCell) - 0.35) /
+			0.3,
+	);
+	return coast * ridge;
+}
+
+/** The dune weight of a point: Saltmeadow's weight times the dune belt's share. */
+export function duneWeight(
+	salt: number,
+	seed: number,
+	x: number,
+	y: number,
+	aboveSea: number,
+): number {
+	return salt <= 0 ? 0 : salt * duneShare(seed, x, y, aboveSea);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

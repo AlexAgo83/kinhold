@@ -38,7 +38,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The meadow wears away and the pebble layer comes up to 0.75: bare red-brown stone and dry earth.
 - **Not covered.** The plants are not thinned (the dressing reads no slope at a chunk's middle), no wide views, no captures.
 
-## Seven more to come
+## Dune belt (M-2275)
+
+- **Where.** Saltmeadow's low land by the sea: from 1 m over the sea level, fading out at about 10 to 14 m, in ridges 72 m long and 36 m across from a slow noise (`duneShare`), times Saltmeadow's weight (`duneWeight`).
+- **The ground.** The meadow wears away and the pale pebble layer comes up to 0.9: pale sand ridges.
+- **Not covered.** No marram grass, no wind side, no captures; none of the golden tiles of the scenario tests lies in a dune, so no checksum moved (a test shows the ridges exist).
+
+## Six more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -51,7 +57,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 ### Saltmeadow
 
 4. **Reed marsh.** Along the lagoon's and the rivers' edges, tall reeds over damp earth; the company walks slower and is hidden. Reads the distance to standing water and rivers.
-5. **Dune belt.** Near the coast (`nearSea`), pale sand ridges with marram grass; reads the distance to the shore and the wind's side.
+5. **Dune belt (built, see above).** Near the coast (`nearSea`), pale sand ridges with marram grass; reads the distance to the shore and the wind's side.
 6. **Tidal creeks.** Shallow channels across the flats near the pan, wet mud and glasswort; a grid of thin water lines in the ground's alpha.
 
 ### Ochre Steps

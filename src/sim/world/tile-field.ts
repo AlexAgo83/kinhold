@@ -41,6 +41,7 @@ import {
 	badlandsBand,
 	badlandsWeight,
 	bogWeight,
+	duneWeight,
 	mesaWeight,
 	screeWeight,
 	snowWeight,
@@ -55,6 +56,8 @@ const bogEarth = 0.9;
 const badGrey = 0.85;
 /** How far full mesa top bares the ground to red stone (the pebble layer). */
 const mesaBed = 0.75;
+/** How far full dune belt takes the pale pebble layer (sand). */
+const duneBed = 0.9;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -425,6 +428,20 @@ export function generateTile(
 						worn += (1 - worn) * bad;
 						bed *= 1 - bad;
 					}
+				}
+			}
+			if (salty) {
+				// Saltmeadow's dune belt (sub-biome.ts): pale sand ridges near the sea.
+				const dune = duneWeight(
+					bilinear(lattice.profileWeight[saltProfile] as Float64Array),
+					seed,
+					x,
+					y,
+					height - seaLevel,
+				);
+				if (dune > 0) {
+					worn *= 1 - dune;
+					bed = Math.max(bed, dune * duneBed);
 				}
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
