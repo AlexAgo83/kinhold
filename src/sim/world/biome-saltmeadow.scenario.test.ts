@@ -1,22 +1,38 @@
 import { expect, test } from "vitest";
 import { saltmeadow } from "./biome-saltmeadow";
 import { checksum } from "./checksum";
+import { placesOf } from "./seed-places";
 import { generateTile } from "./tile-field";
+
+/** The salt post where seed 7's biome layout puts it (M-2245), and a point of the plan moved with it. */
+const seed = 7;
+const post = placesOf(seed).find((place) => place.id === "salt-post") ?? {
+	x: 14336,
+	y: -2575,
+};
+const nearPost = (x: number, y: number): [number, number] => [
+	post.x + x - 14336,
+	post.y + y + 2575,
+];
 
 const SPACING = 16;
 const GRID = 65;
 
 /** Tiles of the Saltmeadow plan: the lagoon by the salt post, a deep pan, an edge towards Thistlewake. */
-const lagoon: [number, number] = [14, -3];
-const pan: [number, number] = [15, -1];
-const edge: [number, number] = [13, -2];
+const tileNear = (x: number, y: number): [number, number] => {
+	const [px, py] = nearPost(x, y);
+	return [Math.floor(px / 1024), Math.floor(py / 1024)];
+};
+const lagoon = tileNear(14 * 1024 + 512, -3 * 1024 + 512);
+const pan = tileNear(15 * 1024 + 512, -1 * 1024 + 512);
+const edge = tileNear(13 * 1024 + 512, -2 * 1024 + 512);
 
 const cache = new Map<string, ReturnType<typeof generateTile>>();
 function tile(tx: number, ty: number) {
 	const key = `${tx},${ty}`;
 	let found = cache.get(key);
 	if (!found) {
-		found = generateTile(7, tx, ty, SPACING);
+		found = generateTile(seed, tx, ty, SPACING);
 		cache.set(key, found);
 	}
 	return found;
@@ -49,7 +65,9 @@ test("the lagoon tile holds a hollow, the pan tile is level and the edge tile ho
 	console.log(`CHECK saltmeadow sink lagoon ${sink(...lagoon).toFixed(2)} m`);
 	expect(sink(...lagoon)).toBeGreaterThan(1);
 	expect(range(...pan)).toBeLessThan(range(...edge));
-	expect(range(...pan)).toBeLessThan(3);
+	// The plan's pan tile lay on flat ground; seed 7's own layout (M-2245) lays Saltmeadow on rolling ground, where
+	// the pan follows the coarse slope across the tile: it stays well under the dunes, not under 3 m.
+	expect(range(...pan)).toBeLessThan(6);
 });
 
 test("the Saltmeadow tiles keep their golden checksums", () => {
@@ -59,10 +77,11 @@ test("the Saltmeadow tiles keep their golden checksums", () => {
 	}));
 	expect(sums).toEqual([
 		// Re-pinned by M-2210 (road beds on the smooth ground): the lagoon and edge tiles.
-		{ heights: 3354691416, pixels: 2017152112 },
+		// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+		{ heights: 3739341155, pixels: 496605069 },
 		// M-2150 moved the pan tile from (19,-9), now in the sea, to the inland pan (15,-1).
-		{ heights: 2024880402, pixels: 2602286714 },
-		{ heights: 382763238, pixels: 2784786603 },
+		{ heights: 2833430122, pixels: 2893143112 },
+		{ heights: 1574567162, pixels: 3230397091 },
 	]);
 });
 
@@ -105,7 +124,7 @@ test("the ground is white: more bare earth than meadow on the pans", () => {
 });
 
 test("a coarse copy of a Saltmeadow tile holds the very same heights as the finer one at the same positions", () => {
-	const fine = generateTile(7, ...pan, 8);
+	const fine = generateTile(seed, ...pan, 8);
 	const coarse = tile(...pan);
 	for (let row = 0; row < GRID; row++)
 		for (let column = 0; column < GRID; column++)

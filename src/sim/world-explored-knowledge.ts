@@ -31,9 +31,10 @@ export function walkTo(
 	knowledge: WorldKnowledge,
 	x: number,
 	y: number,
+	at?: readonly Place[],
 ): Place[] {
 	markExplored(knowledge.explored, x, y);
-	return visitPlaces(knowledge.places, x, y);
+	return visitPlaces(knowledge.places, x, y, at);
 }
 
 export function knowledgeToSave(knowledge: WorldKnowledge): WorldKnowledgeSave {

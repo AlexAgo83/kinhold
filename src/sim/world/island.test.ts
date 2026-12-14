@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { islandLand, seaFloor, swell, swellHeight, withSea } from "./island";
+import { placesOf } from "./seed-places";
 import { places } from "./world-plan";
+
+// Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
+// lake, and the rivers routed round them (M-2245).
+beforeAll(() => {
+	for (const seed of [1, 4101, 9277, 123456789]) placesOf(seed);
+});
 
 describe("island", () => {
 	it("keeps every place and the start square on land, for any seed", () => {
 		for (const seed of [1, 4101, 9277, 123456789])
-			for (const place of places)
+			for (const place of placesOf(seed))
 				expect(islandLand(seed, place.x, place.y)).toBe(1);
 	});
 

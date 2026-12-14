@@ -1,10 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { islandLand } from "./island";
 import { joinTargets } from "./polylines";
 import { seededRivers } from "./river-sources";
+import { coldLakeOf } from "./seed-places";
 
 /** A stand-in ground that falls from the middle of the island to the sea, so every river has a way down. */
 const ground = (x: number, y: number) => 600 - Math.hypot(x - 6144, y) / 25;
+
+// Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
+// lake, and the rivers routed round them (M-2245).
+beforeAll(() => {
+	for (const seed of [4101, 9277, 123456789]) coldLakeOf(seed);
+});
 
 describe("seeded rivers", () => {
 	it("rise on land and end on the Great river or the coast", () => {

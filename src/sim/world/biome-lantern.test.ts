@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "vitest";
 import { coldLake, lanternfell } from "./biome-lantern";
 import { smoothstep } from "./biome-profile";
 import { waterways } from "./polylines";
+import { placesOf } from "./seed-places";
 
 // Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
 beforeAll(() => {
@@ -56,12 +57,14 @@ test("ridges only raise the ground where the highland mask is strong", () => {
 });
 
 test("the town terraces pull the ground onto 6 m treads", () => {
-	// Any seed moves the town by at most 300 m, so a point at its plan anchor is well inside the full radius.
+	// Any seed moves the town by at most 300 m from where its layout puts it, well inside the full radius.
+	const town = placesOf(7).find((place) => place.id === "lanternfell");
+	if (!town) throw new Error("No Lanternfell town");
 	let onTread = 0;
 	const total = 50;
 	for (let step = 0; step < total; step++) {
 		const base = 40 + step * 1.7;
-		const height = base + lanternfell.offset(7, 3062, 12288, base, 1);
+		const height = base + lanternfell.offset(7, town.x, town.y, base, 1);
 		const stairs = height / 6;
 		if (Math.abs(stairs - Math.round(stairs)) < 1e-9) onTread++;
 	}
@@ -80,7 +83,7 @@ test("no terrace reaches the massif slopes beyond the town's fade", () => {
 
 test("the same inputs give the same offset, whatever was asked in between", () => {
 	const first = lanternfell.offset(7, 2500, 13000, 70, 0.8);
-	lanternfell.offset(9, 100, 100, 30, 0.5);
+	lanternfell.offset(11, 100, 100, 30, 0.5);
 	expect(lanternfell.offset(7, 2500, 13000, 70, 0.8)).toBe(first);
 	expect(smoothstep(0, 1, 0.5)).toBe(0.5);
 });

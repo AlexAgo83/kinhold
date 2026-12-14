@@ -1,14 +1,20 @@
 import { expect, test } from "vitest";
-import { ochreSteps } from "./biome-ochre";
+import { ochreSteps, ravineFieldsOf } from "./biome-ochre";
 import { smoothstep } from "./biome-profile";
+
+/** The middle of each ravine field of a seed, where its biome layout puts the Ochre Steps (M-2245). */
+const ravineMiddles = (seed: number): [number, number][] =>
+	ravineFieldsOf(seed).map((field) => [
+		field.reduce((sum, [x]) => sum + x, 0) / field.length,
+		field.reduce((sum, [, y]) => sum + y, 0) / field.length,
+	]);
 
 test("the mask is zero away from the ravine fields and positive at the heart of one", () => {
 	expect(ochreSteps.mask(7, 0, 0)).toBe(0);
 	expect(ochreSteps.mask(7, 15000, 12000)).toBe(0);
-	// The middle of the eastern ravine field of the plan.
-	expect(ochreSteps.mask(7, 8700, -11800)).toBeGreaterThan(0.9);
-	// The middle of the western one.
-	expect(ochreSteps.mask(7, -3600, -11500)).toBeGreaterThan(0.9);
+	// The middle of each ravine field, where seed 7's layout puts it.
+	for (const [x, y] of ravineMiddles(7))
+		expect(ochreSteps.mask(7, x, y)).toBeGreaterThan(0.9);
 });
 
 test("the outline of a ravine field moves with the seed, and the mask stays within 0 and 1", () => {

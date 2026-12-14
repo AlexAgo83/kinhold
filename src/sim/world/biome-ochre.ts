@@ -1,5 +1,6 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { gorgeShare } from "./coarse-field";
+import { followBiome } from "./follow-biome";
 import { fractalNoise } from "./noise";
 import {
 	insidePolygon,
@@ -32,6 +33,30 @@ const ravineFields: readonly (readonly Point[])[] = [
 		[-5130, -14356],
 	],
 ];
+
+const movedFields = new Map<number, readonly (readonly Point[])[]>();
+
+/**
+ * The ravine fields of a seed (M-2245): each is carried, without turning, to where its middle lies in the seed's biome
+ * layout (`followBiome`), so the ravines stay in the Ochre Steps wherever they are.
+ */
+export function ravineFieldsOf(seed: number): readonly (readonly Point[])[] {
+	const known = movedFields.get(seed);
+	if (known) return known;
+	const moved = ravineFields.map((field) => {
+		let cx = 0;
+		let cy = 0;
+		for (const [x, y] of field) {
+			cx += x / field.length;
+			cy += y / field.length;
+		}
+		const [mx, my] = followBiome(seed, cx, cy, 1800);
+		return field.map(([x, y]): Point => [x + mx - cx, y + my - cy]);
+	});
+	if (movedFields.size >= 64) movedFields.clear();
+	movedFields.set(seed, moved);
+	return moved;
+}
 
 /** Hash layers of this profile (the coarse field uses 1 to 4, the tile detail 5). */
 const layerShiftX = 6;
@@ -79,7 +104,7 @@ export const ochreSteps: BiomeProfile = {
 				2 *
 				outlineShift;
 		let best = 0;
-		for (const field of ravineFields) {
+		for (const field of ravineFieldsOf(seed)) {
 			if (!insidePolygon(wx, wy, field)) continue;
 			const near = Math.min(
 				polygonEdgeDistanceSquared(wx, wy, field) / fadeSquared,

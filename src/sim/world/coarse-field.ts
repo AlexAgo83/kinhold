@@ -1,7 +1,7 @@
-import { foothillFade, layoutWeights } from "./biome-layout";
+import { foothillFade, ringOf, ringWeights } from "./biome-layout";
 import { smoothstep } from "./biome-profile";
 import { thistlewake, thistlewakeRelief } from "./biome-thistlewake";
-import { withSea } from "./island";
+import { seaLevel, withSea } from "./island";
 import { macroRelief } from "./macro-relief";
 import { fractalNoise } from "./noise";
 import {
@@ -20,6 +20,7 @@ import {
 	waterways,
 } from "./polylines";
 import { seededRivers } from "./river-sources";
+import { coldLakeOf } from "./seed-places";
 import {
 	type BiomeId,
 	biomeIds,
@@ -60,7 +61,8 @@ export function biomeWeightsAt(
 	x: number,
 	y: number,
 ): [number, number, number, number] {
-	return layoutWeights(seed, x, y);
+	// The seed's own layout of the biomes (docs/design/biome-layout.md, M-2245).
+	return ringWeights(ringOf(seed), x, y);
 }
 
 /** The height in metres of one biome's ground at a point. */
@@ -96,7 +98,7 @@ export function coarseHeightAt(
 	weights = biomeWeightsAt(seed, x, y),
 ): number {
 	const height = groundHeightAt(seed, x, y, weights);
-	if (nearLake(x, y)) return height;
+	if (nearLake(seed, x, y)) return height;
 	const waters = waterways(seed);
 	if (!riverHit(waters, x, y, nearHit)) return height;
 	const share = riverBedShare(nearHit.distanceSquared);
@@ -116,9 +118,10 @@ export function coarseHeightAt(
  * would let the lake run out. The lake itself takes the river in.
  */
 const lakeClear = 1500;
-export function nearLake(x: number, y: number): boolean {
-	const dx = x - 2048;
-	const dy = y - 13825;
+export function nearLake(seed: number, x: number, y: number): boolean {
+	const [lakeX, lakeY] = coldLakeOf(seed);
+	const dx = x - lakeX;
+	const dy = y - lakeY;
 	return dx * dx + dy * dy < lakeClear * lakeClear;
 }
 
@@ -227,13 +230,27 @@ function reliefHeightAt(
 	const relief = fractalNoise(seed, layerRelief, x / 6144, y / 6144, 5);
 	const detail = fractalNoise(seed, layerDetail, x / 1536, y / 1536, 3);
 	// The heights blend the biomes over the foothills' width, wider than the colours: a mountain edge is a slope.
-	const blend = layoutWeights(seed, x, y, foothillFade);
+	const blend = ringWeights(ringOf(seed), x, y, foothillFade);
 	let height = 0;
 	for (let index = 0; index < biomeIds.length; index++)
 		height +=
 			(blend[index] as number) *
 			biomeHeight(biomeIds[index] as BiomeId, relief, detail);
-	return withSea(seed, x, y, height + macroRelief(seed, x, y));
+	return withSea(seed, x, y, aboveSea(height + macroRelief(seed, x, y)));
+}
+
+/**
+ * Inland ground never sinks under `inlandFloor`: with the biomes moved by the seed (M-2245), the low Saltmeadow
+ * can lie over a hollow of the macro relief, which would go under the sea level and flood. The floor is met
+ * smoothly over `floorBlend` metres either side, so it reads as a flat salt plain, not a cut.
+ */
+const inlandFloor = seaLevel + 4;
+const floorBlend = 4;
+function aboveSea(height: number): number {
+	if (height >= inlandFloor + floorBlend) return height;
+	if (height <= inlandFloor - floorBlend) return inlandFloor;
+	const over = height - inlandFloor + floorBlend;
+	return inlandFloor + (over * over) / (4 * floorBlend);
 }
 
 useRiverRelief((seed, x, y) =>
@@ -437,7 +454,7 @@ function underRiverBed(
 	reach: number,
 	height: number,
 ): number {
-	if (nearLake(x, y)) return height;
+	if (nearLake(seed, x, y)) return height;
 	if (!riverHitWithin(waterways(seed), x, y, reach, nearHit)) return height;
 	const beds = riverBeds(seed);
 	const segments = riverSegments(waterways(seed));

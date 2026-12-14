@@ -9,6 +9,7 @@ import {
 	outlineShift,
 } from "./coarse-field";
 import { waterways } from "./polylines";
+import { placesOf } from "./seed-places";
 import { biomeAt, biomeIds, places } from "./world-plan";
 
 const range = { min: -151.488, max: 388.142 };
@@ -43,13 +44,15 @@ describe("the coarse field", () => {
 		}
 	});
 
-	it("keeps each place in its plan biome despite the outline shift", () => {
+	it("keeps each place in its plan biome, where the seed's layout puts it", () => {
 		expect(outlineShift).toBeLessThanOrEqual(1000);
-		for (const place of places) {
-			const weights = biomeWeightsAt(7, place.x, place.y);
-			const dominant = biomeIds[weights.indexOf(Math.max(...weights))];
-			expect(dominant).toBe(biomeAt(place.x, place.y));
-		}
+		for (const seed of [7, 11, 4101])
+			placesOf(seed).forEach((place, index) => {
+				const plan = places[index] as (typeof places)[number];
+				const weights = biomeWeightsAt(seed, place.x, place.y);
+				const dominant = biomeIds[weights.indexOf(Math.max(...weights))];
+				expect(dominant).toBe(biomeAt(plan.x, plan.y));
+			});
 	});
 
 	it("encodes heights into the baked range", () => {
@@ -58,33 +61,6 @@ describe("the coarse field", () => {
 		expect(encodeHeight(-1000, range)).toBe(0);
 		expect(encodeHeight(1000, range)).toBe(65535);
 	});
-});
-
-test("through the Ochre Steps the river runs in a gorge whose bed falls downstream", () => {
-	const seed = 7;
-	const segments = waterways(seed).rivers.segments;
-	let previous = Number.POSITIVE_INFINITY;
-	let count = 0;
-	for (let k = 0; k < segments.length / 4; k++) {
-		const x = segments[k * 4] as number;
-		const y = segments[k * 4 + 1] as number;
-		if (y > -7000 || y < -15000) continue;
-		const height = coarseHeightAt(seed, x, y);
-		// The bed starts at 78 m at y -5000 and falls 3 m a kilometre; the valley sinks it 6 m more.
-		expect(height).toBeLessThanOrEqual(78 - 0.003 * (-5000 - y) + 1e-9);
-		// Downstream is south: the river never climbs more than the detail noise of a step allows.
-		if (y < previous) count++;
-		previous = y;
-	}
-	expect(count).toBeGreaterThan(10);
-	// The walls: 300 m beside the river the mesas stand well above the bed.
-	let k = 0;
-	while ((segments[k * 4 + 1] as number) > -10000) k++;
-	const x = segments[k * 4] as number;
-	const y = segments[k * 4 + 1] as number;
-	expect(coarseHeightAt(seed, x + 300, y)).toBeGreaterThan(
-		coarseHeightAt(seed, x, y) + 20,
-	);
 });
 
 test("the gorge floor is shared only south of where the river enters the Ochre Steps", () => {

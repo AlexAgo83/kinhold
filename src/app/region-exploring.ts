@@ -30,6 +30,8 @@ export function regionExploring(session: {
 	/** The plan-frame positions of the members who stand and can walk. */
 	walkers: () => readonly MapPoint[];
 	journal: (message: JournalEntry["message"], point: MapPoint) => void;
+	/** Where the places lie for the world's seed (seed-places.ts); the plan's places if not given. */
+	places?: readonly Place[];
 }) {
 	const knowledge = session.saved
 		? knowledgeFromSave(session.saved)
@@ -39,7 +41,7 @@ export function regionExploring(session: {
 		/** Called every frame: marks what the members walk, which costs a handful of integer operations each. */
 		frame() {
 			for (const at of session.walkers())
-				for (const place of walkTo(knowledge, at.x, at.y))
+				for (const place of walkTo(knowledge, at.x, at.y, session.places))
 					session.journal(
 						(msg) =>
 							msg("hudEventPlaceVisited", {

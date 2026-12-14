@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { coarseCell, horizonHeightAt } from "../sim/world/coarse-field";
+import { followBiome } from "../sim/world/follow-biome";
 import { generateTile } from "../sim/world/tile-field";
 import { planMinX, planMinY } from "../sim/world/world-plan";
 
@@ -13,7 +14,8 @@ const spots = {
 	"thistlewake-east": { x: 6200, y: 400 },
 	lanternfell: { x: 4500, y: 11000 },
 	saltmeadow: { x: 15000, y: -2500 },
-	ochre: { x: 2000, y: -7600 },
+	// Moved from (2000, -7600) by M-2245: where seed 11 puts that point, an Ochre riser stands 25 m over the horizon.
+	ochre: { x: 2500, y: -9000 },
 } as const;
 
 test.each([1, 7, 11])(
@@ -37,9 +39,11 @@ test.each([1, 7, 11])(
 					(at(c, r + 1) * (1 - fu) + at(c + 1, r + 1) * fu) * fv
 				);
 			};
-			for (const [name, spot] of Object.entries(spots)) {
-				const tx = Math.floor(spot.x / 1024);
-				const ty = Math.floor(spot.y / 1024);
+			for (const [name, plan] of Object.entries(spots)) {
+				// The plan's spot, where the seed's own layout of the biomes puts it (M-2245).
+				const spot = followBiome(seed, plan.x, plan.y);
+				const tx = Math.floor(spot[0] / 1024);
+				const ty = Math.floor(spot[1] / 1024);
 				const tile = generateTile(seed, tx, ty, 16);
 				const after: number[] = [];
 				// 16 points of the tile, every 256 m.

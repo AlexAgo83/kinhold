@@ -1,6 +1,7 @@
 import { smoothstep } from "./biome-profile";
+import { coldLakeOf, placesOf, saltPanOf } from "./seed-places";
 import { simplexNoise } from "./simplex";
-import { places, planMaxX, planMinX } from "./world-plan";
+import { planMaxX, planMinX } from "./world-plan";
 
 /**
  * The shore of the procedural Broad (docs/design/world-map): one island with the start region near its
@@ -27,13 +28,8 @@ const keepFade = 500;
 const layerCoast = 81;
 const layerCoastFine = 82;
 
-/** The cold lake of Lanternfell (coarse-field.ts `nearLake`) sits on the north edge of the plan: land is kept round it. */
-const lakeX = 2048;
-const lakeY = 13825;
+/** Land is kept round the cold lake of Lanternfell and the salt pan of Saltmeadow, wherever the seed puts them. */
 const lakeNear = 2000;
-/** The salt pan of Saltmeadow (docs/design/broad-plan.md), on the east side: land is kept round it too. */
-const panX = 17408;
-const panY = -6144;
 const panNear = 1800;
 
 function kept(
@@ -56,8 +52,8 @@ export const seaFloor = -60;
 
 /**
  * The height of the water surface, in metres: 20 m over the sea floor, so the beach slope cuts it a little
- * out from the shore, and under every inland ground of the plan (the lowest coarse ground inland of the
- * seeds tried is -37.6 m, island.test.ts), so no inland hollow is flooded.
+ * out from the shore, and under every inland ground: coarse-field.ts holds inland ground 4 m over it
+ * (island.scenario.test.ts), so no inland hollow is flooded.
  */
 export const seaLevel = -40;
 
@@ -78,6 +74,7 @@ function coast(
 	seed: number,
 	x: number,
 	y: number,
+	bare = false,
 ): { land: number; relief: number } {
 	const base = islandDistance(x, y);
 	if (base < inland) return { land: 1, relief: 1 };
@@ -88,9 +85,12 @@ function coast(
 	let land = 1 - smoothstep(1 - beach, 1, shore);
 	let relief = smoothstep(0, 1, (1 - beach - shore) / shelf);
 	if (land >= 1 && relief >= 1) return { land, relief };
+	if (bare) return { land, relief };
 	let keep = 0;
-	for (const place of places)
+	for (const place of placesOf(seed))
 		keep = Math.max(keep, kept(x, y, place.x, place.y, keepNear));
+	const [panX, panY] = saltPanOf(seed);
+	const [lakeX, lakeY] = coldLakeOf(seed);
 	keep = Math.max(keep, kept(x, y, panX, panY, panNear));
 	keep = Math.max(keep, kept(x, y, lakeX, lakeY, lakeNear));
 	land = Math.max(land, keep);
@@ -101,6 +101,14 @@ function coast(
 /** How much of a point is land, from 1 inland to 0 in the sea. */
 export function islandLand(seed: number, x: number, y: number): number {
 	return coast(seed, x, y).land;
+}
+
+/**
+ * The land of the coast alone, before any is kept round the places, the salt pan and the cold lake: what the biome
+ * layout is fitted on and the places are set on (biome-layout.ts), since the places it keeps land for are placed by it.
+ */
+export function bareLand(seed: number, x: number, y: number): number {
+	return coast(seed, x, y, true).land;
 }
 
 /**

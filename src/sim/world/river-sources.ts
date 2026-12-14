@@ -1,6 +1,7 @@
 import { islandLand } from "./island";
 import { chainSprings } from "./macro-relief";
 import type { JoinTarget, SeededRiver } from "./polylines";
+import { coldLakeOf } from "./seed-places";
 import type { Point } from "./world-plan";
 
 /**
@@ -22,9 +23,7 @@ const sidewaysSwing = 750;
 /** A river joins the Great river only if that is not much farther than the coast, and the land lower by this much. */
 const joinFall = 15;
 const coastPenalty = 1.3;
-/** The cold lake of Lanternfell and how far a spring keeps from it. */
-const lakeX = 2048;
-const lakeY = 13825;
+/** How far a spring keeps from the cold lake of Lanternfell (seed-places.ts). */
 const lakeKeep = 3200;
 
 const distance = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -115,7 +114,7 @@ export function seededRivers(
 	for (const spring of chainSprings(seed)) {
 		const from: Point = [spring.x, spring.y];
 		if (islandLand(seed, from[0], from[1]) < 1) continue;
-		if (distance(from, [lakeX, lakeY]) < lakeKeep) continue;
+		if (distance(from, coldLakeOf(seed)) < lakeKeep) continue;
 		const height = ground(from[0], from[1]);
 		let join: JoinTarget | undefined;
 		for (const target of targets) {

@@ -47,7 +47,9 @@ test.each(seeds)(
 						n === count ? (first + count - 1) * 4 + 2 : (first + n) * 4;
 					const x = segments[at] as number;
 					const y = segments[at + 1] as number;
-					heights.push(nearLake(x, y) ? undefined : coarseHeightAt(seed, x, y));
+					heights.push(
+						nearLake(seed, x, y) ? undefined : coarseHeightAt(seed, x, y),
+					);
 				}
 				for (let n = 1; n <= count; n++) {
 					const here = heights[n];

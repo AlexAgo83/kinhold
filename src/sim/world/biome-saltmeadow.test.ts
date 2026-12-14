@@ -1,5 +1,16 @@
 import { expect, test } from "vitest";
 import { saltmeadow } from "./biome-saltmeadow";
+import { placesOf } from "./seed-places";
+
+/** The salt post where seed 7's biome layout puts it (M-2245), and a point of the plan moved with it. */
+const post = placesOf(7).find((place) => place.id === "salt-post") ?? {
+	x: 14336,
+	y: -2575,
+};
+const nearPost = (x: number, y: number): [number, number] => [
+	post.x + x - 14336,
+	post.y + y + 2575,
+];
 
 /** The offset at a point with the slow relief read at that same point instead of on the lattice. */
 const at = (seed: number, x: number, y: number, base: number, mask: number) =>
@@ -79,12 +90,17 @@ test("the lagoon hollows the ground by its depth at the centre and not at all fa
 	let deepest = 0;
 	for (let step = 0; step < 21; step++)
 		for (let other = 0; other < 21; other++) {
-			const offset = at(7, 14000 + step * 35, -2900 + other * 35, 50, 0.5);
+			const offset = at(
+				7,
+				...nearPost(14000 + step * 35, -2900 + other * 35),
+				50,
+				0.5,
+			);
 			if (offset < deepest) deepest = offset;
 		}
 	expect(deepest).toBeLessThan(-1.2);
 	expect(deepest).toBeGreaterThanOrEqual(-1.4 - 0.5 - 1e-9);
-	expect(at(7, 14336, -1300, 50, 0)).toBeGreaterThanOrEqual(0);
+	expect(at(7, ...nearPost(14336, -1300), 50, 0)).toBeGreaterThanOrEqual(0);
 });
 
 test("the same inputs give the same offset, whatever was asked in between", () => {

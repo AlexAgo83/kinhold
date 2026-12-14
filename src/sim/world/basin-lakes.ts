@@ -1,6 +1,7 @@
 import { coarseHeightAt } from "./coarse-field";
 import { islandLand } from "./island";
 import { nearestWithin, waterways } from "./polylines";
+import { coldLakeOf } from "./seed-places";
 import { planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
@@ -41,8 +42,6 @@ const least = 2;
 /** The level lies this far under the lowest shore, in metres. */
 const margin = 0.3;
 /** The cold lake of Lanternfell (coarse-field.ts `nearLake`) and how far a basin lake keeps from it, in metres. */
-const coldX = 2048;
-const coldY = 13825;
 const coldKeep = 3500;
 
 const cache = new Map<number, BasinLake[]>();
@@ -104,6 +103,7 @@ function standsOnLand(
 	y: number,
 	radius: number,
 ): boolean {
+	const [coldX, coldY] = coldLakeOf(seed);
 	if (Math.hypot(x - coldX, y - coldY) < coldKeep + radius) return false;
 	const reach = radius * 1.2;
 	if (islandLand(seed, x, y) < 1) return false;
