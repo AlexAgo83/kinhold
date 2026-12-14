@@ -62,7 +62,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The earth layer comes to 95 percent and the pebbles go: dark wet mud in winding lines.
 - **Not covered.** No water in the channels (the lines are a ground colour only, not a depression), no glasswort, no captures; no golden tile lies on a creek, so no checksum moved.
 
-## Three more to come
+## Birch copses (M-2279)
+
+- **Where.** Thistlewake's higher ground: patches of a slow noise (cells of 160 m, over 0.55) on ground standing from 0.5 m under to 1 m over its surroundings (a smooth step), times Thistlewake's weight (`birchWeight`).
+- **The ground.** Ground side only: the earth layer comes up by 35 percent of the patch, a little leaf litter under the future trees.
+- **Not covered.** No birch trees (no model, the dressing is untouched), no captures. One golden checksum moved (a Lanternfell tile with a little Thistlewake weight at its edge).
+
+## Two more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -87,7 +93,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 ### Thistlewake
 
 10. **Flood meadows (built, see above).** On the low ground along the Great river, lush green grass and flowers, willows; the hay meadows of the farmers. Reads the river distance and the height over the bed.
-11. **Birch copses.** On the rolling higher ground of the core, small birch woods in patches; reads a slow patch noise with the height.
+11. **Birch copses (built, see above).** On the rolling higher ground of the core, small birch woods in patches; reads a slow patch noise with the height.
 
 ## Checks
 

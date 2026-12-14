@@ -262,6 +262,35 @@ export function creekWeight(
 	return salt <= 0 ? 0 : salt * creekShare(seed, x, y, aboveSea);
 }
 
+/** Birch copses: patches of a slow noise (cells of `birchCell` metres), on ground standing `birchRise` metres or more over its surroundings (the rolling high ground). */
+const birchCell = 160;
+const birchRise = -0.5;
+const birchLayer = 959;
+
+/** The share of Thistlewake's birch copses at a point, from 0 to 1, before the biome weight: noise patches on the higher ground (`crest` as the snow reads it). */
+export function birchShare(
+	seed: number,
+	x: number,
+	y: number,
+	crest = 0,
+): number {
+	const patch = smooth(
+		(valueNoise(seed, birchLayer, x / birchCell, y / birchCell) - 0.55) / 0.15,
+	);
+	return patch * smooth((crest - birchRise) / 1.5);
+}
+
+/** The birch copse weight of a point: Thistlewake's weight times the patches' share. */
+export function birchWeight(
+	meadow: number,
+	seed: number,
+	x: number,
+	y: number,
+	crest = 0,
+): number {
+	return meadow <= 0 ? 0 : meadow * birchShare(seed, x, y, crest);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

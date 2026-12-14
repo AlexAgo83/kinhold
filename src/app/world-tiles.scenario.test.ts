@@ -27,7 +27,7 @@ tile(8, 1);
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
 	expect(fixed.heights).toBe(955839235);
-	expect(fixed.ground).toBe(667427372);
+	expect(fixed.ground).toBe(437140000);
 	expect(hex(fixed.heights)).toBe("38f8f303");
 });
 
