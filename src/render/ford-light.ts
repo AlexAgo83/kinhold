@@ -109,7 +109,7 @@ export function fordLight(scene: Scene, regionViewDistance?: () => number) {
 	sun.intensity = 2.4;
 	const ambient = new HemisphericLight(resources.ambient, Vector3.Up(), scene);
 	ambient.diffuse = Color3.FromHexString("#b9cbe6");
-	ambient.groundColor = Color3.FromHexString("#a09574");
+	ambient.groundColor = Color3.FromHexString("#6b6248");
 	ambient.intensity = 0.55;
 
 	scene.fogMode = Scene.FOGMODE_EXP2;
