@@ -56,7 +56,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The meadow layer comes to 90 percent and the pebbles thin out: lush green grass.
 - **Not covered.** No extra flowers or willows (the dressing is not touched), no captures; no golden tile lies in a flood meadow, so no checksum moved.
 
-## Four more to come
+## Tidal creeks (M-2278)
+
+- **Where.** Saltmeadow's low flats, within 6 m of height over the sea level: thin lines where a slow noise (cells of 70 m) crosses its middle (`creekShare`), times Saltmeadow's weight (`creekWeight`).
+- **The ground.** The earth layer comes to 95 percent and the pebbles go: dark wet mud in winding lines.
+- **Not covered.** No water in the channels (the lines are a ground colour only, not a depression), no glasswort, no captures; no golden tile lies on a creek, so no checksum moved.
+
+## Three more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -70,7 +76,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 4. **Reed marsh (built, see above).** Along the lagoon's and the rivers' edges, tall reeds over damp earth; the company walks slower and is hidden. Reads the distance to standing water and rivers.
 5. **Dune belt (built, see above).** Near the coast (`nearSea`), pale sand ridges with marram grass; reads the distance to the shore and the wind's side.
-6. **Tidal creeks.** Shallow channels across the flats near the pan, wet mud and glasswort; a grid of thin water lines in the ground's alpha.
+6. **Tidal creeks (built, see above).** Shallow channels across the flats near the pan, wet mud and glasswort; a grid of thin water lines in the ground's alpha.
 
 ### Ochre Steps
 
