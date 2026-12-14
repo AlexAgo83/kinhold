@@ -61,3 +61,16 @@ Same point (seed 11, -9360 400), one thing changed at a time:
 - Lifting the ground colour of the sky light (`#6b6248` to `#a09574`, `ford-light.ts`) barely changes the frame, so it was reverted.
 
 What is left: the face receives almost no direct light (its normal is turned from the sun) and the sky fill on it is small. The next thing to check is the terrain normals on steep faces (the handedness work in `world-handedness.ts` mirrors them: a flipped normal on one aspect would give exactly a black face on one side and a dim one on the other, as the north- and south-facing frames show), or a stronger fill for steep ground in the terrain shader.
+
+## Seed 7, and the yucca (M-2296)
+
+The sets were run on seed 7 (`sub-biomes:7`, `sub-biomes:7-plants`); no reed marsh and no reed plant on that seed (the marsh needs a river near the coast: "not found"). Kept frames: `seed7-*.png`.
+
+- **Scree** (`seed7-scree.png`): a lit slope, olive and golden, with juniper-like shrubs; no grey stone shows although the ground there is mostly pebble layer. So on this seed too the scree reads as grass, and the black frame of seed 11 is only its darkest case.
+- **Dunes** (`seed7-dunes.png`): pale sand with a green-white wet tint, sea lavender, glasswort and the tufts around; reads as a salt shore more than as dunes.
+- **Birch copses** (`seed7-birch-copses.png`): the best frame of the set: birches in two sizes, flowering gorse (yellow) and thistles in the grass.
+- **Juniper** (`seed7-plant-juniper.png`): dark green shrubs and pines over snow, in good numbers; reads well after the colour fix of M-2289.
+- **Yucca** (`seed7-plant-yucca.png`): small bright green rosettes among the acacias and thorn scrub; the flower stalk is too thin to see at this distance. The seed 11 frame of the yucca shows only thorn scrub: the broad dark bushes in it are the thorn, not the yucca.
+- **Close-up**: the camera scroll does not draw the camera in (the frame did not change), so there is no yucca close-up; a real one needs the camera moved by the scenario, not the wheel.
+
+Still open: the scree does not read as stone on either seed; the yucca stalk is too thin to show; a close-up of the yucca.
