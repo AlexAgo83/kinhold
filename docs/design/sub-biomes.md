@@ -46,4 +46,11 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 - `sub-biome.test.ts`: the snow grows with height, a crest holds it lower, it is a weight inside Lanternfell, the same point gives the same snow and the seed moves the line, the pines thin and shrink under it.
 - `sub-biome.scenario.test.ts`: a high Lanternfell tile of seed 7 (tile -8, -4, about 700 m) carries a full snow array, a Thistlewake tile none.
 - `ground-triplanar.test.ts`: the shader patch adds the snow after the three photographs' blend and refuses a shader it was not written against.
-- Captures: see below.
+- Captures, on the GPU capture host, with the `biome-layout:<seed>` scenario (biome-layout.md, slice 4): its Lanternfell view lies under full snow on seeds 7 (a slope at about 650 m) and 1 (flat ground at about 480 m).
+
+## Captures and tuning
+
+- [Seed 7 before](world-map/snow-seed-7-before.png) and [first try](world-map/snow-seed-7-first-try.png): the snow covers the slope and the pine beside the company is smaller. The first white (0.88 to 0.95, multipliers lifted all the way) blew the exposure out on seed 1's flat snowfield: the whole frame turned white, and came back in the next view.
+- A second try at 0.62 to 0.68 with half the lift held the exposure but read as sand.
+- Kept: a cooler white of 0.74, 0.77, 0.84, multipliers lifted 85 percent of the way. [Seed 1 before](world-map/snow-seed-1-before.png) and [after](world-map/snow-seed-1-after.png): a pale blue-white snowfield with the pebble grain, the sky and the company exposed as before. Frame times in these views (16 to 38 ms mean) stay within the spread of the slice 4 captures.
+- Open: the snow is a colour, not a material (no sparkle, no snow photograph); the pines under snow keep their summer green; the far ring and the map show no snow; the brightness still depends on the camera's exposure and should be checked at dawn and dusk.
