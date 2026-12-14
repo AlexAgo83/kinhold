@@ -71,6 +71,8 @@ type Probe = {
 	slope: number;
 	ring: number;
 	river: number;
+	/** Rise of the ground to the north over 60 m: positive where the slope faces south. */
+	rise: number;
 };
 
 const waterCache = new Map<number, ReturnType<typeof waterways>>();
@@ -105,16 +107,26 @@ function probe(
 		slope,
 		ring,
 		river: Math.sqrt(riverDistanceSquared(waters, x, y)),
+		rise: north - height,
 	};
 }
 
 /** The sub-biomes and the score that finds each. */
 const wanted: readonly [string, (seed: number) => Point][] = [
 	[
-		"scree",
+		"scree-faces-south",
 		(seed) =>
 			search(seed, (_x, _y, p) =>
-				(p.weights[lantern] ?? 0) > 0.9 && p.height < 400
+				(p.weights[lantern] ?? 0) > 0.9 && p.height < 400 && p.rise > 10
+					? screeShare(p.slope, 0)
+					: 0,
+			),
+	],
+	[
+		"scree-faces-north",
+		(seed) =>
+			search(seed, (_x, _y, p) =>
+				(p.weights[lantern] ?? 0) > 0.9 && p.height < 400 && p.rise < -10
 					? screeShare(p.slope, 0)
 					: 0,
 			),
@@ -141,7 +153,9 @@ const wanted: readonly [string, (seed: number) => Point][] = [
 		"dark-pines",
 		(seed) =>
 			search(seed, (_x, _y, p) =>
-				(p.weights[lantern] ?? 0) > 0.9 ? darkShare(p.height) : 0,
+				(p.weights[lantern] ?? 0) > 0.9 && p.slope < 0.12
+					? darkShare(p.height)
+					: 0,
 			),
 	],
 	[

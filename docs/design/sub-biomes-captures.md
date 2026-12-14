@@ -41,3 +41,13 @@ Not done: seed 7, a second look at the gorse's colour, a frame of the juniper of
 The planting was never the problem: the dressing gives non-zero weights over every chunk around the juniper, yucca and gorse capture points (juniper 1.28 to 1.55, yucca 0.80 to 1.16 of a peak of 1.17), and all three models are registered, shipped and loaded. They were drawn, but as near-black shapes: dark needle colours, strokes only 2 to 6 px wide on 256 px cards, and the 0.42 alpha cut-out of the loader drops thin strokes at a distance. Fix: thicker strokes, lighter colours (`flora_biomes.py`), alpha cut-out 0.3 for biome species (`ford-flora.ts`). After it the juniper stands out as dark green shrubs, the gorse as a green shrub with its flowers, and the yucca frame gains green, leafier shrubs. The juniper frame moved off the pines (the search skips points where the pine weight is above 0.8) and now lands on a snowy Lanternfell slope, where the shrubs read well against the snow.
 
 Still to do: a yucca frame where the spiky rosette and the flower stalk are clearly in view (the frame shows broad bushes, so it has to be confirmed in a close-up), seed 7.
+
+## Scree, dark pines, dunes and creeks, second pass (M-2290)
+
+The first pass shot the scree and the dark pines at the same point (the grid maximum of both), so the two black frames were one frame. The scenario now shoots the scree on a south-facing and a north-facing slope and the dark pines on level ground.
+
+- **Dark pines** (level ground): read well. Tall dark pines, the pebble bed light tan under them, juniper shrubs at their feet. The black ground of the first pass was not the sub-biome.
+- **Scree, north-facing slope**: dim olive-green ground, lit; the pebble layer (68 percent at the point) does not show as stone from above.
+- **Scree, south-facing slope**: still near black, and the blend there is 80 percent pebble, 20 percent earth (generated tile, measured), neither photograph is dark (checked: `bed-diff.jpg` is light grey-tan, `path-diff.jpg` mid brown). Tried and reverted: keeping the pebbles on steep faces in the cliff-strata read (`ground-triplanar.ts`), the frame did not change. So the darkness is lighting or shading of that aspect, not the ground layers. The point is at the foot of a steep ravine wall. Not yet found: a capture of the same point at 9 h and 15 h would tell shadow from material.
+- **Dunes** (duneBed 0.9 to 0.6): still a very pale plane with a faint blue tint; reads as sand or snow more than dunes. The ridges are low at this height of view.
+- **Creeks** (width doubled): the mud bands are hard to tell from the ground at this height; no visible creek. Needs a higher viewpoint or water in the channel.
