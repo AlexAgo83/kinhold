@@ -114,6 +114,30 @@ export function bogWeight(
 	return lantern * bogShare(slope, crest) * (1 - clamp01(taken));
 }
 
+/** Badlands lie on slopes between these two (rise over run): soft faces, neither flat nor a cliff; the clay is striped every `badStripe` metres of height. */
+const badFrom = 0.08;
+const badTo = 0.5;
+const badStripe = 3;
+
+/** The share of the Ochre Steps' badlands at a point, from 0 to 1, before the biome weight: a band of slopes (`slope`). */
+export function badlandsShare(slope: number): number {
+	return (
+		smooth((slope - badFrom) / 0.12) *
+		(1 - smooth((slope - (badTo - 0.15)) / 0.15))
+	);
+}
+
+/** The badlands weight of a point: the Ochre Steps' weight times the badlands' share. */
+export function badlandsWeight(ochre: number, slope: number): number {
+	return ochre <= 0 ? 0 : ochre * badlandsShare(slope);
+}
+
+/** Which clay band a height lies in: 0 (grey, pebbly) or 1 (ochre, earthy), in stripes of `badStripe` metres. */
+export function badlandsBand(height: number): number {
+	const phase = height / badStripe;
+	return phase - Math.floor(phase) < 0.5 ? 0 : 1;
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

@@ -37,13 +37,21 @@ import {
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { nearestRiverPoint } from "./start-river";
-import { bogWeight, screeWeight, snowWeight } from "./sub-biome";
+import {
+	badlandsBand,
+	badlandsWeight,
+	bogWeight,
+	screeWeight,
+	snowWeight,
+} from "./sub-biome";
 import { biomeIds } from "./world-plan";
 
 /** How far full scree takes the pebble layer: a little more than plain rock (ground-rock.ts), grey loose stone. */
 const screeBed = 0.95;
 /** How far full bog wears the meadow to dark wet earth. */
 const bogEarth = 0.9;
+/** How far a grey badlands stripe takes the pebble layer. */
+const badGrey = 0.85;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -93,6 +101,7 @@ const profileBiome: readonly number[] = profiles.map((profile) =>
 );
 const saltProfile = profiles.indexOf(saltmeadow);
 const lanternProfile = profiles.indexOf(lanternfell);
+const ochreProfile = profiles.indexOf(ochreSteps);
 const thistleProfile = profiles.indexOf(thistlewake);
 /**
  * How fast a slope turns the ground to bare earth (squared slope times this, capped at 1), and the gentler
@@ -298,6 +307,9 @@ export function generateTile(
 	const lanternWeights = lattice.profileActive[lanternProfile]
 		? (lattice.profileWeight[lanternProfile] as Float64Array)
 		: undefined;
+	const ochreWeights = lattice.profileActive[ochreProfile]
+		? (lattice.profileWeight[ochreProfile] as Float64Array)
+		: undefined;
 	let snow: Uint8Array | undefined;
 	const shore = nearSea(seed, originX, originY);
 	const run = spacing * 2;
@@ -387,6 +399,20 @@ export function generateTile(
 				if (bogHere > 0) {
 					worn += (1 - worn) * bogHere * bogEarth;
 					bed *= 1 - bogHere;
+				}
+			}
+			if (ochreWeights) {
+				// The Ochre Steps' badlands (sub-biome.ts): striped clay, grey and pebbly or ochre and earthy by height band.
+				const bad = badlandsWeight(
+					bilinear(ochreWeights),
+					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+				);
+				if (bad > 0) {
+					if (badlandsBand(height) === 0) bed = Math.max(bed, bad * badGrey);
+					else {
+						worn += (1 - worn) * bad;
+						bed *= 1 - bad;
+					}
 				}
 			}
 			const blue = Math.floor(bed * 255 + 0.5);

@@ -238,7 +238,7 @@ test("an Ochre Steps ravine tile keeps its golden checksums", () => {
 	}).toEqual({
 		// The middle of seed 7's first ravine field, where the seed's own layout of the biomes puts it (M-2245).
 		heights: 972769535,
-		pixels: 1077220704,
+		pixels: 632325183,
 	});
 });
 
