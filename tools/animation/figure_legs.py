@@ -94,7 +94,35 @@ def add_leg_layers(rig):
         print(f"PIECE {name} triangles {sum(len(p.vertices) - 2 for p in piece.data.polygons)} thickness {thickness * 1000:.0f} mm", flush=True)
         made.append(piece)
     pose_checks(rig, made, segments)
+    for piece in made:
+        close_seams(piece)
     return made
+
+
+SEAM_REACH = 0.03
+
+
+def boundary_count(bm):
+    return sum(1 for e in bm.edges if e.is_boundary)
+
+
+def close_seams(piece):
+    """The original trousers are cut open along the outer leg and the rear; weld boundary vertices closer than SEAM_REACH
+    so a layer pushed out of them does not show that slit. Printed before and after: boundary edges left are the real edges
+    (waist, hems, the cut itself when it is wider than the reach)."""
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(piece.data)
+    before = boundary_count(bm)
+    edge_verts = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    found = bmesh.ops.find_doubles(bm, verts=edge_verts, dist=SEAM_REACH)["targetmap"]
+    bmesh.ops.weld_verts(bm, targetmap=found)
+    after = boundary_count(bm)
+    bm.to_mesh(piece.data)
+    bm.free()
+    piece.data.update()
+    print(f"CHECK leg {piece.name} seam: boundary edges {before} to {after}, {len(found)} vertices welded within {SEAM_REACH * 1000:.0f} mm", flush=True)
 
 
 def pose_checks(rig, layers, segments):
