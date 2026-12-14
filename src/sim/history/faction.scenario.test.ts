@@ -6,7 +6,7 @@ import { holdings, pairs, politicsChecksum, politicsOf } from "./faction";
  * Camps on a lattice eight cells apart, standing for a time of their own and then replaced by a new band on the same
  * site, with sizes that rise and fall: a stand-in for a region's camps, so only the politics are under test.
  */
-export function lattice(years: number, side = 8): CampRecord[] {
+function lattice(years: number, side = 8): CampRecord[] {
 	const camps: CampRecord[] = [];
 	for (let y = 0; y < side; y++)
 		for (let x = 0; x < side; x++) {
