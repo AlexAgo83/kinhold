@@ -39,7 +39,12 @@ export function campsPanel(translator: Translator, redraw: () => void) {
 	map.setAttribute("aria-label", msg("historyCampsMap"));
 	const summary = element("p", "kf-world__note");
 	const legend = element("p", "kf-world__note");
-	legend.textContent = `● ${msg("historyTier_camp")} · ● ${msg("historyTier_hamlet")} · ● ${msg("historyTier_village")} · ✕ ${msg("historyRuins")} · ┄ ${msg("historyTie")}`;
+	for (const tier of ["camp", "hamlet", "village"] as const) {
+		const dot = element("span", "", "● ");
+		dot.style.color = tierColour[tier];
+		legend.append(dot, `${msg(`historyTier_${tier}` as Message)} · `);
+	}
+	legend.append(`✕ ${msg("historyRuins")} · ┄ ${msg("historyTie")}`);
 	root.append(element("h4", "", msg("historyCamps")), map, summary, legend);
 	let seed = -1;
 	let region: Region | undefined;
@@ -141,7 +146,7 @@ export function campsPanel(translator: Translator, redraw: () => void) {
 			context.stroke();
 		}
 		const computed = Math.floor(region.step / stepsPerYear);
-		summary.textContent = `${msg("historyCamps")} ${camps.length} · ${msg("historyPeople")} ${people} · ${msg("historyRuins")} ${ruins.length}${computed < years ? ` · ${msg("historyComputed")} ${computed}` : ""}`;
+		summary.textContent = `${msg("historyCamps")} ${camps.length} · ${msg("historyInhabitants")} ${people} · ${msg("historyRuins")} ${ruins.length}${computed < years ? ` · ${msg("historyComputed")} ${computed}` : ""}`;
 		map.dataset.camps = `${camps.length}:${people}:${ruins.length}:${computed}`;
 	}
 
