@@ -291,6 +291,27 @@ export function birchWeight(
 	return meadow <= 0 ? 0 : meadow * birchShare(seed, x, y, crest);
 }
 
+/** The dry wash oasis lies within `oasisReach` metres of a river's line, on low ground (no more than `oasisRise` over its surroundings). */
+const oasisReach = 40;
+const oasisRise = 1;
+
+/** The share of the Ochre Steps' dry wash oasis at a point, from 0 to 1, before the biome weight: a band along a river bed on low ground. */
+export function oasisShare(distance: number, crest = 0): number {
+	return (
+		(1 - smooth((distance - (oasisReach - 20)) / 20)) *
+		(1 - smooth((crest - oasisRise) / 2))
+	);
+}
+
+/** The oasis weight of a point: the Ochre Steps' weight times the band's share. */
+export function oasisWeight(
+	ochre: number,
+	distance: number,
+	crest = 0,
+): number {
+	return ochre <= 0 ? 0 : ochre * oasisShare(distance, crest);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;
