@@ -89,8 +89,8 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 	// Saltmeadow's reeds: dense stands, only as far as the reed marsh's dressing plants them.
 	...(
 		[
-			[1, 0.05, 0.85, 1.25],
-			[2, 0.035, 0.85, 1.2],
+			[1, 0.2, 0.9, 1.3],
+			[2, 0.14, 0.9, 1.3],
 		] as const
 	).map(([n, density, low, high]) => ({
 		id: `reed_0${n}`,
@@ -118,19 +118,19 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 	// and Thistlewake's gorse, each as far as the dressing of generated ground plants its kind.
 	...(
 		[
-			["juniper_01", 0.01, 0.9, 1.3, 26, 78],
-			["juniper_02", 0.006, 0.9, 1.3, 30, 79],
-			["statice_01", 0.02, 0.8, 1.2, 14, 80],
-			["statice_02", 0.012, 0.8, 1.2, 14, 81],
-			["yucca_01", 0.006, 0.85, 1.25, 30, 82],
-			["gorse_01", 0.01, 0.85, 1.25, 20, 83],
+			["juniper_01", 0.04, 0.9, 1.3, 26, 78],
+			["juniper_02", 0.025, 0.9, 1.3, 30, 79],
+			["statice_01", 0.08, 0.8, 1.2, 14, 80],
+			["statice_02", 0.05, 0.8, 1.2, 14, 81],
+			["yucca_01", 0.02, 0.85, 1.25, 30, 82],
+			["gorse_01", 0.04, 0.85, 1.25, 20, 83],
 		] as const
 	).map(([id, density, low, high, size, seed]) => ({
 		id,
 		density,
 		scale: [low, high] as [number, number],
 		reach: 80,
-		where: (x: number, z: number) => clumps(x, z, size, seed, 0.35),
+		where: (x: number, z: number) => clumps(x, z, size, seed, 0.15),
 	})),
 	{
 		id: "acacia_01",

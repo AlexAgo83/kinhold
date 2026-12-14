@@ -7,6 +7,7 @@
  */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
 import { biomeWeightsAt, coarseHeightAt } from "../src/sim/world/coarse-field";
+import { createDressing, type SpeciesKind } from "../src/sim/world/dressing";
 import { seaLevel } from "../src/sim/world/island";
 import { riverDistanceSquared, waterways } from "../src/sim/world/polylines";
 import {
@@ -216,6 +217,31 @@ const wanted: readonly [string, (seed: number) => Point][] = [
 	],
 ];
 
+/** The new plants and the biome each grows in: a point where the dressing plants the kind thickest, on land. */
+const plants: readonly [string, SpeciesKind, string][] = [
+	["reed", "reed", "saltmeadow"],
+	["birch", "birch", "thistlewake"],
+	["juniper", "juniper", "lanternfell"],
+	["statice", "statice", "saltmeadow"],
+	["yucca", "yucca", "ochre-steps"],
+	["gorse", "gorse", "thistlewake"],
+];
+
+function plantPoint(seed: number, kind: SpeciesKind): Point {
+	const dressing = createDressing(seed);
+	let best: Point = { x: 0, y: 0, score: -1 };
+	for (let x = -22000; x <= 22000; x += 320)
+		for (let y = -22000; y <= 22000; y += 320) {
+			const weights = biomeWeightsAt(seed, x, y);
+			const at = probe(seed, x, y, weights);
+			if (at.height < seaLevel + 6 || at.slope > 0.15 || dressing.blocked(x, y))
+				continue;
+			const score = dressing.at(x, y)[kind] / dressing.peak[kind];
+			if (score > best.score) best = { x, y, score };
+		}
+	return best;
+}
+
 export async function subBiomeShots(
 	page: Page,
 	canvas: Locator,
@@ -223,9 +249,16 @@ export async function subBiomeShots(
 	face: () => Promise<void>,
 	which: string | undefined,
 ) {
-	const seed = Number(which ?? 11);
+	const seed = Number((which ?? "11").replace(/-?plants$/, "") || 11);
 	if (!Number.isInteger(seed)) throw new Error(`Unknown seed ${which}`);
-	const points = wanted.map(([name, find]) => ({ name, at: find(seed) }));
+	const set = which?.endsWith("plants") ? "plants" : "sub-biomes";
+	const points =
+		set === "plants"
+			? plants.map(([name, kind]) => ({
+					name: `plant-${name}`,
+					at: plantPoint(seed, kind),
+				}))
+			: wanted.map(([name, find]) => ({ name, at: find(seed) }));
 	for (const { name, at } of points)
 		console.log(
 			`CHECK sub-biomes ${seed} ${name} at ${at.x} ${at.y} score ${at.score.toFixed(2)}`,
