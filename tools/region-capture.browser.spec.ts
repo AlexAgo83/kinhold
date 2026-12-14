@@ -138,7 +138,7 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		calm: false,
+		calm: scenario === "history-live",
 		companions: [
 			"pack",
 			"inspect",
@@ -221,6 +221,7 @@ async function startGame(page: Page) {
 			"resident",
 			"resident-keeping",
 			"walk-broad",
+			"history-live",
 			"road-bed",
 			"biome-walk",
 			"biome-look",
