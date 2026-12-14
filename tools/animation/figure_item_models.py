@@ -126,10 +126,16 @@ def blade_mesh(name, blade, guard, grip, hilt_only=False):
     length, width, thick = blade
     m = Mesh()
     if not hilt_only:
-        m.prism("steel", [(0, width / 2, thick / 2), (-length * 0.88, width * 0.42, thick / 2), (-length, 0, 0)])
+        # A leaf blade (arming sword, docs/design/equipment-craft.md): it narrows gently, then quickly to the point, and thins
+        # toward it. The fuller is a dark band down the middle of both faces, a little proud of the steel.
+        m.prism("steel", [(0, width / 2, thick / 2), (-length * 0.45, width * 0.46, thick / 2), (-length * 0.8, width * 0.33, thick * 0.4),
+                          (-length * 0.95, width * 0.13, thick * 0.25), (-length, 0, 0)])
+        m.box("slit", (thick * 1.04, width * 0.14, length * 0.55), (0, 0, -length * 0.36))
     m.box("iron", (guard[1], guard[0], guard[1]), (0, 0, guard[1] / 2))
     m.tube("grip", grip[1], grip[1] * 0.9, grip[0], (0, 0, guard[1] + grip[0] / 2), segments=6)
-    m.ball("iron", grip[1] * 1.45, (0, 0, guard[1] + grip[0] + grip[1]), scale=(0.8, 1, 0.8))
+    # A wheel pommel: a disc whose faces look along the blade's thickness.
+    m.tube("iron", grip[1] * 1.7, grip[1] * 1.7, grip[1] * 1.1, (0, 0, guard[1] + grip[0] + grip[1] * 0.7), segments=10,
+           turn=Matrix.Rotation(radians(90), 4, "Y"))
     obj = m.object(name)
     hold = guard[1] + grip[0] / 2
     for v in obj.data.vertices:
