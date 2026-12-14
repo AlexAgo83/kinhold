@@ -84,8 +84,14 @@ export const iconLooks: Readonly<Record<string, string>> = {
 	satchel: "pack",
 	frameRucksack: "pack",
 	sandals: "boots",
+	mailHauberk: "gambeson",
+	paddedTrousers: "braies",
+	mailChausses: "braies",
+	heavyBoots: "boots",
 };
-const lookOf = (kind: string) => iconLooks[kind] ?? kind;
+// An item with its own rendered icon shows it; the others borrow the picture of their look.
+const lookOf = (kind: string) =>
+	kind in icons ? kind : (iconLooks[kind] ?? kind);
 
 // A plain bundle for a kind without a picture, such as one a newer build added.
 const bundle = "M5 8h14v11H5zM5 8l3-4h8l3 4M10 12h4";
