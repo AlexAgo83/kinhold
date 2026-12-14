@@ -12,8 +12,10 @@ floats more than 2 cm off it, is a defect the build reports.
 """
 
 import bmesh
+from collections import Counter
+from math import cos, pi, sin
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -243,7 +245,206 @@ def add_torso_layers(rig):
         print(f"PIECE {piece.name} triangles {sum(len(p.vertices) - 2 for p in piece.data.polygons)} thickness {thickness * 1000:.0f} mm", flush=True)
         made.append(piece)
     pose_checks(rig, made)
+    for piece in made:
+        tidy(piece)
+    sleeve_tubes(rig, made, segments)
+    exposure_checks(rig, made, segments)
     return made
+
+
+SEAM_REACH = 0.03
+HOLE_EDGES = 60
+
+
+def tidy(piece):
+    """The plain tunic is cut open at the sleeves and the neck, and its edges are ragged. On a layer copy: weld boundary
+    vertices closer than SEAM_REACH, fill the boundary loops of at most HOLE_EDGES edges (the holes in the sleeves), then
+    relax what boundary is left along its own loop so the collar and the hems run smooth. Prints the boundary counts."""
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(piece.data)
+    count = lambda: sum(1 for e in bm.edges if e.is_boundary)
+    before = count()
+    edge_verts = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    bmesh.ops.weld_verts(bm, targetmap=bmesh.ops.find_doubles(bm, verts=edge_verts, dist=SEAM_REACH)["targetmap"])
+    welded = count()
+    bm.edges.ensure_lookup_table()
+    # Group the boundary edges into loops: edges sharing a vertex are one loop.
+    loops, seen = [], set()
+    for edge in bm.edges:
+        if not edge.is_boundary or edge.index in seen:
+            continue
+        loop, stack = [], [edge]
+        while stack:
+            e = stack.pop()
+            if e.index in seen:
+                continue
+            seen.add(e.index)
+            loop.append(e)
+            stack += [o for v in e.verts for o in v.link_edges if o.is_boundary and o.index not in seen]
+        loops.append(loop)
+    holes = [loop for loop in loops if len(loop) <= HOLE_EDGES]
+    filled = 0
+    for loop in holes:
+        result = bmesh.ops.holes_fill(bm, edges=loop, sides=HOLE_EDGES)
+        bmesh.ops.triangulate(bm, faces=result["faces"])
+        filled += 1
+    for _ in range(6):
+        moves = {}
+        for v in bm.verts:
+            around = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(around) == 2:
+                moves[v.index] = (v.co + (around[0].co + around[1].co) * 0.5) * 0.5
+        bm.verts.ensure_lookup_table()
+        for i, co in moves.items():
+            bm.verts[i].co = co
+    after = count()
+    bm.to_mesh(piece.data)
+    bm.free()
+    piece.data.update()
+    print(f"CHECK layer {piece.name} edges: boundary {before} welded to {welded}, {filled} holes filled, {after} left", flush=True)
+
+
+def exposure_checks(rig, layers, segments, quiet=False):
+    """In each pose, the skin vertices that the plain tunic covers (a ray from the vertex, outward from its bone axis, hits the
+    plain tunic) but a layer does not (the same ray misses it): the skin showing through a hole in the layer."""
+    from mathutils.bvhtree import BVHTree
+
+    objects = bpy.data.objects
+    skin = [objects[n] for n in objects.keys() if n.startswith("skin-") and ({"tunic", "sleeves"} & set(n[5:].split("+")))]
+    found = {layer.name: {o.name: set() for o in skin} for layer in layers}
+    where = Counter()
+
+    def tree(obj):
+        verts, tris, _ = evaluated(obj)
+        return BVHTree.FromPolygons(verts, tris)
+
+    for label, words in POSES:
+        action = pose_action(words)
+        if action is None:
+            continue
+        rig.animation_data.action = action
+        if action.slots:
+            rig.animation_data.action_slot = action.slots[0]
+        bpy.context.scene.frame_set(int((action.frame_range[0] + action.frame_range[1]) / 2))
+        bpy.context.view_layer.update()
+        plain = tree(objects["garment-tunic"])
+        trees = {layer.name: tree(layer) for layer in layers}
+        covered, bare = 0, {layer.name: 0 for layer in layers}
+        for o in skin:
+            for i, v in enumerate(evaluated(o)[0]):
+                direction = away_from_axes(v, segments)
+                if plain.ray_cast(v, direction, 0.25)[0] is None:
+                    continue
+                covered += 1
+                for layer in layers:
+                    if trees[layer.name].ray_cast(v, direction, 0.25)[0] is None:
+                        bare[layer.name] += 1
+                        found[layer.name][o.name].add(i)
+                        if label == "rest" and layer is layers[-1]:
+                            where[(o.name, min(rig.pose.bones, key=lambda b: distance_to_bone(rig, b, v)).name)] += 1
+        if not quiet:
+            for layer in layers:
+                print(f"CHECK pose {label} skin the plain tunic covers but {layer.name} leaves bare: {bare[layer.name]} of {covered} vertices", flush=True)
+    if not quiet:
+        print("CHECK bare skin at rest by skin piece and nearest bone:", " ".join(f"{k[0]}/{k[1]}={n}" for k, n in where.most_common(8)), flush=True)
+    return found
+
+
+def distance_to_bone(rig, bone, point):
+    head, tail = rig.matrix_world @ bone.head, rig.matrix_world @ bone.tail
+    line = tail - head
+    t = 0.0 if line.length_squared < 1e-12 else min(1.0, max(0.0, (point - head).dot(line) / line.length_squared))
+    return (point - (head + line * t)).length
+
+
+TUBE_RINGS, TUBE_SIDES = 9, 16
+
+
+def arm_radii(rig, bone, stations):
+    """The skin's radius round the upper-arm axis at each station (0 at the shoulder, 1 at the elbow): the median distance of
+    the skin vertices in a short band round the station."""
+    objects = bpy.data.objects
+    head, tail = (rig.matrix_world @ bone.head_local), (rig.matrix_world @ bone.tail_local)
+    axis = tail - head
+    points = [o.matrix_world @ v.co for o in objects if o.name.startswith("skin") and o.name not in ("skin-head", "skin-gloves") for v in o.data.vertices]
+    radii = []
+    for t in stations:
+        band = sorted((q - (head + axis * (q - head).dot(axis) / axis.length_squared)).length for q in points
+                      if abs((q - head).dot(axis) / axis.length_squared - t) < 0.06 and (q - head).dot(axis) > 0 and (q - (head + axis * t)).length < 0.12)
+        radii.append(band[len(band) // 2] if band else 0.04)
+    return head, axis, radii
+
+
+TUBE_BONES = ("upperarm", "forearm")
+
+
+def tube_spans(rig, segments):
+    """In the rest pose, for each shoulder and arm bone, where along it (0 to 1) the skin the plain tunic covers lies: the
+    stretch a layer has to cover. Only bones with a handful of covered vertices are listed."""
+    from mathutils.bvhtree import BVHTree
+
+    rig.animation_data.action = None
+    for bone in rig.pose.bones:
+        bone.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    verts, tris, _ = evaluated(bpy.data.objects["garment-tunic"])
+    plain = BVHTree.FromPolygons(verts, tris)
+    skin = [o for n, o in bpy.data.objects.items() if n.startswith("skin-") and ({"tunic", "sleeves"} & set(n[5:].split("+")))]
+    spans = {}
+    for o in skin:
+        for v in evaluated(o)[0]:
+            if plain.ray_cast(v, away_from_axes(v, segments), 0.25)[0] is None:
+                continue
+            bone = min(rig.pose.bones, key=lambda b: distance_to_bone(rig, b, v))
+            if not any(k in bone.name.lower() for k in TUBE_BONES):
+                continue
+            head, tail = rig.matrix_world @ bone.head, rig.matrix_world @ bone.tail
+            t = (v - head).dot(tail - head) / (tail - head).length_squared
+            spans.setdefault(bone.name, []).append(min(1.0, max(0.0, t)))
+    return {name: (min(ts), max(ts)) for name, ts in spans.items() if len(ts) >= 4}
+
+
+def sleeve_tubes(rig, layers, segments):
+    """The plain tunic leaves the upper arm open in places: give each layer a tube round each upper arm, from the shoulder to the
+    elbow, as wide as the skin plus the layers under it minus a few millimetres, so it hides inside the layer's own sleeve
+    where there is one and shows where there is none. Same weights as the bone, same look as the layer."""
+    spans = tube_spans(rig, segments)
+    reach = 0.0
+    for layer, (name, _, thickness) in zip(layers, LAYERS):
+        reach += thickness
+        tubes = []
+        for bone in [b for b in rig.data.bones if b.name in spans]:
+            lo, hi = max(0.0, spans[bone.name][0] - 0.03), min(1.0, spans[bone.name][1] + 0.03)
+            stations = [lo + (hi - lo) * i / (TUBE_RINGS - 1) for i in range(TUBE_RINGS)]
+            head, axis, radii = arm_radii(rig, bone, stations)
+            across = axis.cross(Vector((0, 1, 0)) if abs(axis.normalized().y) < 0.9 else Vector((1, 0, 0))).normalized()
+            along = axis.cross(across).normalized()
+            bm = bmesh.new()
+            rings = []
+            for t, r in zip(stations, radii):
+                centre = head + axis * t
+                rings.append([bm.verts.new(centre + (across * cos(2 * pi * k / TUBE_SIDES) + along * sin(2 * pi * k / TUBE_SIDES)) * (r + reach - 0.006)) for k in range(TUBE_SIDES)])
+            for i in range(TUBE_RINGS - 1):
+                for k in range(TUBE_SIDES):
+                    bm.faces.new((rings[i][k], rings[i][(k + 1) % TUBE_SIDES], rings[i + 1][(k + 1) % TUBE_SIDES], rings[i + 1][k]))
+            mesh = bpy.data.meshes.new(f"tube-{name}-{bone.name}")
+            bm.to_mesh(mesh)
+            bm.free()
+            tube = bpy.data.objects.new(mesh.name, mesh)
+            bpy.context.scene.collection.objects.link(tube)
+            group = tube.vertex_groups.new(name=bone.name)
+            group.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+            dress(tube, name)
+            tubes.append(tube)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in [layer, *tubes]:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = layer
+        bpy.ops.object.join()
+        print(f"CHECK layer {layer.name} sleeve tubes: {len(tubes)} joined over " + " ".join(f"{b}={spans[b][0]:.2f}-{spans[b][1]:.2f}" for b in sorted(spans)), flush=True)
+
 
 
 # The poses the layers are checked in: the first clip whose name contains one of the words.
