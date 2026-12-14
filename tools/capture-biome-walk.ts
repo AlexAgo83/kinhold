@@ -7,6 +7,9 @@
  * walk itself, with real clicks and the whole company, starts from there.
  */
 import { expect as assertion, type Locator, type Page } from "@playwright/test";
+import { biomeOf } from "../src/sim/world/biome-layout";
+import { followBiome } from "../src/sim/world/follow-biome";
+import type { BiomeId } from "../src/sim/world/world-plan";
 import {
 	frameTimes,
 	type Player,
@@ -18,13 +21,42 @@ import { stepRegionClock } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 120_000 });
 
-/** Where each biome walk starts (metres, plan frame) and how far east it goes: 450 m, about 8 game hours of stepping from the 7 h start. */
+/**
+ * Where each biome walk starts (metres, plan frame) and how far east it goes: 450 m, about 8 game hours of stepping
+ * from the 7 h start. Lanternfell's start lies 10.5 km north: at 8.8 km it fell inside the ring's Thistlewake.
+ */
 export const biomeStarts = {
 	saltmeadow: { x: 15200, y: -4200, goal: 15650 },
 	ochre: { x: 2000, y: -7600, goal: 2450 },
-	lantern: { x: 1000, y: 8800, goal: 1450 },
+	lantern: { x: 1000, y: 10500, goal: 1450 },
 	thistlewake: { x: 6200, y: 400, goal: 6650 },
 } as const;
+
+const startBiomes: Record<keyof typeof biomeStarts, BiomeId> = {
+	saltmeadow: "saltmeadow",
+	ochre: "ochre-steps",
+	lantern: "lanternfell",
+	thistlewake: "thistlewake",
+};
+
+/**
+ * A biome start carried to the layout of the world seed the game runs (`followBiome`, as biome-layout does): the
+ * biomes move per seed, and the plan point can lie in another biome. A CHECK line says where it landed.
+ */
+export async function seededStart(
+	canvas: Locator,
+	biome: keyof typeof biomeStarts,
+	scenario: string,
+) {
+	const seed = Number(await canvas.getAttribute("data-world-seed"));
+	const plan = biomeStarts[biome];
+	const [x, y] = followBiome(seed, plan.x, plan.y);
+	const landed = biomeOf(seed, x, y);
+	console.log(
+		`CHECK ${scenario} ${biome} seed ${seed} start ${x.toFixed(0)} ${y.toFixed(0)} in ${landed}${landed === startBiomes[biome] ? "" : ` NOT ${startBiomes[biome]}`}`,
+	);
+	return { x, y, goal: x + plan.goal - plan.x };
+}
 
 type BiomeWalk = keyof typeof biomeStarts;
 const biomeWalks = Object.keys(biomeStarts) as BiomeWalk[];
@@ -40,13 +72,13 @@ export async function biomeWalkShots(
 	which: string | undefined,
 ) {
 	const biome = (which ?? "saltmeadow") as BiomeWalk;
-	const start = biomeStarts[biome];
-	if (!start) throw new Error(`Unknown biome walk ${which}`);
+	if (!biomeStarts[biome]) throw new Error(`Unknown biome walk ${which}`);
+	const start = await seededStart(canvas, biome, "biome-walk");
 	await saveFromMenu(page);
 	const loading = Date.now();
 	await reloadAt(page, start.x, { feet: true, north: start.y });
 	console.log(
-		`CHECK biome-walk ${biome} saved and loaded at x ${start.x} y ${start.y}, ready after ${Date.now() - loading} ms`,
+		`CHECK biome-walk ${biome} saved and loaded at x ${start.x.toFixed(0)} y ${start.y.toFixed(0)}, ready after ${Date.now() - loading} ms`,
 	);
 	await face();
 	const where = () => read<Player>(canvas, "data-player");

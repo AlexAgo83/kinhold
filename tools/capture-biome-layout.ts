@@ -31,13 +31,10 @@ import {
 
 const expect = assertion.configure({ timeout: 120_000 });
 
-/**
- * A point inside each biome on the plan, carried to the seed's layout by `followBiome`: the biome walk's starts, but
- * Lanternfell's lies 7.8 km from the core, inside the ring's 8.3 km Thistlewake, so its view starts 1.7 km further north.
- */
+/** A point inside each biome on the plan, carried to the seed's layout by `followBiome`: the biome walk's starts. */
 const views: readonly [BiomeId, number, number][] = [
 	["thistlewake", biomeStarts.thistlewake.x, biomeStarts.thistlewake.y],
-	["lanternfell", biomeStarts.lantern.x, 10500],
+	["lanternfell", biomeStarts.lantern.x, biomeStarts.lantern.y],
 	["ochre-steps", biomeStarts.ochre.x, biomeStarts.ochre.y],
 	["saltmeadow", biomeStarts.saltmeadow.x, biomeStarts.saltmeadow.y],
 ];
