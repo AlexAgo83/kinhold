@@ -22,7 +22,10 @@ export async function historyStudioShots(
 	const [id = "game", mode] = (arg ?? "game").split("-");
 	page.setDefaultTimeout(60_000);
 	const label =
-		kinds[id] ?? (id === "people" || id === "camps" ? "Gibier" : undefined);
+		kinds[id] ??
+		(id === "people" || id === "camps" || id === "factions"
+			? "Gibier"
+			: undefined);
 	if (!label) throw new Error(`Unknown field ${id}`);
 	await page.goto("/?viewer=1&theme=parchment");
 	await page.getByRole("button", { name: "Monde", exact: true }).click();
@@ -38,7 +41,7 @@ export async function historyStudioShots(
 		await page.getByRole("button", { name: season, exact: true }).click();
 		await page.waitForTimeout(600);
 	};
-	if (id === "camps") {
+	if (id === "camps" || id === "factions") {
 		// The region is lived in slices while the page paints: wait for the whole thousand years, then take frames.
 		await at(0, "Été");
 		await page.waitForFunction(
@@ -48,13 +51,19 @@ export async function historyStudioShots(
 					?.dataset.camps?.endsWith(":1000"),
 			{ timeout: 180_000 },
 		);
-		for (const year of [0, 100, 300, 1000]) {
+		if (id === "factions")
+			await page
+				.getByRole("button", { name: "Par faction", exact: true })
+				.click();
+		for (const year of id === "factions"
+			? [100, 300, 600, 1000]
+			: [0, 100, 300, 1000]) {
 			await at(year, "Été");
 			// The panel sits low in the controls: bring its map and legend into the frame.
 			await page
 				.locator(".kf-world__camps")
 				.evaluate((panel) => panel.scrollIntoView({ block: "end" }));
-			await shot(`history-camps-${year}`);
+			await shot(`history-${id}-${year}`);
 		}
 		return;
 	}

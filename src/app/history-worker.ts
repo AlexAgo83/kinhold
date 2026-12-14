@@ -1,4 +1,5 @@
 import { type Region, regionChecksum, summarise } from "../sim/history/camp";
+import { type Politics, politicsOf } from "../sim/history/faction";
 import { runWorld } from "../sim/history/world";
 
 /** The history of a world, run off the page's thread (slice 4 of docs/design/world-history.md). */
@@ -22,6 +23,9 @@ export type HistoryDone = {
 	ms: number;
 	checksum: number;
 	summary: ReturnType<typeof summarise>;
+	politics: Politics;
+	/** The part of `ms` spent on the politics. */
+	politicsMs: number;
 };
 
 function snapshot(region: Region) {
@@ -49,11 +53,16 @@ self.onmessage = ({ data }: MessageEvent<HistoryRequest>) => {
 			self.postMessage(message);
 		},
 	});
+	const summary = summarise(region);
+	const politicsStart = performance.now();
+	const politics = politicsOf(data.seed, summary.camps, data.years);
 	const done: HistoryDone = {
 		kind: "done",
 		ms: performance.now() - start,
 		checksum: regionChecksum(region),
-		summary: summarise(region),
+		summary,
+		politics,
+		politicsMs: performance.now() - politicsStart,
 	};
 	self.postMessage(done);
 };

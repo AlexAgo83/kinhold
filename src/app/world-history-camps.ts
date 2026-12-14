@@ -5,6 +5,13 @@ import {
 	ruinsOf,
 	tierOf,
 } from "../sim/history/camp";
+import {
+	absent,
+	banditOpinion,
+	factionKeys,
+	type Politics,
+	pairs,
+} from "../sim/history/faction";
 import { worldYears } from "../sim/history/world";
 import {
 	fieldSide,
@@ -13,6 +20,7 @@ import {
 } from "../sim/world/resource-fields";
 import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
+import { studioSegments } from "../ui/studio-controls";
 import { startHistory } from "./history-run";
 import type { HistoryProgress } from "./history-worker";
 
@@ -24,17 +32,27 @@ import type { HistoryProgress } from "./history-worker";
 
 type Message = PlainMessage;
 const side = 280;
-export const tierColour = {
+const tierColour = {
 	camp: "#c9a24a",
 	hamlet: "#d9742e",
 	village: "#a8301e",
 };
 
+/** The colours of the factions, from their costumes (docs/design/faction-costumes.md), the teal of the Gleaners' seam standing for their dust grey, which the ground would hide. */
+const factionColour = ["#9a4a32", "#c8783f", "#3f8f8a", "#7f9a3c"];
+const banditColour = "#3a3a3a";
+
 export type Marks = {
-	camps: { cell: number; size: number }[];
+	camps: { cell: number; size: number; colour: string; territory: boolean }[];
 	ruins: number[];
 	ties: [number, number][];
+	/** Tributes standing, wars of the last years and raids of the last two, as pairs of cells. */
+	tributes: [number, number][];
+	wars: [number, number][];
+	raids: [number, number][];
 };
+
+type Mode = "camps" | "factions";
 
 export function campsPanel(
 	translator: Translator,
@@ -58,18 +76,44 @@ export function campsPanel(
 		legend.append(dot, `${msg(`historyTier_${tier}` as Message)} · `);
 	}
 	legend.append(`✕ ${msg("historyRuins")} · ┄ ${msg("historyTie")}`);
+	let mode: Mode = "camps";
+	const modes = studioSegments<Mode>(
+		translator,
+		"historyMode",
+		[
+			["camps", msg("historyMode_camps")],
+			["factions", msg("historyMode_factions")],
+		],
+		mode,
+		(value) => {
+			mode = value;
+			redraw();
+		},
+	);
+	const power = element("canvas", "kf-world__chart");
+	power.width = side;
+	power.height = 90;
+	power.style.height = "auto";
+	power.setAttribute("role", "img");
+	power.setAttribute("aria-label", msg("historyPower"));
+	const politicsLine = element("p", "kf-world__note");
 	root.append(
 		element("h4", "", msg("historyCamps")),
+		modes.root,
 		map,
 		progressLine,
 		summary,
 		legend,
+		element("h4", "", msg("historyPower")),
+		power,
+		politicsLine,
 	);
 	let seed = -1;
 	let stop: (() => void) | undefined;
 	let progress: HistoryProgress | undefined;
 	let done: { summary: RegionSummary; ms: number } | undefined;
 	let step = 0;
+	let politics: Politics | undefined;
 	let background: HTMLCanvasElement | undefined;
 	let backgroundFor: ResourceFields | undefined;
 
@@ -78,6 +122,7 @@ export function campsPanel(
 		stop?.();
 		progress = undefined;
 		done = undefined;
+		politics = undefined;
 		stop = startHistory(
 			seed,
 			worldYears,
@@ -87,6 +132,7 @@ export function campsPanel(
 			},
 			(finished) => {
 				done = { summary: finished.summary, ms: finished.ms };
+				politics = finished.politics;
 				redraw();
 			},
 		);
@@ -98,8 +144,52 @@ export function campsPanel(
 			const at = Math.min(step, done.summary.step);
 			const records: readonly CampRecord[] = done.summary.camps;
 			const camps = campsAt(done.summary, at);
+			const year = Math.min(worldYears, Math.floor(at / stepsPerYear));
+			const factions = mode === "factions" && politics !== undefined;
+			const cellOf = (camp: number) => (records[camp] as CampRecord).cell;
+			const lines = (
+				list: { from: number; to: number }[],
+			): [number, number][] =>
+				list.map((line) => [cellOf(line.from), cellOf(line.to)]);
 			return {
-				camps: camps.map((camp) => ({ cell: camp.cell, size: camp.size })),
+				camps: camps.map((camp) => {
+					const opinion = factions
+						? ((politics as Politics).opinion[camp.index] as Uint8Array)[year]
+						: absent;
+					const colour =
+						opinion === undefined || opinion === absent
+							? tierColour[tierOf(camp.size)]
+							: opinion === banditOpinion
+								? banditColour
+								: (factionColour[opinion] as string);
+					return {
+						cell: camp.cell,
+						size: camp.size,
+						colour,
+						territory: factions && opinion !== banditOpinion,
+					};
+				}),
+				tributes: factions
+					? lines(
+							(politics as Politics).tributes
+								.filter((t) => t.start <= year && (t.end < 0 || t.end > year))
+								.map((t) => ({ from: t.from, to: t.to })),
+						)
+					: [],
+				wars: factions
+					? lines(
+							(politics as Politics).wars
+								.filter((w) => w.year <= year && w.year > year - 8)
+								.map((w) => ({ from: w.a, to: w.b })),
+						)
+					: [],
+				raids: factions
+					? lines(
+							(politics as Politics).raids
+								.filter((r) => r.year <= year && r.year > year - 3)
+								.slice(0, 24),
+						)
+					: [],
 				ruins: ruinsOf(done.summary)
 					.filter((ruin) => ruin.endStep <= at)
 					.map((ruin) => ruin.cell),
@@ -117,11 +207,16 @@ export function campsPanel(
 				camps.push({
 					cell: progress.standing[i] as number,
 					size: progress.standing[i + 1] as number,
+					colour: tierColour[tierOf(progress.standing[i + 1] as number)],
+					territory: false,
 				});
 		return {
 			camps,
 			ruins: progress ? Array.from(progress.ruins) : [],
 			ties: [],
+			tributes: [],
+			wars: [],
+			raids: [],
 		};
 	}
 
@@ -158,6 +253,59 @@ export function campsPanel(
 		return background;
 	}
 
+	/** The people of each faction over the thousand years, stacked, with the shown year marked. */
+	function drawPower() {
+		const context = power.getContext("2d");
+		if (!context) return;
+		context.clearRect(0, 0, side, power.height);
+		power.hidden = mode !== "factions" || !politics;
+		politicsLine.hidden = power.hidden;
+		if (!politics || mode !== "factions") return;
+		let top = 1;
+		for (let year = 0; year <= politics.years; year++) {
+			let sum = politics.bandits[year] as number;
+			for (let f = 0; f < 4; f++) sum += politics.power[year * 4 + f] as number;
+			if (sum > top) top = sum;
+		}
+		const wide = side / politics.years;
+		for (let year = 0; year < politics.years; year++) {
+			let floor = power.height;
+			for (let f = 0; f < 4; f++) {
+				const part =
+					((politics.power[year * 4 + f] as number) / top) * (power.height - 4);
+				context.fillStyle = factionColour[f] as string;
+				context.fillRect(year * wide, floor - part, wide + 0.5, part);
+				floor -= part;
+			}
+		}
+		const year = Math.min(politics.years, Math.floor(step / stepsPerYear));
+		context.fillStyle = "#1c1c1c";
+		context.fillRect(year * wide, 0, 1.5, power.height);
+		const name = (f: number) =>
+			msg(`historyFaction_${factionKeys[f]}` as Message);
+		const fallen = politics.empires.filter(
+			(e) => e.fall >= 0 && e.fall <= year,
+		);
+		const standing = politics.empires.filter(
+			(e) => e.rise <= year && (e.fall < 0 || e.fall > year),
+		);
+		const allies = pairs
+			.filter((_, bit) => ((politics?.alliances[year] as number) >> bit) & 1)
+			.map(([a, b]) => `${name(a)} + ${name(b)}`);
+		const empireText = (list: typeof standing, label: Message) =>
+			list.length
+				? `${msg(label)}: ${list.map((e) => `${name(e.faction)} ${e.rise}${e.fall >= 0 ? ` → ${e.fall}` : ""}`).join(", ")}`
+				: "";
+		politicsLine.textContent = [
+			empireText(standing, "historyEmpireStanding"),
+			empireText(fallen, "historyEmpireFallen"),
+			allies.length ? `${msg("historyAllies")}: ${allies.join(", ")}` : "",
+			`${msg("historyBandits")}: ${politics.bandits[year]}`,
+		]
+			.filter(Boolean)
+			.join(" · ");
+	}
+
 	function draw() {
 		const context = map.getContext("2d");
 		if (!context) return;
@@ -176,6 +324,22 @@ export function campsPanel(
 			context.stroke();
 		}
 		context.setLineDash([]);
+		for (const [list, colour, width] of [
+			[shown.tributes, "#6b4e16", 1],
+			[shown.wars, "#b3261e", 1.5],
+			[shown.raids, "#222222", 1],
+		] as const) {
+			context.strokeStyle = colour;
+			context.lineWidth = width;
+			for (const [from, to] of list) {
+				const a = pixel(from);
+				const b = pixel(to);
+				context.beginPath();
+				context.moveTo(a.x, a.y);
+				context.lineTo(b.x, b.y);
+				context.stroke();
+			}
+		}
 		context.strokeStyle = "#4a4a4a";
 		context.lineWidth = 1.5;
 		for (const cell of shown.ruins) {
@@ -192,7 +356,7 @@ export function campsPanel(
 		for (const camp of shown.camps) {
 			people += camp.size;
 			const at = pixel(camp.cell);
-			context.fillStyle = tierColour[tierOf(camp.size)];
+			context.fillStyle = camp.colour;
 			context.strokeStyle = "#2a2118";
 			context.beginPath();
 			context.arc(at.x, at.y, 1.5 + Math.sqrt(camp.size) * 0.5, 0, Math.PI * 2);
@@ -212,6 +376,7 @@ export function campsPanel(
 			progressLine.textContent = `${msg("historyComputing")} ${year} / ${worldYears} · ${left} s ${msg("historyLeft")}`;
 		} else progressLine.textContent = msg("historyStarting");
 		summary.textContent = `${msg("historyCamps")} ${shown.camps.length} · ${msg("historyInhabitants")} ${people} · ${msg("historyRuins")} ${shown.ruins.length}`;
+		drawPower();
 		map.dataset.camps = `${shown.camps.length}:${people}:${shown.ruins.length}:${year}`;
 	}
 
