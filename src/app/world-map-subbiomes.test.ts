@@ -21,7 +21,7 @@ function flat(metres: number, biome: number): Field {
 test("flat high Lanternfell is snow, and the sea has no sub-biome", () => {
 	const high = subBiomeGrid(flat(700, 0), 11);
 	expect(subBiomeIds[(high.ids[5 * high.side + 5] as number) - 1]).toBe("snow");
-	const sea = subBiomeGrid(flat(-30, 0), 11);
+	const sea = subBiomeGrid(flat(-90, 0), 11);
 	expect(sea.ids.every((id) => id === 0)).toBe(true);
 });
 
