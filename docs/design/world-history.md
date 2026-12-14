@@ -258,6 +258,8 @@ Food now only decides whether a site is viable (500 or more in game and berries)
 
 Measured after, seed 11 (seed 12 in brackets): 2.7 s (2.5 s) for fields and history; 60 camps standing, 1490 people (1255); 300 camps founded; 63 percent (62) of the viable cells have a camp within 12 cells, against 46 and 49 before. Bands that arrived by themselves: 31 in Lanternfell, 46 in Saltmeadow, 27 in Ochre Steps, 125 in Thistlewake. Camps standing at year 1000: 8 in Lanternfell, 19 in Saltmeadow, 3 in Ochre Steps, 30 in Thistlewake. The Ochre Steps camps still die sooner (about 130 years against 187): game and berries there are a third of Thistlewake's, which is the field model's honest answer, not a siting accident. The pinned checksums moved with the rules.
 
+The Studio frame (seed 1, 60 camps, 1298 people, 265 ruins) shows camps and ruins in the west, the centre, the north, the south and now the east and south-east of the island, where the first rules left none.
+
 ![Camps at year 1000 with the flatter site score](world-history/history-water-1000-light.png)
 
 ## Open questions
