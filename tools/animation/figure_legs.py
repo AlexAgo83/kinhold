@@ -94,8 +94,14 @@ def add_leg_layers(rig):
         print(f"PIECE {name} triangles {sum(len(p.vertices) - 2 for p in piece.data.polygons)} thickness {thickness * 1000:.0f} mm", flush=True)
         made.append(piece)
     pose_checks(rig, made, segments)
+    cumulative, first = {}, {}
     for piece in made:
-        close_seams(piece)
+        _, under_name, thickness, _ = next(row for row in LEG_LAYERS if row[0] == piece.name)
+        # A layer's slit edges are pushed apart by twice the thickness of every layer under it in its own chain (the padded
+        # trousers, then the mail): a fixed reach closed the padded slit but left the mail with 75 boundary edges against 47.
+        cumulative[piece.name] = cumulative.get(under_name, 0.0) + thickness
+        first[piece.name] = first.get(under_name, thickness)
+        close_seams(piece, SEAM_REACH + 2 * (cumulative[piece.name] - first[piece.name]))
     return made
 
 
@@ -106,9 +112,9 @@ def boundary_count(bm):
     return sum(1 for e in bm.edges if e.is_boundary)
 
 
-def close_seams(piece):
+def close_seams(piece, reach=SEAM_REACH):
     """The original trousers are cut open along the outer leg and the rear; weld boundary vertices closer than SEAM_REACH
-    so a layer pushed out of them does not show that slit. Printed before and after: boundary edges left are the real edges
+    so a layer pushed out of them does not show that slit (`reach`: how far apart the two edges may be). Printed before and after: boundary edges left are the real edges
     (waist, hems, the cut itself when it is wider than the reach)."""
     import bmesh
 
@@ -116,13 +122,13 @@ def close_seams(piece):
     bm.from_mesh(piece.data)
     before = boundary_count(bm)
     edge_verts = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
-    found = bmesh.ops.find_doubles(bm, verts=edge_verts, dist=SEAM_REACH)["targetmap"]
+    found = bmesh.ops.find_doubles(bm, verts=edge_verts, dist=reach)["targetmap"]
     bmesh.ops.weld_verts(bm, targetmap=found)
     after = boundary_count(bm)
     bm.to_mesh(piece.data)
     bm.free()
     piece.data.update()
-    print(f"CHECK leg {piece.name} seam: boundary edges {before} to {after}, {len(found)} vertices welded within {SEAM_REACH * 1000:.0f} mm", flush=True)
+    print(f"CHECK leg {piece.name} seam: boundary edges {before} to {after}, {len(found)} vertices welded within {reach * 1000:.0f} mm", flush=True)
 
 
 def pose_checks(rig, layers, segments):
