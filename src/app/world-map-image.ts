@@ -10,10 +10,16 @@ import {
 	planMinY,
 } from "../sim/world/world-plan";
 import { type Explored, exploredCount } from "../sim/world-explored";
+import {
+	type SubBiomeId,
+	subBiomeIds,
+	subBiomeLegend,
+} from "../ui/sub-biome-legend";
 import { type Field, planExtent } from "./world-field";
 import { contourSegments } from "./world-map-contours";
 import { fogSide, paintFog } from "./world-map-image-fog";
 import { strokeSegments } from "./world-map-image-lines";
+import { subBiomeGrid } from "./world-map-subbiomes";
 
 /**
  * The side of the whole-Broad picture, in pixels: 32 m to a pixel, the finest cell of the generated field, so a
@@ -67,12 +73,17 @@ const roadCasing = {
 	opacity: 0.55,
 } as const;
 
+/** How far a sub-biome pulls the colour of its ground toward its own tint. */
+const subTint = 0.45;
+
 const clamp = (n: number, min: number, max: number) =>
 	Math.max(min, Math.min(max, n));
 
 /** What each sample of the field looks like: its colour and its light, before any pixel asks for them. */
 function cellLook(field: Field) {
 	const count = field.side;
+	const subs = subBiomeGrid(field, field.seed);
+	const subStep = Math.round(subs.cell / field.cell);
 	const height = field.metres;
 	const at = (column: number, row: number) =>
 		height[clamp(row, 0, count - 1) * count + clamp(column, 0, count - 1)] ?? 0;
@@ -109,8 +120,19 @@ function cellLook(field: Field) {
 					total += weight;
 				}
 				const biome = total > 0 ? blended / total : (parchment[channel] ?? 0);
+				const stoned = biome + ((stone[channel] ?? 0) - biome) * stoneWeight;
+				const sub =
+					subs.ids[
+						Math.floor(row / subStep) * subs.side + Math.floor(column / subStep)
+					] ?? 0;
+				const tint =
+					sub > 0
+						? (subBiomeLegend[subBiomeIds[sub - 1] as SubBiomeId].ink[
+								channel
+							] ?? stoned)
+						: stoned;
 				colour[index * 3 + channel] =
-					biome + ((stone[channel] ?? 0) - biome) * stoneWeight;
+					stoned + (tint - stoned) * (sub > 0 ? subTint : 0);
 			}
 		}
 	return { shade, colour };
