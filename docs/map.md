@@ -48,6 +48,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/region-combat.ts](../src/app/region-combat.ts) +test
 - [src/app/region-company.ts](../src/app/region-company.ts)
 - [src/app/region-exploring.ts](../src/app/region-exploring.ts) +test
+- [src/app/region-history.ts](../src/app/region-history.ts) +test
 - [src/app/region-journal.ts](../src/app/region-journal.ts) +test
 - [src/app/region-loot-session.ts](../src/app/region-loot-session.ts) +test
 - [src/app/region-messages.ts](../src/app/region-messages.ts)
@@ -222,6 +223,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/history/camp.ts](../src/sim/history/camp.ts) +test +scenario
 - [src/sim/history/delta.ts](../src/sim/history/delta.ts) +test
 - [src/sim/history/faction.ts](../src/sim/history/faction.ts) +scenario
+- [src/sim/history/live.ts](../src/sim/history/live.ts) +test
 - [src/sim/history/materialise.ts](../src/sim/history/materialise.ts) +test
 - [src/sim/history/people.ts](../src/sim/history/people.ts) +test +scenario
 - [src/sim/history/world.ts](../src/sim/history/world.ts)

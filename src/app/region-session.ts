@@ -48,6 +48,7 @@ import { regionCamp } from "./region-camp";
 import { combatState, inspectedHostile } from "./region-combat";
 import { companyRoster, regionCompany, watchCompany } from "./region-company";
 import { regionExploring } from "./region-exploring";
+import { regionHistory } from "./region-history";
 import { regionJournal } from "./region-journal";
 import { regionLootSession, uniqueItems } from "./region-loot-session";
 import { regionPackSession } from "./region-pack-session";
@@ -650,6 +651,12 @@ export async function startRegionSession(
 				);
 		},
 	});
+	// The people of the world's thousand years of history, who become characters near the player (region-history.ts).
+	const worldHistory = regionHistory({
+		worldSeed,
+		hours: () => gameHours(clock.elapsed()),
+		player: () => view?.placements()[leader]?.position,
+	});
 	// What the company has walked of the Broad and which places it has reached: only the members who stand count.
 	const exploring = regionExploring({
 		saved: loaded?.session?.explored,
@@ -991,6 +998,7 @@ export async function startRegionSession(
 		camp.frame();
 		exploring.frame();
 		residents.step();
+		worldHistory.step();
 		loot.step(gameHours());
 		trade.frame();
 		pack.step(delta);
@@ -1029,7 +1037,7 @@ export async function startRegionSession(
 		);
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
-		const folk = residents.views();
+		const folk = [...residents.views(), ...worldHistory.views()];
 		view.resident.show(
 			folk,
 			gameHours(elapsed) % HOURS_PER_DAY,

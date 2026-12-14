@@ -1,54 +1,37 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { waterways } from "../world/polylines";
-import { resourceFields } from "../world/resource-fields";
+import { describe, expect, it } from "vitest";
+import type { PersonRecord } from "./live";
 import { materialise } from "./materialise";
-import { ageOf, alive, runCamp } from "./people";
 
-let camp: ReturnType<typeof runCamp>;
-beforeAll(() => {
-	waterways(11);
-	const area = { column: 100, row: 100, size: 48 };
-	camp = runCamp(11, resourceFields(11, area), 100 * 256 + 120, 60);
+const person = (over: Partial<PersonRecord> = {}): PersonRecord => ({
+	camp: 3,
+	cell: 100 * 256 + 120,
+	id: 7,
+	role: 1,
+	skills: [200, 30, 20, 40],
+	age: 33,
+	faction: 2,
+	...over,
 });
 
 describe("a record becomes a character", () => {
 	it("is the same character every time, frozen at the age of the hand-over", () => {
-		const person = Array.from({ length: camp.count }, (_, i) => i).find((i) =>
-			alive(camp, i),
-		);
-		if (person === undefined) throw new Error("nobody lives");
-		const a = materialise(camp, person, 2);
-		const b = materialise(camp, person, 2);
-		expect(b).toEqual(a);
-		expect(a.profile.age).toBe(ageOf(camp, person));
+		const a = materialise(person(), 11);
+		expect(materialise(person(), 11)).toEqual(a);
+		expect(a.profile.age).toBe(33);
 		expect(a.profile.origin).toBe("gleaner");
+		expect(a.profile.trade).toBe("hunter");
 		expect(a.gear.some((g) => g.slot === "under")).toBe(true);
+		expect(a.gear.some((g) => g.kind === "knife")).toBe(true);
 	});
 
 	it("draws strength and fighting from the skills of the life", () => {
-		const living = Array.from({ length: camp.count }, (_, i) => i).filter((i) =>
-			alive(camp, i),
+		const fighter = materialise(person({ skills: [250, 0, 0, 250] }), 11);
+		const weakling = materialise(person({ skills: [0, 0, 0, 0] }), 11);
+		expect(fighter.profile.stats.melee.level).toBeGreaterThan(
+			weakling.profile.stats.melee.level,
 		);
-		const fighter = living.reduce(
-			(best, i) =>
-				(camp.skills[i * 4 + 3] as number) >
-				(camp.skills[best * 4 + 3] as number)
-					? i
-					: best,
-			living[0] as number,
-		);
-		const weakest = living.reduce(
-			(worst, i) =>
-				(camp.skills[i * 4 + 3] as number) <
-				(camp.skills[worst * 4 + 3] as number)
-					? i
-					: worst,
-			living[0] as number,
-		);
-		expect(
-			materialise(camp, fighter, 0).profile.stats.melee.level,
-		).toBeGreaterThanOrEqual(
-			materialise(camp, weakest, 0).profile.stats.melee.level,
+		expect(fighter.profile.stats.strength.level).toBeGreaterThanOrEqual(
+			weakling.profile.stats.strength.level,
 		);
 	});
 });

@@ -1,5 +1,6 @@
 import { type Region, regionChecksum, summarise } from "../sim/history/camp";
 import { type Politics, politicsOf } from "../sim/history/faction";
+import { handOver, type Settlement } from "../sim/history/live";
 import { runWorld } from "../sim/history/world";
 
 /** The history of a world, run off the page's thread (slice 4 of docs/design/world-history.md). */
@@ -26,6 +27,8 @@ export type HistoryDone = {
 	politics: Politics;
 	/** The part of `ms` spent on the politics. */
 	politicsMs: number;
+	/** Who lives in each standing camp at the end, for the live game. */
+	handover: Settlement[];
 };
 
 function snapshot(region: Region) {
@@ -63,6 +66,7 @@ self.onmessage = ({ data }: MessageEvent<HistoryRequest>) => {
 		summary,
 		politics,
 		politicsMs: performance.now() - politicsStart,
+		handover: handOver(region, politics),
 	};
 	self.postMessage(done);
 };
