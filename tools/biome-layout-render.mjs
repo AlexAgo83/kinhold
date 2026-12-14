@@ -123,17 +123,13 @@ panels.forEach((panel, index) => {
 		return;
 	}
 	const { ring } = panel;
-	const apart = layout.angleApart(
-		layout.sectorMiddle(ring, "lanternfell"),
-		layout.sectorMiddle(ring, "ochre-steps"),
-	);
 	const land = layout.ringLand(ring);
 	const today = layout.ringLand(layout.todayRing, ring.seed);
 	const ratios = layout.todayRing.order
 		.map((biome) => (land[biome] / today[biome]).toFixed(3))
 		.join(" ");
 	line(
-		`biome-layout ${panel.name}: west pinch ${ring.borders[0].toFixed(2)} order ${ring.order.join(",")} lanternfell-ochre apart ${apart.toFixed(2)} sector land vs today ${ratios} land shares L/S/O/T ${shares}`,
+		`biome-layout ${panel.name}: west pinch ${ring.borders[0].toFixed(2)} order ${ring.order.join(",")} sector land vs today ${ratios} land shares L/S/O/T ${shares}`,
 	);
 });
 
