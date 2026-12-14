@@ -219,6 +219,25 @@ export async function createRegionTiles(
 			last: milliseconds,
 		});
 	};
+	// The horizon gives way under every patch of a tile that is drawn (a tile's ground comes patch by patch, so a
+	// tile alone is not enough: the cells under a patch still to come stay).
+	const coverHorizon = () => {
+		const across = 4;
+		const size = tileSize / across;
+		const drawn: { minX: number; minZ: number; size: number }[] = [];
+		for (const tile of held) {
+			if (!tile.ground) continue;
+			for (let row = 0; row < across; row++)
+				for (let col = 0; col < across; col++) {
+					const minX = tile.x * tileSize + col * size;
+					const minZ = tile.z * tileSize + row * size;
+					if (tile.ground.walkable(minX + size / 2, minZ + size / 2))
+						drawn.push({ minX, minZ, size });
+				}
+		}
+		horizon.cover(drawn);
+		canvas.dataset.horizonHiddenPatches = String(drawn.length);
+	};
 	const report = () => {
 		revision++;
 		reportHeld();
@@ -227,6 +246,7 @@ export async function createRegionTiles(
 			.filter((tile) => tile.ground)
 			.map((tile) => tile.id)
 			.join(" ");
+		coverHorizon();
 	};
 	const release = (tile: Tile) => {
 		tile.controller?.abort();
@@ -412,6 +432,7 @@ export async function createRegionTiles(
 			if (patch) {
 				built.push(patch);
 				revision++;
+				coverHorizon();
 				if (tile.requestedAt !== undefined) {
 					reportLatency(performance.now() - tile.requestedAt);
 					tile.requestedAt = undefined;
