@@ -138,6 +138,19 @@ export function badlandsBand(height: number): number {
 	return phase - Math.floor(phase) < 0.5 ? 0 : 1;
 }
 
+/** Mesa tops: flat ground (under `mesaSlope`, rise over run) that stands level with or over its surroundings. */
+const mesaSlope = 0.06;
+
+/** The share of the Ochre Steps' mesa tops at a point, from 0 to 1, before the biome weight: flat ground on the high side (`crest` from -0.5 m up). */
+export function mesaShare(slope: number, crest = 0): number {
+	return (1 - smooth(slope / mesaSlope)) * smooth((crest + 0.5) / 2);
+}
+
+/** The mesa weight of a point: the Ochre Steps' weight times the mesa's share. */
+export function mesaWeight(ochre: number, slope: number, crest = 0): number {
+	return ochre <= 0 ? 0 : ochre * mesaShare(slope, crest);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

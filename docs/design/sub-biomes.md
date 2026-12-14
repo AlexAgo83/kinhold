@@ -32,7 +32,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** Stripes of 3 m of height (`badlandsBand`): the even stripes take the pebble layer up to 0.85 (grey clay), the odd ones the earth layer (ochre clay).
 - **Not covered.** The plants are not removed (the dressing has no slope at a chunk's middle), no gullies, no captures.
 
-## Eight more to come
+## Mesa tops (M-2274)
+
+- **Where.** The Ochre Steps' flat high ground: slope under 0.06 rise over run, and the fine ground at or over the coarse ground round it (from 0.5 m under, fully from 1.5 m over), times the Ochre Steps' weight (`mesaWeight`).
+- **The ground.** The meadow wears away and the pebble layer comes up to 0.75: bare red-brown stone and dry earth.
+- **Not covered.** The plants are not thinned (the dressing reads no slope at a chunk's middle), no wide views, no captures.
+
+## Seven more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -50,7 +56,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 ### Ochre Steps
 
-7. **Mesa tops.** On the flat high ground between the ravine fields, bare red stone with dry grass and few thorns; wide views. Reads the height over the ravine fields' floor.
+7. **Mesa tops (built, see above).** On the flat high ground between the ravine fields, bare red stone with dry grass and few thorns; wide views. Reads the height over the ravine fields' floor.
 8. **Badlands (built, see above).** On the soft slopes at the steps' feet, grey and ochre striped clay, gullies, no plants; reads slope and height bands.
 9. **Dry wash oasis.** Where a dry river bed of the Ochre Steps crosses low ground, a line of acacias and green scrub; water found by digging. Reads the river distance as the willows do.
 
