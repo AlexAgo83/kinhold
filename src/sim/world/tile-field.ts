@@ -65,6 +65,8 @@ const badGrey = 0.85;
 const mesaBed = 0.75;
 /** How far full dune belt takes the pale pebble layer (sand). */
 const duneBed = 0.6;
+/** The ripple of the dunes' pale layer: radians of the sine a metre of height (a band about 1.6 m tall). */
+const duneRipple = 4;
 /** Past these distances from a river's line the reed marsh and the flood meadows are zero (sub-biome.ts): skipped before the work. */
 const reedReach = 45;
 const floodReach = 90;
@@ -368,6 +370,8 @@ export function generateTile(
 			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * rate, 1);
 			const earth = Math.min(lean + steep * (1 - lean), 1);
 			const index = row * grid + column;
+			// A creek's channel is a pool: the shader darkens it like a salt pool (0 outside Saltmeadow's creeks).
+			let creekPool = 0;
 			// Read once for the sub-biomes below (sub-biome.ts): the slope's length, the ground over its surroundings,
 			// the Ochre Steps' and Saltmeadow's weights and the distance to the nearest river.
 			const slopeLength = Math.sqrt(slopeX * slopeX + slopeY * slopeY);
@@ -466,13 +470,17 @@ export function generateTile(
 					}
 				}
 				const creek = creekWeight(saltHere, seed, x, y, height - seaLevel);
+				creekPool = creek;
 				if (creek > 0) {
 					worn += (1 - worn) * creek * creekMud;
 					bed *= 1 - creek;
 				}
 				if (dune > 0) {
 					worn *= 1 - dune;
-					bed = Math.max(bed, dune * duneBed);
+					// Ripples: the pale layer in contour bands of the dune's height, so the ridges read at human height.
+					const ripple =
+						0.72 + 0.28 * Math.sin((height - seaLevel) * duneRipple);
+					bed = Math.max(bed, dune * duneBed * ripple);
 				}
 			}
 			if (meadowWeight > 0 && riverDistance < floodReach) {
@@ -498,7 +506,9 @@ export function generateTile(
 					? Math.floor(worn * 255 + 0.5)
 					: Math.max(255 - blue - red, 0);
 			pixels[index * 4 + 2] = blue;
-			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
+			pixels[index * 4 + 3] = salty
+				? packSalt(salt.crust * (1 - creekPool), Math.max(salt.pool, creekPool))
+				: 255;
 		}
 	}
 	options.mark?.("ground");
