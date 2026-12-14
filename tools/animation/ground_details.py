@@ -43,7 +43,7 @@ def stump(variant):
 def stone(variant):
     """A scatter of three stones, one larger, pale grey-brown, flat on the ground."""
     rng = random.Random(613)
-    greys = [hex_rgb(c) for c in ("#a9a396", "#b8b2a4", "#9a9486")]
+    greys = [hex_rgb(c) for c in ("#8a7456", "#7d6a50", "#967c5a")]
     built = Builder()
     for k, (x, y, size) in enumerate([(0, 0, 0.5), (0.7, 0.35, 0.3), (-0.5, 0.55, 0.22)]):
         mat = material(f"stone-{k}", colour=greys[k])
