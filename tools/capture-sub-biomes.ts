@@ -34,7 +34,6 @@ import {
 	saveFromMenu,
 	waitFloraBuilt,
 } from "./capture-generated-tile";
-import { stepRegionClock } from "./region-browser-settings";
 
 const expect = assertion.configure({ timeout: 120_000 });
 const id = (name: string) =>
@@ -312,14 +311,23 @@ export async function subBiomeShots(
 			`CHECK sub-biomes ${seed} ${name} view at ${position.x.toFixed(0)} ${position.y.toFixed(0)}: ${JSON.stringify(frames)}`,
 		);
 		if (set === "scree-hours") {
-			// The same point at 12 h, 15 h and 9 h of the next morning: shadow moves with the sun, material does not.
-			let hour = 12;
-			for (const next of [12, 15, 33]) {
-				await stepRegionClock(page, (next - hour) * 60_000);
-				hour = next;
-				await shot(
-					`sub-biomes-${seed}-${name}-${String(next % 24).padStart(2, "0")}h`,
-				);
+			// The same point with one ground feature off at a time: the shadows, the normal map, the steep-face reads.
+			for (const flag of ["noshadow", "nobump", "planar"]) {
+				await reloadAt(page, at.x, {
+					feet: true,
+					north: at.y,
+					seed,
+					groundDebug: flag,
+				});
+				await face();
+				await expect(canvas).toHaveAttribute("data-world-seed", String(seed));
+				await expect
+					.poll(async () =>
+						Number(await canvas.getAttribute("data-detail-tiles")),
+					)
+					.toBeGreaterThan(1);
+				await waitFloraBuilt(page, canvas, 10_000);
+				await shot(`sub-biomes-${seed}-${name}-${flag}`);
 			}
 			continue;
 		}
