@@ -84,6 +84,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-field.ts](../src/app/world-field.ts) +test +scenario
 - [src/app/world-frame.ts](../src/app/world-frame.ts)
 - [src/app/world-history-layer.ts](../src/app/world-history-layer.ts)
+- [src/app/world-history-people.ts](../src/app/world-history-people.ts)
 - [src/app/world-legend.ts](../src/app/world-legend.ts) +test
 - [src/app/world-map-camera-draw.ts](../src/app/world-map-camera-draw.ts)
 - [src/app/world-map-camera.ts](../src/app/world-map-camera.ts) +test
@@ -215,6 +216,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/field-orders.ts](../src/sim/field-orders.ts) +test
 - [src/sim/field-training.ts](../src/sim/field-training.ts)
 - [src/sim/game-clock.ts](../src/sim/game-clock.ts) +test
+- [src/sim/history/people.ts](../src/sim/history/people.ts) +test +scenario
 - [src/sim/inventory.ts](../src/sim/inventory.ts) +test
 - [src/sim/item-looks.ts](../src/sim/item-looks.ts)
 - [src/sim/item-protection.ts](../src/sim/item-protection.ts)

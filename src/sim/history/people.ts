@@ -1,0 +1,360 @@
+import { seededRandom } from "../random";
+import {
+	advanceFields,
+	createFieldState,
+	type FieldState,
+	fieldSide,
+	levelAt,
+	type ResourceFields,
+	stepsPerYear,
+	takeFrom,
+} from "../world/resource-fields";
+
+/**
+ * People of the history (docs/design/world-history.md, slice 2): a person is a record in typed arrays, born, aged and
+ * killed by seasonal steps, for one camp that eats from the resource fields. Pure and deterministic: the project's
+ * seeded random, integers and plain arithmetic, no clock. Births, ageing and deaths belong to the history only; the live
+ * game keeps people ageless (decisions of 2026-12-10 and 2026-12-14).
+ */
+
+export const roleNames = [
+	"child",
+	"hunter",
+	"gatherer",
+	"keeper",
+	"elder",
+] as const;
+export type Role = (typeof roleNames)[number];
+export const causes = ["alive", "age", "hunger", "fight"] as const;
+export type Cause = (typeof causes)[number];
+export const skillNames = [
+	"hunting",
+	"gathering",
+	"crafting",
+	"fighting",
+] as const;
+const skillCount = skillNames.length;
+
+/** The most people one camp's history holds, born or founding; later births are dropped. */
+export const peopleCapacity = 2048;
+const eventCapacity = 16384;
+const adultAge = 14;
+const elderAge = 60;
+/** Food a person eats in a season, in field units; a child eats half. */
+const ration = 24;
+
+export type EventKind = "born" | "role" | "child" | "died";
+const eventKinds: readonly EventKind[] = ["born", "role", "child", "died"];
+
+export type CampHistory = {
+	seed: number;
+	fields: ResourceFields;
+	fieldState: FieldState;
+	/** The cell the camp stands on. */
+	cell: number;
+	step: number;
+	count: number;
+	/** Per person. */
+	birth: Int32Array;
+	death: Int32Array;
+	cause: Uint8Array;
+	mother: Int32Array;
+	role: Uint8Array;
+	skills: Uint8Array;
+	/** The food in store, in field units. */
+	store: number;
+	/** Events, for biographies: step, person, kind index, detail. */
+	events: {
+		count: number;
+		step: Int32Array;
+		person: Int32Array;
+		kind: Uint8Array;
+		detail: Int32Array;
+	};
+	/** Living people at the end of each step; index 0 is the start. */
+	series: Uint16Array;
+	extinctStep: number;
+	rng: () => number;
+};
+
+const note = (h: CampHistory, person: number, kind: EventKind, detail = 0) => {
+	const e = h.events;
+	if (e.count >= eventCapacity) return;
+	e.step[e.count] = h.step;
+	e.person[e.count] = person;
+	e.kind[e.count] = eventKinds.indexOf(kind);
+	e.detail[e.count] = detail;
+	e.count++;
+};
+
+export const ageOf = (h: CampHistory, person: number, step = h.step) =>
+	((step - (h.birth[person] as number)) / stepsPerYear) | 0;
+
+export const alive = (h: CampHistory, person: number) =>
+	(h.death[person] as number) < 0;
+
+function addPerson(h: CampHistory, birthStep: number, mother: number) {
+	if (h.count >= peopleCapacity) return -1;
+	const id = h.count++;
+	h.birth[id] = birthStep;
+	h.death[id] = -1;
+	h.mother[id] = mother;
+	h.role[id] = 0;
+	for (let skill = 0; skill < skillCount; skill++)
+		h.skills[id * skillCount + skill] = (h.rng() * 40) | 0;
+	return id;
+}
+
+/** A camp of founders at a cell, ready to step. Founders are adults of 18 to 32. */
+export function createCamp(
+	seed: number,
+	fields: ResourceFields,
+	cell: number,
+	years: number,
+	founders = 6,
+): CampHistory {
+	const h: CampHistory = {
+		seed,
+		fields,
+		fieldState: createFieldState(fields),
+		cell,
+		step: 0,
+		count: 0,
+		birth: new Int32Array(peopleCapacity),
+		death: new Int32Array(peopleCapacity),
+		cause: new Uint8Array(peopleCapacity),
+		mother: new Int32Array(peopleCapacity),
+		role: new Uint8Array(peopleCapacity),
+		skills: new Uint8Array(peopleCapacity * skillCount),
+		store: 0,
+		events: {
+			count: 0,
+			step: new Int32Array(eventCapacity),
+			person: new Int32Array(eventCapacity),
+			kind: new Uint8Array(eventCapacity),
+			detail: new Int32Array(eventCapacity),
+		},
+		series: new Uint16Array(years * stepsPerYear + 1),
+		extinctStep: -1,
+		rng: seededRandom(seed ^ 0x5eed),
+	};
+	for (let i = 0; i < founders; i++) {
+		const age = 18 + ((h.rng() * 14) | 0);
+		const id = addPerson(h, -age * stepsPerYear, -1);
+		h.role[id] = 1 + (i & 1);
+		note(h, id, "born");
+		note(h, id, "role", h.role[id] as number);
+	}
+	h.series[0] = h.count;
+	return h;
+}
+
+const livingCount = (h: CampHistory) => {
+	let n = 0;
+	for (let i = 0; i < h.count; i++) if (alive(h, i)) n++;
+	return n;
+};
+
+/** The best of the nine cells round the camp for a field kind. */
+function bestCell(h: CampHistory, kind: "game" | "berries") {
+	const column = h.cell % fieldSide;
+	const row = (h.cell / fieldSide) | 0;
+	let best = h.cell;
+	let level = -1;
+	for (let dy = -1; dy <= 1; dy++)
+		for (let dx = -1; dx <= 1; dx++) {
+			const x = column + dx;
+			const y = row + dy;
+			if (x < 0 || y < 0 || x >= fieldSide || y >= fieldSide) continue;
+			const cell = y * fieldSide + x;
+			const value = levelAt(h.fieldState, kind, cell);
+			if (value > level) {
+				level = value;
+				best = cell;
+			}
+		}
+	return best;
+}
+
+function die(h: CampHistory, person: number, cause: Cause) {
+	h.death[person] = h.step;
+	h.cause[person] = causes.indexOf(cause);
+	note(h, person, "died", h.cause[person] as number);
+}
+
+/** One season of the camp: work and eat, then births, deaths and role changes. */
+export function stepCamp(h: CampHistory) {
+	if (h.extinctStep >= 0) {
+		h.step++;
+		h.series[Math.min(h.series.length - 1, h.step)] = 0;
+		return;
+	}
+	// 1. Work: hunters and gatherers take from the fields round the camp.
+	// The richest cell of each kind is looked for once a step; workers then take from it in turn.
+	const gameCell = bestCell(h, "game");
+	const berryCell = bestCell(h, "berries");
+	let produced = 0;
+	let need = 0;
+	for (let i = 0; i < h.count; i++) {
+		if (!alive(h, i)) continue;
+		const age = ageOf(h, i);
+		need += age < adultAge ? ration / 2 : ration;
+		const role = h.role[i] as number;
+		if (role !== 1 && role !== 2) continue;
+		const skill = h.skills[i * skillCount + (role === 1 ? 0 : 1)] as number;
+		const kind = role === 1 ? "game" : "berries";
+		const effort = 50 + skill / 4;
+		let got = takeFrom(
+			h.fieldState,
+			kind,
+			role === 1 ? gameCell : berryCell,
+			effort,
+		);
+		// Out of berries (winter), a gatherer digs for roots and herbs.
+		if (role === 2 && got < effort / 2)
+			got += takeFrom(h.fieldState, "herbs", h.cell, effort - got);
+		produced += got;
+		// Practice: a skill grows by use, the more slowly the higher it is.
+		const slot = i * skillCount + (role === 1 ? 0 : 1);
+		if (h.rng() < (255 - skill) / 700) h.skills[slot] = skill + 1;
+	}
+	// 2. Eat: the store spoils a little, then feeds everyone as far as it goes.
+	h.store = ((h.store * 3) >> 2) + produced;
+	const fed = need === 0 ? 1 : Math.min(1, h.store / need);
+	h.store = Math.max(0, h.store - need);
+	// 3. Deaths: age, hunger, a raid.
+	for (let i = 0; i < h.count; i++) {
+		if (!alive(h, i)) continue;
+		const age = ageOf(h, i);
+		let risk = 0.0004;
+		if (age >= 45) risk += ((age - 45) / 35) * ((age - 45) / 35) * 0.12;
+		if (h.rng() < Math.min(0.6, risk)) die(h, i, "age");
+		else if (fed < 1 && h.rng() < (1 - fed) * 0.3) die(h, i, "hunger");
+	}
+	if (h.rng() < 0.012) {
+		const victims = 1 + ((h.rng() * 3) | 0);
+		for (let n = 0; n < victims; n++) {
+			const pick = (h.rng() * h.count) | 0;
+			if (alive(h, pick) && ageOf(h, pick) >= adultAge) die(h, pick, "fight");
+		}
+	}
+	// 4. Births: a fed camp with a store beyond its need has children.
+	if (fed >= 1 && h.store > need) {
+		for (let i = 0; i < h.count; i++) {
+			if (!alive(h, i)) continue;
+			const age = ageOf(h, i);
+			if (age < 18 || age > 42) continue;
+			if (h.rng() < 0.012) {
+				const child = addPerson(h, h.step, i);
+				if (child >= 0) {
+					note(h, child, "born", i);
+					note(h, i, "child", child);
+				}
+			}
+		}
+	}
+	// 5. Roles: children come of age, the old rest, the others lean on what the camp lacks.
+	let hunters = 0;
+	let workers = 0;
+	for (let i = 0; i < h.count; i++)
+		if (alive(h, i)) {
+			if (h.role[i] === 1) hunters++;
+			if (h.role[i] === 1 || h.role[i] === 2) workers++;
+		}
+	for (let i = 0; i < h.count; i++) {
+		if (!alive(h, i)) continue;
+		const age = ageOf(h, i);
+		const before = h.role[i] as number;
+		let role = before;
+		if (age < adultAge) role = 0;
+		else if (age >= elderAge) role = 4;
+		else if (before === 0 || before === 4 || (h.step & 7) === 0) {
+			const hunt = h.skills[i * skillCount] as number;
+			const gather = h.skills[i * skillCount + 1] as number;
+			const wantsHunter =
+				hunters * 5 < workers * 2 ||
+				(hunt > gather && hunters * 5 < workers * 3);
+			role = age >= 40 && h.rng() < 0.2 ? 3 : wantsHunter ? 1 : 2;
+		}
+		if (role !== before) {
+			if (before === 1) hunters--;
+			if (role === 1) hunters++;
+			h.role[i] = role;
+			note(h, i, "role", role);
+		}
+	}
+	h.step++;
+	const count = livingCount(h);
+	h.series[Math.min(h.series.length - 1, h.step)] = count;
+	advanceFields(h.fieldState);
+	if (count === 0) h.extinctStep = h.step;
+}
+
+/** Runs a camp for `years` years from founders at a cell. */
+export function runCamp(
+	seed: number,
+	fields: ResourceFields,
+	cell: number,
+	years: number,
+	founders = 6,
+) {
+	const h = createCamp(seed, fields, cell, years, founders);
+	for (let step = 0; step < years * stepsPerYear; step++) stepCamp(h);
+	return h;
+}
+
+/** The camp cell of a seed: the richest in game and berries near the centre of the area the fields cover. */
+export function chooseSite(
+	fields: ResourceFields,
+	near: number,
+	reach: number,
+) {
+	const column = near % fieldSide;
+	const row = (near / fieldSide) | 0;
+	let best = near;
+	let score = -1;
+	for (let y = row - reach; y <= row + reach; y++)
+		for (let x = column - reach; x <= column + reach; x++) {
+			if (x < 0 || y < 0 || x >= fieldSide || y >= fieldSide) continue;
+			const cell = y * fieldSide + x;
+			const value =
+				(fields.capacity.game[cell] as number) +
+				(fields.capacity.berries[cell] as number) +
+				(fields.capacity.water[cell] as number) / 2;
+			if (value > score) {
+				score = value;
+				best = cell;
+			}
+		}
+	return best;
+}
+
+export type BiographyLine = {
+	step: number;
+	kind: EventKind;
+	/** The role index for `role`, the other person for `child`, the cause index for `died`, the mother for `born`. */
+	detail: number;
+};
+
+/** What the record knows of a person, in order. */
+export function biography(h: CampHistory, person: number): BiographyLine[] {
+	const lines: BiographyLine[] = [];
+	const e = h.events;
+	for (let i = 0; i < e.count; i++)
+		if (e.person[i] === person)
+			lines.push({
+				step: e.step[i] as number,
+				kind: eventKinds[e.kind[i] as number] as EventKind,
+				detail: e.detail[i] as number,
+			});
+	return lines;
+}
+
+/** The people who lived longest, oldest first, for the Studio to offer a biography of. */
+export function longestLived(h: CampHistory, take: number) {
+	const ids = Array.from({ length: h.count }, (_, i) => i);
+	const lived = (i: number) =>
+		(alive(h, i) ? h.step : (h.death[i] as number)) - (h.birth[i] as number);
+	ids.sort((a, b) => lived(b) - lived(a) || a - b);
+	return ids.slice(0, take);
+}
