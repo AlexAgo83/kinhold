@@ -45,10 +45,10 @@ def lichen_sheet(seed):
     """Lichen on stone seen side on: crusts of pale grey-green with a few orange and cream patches."""
     rng = random.Random(seed)
     canvas = Canvas(256, 256)
-    colours = [hex_rgb(c) for c in ("#b8c4a4", "#c9d1b6", "#a9b894", "#d7dcc4")]
-    warm = [hex_rgb(c) for c in ("#e0a23a", "#d98a2c")]
+    colours = [hex_rgb(c) for c in ("#d3dcb8", "#e0e6c8", "#c4d0a2", "#eef1d8")]
+    warm = [hex_rgb(c) for c in ("#f0b43c", "#ec9a2a")]
     for _ in range(46):
-        canvas.dab(rng.uniform(0.1, 0.9) * 256, rng.uniform(0.04, 0.55) * 256, rng.uniform(9.0, 16.0), shade(rng, rng.choice(colours), 0.04))
+        canvas.dab(rng.uniform(0.1, 0.9) * 256, rng.uniform(0.04, 0.55) * 256, rng.uniform(13.0, 22.0), shade(rng, rng.choice(colours), 0.04))
     for _ in range(10):
         canvas.dab(rng.uniform(0.15, 0.85) * 256, rng.uniform(0.05, 0.5) * 256, rng.uniform(5.0, 8.0), shade(rng, rng.choice(warm), 0.04))
     return canvas
@@ -59,7 +59,7 @@ def lichen(variant):
     rng = random.Random(409)
     mat = material("lichen", lichen_sheet(409).image("lichen"))
     built = Builder()
-    cluster(built, mat, rng, 6, 0.28, 0.6, 0.12, lean_max=0.5)
+    cluster(built, mat, rng, 6, 0.4, 0.9, 0.15, lean_max=0.5)
     return "lichen_01", built, False
 
 
