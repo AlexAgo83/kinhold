@@ -16,8 +16,8 @@ def heather_sheet(seed):
     """Heather side on: a dense mound of short green shoots under a haze of small purple-pink bells."""
     rng = random.Random(seed)
     canvas = Canvas(256, 256)
-    greens = [hex_rgb(c) for c in ("#6f9a52", "#7fab60", "#628c48")]
-    purples = [hex_rgb(c) for c in ("#b05aa8", "#c46fba", "#9c4a96", "#d68ccb")]
+    greens = [hex_rgb(c) for c in ("#8bb86a", "#9bc678", "#7aa85a")]
+    purples = [hex_rgb(c) for c in ("#d58ac8", "#e29ad6", "#c476b8", "#eeb0e4")]
     for _ in range(34):
         x = 0.5 + rng.uniform(-0.34, 0.34)
         top = rng.uniform(0.3, 0.62) * (1.0 - abs(x - 0.5))
@@ -25,7 +25,7 @@ def heather_sheet(seed):
     for _ in range(90):
         x = 0.5 + rng.uniform(-0.34, 0.34)
         y = rng.uniform(0.25, 0.7) * (1.0 - abs(x - 0.5) * 0.8)
-        canvas.dab(x * 256, y * 256, rng.uniform(4.0, 7.0), shade(rng, rng.choice(purples), 0.04))
+        canvas.dab(x * 256, y * 256, rng.uniform(6.0, 10.0), shade(rng, rng.choice(purples), 0.04))
     return canvas
 
 
@@ -34,7 +34,7 @@ def heather(variant):
     rng = random.Random(503)
     mat = material("heather", heather_sheet(503).image("heather"))
     built = Builder()
-    cluster(built, mat, rng, 8, 0.45, 0.9, 0.1, lean_max=0.45)
+    cluster(built, mat, rng, 8, 0.6, 1.2, 0.12, lean_max=0.45)
     return "heather_01", built, False
 
 
