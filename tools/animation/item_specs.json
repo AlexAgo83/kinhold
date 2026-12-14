@@ -167,6 +167,50 @@
 			],
 			"home": "game",
 			"cell": [2, 1]
+		},
+		"roundShield": {
+			"name": "item-round-shield",
+			"parts": [
+				{
+					"op": "tube",
+					"colour": "leather",
+					"r1": 0.45,
+					"r2": 0.45,
+					"depth": 0.006,
+					"centre": [0, 0, 0.003],
+					"segments": 24
+				},
+				{
+					"op": "tube",
+					"colour": "wood",
+					"r1": 0.435,
+					"r2": 0.435,
+					"depth": 0.009,
+					"centre": [0, 0, 0.0105],
+					"segments": 24
+				},
+				{
+					"op": "box",
+					"colour": "slit",
+					"size": [0.84, 0.004, 0.001],
+					"centre": [0, 0.14, 0.0155]
+				},
+				{
+					"op": "box",
+					"colour": "slit",
+					"size": [0.84, 0.004, 0.001],
+					"centre": [0, -0.14, 0.0155]
+				},
+				{
+					"op": "ball",
+					"colour": "iron",
+					"radius": 0.075,
+					"centre": [0, 0, 0.0155],
+					"scale": [1, 1, 0.55]
+				}
+			],
+			"home": "game",
+			"cell": [3, 3]
 		}
 	}
 }

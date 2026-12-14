@@ -22,6 +22,7 @@ export const itemLabels: Record<
 	venison: ["sheetVenison", "sheetVenisonDesc"],
 	hide: ["sheetHide", "sheetHideDesc"],
 	bone: ["sheetBone", "sheetBoneDesc"],
+	roundShield: ["sheetRoundShield", "sheetRoundShieldDesc"],
 	bandages: ["sheetBandages", "sheetBandagesDesc"],
 	herbs: ["sheetHerbs", "sheetHerbsDesc"],
 	pack: ["sheetBackpack", "sheetPackDesc"],

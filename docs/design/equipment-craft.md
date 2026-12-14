@@ -150,7 +150,7 @@ are a design choice for the beast, not a historical claim.
 Traits: a long snout, sunken sockets under a heavy brow, a row of teeth, thick curved horns.
 Mistakes: a plain white dome with two black dots (the first version); a snout that opens the shell and shows the head.
 
-## Round shield (no item yet)
+## Round shield (item `roundShield`, mesh `item-round-shield`)
 
 Real sizes
 - Viking Age shields: 80 to 90 cm across; the Gokstad shields 90 to 94 cm, 7 to 9 mm thick near the centre, thinner at the
@@ -167,6 +167,13 @@ handle on the back (visible when carried on the arm), a cord for the back.
 Silhouette: a disc seen from the front, a thin line with the boss as a dome from the side.
 
 Mistakes to avoid: a thick saucer (shields are thin), a boss as wide as a third of the shield, no handle on the back.
+
+Built (2026-12-14), as a game item only: `roundShield` (3 by 3 cells, 4.9 kg) lies on the ground and rides in the backpack,
+modelled from the primitives of `item_specs.json`: a leather-bound disc 90 cm across, a plank face 87 cm across and 9 mm thick
+with two plank joints, an iron boss 15 cm across. The icon is rendered from `game-items.glb`. The white square on top of the
+boss in the icon is the metal catching the light on its pole facet, not a hole. Not done: the arm strap and the handle on the
+back (the shield is not carried on the arm, so nothing shows them), a rim of leather or iron seen from the side, any worn
+model or equipment slot for a shield.
 
 ## Arming sword (items `short-sword`, `knife` are the smaller game pieces)
 
