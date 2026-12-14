@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
 import {
+	badlandsBand,
+	badlandsShare,
+	badlandsWeight,
 	bogShare,
 	bogWeight,
 	pineDensityUnder,
@@ -73,4 +76,13 @@ test("bog fills hollows on gentle ground and gives way to snow and scree", () =>
 	expect(bogShare(0.3, -8)).toBe(0);
 	expect(bogWeight(0, 0, -8)).toBe(0);
 	expect(bogWeight(1, 0, -8, 1)).toBe(0);
+});
+
+test("badlands lie on soft slopes and stripe with height", () => {
+	expect(badlandsShare(0)).toBe(0);
+	expect(badlandsShare(0.25)).toBe(1);
+	expect(badlandsShare(0.9)).toBe(0);
+	expect(badlandsWeight(0, 0.25)).toBe(0);
+	expect(badlandsBand(0.5)).toBe(0);
+	expect(badlandsBand(2)).toBe(1);
 });
