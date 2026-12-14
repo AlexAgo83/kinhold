@@ -25,9 +25,14 @@ export const roleNames = [
 	"elder",
 ] as const;
 type Role = (typeof roleNames)[number];
-const causes = ["alive", "age", "hunger", "fight"] as const;
-type Cause = (typeof causes)[number];
-const skillNames = ["hunting", "gathering", "crafting", "fighting"] as const;
+export const causes = ["alive", "age", "hunger", "fight", "left"] as const;
+export type Cause = (typeof causes)[number];
+export const skillNames = [
+	"hunting",
+	"gathering",
+	"crafting",
+	"fighting",
+] as const;
 const skillCount = skillNames.length;
 
 /** The most people one camp's history holds, born or founding; later births are dropped. */
@@ -70,6 +75,13 @@ export type CampHistory = {
 	series: Uint16Array;
 	extinctStep: number;
 	rng: () => number;
+	/** True when the fields are shared with other camps: the region advances them once a step, not the camp. */
+	shared: boolean;
+	/** The share of its need the store covered last step, from 0 to 1, and the people living after it. */
+	fed: number;
+	living: number;
+	/** The cause index of the last death, for the ruin a dead camp leaves. */
+	lastCause: number;
 };
 
 const note = (h: CampHistory, person: number, kind: EventKind, detail = 0) => {
@@ -101,19 +113,25 @@ function addPerson(h: CampHistory, birthStep: number, mother: number) {
 }
 
 /** A camp of founders at a cell, ready to step. Founders are adults of 18 to 32. */
-function createCamp(
+export function createCamp(
 	seed: number,
 	fields: ResourceFields,
 	cell: number,
 	years: number,
 	founders = 6,
+	options: {
+		fieldState?: FieldState;
+		startStep?: number;
+		rngSeed?: number;
+	} = {},
 ): CampHistory {
+	const startStep = options.startStep ?? 0;
 	const h: CampHistory = {
 		seed,
 		fields,
-		fieldState: createFieldState(fields),
+		fieldState: options.fieldState ?? createFieldState(fields),
 		cell,
-		step: 0,
+		step: startStep,
 		count: 0,
 		birth: new Int32Array(peopleCapacity),
 		death: new Int32Array(peopleCapacity),
@@ -131,16 +149,21 @@ function createCamp(
 		},
 		series: new Uint16Array(years * stepsPerYear + 1),
 		extinctStep: -1,
-		rng: seededRandom(seed ^ 0x5eed),
+		rng: seededRandom((options.rngSeed ?? seed) ^ 0x5eed),
+		shared: options.fieldState !== undefined,
+		fed: 1,
+		living: 0,
+		lastCause: 0,
 	};
 	for (let i = 0; i < founders; i++) {
 		const age = 18 + ((h.rng() * 14) | 0);
-		const id = addPerson(h, -age * stepsPerYear, -1);
+		const id = addPerson(h, startStep - age * stepsPerYear, -1);
 		h.role[id] = 1 + (i & 1);
 		note(h, id, "born");
 		note(h, id, "role", h.role[id] as number);
 	}
-	h.series[0] = h.count;
+	h.living = h.count;
+	h.series[startStep] = h.count;
 	return h;
 }
 
@@ -174,11 +197,12 @@ function bestCell(h: CampHistory, kind: "game" | "berries") {
 function die(h: CampHistory, person: number, cause: Cause) {
 	h.death[person] = h.step;
 	h.cause[person] = causes.indexOf(cause);
+	h.lastCause = h.cause[person] as number;
 	note(h, person, "died", h.cause[person] as number);
 }
 
 /** One season of the camp: work and eat, then births, deaths and role changes. */
-function stepCamp(h: CampHistory) {
+export function stepCamp(h: CampHistory) {
 	if (h.extinctStep >= 0) {
 		h.step++;
 		h.series[Math.min(h.series.length - 1, h.step)] = 0;
@@ -216,6 +240,7 @@ function stepCamp(h: CampHistory) {
 	// 2. Eat: the store spoils a little, then feeds everyone as far as it goes.
 	h.store = ((h.store * 3) >> 2) + produced;
 	const fed = need === 0 ? 1 : Math.min(1, h.store / need);
+	h.fed = fed;
 	h.store = Math.max(0, h.store - need);
 	// 3. Deaths: age, hunger, a raid.
 	for (let i = 0; i < h.count; i++) {
@@ -280,8 +305,9 @@ function stepCamp(h: CampHistory) {
 	}
 	h.step++;
 	const count = livingCount(h);
+	h.living = count;
 	h.series[Math.min(h.series.length - 1, h.step)] = count;
-	advanceFields(h.fieldState);
+	if (!h.shared) advanceFields(h.fieldState);
 	if (count === 0) h.extinctStep = h.step;
 }
 
@@ -352,4 +378,30 @@ export function longestLived(h: CampHistory, take: number) {
 		(alive(h, i) ? h.step : (h.death[i] as number)) - (h.birth[i] as number);
 	ids.sort((a, b) => lived(b) - lived(a) || a - b);
 	return ids.slice(0, take);
+}
+
+/** A person arrives at a camp, with the skills it had where it came from (random ones if none). */
+export function welcome(
+	h: CampHistory,
+	birthStep: number,
+	skillsFrom?: { camp: CampHistory; person: number },
+) {
+	const id = addPerson(h, birthStep, -1);
+	if (id < 0) return id;
+	if (skillsFrom)
+		for (let skill = 0; skill < skillCount; skill++)
+			h.skills[id * skillCount + skill] = skillsFrom.camp.skills[
+				skillsFrom.person * skillCount + skill
+			] as number;
+	h.role[id] = 2;
+	note(h, id, "born");
+	note(h, id, "role", 2);
+	h.living++;
+	return id;
+}
+
+/** A person leaves the camp to live elsewhere: their record here closes with the cause "left". */
+export function leave(h: CampHistory, person: number) {
+	die(h, person, "left");
+	h.living--;
 }

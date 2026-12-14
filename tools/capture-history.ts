@@ -21,7 +21,8 @@ export async function historyStudioShots(
 ) {
 	const [id = "game", mode] = (arg ?? "game").split("-");
 	page.setDefaultTimeout(60_000);
-	const label = kinds[id] ?? (id === "people" ? "Gibier" : undefined);
+	const label =
+		kinds[id] ?? (id === "people" || id === "camps" ? "Gibier" : undefined);
 	if (!label) throw new Error(`Unknown field ${id}`);
 	await page.goto("/?viewer=1&theme=parchment");
 	await page.getByRole("button", { name: "Monde", exact: true }).click();
@@ -37,6 +38,22 @@ export async function historyStudioShots(
 		await page.getByRole("button", { name: season, exact: true }).click();
 		await page.waitForTimeout(600);
 	};
+	if (id === "camps") {
+		// The region is lived in slices while the page paints: wait for the whole thousand years, then take frames.
+		await at(0, "Été");
+		await page.waitForFunction(
+			() =>
+				document
+					.querySelector<HTMLElement>("canvas[data-camps]")
+					?.dataset.camps?.endsWith(":1000"),
+			{ timeout: 180_000 },
+		);
+		for (const year of [0, 100, 300, 1000]) {
+			await at(year, "Été");
+			await shot(`history-camps-${year}`);
+		}
+		return;
+	}
 	if (id === "people") {
 		// The camp panel: the chosen year moves the cursor on its chart and the biography of the longest-lived.
 		await page.getByRole("button", { name: "Gibier", exact: true }).click();
