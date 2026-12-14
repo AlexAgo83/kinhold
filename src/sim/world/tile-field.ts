@@ -63,7 +63,7 @@ const badGrey = 0.85;
 /** How far full mesa top bares the ground to red stone (the pebble layer). */
 const mesaBed = 0.75;
 /** How far full dune belt takes the pale pebble layer (sand). */
-const duneBed = 0.9;
+const duneBed = 0.6;
 /** How far full reed marsh wears the meadow to damp dark earth. */
 const reedEarth = 0.8;
 /** How far full flood meadow wears the ground to lush meadow. */
