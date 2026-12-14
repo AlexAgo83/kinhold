@@ -86,3 +86,15 @@
 	height: 18px;
 	border: 1px solid var(--surface-400, currentcolor);
 }
+
+.kf-world__chart {
+	width: 100%;
+	height: 80px;
+	background: rgba(0, 0, 0, 0.05);
+}
+
+.kf-world__bio {
+	margin: 4px 0 0;
+	padding-left: 1.3em;
+	font-size: 0.82em;
+}

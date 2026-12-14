@@ -127,6 +127,25 @@ Built in M-2311. Code: `src/sim/world/resource-fields.ts` (the fields), `src/app
 - The captures are summer only; the seasons were checked by unit tests (berries peak in autumn and are gone in winter), not by frames.
 - The hunting toggle works but does not show a pressed state.
 
+## Slice 2: people
+
+Built in M-2312. Code: `src/sim/history/people.ts` (records and lives), `src/app/world-history-people.ts` (the Studio panel).
+
+- **Records.** A person is a row in typed arrays: birth step, death step and cause (age, hunger, fight), mother, role (child, hunter, gatherer, keeper, elder), four skills (hunting, gathering, crafting, fighting) and an event log for biographies. Capacity 2048 people and 16384 events per camp.
+- **Lives, one season a step.** Workers take food from the resource fields round the camp (hunters game, gatherers berries and, when those are out, herbs); a store spoils a quarter a season and feeds everyone as far as it goes; hunger kills in proportion to the shortfall; age raises the death risk from 45 years; a raid kills one to three adults now and then; a fed camp with a surplus has children (1.2 percent of the adults of 18 to 42 each season); children come of age at 14, elders rest from 60, the others lean on what the camp lacks, and skills grow by practice, more slowly the higher they are.
+- **Studio.** The History layer gains a Camp panel: the population over the camp's life, the living at the slider's year, buttons for the five longest-lived people and the biography of the chosen one up to that year. The camp is the richest site near the centre of the map.
+- **Measured** (`CHECK` lines of `people.scenario.test.ts`, 16 camps of 100 years from 6 founders, seeds 11 to 26): 6 camps died out, the final population has a median of 4 and a maximum of 15; 16.3 microseconds per camp-step and 2588 nanoseconds per person-step. **This is ten times the 250 nanoseconds the budget above assumed**, so slice 4 must cut the cost (a calm camp skipping steps, flat arrays, the richest cell found once per step as already done here) before the 3 second target is credible. On the Studio seed (1) the population runs from 6 to 10 and the camp dies out in year 66.
+
+![Camp at year 60](world-history/history-people-60-light.png)
+![Camp at year 300](world-history/history-people-300-light.png)
+
+**Not done in this slice**
+- One camp only, with no newcomers: a camp that starves has nobody to refill it, hence the frequent extinctions. Founding, splits and arrivals are slice 3.
+- Kin go no further than the mother; allegiance is not recorded yet.
+- Roles and skills are deliberately simple; trades come from surplus in slice 3.
+- Births and ageing exist in the history only, as decided.
+- Two defects of the first capture were fixed: the chart bars were drawn across the wrong span and the extinction text repeated the word year.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

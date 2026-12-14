@@ -21,7 +21,7 @@ export async function historyStudioShots(
 ) {
 	const [id = "game", mode] = (arg ?? "game").split("-");
 	page.setDefaultTimeout(60_000);
-	const label = kinds[id];
+	const label = kinds[id] ?? (id === "people" ? "Gibier" : undefined);
 	if (!label) throw new Error(`Unknown field ${id}`);
 	await page.goto("/?viewer=1&theme=parchment");
 	await page.getByRole("button", { name: "Monde", exact: true }).click();
@@ -37,6 +37,15 @@ export async function historyStudioShots(
 		await page.getByRole("button", { name: season, exact: true }).click();
 		await page.waitForTimeout(600);
 	};
+	if (id === "people") {
+		// The camp panel: the chosen year moves the cursor on its chart and the biography of the longest-lived.
+		await page.getByRole("button", { name: "Gibier", exact: true }).click();
+		for (const year of [0, 60, 300, 1000]) {
+			await at(year, "Été");
+			await shot(`history-people-${year}`);
+		}
+		return;
+	}
 	if (mode === "hunt") {
 		const box = await canvas.boundingBox();
 		if (!box) throw new Error("No map canvas");
