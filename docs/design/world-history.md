@@ -198,6 +198,25 @@ Built in M-2315. Code: `src/sim/history/faction.ts` (`politicsOf`), `src/app/his
 - A first run of the rules gave balanced factions and no empire at all; the strength weighting, the conquest chance and the revolt curve were tuned until powers rose and fell, so the numbers above are tuned, not derived.
 - Only seeds 1 (Studio) and 11 to 18 were looked at; the live game does not read any of this yet (slice 6).
 
+## Slice 6: characters and saves
+
+Built in M-2316. Code: `src/sim/history/materialise.ts`, `src/sim/history/delta.ts`, the optional `history` field of the save in `src/app/ford-save.ts`, and the Live save lines of the Studio camps panel (`src/app/world-history-camps.ts`).
+
+- **Settlement no longer follows the rivers.** The first captures showed every camp strung along a river, because a site needed a river bank within about two cells. A site now needs a bank within 14 cells (about 1.8 km) and food (game and berries), and nearness only adds 20 points a cell to its score, so food decides. On seed 11 over 1000 years: 60 camps standing, 1527 people, 348 camps founded, 288 ruins, and 22 of the 60 standing camps are more than 6 cells from a bank (14 of 60 and none at all beyond 3 cells before). The run takes 2.7 s for fields and history (plus 0.19 s of rivers): still at the edge of the 3 s target. The pinned checksums moved with it.
+- **A record becomes a character.** `materialise(history, person, faction)` draws a profile, body, gear and trade from the record's own seed: strength from hunting skill, melee and parry from fighting skill, the trade from the role, the origin from the faction, the gear from the role, the age the record had when handed over (people are ageless in the live game, so it stays). The same record always gives the same character, so nothing of it needs saving.
+- **The save keeps a delta, not the history.** A save holds the world seed and an optional `history` delta: the people killed in play (camp and person ids) and the camp joined. The history is recomputed from the seed (a worker, about 3 s); the delta is applied over it. A delta saved under another history version (`historyVersion`, now 6) is kept as stored but not applied, and the Studio says so; unreadable data reads as an empty delta. The save format version did not change: the field is optional, so every older save loads unchanged.
+- **Studio.** The camps panel ends with a Live save line: the delta of the latest save (killed in play, camp joined), the note that it was saved under another version, or that the save changed nothing.
+- **Measured.** Tests pin the delta rules and the determinism of a materialised character; the cost of materialising one person is a few random draws, not measured separately.
+
+![Factions at year 1000 with the wider settlement, and the Live save line](world-history/history-spread-1000-light.png)
+
+**Not done in this slice (stated plainly, the brief asks for more)**
+- The live game does not yet spawn materialised characters, fall back to records when the player leaves, or show ruins and settled places in the world: the pieces above are the pure rules and the save field, not the wiring into the region scene.
+- Nothing writes a delta in play yet, so the Live save line reads "nothing changed" on every real save.
+- There is no real-input playthrough into an old town (it needs the live wiring first), and no wounds from a biography: the records hold no wounds.
+- The settlement is wider but still centred on the middle and north of the island: the east and west plains have no river within 14 cells, so nobody settles there; a second source of water (springs, lakes, the coast) would be a rule of its own.
+- Settled places are still discs on the Studio map, not built places (the rendering missions cite `docs/design/world-history-places.md`).
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

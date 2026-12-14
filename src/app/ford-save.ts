@@ -8,6 +8,7 @@ import {
 	type OrdersSave,
 } from "../sim/field-orders";
 import { HOURS_PER_DAY } from "../sim/game-clock";
+import type { HistoryDelta } from "../sim/history/delta";
 import type { Inventory } from "../sim/inventory";
 import type { MapPoint } from "../sim/point";
 import type { ResidentCampSave, ResidentSave } from "../sim/resident-save";
@@ -78,6 +79,8 @@ export type RegionSave = {
 	session?: SessionSave;
 	/** The seed of the generated world beyond the baked area, drawn at a new game; older saves have the default. */
 	worldSeed: number;
+	/** What the player changed in the history of that world (docs/design/world-history.md, slice 6); absent when nothing. */
+	history?: HistoryDelta;
 	/**
 	 * Saved on the baked start square, before the start was generated (M-2005): once loaded, the company arrives
 	 * at the generated arrival as a new game would, and its camp moves with it (`moveSession` in save-moved.ts).

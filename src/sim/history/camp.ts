@@ -56,6 +56,8 @@ export type Region = {
 	area: Area;
 	fields: ResourceFields;
 	fieldState: FieldState;
+	/** Per cell: cells to the nearest river bank, 1 to `waterReach`, or 0 when none is that near. */
+	waterDistance: Uint8Array;
 	/** Viable cells of the area, ascending: where bands may settle. */
 	sites: Int32Array;
 	/** Per cell: the index of the standing camp there plus one, or 0. */
@@ -74,8 +76,10 @@ export type Region = {
 	populationSeries: Uint32Array;
 };
 
-/** The sites need a river within about three cells and enough game and berries. */
-const minWater = 1200;
+/** A site needs a river bank within this many cells (about two kilometres) and enough game and berries; nearness only adds to its score. */
+const waterReach = 14;
+/** Water capacity that marks a bank. */
+const bankWater = 2000;
 const minFood = 500;
 /** Cells (Chebyshev) between two standing camps. */
 const spacing = 4;
@@ -92,17 +96,46 @@ export type Tier = "camp" | "hamlet" | "village";
 export const tierOf = (living: number): Tier =>
 	living >= 25 ? "village" : living >= 10 ? "hamlet" : "camp";
 
-const viable = (fields: ResourceFields, cell: number) =>
-	(fields.capacity.water[cell] as number) >= minWater &&
-	(fields.capacity.game[cell] as number) +
-		(fields.capacity.berries[cell] as number) >=
+const viable = (
+	region: Pick<Region, "waterDistance" | "fields">,
+	cell: number,
+) =>
+	(region.waterDistance[cell] as number) > 0 &&
+	(region.fields.capacity.game[cell] as number) +
+		(region.fields.capacity.berries[cell] as number) >=
 		minFood;
 
-const score = (fields: ResourceFields, cell: number) =>
-	(fields.capacity.game[cell] as number) +
-	(fields.capacity.berries[cell] as number) +
-	(fields.capacity.herbs[cell] as number) / 2 +
-	(fields.capacity.water[cell] as number) / 3;
+const score = (region: Region, cell: number) =>
+	(region.fields.capacity.game[cell] as number) +
+	(region.fields.capacity.berries[cell] as number) +
+	(region.fields.capacity.herbs[cell] as number) / 2 +
+	(waterReach + 1 - (region.waterDistance[cell] as number)) * 20;
+
+/** Cells to the nearest bank, by dilating every bank cell of the area out to the reach. */
+function waterDistances(fields: ResourceFields) {
+	const distance = new Uint8Array(fieldSide * fieldSide);
+	for (let cell = 0; cell < distance.length; cell++) {
+		if ((fields.capacity.water[cell] as number) < bankWater) continue;
+		const x0 = cell % fieldSide;
+		const y0 = (cell / fieldSide) | 0;
+		for (
+			let y = Math.max(0, y0 - waterReach);
+			y <= Math.min(fieldSide - 1, y0 + waterReach);
+			y++
+		)
+			for (
+				let x = Math.max(0, x0 - waterReach);
+				x <= Math.min(fieldSide - 1, x0 + waterReach);
+				x++
+			) {
+				const near = Math.max(Math.abs(x - x0), Math.abs(y - y0)) || 1;
+				const at = y * fieldSide + x;
+				if (distance[at] === 0 || near < (distance[at] as number))
+					distance[at] = near;
+			}
+	}
+	return distance;
+}
 
 const standing = (camp: CampRecord) => camp.endStep < 0;
 const column = (cell: number) => cell % fieldSide;
@@ -132,7 +165,7 @@ function findSite(region: Region) {
 	for (let i = 0; i < samples && n > 0; i++) {
 		const cell = region.sites[(region.rng() * n) | 0] as number;
 		if (!free(region, cell)) continue;
-		const value = score(region.fields, cell) * (0.8 + region.rng() * 0.4);
+		const value = score(region, cell) * (0.8 + region.rng() * 0.4);
 		if (value > top) {
 			top = value;
 			best = cell;
@@ -160,9 +193,9 @@ function findNear(region: Region, around: number, least: number, most: number) {
 		) {
 			const cell = y * fieldSide + x;
 			const away = Math.max(Math.abs(x - x0), Math.abs(y - y0));
-			if (away < least || !viable(region.fields, cell) || !free(region, cell))
+			if (away < least || !viable(region, cell) || !free(region, cell))
 				continue;
-			const value = score(region.fields, cell) * (0.8 + region.rng() * 0.4);
+			const value = score(region, cell) * (0.8 + region.rng() * 0.4);
 			if (value > top) {
 				top = value;
 				best = cell;
@@ -235,17 +268,19 @@ export function createRegion(
 	options: RegionOptions = {},
 ): Region {
 	const ratio = (area.size * area.size) / baseArea;
+	const waterDistance = waterDistances(fields);
 	const sites: number[] = [];
 	for (let y = area.row; y < area.row + area.size; y++)
 		for (let x = area.column; x < area.column + area.size; x++) {
 			const cell = y * fieldSide + x;
-			if (viable(fields, cell)) sites.push(cell);
+			if (viable({ waterDistance, fields }, cell)) sites.push(cell);
 		}
 	const region: Region = {
 		seed,
 		area,
 		fields,
 		fieldState: createFieldState(fields),
+		waterDistance,
 		sites: Int32Array.from(sites),
 		taken: new Uint16Array(fieldSide * fieldSide),
 		arrivals: options.arrivals ?? baseArrivals * ratio,

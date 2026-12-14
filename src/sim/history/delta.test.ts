@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import {
+	emptyDelta,
+	historyVersion,
+	isKilled,
+	join,
+	kill,
+	readDelta,
+} from "./delta";
+
+describe("the delta a save keeps over the history", () => {
+	it("records a killed person once and the camp joined", () => {
+		let delta = emptyDelta();
+		delta = kill(kill(delta, 3, 12), 3, 12);
+		delta = join(delta, 3);
+		expect(delta.killed).toEqual([[3, 12]]);
+		expect(isKilled(delta, 3, 12)).toBe(true);
+		expect(isKilled(delta, 3, 13)).toBe(false);
+		expect(delta.joined).toBe(3);
+	});
+
+	it("reads what was stored, and falls back when it cannot be applied", () => {
+		const stored = JSON.parse(JSON.stringify(kill(emptyDelta(), 1, 2)));
+		expect(readDelta(stored)).toEqual({ delta: stored, applies: true });
+		// Another history version is kept as stored but not applied.
+		const older = { ...stored, version: historyVersion - 1 };
+		expect(readDelta(older)).toEqual({ delta: older, applies: false });
+		// Nothing readable is an empty delta, and junk entries are dropped.
+		expect(readDelta(undefined)).toEqual({
+			delta: emptyDelta(),
+			applies: true,
+		});
+		expect(
+			readDelta({
+				version: historyVersion,
+				killed: [[1, 2], "x", [3]],
+				joined: "a",
+			}).delta,
+		).toEqual({
+			version: historyVersion,
+			killed: [[1, 2]],
+			joined: -1,
+		});
+	});
+});

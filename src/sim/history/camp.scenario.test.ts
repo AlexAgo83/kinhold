@@ -31,9 +31,7 @@ describe("a region over a century and a half", () => {
 		for (const region of regions) {
 			steps += region.step;
 			for (const camp of region.camps) {
-				expect(
-					fields.capacity.water[camp.cell] as number,
-				).toBeGreaterThanOrEqual(1200);
+				expect(region.waterDistance[camp.cell] as number).toBeGreaterThan(0);
 				if (camp.parent >= 0) {
 					splits++;
 					expect(camp.parent).toBeLessThan(region.camps.indexOf(camp));
@@ -75,7 +73,7 @@ describe("a region over a century and a half", () => {
 		);
 		expect(region.standing).toBeGreaterThan(10);
 		// The summary of the run, pinned: any change to the rules moves it on purpose.
-		expect(regionChecksum(region)).toBe(-70718010);
+		expect(regionChecksum(region)).toBe(-1271798531);
 		expect(ms).toBeLessThan(1500);
 	});
 });
