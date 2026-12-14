@@ -220,3 +220,7 @@ The gorge of seed 2198473683 (M-2226) showed long vertical streaks down its wall
 ## Biomes that move per seed (M-2241, first slice)
 
 The outer biomes now have a layout per seed, not yet read by the game: see [biome-layout.md](../biome-layout.md) and its [render of six seeds](biome-layout-seeds.png). Any order of the three outer biomes comes out (M-2244).
+
+## Biomes per seed in the game (M-2247, last slice)
+
+The `biome-layout:<seed>` capture loads an older save on four seeds and shoots the Broad map and a view in each biome: see slice 4 of [biome-layout.md](../biome-layout.md). Images: `biome-layout-map-seed-1.png`, `biome-layout-map-seed-12.png`, `biome-layout-lanternfell-seed-1.png`, `biome-layout-ochre-seed-7.png`, `biome-layout-saltmeadow-seed-11.png`.
