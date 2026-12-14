@@ -23,3 +23,15 @@ Captures are in `world-map/sub-biomes/`, one per sub-biome.
 ## Not done
 
 Seed 7, the densities and heights of the new plants (reeds, birches, juniper, sea lavender, yucca, gorse) at human height, a second shot of the retuned dunes and creeks, and a diagnosis of the scree ground.
+
+## The new plants at human height (M-2288)
+
+`tools/capture.sh <branch> sub-biomes:11-plants` shoots each new species where the dressing plants it thickest (on land, on gentle ground). Captures are `world-map/sub-biomes/plants-11-0N-plant-<name>.png`.
+
+- **Reeds** (`01`): the first shot showed one lone clump; with the density raised from 0.05 to 0.2 (second variant 0.035 to 0.14) the marsh edge carries tall brown-plumed stands at several distances. Reads well.
+- **Birches** (`02`): pale trunks with oval crowns scattered over the meadow, in the right numbers. Reads well, no change.
+- **Gorse** (`06`): one dark, boxy hedge shows at the right of the frame; the flowers are not readable at this distance and the shoots look black in shade. Weak.
+- **Sea lavender** (`04`): a small lilac rosette at the right edge, far fewer than the glasswort beside it; it is only 0.5 m tall. Discreet.
+- **Juniper** (`03`) and **yucca** (`05`): not seen. The densities were raised four times (juniper 0.01 and 0.006 to 0.04 and 0.025, yucca 0.006 to 0.02) and the patches widened (cut 0.35 to 0.15) and the frames did not change by a pixel, so the cause is not the density. The juniper frame is also blocked by a large pine. Not found: the registries (manifest, kinds, species table, planting table) list both, so a loading or weight path still has to be traced.
+
+Not done: seed 7, a second look at the gorse's colour, a frame of the juniper off the pine, tracing why the juniper and the yucca do not draw.
