@@ -42,6 +42,7 @@ import {
 	badlandsWeight,
 	bogWeight,
 	duneWeight,
+	floodWeight,
 	mesaWeight,
 	reedWeight,
 	screeWeight,
@@ -61,6 +62,8 @@ const mesaBed = 0.75;
 const duneBed = 0.9;
 /** How far full reed marsh wears the meadow to damp dark earth. */
 const reedEarth = 0.8;
+/** How far full flood meadow wears the ground to lush meadow. */
+const floodMeadow = 0.9;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -455,6 +458,18 @@ export function generateTile(
 				if (dune > 0) {
 					worn *= 1 - dune;
 					bed = Math.max(bed, dune * duneBed);
+				}
+			}
+			if (riverSquared) {
+				// Thistlewake's flood meadows (sub-biome.ts): the meadow layer in full along the river on low ground.
+				const flood = floodWeight(
+					meadowWeight,
+					Math.sqrt(riverSquared[at] as number),
+					height - bilinear(lattice.height),
+				);
+				if (flood > 0) {
+					worn *= 1 - flood * floodMeadow;
+					bed *= 1 - flood;
 				}
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
