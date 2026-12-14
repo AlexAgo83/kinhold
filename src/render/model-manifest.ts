@@ -24,7 +24,7 @@ export const generatedModels = [
 		edits:
 			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the female base body, cut into skin panels with shared lighting normals and a recoloured linen underlayer, its head with ten faces generated with Stability AI SPAR3D, baked by tools/animation/bake_faces.py and feathered into the scalp, the peasant tunic, trousers and boots, laced and riding boots generated for Kinhold with InstantMesh from its own illustrations (its Zero123++ and nvdiffrast weights carry non-commercial terms) and fitted to the feet by tools/animation/figure_boots.py, the hairstyles rigged to the head bone, and the wool hood, capelet and cloak shaped by tools/animation/garment_cloth.py, with hem motion fitted to the running and carrying clips. The carried items, a short sword and a knife with their sheaths, a kettle helmet, a pack, rations and bandages, are modelled for Kinhold by tools/animation/figure_item_models.py and placed by tools/animation/figure_items.py: the rigid sheaths hang from the pelvis, the helmet has a solid brim, and the contoured pack fastens to the shoulders or fits over the cloak. Hand sockets hold drawn blades. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/woman-average-outfit.glb",
-		sha256: "44b27efa310d415f1b84dde3ed86598034b169f3892e3d554d3cd1a9ea5cbbab",
+		sha256: "1527592aab38d0efc0f476dfcd1130d88355211e959ec8f95f888bc0769d9188",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 	{
@@ -35,7 +35,7 @@ export const generatedModels = [
 		edits:
 			"Assembled by tools/animation/build_quaternius.py from the Quaternius Universal Base Characters and Modular Character Outfits - Fantasy Standard packs: the male base body, cut into skin panels with shared lighting normals and a recoloured linen underlayer, its head with ten faces generated with Stability AI SPAR3D, baked by tools/animation/bake_faces.py and feathered into the scalp, the peasant tunic, trousers and boots, laced and riding boots generated for Kinhold with InstantMesh from its own illustrations (its Zero123++ and nvdiffrast weights carry non-commercial terms) and fitted to the feet by tools/animation/figure_boots.py, the hairstyles rigged to the head bone, and the wool hood, capelet and cloak shaped by tools/animation/garment_cloth.py, with hem motion fitted to the running and carrying clips. The carried items, a short sword and a knife with their sheaths, a kettle helmet, a pack, rations and bandages, are modelled for Kinhold by tools/animation/figure_item_models.py and placed by tools/animation/figure_items.py: the rigid sheaths hang from the pelvis, the helmet has a solid brim, and the contoured pack fastens to the shoulders or fits over the cloak. Hand sockets hold drawn blades. The Universal Animation Library Standard packs share the skeleton, so their 60 Hz clips play as made, with no retargeting. Textures are WebP at 1024 px.",
 		output: "assets/ford/man-average-outfit.glb",
-		sha256: "80ec5dd8f34e244cbab2c36f7b2e195e791cd542817963034a7252188146104e",
+		sha256: "345f02c694fab87e9a1324b68989902292a535d6f4de33544d46098fcd6f76c1",
 		license: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
 	{
