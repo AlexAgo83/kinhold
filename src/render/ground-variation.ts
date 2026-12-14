@@ -113,6 +113,43 @@ export function reliefTint({ slope, hollow, wet }: Relief): Colour {
 	return mix(tint, rock, steep);
 }
 
+/**
+ * The mean brightness of the pebble photograph (assets/ford/ground/bed-diff.jpg, measured 165, 157, 137 of 255), the
+ * least albedo a stone slope should keep, and the most the colour multipliers are lifted to reach it. Scree (the pebble
+ * layer on a steep face) stacks the relief's rock tint, the zone and patch tints, the grain and Lanternfell's cool
+ * ground multiplier over a photograph that is already stone: the product came to a luminance of about 0.27, which
+ * the shade of a face turned from the sun takes to black.
+ */
+const stonePhoto: Colour = [0.647, 0.616, 0.537];
+export const stoneFloor = 0.42;
+const stoneLiftMax = 1.9;
+
+const luminance = (c: readonly number[]) =>
+	0.2126 * (c[0] as number) +
+	0.7152 * (c[1] as number) +
+	0.0722 * (c[2] as number);
+
+/** The luminance a vertex colour gives the pebble photograph. */
+export function stoneAlbedo(colour: readonly number[]) {
+	return luminance(times(colour as Colour, stonePhoto));
+}
+
+/**
+ * The vertex colour lifted so stone on a steep face keeps `stoneFloor`: `pebble` is the blend map's pebble weight (0 to
+ * 1) and `slope` the rise per metre. Ground that is not stone, flat, or already bright enough is returned as it is.
+ */
+export function stoneLift(
+	colour: readonly [number, number, number],
+	pebble: number,
+	slope: number,
+): Colour {
+	const weight = pebble * smooth(0.25, 0.6, slope);
+	const albedo = stoneAlbedo(colour);
+	if (weight <= 0 || albedo >= stoneFloor) return [...colour];
+	const gain = 1 + (Math.min(stoneFloor / albedo, stoneLiftMax) - 1) * weight;
+	return [colour[0] * gain, colour[1] * gain, colour[2] * gain];
+}
+
 /** The relief tint is read on a 3 by 3 grid around the point, this far apart (m). */
 const reliefBlur = 8;
 

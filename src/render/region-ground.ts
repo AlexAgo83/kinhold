@@ -39,6 +39,8 @@ export function buildRegionGround(
 	tint?: (x: number, z: number) => readonly [number, number, number],
 	/** Lanternfell's snow at a point, from 0 to 1, on a tile that has some (sub-biome.ts). */
 	snow?: (x: number, z: number) => number,
+	/** The pebble layer's weight at a point, from 0 to 1. */
+	pebble?: (x: number, z: number) => number,
 ) {
 	const { tileSize, cells } = region;
 	const across = 4;
@@ -64,6 +66,7 @@ export function buildRegionGround(
 			water: river,
 			salt,
 			snow,
+			pebble,
 			tint: tint && sampledTint(tint, x, z, size),
 			patch: {
 				u: (x - tileX) / tileSize,

@@ -111,11 +111,26 @@ async function loadTile(
 				);
 				return (snowBytes[row * grid + col] ?? 0) / 255;
 			});
+		// The pebble layer's weight (the blend map's blue byte), from 0 to 1.
+		const pebble = (worldX: number, worldZ: number) => {
+			const col = clamp(
+				Math.round(worldX / region.cell) - x * region.cells,
+				0,
+				region.cells,
+			);
+			const row = clamp(
+				Math.round(worldZ / region.cell) - z * region.cells,
+				0,
+				region.cells,
+			);
+			return (pixels[(row * grid + col) * 4 + 2] ?? 0) / 255;
+		};
 		return {
 			height,
 			mix,
 			salt,
 			snow,
+			pebble,
 			snowBytes,
 			pixels,
 			// The rivers' water of a generated tile (region-water.ts draws it).
@@ -379,6 +394,7 @@ export async function createRegionTiles(
 			data.salt,
 			look && ((x, z) => look.at(x, z).ground),
 			data.snow,
+			data.pebble,
 		);
 		if (water && waterMaterials)
 			tile.water = buildTileWater(
