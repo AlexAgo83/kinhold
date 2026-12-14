@@ -29,3 +29,37 @@ test("pollen by day, fireflies after dusk, leaves only on a strong wind", () => 
 		particleLevels(12, { direction: 0, strength: 0.9 }).leaves,
 	).toBeGreaterThan(0.5);
 });
+
+test("the birds and butterflies follow the biome: crows in Lanternfell, gulls on the salt meadow, vultures on the steps", async () => {
+	const { blendKinds } = await import("./world-particles");
+	const kinds = [
+		{ colours: ["#000000", "#000000"], size: [1, 1] },
+		{ colours: ["#ffffff", "#ffffff"], size: [3, 3] },
+	] as const;
+	const pick = (...w: number[]) =>
+		blendKinds(
+			kinds.map((k) => ({
+				colours: [...k.colours],
+				size: [...k.size],
+			})) as never,
+			w,
+		);
+	expect(pick(1, 0).colours[0]).toBe("#000000");
+	expect(pick(0, 1).colours[0]).toBe("#ffffff");
+	expect(pick(1, 1).colours[0]).toBe("#808080");
+	expect(pick(1, 1).size[0]).toBe(2);
+	// Unknown weights fall back to the first kind.
+	expect(blendKinds(kinds as never).colours[0]).toBe("#000000");
+});
+
+test("butterflies fly by day in calm air, not at night or in a gale", () => {
+	expect(
+		particleLevels(12, { direction: 0, strength: 0.1 }).butterflies,
+	).toBeGreaterThan(0.5);
+	expect(particleLevels(22, { direction: 0, strength: 0.1 }).butterflies).toBe(
+		0,
+	);
+	expect(particleLevels(12, { direction: 0, strength: 0.9 }).butterflies).toBe(
+		0,
+	);
+});
