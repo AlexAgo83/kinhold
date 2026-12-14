@@ -41,6 +41,7 @@ import {
 	badlandsBand,
 	badlandsWeight,
 	bogWeight,
+	mesaWeight,
 	screeWeight,
 	snowWeight,
 } from "./sub-biome";
@@ -52,6 +53,8 @@ const screeBed = 0.95;
 const bogEarth = 0.9;
 /** How far a grey badlands stripe takes the pebble layer. */
 const badGrey = 0.85;
+/** How far full mesa top bares the ground to red stone (the pebble layer). */
+const mesaBed = 0.75;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -407,6 +410,15 @@ export function generateTile(
 					bilinear(ochreWeights),
 					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
 				);
+				const mesa = mesaWeight(
+					bilinear(ochreWeights),
+					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+					height - bilinear(lattice.height),
+				);
+				if (mesa > 0) {
+					worn *= 1 - mesa;
+					bed = Math.max(bed, mesa * mesaBed);
+				}
 				if (bad > 0) {
 					if (badlandsBand(height) === 0) bed = Math.max(bed, bad * badGrey);
 					else {

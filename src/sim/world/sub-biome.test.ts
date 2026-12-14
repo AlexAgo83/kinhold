@@ -5,6 +5,8 @@ import {
 	badlandsWeight,
 	bogShare,
 	bogWeight,
+	mesaShare,
+	mesaWeight,
 	pineDensityUnder,
 	pineSizeUnder,
 	screeShare,
@@ -85,4 +87,11 @@ test("badlands lie on soft slopes and stripe with height", () => {
 	expect(badlandsWeight(0, 0.25)).toBe(0);
 	expect(badlandsBand(0.5)).toBe(0);
 	expect(badlandsBand(2)).toBe(1);
+});
+
+test("mesa tops are flat, high ground inside the Ochre Steps", () => {
+	expect(mesaShare(0, 3)).toBe(1);
+	expect(mesaShare(0.3, 3)).toBe(0);
+	expect(mesaShare(0, -3)).toBe(0);
+	expect(mesaWeight(0, 0, 3)).toBe(0);
 });
