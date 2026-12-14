@@ -236,6 +236,8 @@ Built in M-2324 after the operator saw the camps crowd one area. A site no longe
 
 ![Camps spread over the map at year 1000](world-history/history-spread2-1000-light.png)
 
+The Studio frame (seed 1, 60 camps, 1617 people, 305 ruins) shows camps and ruins over the whole west and centre of the island and down to the south coast. The east third stays empty: its cells hold too little game and berries (the fields drop with altitude and the biome base), so no site is viable there; that is the field model, not the siting rule.
+
 Earlier sections of this document cite the first rules (sites along banks); the numbers of slices 4 to 6 are those of the rules as they were then.
 
 ## Open questions
