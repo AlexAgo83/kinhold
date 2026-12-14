@@ -74,3 +74,13 @@ The sets were run on seed 7 (`sub-biomes:7`, `sub-biomes:7-plants`); no reed mar
 - **Close-up**: the camera scroll does not draw the camera in (the frame did not change), so there is no yucca close-up; a real one needs the camera moved by the scenario, not the wheel.
 
 Still open: the scree does not read as stone on either seed; the yucca stalk is too thin to show; a close-up of the yucca.
+
+## Dune ripples and creek pools (M-2295)
+
+Two changes in `tile-field.ts`: the dunes' pale layer now varies in contour bands of 1.6 m of height (a triangle wave, 72 to 100 percent of `duneBed`), and a creek's channel is written as a pool in the ground blend's alpha, so the shader darkens it like a salt pool. The scenario shoots dunes and creeks twice (`-high` after a scroll). Frames: `dunes-ripples.png`, `dunes-ripples-high.png`, `creeks-pools.png`.
+
+- **Dunes**: the near ground turns grey and damp (the point sits where a creek crosses the dune belt, so the new pool darkening shows there), and a white band of dune lies beyond it. The ripple bands are not visible at this height of view: the contour bands are too wide to read from a foot-level camera.
+- **Creeks**: the frame is unchanged; no channel reads. The creek weight at that point is small.
+- **High frame**: the scroll does not raise the camera in the feet view, so `-high` equals the normal frame. A real aerial view needs the scenario to move the camera (a saved camera in `reloadAt`), as the walk scenarios do.
+
+Not solved: dunes and creeks still do not read as such from a foot-level view; the next step is an aerial frame by a saved camera, then tuning bands and creek width on it.
