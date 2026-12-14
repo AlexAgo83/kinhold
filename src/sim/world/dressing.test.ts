@@ -15,6 +15,9 @@ beforeAll(() => {
 	createDressing(8).at(5800, 3000);
 });
 
+// Ground details also grow outside their own biome, so they are left out of the "own species only" checks.
+const groundDetails = new Set<string>(["log", "stump", "stones", "mushroom"]);
+
 test("a biome's own species is absent from other biomes and grows deep in its own", () => {
 	// Thistlewake (round the ford and beyond it) grows its own willows and thistles, no other biome's species.
 	for (const [x, y] of [
@@ -33,7 +36,8 @@ test("a biome's own species is absent from other biomes and grows deep in its ow
 				kind === "iris" ||
 				kind === "heather" ||
 				kind === "poppy" ||
-				kind === "cornflower"
+				kind === "cornflower" ||
+				groundDetails.has(kind)
 			) {
 				// The birch copses are patches: none at some points, never over the peak.
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
@@ -46,7 +50,8 @@ test("a biome's own species is absent from other biomes and grows deep in its ow
 			kind !== "reed" &&
 			kind !== "statice" &&
 			kind !== "marram" &&
-			kind !== "iris"
+			kind !== "iris" &&
+			!groundDetails.has(kind)
 		)
 			expect(dressing.at(...planned(15200, -4200))[kind]).toBeLessThan(0.05);
 	// Deep in Lanternfell the pines grow at least as thickly as the shared trees.

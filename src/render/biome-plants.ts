@@ -131,6 +131,10 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 			["heather_01", 0.1, 0.85, 1.25, 22, 88],
 			["poppy_01", 0.12, 0.85, 1.2, 14, 89],
 			["cornflower_01", 0.1, 0.85, 1.2, 14, 90],
+			["log_01", 0.03, 0.8, 1.3, 1, 91],
+			["stump_01", 0.03, 0.8, 1.3, 1, 92],
+			["stones_01", 0.06, 0.7, 1.5, 3, 93],
+			["mushroom_01", 0.06, 0.85, 1.2, 5, 94],
 		] as const
 	).map(([id, density, low, high, size, seed]) => ({
 		id,

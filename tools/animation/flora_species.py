@@ -27,6 +27,7 @@ from flora_wetland import species as wetland_species  # noqa: E402
 from flora_biomes import species as biome_species  # noqa: E402
 from flora_lot1 import species as lot1_species  # noqa: E402
 from flora_lot2 import species as lot2_species  # noqa: E402
+from ground_details import species as ground_species  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 out_dir = os.path.abspath(argv[0] if argv else "flora-out")
@@ -289,6 +290,7 @@ species = {
     **biome_species,
     **lot1_species,
     **lot2_species,
+    **ground_species,
 }
 
 
