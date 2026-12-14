@@ -5,6 +5,7 @@ import {
 	ruinsOf,
 	tierOf,
 } from "../sim/history/camp";
+import { readDelta } from "../sim/history/delta";
 import {
 	absent,
 	banditOpinion,
@@ -21,6 +22,7 @@ import {
 import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { studioSegments } from "../ui/studio-controls";
+import { readSave } from "./ford-save";
 import { startHistory } from "./history-run";
 import type { HistoryProgress } from "./history-worker";
 
@@ -120,6 +122,7 @@ export function campsPanel(
 	power.setAttribute("role", "img");
 	power.setAttribute("aria-label", msg("historyPower"));
 	const politicsLine = element("p", "kf-world__note");
+	const saveLine = element("p", "kf-world__note");
 	root.append(
 		element("h4", "", msg("historyCamps")),
 		modes.root,
@@ -130,6 +133,8 @@ export function campsPanel(
 		element("h4", "", msg("historyPower")),
 		power,
 		politicsLine,
+		element("h4", "", msg("historySaveDelta")),
+		saveLine,
 	);
 	let seed = -1;
 	let stop: (() => void) | undefined;
@@ -276,6 +281,17 @@ export function campsPanel(
 		return background;
 	}
 
+	/** What the live save changed in this history: people killed in play and the camp joined. */
+	function drawDelta() {
+		const stored = readSave()?.history;
+		if (!stored) {
+			saveLine.textContent = msg("historyDeltaNone");
+			return;
+		}
+		const { delta, applies } = readDelta(stored);
+		saveLine.textContent = `${msg("historyDeltaKilled")} ${delta.killed.length} · ${msg("historyDeltaJoined")} ${delta.joined >= 0 ? delta.joined : "-"}${applies ? "" : ` · ${msg("historyDeltaStale")}`}`;
+	}
+
 	/** The people of each faction over the thousand years, stacked, with the shown year marked. */
 	function drawPower() {
 		const context = power.getContext("2d");
@@ -400,6 +416,7 @@ export function campsPanel(
 		} else progressLine.textContent = msg("historyStarting");
 		summary.textContent = `${msg("historyCamps")} ${shown.camps.length} · ${msg("historyInhabitants")} ${people} · ${msg("historyRuins")} ${shown.ruins.length}`;
 		drawPower();
+		drawDelta();
 		map.dataset.camps = `${shown.camps.length}:${people}:${shown.ruins.length}:${year}`;
 	}
 

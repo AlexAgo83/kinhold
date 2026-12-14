@@ -13,7 +13,7 @@ import {
 
 const area = { column: 60, row: 108, size: 41 };
 let fields: ResourceFields;
-const PINNED = 319088986;
+const PINNED = -59079434;
 beforeAll(() => {
 	waterways(11);
 	fields = resourceFields(11, area);

@@ -76,8 +76,8 @@ export type Region = {
 	populationSeries: Uint32Array;
 };
 
-/** A site needs a river bank within this many cells (about a kilometre) and enough game and berries; nearness only adds to its score. */
-const waterReach = 8;
+/** A site needs a river bank within this many cells (about two kilometres) and enough game and berries; nearness only adds to its score. */
+const waterReach = 14;
 /** Water capacity that marks a bank. */
 const bankWater = 2000;
 const minFood = 500;
@@ -109,7 +109,7 @@ const score = (region: Region, cell: number) =>
 	(region.fields.capacity.game[cell] as number) +
 	(region.fields.capacity.berries[cell] as number) +
 	(region.fields.capacity.herbs[cell] as number) / 2 +
-	(waterReach + 1 - (region.waterDistance[cell] as number)) * 50;
+	(waterReach + 1 - (region.waterDistance[cell] as number)) * 20;
 
 /** Cells to the nearest bank, by dilating every bank cell of the area out to the reach. */
 function waterDistances(fields: ResourceFields) {

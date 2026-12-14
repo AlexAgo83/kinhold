@@ -73,7 +73,7 @@ describe("a region over a century and a half", () => {
 		);
 		expect(region.standing).toBeGreaterThan(10);
 		// The summary of the run, pinned: any change to the rules moves it on purpose.
-		expect(regionChecksum(region)).toBe(-626435474);
+		expect(regionChecksum(region)).toBe(-1271798531);
 		expect(ms).toBeLessThan(1500);
 	});
 });
