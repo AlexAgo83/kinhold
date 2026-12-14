@@ -45,7 +45,13 @@ Tests that read a plan coordinate now read where the seed puts it: places, the t
 
 Some seeds lay the Ochre Steps on the narrow north coast, where the ravines cut lower ground: slice 4 checks it in captures.
 
+## Slice 3 (M-2246): the rest of the plan follows
+
+- **The Broad map.** The biome names stand where the seed's layout puts their plan anchor (`followBiome`), and the places where `placesOf` puts them; `mapLabels` takes the seed. A test checks over four seeds that each name is written inside its own biome.
+- **The legend.** `seededBiome` is `biomeOf(seed, x, y)` in `biome-layout.ts`: the biome that weighs most in the seed's ring, the one the game draws.
+- **The plan's polygons.** `biomePolygons` and `biomeAt` stay as the fixed plan, which `followBiome` carries from; no game code reads them any more. The coarse field's leftovers of the polygon outlines (the outline shift layers, the fade width, the polygon imports) are gone.
+- **Features.** The ravine fields, the cold lake and the salt pan moved in slice 2. The dark pine woods of broad-plan.md were never drawn from coordinates: the pines grow with Lanternfell's weight (`dressing.ts`), so they follow it already, as do the looks (`biome-look.ts`) and the road grade.
+
 ## Slices to come
 
-3. **The rest of the plan follows.** The fixed polygons of `world-plan.ts` (`biomePolygons`, `biomeAt`) and their readers (`road-grade.ts`, `dressing.ts`), the legend, and the map's label anchors (`world-map-image-labels.ts`) read the seed's layout. The woods and other plan features not moved in slice 2 follow their biome.
 4. **Checks in the game.** Captures of several seeds from the GPU capture host: the Broad map and a view of each biome, the frame time on the Mac bench, and a save made before the change loaded after it.

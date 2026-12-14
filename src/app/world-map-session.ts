@@ -263,11 +263,8 @@ export function worldMapSession(deps: {
 			drawMapPicture(context, picture, corner.x, corner.y, side);
 			const key = drawnTiles * 100000 + placesKey();
 			if (key !== labelsKey) {
-				labels = mapLabels({
-					explored: deps.knowledge.explored,
-					places: deps.knowledge.places,
-					msg,
-				});
+				const { explored, places } = deps.knowledge;
+				labels = mapLabels({ seed: deps.seed, explored, places, msg });
 				screenLabels = labels.map((each) => ({ ...each }));
 				labelsKey = key;
 			}

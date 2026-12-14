@@ -24,12 +24,9 @@ import { coldLakeOf } from "./seed-places";
 import {
 	type BiomeId,
 	biomeIds,
-	biomePolygons,
-	insidePolygon,
 	planMaxX,
 	planMinX,
 	planMinY,
-	polygonEdgeDistanceSquared,
 } from "./world-plan";
 
 /**
@@ -43,15 +40,12 @@ export const coarseSide = (planMaxX - planMinX) / coarseCell + 1;
 
 /** How far the noise may move a biome outline, in metres (the plan allows about 1 km). */
 export const outlineShift = 1000;
-/** The width over which a biome fades into its neighbours, in metres. */
-const fadeWidth = 768;
-const fadeSquared = fadeWidth * fadeWidth;
 
 /** The metres a stored height covers, the range the baked region.json also uses. */
 export type HeightRange = { min: number; max: number };
 
-const layerShiftX = 1;
-const layerShiftY = 2;
+// Hash layers 1 and 2 shifted the plan's biome outlines before the seed's ring (M-2246); they stay unused, so the
+// other layers keep their noise.
 const layerRelief = 3;
 const layerDetail = 4;
 
