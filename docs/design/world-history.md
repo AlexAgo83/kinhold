@@ -163,6 +163,24 @@ Built in M-2313. Code: `src/sim/history/camp.ts` (the region and its camps), `sr
 - A ruin keeps the cause of its last death, not the story of its fall (famine, a raid, a faction).
 - A person who moves camp becomes a new record in the new camp (the old one closes with the cause "left"), so a biography does not follow them yet.
 
+## Slice 4: the whole map
+
+Built in M-2314. Code: `src/sim/history/people.ts` (a live list, adjustable capacities), `src/sim/history/camp.ts` (the region is now the whole 256 by 256 grid), `src/sim/history/world.ts` (`runWorld`, the tuned defaults), `src/app/history-worker.ts` and `src/app/history-run.ts` (the Web Worker and its progress), `src/app/world-history-camps.ts` (panel and marks on the main map).
+
+- **Compacting.** Each camp keeps its living in an ascending list, so a season walks the living and not the dead; ids and biographies are unchanged and the results are identical. A ruin lets go of its people and keeps only its record. Founding sites come from a precomputed list of viable cells (best of 48 random candidates) and an occupancy grid, so a search no longer walks the area.
+- **Worker.** The Studio runs the history in a worker: it reports every 40 steps the year, the clock and the camps and ruins standing, and the page shows "Computing year N / 1000, X s left", then "Computed in X s". The finished summary (camps, their sizes per step, counts) replaces the live frame, and the slider shows any year. The main map carries the camps (a disc by tier), the ties and the ruins; the panel keeps a mini map.
+- **Measured** (Node, seed 11, one process; the browser figure is the one read in the capture): one small region of 41 by 41 cells over 1000 years went from 3.8 s to 0.7 s with the living list, results identical. The whole map over 1000 years, with 20 founding bands and at most 60 camps standing, takes **about 3.0 s for fields and history (3041 ms) plus 0.19 s for the rivers: at the edge of the 3 s target, not under it.** The first whole-map run took 11 s; its main cause was camps of twenty or more with no free site looking for one every season (1.2 s alone), so a camp now waits five years after a failed search. The cap on standing camps is the budget lever, because time is linear in people: 120 camps 5.6 s (8.5 million person-steps), 70 camps 3.2 s, 50 camps 2.2 s. A person-step costs 0.4 to 0.66 microseconds and `stepCamp` is about 75 percent of the run. The result at year 1000 on seed 11 is 60 camps standing, 1702 people, 278 camps founded and 218 ruins (checksum -2115635253, measured outside the tests; the scenario pins the first century). In Chromium on the capture host the worker reported "Computed in 0.7 s".
+- **A defect the capture found.** The size series of camps founded along the way was one step behind the region, so their discs read almost empty (21 people drawn against 1702). Fixed, and a test now compares the sizes drawn with the region's population series.
+
+![Whole map at year 100](world-history/history-world-100-light.png)
+![Whole map at year 1000](world-history/history-world-1000-light.png)
+
+**Not done in this slice**
+- The cap of 60 camps is a budget choice, not a rule of the world; a calm camp skipping seasons is not done (the living list made it unnecessary for now).
+- No trade, no factions (slice 5), and the live game does not read the history yet (slice 6).
+- A ruin keeps only the cause of its last death; a person who changes camp becomes a new record.
+- Captures show summer only.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
