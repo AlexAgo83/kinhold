@@ -19,6 +19,7 @@ import {
 	toMapPixel,
 	wholeBroad,
 } from "./world-map-image";
+import { fitBiomeLabels, placeBox } from "./world-map-label-fit";
 
 /** The side of one tile of the exploration mask. */
 const tileSize = 1024;
@@ -71,6 +72,7 @@ export function mapLabels({
 		return { px, py };
 	};
 	const labels: MapLabel[] = [];
+	const marks: MapLabel[] = [];
 	for (const id of biomeIds) {
 		const [x, y] = followBiome(seed, ...biomeAnchors[id]);
 		const column = Math.floor((x - planMinX) / tileSize);
@@ -85,14 +87,37 @@ export function mapLabels({
 	for (const place of placesOf(seed)) {
 		const state = states.get(place.id);
 		if (state !== "heard" && state !== "visited") continue;
-		labels.push({
+		marks.push({
 			kind: "place",
 			text: msg(placeNames[place.id as keyof typeof placeNames]),
 			...anchor(place.x, place.y),
 			state,
 		});
 	}
-	return labels;
+	if (window === wholeBroad) {
+		// Thistlewake is the ground between, so it gives way to the others.
+		const biomes = labels.filter((label) => label.kind === "biome");
+		const order = biomes
+			.map((label, at) => ({ label, at }))
+			.sort(
+				(a, b) =>
+					Number(biomeIds[a.at] === "thistlewake") -
+						Number(biomeIds[b.at] === "thistlewake") || a.at - b.at,
+			);
+		const fitted = fitBiomeLabels(
+			order.map((entry) => entry.label),
+			side,
+			undefined,
+			marks.map(placeBox),
+		);
+		order.forEach((entry, at) => {
+			const spot = fitted[at];
+			if (!spot) return;
+			entry.label.px = spot.px;
+			entry.label.py = spot.py;
+		});
+	}
+	return [...labels, ...marks];
 }
 
 /** The slice of a canvas 2D context the labels need, so tests and the capture tool can pass their own. */

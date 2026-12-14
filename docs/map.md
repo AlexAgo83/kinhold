@@ -90,6 +90,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-map-image-labels.ts](../src/app/world-map-image-labels.ts)
 - [src/app/world-map-image-lines.ts](../src/app/world-map-image-lines.ts)
 - [src/app/world-map-image.ts](../src/app/world-map-image.ts) +test +scenario
+- [src/app/world-map-label-fit.ts](../src/app/world-map-label-fit.ts) +test
 - [src/app/world-map-reveal.scenario.test.ts](../src/app/world-map-reveal.scenario.test.ts)
 - [src/app/world-map-session.ts](../src/app/world-map-session.ts)
 - [src/app/world-map-subbiomes.ts](../src/app/world-map-subbiomes.ts) +test
