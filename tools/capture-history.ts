@@ -23,7 +23,7 @@ export async function historyStudioShots(
 	page.setDefaultTimeout(60_000);
 	const label = kinds[id];
 	if (!label) throw new Error(`Unknown field ${id}`);
-	await page.goto("/?viewer=1&lang=fr&tab=world");
+	await page.goto("/?viewer=1&theme=parchment");
 	await page.getByRole("button", { name: "Monde", exact: true }).click();
 	const canvas = page.getByRole("img", { name: "Carte de tout le Broad" });
 	await page.getByRole("button", { name: "Histoire", exact: true }).click();
