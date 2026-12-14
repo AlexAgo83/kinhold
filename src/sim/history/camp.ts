@@ -58,6 +58,8 @@ export type Region = {
 	fieldState: FieldState;
 	/** Per cell: cells to the nearest river bank, 1 to `waterReach`, or 0 when none is that near. */
 	waterDistance: Uint8Array;
+	/** Standing camps per block of the grid, for the crowding of a site. */
+	crowd: Uint8Array;
 	/** Viable cells of the area, ascending: where bands may settle. */
 	sites: Int32Array;
 	/** Per cell: the index of the standing camp there plus one, or 0. */
@@ -76,7 +78,7 @@ export type Region = {
 	populationSeries: Uint32Array;
 };
 
-/** A site needs a river bank within this many cells (about two kilometres) and enough game and berries; nearness only adds to its score. */
+/** A river bank this many cells away or nearer adds to the score of a site; farther, or none, adds nothing. */
 const waterReach = 14;
 /** Water capacity that marks a bank. */
 const bankWater = 2000;
@@ -96,20 +98,43 @@ export type Tier = "camp" | "hamlet" | "village";
 export const tierOf = (living: number): Tier =>
 	living >= 25 ? "village" : living >= 10 ? "hamlet" : "camp";
 
-const viable = (
-	region: Pick<Region, "waterDistance" | "fields">,
-	cell: number,
-) =>
-	(region.waterDistance[cell] as number) > 0 &&
-	(region.fields.capacity.game[cell] as number) +
-		(region.fields.capacity.berries[cell] as number) >=
-		minFood;
+/** A site needs food, and nothing else: wells, springs and lakes serve where no river runs. */
+const viable = (fields: ResourceFields, cell: number) =>
+	(fields.capacity.game[cell] as number) +
+		(fields.capacity.berries[cell] as number) >=
+	minFood;
 
 const score = (region: Region, cell: number) =>
 	(region.fields.capacity.game[cell] as number) +
 	(region.fields.capacity.berries[cell] as number) +
 	(region.fields.capacity.herbs[cell] as number) / 2 +
-	(waterReach + 1 - (region.waterDistance[cell] as number)) * 20;
+	// A river bank near is a small plus, and a crowded neighbourhood a minus: camps seek room as well as food.
+	((region.waterDistance[cell] as number) > 0
+		? (waterReach + 1 - (region.waterDistance[cell] as number)) * 20
+		: 0);
+
+/** Cells to a side of a block of the crowding grid; a candidate feels the camps of its block and the eight round it. */
+const blockSize = 6;
+const blocks = Math.ceil(fieldSide / blockSize);
+const blockOf = (cell: number) =>
+	Math.floor(row(cell) / blockSize) * blocks +
+	Math.floor(column(cell) / blockSize);
+
+/** The camps standing in the block of a cell and the eight round it (about twelve cells each way). */
+function crowd(region: Region, cell: number) {
+	const bx = Math.floor(column(cell) / blockSize);
+	const by = Math.floor(row(cell) / blockSize);
+	let n = 0;
+	for (let y = Math.max(0, by - 1); y <= Math.min(blocks - 1, by + 1); y++)
+		for (let x = Math.max(0, bx - 1); x <= Math.min(blocks - 1, bx + 1); x++)
+			n += region.crowd[y * blocks + x] as number;
+	return n;
+}
+
+/** What a candidate site is worth: its food and water, less the crowd, with a good deal of luck. */
+const worth = (region: Region, cell: number) =>
+	(score(region, cell) * (0.5 + region.rng())) /
+	(1 + 0.6 * crowd(region, cell));
 
 /** Cells to the nearest bank, by dilating every bank cell of the area out to the reach. */
 function waterDistances(fields: ResourceFields) {
@@ -165,7 +190,7 @@ function findSite(region: Region) {
 	for (let i = 0; i < samples && n > 0; i++) {
 		const cell = region.sites[(region.rng() * n) | 0] as number;
 		if (!free(region, cell)) continue;
-		const value = score(region, cell) * (0.8 + region.rng() * 0.4);
+		const value = worth(region, cell);
 		if (value > top) {
 			top = value;
 			best = cell;
@@ -193,9 +218,9 @@ function findNear(region: Region, around: number, least: number, most: number) {
 		) {
 			const cell = y * fieldSide + x;
 			const away = Math.max(Math.abs(x - x0), Math.abs(y - y0));
-			if (away < least || !viable(region, cell) || !free(region, cell))
+			if (away < least || !viable(region.fields, cell) || !free(region, cell))
 				continue;
-			const value = score(region, cell) * (0.8 + region.rng() * 0.4);
+			const value = worth(region, cell);
 			if (value > top) {
 				top = value;
 				best = cell;
@@ -238,6 +263,7 @@ function found(
 	};
 	region.camps.push(camp);
 	region.taken[cell] = region.camps.length;
+	region.crowd[blockOf(cell)] = (region.crowd[blockOf(cell)] as number) + 1;
 	region.standing++;
 	return camp;
 }
@@ -247,6 +273,8 @@ function end(region: Region, camp: Camp, step: number, cause: number) {
 	camp.endStep = step;
 	camp.endCause = cause;
 	region.taken[camp.cell] = 0;
+	region.crowd[blockOf(camp.cell)] =
+		(region.crowd[blockOf(camp.cell)] as number) - 1;
 	region.standing--;
 	camp.people = undefined;
 }
@@ -273,7 +301,7 @@ export function createRegion(
 	for (let y = area.row; y < area.row + area.size; y++)
 		for (let x = area.column; x < area.column + area.size; x++) {
 			const cell = y * fieldSide + x;
-			if (viable({ waterDistance, fields }, cell)) sites.push(cell);
+			if (viable(fields, cell)) sites.push(cell);
 		}
 	const region: Region = {
 		seed,
@@ -281,6 +309,7 @@ export function createRegion(
 		fields,
 		fieldState: createFieldState(fields),
 		waterDistance,
+		crowd: new Uint8Array(blocks * blocks),
 		sites: Int32Array.from(sites),
 		taken: new Uint16Array(fieldSide * fieldSide),
 		arrivals: options.arrivals ?? baseArrivals * ratio,

@@ -13,7 +13,7 @@ import {
 
 const area = { column: 60, row: 108, size: 41 };
 let fields: ResourceFields;
-const PINNED = 913938085;
+const PINNED = -1809892391;
 beforeAll(() => {
 	waterways(11);
 	fields = resourceFields(11, area);
@@ -26,11 +26,14 @@ describe("camps of a region", () => {
 		expect(tierOf(40)).toBe("village");
 	});
 
-	it("founds its first camps on sites near a river bank with food, apart from one another", () => {
+	it("founds its first camps on sites with food, apart from one another", () => {
 		const region = createRegion(11, fields, area, 10);
 		expect(region.camps.length).toBeGreaterThan(2);
 		for (const camp of region.camps) {
-			expect(region.waterDistance[camp.cell] as number).toBeGreaterThan(0);
+			expect(
+				(region.fields.capacity.game[camp.cell] as number) +
+					(region.fields.capacity.berries[camp.cell] as number),
+			).toBeGreaterThanOrEqual(500);
 			expect(camp.people?.living ?? 0).toBe(6);
 			expect(camp.parent).toBe(-1);
 		}

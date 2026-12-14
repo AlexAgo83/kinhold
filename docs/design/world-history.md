@@ -230,6 +230,14 @@ Built in M-2321, part 1 of 3 of wiring the history into the live scene. Code: `s
 - Materialised people keep the resident machinery's behaviour (a fire, a bed, a camp routine); the gear drawn by `materialise` is not yet worn by the figure, and a killed person is not yet recorded in the delta (part 2).
 - Settlements have no places drawn yet (part 2).
 
+## Camps spread over the whole map
+
+Built in M-2324 after the operator saw the camps crowd one area. A site no longer needs a river bank near: it needs food (game and berries) and nothing else, since wells, springs and lakes serve where no river runs; a bank within 14 cells only adds up to 280 points to a site's score. Newcomers sample sites uniformly over the whole map (the best of 48 random viable cells, with a wider luck, 0.5 to 1.5 times), and every candidate, for a newcomer or a split, is divided by one plus 0.6 times the camps standing in its block of the crowding grid and the eight round it (blocks of 6 cells, about 12 cells each way). On seed 11 over 1000 years (Node, measured with a temporary test): 2.4 s for fields and history (plus 0.19 s of rivers, under the 3 s target again), 60 camps standing, 1529 people, 337 camps founded, 277 ruins; 46 percent of the 34,578 viable cells have a camp within 12 cells (seed 12: 49 percent, 2.3 s, 1661 people), against a handful of strips along rivers before. The pinned checksums moved with the rules.
+
+![Camps spread over the map at year 1000](world-history/history-spread2-1000-light.png)
+
+Earlier sections of this document cite the first rules (sites along banks); the numbers of slices 4 to 6 are those of the rules as they were then.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
