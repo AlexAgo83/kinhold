@@ -94,11 +94,13 @@ const lanternId = biomeIds.indexOf("lanternfell");
 const saltId = biomeIds.indexOf("saltmeadow");
 const thistleId = biomeIds.indexOf("thistlewake");
 
-/** The coarse ground at a point: its height, its slope (rise over run over 60 m) and how far it stands over its surroundings. */
-function coarseGround(seed: number, x: number, y: number) {
+/** Past this distance from a river the flood meadows are zero (sub-biome.ts). */
+const floodReach = 90;
+
+/** The coarse ground at a point: its slope (rise over run over 60 m) and how far it stands over its surroundings. */
+function coarseGround(seed: number, x: number, y: number, height: number) {
 	const h = (dx: number, dy: number) =>
 		coarseHeightAt(seed, x + dx, y + dy, biomeWeightsAt(seed, x + dx, y + dy));
-	const height = h(0, 0);
 	const slope = Math.hypot(h(60, 0) - height, h(0, 60) - height) / 60;
 	const ring =
 		(h(150, 0) +
@@ -108,7 +110,7 @@ function coarseGround(seed: number, x: number, y: number) {
 			h(105, 105) +
 			h(-105, -105)) /
 		6;
-	return { height, slope, crest: height - ring };
+	return { slope, crest: height - ring };
 }
 
 const row = (
@@ -244,29 +246,43 @@ export function createDressing(seed: number): Dressing {
 				out.reed *= reedShare(Math.sqrt(riverDistanceSquared(waters, x, y)));
 			}
 			if (out.birch > 0) out.birch *= birchShare(seed, x, y, birchRise + 1.5);
-			// The sub-biomes' own plants: each follows its share function, read from the coarse ground at the point.
+			// The sub-biomes' own plants: each follows its share function, read from the coarse ground at the point, and
+			// only where its biome is strong enough to matter (the ground is read lazily: a few coarse heights each).
 			const lanternHere = biome[lanternId] as number;
 			const saltHere = biome[saltId] as number;
 			const thistleHere = biome[thistleId] as number;
-			if (lanternHere > 0 || saltHere > 0 || thistleHere > 0) {
-				const ground = coarseGround(seed, x, y);
+			let height: number | undefined;
+			const heightHere = () => (height ??= coarseHeightAt(seed, x, y, biome));
+			if (lanternHere > 0.3) {
+				const ground = coarseGround(seed, x, y, heightHere());
 				out.cottongrass *= bogShare(ground.slope, ground.crest);
 				out.lichen *= screeShare(ground.slope, ground.crest);
-				out.marram *= duneShare(seed, x, y, ground.height - seaLevel);
+			} else {
+				out.cottongrass = 0;
+				out.lichen = 0;
+			}
+			if (saltHere > 0.3)
+				out.marram *= duneShare(seed, x, y, heightHere() - seaLevel);
+			else out.marram = 0;
+			const irisPatch = patch(
+				dressingKinds.length + speciesKinds.indexOf("iris"),
+			);
+			let iris = 0;
+			if (saltHere > 0.3)
+				iris +=
+					saltHere *
+					(species.iris[saltId] as number) *
+					creekShare(seed, x, y, heightHere() - seaLevel);
+			if (thistleHere > 0.3) {
 				waters ??= waterways(seed);
 				const river = Math.sqrt(riverDistanceSquared(waters, x, y));
-				const irisPatch = patch(
-					dressingKinds.length + speciesKinds.indexOf("iris"),
-				);
-				out.iris =
-					irisPatch *
-					(saltHere *
-						(species.iris[saltId] as number) *
-						creekShare(seed, x, y, ground.height - seaLevel) +
+				if (river < floodReach)
+					iris +=
 						thistleHere *
-							(species.iris[thistleId] as number) *
-							floodShare(river, ground.crest));
+						(species.iris[thistleId] as number) *
+						floodShare(river, coarseGround(seed, x, y, heightHere()).crest);
 			}
+			out.iris = irisPatch * iris;
 			// Lanternfell's snowy ridges thin the pines.
 			if (out.pine > 0) out.pine *= pineDensityUnder(snowAt(x, y, biome));
 			// And its dark pine hollows, in the valleys under the snow line, thicken them.

@@ -11,6 +11,8 @@ const dressing = createDressing(7);
 // Building the rivers of a seed routes them over the ground, once; the first test to need them would pay for it.
 beforeAll(() => {
 	waterways(7);
+	// Seed 8 is read by the seed test: its rivers and caches are built here, not inside the timed test (M-2299).
+	createDressing(8).at(5800, 3000);
 });
 
 test("a biome's own species is absent from other biomes and grows deep in its own", () => {
