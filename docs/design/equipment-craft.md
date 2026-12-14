@@ -332,26 +332,37 @@ cap with a 6 cm brow band, only the Norman type is a cone, the coif follows the 
 ## Armour kit: state and open work (2026-12-14)
 
 What is on `main`: helmets and coif, the gambeson and mail layers on the torso, the padded trousers, mail chausses and heavy
-boots on the legs, the Studio labels for them, boots sheets and welded seams on the leg layers. In review at the time of
-writing: sleeve tubes and welded seams on the torso layers, and four game items (`mailHauberk`, `paddedTrousers`,
-`mailChausses`, `heavyBoots`) wired to the new garments.
+boots on the legs, the four game items (`mailHauberk`, `paddedTrousers`, `mailChausses`, `heavyBoots`) with their own rendered
+icons, the Studio labels, boots sheets, and the leg layers' slit closed with a reach that follows the layers under it. The sleeve
+tubes on the torso layers were not merged (their branch conflicted on the binary figure files and was closed); see the first
+defect below.
 
 ### Open defects (measured, not eyeballed, unless said)
 
-- Skin through the mail torso. CHECK lines `skin the plain tunic covers but <layer> leaves bare` count skin vertices where a ray
-  from the vertex, outward from its bone axis, hits the plain tunic but misses the layer. Mail, man, rest: 13 of 485 vertices
-  (front of the shoulder, upper arm); woman 29 of 1198; stab pose man 31, woman 155. The target is zero in every pose, with the
-  man's mail sheet read afterwards. Not met.
+- Skin through the mail torso (deferred by the operator, 2026-12-14). CHECK lines `skin the plain tunic covers but <layer> leaves
+  bare` count skin vertices where a ray from the vertex, outward from its bone axis, hits the plain tunic but misses the layer.
+  Mail, man: 14 at rest, 43 in the stab pose; woman 44 and 228 (those were counted with the axes of the bind pose, see below).
+  The target is zero in every pose, with the man's mail sheet read afterwards. Not met. What was learned:
+  - Each layer is the plain tunic pushed out, and the plain tunic is ragged: after welding and hole filling the mail layer still
+    has 209 open boundary edges (man) and 385 (woman). The skin shows at those holes and edges, mostly at the clavicles, the neck
+    and the shoulders.
+  - The check itself was wrong in the poses: it read "outward" from the axes of the bind pose in every pose, so the stab pose
+    counted vertices that were not bare. Taking the axes of each pose lowered man to 3, 7, 26, 8 and 19 (rest, walk, strike, stab,
+    arms up) and woman to 29, 24, 34, 32 and 34, once patches were added.
+  - Patches (the skin faces round every bare vertex, widened three rings, lifted along the outward ray to the plain tunic plus the
+    layers, joined to the layer) helped but did not reach zero: the remaining vertices did not change from one pass to the next.
+  - Rebinding the layer with the weights of the nearest skin vertices made it worse (woman 62 at rest) and was dropped.
+  - Next idea: stop measuring by ray and measure whether the skin vertex is outside the nearest layer surface; or build the layer
+    from the skin panels instead of the tunic. The work is on the local branch `kit-sleeves` of the author's worktree
+    (sleeve tubes, per-pose axes, patches); nothing of it is on `main`.
 - Shoulder tubes (bones `clavicle`) made pixelated lumps, so `TUBE_BONES` holds only `upperarm` and `forearm`.
-- Mail trousers: ragged fringe at the waist where tunic patches show, crumpled hem in the walk pose. Heavy boots: angular shards at
-  the back of the heel. Relaxing the boundary edges (8 passes) did not change the sheets, so the cause is the shape of the original
-  meshes, not their edges: fix the source garment's waist band and heel, not the layer.
+- Mail trousers: the knees and the inner thigh are covered (the slit was the cause: the two edges of the slit are pushed apart by
+  twice the thickness of every layer under them, 40 mm for the mail, beyond the fixed 30 mm weld reach; open boundary edges 75 to
+  34 on the man, 81 to 45 on the woman). Left: a ragged waist fringe on the man and a notch at the back of the waist on the
+  woman, where the plain trousers show. Heavy boots: small angular shards at the back of the heel. Relaxing the boundary edges
+  (8 passes) did not change the sheets, so the cause is the shape of the original meshes, not their edges: fix the source
+  garment's waist band and heel, not the layer.
 - The woman's mail tunic sheet was rendered but not read.
-- Item icons of the four items are look-alikes (`lookAlike` in `src/sim/item-looks.ts`, copied in `src/ui/item-icons.ts`).
-  Proper icons: add `mailHauberk: garment-tunic-mail`, `paddedTrousers: garment-trousers-padded`,
-  `mailChausses: garment-trousers-mail`, `heavyBoots: garment-boots-heavy` to `ITEMS` in `tools/animation/render_item_icons.py`,
-  render on the build host, copy the webp files into `assets/ui/items/`, point `src/ui/item-icons.ts` at them, and update
-  `THIRD_PARTY.md`.
 - Protection values (hauberk 8, 7, 4; padded trousers 2; chausses 5; heavy boots 5) and weights are estimates to balance. The
   `gambeson` item keeps showing the plain tunic on purpose: starting characters wear it as their tunic.
 
@@ -363,7 +374,8 @@ Sheets land in `.jarvis-artifacts/figure-sheets/`: top row the original piece, b
 crouching, from the front, the side and the back. Read each sheet yourself before showing it, and never call one conforming
 without its CHECK numbers.
 
-Measures that mislead: counts of vertices "behind the surface" and "skin outside the layer" by nearest vertex (the generated
+Measures that mislead: the ray check on the legs (30 percent of the trousers and half of the boots counted bare, because the
+trousers are a two-sided shell and the boots have a sole), counts of vertices "behind the surface" and "skin outside the layer" by nearest vertex (the generated
 garments are inconsistently wound), and distance to the nearest vertex. Use the paired gap (vertex i of the layer against
 vertex i of the piece under it) and ray casting instead.
 
