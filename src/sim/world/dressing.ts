@@ -50,6 +50,10 @@ export const speciesKinds = [
 	"thistle",
 	"reed",
 	"birch",
+	"juniper",
+	"statice",
+	"yucca",
+	"gorse",
 ] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
@@ -125,6 +129,11 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	// Saltmeadow's reeds in its reed marsh and Thistlewake's birches in its birch copses (sub-biome.ts).
 	reed: [0, 1.8, 0, 0],
 	birch: [0, 0, 0, 1.4],
+	// A second plant for each main biome, below its main species.
+	juniper: [1.2, 0, 0, 0],
+	statice: [0, 1.4, 0, 0],
+	yucca: [0, 0, 0.9, 0],
+	gorse: [0, 0, 0, 1.0],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
