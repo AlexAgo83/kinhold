@@ -250,6 +250,16 @@ Built in M-2322, part 2 of 3. `regionHistory` (`src/app/region-history.ts`) now 
 - A history person who dies leaves no loot or body marker yet (the company camp's `died` hook is not shared); only the record changes.
 - A dying person is recorded from the group that carries it; that path is covered by the resident machinery's own death tests, not by a unit test of the delta, since a death cannot be forced cheaply in a unit test.
 
+## Water for the plains
+
+Built in M-2325 after the operator asked why camps stayed out of the other biomes. The first reading, that the plains lacked water, was measured and is wrong. On seed 11 over 1000 years (Node, temporary test), camps founded far from any river bank outnumbered those within three cells of one (139 against 78 in Thistlewake alone), they lived as long (about 200 years against 144), and the people of the history do not drink: only the site choice reads the water field. The real cause was the site score: game and berries summed, scored best-of-48, so the richest biome won almost every time. Of 232 bands that arrived by themselves, 182 settled in Thistlewake, 40 in Saltmeadow, 8 in Lanternfell and 2 in Ochre Steps, against 28, 21, 13 and 38 percent of the viable cells.
+
+Food now only decides whether a site is viable (500 or more in game and berries). The score of a viable site is a flat 4000, plus a sixteenth of its food, plus 10 per cell of nearness to a river bank within 14 cells; the luck and the crowding of the block stay. No new water source was added: it would have changed nothing the history reads.
+
+Measured after, seed 11 (seed 12 in brackets): 2.7 s (2.5 s) for fields and history; 60 camps standing, 1490 people (1255); 300 camps founded; 63 percent (62) of the viable cells have a camp within 12 cells, against 46 and 49 before. Bands that arrived by themselves: 31 in Lanternfell, 46 in Saltmeadow, 27 in Ochre Steps, 125 in Thistlewake. Camps standing at year 1000: 8 in Lanternfell, 19 in Saltmeadow, 3 in Ochre Steps, 30 in Thistlewake. The Ochre Steps camps still die sooner (about 130 years against 187): game and berries there are a third of Thistlewake's, which is the field model's honest answer, not a siting accident. The pinned checksums moved with the rules.
+
+![Camps at year 1000 with the flatter site score](world-history/history-water-1000-light.png)
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

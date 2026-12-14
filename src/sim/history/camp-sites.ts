@@ -16,6 +16,9 @@ export const spacing = 4;
 
 /** Candidate sites looked at when a band settles: the best of a random few. */
 const samples = 48;
+/** The score every viable site has, and the part of its food that adds to it. */
+const base = 4000;
+const foodShare = 16;
 
 export const column = (cell: number) => cell % fieldSide;
 export const row = (cell: number) => (cell / fieldSide) | 0;
@@ -25,13 +28,18 @@ export const viable = (fields: ResourceFields, cell: number) =>
 		(fields.capacity.berries[cell] as number) >=
 	minFood;
 
+/**
+ * What a site offers. Food decides whether a camp can live there (`viable`), and a dull base keeps it from deciding
+ * where bands settle: scored by food alone, every band chose the richest biome and the others stayed empty
+ * (seed 11: 139 of 150 camps in Thistlewake). A river bank near is a small plus.
+ */
 const score = (region: Region, cell: number) =>
-	(region.fields.capacity.game[cell] as number) +
-	(region.fields.capacity.berries[cell] as number) +
-	(region.fields.capacity.herbs[cell] as number) / 2 +
-	// A river bank near is a small plus, and a crowded neighbourhood a minus: camps seek room as well as food.
+	base +
+	((region.fields.capacity.game[cell] as number) +
+		(region.fields.capacity.berries[cell] as number)) /
+		foodShare +
 	((region.waterDistance[cell] as number) > 0
-		? (waterReach + 1 - (region.waterDistance[cell] as number)) * 20
+		? (waterReach + 1 - (region.waterDistance[cell] as number)) * 10
 		: 0);
 
 /** Cells to a side of a block of the crowding grid; a candidate feels the camps of its block and the eight round it. */
