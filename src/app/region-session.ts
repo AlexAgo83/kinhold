@@ -1002,6 +1002,9 @@ export async function startRegionSession(
 		if (!window.kinfallTestClock?.atHistory) return;
 		const here = view?.placements()[leader]?.position;
 		const near = here && worldHistory.nearestTo(here);
+		canvas.dataset.historyFrames = String(
+			Number(canvas.dataset.historyFrames ?? 0) + 1,
+		);
 		if (!view || !here || !near) return;
 		if (!historyVisited) {
 			historyVisited = true;

@@ -990,11 +990,16 @@ async function historyLiveShots(
 		| undefined;
 	for (let i = 0; i < 40; i++) {
 		await page.waitForTimeout(1500);
+		await stepRegionClock(page, 1000);
 		const raw = await canvas.getAttribute("data-history-probe");
 		if (raw) probe = JSON.parse(raw);
 		if (probe && probe.materialised > 0) break;
 	}
 	console.log("CHECK history probe", JSON.stringify(probe));
+	console.log(
+		"CHECK history frames",
+		await canvas.getAttribute("data-history-frames"),
+	);
 	if (probe) {
 		const away = Math.hypot(
 			probe.player.x - probe.settlement.at.x,
