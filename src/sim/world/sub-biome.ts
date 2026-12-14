@@ -312,6 +312,27 @@ export function oasisWeight(
 	return ochre <= 0 ? 0 : ochre * oasisShare(distance, crest);
 }
 
+/** The dark pine hollows lie in the valleys: full below `darkFull` metres, gone by `darkNone`, both under the snow line. */
+const darkFull = snowLine - 180;
+const darkNone = snowLine - 100;
+
+/** The share of Lanternfell's dark pine hollows at a height, from 0 to 1, before the biome weight: the valleys under the snow line. */
+export function darkShare(height: number): number {
+	return 1 - smooth((height - darkFull) / (darkNone - darkFull));
+}
+
+/** The dark pine weight of a point: Lanternfell's weight times the valleys' share. */
+export function darkWeight(lantern: number, height: number): number {
+	return lantern <= 0 ? 0 : lantern * darkShare(height);
+}
+
+/** In full dark pine hollows the pines grow this many times as thickly. */
+const darkPineDensity = 2;
+
+/** The pines' density multiplier at a dark pine weight. */
+export const pineDensityOver = (dark: number) =>
+	1 + (darkPineDensity - 1) * clamp01(dark);
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

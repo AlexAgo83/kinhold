@@ -5,7 +5,13 @@ import {
 	roadDistanceSquared,
 	waterways,
 } from "./polylines";
-import { pineDensityUnder, pineSizeUnder, snowWeight } from "./sub-biome";
+import {
+	darkWeight,
+	pineDensityOver,
+	pineDensityUnder,
+	pineSizeUnder,
+	snowWeight,
+} from "./sub-biome";
 import { standingWater } from "./waters";
 import { biomeIds } from "./world-plan";
 
@@ -136,6 +142,8 @@ const peakOf = (): DressingWeights => {
 			peak[kind] = Math.max(peak[kind], profile[kind] * patchHigh);
 	for (const kind of speciesKinds)
 		peak[kind] = Math.max(...species[kind]) * patchHigh;
+	// The dark pine hollows (sub-biome.ts) thicken the pines up to this much over their profile.
+	peak.pine *= pineDensityOver(1);
 	return peak;
 };
 
@@ -181,6 +189,12 @@ export function createDressing(seed: number): Dressing {
 			}
 			// Lanternfell's snowy ridges thin the pines.
 			if (out.pine > 0) out.pine *= pineDensityUnder(snowAt(x, y, biome));
+			// And its dark pine hollows, in the valleys under the snow line, thicken them.
+			const lantern = biome[lanternId] as number;
+			if (out.pine > 0 && lantern > 0)
+				out.pine *= pineDensityOver(
+					darkWeight(lantern, coarseHeightAt(seed, x, y, biome)),
+				);
 			return out;
 		},
 		blocked(x, y) {

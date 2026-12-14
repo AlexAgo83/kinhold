@@ -74,7 +74,14 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The meadow layer comes back by 85 percent and the pebbles thin out: a green scrub band along the dry bed.
 - **Not covered.** No acacias (no model), no water found by digging, no captures; no golden tile lies on an oasis, so no checksum moved.
 
-## One more to come
+## Dark pine hollows (M-2282)
+
+- **Where.** Lanternfell's valleys: full below 240 m, gone by 320 m (the snow line is 420 m), times Lanternfell's weight (`darkWeight`, read from the coarse height).
+- **The ground.** The earth layer comes up by 30 percent at full weight: a darker ground under the trees.
+- **The pines.** In full hollows the pines grow twice as thickly (`pineDensityOver`, used in `createDressing`; the dressing's peak, which the renderer sizes its candidates with, is raised to match).
+- **Not covered.** No taller pines (size is untouched), no captures. One golden checksum moved (Lanternfell tile).
+
+## Nothing more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -82,7 +89,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 1. **Tarns and peat bog (built, see above).** In hollows of the high ground (height under the mean of its ring of coarse samples), wet dark earth, standing pools and cotton grass; no pines. Reads the coarse relief like the basin lakes.
 2. **Scree slopes (built, see above).** On steep faces under the crests, loose grey stone over the rock layer, no plants but lichen; the path costs more to walk. Reads the slope the rock share already uses.
-3. **Dark pine hollows.** In the valleys below the snow line, pines at twice the density and taller, a darker ground under them; the forest of broad-plan.md made into a weight instead of the whole biome.
+3. **Dark pine hollows (built, see above).** In the valleys below the snow line, pines at twice the density and taller, a darker ground under them; the forest of broad-plan.md made into a weight instead of the whole biome.
 
 ### Saltmeadow
 

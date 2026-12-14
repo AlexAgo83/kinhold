@@ -9,6 +9,8 @@ import {
 	bogWeight,
 	creekShare,
 	creekWeight,
+	darkShare,
+	darkWeight,
 	duneShare,
 	duneWeight,
 	floodShare,
@@ -17,6 +19,7 @@ import {
 	mesaWeight,
 	oasisShare,
 	oasisWeight,
+	pineDensityOver,
 	pineDensityUnder,
 	pineSizeUnder,
 	reedShare,
@@ -161,4 +164,12 @@ test("the oasis is a band along a river bed on low ground inside the Ochre Steps
 	expect(oasisShare(60)).toBe(0);
 	expect(oasisShare(5, 6)).toBe(0);
 	expect(oasisWeight(0, 5)).toBe(0);
+});
+
+test("dark pine hollows fill the valleys under the snow line and double the pines", () => {
+	expect(darkShare(100)).toBe(1);
+	expect(darkShare(400)).toBe(0);
+	expect(darkWeight(0, 100)).toBe(0);
+	expect(pineDensityOver(1)).toBe(2);
+	expect(pineDensityOver(0)).toBe(1);
 });
