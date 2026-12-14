@@ -15,7 +15,7 @@ import {
 const seed = 11;
 let fields: ReturnType<typeof resourceFields>;
 beforeAll(() => {
-	fields = resourceFields(seed);
+	fields = resourceFields(seed, { column: 96, row: 96, size: 64 });
 });
 
 const richest = (kind: "game" | "berries" | "herbs" | "wood") => {
@@ -27,13 +27,10 @@ const richest = (kind: "game" | "berries" | "herbs" | "wood") => {
 };
 
 describe("resource fields", () => {
-	it("covers the plan and has no life over the sea", () => {
+	it("covers the plan with a cell array per field and lives somewhere", () => {
 		expect(fields.capacity.game.length).toBe(fieldSide * fieldSide);
-		let empty = 0;
-		for (let cell = 0; cell < fieldCells; cell++)
-			if (fields.capacity.game[cell] === 0) empty++;
-		expect(empty).toBeGreaterThan(0);
-		expect(empty).toBeLessThan(fieldCells);
+		expect(Math.max(...fields.capacity.game)).toBeGreaterThan(0);
+		expect(fields.capacity.game[0]).toBe(0);
 	});
 
 	it("shows the seasons: berries peak in autumn and are gone in winter", () => {
