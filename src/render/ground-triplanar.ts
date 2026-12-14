@@ -82,7 +82,7 @@ return texture2D(map,above);
 const layerBlend =
 	"baseColor.rgb=mix(diffuse2Color.rgb,diffuse3Color.rgb,baseColor.b);";
 /** Snow's colour at mid grain, and how far the pebble photograph's grain moves it. */
-const snowWhite = [0.62, 0.64, 0.68] as const;
+const snowWhite = [0.74, 0.77, 0.84] as const;
 const snowGrain = 0.25;
 
 /**
