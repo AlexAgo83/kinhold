@@ -15,6 +15,8 @@ import {
 	floodWeight,
 	mesaShare,
 	mesaWeight,
+	oasisShare,
+	oasisWeight,
 	pineDensityUnder,
 	pineSizeUnder,
 	reedShare,
@@ -152,4 +154,11 @@ test("birch copses are noise patches on higher ground inside Thistlewake", () =>
 	expect(patches).toBeLessThan(200);
 	expect(birchShare(7, 100, 100, -5)).toBe(0);
 	expect(birchWeight(0, 7, 100, 100, 3)).toBe(0);
+});
+
+test("the oasis is a band along a river bed on low ground inside the Ochre Steps", () => {
+	expect(oasisShare(5)).toBe(1);
+	expect(oasisShare(60)).toBe(0);
+	expect(oasisShare(5, 6)).toBe(0);
+	expect(oasisWeight(0, 5)).toBe(0);
 });

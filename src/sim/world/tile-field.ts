@@ -46,6 +46,7 @@ import {
 	duneWeight,
 	floodWeight,
 	mesaWeight,
+	oasisWeight,
 	reedWeight,
 	screeWeight,
 	snowWeight,
@@ -68,6 +69,8 @@ const reedEarth = 0.8;
 const floodMeadow = 0.9;
 /** How far a full tidal creek wears the ground to wet mud (the earth layer). */
 const creekMud = 0.95;
+/** How far a full oasis brings the green meadow layer back (scrub colour). */
+const oasisGreen = 0.85;
 /** How far full birch copse wears the meadow toward leaf-litter earth. */
 const birchEarth = 0.35;
 /**
@@ -430,6 +433,17 @@ export function generateTile(
 					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
 					height - bilinear(lattice.height),
 				);
+				if (riverSquared) {
+					const oasis = oasisWeight(
+						bilinear(ochreWeights),
+						Math.sqrt(riverSquared[at] as number),
+						height - bilinear(lattice.height),
+					);
+					if (oasis > 0) {
+						worn *= 1 - oasis * oasisGreen;
+						bed *= 1 - oasis;
+					}
+				}
 				if (mesa > 0) {
 					worn *= 1 - mesa;
 					bed = Math.max(bed, mesa * mesaBed);

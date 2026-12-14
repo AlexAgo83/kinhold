@@ -68,7 +68,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** Ground side only: the earth layer comes up by 35 percent of the patch, a little leaf litter under the future trees.
 - **Not covered.** No birch trees (no model, the dressing is untouched), no captures. One golden checksum moved (a Lanternfell tile with a little Thistlewake weight at its edge).
 
-## Two more to come
+## Dry wash oasis (M-2281)
+
+- **Where.** The Ochre Steps' river beds on low ground: within 20 m of the river's line, fading out by 40 m, on ground no more than 1 m over its surroundings (gone by 3 m), times the Ochre Steps' weight (`oasisWeight`).
+- **The ground.** The meadow layer comes back by 85 percent and the pebbles thin out: a green scrub band along the dry bed.
+- **Not covered.** No acacias (no model), no water found by digging, no captures; no golden tile lies on an oasis, so no checksum moved.
+
+## One more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -88,7 +94,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 7. **Mesa tops (built, see above).** On the flat high ground between the ravine fields, bare red stone with dry grass and few thorns; wide views. Reads the height over the ravine fields' floor.
 8. **Badlands (built, see above).** On the soft slopes at the steps' feet, grey and ochre striped clay, gullies, no plants; reads slope and height bands.
-9. **Dry wash oasis.** Where a dry river bed of the Ochre Steps crosses low ground, a line of acacias and green scrub; water found by digging. Reads the river distance as the willows do.
+9. **Dry wash oasis (built, see above).** Where a dry river bed of the Ochre Steps crosses low ground, a line of acacias and green scrub; water found by digging. Reads the river distance as the willows do.
 
 ### Thistlewake
 
