@@ -99,9 +99,9 @@ export function peoplePanel(translator: Translator) {
 			const count = camp.series[year * stepsPerYear] as number;
 			const height = (count / peak) * (chartHeight - 4);
 			context.fillRect(
-				(year / years) * chartWidth,
+				(year / span) * chartWidth,
 				chartHeight - height,
-				1,
+				Math.max(1, chartWidth / span),
 				height,
 			);
 		}
