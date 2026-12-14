@@ -14,6 +14,9 @@ import { saltTint } from "./salt-tint";
 import { faceGround, fixGroundBump, groundFlag } from "./world-handedness";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
+/** How far the colour multipliers go to white under full snow. */
+const snowLift = 0.5;
+
 export type GroundMix = (x: number, z: number) => [number, number, number];
 
 const texture = (name: string, scene: Scene, tiles: number) => {
@@ -96,8 +99,8 @@ export function buildFordGround(
 		const [sr, sg, sb] = saltTint(alpha, scale);
 		if (alpha < 255)
 			salted.push({ at: index * 4 + 2, chain: tint.b * b, alpha });
-		// Under snow the colour multipliers give way to white, so the snow is not tinted green by the meadow's chain.
-		const white = tile?.snow?.(x, z) ?? 0;
+		// Under snow the colour multipliers give way to white (half way: a full white blows the exposure out on a flat snowfield), so the snow is not tinted green by the meadow's chain.
+		const white = snowLift * (tile?.snow?.(x, z) ?? 0);
 		const lift = (value: number) => value + (1 - value) * white;
 		colors.push(
 			lift(tint.r * r * sr),

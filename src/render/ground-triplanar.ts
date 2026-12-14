@@ -82,8 +82,8 @@ return texture2D(map,above);
 const layerBlend =
 	"baseColor.rgb=mix(diffuse2Color.rgb,diffuse3Color.rgb,baseColor.b);";
 /** Snow's colour at mid grain, and how far the pebble photograph's grain moves it. */
-const snowWhite = [0.88, 0.9, 0.95] as const;
-const snowGrain = 0.3;
+const snowWhite = [0.62, 0.64, 0.68] as const;
+const snowGrain = 0.25;
 
 /**
  * The terrain shader with Lanternfell's snow (sub-biome.ts, M-2248) as a fourth layer over the three photographs:
