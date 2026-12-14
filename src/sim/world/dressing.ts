@@ -64,6 +64,9 @@ export const speciesKinds = [
 	"lichen",
 	"marram",
 	"iris",
+	"heather",
+	"poppy",
+	"cornflower",
 ] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
@@ -170,6 +173,10 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	lichen: [1.8, 0, 0, 0],
 	marram: [0, 1.8, 0, 0],
 	iris: [0, 1.2, 0, 1.0],
+	// Heather under the pines and on Thistlewake's slopes, and Thistlewake's poppies and cornflowers in drifts.
+	heather: [1.0, 0, 0, 0.8],
+	poppy: [0, 0, 0, 1.6],
+	cornflower: [0, 0, 0, 1.4],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */

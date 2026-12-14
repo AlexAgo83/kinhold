@@ -107,6 +107,9 @@ const speciesModels = (
 		"lichen_01",
 		"marram_01",
 		"iris_01",
+		"heather_01",
+		"poppy_01",
+		"cornflower_01",
 	] as const
 ).map(
 	(id) =>
@@ -114,7 +117,7 @@ const speciesModels = (
 			id,
 			category: "flora",
 			output: `assets/ford/flora/${id}.glb`,
-			source: `${repository}/tools/animation/${id.startsWith("willow") || id.startsWith("thistle") ? "flora_thistlewake" : id.startsWith("reed") || id.startsWith("birch") ? "flora_wetland" : /^(juniper|statice|yucca|gorse)/.test(id) ? "flora_biomes" : /^(cottongrass|lichen|marram|iris)/.test(id) ? "flora_lot1" : "flora_species"}.py`,
+			source: `${repository}/tools/animation/${id.startsWith("willow") || id.startsWith("thistle") ? "flora_thistlewake" : id.startsWith("reed") || id.startsWith("birch") ? "flora_wetland" : /^(juniper|statice|yucca|gorse)/.test(id) ? "flora_biomes" : /^(cottongrass|lichen|marram|iris)/.test(id) ? "flora_lot1" : /^(heather|poppy|cornflower)/.test(id) ? "flora_lot2" : "flora_species"}.py`,
 			author: "Kinfall contributors",
 			license: `${repository}/LICENSE`,
 		}) satisfies StudioModel,
