@@ -53,10 +53,13 @@ LOOKS = {
 }
 
 
+GLOVE_CUFF, GLOVE_FLARE = 0.07, 0.004  # how far up the forearm the glove's cuff reaches, and how far it flares at its edge
+
+
 # Garments made from the bare body: the bones whose faces they cover, how far out they sit, and their cloth.
 # The skin under them is hidden, so they sit just off it, under the pack garments and bracers.
 SHELLS = {
-    "gloves": (("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"), 0.001, (0.07, 0.04, 0.025)),
+    "gloves": (("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"), 0.0018, (0.07, 0.04, 0.025)),
     "shirt": (("spine_", "clavicle_", "upperarm_", "lowerarm_"), 0.0005, (0.40, 0.32, 0.20)),
 }
 
@@ -152,13 +155,26 @@ def shell(body, name, bones, offset, colour, hidden_under=None):
     owners = dominant(body)
     material = wool(name, colour) if name == "shirt" else cloth(name, colour)
     pieces = []
+    cuff, palms = set(), None
+    if name == "gloves":
+        from mathutils.kdtree import KDTree  # a glove has a cuff: the forearm faces within GLOVE_CUFF of the hand, flaring
+
+        centres = [p.center for p in body.data.polygons if owners[p.index].startswith(bones)]
+        palms = KDTree(len(centres))
+        for n, centre in enumerate(centres):
+            palms.insert(centre, n)
+        palms.balance()
+        cuff = {p.index for p in body.data.polygons if owners[p.index].startswith("lowerarm_") and palms.find(p.center)[2] < GLOVE_CUFF}
     for suffix, wanted in hidden_under or (("", bones),):
         piece = body.copy()
         piece.data = body.data.copy()
         bpy.context.scene.collection.objects.link(piece)
-        keep_faces(piece, lambda f, wanted=wanted: owners[f.index].startswith(wanted))
+        keep_faces(piece, lambda f, wanted=wanted: owners[f.index].startswith(wanted) or f.index in cuff)
         for v in piece.data.vertices:
-            v.co += v.normal * offset
+            reach = offset
+            if palms is not None:
+                reach += GLOVE_FLARE * min(1.0, palms.find(v.co)[2] / GLOVE_CUFF) ** 1.5
+            v.co += v.normal * reach
         piece.data.materials.clear()
         piece.data.materials.append(material)
         piece.name = piece.data.name = f"garment-{name}{suffix}"
