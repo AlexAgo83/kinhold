@@ -1,0 +1,51 @@
+import { expect, test } from "vitest";
+import {
+	pineDensityUnder,
+	pineSizeUnder,
+	snowLine,
+	snowShare,
+	snowWeight,
+} from "./sub-biome";
+
+test("the snow grows with height, from none well under the line to full well over it", () => {
+	let last = 0;
+	for (let height = snowLine - 200; height <= snowLine + 200; height += 20) {
+		const share = snowShare(7, 3000, 12000, height);
+		expect(share).toBeGreaterThanOrEqual(last);
+		last = share;
+	}
+	expect(snowShare(7, 3000, 12000, snowLine - 200)).toBe(0);
+	expect(snowShare(7, 3000, 12000, snowLine + 200)).toBe(1);
+});
+
+test("a crest holds snow lower than even ground at the same height", () => {
+	const height = snowLine - 40;
+	expect(snowShare(7, 3000, 12000, height, 8)).toBeGreaterThan(
+		snowShare(7, 3000, 12000, height, 0),
+	);
+});
+
+test("the snow is a weight inside Lanternfell: none where the biome has none, and it fades with the biome", () => {
+	const high = snowLine + 300;
+	expect(snowWeight(7, 3000, 12000, 0, high)).toBe(0);
+	expect(snowWeight(7, 3000, 12000, 0.5, high)).toBe(0.5);
+	expect(snowWeight(7, 3000, 12000, 1, high)).toBe(1);
+});
+
+test("the same point gives the same snow, and the seed moves the line", () => {
+	const height = snowLine;
+	expect(snowShare(7, 3100, 12400, height)).toBe(
+		snowShare(7, 3100, 12400, height),
+	);
+	const shares = new Set(
+		[1, 2, 3, 4, 5].map((seed) => snowShare(seed, 3100, 12400, height)),
+	);
+	expect(shares.size).toBeGreaterThan(1);
+});
+
+test("the pines thin and shrink under snow, and stay as they were without it", () => {
+	expect(pineDensityUnder(0)).toBe(1);
+	expect(pineSizeUnder(0)).toBe(1);
+	expect(pineDensityUnder(1)).toBeLessThan(0.5);
+	expect(pineSizeUnder(1)).toBeLessThan(0.7);
+});

@@ -60,6 +60,7 @@ type Reply =
 			heights: ArrayBuffer;
 			pixels: ArrayBuffer;
 			water?: ArrayBuffer;
+			snow?: ArrayBuffer;
 	  }
 	| { id: number; error: string };
 

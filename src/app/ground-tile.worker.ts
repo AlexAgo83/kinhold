@@ -18,10 +18,12 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
 		const pixels = rendererMix(tile.pixels).buffer as ArrayBuffer;
 		// The rivers' water levels ride along where a river reaches the tile (tile-field.ts).
 		const water = tile.water?.buffer as ArrayBuffer | undefined;
-		self.postMessage(
-			{ id, heights, pixels, water },
-			{ transfer: water ? [heights, pixels, water] : [heights, pixels] },
-		);
+		// And Lanternfell's snow where the tile has some (sub-biome.ts).
+		const snow = tile.snow?.buffer as ArrayBuffer | undefined;
+		const transfer = [heights, pixels];
+		if (water) transfer.push(water);
+		if (snow) transfer.push(snow);
+		self.postMessage({ id, heights, pixels, water, snow }, { transfer });
 	} catch (error) {
 		self.postMessage({ id, error: String(error) });
 	}

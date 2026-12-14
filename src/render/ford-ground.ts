@@ -14,6 +14,9 @@ import { saltTint } from "./salt-tint";
 import { faceGround, fixGroundBump, groundFlag } from "./world-handedness";
 
 /** Weights of the three ground layers: meadow, trodden earth, riverbed pebbles. */
+/** How far the colour multipliers go to white under full snow. */
+const snowLift = 0.85;
+
 export type GroundMix = (x: number, z: number) => [number, number, number];
 
 const texture = (name: string, scene: Scene, tiles: number) => {
@@ -49,6 +52,11 @@ export function buildFordGround(
 		water?: (x: number, z: number) => number;
 		/** The alpha byte of the generated ground blend at a point (see salt-tint.ts). */
 		salt?: (x: number, z: number) => number;
+		/**
+		 * Lanternfell's snow at a point, from 0 to 1 (sub-biome.ts). The shader draws the snow from the blend map's
+		 * alpha (ground-triplanar.ts); here the colour multipliers give way to white under it.
+		 */
+		snow?: (x: number, z: number) => number;
 		/** The biome's ground colour multiplier at a point (see biome-light.ts). */
 		tint?: (x: number, z: number) => readonly [number, number, number];
 	},
@@ -91,7 +99,15 @@ export function buildFordGround(
 		const [sr, sg, sb] = saltTint(alpha, scale);
 		if (alpha < 255)
 			salted.push({ at: index * 4 + 2, chain: tint.b * b, alpha });
-		colors.push(tint.r * r * sr, tint.g * g * sg, tint.b * b * sb, 1);
+		// Under snow the colour multipliers give way to white (not all the way: a full white blew the exposure out on a flat snowfield), so the snow is not tinted green by the meadow's chain.
+		const white = snowLift * (tile?.snow?.(x, z) ?? 0);
+		const lift = (value: number) => value + (1 - value) * white;
+		colors.push(
+			lift(tint.r * r * sr),
+			lift(tint.g * g * sg),
+			lift(tint.b * b * sb),
+			1,
+		);
 		return index;
 	};
 	const edgeSteps = patch?.edgeSteps ?? 1;

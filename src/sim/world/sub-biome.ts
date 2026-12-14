@@ -1,0 +1,74 @@
+import { valueNoise } from "./noise";
+
+/**
+ * Sub-biomes (docs/design/sub-biomes.md): a weight inside its biome, from 0 to 1, read like the biome weights. A
+ * point's share of a sub-biome is its biome's weight times the sub-biome's own share there, so a sub-biome fades
+ * out with its biome at the border and never shows outside it. Pure functions of (seed, position, height): the
+ * exact operations of the determinism kit only, no trigonometry.
+ *
+ * The pilot is Lanternfell's snowy ridges: snow above a snow line that the seed's noise moves a little, and lower
+ * on the crests, where the ground stands over its surroundings.
+ */
+
+/** The height the snow starts at on even ground, in metres: about the upper fifth of Lanternfell on most seeds. */
+export const snowLine = 420;
+/** The snow line moves this far up or down across the highland, in slow cells of `lineCell` metres. */
+const lineWobble = 30;
+const lineCell = 900;
+/** The snow thickens from nothing to full over this height, in metres, centred on the line. */
+const snowFade = 120;
+/** A crest standing this far over its surroundings (the fine relief over the coarse ground) brings the line down by `crestDrop`. */
+const crestRise = 6;
+const crestDrop = 60;
+const snowLayer = 941;
+
+const clamp01 = (value: number) => (value <= 0 ? 0 : value >= 1 ? 1 : value);
+
+/** A smooth step from 0 to 1, without trigonometry. */
+const smooth = (value: number) => {
+	const t = clamp01(value);
+	return t * t * (3 - 2 * t);
+};
+
+/**
+ * The share of Lanternfell's snowy ridges at a point, from 0 to 1, before the biome weight: `height` is the ground
+ * there in metres and `crest` how far it stands over the coarse ground round it (0 where only the coarse ground is known).
+ */
+export function snowShare(
+	seed: number,
+	x: number,
+	y: number,
+	height: number,
+	crest = 0,
+): number {
+	const wobble =
+		lineWobble *
+		(2 * valueNoise(seed, snowLayer, x / lineCell, y / lineCell) - 1);
+	const drop = crestDrop * clamp01(crest / crestRise);
+	const line = snowLine + wobble - drop;
+	return smooth((height - line) / snowFade + 0.5);
+}
+
+/** The snow weight of a point: Lanternfell's weight there times the snow's share. */
+export function snowWeight(
+	seed: number,
+	x: number,
+	y: number,
+	lantern: number,
+	height: number,
+	crest = 0,
+): number {
+	if (lantern <= 0) return 0;
+	return lantern * snowShare(seed, x, y, height, crest);
+}
+
+/** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
+const snowPineDensity = 0.35;
+const snowPineSize = 0.6;
+
+/** The pines' density multiplier at a snow weight. */
+export const pineDensityUnder = (snow: number) =>
+	1 - (1 - snowPineDensity) * clamp01(snow);
+/** The pines' size multiplier at a snow weight. */
+export const pineSizeUnder = (snow: number) =>
+	1 - (1 - snowPineSize) * clamp01(snow);

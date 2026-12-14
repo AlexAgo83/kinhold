@@ -37,6 +37,7 @@ import {
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { nearestRiverPoint } from "./start-river";
+import { snowWeight } from "./sub-biome";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -112,6 +113,11 @@ export type GeneratedTile = {
 	 * in metres and the distance to the river's line, in pairs (NaN level where no river is near).
 	 */
 	water?: Float32Array;
+	/**
+	 * Lanternfell's snow (sub-biome.ts), one byte a sample (0 none, 255 full), in the order of `heights`: only on a
+	 * tile where some sample has snow. Kept apart from `pixels`, so a tile without snow is byte for byte what it was.
+	 */
+	snow?: Uint8Array;
 };
 
 /** The spacing of the water levels of a tile, in metres: the step of the renderer's water sheets. */
@@ -284,6 +290,11 @@ export function generateTile(
 	const heights = new Uint16Array(grid * grid);
 	const pixels = new Uint8Array(grid * grid * 4);
 	const salty = lattice.profileActive[saltProfile] === true;
+	// Lanternfell's snowy ridges (sub-biome.ts): the fine ground over the coarse ground is the crest that lowers the line.
+	const lanternWeights = lattice.profileActive[lanternProfile]
+		? (lattice.profileWeight[lanternProfile] as Float64Array)
+		: undefined;
+	let snow: Uint8Array | undefined;
 	const shore = nearSea(seed, originX, originY);
 	const run = spacing * 2;
 	// Thistlewake's weight on the lattice: read once where it is the same over the whole tile (the usual case).
@@ -354,10 +365,20 @@ export function generateTile(
 					: Math.max(255 - blue - red, 0);
 			pixels[index * 4 + 2] = blue;
 			pixels[index * 4 + 3] = salty ? packSalt(salt.crust, salt.pool) : 255;
+			if (lanternWeights) {
+				const lantern = bilinear(lanternWeights);
+				const crest = height - bilinear(lattice.height);
+				const share = snowWeight(seed, x, y, lantern, height, crest);
+				const byte = Math.floor(share * 255 + 0.5);
+				if (byte > 0) {
+					snow ??= new Uint8Array(grid * grid);
+					snow[index] = byte;
+				}
+			}
 		}
 	}
 	options.mark?.("ground");
-	return { heights, pixels, water };
+	return snow ? { heights, pixels, water, snow } : { heights, pixels, water };
 }
 
 /**
