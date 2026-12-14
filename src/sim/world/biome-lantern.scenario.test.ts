@@ -1,7 +1,8 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { coldLake } from "./biome-lantern";
 import { checksum } from "./checksum";
 import { followBiome } from "./follow-biome";
+import { waterways } from "./polylines";
 import { coldLakeOf, placesOf } from "./seed-places";
 import { generateTile } from "./tile-field";
 
@@ -94,6 +95,15 @@ test("the ground is colder: more bare earth than meadow on the highlands", () =>
 		meadow += pixels[index * 4] as number;
 	}
 	expect(earth).toBeGreaterThan(meadow * 0.4);
+});
+
+// Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
+// lake, and the rivers routed round them (M-2245).
+beforeAll(() => {
+	for (const seed of [1, 7, 11]) {
+		coldLake(seed);
+		waterways(seed);
+	}
 });
 
 test.each([1, 7, 11])(

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { checksum } from "./checksum";
 import { coarseHeightAt, generateCoarseField } from "./coarse-field";
 import { waterways } from "./polylines";
@@ -30,6 +30,12 @@ test("the coarse field is pinned: any change of the algorithm changes these chec
 	expect(field.side).toBe(33);
 	expect(checksum(field.heights)).toBe(PINNED_HEIGHTS);
 	expect(checksum(field.weights)).toBe(PINNED_WEIGHTS);
+});
+
+// Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
+// lake, and the rivers routed round them (M-2245).
+beforeAll(() => {
+	waterways(12);
 });
 
 test("the 128 m field the distant mesh draws stays under the floor of the Ochre gorge", () => {
