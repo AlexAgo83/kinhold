@@ -30,7 +30,7 @@ const layerBorder = 86;
 const layerWobble = 87;
 
 /** A monotonic stand-in for the angle: 0 east, 1 north, 2 west, 3 south, 4 east again. */
-export function pseudoAngle(dx: number, dy: number): number {
+function pseudoAngle(dx: number, dy: number): number {
 	const ratio = dx / (Math.abs(dx) + Math.abs(dy) || 1);
 	return dy >= 0 ? 1 - ratio : 3 + ratio;
 }
@@ -242,18 +242,6 @@ export function ringLand(ring: Ring, seed = ring.seed): Record<Outer, number> {
  */
 export const oneLand = 0.8;
 const cache = new Map<number, Ring>();
-
-/** The middle of a biome's sector in a ring, as a pseudo-angle. */
-export function sectorMiddle(ring: Ring, biome: Outer): number {
-	const index = ring.order.indexOf(biome);
-	return ((ring.borders[index] as number) + sectorSpan(ring, index) / 2) % 4;
-}
-
-/** How far apart two pseudo-angles are round the circle, from 0 to 2. */
-export function angleApart(a: number, b: number): number {
-	const gap = (((a - b) % 4) + 4) % 4;
-	return Math.min(gap, 4 - gap);
-}
 
 /** A ring whose first border is at `start`, each of its first two sectors widened until it holds today's land. */
 function fitted(
