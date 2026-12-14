@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { REAL_MILLISECONDS_PER_HOUR } from "../src/sim/game-clock";
-import { biomeStarts } from "./capture-biome-walk";
+import { biomeStarts, seededStart } from "./capture-biome-walk";
 import {
 	frameTimes,
 	reloadAt,
@@ -46,8 +46,8 @@ export async function biomeLookShots(
 	if (which && which in waterSpots)
 		return waterShots(page, canvas, shot, face, which);
 	const biome = (which ?? "lantern") as keyof typeof biomeStarts;
-	const start = biomeStarts[biome];
-	if (!start) throw new Error(`Unknown biome ${which}`);
+	if (!biomeStarts[biome]) throw new Error(`Unknown biome ${which}`);
+	const start = await seededStart(canvas, biome, "biome-look");
 	await timed(`biome-look ${biome} save`, () => saveFromMenu(page));
 	await timed(`biome-look ${biome} reload`, () =>
 		reloadAt(page, start.x, { feet: true, north: start.y }),
