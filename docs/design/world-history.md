@@ -107,6 +107,26 @@ Slice 1 touches `src/sim/world` (fields) and the live berry and game code; slice
 
 The look of a hamlet, a town and a ruin, with the rules for signs of age, is in [World history: what the places look like](world-history-places.md).
 
+## Slice 1: resource fields and the Studio History layer
+
+Built in M-2311. Code: `src/sim/world/resource-fields.ts` (the fields), `src/app/world-history-layer.ts` (the layer), `tools/capture-history.ts` (the captures).
+
+- **Fields.** Game, berries, herbs, water, wood and stone on the 256 x 256 grid of 128 m cells. A cell's capacity comes from the biome weights, the height (nothing above 600 m), the nearness to a river and a slow patch noise. Its level is `max(0, capacity x season share - deficit)`, with the season shares and the regrowth rates per field in the source. Taking from a cell adds to its deficit, and only cells with a deficit are stepped. One step is one season; four make a year.
+- **Studio.** The World tab has a History layer: a field choice, a year slider from 0 to 1000, a season choice, play and pause at x1, x10 and x50 years per second, a reading of the cell under the pointer (level, best level of the season, capacity), and a hunting-pressure test: click a cell, switch the pressure on, and scrub the years to see the cell and its eight neighbours fall and settle. Later slices add their layers over the same slider.
+- **Measured** (Node, seed 11, `CHECK` lines of `resource-fields.scenario.test.ts`): building every capacity of the plan takes 650 to 770 ms on the dev machine and 2.2 s on the CI runner with the rivers built cold (the runner failed the first version of the scenario test on that); 4000 steps with 40 cells under pressure take 18 to 37 ms. The tests therefore build a 48 by 48 window (58 ms) with the rivers warmed once, and `resourceFields(seed, area)` builds only a window; the whole plan is built once when the Studio opens the layer. A Studio capture run on the GPU worker takes about 1.5 minutes. The capacity checksum of seed 11 is pinned.
+- **Seen** (captures on seed 11, summer, light theme): the berries gather in Thistlewake and along the rivers, the game spreads over the meadows and the steppe. Under the test hunters the chosen cell settles near 47 percent of its capacity (696 of 1465 at year 60), about a third below the unhunted level, with the patch visibly paler.
+
+![Game, year 100](world-history/history-game-100-light.png)
+![Berries, year 100](world-history/history-berries-100-light.png)
+![Hunting pressure, year 0](world-history/history-game-hunt-0-light.png)
+![Hunting pressure, year 60](world-history/history-game-hunt-60-light.png)
+
+**Not done in this slice**
+- The live game does not read these fields yet: its berry bushes, game and herb pickups are unchanged. This is the next piece of work on the fields.
+- The capacity does not use the sub-biomes yet, only the biome weights, the height, the river and the patch noise.
+- The captures are summer only; the seasons were checked by unit tests (berries peak in autumn and are gone in winter), not by frames.
+- The hunting toggle works but does not show a pressed state.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

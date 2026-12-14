@@ -83,6 +83,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/wild-cells.ts](../src/app/wild-cells.ts) +test
 - [src/app/world-field.ts](../src/app/world-field.ts) +test +scenario
 - [src/app/world-frame.ts](../src/app/world-frame.ts)
+- [src/app/world-history-layer.ts](../src/app/world-history-layer.ts)
 - [src/app/world-legend.ts](../src/app/world-legend.ts) +test
 - [src/app/world-map-camera-draw.ts](../src/app/world-map-camera-draw.ts)
 - [src/app/world-map-camera.ts](../src/app/world-map-camera.ts) +test
@@ -275,6 +276,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/world/macro-relief.ts](../src/sim/world/macro-relief.ts) +test
 - [src/sim/world/noise.ts](../src/sim/world/noise.ts)
 - [src/sim/world/polylines.ts](../src/sim/world/polylines.ts) +test +scenario
+- [src/sim/world/resource-fields.ts](../src/sim/world/resource-fields.ts) +test +scenario
 - [src/sim/world/river-beds.test.ts](../src/sim/world/river-beds.test.ts)
 - [src/sim/world/river-route.ts](../src/sim/world/river-route.ts)
 - [src/sim/world/river-sources.ts](../src/sim/world/river-sources.ts) +test
@@ -423,6 +425,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/capture-generated-tile.ts](../tools/capture-generated-tile.ts)
 - [tools/capture-handedness.ts](../tools/capture-handedness.ts)
 - [tools/capture-helmet.ts](../tools/capture-helmet.ts)
+- [tools/capture-history.ts](../tools/capture-history.ts)
 - [tools/capture-horizon.ts](../tools/capture-horizon.ts)
 - [tools/capture-hunt.ts](../tools/capture-hunt.ts)
 - [tools/capture-mass.ts](../tools/capture-mass.ts)
