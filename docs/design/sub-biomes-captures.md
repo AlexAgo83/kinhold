@@ -84,3 +84,14 @@ Two changes in `tile-field.ts`: the dunes' pale layer now varies in contour band
 - **High frame**: the scroll does not raise the camera in the feet view, so `-high` equals the normal frame. A real aerial view needs the scenario to move the camera (a saved camera in `reloadAt`), as the walk scenarios do.
 
 Not solved: dunes and creeks still do not read as such from a foot-level view; the next step is an aerial frame by a saved camera, then tuning bands and creek width on it.
+
+## Cottongrass, lichen, marram grass and marsh iris (M-2299)
+
+One plant for each of four sub-biomes, built by `tools/animation/flora_lot1.py` and planted where the sub-biome's share function says (cottongrass: `bogShare`, lichen: `screeShare`, marram: `duneShare`, iris: `creekShare` in Saltmeadow and `floodShare` in Thistlewake, all read from the coarse ground in `dressing.ts`). Frames: `plants-11-07..10-plant-*.png` (seed 11).
+
+- **Cottongrass**: white cotton-headed clumps beside the bog tarn; reads, but sparse in the frame (the bog is small).
+- **Lichen**: first build was small dark teal patches, unreadable; lightened and enlarged, it now shows as pale grey-green crusts on the scree slope. Still small from a distance, as lichen is.
+- **Marram grass**: tall straw-coloured tufts over the dune and shallows; the best of the four.
+- **Marsh iris**: big green fans with yellow flowers on the flood meadow; close in look to the gorse (both are green clumps with yellow), so a later pass could give the iris blue-violet flowers.
+
+The capture search for these kinds takes the best point of the planting weight; the lichen needs a slope up to 0.8 and the pine filter now applies only to the juniper frame.

@@ -239,6 +239,10 @@ const plants: readonly [string, SpeciesKind, string][] = [
 	["statice", "statice", "saltmeadow"],
 	["yucca", "yucca", "ochre-steps"],
 	["gorse", "gorse", "thistlewake"],
+	["cottongrass", "cottongrass", "lanternfell"],
+	["lichen", "lichen", "lanternfell"],
+	["marram", "marram", "saltmeadow"],
+	["iris", "iris", "saltmeadow"],
 ];
 
 function plantPoint(seed: number, kind: SpeciesKind): Point {
@@ -248,11 +252,15 @@ function plantPoint(seed: number, kind: SpeciesKind): Point {
 		for (let y = -22000; y <= 22000; y += 320) {
 			const weights = biomeWeightsAt(seed, x, y);
 			const at = probe(seed, x, y, weights);
-			if (at.height < seaLevel + 6 || at.slope > 0.15 || dressing.blocked(x, y))
+			if (
+				at.height < seaLevel + 6 ||
+				at.slope > (kind === "lichen" ? 0.8 : 0.15) ||
+				dressing.blocked(x, y)
+			)
 				continue;
 			const here = dressing.at(x, y);
 			// A frame with a pine at the camera's feet hides the plant: keep to open ground.
-			if (here.pine > 0.8) continue;
+			if (kind === "juniper" && here.pine > 0.8) continue;
 			const score = here[kind] / dressing.peak[kind];
 			if (score > best.score) best = { x, y, score };
 		}
