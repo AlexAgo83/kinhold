@@ -49,6 +49,9 @@ const kinds: Record<string, DressingKind> = {
 	lichen_01: "lichen",
 	marram_01: "marram",
 	iris_01: "iris",
+	heather_01: "heather",
+	poppy_01: "poppy",
+	cornflower_01: "cornflower",
 };
 
 /** The kinds that belong to one biome only (the renderer may import only the simulation's types). */
@@ -69,6 +72,9 @@ const species: Record<SpeciesKind, true> = {
 	lichen: true,
 	marram: true,
 	iris: true,
+	heather: true,
+	poppy: true,
+	cornflower: true,
 };
 
 /** Whether a kind is one biome's own species, absent wherever no dressing is given. */

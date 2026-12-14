@@ -27,7 +27,14 @@ test("a biome's own species is absent from other biomes and grows deep in its ow
 			if (kind === "willow" || kind === "thistle") {
 				expect(at).toBeGreaterThan(0.9);
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
-			} else if (kind === "birch" || kind === "gorse" || kind === "iris") {
+			} else if (
+				kind === "birch" ||
+				kind === "gorse" ||
+				kind === "iris" ||
+				kind === "heather" ||
+				kind === "poppy" ||
+				kind === "cornflower"
+			) {
 				// The birch copses are patches: none at some points, never over the peak.
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
 			} else expect(at).toBeLessThan(0.05);
