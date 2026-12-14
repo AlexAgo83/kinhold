@@ -186,6 +186,23 @@ export function duneWeight(
 	return salt <= 0 ? 0 : salt * duneShare(seed, x, y, aboveSea);
 }
 
+/** The reed marsh lies between these distances from a river's line, in metres: damp ground beside the bed, fading out. */
+const reedNear = 6;
+const reedFar = 45;
+
+/** The share of Saltmeadow's reed marsh at a point, from 0 to 1, before the biome weight: a band along a river (`distance` to its line, metres). */
+export function reedShare(distance: number): number {
+	return (
+		smooth((distance - reedNear) / 6) *
+		(1 - smooth((distance - (reedFar - 15)) / 15))
+	);
+}
+
+/** The reed marsh weight of a point: Saltmeadow's weight times the band's share. */
+export function reedWeight(salt: number, distance: number): number {
+	return salt <= 0 ? 0 : salt * reedShare(distance);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

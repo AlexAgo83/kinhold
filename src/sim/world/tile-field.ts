@@ -43,6 +43,7 @@ import {
 	bogWeight,
 	duneWeight,
 	mesaWeight,
+	reedWeight,
 	screeWeight,
 	snowWeight,
 } from "./sub-biome";
@@ -58,6 +59,8 @@ const badGrey = 0.85;
 const mesaBed = 0.75;
 /** How far full dune belt takes the pale pebble layer (sand). */
 const duneBed = 0.9;
+/** How far full reed marsh wears the meadow to damp dark earth. */
+const reedEarth = 0.8;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -439,6 +442,16 @@ export function generateTile(
 					y,
 					height - seaLevel,
 				);
+				if (riverSquared) {
+					const reed = reedWeight(
+						bilinear(lattice.profileWeight[saltProfile] as Float64Array),
+						Math.sqrt(riverSquared[at] as number),
+					);
+					if (reed > 0) {
+						worn += (1 - worn) * reed * reedEarth;
+						bed *= 1 - reed;
+					}
+				}
 				if (dune > 0) {
 					worn *= 1 - dune;
 					bed = Math.max(bed, dune * duneBed);

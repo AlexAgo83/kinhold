@@ -44,7 +44,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The meadow wears away and the pale pebble layer comes up to 0.9: pale sand ridges.
 - **Not covered.** No marram grass, no wind side, no captures; none of the golden tiles of the scenario tests lies in a dune, so no checksum moved (a test shows the ridges exist).
 
-## Six more to come
+## Reed marsh (M-2276)
+
+- **Where.** Saltmeadow's ground along a river: from 6 m to 45 m from the river's line (a smooth step in, a fade out over the last 15 m), times Saltmeadow's weight (`reedWeight`). The distance is the one the tile generator already computes for the river bed.
+- **The ground.** The meadow wears to the earth layer by up to 80 percent and the pebbles thin out: damp dark earth beside the water.
+- **Not covered.** No reeds (no model), no standing-water edge (only rivers), no slowing or hiding of the company, no captures; no golden tile lies in a marsh, so no checksum moved.
+
+## Five more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -56,7 +62,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 ### Saltmeadow
 
-4. **Reed marsh.** Along the lagoon's and the rivers' edges, tall reeds over damp earth; the company walks slower and is hidden. Reads the distance to standing water and rivers.
+4. **Reed marsh (built, see above).** Along the lagoon's and the rivers' edges, tall reeds over damp earth; the company walks slower and is hidden. Reads the distance to standing water and rivers.
 5. **Dune belt (built, see above).** Near the coast (`nearSea`), pale sand ridges with marram grass; reads the distance to the shore and the wind's side.
 6. **Tidal creeks.** Shallow channels across the flats near the pan, wet mud and glasswort; a grid of thin water lines in the ground's alpha.
 

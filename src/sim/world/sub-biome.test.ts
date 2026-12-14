@@ -11,6 +11,8 @@ import {
 	mesaWeight,
 	pineDensityUnder,
 	pineSizeUnder,
+	reedShare,
+	reedWeight,
 	screeShare,
 	screeWeight,
 	snowLine,
@@ -106,4 +108,11 @@ test("dunes lie on low land near the sea and are a weight inside Saltmeadow", ()
 	expect(duneShare(7, 100, 100, 0)).toBe(0);
 	expect(duneShare(7, 100, 100, 40)).toBe(0);
 	expect(duneWeight(0, 7, 100, 100, 5)).toBe(0);
+});
+
+test("the reed marsh is a band along a river inside Saltmeadow", () => {
+	expect(reedShare(0)).toBe(0);
+	expect(reedShare(15)).toBe(1);
+	expect(reedShare(60)).toBe(0);
+	expect(reedWeight(0, 15)).toBe(0);
 });
