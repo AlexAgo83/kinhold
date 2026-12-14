@@ -683,6 +683,15 @@ export async function startRegionScene(
 					false,
 				);
 		},
+		/** Puts the chosen members on a ground point at once, held to the ground the tiles cover (the history playthrough). */
+		placeAt(point: MapPoint, chosen: readonly number[]) {
+			const held = {
+				x: clamp(point.x, extent.min, extent.max),
+				y: clamp(point.y, extent.min, extent.max),
+			};
+			for (const index of chosen) members[index]?.place(held);
+			return held;
+		},
 		/** The developer's teleport: puts the chosen members on the ground point under a screen point at once. */
 		teleportTo(screen: MapPoint, chosen: readonly number[]) {
 			const pointer = ray(screen);

@@ -123,6 +123,20 @@ export function regionHistory(deps: {
 		views(): ResidentView[] {
 			return [...groups.values()].flatMap(({ residents }) => residents.views());
 		},
+		/** The settlements the history handed over, nearest to a point first: where a test or a map looks. */
+		nearestTo(at: MapPoint): { camp: number; at: MapPoint } | undefined {
+			let best: { camp: number; at: MapPoint } | undefined;
+			let away = Number.POSITIVE_INFINITY;
+			for (const { camp, cell } of settlements) {
+				const place = pointOf(cell);
+				const d = Math.hypot(place.x - at.x, place.y - at.y);
+				if (d < away) {
+					away = d;
+					best = { camp, at: place };
+				}
+			}
+			return best;
+		},
 		/** The camps whose people are characters now, for what draws their places. */
 		materialised: () => [...groups.keys()],
 		/** What the save keeps: a delta from another history version as it was, else the kills of this play, or nothing. */
