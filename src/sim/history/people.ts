@@ -25,14 +25,9 @@ export const roleNames = [
 	"elder",
 ] as const;
 type Role = (typeof roleNames)[number];
-export const causes = ["alive", "age", "hunger", "fight", "left"] as const;
+const causes = ["alive", "age", "hunger", "fight", "left"] as const;
 export type Cause = (typeof causes)[number];
-export const skillNames = [
-	"hunting",
-	"gathering",
-	"crafting",
-	"fighting",
-] as const;
+const skillNames = ["hunting", "gathering", "crafting", "fighting"] as const;
 const skillCount = skillNames.length;
 
 /** The most people one camp's history holds, born or founding; later births are dropped. */
