@@ -43,6 +43,7 @@ import {
 	birchWeight,
 	bogWeight,
 	creekWeight,
+	darkWeight,
 	duneWeight,
 	floodWeight,
 	mesaWeight,
@@ -69,6 +70,8 @@ const reedEarth = 0.8;
 const floodMeadow = 0.9;
 /** How far a full tidal creek wears the ground to wet mud (the earth layer). */
 const creekMud = 0.95;
+/** How far full dark pine hollows darken the ground (the earth layer under the trees). */
+const darkEarth = 0.3;
 /** How far a full oasis brings the green meadow layer back (scrub colour). */
 const oasisGreen = 0.85;
 /** How far full birch copse wears the meadow toward leaf-litter earth. */
@@ -411,6 +414,8 @@ export function generateTile(
 				if (screeByte > 0) {
 					bed = Math.max(bed, screeHere * screeBed);
 				}
+				const darkHere = darkWeight(lantern, height);
+				if (darkHere > 0) worn += (1 - worn) * darkHere * darkEarth;
 				const bogHere = bogWeight(
 					lantern,
 					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
