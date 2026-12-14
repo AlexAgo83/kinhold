@@ -89,6 +89,31 @@ export function screeWeight(
 	return lantern * screeShare(slope, crest) * (1 - clamp01(snow));
 }
 
+/** A hollow this deep under its surroundings (the fine ground under the coarse ground, in metres) is full bog; the share starts at `bogFrom`. */
+const bogFrom = 1;
+const bogDepth = 5;
+/** Ground steeper than this (rise over run) drains and holds no bog. */
+const bogSlope = 0.12;
+
+/**
+ * The share of Lanternfell's tarns and peat bog at a point, from 0 to 1, before the biome weight: in hollows of the
+ * high ground (`crest` negative, as the snow reads it) on gentle ground (`slope`).
+ */
+export function bogShare(slope: number, crest = 0): number {
+	return smooth((-crest - bogFrom) / bogDepth) * (1 - smooth(slope / bogSlope));
+}
+
+/** The bog weight of a point: Lanternfell's weight there times the bog's share; snow and scree take the ground first (`taken`, 0 to 1). */
+export function bogWeight(
+	lantern: number,
+	slope: number,
+	crest = 0,
+	taken = 0,
+): number {
+	if (lantern <= 0) return 0;
+	return lantern * bogShare(slope, crest) * (1 - clamp01(taken));
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

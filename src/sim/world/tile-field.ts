@@ -37,11 +37,13 @@ import {
 import { gradedHeight, gradeWeight } from "./road-grade";
 import { packSalt } from "./salt-ground";
 import { nearestRiverPoint } from "./start-river";
-import { screeWeight, snowWeight } from "./sub-biome";
+import { bogWeight, screeWeight, snowWeight } from "./sub-biome";
 import { biomeIds } from "./world-plan";
 
 /** How far full scree takes the pebble layer: a little more than plain rock (ground-rock.ts), grey loose stone. */
 const screeBed = 0.95;
+/** How far full bog wears the meadow to dark wet earth. */
+const bogEarth = 0.9;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -375,6 +377,16 @@ export function generateTile(
 				const screeByte = Math.floor(screeHere * 255 + 0.5);
 				if (screeByte > 0) {
 					bed = Math.max(bed, screeHere * screeBed);
+				}
+				const bogHere = bogWeight(
+					lantern,
+					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+					crest,
+					Math.max(snowHere, screeHere),
+				);
+				if (bogHere > 0) {
+					worn += (1 - worn) * bogHere * bogEarth;
+					bed *= 1 - bogHere;
 				}
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
