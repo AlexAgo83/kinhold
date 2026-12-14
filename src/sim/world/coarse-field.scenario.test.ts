@@ -34,8 +34,11 @@ test("the coarse field is pinned: any change of the algorithm changes these chec
 
 // Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
 // lake, and the rivers routed round them (M-2245).
+// The gorge test's seed-wide work (its waterways and its 128 m field) is built here, outside the test's budget.
+let gorgeField: ReturnType<typeof generateCoarseField> | undefined;
 beforeAll(() => {
 	waterways(12);
+	gorgeField = generateCoarseField(12, 4);
 });
 
 test("the 128 m field the distant mesh draws stays under the floor of the Ochre gorge", () => {
@@ -43,7 +46,7 @@ test("the 128 m field the distant mesh draws stays under the floor of the Ochre 
 	// above the 32 m ground along the river, or the distant mesh covers the gorge (M-2001).
 	// Seed 12 lays the Ochre Steps on the Great river's southern course, as the fixed plan did (M-2245).
 	const seed = 12;
-	const field = generateCoarseField(seed, 4);
+	const field = gorgeField ?? generateCoarseField(seed, 4);
 	const decode = (value: number) =>
 		field.range.min + value * ((field.range.max - field.range.min) / 65535);
 	const segments = waterways(seed).rivers.segments;

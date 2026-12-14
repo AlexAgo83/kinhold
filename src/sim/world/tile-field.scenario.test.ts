@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { ravineFieldsOf } from "./biome-ochre";
 import { checksum } from "./checksum";
 import { followBiome } from "./follow-biome";
@@ -34,6 +34,23 @@ function fixedFullTile(): Tile {
 	fullTile ??= generateTile(7, 8, 0, undefined, { thistleProfile: false });
 	return fullTile;
 }
+
+/** The river tiles of the swim test, by seed. */
+const swimTiles = [
+	// Seed 1019014744 at tile 5, 3 is the reported river, where the coarse level rode 5 to 10 m over the water.
+	[1019014744, 5, 3],
+	[11, 4, 1],
+	// The seed's own biome layout (M-2245) moved seed 7's start river off tile 4, 1.
+	[7, 5, 2],
+] as const;
+
+// The full tile and each swim seed's waterways, places and river beds are built here, outside the tests' budget: a
+// CI runner takes about twice the local time, and these tests sat at the 2 s mark.
+beforeAll(() => {
+	fixedFullTile();
+	for (const [seed, tx, ty] of swimTiles)
+		startWaterAt(seed, tx * 1024, ty * 1024);
+});
 
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
@@ -245,13 +262,7 @@ test("ravines cut deep canyons in a ravine field and leave the plateau outside i
 });
 
 test("the swim surface is the drawn river's level, not the coarse ground's (M-2242)", () => {
-	// Seed 1019014744 at tile 5, 3 is the reported river, where the coarse level rode 5 to 10 m over the water.
-	for (const [seed, tx, ty] of [
-		[1019014744, 5, 3],
-		[11, 4, 1],
-		// The seed's own biome layout (M-2245) moved seed 7's start river off tile 4, 1.
-		[7, 5, 2],
-	] as const) {
+	for (const [seed, tx, ty] of swimTiles) {
 		const water = generateTile(seed, tx, ty, SPACING).water;
 		const side = 1024 / 8 + 1;
 		let samples = 0;
