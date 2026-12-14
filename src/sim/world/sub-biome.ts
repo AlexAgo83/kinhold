@@ -203,6 +203,29 @@ export function reedWeight(salt: number, distance: number): number {
 	return salt <= 0 ? 0 : salt * reedShare(distance);
 }
 
+/** The flood meadows lie between these distances from the river's line, in metres, on ground no higher than `floodRise` over its surroundings. */
+const floodNear = 8;
+const floodFar = 90;
+const floodRise = 1.5;
+
+/** The share of Thistlewake's flood meadows at a point, from 0 to 1, before the biome weight: low ground along a river (`distance` to its line, `crest` as the snow reads it). */
+export function floodShare(distance: number, crest = 0): number {
+	return (
+		smooth((distance - floodNear) / 8) *
+		(1 - smooth((distance - (floodFar - 30)) / 30)) *
+		(1 - smooth((crest - floodRise) / 2))
+	);
+}
+
+/** The flood meadow weight of a point: Thistlewake's weight times the band's share. */
+export function floodWeight(
+	meadow: number,
+	distance: number,
+	crest = 0,
+): number {
+	return meadow <= 0 ? 0 : meadow * floodShare(distance, crest);
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;

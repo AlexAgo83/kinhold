@@ -50,7 +50,13 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The ground.** The meadow wears to the earth layer by up to 80 percent and the pebbles thin out: damp dark earth beside the water.
 - **Not covered.** No reeds (no model), no standing-water edge (only rivers), no slowing or hiding of the company, no captures; no golden tile lies in a marsh, so no checksum moved.
 
-## Five more to come
+## Flood meadows (M-2277)
+
+- **Where.** Thistlewake's low ground along a river: 8 m to 90 m from its line (a fade over the last 30 m), on ground no more than 1.5 m over its surroundings (gone by 3.5 m), times Thistlewake's weight (`floodWeight`).
+- **The ground.** The meadow layer comes to 90 percent and the pebbles thin out: lush green grass.
+- **Not covered.** No extra flowers or willows (the dressing is not touched), no captures; no golden tile lies in a flood meadow, so no checksum moved.
+
+## Four more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
@@ -74,7 +80,7 @@ Each is one weight inside its biome, made the same way. Ordered by biome, not by
 
 ### Thistlewake
 
-10. **Flood meadows.** On the low ground along the Great river, lush green grass and flowers, willows; the hay meadows of the farmers. Reads the river distance and the height over the bed.
+10. **Flood meadows (built, see above).** On the low ground along the Great river, lush green grass and flowers, willows; the hay meadows of the farmers. Reads the river distance and the height over the bed.
 11. **Birch copses.** On the rolling higher ground of the core, small birch woods in patches; reads a slow patch noise with the height.
 
 ## Checks

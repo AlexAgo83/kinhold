@@ -7,6 +7,8 @@ import {
 	bogWeight,
 	duneShare,
 	duneWeight,
+	floodShare,
+	floodWeight,
 	mesaShare,
 	mesaWeight,
 	pineDensityUnder,
@@ -115,4 +117,12 @@ test("the reed marsh is a band along a river inside Saltmeadow", () => {
 	expect(reedShare(15)).toBe(1);
 	expect(reedShare(60)).toBe(0);
 	expect(reedWeight(0, 15)).toBe(0);
+});
+
+test("flood meadows are low ground along a river inside Thistlewake", () => {
+	expect(floodShare(0)).toBe(0);
+	expect(floodShare(30)).toBe(1);
+	expect(floodShare(30, 6)).toBe(0);
+	expect(floodShare(200)).toBe(0);
+	expect(floodWeight(0, 30)).toBe(0);
 });
