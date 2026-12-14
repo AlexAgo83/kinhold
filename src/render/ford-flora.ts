@@ -20,6 +20,7 @@ import {
 import { sways, swayWithWind } from "./flora-sway";
 // Registers the glTF loader the plant models need, whichever scene builds the flora.
 import "./model-assets";
+import { fertilityGrid } from "./flora-fertility";
 import { baseFootprint, seatPlant } from "./ford-flora-seat";
 import { fordPlants } from "./ford-plants";
 import { seeded } from "./terrain";
@@ -200,6 +201,30 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 		const x0 = col * chunk;
 		const z0 = row * chunk;
 		let instances = 0;
+		// One fertility field for all the plants of the chunk (flora-fertility.ts): read the ground on a 4 m grid.
+		const fertile = fertilityGrid(x0, z0, chunk, 4, (x, z) => {
+			const here = site.height(x, z);
+			const slope =
+				Math.hypot(
+					site.height(x + 6, z) - site.height(x - 6, z),
+					site.height(x, z + 6) - site.height(x, z - 6),
+				) / 12;
+			const ring =
+				(site.height(x + 40, z) +
+					site.height(x - 40, z) +
+					site.height(x, z + 40) +
+					site.height(x, z - 40)) /
+				4;
+			return {
+				river: Math.min(
+					site.river(x, z),
+					site.dressing?.riverDistance(x, z) ?? Number.POSITIVE_INFINITY,
+				),
+				slope,
+				crest: here - ring,
+				meadow: site.mix(x, z)[0],
+			};
+		});
 		const dressed = site.dressing?.at(x0 + chunk / 2, z0 + chunk / 2);
 		for (const [p, model] of models.entries()) {
 			if (only !== undefined && p !== only) continue;
@@ -211,8 +236,11 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				Math.hypot(x0 + chunk / 2 - centre.x, z0 + chunk / 2 - centre.z) > 150
 			)
 				continue;
+			// The base vegetation (grass, flowers, weeds, shrubs of the meadow) grows a quarter as thick as it did (M-2307: halved, then halved again on the operator's screen).
+			const basePlant = !plant.tree && !isSpecies(plantKind(plant.id));
 			const density =
 				(plant.ground ? plant.density * 0.125 : plant.density) *
+				(basePlant ? 0.25 : 1) *
 				finishScale("vegetation");
 			const perChunk = density * chunk * chunk;
 			const tries =
@@ -257,7 +285,11 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 					continue;
 				if (
 					seeded(col * 7 + i, row * 11 + i, p * 19 + 4) >
-					plant.where(x, z) * keepChance(i, tries, weight, peak)
+					plant.where(x, z) *
+						keepChance(i, tries, weight, peak) *
+						(plant.tree
+							? 0.55 + 0.45 * fertile(x, z)
+							: 0.04 + 0.96 * fertile(x, z))
 				)
 					continue;
 				const r = seeded(i, col * 31 + row, p * 23 + 5);
