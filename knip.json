@@ -1,7 +1,7 @@
 {
 	"entry": [
 		"tools/{bench-region,bench-scenes,bench-world-tile,biome-relief,figure-captures,flora-density,road-slope,thistlewake-profile}.mjs",
-		"tools/{check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
+		"tools/{biome-layout-render,check-version,generate-map,generate-ui-tokens,scan-secrets,world-map-render}.mjs",
 		"tools/gpu-guard.ts",
 		"tools/{border-grade,coast-grade,road-grade,road-profile,rock-share,seabed-share,start-check,world-top}.ts"
 	],
