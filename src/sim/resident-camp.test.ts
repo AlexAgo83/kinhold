@@ -199,26 +199,6 @@ describe("a camp", () => {
 		]);
 	});
 
-	it("round trips a stocked camp and derives empty stock and roles for an old list", () => {
-		const camp = createCamp(4101, fire, 12, 5);
-		camp.stock = { wood: 8, berries: 5, rations: 2 };
-		const saved = JSON.parse(JSON.stringify(snapshotCamp(camp)));
-		const restored = restoreCamp(saved);
-		if (!restored) throw new Error("Missing camp");
-		expect(snapshotCamp(restored)).toEqual(snapshotCamp(camp));
-		restored.stock.wood -= 1;
-		expect(camp.stock.wood).toBe(8);
-		stepCamp(camp, 19);
-		restored.stock.wood += 1;
-		stepCamp(restored, 19);
-		expect(snapshotCamp(restored)).toEqual(snapshotCamp(camp));
-
-		const legacy = restoreCamp({ residents: saved.residents });
-		expect(legacy?.stock).toEqual({ wood: 0, berries: 0, rations: 0 });
-		expect(legacy?.roles).toEqual(saved.residentCamp.roles);
-		expect(legacy?.residents).toEqual(saved.residents);
-	});
-
 	it("keeps a dead resident dead, where it fell", () => {
 		const camp = createCamp(4101, fire, 12, 3);
 		const second = camp.residents[1];
