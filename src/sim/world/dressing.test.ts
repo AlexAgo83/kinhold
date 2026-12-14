@@ -25,14 +25,20 @@ test("a biome's own species is absent from other biomes and grows deep in its ow
 			if (kind === "willow" || kind === "thistle") {
 				expect(at).toBeGreaterThan(0.9);
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
-			} else if (kind === "birch" || kind === "gorse") {
+			} else if (kind === "birch" || kind === "gorse" || kind === "iris") {
 				// The birch copses are patches: none at some points, never over the peak.
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
 			} else expect(at).toBeLessThan(0.05);
 		}
 	// Far in Saltmeadow only its own glasswort grows.
 	for (const kind of speciesKinds)
-		if (kind !== "glasswort" && kind !== "reed" && kind !== "statice")
+		if (
+			kind !== "glasswort" &&
+			kind !== "reed" &&
+			kind !== "statice" &&
+			kind !== "marram" &&
+			kind !== "iris"
+		)
 			expect(dressing.at(...planned(15200, -4200))[kind]).toBeLessThan(0.05);
 	// Deep in Lanternfell the pines grow at least as thickly as the shared trees.
 	const lantern = dressing.at(...planned(-6000, 14000));
@@ -113,4 +119,18 @@ test("reeds and birches grow only inside their sub-biomes' dressing, never on th
 	}
 	expect(dressing.at(...planned(15200, -4200)).birch).toBeLessThan(0.05);
 	expect(dressing.at(0, 0).reed).toBeLessThan(0.05);
+});
+
+test("the sub-biome plants stay in their own biome and never pass the peak", () => {
+	const lantern = dressing.at(...planned(-6000, 14000));
+	const ochre = dressing.at(...planned(-6000, -12000));
+	const salt = dressing.at(...planned(15200, -4200));
+	for (const kind of ["cottongrass", "lichen", "marram", "iris"] as const) {
+		expect(ochre[kind]).toBeLessThan(0.05);
+		for (const at of [lantern, salt])
+			expect(at[kind]).toBeLessThanOrEqual(dressing.peak[kind]);
+	}
+	// Cottongrass and lichen are Lanternfell's, marram and iris Saltmeadow's (and the iris Thistlewake's).
+	expect(salt.cottongrass + salt.lichen).toBeLessThan(0.05);
+	expect(lantern.marram + lantern.iris).toBeLessThan(0.05);
 });

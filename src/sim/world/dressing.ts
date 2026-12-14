@@ -1,4 +1,5 @@
 import { biomeWeightsAt, coarseHeightAt } from "./coarse-field";
+import { seaLevel } from "./island";
 import { valueNoise } from "./noise";
 import {
 	riverDistanceSquared,
@@ -8,11 +9,16 @@ import {
 import {
 	birchRise,
 	birchShare,
+	bogShare,
+	creekShare,
 	darkWeight,
+	duneShare,
+	floodShare,
 	pineDensityOver,
 	pineDensityUnder,
 	pineSizeUnder,
 	reedShare,
+	screeShare,
 	snowWeight,
 } from "./sub-biome";
 import { standingWater } from "./waters";
@@ -54,6 +60,10 @@ export const speciesKinds = [
 	"statice",
 	"yucca",
 	"gorse",
+	"cottongrass",
+	"lichen",
+	"marram",
+	"iris",
 ] as const;
 type SharedKind = (typeof dressingKinds)[number];
 export type SpeciesKind = (typeof speciesKinds)[number];
@@ -81,6 +91,25 @@ export type Dressing = {
 };
 
 const lanternId = biomeIds.indexOf("lanternfell");
+const saltId = biomeIds.indexOf("saltmeadow");
+const thistleId = biomeIds.indexOf("thistlewake");
+
+/** The coarse ground at a point: its height, its slope (rise over run over 60 m) and how far it stands over its surroundings. */
+function coarseGround(seed: number, x: number, y: number) {
+	const h = (dx: number, dy: number) =>
+		coarseHeightAt(seed, x + dx, y + dy, biomeWeightsAt(seed, x + dx, y + dy));
+	const height = h(0, 0);
+	const slope = Math.hypot(h(60, 0) - height, h(0, 60) - height) / 60;
+	const ring =
+		(h(150, 0) +
+			h(-150, 0) +
+			h(0, 150) +
+			h(0, -150) +
+			h(105, 105) +
+			h(-105, -105)) /
+		6;
+	return { height, slope, crest: height - ring };
+}
 
 const row = (
 	grass: number,
@@ -134,6 +163,11 @@ const species: Record<SpeciesKind, readonly number[]> = {
 	statice: [0, 1.4, 0, 0],
 	yucca: [0, 0, 0.9, 0],
 	gorse: [0, 0, 0, 1.0],
+	// One plant for each of the sub-biomes of M-2299: the bog, the scree, the dunes and the creeks and flood meadows.
+	cottongrass: [1.6, 0, 0, 0],
+	lichen: [1.8, 0, 0, 0],
+	marram: [0, 1.8, 0, 0],
+	iris: [0, 1.2, 0, 1.0],
 };
 
 /** The patchiness runs between these multipliers, in cells of `patchSize` metres. */
@@ -210,6 +244,29 @@ export function createDressing(seed: number): Dressing {
 				out.reed *= reedShare(Math.sqrt(riverDistanceSquared(waters, x, y)));
 			}
 			if (out.birch > 0) out.birch *= birchShare(seed, x, y, birchRise + 1.5);
+			// The sub-biomes' own plants: each follows its share function, read from the coarse ground at the point.
+			const lanternHere = biome[lanternId] as number;
+			const saltHere = biome[saltId] as number;
+			const thistleHere = biome[thistleId] as number;
+			if (lanternHere > 0 || saltHere > 0 || thistleHere > 0) {
+				const ground = coarseGround(seed, x, y);
+				out.cottongrass *= bogShare(ground.slope, ground.crest);
+				out.lichen *= screeShare(ground.slope, ground.crest);
+				out.marram *= duneShare(seed, x, y, ground.height - seaLevel);
+				waters ??= waterways(seed);
+				const river = Math.sqrt(riverDistanceSquared(waters, x, y));
+				const irisPatch = patch(
+					dressingKinds.length + speciesKinds.indexOf("iris"),
+				);
+				out.iris =
+					irisPatch *
+					(saltHere *
+						(species.iris[saltId] as number) *
+						creekShare(seed, x, y, ground.height - seaLevel) +
+						thistleHere *
+							(species.iris[thistleId] as number) *
+							floodShare(river, ground.crest));
+			}
 			// Lanternfell's snowy ridges thin the pines.
 			if (out.pine > 0) out.pine *= pineDensityUnder(snowAt(x, y, biome));
 			// And its dark pine hollows, in the valleys under the snow line, thicken them.
