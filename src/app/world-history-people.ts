@@ -87,7 +87,15 @@ export function peoplePanel(translator: Translator) {
 		let peak = 1;
 		for (const count of camp.series) if (count > peak) peak = count;
 		context.fillStyle = "#6a8f3a";
-		for (let year = 0; year < years; year++) {
+		// The chart spans the camp's life (at least a century), not always the whole thousand years.
+		const span =
+			camp.extinctStep >= 0
+				? Math.min(
+						years,
+						Math.max(100, Math.ceil(camp.extinctStep / stepsPerYear) + 10),
+					)
+				: years;
+		for (let year = 0; year < span; year++) {
 			const count = camp.series[year * stepsPerYear] as number;
 			const height = (count / peak) * (chartHeight - 4);
 			context.fillRect(
@@ -99,12 +107,12 @@ export function peoplePanel(translator: Translator) {
 		}
 		const x = Math.min(
 			chartWidth - 1,
-			(step / (years * stepsPerYear)) * chartWidth,
+			(step / (span * stepsPerYear)) * chartWidth,
 		);
 		context.fillStyle = "#9a3a1a";
 		context.fillRect(x, 0, 1.5, chartHeight);
 		const living = camp.series[Math.min(step, camp.series.length - 1)] ?? 0;
-		summary.textContent = `${msg("historyAlive")} ${living} · ${msg("historyPeak")} ${peak}${camp.extinctStep >= 0 ? ` · ${msg("historyExtinct")} ${msg("historyYear")} ${Math.floor(camp.extinctStep / stepsPerYear)}` : ""}`;
+		summary.textContent = `${msg("historyAlive")} ${living} · ${msg("historyPeak")} ${peak}${camp.extinctStep >= 0 ? ` · ${msg("historyExtinct")} ${Math.floor(camp.extinctStep / stepsPerYear)}` : ""}`;
 		const entries = biography(camp, person).filter(
 			(entry) => entry.step <= step,
 		);
