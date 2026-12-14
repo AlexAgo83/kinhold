@@ -80,30 +80,26 @@ export type ResourceFields = {
 const clamp01 = (value: number) => (value <= 0 ? 0 : Math.min(value, 1));
 
 /** The capacities of every cell of the grid: a pure function of the seed, computed once. */
-export type FieldWindow = {
+export type FieldArea = {
 	column: number;
 	row: number;
 	size: number;
 };
 
 /**
- * The capacities of the cells of a window of the grid (the whole grid by default); the others stay empty. A test or a
+ * The capacities of the cells of an area of the grid (the whole grid by default); the others stay empty. A test or a
  * view that needs a few cells does not pay for the whole plan.
  */
 export function resourceFields(
 	seed: number,
-	window: FieldWindow = { column: 0, row: 0, size: fieldSide },
+	area: FieldArea = { column: 0, row: 0, size: fieldSide },
 ): ResourceFields {
 	const capacity = Object.fromEntries(
 		fieldKinds.map((kind) => [kind, new Uint16Array(fieldCells)]),
 	) as Record<FieldKind, Uint16Array>;
 	const waters = waterways(seed);
-	for (let row = window.row; row < window.row + window.size; row++)
-		for (
-			let column = window.column;
-			column < window.column + window.size;
-			column++
-		) {
+	for (let row = area.row; row < area.row + area.size; row++)
+		for (let column = area.column; column < area.column + area.size; column++) {
 			const x = planMinX + (column + 0.5) * fieldCell;
 			const y = planMinY + (row + 0.5) * fieldCell;
 			const weights = biomeWeightsAt(seed, x, y);

@@ -12,17 +12,17 @@ import {
 
 const PINNED = -1285508275;
 
-const window = { column: 100, row: 100, size: 48 };
+const area = { column: 100, row: 100, size: 48 };
 
 describe("resource fields over a whole history", () => {
-	// The rivers of the seed are built once and shared: the window below then measures the fields alone.
+	// The rivers of the seed are built once and shared: the area below then measures the fields alone.
 	beforeAll(() => {
 		waterways(11);
 	});
 
-	it("builds a window of seed 11 to a pinned checksum", () => {
+	it("builds a area of seed 11 to a pinned checksum", () => {
 		const t0 = performance.now();
-		const fields = resourceFields(11, window);
+		const fields = resourceFields(11, area);
 		const build = performance.now() - t0;
 		let sum = 0;
 		for (const kind of fieldKinds)
@@ -30,13 +30,13 @@ describe("resource fields over a whole history", () => {
 				sum =
 					(Math.imul(sum, 31) + (fields.capacity[kind][cell] as number)) | 0;
 		console.log(
-			`CHECK resource-fields window of ${window.size * window.size} cells ${build.toFixed(0)} ms, checksum ${sum}`,
+			`CHECK resource-fields area of ${area.size * area.size} cells ${build.toFixed(0)} ms, checksum ${sum}`,
 		);
 		expect(sum).toBe(PINNED);
 	});
 
 	it("steps 1000 years with hunting pressure on a few cells", () => {
-		const fields = resourceFields(11, window);
+		const fields = resourceFields(11, area);
 		const state = createFieldState(fields);
 		const cells: number[] = [];
 		for (let cell = 0; cell < fieldCells && cells.length < 40; cell++)
