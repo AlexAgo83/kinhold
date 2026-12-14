@@ -37,6 +37,7 @@ A person in the history is a **record**, a few dozen bytes in typed arrays:
 - role: the standing assignment its camp gave it (hunter, gatherer, guard, cook, leather, builder, trader, chief), and a short list of the roles it held before;
 - skills: the live game's skills as small integers, grown by practice as in the live rules;
 - ties: its kin, its camp's grudges and debts it holds, one allegiance (a faction, or none);
+- life: the step it was born (a founder or a newcomer is drawn at an age), and its age, which rises every year of the run and is fixed at the hand-over to the live game;
 - fate: alive, dead (and the step and cause), or gone (left the region).
 
 The record carries enough to draw a full character from its seed on demand, and enough **biography** to read back: "founded Rushford in year 212, hunter, killed raiding the Gleaners in year 240". A person with a role in a notable event keeps a few event marks; the rest fade to a count.
@@ -56,6 +57,15 @@ Tiers (camp, hamlet, village, town, city) are names for what exists, never thres
 ### 4. Factions
 
 Each person holds an opinion on the Seals (keep them shut, open them, take what leaks, stay out). A settlement takes the opinion most of its people hold; the four factions (the Latch, the Prisers, the Gleaners, the Furrow) are the gathering of places that think alike. Alliances, tributes and wars between them are decided by the same step rules at the scale of places; an empire is a faction that holds many places for a long time. None of it is placed: it is whatever the run produced.
+
+## Ageing and births
+
+Decision (operator, 2026-12-14): **during the history run people are born, age and die; in the live game they stay ageless** (the rule of 2026-12-10 in npc-life.md holds there).
+
+- **Births** come from stable, fed camps: a camp with surplus food, shelter for the season and pairs of adult members has children at a rate that falls as the camp nears what its site can feed. A child is a record that grows into the camp's roles. A starving or beaten camp has none.
+- **Ageing**: a year adds a year of age; strength and skills follow the life (a young person learns fast, an old one slips from the heavy trades to teaching, keeping or advising), and an adult's role changes with age and with the camp's needs.
+- **Death**: a death risk that rises with age joins hunger, wounds and fights, so generations succeed one another and a town outlives its founders. A dead person stays dead, with the cause and the step.
+- **The hand-over**: at the arrival step every living person is frozen at their age; from then on nobody ages and nobody is born in the live game. The player meets the survivors of a society that lived: the old and the young are both there, and no one gets older while the player plays. Newcomers at the edges renew the population as before.
 
 ## Compute budget
 
@@ -97,8 +107,7 @@ Slice 1 touches `src/sim/world` (fields) and the live berry and game code; slice
 
 ## Open questions
 
-1. **Ageing and births (needs the operator).** npc-life.md records two decisions of 2026-12-10: nobody is born and nobody ages, newcomers renew the population. A thousand years of that means the same few people live a thousand years unless hunger or violence takes them, and "a town grew" can only mean people arrived. Options: keep it (a town is its newcomers; history is a story of arrivals and deaths in conflict); or let the **history run** age and breed people while the live game keeps people ageless, so the player meets the survivors of a living society; or allow births and ageing everywhere.
-2. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
-3. **Season and warmth**: how winters set the shelter and wood a camp needs, which drives most decline.
-4. **How much of the biography the player can read**: ruins, graves, a chronicle, a town's own telling, or only what people say.
-5. **Whether the player's arrival year is fixed or chosen**, and whether a shorter history can be picked for a faster start.
+1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
+2. **Season and warmth**: how winters set the shelter and wood a camp needs, which drives most decline.
+3. **How much of the biography the player can read**: ruins, graves, a chronicle, a town's own telling, or only what people say.
+4. **Whether the player's arrival year is fixed or chosen**, and whether a shorter history can be picked for a faster start.
