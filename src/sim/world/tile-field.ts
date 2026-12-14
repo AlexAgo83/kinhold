@@ -65,8 +65,8 @@ const badGrey = 0.85;
 const mesaBed = 0.75;
 /** How far full dune belt takes the pale pebble layer (sand). */
 const duneBed = 0.6;
-/** The ripple of the dunes' pale layer: radians of the sine a metre of height (a band about 1.6 m tall). */
-const duneRipple = 4;
+/** The height of one ripple band of the dunes' pale layer, in metres (a triangle wave: no trigonometry in the simulation). */
+const duneBand = 1.6;
 /** Past these distances from a river's line the reed marsh and the flood meadows are zero (sub-biome.ts): skipped before the work. */
 const reedReach = 45;
 const floodReach = 90;
@@ -478,8 +478,8 @@ export function generateTile(
 				if (dune > 0) {
 					worn *= 1 - dune;
 					// Ripples: the pale layer in contour bands of the dune's height, so the ridges read at human height.
-					const ripple =
-						0.72 + 0.28 * Math.sin((height - seaLevel) * duneRipple);
+					const band = ((height - seaLevel) / duneBand) % 1;
+					const ripple = 0.72 + 0.28 * Math.abs(2 * band - 1);
 					bed = Math.max(bed, dune * duneBed * ripple);
 				}
 			}
