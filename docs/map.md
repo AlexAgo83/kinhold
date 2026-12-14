@@ -92,6 +92,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/world-map-image.ts](../src/app/world-map-image.ts) +test +scenario
 - [src/app/world-map-reveal.scenario.test.ts](../src/app/world-map-reveal.scenario.test.ts)
 - [src/app/world-map-session.ts](../src/app/world-map-session.ts)
+- [src/app/world-map-subbiomes.ts](../src/app/world-map-subbiomes.ts) +test
 - [src/app/world-map-view.ts](../src/app/world-map-view.ts) +test
 - [src/app/world-map.ts](../src/app/world-map.ts) +test
 - [src/app/world-reading.ts](../src/app/world-reading.ts)
@@ -372,6 +373,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/ui/studio-library.ts](../src/ui/studio-library.ts)
 - [src/ui/studio-slots.ts](../src/ui/studio-slots.ts) +test
 - [src/ui/studio-transport.ts](../src/ui/studio-transport.ts)
+- [src/ui/sub-biome-legend.ts](../src/ui/sub-biome-legend.ts)
 - [src/ui/tokens.css](../src/ui/tokens.css) +test
 - [src/ui/update-notice.css](../src/ui/update-notice.css)
 - [src/ui/view-line.ts](../src/ui/view-line.ts) +test
