@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { windAt } from "../src/render/world-wind";
 import { beltsStudioShots } from "./capture-belts";
+import { biomeLayoutShots } from "./capture-biome-layout";
 import { biomeWalkShots } from "./capture-biome-walk";
 import { bodyShots } from "./capture-body";
 import { bootsGameShots, bootsStudioShots } from "./capture-boots";
@@ -105,6 +106,7 @@ const moving = [
 	"road-bed",
 	"biome-walk",
 	"biome-look",
+	"biome-layout",
 	"horizon",
 	"shore",
 	"river-steps",
@@ -144,6 +146,7 @@ async function startGame(page: Page) {
 			"road-bed",
 			"biome-walk",
 			"biome-look",
+			"biome-layout",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -163,7 +166,9 @@ async function startGame(page: Page) {
 			scenario === "resident" ||
 			scenario === "resident-keeping"
 				? 17
-				: scenario === "biome-walk" || scenario === "biome-look"
+				: scenario === "biome-walk" ||
+						scenario === "biome-look" ||
+						scenario === "biome-layout"
 					? 7
 					: scenario === "salt-night" || scenario === "biome-light"
 						? 12
@@ -205,6 +210,7 @@ async function startGame(page: Page) {
 			"road-bed",
 			"biome-walk",
 			"biome-look",
+			"biome-layout",
 			"horizon",
 			"shore",
 			"river-steps",
@@ -223,6 +229,17 @@ async function startGame(page: Page) {
 			localStorage.setItem(
 				"kinfall.settings",
 				JSON.stringify({ ...stored, pauseOnFight: false }),
+			);
+		});
+	// The biome layout shows the whole Broad on the map (the developer setting).
+	if (scenario === "biome-layout")
+		await page.addInitScript(() => {
+			const stored = JSON.parse(
+				localStorage.getItem("kinfall.settings") ?? "{}",
+			);
+			localStorage.setItem(
+				"kinfall.settings",
+				JSON.stringify({ ...stored, revealMap: true }),
 			);
 		});
 	if (scenario === "dev-view")
@@ -851,6 +868,14 @@ const scenarios: Record<
 		walkBroadShots(page, canvas, shot, () => faceEast(page, canvas)),
 	"biome-walk": (page, canvas, shot) =>
 		biomeWalkShots(
+			page,
+			canvas,
+			shot,
+			() => faceEast(page, canvas),
+			scenarioArg,
+		),
+	"biome-layout": (page, canvas, shot) =>
+		biomeLayoutShots(
 			page,
 			canvas,
 			shot,
