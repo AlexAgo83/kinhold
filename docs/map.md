@@ -220,6 +220,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/field-orders.ts](../src/sim/field-orders.ts) +test
 - [src/sim/field-training.ts](../src/sim/field-training.ts)
 - [src/sim/game-clock.ts](../src/sim/game-clock.ts) +test
+- [src/sim/history/camp-sites.ts](../src/sim/history/camp-sites.ts)
 - [src/sim/history/camp.ts](../src/sim/history/camp.ts) +test +scenario
 - [src/sim/history/delta.ts](../src/sim/history/delta.ts) +test
 - [src/sim/history/faction.ts](../src/sim/history/faction.ts) +scenario
