@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { fordPlants } from "../render/ford-plants";
 import { createDressing } from "../sim/world/dressing";
-import { fordPlants } from "./ford-plants";
 
 /**
  * The flowers' ceilings, in candidates per hectare at the thickest dressing (ceiling times the dressing's peak
