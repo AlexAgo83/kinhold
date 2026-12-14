@@ -236,11 +236,11 @@ export async function prepareFordFlora(scene: Scene, site: FloraSite) {
 				Math.hypot(x0 + chunk / 2 - centre.x, z0 + chunk / 2 - centre.z) > 150
 			)
 				continue;
-			// The base vegetation (grass, flowers, weeds, shrubs of the meadow) grows half as thick as it did (M-2307).
+			// The base vegetation (grass, flowers, weeds, shrubs of the meadow) grows a quarter as thick as it did (M-2307: halved, then halved again on the operator's screen).
 			const basePlant = !plant.tree && !isSpecies(plantKind(plant.id));
 			const density =
 				(plant.ground ? plant.density * 0.125 : plant.density) *
-				(basePlant ? 0.5 : 1) *
+				(basePlant ? 0.25 : 1) *
 				finishScale("vegetation");
 			const perChunk = density * chunk * chunk;
 			const tries =
