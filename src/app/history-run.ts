@@ -10,6 +10,8 @@ export function startHistory(
 	onProgress: (progress: HistoryProgress) => void,
 	onDone: (done: HistoryDone) => void,
 ) {
+	// A page without workers (a unit test) has no history to live.
+	if (typeof Worker === "undefined") return () => {};
 	const worker = new Worker(new URL("./history-worker.ts", import.meta.url), {
 		type: "module",
 	});

@@ -13,6 +13,7 @@ import {
 	type ResidentView,
 	type ResidentWorld,
 } from "../sim/resident";
+import type { Camp } from "../sim/resident-camp";
 import {
 	type CampEvent,
 	createCamp,
@@ -97,6 +98,8 @@ export function regionResidents(deps: {
 	world?: ResidentWorld;
 	/** How many residents a new camp holds, drawn from the world seed by the game; one by default. */
 	size?: number;
+	/** A camp already built, for people who are not the company's own camp (the history's settlements); it wins over the saved one. */
+	camp?: Camp;
 	/** The saved camp and the optional resident from older saves. */
 	saved?: unknown;
 	savedOlder?: unknown;
@@ -115,6 +118,7 @@ export function regionResidents(deps: {
 	changed?: (event: CampEvent, fire: MapPoint) => void;
 }) {
 	const camp =
+		deps.camp ??
 		restoreCamp(deps.saved, deps.savedOlder) ??
 		(deps.site
 			? createCamp(seed, deps.site, deps.hours(), deps.size ?? 1)

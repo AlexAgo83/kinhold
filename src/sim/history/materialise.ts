@@ -3,7 +3,8 @@ import type { FieldProfile } from "../field-character";
 import { maximumCondition } from "../field-character";
 import type { NpcGear } from "../npc";
 import { seededRandom } from "../random";
-import { ageOf, type CampHistory, roleNames } from "./people";
+import type { PersonRecord } from "./live";
+import { roleNames } from "./people";
 
 /**
  * A record near the player becomes a full character (docs/design/world-history.md, slice 6): a profile, a body, gear
@@ -48,18 +49,17 @@ const gearOf = (role: string): NpcGear[] => {
 const clamp = (value: number, low: number, high: number) =>
 	Math.max(low, Math.min(high, value));
 
-/** The character of person `person` of a camp's record, at the step the record has reached. */
-export function materialise(
-	history: CampHistory,
-	person: number,
-	faction: number,
-) {
+/** The character of a person handed over by the history, at the age the record had. */
+export function materialise(person: PersonRecord, seed: number) {
 	const random = seededRandom(
-		(history.seed * 31 + history.cell * 17 + person * 7919) >>> 0,
+		(seed * 31 + person.cell * 17 + person.id * 7919) >>> 0,
 	);
-	const role = roleNames[history.role[person] as number] as string;
-	const skill = (index: number) => history.skills[person * 4 + index] as number;
-	const stats = startingCharacteristics(originOf(faction), tradeOf(role));
+	const role = roleNames[person.role] as string;
+	const skill = (index: number) => person.skills[index] as number;
+	const stats = startingCharacteristics(
+		originOf(person.faction),
+		tradeOf(role),
+	);
 	// Hunting makes strong, fighting makes a fighter; the rest is the body each was born with.
 	stats.strength.level = clamp(
 		8 + Math.floor(skill(0) / 64) + Math.floor(random() * 3),
@@ -70,8 +70,8 @@ export function materialise(
 	stats.melee.level = clamp(2 + Math.floor(skill(3) / 32), 1, 12);
 	stats.parry.level = clamp(2 + Math.floor(skill(3) / 48), 1, 12);
 	const profile: FieldProfile = {
-		age: ageOf(history, person),
-		origin: originOf(faction),
+		age: person.age,
+		origin: originOf(person.faction),
 		trade: tradeOf(role),
 		health: {
 			head: maximumCondition,
@@ -86,6 +86,5 @@ export function materialise(
 		needs: { hunger: 80, fatigue: 20, morale: 60 },
 		stats,
 	};
-	const gear = gearOf(role);
-	return { profile, gear, role };
+	return { profile, gear: gearOf(role), role };
 }
