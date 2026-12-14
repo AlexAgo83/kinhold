@@ -1,4 +1,3 @@
-import { tierOf } from "../sim/history/camp";
 import {
 	advanceFields,
 	createFieldState,
@@ -21,7 +20,7 @@ import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
-import { campsPanel, tierColour } from "./world-history-camps";
+import { campsPanel } from "./world-history-camps";
 import { peoplePanel } from "./world-history-people";
 import { toPixels, type View } from "./world-map";
 
@@ -319,6 +318,39 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 					planMinX + ((cell % fieldSide) + 0.5) * fieldCell,
 					planMinY + (Math.floor(cell / fieldSide) + 0.5) * fieldCell,
 				);
+			// Territories first (faction view), then lines, ruins and the camps themselves.
+			for (const camp of marks.camps)
+				if (camp.territory) {
+					const place = at(camp.cell);
+					context.globalAlpha = 0.22;
+					context.fillStyle = camp.colour;
+					context.beginPath();
+					context.arc(
+						place.px,
+						place.py,
+						(3 + Math.sqrt(camp.size) * 0.7) * fieldCell * view.scale,
+						0,
+						Math.PI * 2,
+					);
+					context.fill();
+					context.globalAlpha = 1;
+				}
+			for (const [list, colour, width] of [
+				[marks.tributes, "#6b4e16", 1.5],
+				[marks.wars, "#b3261e", 2],
+				[marks.raids, "#222222", 1],
+			] as const) {
+				context.strokeStyle = colour;
+				context.lineWidth = width;
+				for (const [from, to] of list) {
+					const a = at(from);
+					const b = at(to);
+					context.beginPath();
+					context.moveTo(a.px, a.py);
+					context.lineTo(b.px, b.py);
+					context.stroke();
+				}
+			}
 			context.strokeStyle = "#4a4a4a";
 			context.lineWidth = 2;
 			for (const cell of marks.ruins) {
@@ -334,7 +366,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			context.strokeStyle = "#2a2118";
 			for (const camp of marks.camps) {
 				const place = at(camp.cell);
-				context.fillStyle = tierColour[tierOf(camp.size)];
+				context.fillStyle = camp.colour;
 				context.beginPath();
 				context.arc(
 					place.px,
