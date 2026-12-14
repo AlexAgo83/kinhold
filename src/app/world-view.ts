@@ -275,7 +275,7 @@ export function worldView(
 				windowTiles(windowCentre()),
 			);
 		}
-		if (layer === "history") history.paint(context, view, seed);
+		if (layer === "history") history.paint(context, view, seed, dusk);
 		drawFrame(context, view, dusk, grid);
 		if (compare) {
 			context.strokeStyle = ink;

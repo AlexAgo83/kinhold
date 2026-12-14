@@ -278,6 +278,11 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			const side = fieldSide * fieldCell * view.scale;
 			const corner = toPixels(view, planMinX, planMinY + fieldSide * fieldCell);
 			context.save();
+			// A wash over the relief, so the field reads on any ground colour.
+			context.fillStyle = dusk
+				? "rgba(21,26,38,0.55)"
+				: "rgba(233,223,198,0.6)";
+			context.fillRect(corner.px, corner.py, side, side);
 			context.imageSmoothingEnabled = false;
 			context.drawImage(picture, corner.px, corner.py, side, side);
 			if (focus !== undefined) {
