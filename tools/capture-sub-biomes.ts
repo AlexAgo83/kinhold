@@ -332,5 +332,13 @@ export async function subBiomeShots(
 			continue;
 		}
 		await shot(`sub-biomes-${seed}-${String(index).padStart(2, "0")}-${name}`);
+		if (name === "plant-yucca") {
+			// A close-up: the camera drawn in to the plant's own height, to see the rosette and the flower stalk.
+			await page.mouse.wheel(0, -2500);
+			await page.waitForTimeout(800);
+			await shot(
+				`sub-biomes-${seed}-${String(index).padStart(2, "0")}-${name}-close`,
+			);
+		}
 	}
 }
