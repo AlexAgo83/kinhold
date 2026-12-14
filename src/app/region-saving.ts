@@ -1,5 +1,6 @@
 import type { LootContainer } from "../../content/region-loot";
 import type { CameraView } from "../render/ford-camera";
+import type { HistoryDelta } from "../sim/history/delta";
 import type { MapPoint } from "../sim/point";
 import {
 	type RegionSave,
@@ -23,6 +24,8 @@ export function regionSaving(session: {
 	worldSeed: number;
 	camera: () => CameraView | undefined;
 	game: () => SessionSave;
+	/** What the player changed in the history of the world, or nothing. */
+	history?: () => HistoryDelta | undefined;
 	containers: LootContainer[];
 	/** Seconds played before this session, from the loaded save. */
 	playedBefore?: number;
@@ -47,6 +50,7 @@ export function regionSaving(session: {
 			session.containers,
 			session.camera(),
 			session.game(),
+			session.history?.(),
 		);
 	return {
 		save() {

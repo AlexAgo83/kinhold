@@ -423,6 +423,7 @@ export async function startRegionSession(
 			...residents.snapshot(),
 			explored: exploring.snapshot(),
 		}),
+		history: () => worldHistory.snapshot(),
 		containers,
 	});
 	let speedBeforeMenu: GameSpeed = 1;
@@ -654,6 +655,7 @@ export async function startRegionSession(
 	// The people of the world's thousand years of history, who become characters near the player (region-history.ts).
 	const worldHistory = regionHistory({
 		worldSeed,
+		saved: loaded?.history,
 		hours: () => gameHours(clock.elapsed()),
 		player: () => view?.placements()[leader]?.position,
 	});

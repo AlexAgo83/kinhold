@@ -240,6 +240,16 @@ The Studio frame (seed 1, 60 camps, 1617 people, 305 ruins) shows camps and ruin
 
 Earlier sections of this document cite the first rules (sites along banks); the numbers of slices 4 to 6 are those of the rules as they were then.
 
+## Slice 6 wiring: the delta
+
+Built in M-2322, part 2 of 3. `regionHistory` (`src/app/region-history.ts`) now owns the delta of the world: a materialised person who dies is recorded as killed (camp and record id) and never materialises again; the delta is saved in `RegionSave.history` (the save version stays 11, the field is optional) through `regionSaving` and `snapshot`, and read back on load by `readDelta`. A save with no change holds no field. A delta saved under another history version is kept as it was and applies nothing, so a change of rules never corrupts a save. Tests: a delta read through JSON removes the killed people from a settlement's group, a foreign version is kept untouched, nothing is saved until the player changes something, and a save upgrade keeps the field.
+
+**Not done**
+- Ruins and places are not drawn. The engine has no ruin or hamlet model yet (only the mockups of `docs/design/world-history-places.md`), and drawing them is modelling work, not wiring; the history already holds the ruins (`ruinsOf`) for it.
+- Joining a camp (`joined`) has no trigger: recruiting a history person into the company is not built, so the field stays -1.
+- A history person who dies leaves no loot or body marker yet (the company camp's `died` hook is not shared); only the record changes.
+- A dying person is recorded from the group that carries it; that path is covered by the resident machinery's own death tests, not by a unit test of the delta, since a death cannot be forced cheaply in a unit test.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
