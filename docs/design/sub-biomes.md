@@ -48,7 +48,8 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 
 - **Where.** Saltmeadow's ground along a river: from 6 m to 45 m from the river's line (a smooth step in, a fade out over the last 15 m), times Saltmeadow's weight (`reedWeight`). The distance is the one the tile generator already computes for the river bed.
 - **The ground.** The meadow wears to the earth layer by up to 80 percent and the pebbles thin out: damp dark earth beside the water.
-- **Not covered.** No reeds (no model), no standing-water edge (only rivers), no slowing or hiding of the company, no captures; no golden tile lies in a marsh, so no checksum moved.
+- **The reeds (M-2283).** Reeds (`reed_01`, `reed_02`, built by `tools/animation/flora_wetland.py`) grow in this band: the dressing's reed weight (Saltmeadow 1.8 deep) is multiplied by `reedShare` of the river distance. Pale green stems with brown plumes, 16 and 18 triangles.
+- **Not covered.** No standing-water edge (only rivers), no slowing or hiding of the company, no captures; no golden tile lies in a marsh, so no checksum moved.
 
 ## Flood meadows (M-2277)
 
@@ -66,7 +67,8 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 
 - **Where.** Thistlewake's higher ground: patches of a slow noise (cells of 160 m, over 0.55) on ground standing from 0.5 m under to 1 m over its surroundings (a smooth step), times Thistlewake's weight (`birchWeight`).
 - **The ground.** Ground side only: the earth layer comes up by 35 percent of the patch, a little leaf litter under the future trees.
-- **Not covered.** No birch trees (no model, the dressing is untouched), no captures. One golden checksum moved (a Lanternfell tile with a little Thistlewake weight at its edge).
+- **The birches (M-2283).** Birches (`birch_01`, `birch_02`, a single and a twin-stemmed tree) grow in the patches: the dressing's birch weight (Thistlewake 1.4) is multiplied by `birchShare` taken on high ground, since the dressing reads no crest at a chunk's middle. Pale trunk with dark scars and an oval crown of leaf cards, 444 and 748 triangles.
+- **Not covered.** No captures. One golden checksum moved (a Lanternfell tile with a little Thistlewake weight at its edge).
 
 ## Dry wash oasis (M-2281)
 

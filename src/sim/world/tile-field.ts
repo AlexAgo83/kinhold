@@ -364,16 +364,22 @@ export function generateTile(
 			const steep = Math.min((slopeX * slopeX + slopeY * slopeY) * rate, 1);
 			const earth = Math.min(lean + steep * (1 - lean), 1);
 			const index = row * grid + column;
+			// Read once for the sub-biomes below (sub-biome.ts): the slope's length, the ground over its surroundings,
+			// the Ochre Steps' and Saltmeadow's weights and the distance to the nearest river.
+			const slopeLength = Math.sqrt(slopeX * slopeX + slopeY * slopeY);
+			const crestHere = height - bilinear(lattice.height);
+			const ochreHere = ochreWeights ? bilinear(ochreWeights) : 0;
+			const saltHere = salty
+				? bilinear(lattice.profileWeight[saltProfile] as Float64Array)
+				: 0;
+			const riverDistance = riverSquared
+				? Math.sqrt(riverSquared[at] as number)
+				: Number.POSITIVE_INFINITY;
 			heights[index] = encodeHeight(height, heightRange);
 			// Rock and scree take the pebble layer where the ground is steep or high, and altitude wears the meadow.
 			const rockSlopeHere = bilinear(lattice.rockSlope);
 			const rockAltHere = bilinear(lattice.rockAlt);
-			const rock = rockShare(
-				rockSlopeHere,
-				rockAltHere,
-				Math.sqrt(slopeX * slopeX + slopeY * slopeY),
-				height,
-			);
+			const rock = rockShare(rockSlopeHere, rockAltHere, slopeLength, height);
 			let worn = earth + (1 - earth) * altitudeEarth(rockAltHere, height);
 			let bed = rock * rockBed;
 			// Under the sea the meadow wears to wet earth and the floor turns to sand and gravel (ground-seabed.ts). Only
@@ -397,19 +403,14 @@ export function generateTile(
 			if (lanternWeights) {
 				// Lanternfell's snow and scree (sub-biome.ts): scree takes the pebble layer, and snow lies over it.
 				const lantern = bilinear(lanternWeights);
-				const crest = height - bilinear(lattice.height);
+				const crest = crestHere;
 				const snowHere = snowWeight(seed, x, y, lantern, height, crest);
 				const snowByte = Math.floor(snowHere * 255 + 0.5);
 				if (snowByte > 0) {
 					snow ??= new Uint8Array(grid * grid);
 					snow[index] = snowByte;
 				}
-				const screeHere = screeWeight(
-					lantern,
-					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
-					crest,
-					snowHere,
-				);
+				const screeHere = screeWeight(lantern, slopeLength, crest, snowHere);
 				const screeByte = Math.floor(screeHere * 255 + 0.5);
 				if (screeByte > 0) {
 					bed = Math.max(bed, screeHere * screeBed);
@@ -418,7 +419,7 @@ export function generateTile(
 				if (darkHere > 0) worn += (1 - worn) * darkHere * darkEarth;
 				const bogHere = bogWeight(
 					lantern,
-					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
+					slopeLength,
 					crest,
 					Math.max(snowHere, screeHere),
 				);
@@ -429,21 +430,10 @@ export function generateTile(
 			}
 			if (ochreWeights) {
 				// The Ochre Steps' badlands (sub-biome.ts): striped clay, grey and pebbly or ochre and earthy by height band.
-				const bad = badlandsWeight(
-					bilinear(ochreWeights),
-					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
-				);
-				const mesa = mesaWeight(
-					bilinear(ochreWeights),
-					Math.sqrt(slopeX * slopeX + slopeY * slopeY),
-					height - bilinear(lattice.height),
-				);
+				const bad = badlandsWeight(ochreHere, slopeLength);
+				const mesa = mesaWeight(ochreHere, slopeLength, crestHere);
 				if (riverSquared) {
-					const oasis = oasisWeight(
-						bilinear(ochreWeights),
-						Math.sqrt(riverSquared[at] as number),
-						height - bilinear(lattice.height),
-					);
+					const oasis = oasisWeight(ochreHere, riverDistance, crestHere);
 					if (oasis > 0) {
 						worn *= 1 - oasis * oasisGreen;
 						bed *= 1 - oasis;
@@ -463,30 +453,15 @@ export function generateTile(
 			}
 			if (salty) {
 				// Saltmeadow's dune belt (sub-biome.ts): pale sand ridges near the sea.
-				const dune = duneWeight(
-					bilinear(lattice.profileWeight[saltProfile] as Float64Array),
-					seed,
-					x,
-					y,
-					height - seaLevel,
-				);
+				const dune = duneWeight(saltHere, seed, x, y, height - seaLevel);
 				if (riverSquared) {
-					const reed = reedWeight(
-						bilinear(lattice.profileWeight[saltProfile] as Float64Array),
-						Math.sqrt(riverSquared[at] as number),
-					);
+					const reed = reedWeight(saltHere, riverDistance);
 					if (reed > 0) {
 						worn += (1 - worn) * reed * reedEarth;
 						bed *= 1 - reed;
 					}
 				}
-				const creek = creekWeight(
-					bilinear(lattice.profileWeight[saltProfile] as Float64Array),
-					seed,
-					x,
-					y,
-					height - seaLevel,
-				);
+				const creek = creekWeight(saltHere, seed, x, y, height - seaLevel);
 				if (creek > 0) {
 					worn += (1 - worn) * creek * creekMud;
 					bed *= 1 - creek;
@@ -498,11 +473,7 @@ export function generateTile(
 			}
 			if (riverSquared) {
 				// Thistlewake's flood meadows (sub-biome.ts): the meadow layer in full along the river on low ground.
-				const flood = floodWeight(
-					meadowWeight,
-					Math.sqrt(riverSquared[at] as number),
-					height - bilinear(lattice.height),
-				);
+				const flood = floodWeight(meadowWeight, riverDistance, crestHere);
 				if (flood > 0) {
 					worn *= 1 - flood * floodMeadow;
 					bed *= 1 - flood;
@@ -510,13 +481,7 @@ export function generateTile(
 			}
 			if (meadowWeight > 0) {
 				// Thistlewake's birch copses (sub-biome.ts): a little leaf-litter earth under the patches.
-				const birch = birchWeight(
-					meadowWeight,
-					seed,
-					x,
-					y,
-					height - bilinear(lattice.height),
-				);
+				const birch = birchWeight(meadowWeight, seed, x, y, crestHere);
 				if (birch > 0) worn += (1 - worn) * birch * birchEarth;
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
