@@ -1,10 +1,19 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { waterways } from "../world/polylines";
 import { type ResourceFields, resourceFields } from "../world/resource-fields";
-import { campsAt, createRegion, runRegion, tierOf } from "./camp";
+import {
+	campsAt,
+	createRegion,
+	regionChecksum,
+	ruinsOf,
+	runRegion,
+	summarise,
+	tierOf,
+} from "./camp";
 
 const area = { column: 60, row: 108, size: 41 };
 let fields: ResourceFields;
+const PINNED = 1612246537;
 beforeAll(() => {
 	waterways(11);
 	fields = resourceFields(11, area);
@@ -24,7 +33,7 @@ describe("camps of a region", () => {
 			expect(fields.capacity.water[camp.cell] as number).toBeGreaterThanOrEqual(
 				1200,
 			);
-			expect(camp.people.living).toBe(6);
+			expect(camp.people?.living ?? 0).toBe(6);
 			expect(camp.parent).toBe(-1);
 		}
 		const [a, b] = region.camps;
@@ -45,5 +54,36 @@ describe("camps of a region", () => {
 			a.camps.filter((c) => c.foundedStep === 0).length,
 		);
 		expect(campsAt(a, 0).length).toBe(a.campSeries[0]);
+	});
+
+	it("reports progress without changing the history, and a summary keeps its checksum", () => {
+		const plain = runRegion(11, fields, area, 40);
+		const steps: number[] = [];
+		const watched = runRegion(11, fields, area, 40, {
+			every: 25,
+			onProgress: (region) => steps.push(region.step),
+		});
+		expect(steps).toEqual([25, 50, 75, 100, 125, 150, 160]);
+		expect(regionChecksum(watched)).toBe(regionChecksum(plain));
+		const summary = summarise(plain);
+		expect(regionChecksum(summary)).toBe(regionChecksum(plain));
+		expect(campsAt(summary, 80).length).toBe(campsAt(plain, 80).length);
+		expect(ruinsOf(summary).length).toBe(ruinsOf(plain).length);
+		expect(regionChecksum(plain)).toBe(PINNED);
+	});
+
+	it("keeps the live list to the living and lets go of a ruin's people", () => {
+		const region = runRegion(11, fields, area, 40);
+		for (const camp of region.camps) {
+			if (camp.endStep >= 0) expect(camp.people).toBeUndefined();
+			else {
+				const people = camp.people;
+				let living = 0;
+				for (let i = 0; i < (people?.count ?? 0); i++)
+					if ((people?.death[i] as number) < 0) living++;
+				expect(people?.liveN).toBeGreaterThanOrEqual(living);
+				expect(people?.living).toBe(living);
+			}
+		}
 	});
 });

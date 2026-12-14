@@ -33,6 +33,8 @@ const skillCount = skillNames.length;
 /** The most people one camp's history holds, born or founding; later births are dropped. */
 const peopleCapacity = 2048;
 const eventCapacity = 16384;
+/** What the camps of a region keep, smaller than a lone camp: about five hundred lives and the events of their biographies. */
+export const regionCapacity = { people: 512, events: 4096 };
 const adultAge = 14;
 const elderAge = 60;
 /** Food a person eats in a season, in field units; a child eats half. */
@@ -49,6 +51,9 @@ export type CampHistory = {
 	cell: number;
 	step: number;
 	count: number;
+	/** The living, by id and in ascending order, so a step walks them and not the dead; `liveN` of them. */
+	live: Uint16Array;
+	liveN: number;
 	/** Per person. */
 	birth: Int32Array;
 	death: Int32Array;
@@ -81,7 +86,7 @@ export type CampHistory = {
 
 const note = (h: CampHistory, person: number, kind: EventKind, detail = 0) => {
 	const e = h.events;
-	if (e.count >= eventCapacity) return;
+	if (e.count >= e.step.length) return;
 	e.step[e.count] = h.step;
 	e.person[e.count] = person;
 	e.kind[e.count] = eventKinds.indexOf(kind);
@@ -96,7 +101,7 @@ export const alive = (h: CampHistory, person: number) =>
 	(h.death[person] as number) < 0;
 
 function addPerson(h: CampHistory, birthStep: number, mother: number) {
-	if (h.count >= peopleCapacity) return -1;
+	if (h.count >= h.live.length) return -1;
 	const id = h.count++;
 	h.birth[id] = birthStep;
 	h.death[id] = -1;
@@ -104,6 +109,7 @@ function addPerson(h: CampHistory, birthStep: number, mother: number) {
 	h.role[id] = 0;
 	for (let skill = 0; skill < skillCount; skill++)
 		h.skills[id * skillCount + skill] = (h.rng() * 40) | 0;
+	h.live[h.liveN++] = id;
 	return id;
 }
 
@@ -118,9 +124,12 @@ export function createCamp(
 		fieldState?: FieldState;
 		startStep?: number;
 		rngSeed?: number;
+		capacity?: { people: number; events: number };
 	} = {},
 ): CampHistory {
 	const startStep = options.startStep ?? 0;
+	const people = options.capacity?.people ?? peopleCapacity;
+	const events = options.capacity?.events ?? eventCapacity;
 	const h: CampHistory = {
 		seed,
 		fields,
@@ -128,19 +137,21 @@ export function createCamp(
 		cell,
 		step: startStep,
 		count: 0,
-		birth: new Int32Array(peopleCapacity),
-		death: new Int32Array(peopleCapacity),
-		cause: new Uint8Array(peopleCapacity),
-		mother: new Int32Array(peopleCapacity),
-		role: new Uint8Array(peopleCapacity),
-		skills: new Uint8Array(peopleCapacity * skillCount),
+		live: new Uint16Array(people),
+		liveN: 0,
+		birth: new Int32Array(people),
+		death: new Int32Array(people),
+		cause: new Uint8Array(people),
+		mother: new Int32Array(people),
+		role: new Uint8Array(people),
+		skills: new Uint8Array(people * skillCount),
 		store: 0,
 		events: {
 			count: 0,
-			step: new Int32Array(eventCapacity),
-			person: new Int32Array(eventCapacity),
-			kind: new Uint8Array(eventCapacity),
-			detail: new Int32Array(eventCapacity),
+			step: new Int32Array(events),
+			person: new Int32Array(events),
+			kind: new Uint8Array(events),
+			detail: new Int32Array(events),
 		},
 		series: new Uint16Array(years * stepsPerYear + 1),
 		extinctStep: -1,
@@ -157,16 +168,20 @@ export function createCamp(
 		note(h, id, "born");
 		note(h, id, "role", h.role[id] as number);
 	}
-	h.living = h.count;
+	h.living = h.liveN;
 	h.series[startStep] = h.count;
 	return h;
 }
 
-const livingCount = (h: CampHistory) => {
+/** Drops the dead from the live list, keeping the order. */
+function prune(h: CampHistory) {
 	let n = 0;
-	for (let i = 0; i < h.count; i++) if (alive(h, i)) n++;
-	return n;
-};
+	for (let k = 0; k < h.liveN; k++) {
+		const id = h.live[k] as number;
+		if (alive(h, id)) h.live[n++] = id;
+	}
+	h.liveN = n;
+}
 
 /** The best of the nine cells round the camp for a field kind. */
 function bestCell(h: CampHistory, kind: "game" | "berries") {
@@ -203,14 +218,15 @@ export function stepCamp(h: CampHistory) {
 		h.series[Math.min(h.series.length - 1, h.step)] = 0;
 		return;
 	}
+	prune(h);
 	// 1. Work: hunters and gatherers take from the fields round the camp.
 	// The richest cell of each kind is looked for once a step; workers then take from it in turn.
 	const gameCell = bestCell(h, "game");
 	const berryCell = bestCell(h, "berries");
 	let produced = 0;
 	let need = 0;
-	for (let i = 0; i < h.count; i++) {
-		if (!alive(h, i)) continue;
+	for (let k = 0; k < h.liveN; k++) {
+		const i = h.live[k] as number;
 		const age = ageOf(h, i);
 		need += age < adultAge ? ration / 2 : ration;
 		const role = h.role[i] as number;
@@ -238,8 +254,8 @@ export function stepCamp(h: CampHistory) {
 	h.fed = fed;
 	h.store = Math.max(0, h.store - need);
 	// 3. Deaths: age, hunger, a raid.
-	for (let i = 0; i < h.count; i++) {
-		if (!alive(h, i)) continue;
+	for (let k = 0; k < h.liveN; k++) {
+		const i = h.live[k] as number;
 		const age = ageOf(h, i);
 		let risk = 0.0004;
 		if (age >= 45) risk += ((age - 45) / 35) * ((age - 45) / 35) * 0.12;
@@ -253,10 +269,12 @@ export function stepCamp(h: CampHistory) {
 			if (alive(h, pick) && ageOf(h, pick) >= adultAge) die(h, pick, "fight");
 		}
 	}
+	prune(h);
 	// 4. Births: a fed camp with a store beyond its need has children.
 	if (fed >= 1 && h.store > need) {
-		for (let i = 0; i < h.count; i++) {
-			if (!alive(h, i)) continue;
+		const parents = h.liveN;
+		for (let k = 0; k < parents; k++) {
+			const i = h.live[k] as number;
 			const age = ageOf(h, i);
 			if (age < 18 || age > 42) continue;
 			if (h.rng() < 0.012) {
@@ -271,13 +289,13 @@ export function stepCamp(h: CampHistory) {
 	// 5. Roles: children come of age, the old rest, the others lean on what the camp lacks.
 	let hunters = 0;
 	let workers = 0;
-	for (let i = 0; i < h.count; i++)
-		if (alive(h, i)) {
-			if (h.role[i] === 1) hunters++;
-			if (h.role[i] === 1 || h.role[i] === 2) workers++;
-		}
-	for (let i = 0; i < h.count; i++) {
-		if (!alive(h, i)) continue;
+	for (let k = 0; k < h.liveN; k++) {
+		const role = h.role[h.live[k] as number];
+		if (role === 1) hunters++;
+		if (role === 1 || role === 2) workers++;
+	}
+	for (let k = 0; k < h.liveN; k++) {
+		const i = h.live[k] as number;
 		const age = ageOf(h, i);
 		const before = h.role[i] as number;
 		let role = before;
@@ -299,7 +317,7 @@ export function stepCamp(h: CampHistory) {
 		}
 	}
 	h.step++;
-	const count = livingCount(h);
+	const count = h.liveN;
 	h.living = count;
 	h.series[Math.min(h.series.length - 1, h.step)] = count;
 	if (!h.shared) advanceFields(h.fieldState);

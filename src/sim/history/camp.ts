@@ -13,20 +13,21 @@ import {
 	type CampHistory,
 	createCamp,
 	leave,
+	regionCapacity,
 	stepCamp,
 	welcome,
 } from "./people";
 
 /**
- * Camps of a region over the years (docs/design/world-history.md, slice 3): founders settle where life is possible, camps
- * grow with their births and newcomers, split when they outgrow their site (the new camp keeps a tie to the old one)
- * and die out into ruins. All camps of a region eat from the same fields, so they crowd one another. Pure and
- * deterministic, one season a step.
+ * Camps of a region over the years (docs/design/world-history.md, slices 3 and 4): founders settle where life is
+ * possible, camps grow with their births and newcomers, split when they outgrow their site (the new camp keeps a
+ * tie to the old one) and die out into ruins. All camps of a region eat from the same fields, so they crowd one
+ * another. The region may be the whole map. Pure and deterministic, one season a step.
  */
 
-export type Camp = {
-	/** The people and their lives; the step of its series is the region's step. */
-	people: CampHistory;
+type Camp = {
+	/** The people and their lives, until the camp ends: a ruin keeps only its record. */
+	people: CampHistory | undefined;
 	cell: number;
 	foundedStep: number;
 	/** The step it died out, or -1. */
@@ -36,18 +37,38 @@ export type Camp = {
 	/** The cause index of the last death, once the camp has ended. */
 	endCause: number;
 	peak: number;
+	/** Its living people at the end of each region step: the people record's own series, shared. */
+	series: Uint16Array;
+	/** The step before which it does not look for a site again, after finding none. */
+	retryStep: number;
 };
+
+/** What a camp leaves for a reader that has no use for its people: the Studio gets this from the worker. */
+export type CampRecord = Omit<Camp, "people" | "retryStep">;
+
+export type Area = { column: number; row: number; size: number };
+
+/** The whole 256 by 256 grid. */
+export const wholeMap: Area = { column: 0, row: 0, size: fieldSide };
 
 export type Region = {
 	seed: number;
+	area: Area;
 	fields: ResourceFields;
 	fieldState: FieldState;
+	/** Viable cells of the area, ascending: where bands may settle. */
+	sites: Int32Array;
+	/** Per cell: the index of the standing camp there plus one, or 0. */
+	taken: Uint16Array;
+	/** New bands tried per season, and the most camps standing at once. */
+	arrivals: number;
+	limit: number;
 	camps: Camp[];
+	/** The camps standing now, kept as they come and go. */
+	standing: number;
 	step: number;
 	years: number;
 	rng: () => number;
-	/** The camps standing now, kept as they come and go. */
-	standing: number;
 	/** Per step: the camps standing and the people living in the region. */
 	campSeries: Uint16Array;
 	populationSeries: Uint32Array;
@@ -58,8 +79,13 @@ const minWater = 1200;
 const minFood = 500;
 /** Cells (Chebyshev) between two standing camps. */
 const spacing = 4;
-const maxCamps = 60;
 const splitSize = 20;
+/** The base rates are for a region of 41 by 41 cells; a larger one takes them in proportion. */
+const baseArea = 41 * 41;
+const baseArrivals = 0.04;
+const baseLimit = 60;
+/** Candidate sites looked at when a band settles: the best of a random few. */
+const samples = 48;
 
 export type Tier = "camp" | "hamlet" | "village";
 /** A name for what stands: under 10 people a camp, to 24 a hamlet, more a village (docs/design/npc-life.md). */
@@ -78,42 +104,64 @@ const score = (fields: ResourceFields, cell: number) =>
 	(fields.capacity.herbs[cell] as number) / 2 +
 	(fields.capacity.water[cell] as number) / 3;
 
-const standing = (camp: Camp) => camp.endStep < 0;
+const standing = (camp: CampRecord) => camp.endStep < 0;
 const column = (cell: number) => cell % fieldSide;
 const row = (cell: number) => (cell / fieldSide) | 0;
-const distance = (a: number, b: number) =>
-	Math.max(Math.abs(column(a) - column(b)), Math.abs(row(a) - row(b)));
 
-function free(region: Region, cell: number, except = -1) {
-	for (let i = 0; i < region.camps.length; i++) {
-		const camp = region.camps[i] as Camp;
-		if (i !== except && standing(camp) && distance(camp.cell, cell) < spacing)
-			return false;
+function free(region: Region, cell: number) {
+	const x = column(cell);
+	const y = row(cell);
+	const reach = spacing - 1;
+	for (let dy = -reach; dy <= reach; dy++) {
+		const yy = y + dy;
+		if (yy < 0 || yy >= fieldSide) continue;
+		for (let dx = -reach; dx <= reach; dx++) {
+			const xx = x + dx;
+			if (xx >= 0 && xx < fieldSide && region.taken[yy * fieldSide + xx])
+				return false;
+		}
 	}
 	return true;
 }
 
-/**
- * The best viable free cell of an area of the grid with a little noise, or -1. `around` and the reaches limit the
- * search to a ring of the parent camp when a camp splits.
- */
-function findSite(
-	region: Region,
-	area: { column: number; row: number; size: number },
-	around = -1,
-	least = 0,
-	most = fieldSide,
-) {
+/** The best of `samples` random viable free sites of the area, with a little noise, or -1. */
+function findSite(region: Region) {
+	const n = region.sites.length;
 	let best = -1;
 	let top = -1;
-	for (let y = area.row; y < area.row + area.size; y++)
-		for (let x = area.column; x < area.column + area.size; x++) {
+	for (let i = 0; i < samples && n > 0; i++) {
+		const cell = region.sites[(region.rng() * n) | 0] as number;
+		if (!free(region, cell)) continue;
+		const value = score(region.fields, cell) * (0.8 + region.rng() * 0.4);
+		if (value > top) {
+			top = value;
+			best = cell;
+		}
+	}
+	return best;
+}
+
+/** The best viable free cell between `least` and `most` cells from `around`, or -1: where a split settles. */
+function findNear(region: Region, around: number, least: number, most: number) {
+	let best = -1;
+	let top = -1;
+	const x0 = column(around);
+	const y0 = row(around);
+	const { column: left, row: upper, size } = region.area;
+	for (
+		let y = Math.max(upper, y0 - most);
+		y <= Math.min(upper + size - 1, y0 + most);
+		y++
+	)
+		for (
+			let x = Math.max(left, x0 - most);
+			x <= Math.min(left + size - 1, x0 + most);
+			x++
+		) {
 			const cell = y * fieldSide + x;
-			if (!viable(region.fields, cell) || !free(region, cell)) continue;
-			if (around >= 0) {
-				const away = distance(around, cell);
-				if (away < least || away > most) continue;
-			}
+			const away = Math.max(Math.abs(x - x0), Math.abs(y - y0));
+			if (away < least || !viable(region.fields, cell) || !free(region, cell))
+				continue;
 			const value = score(region.fields, cell) * (0.8 + region.rng() * 0.4);
 			if (value > top) {
 				top = value;
@@ -139,6 +187,7 @@ function found(
 			fieldState: region.fieldState,
 			startStep: region.step,
 			rngSeed: region.seed + region.camps.length * 7919 + region.step,
+			capacity: regionCapacity,
 		},
 	);
 	const camp: Camp = {
@@ -149,24 +198,56 @@ function found(
 		parent,
 		endCause: 0,
 		peak: founders,
+		series: people.series,
+		retryStep: 0,
 	};
 	region.camps.push(camp);
+	region.taken[cell] = region.camps.length;
 	region.standing++;
 	return camp;
 }
 
-/** A region with its first camps: up to `first` founding bands at the best sites of the area. */
+/** A camp ends: its cell is free again and its people are let go, the record staying. */
+function end(region: Region, camp: Camp, step: number, cause: number) {
+	camp.endStep = step;
+	camp.endCause = cause;
+	region.taken[camp.cell] = 0;
+	region.standing--;
+	camp.people = undefined;
+}
+
+export type RegionOptions = {
+	/** Founding bands at the start. */
+	first?: number;
+	/** New bands tried each season, and the most camps standing at once; by default the base rates scaled to the area. */
+	arrivals?: number;
+	limit?: number;
+};
+
+/** A region with its first camps: up to `first` founding bands at good sites of the area. */
 export function createRegion(
 	seed: number,
 	fields: ResourceFields,
-	area: { column: number; row: number; size: number },
+	area: Area,
 	years: number,
-	first = 6,
+	options: RegionOptions = {},
 ): Region {
+	const ratio = (area.size * area.size) / baseArea;
+	const sites: number[] = [];
+	for (let y = area.row; y < area.row + area.size; y++)
+		for (let x = area.column; x < area.column + area.size; x++) {
+			const cell = y * fieldSide + x;
+			if (viable(fields, cell)) sites.push(cell);
+		}
 	const region: Region = {
 		seed,
+		area,
 		fields,
 		fieldState: createFieldState(fields),
+		sites: Int32Array.from(sites),
+		taken: new Uint16Array(fieldSide * fieldSide),
+		arrivals: options.arrivals ?? baseArrivals * ratio,
+		limit: options.limit ?? Math.round(baseLimit * Math.min(ratio, 4)),
 		camps: [],
 		standing: 0,
 		step: 0,
@@ -175,8 +256,8 @@ export function createRegion(
 		campSeries: new Uint16Array(years * stepsPerYear + 1),
 		populationSeries: new Uint32Array(years * stepsPerYear + 1),
 	};
-	for (let i = 0; i < first; i++) {
-		const cell = findSite(region, area);
+	for (let i = 0; i < (options.first ?? 6); i++) {
+		const cell = findSite(region);
 		if (cell < 0) break;
 		found(region, cell, 6, -1);
 	}
@@ -188,7 +269,7 @@ function tally(region: Region) {
 	let camps = 0;
 	let people = 0;
 	for (const camp of region.camps)
-		if (standing(camp)) {
+		if (camp.people) {
 			camps++;
 			people += camp.people.living;
 		}
@@ -198,26 +279,28 @@ function tally(region: Region) {
 }
 
 /** One season of the whole region. */
-export function stepRegion(
-	region: Region,
-	area: { column: number; row: number; size: number },
-) {
+function stepRegion(region: Region) {
 	const standingNow = region.camps.length;
 	for (let i = 0; i < standingNow; i++) {
 		const camp = region.camps[i] as Camp;
-		if (!standing(camp)) continue;
-		stepCamp(camp.people);
-		if (camp.people.living > camp.peak) camp.peak = camp.people.living;
-		if (camp.people.living === 0) {
-			camp.endStep = region.step + 1;
-			camp.endCause = camp.people.lastCause;
-			region.standing--;
-		} else if (camp.people.living >= splitSize && region.camps.length < 200)
-			split(region, i, area);
+		const people = camp.people;
+		if (!people) continue;
+		stepCamp(people);
+		if (people.living > camp.peak) camp.peak = people.living;
+		if (people.living === 0)
+			end(region, camp, region.step + 1, people.lastCause);
+		else if (
+			people.living >= splitSize &&
+			region.standing < region.limit &&
+			region.step >= camp.retryStep
+		)
+			split(region, i);
 	}
 	// Newcomers: now and then a band arrives and settles a free site.
-	if (region.rng() < 0.04 && region.standing < maxCamps) {
-		const cell = findSite(region, area);
+	let tries = Math.floor(region.arrivals);
+	if (region.rng() < region.arrivals - tries) tries++;
+	for (let t = 0; t < tries && region.standing < region.limit; t++) {
+		const cell = findSite(region);
 		if (cell >= 0) found(region, cell, 3 + ((region.rng() * 3) | 0), -1);
 	}
 	advanceFields(region.fieldState);
@@ -226,52 +309,102 @@ export function stepRegion(
 }
 
 /** A third of the adults leave an overgrown camp for a site of their own, keeping a tie. */
-function split(
-	region: Region,
-	parentIndex: number,
-	area: { column: number; row: number; size: number },
-) {
+function split(region: Region, parentIndex: number) {
 	const parent = region.camps[parentIndex] as Camp;
-	const cell = findSite(region, area, parent.cell, spacing, 10);
-	if (cell < 0) return;
+	const people = parent.people as CampHistory;
+	const cell = findNear(region, parent.cell, spacing, 10);
+	if (cell < 0) {
+		// No room near: look again in five years, not every season.
+		parent.retryStep = region.step + 5 * stepsPerYear;
+		return;
+	}
 	const child = found(region, cell, 0, parentIndex);
-	const people = parent.people;
+	const kin = child.people as CampHistory;
 	let moved = 0;
 	const want = (people.living / 3) | 0;
-	for (let i = 0; i < people.count && moved < want; i++) {
-		if (!alive(people, i)) continue;
-		const age = ageOf(people, i);
+	for (let k = 0; k < people.liveN && moved < want; k++) {
+		const id = people.live[k] as number;
+		if (!alive(people, id)) continue;
+		const age = ageOf(people, id);
 		if (age < 16 || age > 45) continue;
-		welcome(child.people, region.step - age * stepsPerYear, {
+		welcome(kin, region.step - age * stepsPerYear, {
 			camp: people,
-			person: i,
+			person: id,
 		});
-		leave(people, i);
+		leave(people, id);
 		moved++;
 	}
 	const share = people.store / 3;
-	child.people.store = share;
+	kin.store = share;
 	people.store -= share;
-	if (moved === 0) {
-		child.endStep = region.step;
-		child.endCause = 0;
-		region.standing--;
-	}
-	child.peak = child.people.living;
+	if (moved === 0) end(region, child, region.step, 0);
+	child.peak = kin.living;
 }
+
+export type RunOptions = RegionOptions & {
+	/** Called every `every` steps and at the end, with the region as it stands. */
+	onProgress?: (region: Region) => void;
+	every?: number;
+};
 
 /** Runs the whole region for its years. */
 export function runRegion(
 	seed: number,
 	fields: ResourceFields,
-	area: { column: number; row: number; size: number },
+	area: Area,
 	years: number,
-	first = 6,
+	options: RunOptions = {},
 ) {
-	const region = createRegion(seed, fields, area, years, first);
-	for (let step = 0; step < years * stepsPerYear; step++)
-		stepRegion(region, area);
+	const region = createRegion(seed, fields, area, years, options);
+	const total = years * stepsPerYear;
+	const every = options.every ?? 40;
+	for (let step = 0; step < total; step++) {
+		stepRegion(region);
+		if (
+			options.onProgress &&
+			(region.step % every === 0 || region.step === total)
+		)
+			options.onProgress(region);
+	}
 	return region;
+}
+
+/** A region's camps and counts, without its people or fields: what crosses from the worker to the Studio. */
+export type RegionSummary = {
+	step: number;
+	camps: CampRecord[];
+	campSeries: Uint16Array;
+	populationSeries: Uint32Array;
+};
+
+export function summarise(region: Region): RegionSummary {
+	return {
+		step: region.step,
+		camps: region.camps.map(
+			({ people: _people, retryStep: _retry, ...record }) => record,
+		),
+		campSeries: region.campSeries,
+		populationSeries: region.populationSeries,
+	};
+}
+
+/** A number that stands for everything the region holds, to pin its determinism. */
+export function regionChecksum(region: RegionSummary | Region) {
+	let hash = 2166136261;
+	const mix = (value: number) => {
+		hash = Math.imul(hash ^ (value | 0), 16777619);
+	};
+	for (const value of region.campSeries) mix(value);
+	for (const value of region.populationSeries) mix(value);
+	for (const camp of region.camps) {
+		mix(camp.cell);
+		mix(camp.foundedStep);
+		mix(camp.endStep);
+		mix(camp.parent);
+		mix(camp.peak);
+		mix(camp.endCause);
+	}
+	return hash | 0;
 }
 
 export type Ruin = {
@@ -284,7 +417,7 @@ export type Ruin = {
 };
 
 /** The camps that ended, oldest ruin first. */
-export function ruinsOf(region: Region): Ruin[] {
+export function ruinsOf(region: { camps: readonly CampRecord[] }): Ruin[] {
 	const ruins: Ruin[] = [];
 	region.camps.forEach((camp, index) => {
 		if (!standing(camp))
@@ -301,7 +434,10 @@ export function ruinsOf(region: Region): Ruin[] {
 }
 
 /** The camps standing at a step, with their size then. */
-export function campsAt(region: Region, step: number) {
+export function campsAt(
+	region: { camps: readonly CampRecord[] },
+	step: number,
+) {
 	const out: { index: number; cell: number; size: number; parent: number }[] =
 		[];
 	region.camps.forEach((camp, index) => {
@@ -310,8 +446,7 @@ export function campsAt(region: Region, step: number) {
 		out.push({
 			index,
 			cell: camp.cell,
-			size:
-				camp.people.series[Math.min(step, camp.people.series.length - 1)] ?? 0,
+			size: camp.series[Math.min(step, camp.series.length - 1)] ?? 0,
 			parent: camp.parent,
 		});
 	});

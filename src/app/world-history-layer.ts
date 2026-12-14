@@ -1,3 +1,4 @@
+import { tierOf } from "../sim/history/camp";
 import {
 	advanceFields,
 	createFieldState,
@@ -20,7 +21,7 @@ import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
-import { campsPanel } from "./world-history-camps";
+import { campsPanel, tierColour } from "./world-history-camps";
 import { peoplePanel } from "./world-history-people";
 import { toPixels, type View } from "./world-map";
 
@@ -75,7 +76,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 
 	const reading = element("p", "kf-world__note");
 	const people = peoplePanel(translator);
-	const camps = campsPanel(translator, redraw);
+	const camps = campsPanel(translator, redraw, () => fields);
 	const slider = element("input");
 	slider.type = "range";
 	slider.min = "0";
@@ -311,6 +312,40 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			context.fillRect(corner.px, corner.py, side, side);
 			context.imageSmoothingEnabled = false;
 			context.drawImage(picture, corner.px, corner.py, side, side);
+			const marks = camps.marks();
+			const at = (cell: number) =>
+				toPixels(
+					view,
+					planMinX + ((cell % fieldSide) + 0.5) * fieldCell,
+					planMinY + (Math.floor(cell / fieldSide) + 0.5) * fieldCell,
+				);
+			context.strokeStyle = "#4a4a4a";
+			context.lineWidth = 2;
+			for (const cell of marks.ruins) {
+				const ruin = at(cell);
+				context.beginPath();
+				context.moveTo(ruin.px - 3, ruin.py - 3);
+				context.lineTo(ruin.px + 3, ruin.py + 3);
+				context.moveTo(ruin.px + 3, ruin.py - 3);
+				context.lineTo(ruin.px - 3, ruin.py + 3);
+				context.stroke();
+			}
+			context.lineWidth = 1;
+			context.strokeStyle = "#2a2118";
+			for (const camp of marks.camps) {
+				const place = at(camp.cell);
+				context.fillStyle = tierColour[tierOf(camp.size)];
+				context.beginPath();
+				context.arc(
+					place.px,
+					place.py,
+					3 + Math.sqrt(camp.size),
+					0,
+					Math.PI * 2,
+				);
+				context.fill();
+				context.stroke();
+			}
 			if (focus !== undefined) {
 				const centre = toPixels(
 					view,

@@ -34,6 +34,8 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/app/generated-arrival.scenario.test.ts](../src/app/generated-arrival.scenario.test.ts)
 - [src/app/ground-tile.worker.ts](../src/app/ground-tile.worker.ts)
 - [src/app/ground-tiles.ts](../src/app/ground-tiles.ts) +test
+- [src/app/history-run.ts](../src/app/history-run.ts)
+- [src/app/history-worker.ts](../src/app/history-worker.ts)
 - [src/app/horizon-fit.scenario.test.ts](../src/app/horizon-fit.scenario.test.ts)
 - [src/app/island-shore.scenario.test.ts](../src/app/island-shore.scenario.test.ts)
 - [src/app/loot-picture.ts](../src/app/loot-picture.ts) +test
@@ -219,6 +221,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/game-clock.ts](../src/sim/game-clock.ts) +test
 - [src/sim/history/camp.ts](../src/sim/history/camp.ts) +test +scenario
 - [src/sim/history/people.ts](../src/sim/history/people.ts) +test +scenario
+- [src/sim/history/world.ts](../src/sim/history/world.ts)
 - [src/sim/inventory.ts](../src/sim/inventory.ts) +test
 - [src/sim/item-looks.ts](../src/sim/item-looks.ts)
 - [src/sim/item-protection.ts](../src/sim/item-protection.ts)

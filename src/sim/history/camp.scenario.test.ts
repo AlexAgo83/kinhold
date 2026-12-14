@@ -1,13 +1,21 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { waterways } from "../world/polylines";
 import { type ResourceFields, resourceFields } from "../world/resource-fields";
-import { type Region, ruinsOf, runRegion } from "./camp";
+import {
+	type Region,
+	regionChecksum,
+	ruinsOf,
+	runRegion,
+	wholeMap,
+} from "./camp";
 
 const area = { column: 60, row: 108, size: 41 };
 let fields: ResourceFields;
+let whole: ResourceFields;
 beforeAll(() => {
 	waterways(11);
 	fields = resourceFields(11, area);
+	whole = resourceFields(11);
 });
 
 describe("a region over a century and a half", () => {
@@ -50,5 +58,24 @@ describe("a region over a century and a half", () => {
 		expect(splits).toBeGreaterThan(0);
 		expect(ruins).toBeGreaterThan(0);
 		expect(ms).toBeLessThan(1800);
+	});
+
+	it("lives the whole map for a century within the budget", () => {
+		const t0 = performance.now();
+		const region = runRegion(11, whole, wholeMap, 100, {
+			first: 20,
+			limit: 60,
+		});
+		const ms = performance.now() - t0;
+		let steps = 0;
+		for (let i = 0; i <= region.step; i++)
+			steps += region.populationSeries[i] as number;
+		console.log(
+			`CHECK world 100 years: ${region.standing} camps standing, ${region.populationSeries[region.step]} people, ${region.camps.length} founded, ${ms.toFixed(0)} ms, ${((ms * 1000) / steps).toFixed(2)} us per person-step`,
+		);
+		expect(region.standing).toBeGreaterThan(10);
+		// The summary of the run, pinned: any change to the rules moves it on purpose.
+		expect(regionChecksum(region)).toBe(-1345080752);
+		expect(ms).toBeLessThan(1500);
 	});
 });
