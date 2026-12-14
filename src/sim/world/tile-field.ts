@@ -40,6 +40,7 @@ import { nearestRiverPoint } from "./start-river";
 import {
 	badlandsBand,
 	badlandsWeight,
+	birchRise,
 	birchWeight,
 	bogWeight,
 	creekWeight,
@@ -64,6 +65,9 @@ const badGrey = 0.85;
 const mesaBed = 0.75;
 /** How far full dune belt takes the pale pebble layer (sand). */
 const duneBed = 0.6;
+/** Past these distances from a river's line the reed marsh and the flood meadows are zero (sub-biome.ts): skipped before the work. */
+const reedReach = 45;
+const floodReach = 90;
 /** How far full reed marsh wears the meadow to damp dark earth. */
 const reedEarth = 0.8;
 /** How far full flood meadow wears the ground to lush meadow. */
@@ -451,10 +455,10 @@ export function generateTile(
 					}
 				}
 			}
-			if (salty) {
+			if (saltHere > 0) {
 				// Saltmeadow's dune belt (sub-biome.ts): pale sand ridges near the sea.
 				const dune = duneWeight(saltHere, seed, x, y, height - seaLevel);
-				if (riverSquared) {
+				if (riverDistance < reedReach) {
 					const reed = reedWeight(saltHere, riverDistance);
 					if (reed > 0) {
 						worn += (1 - worn) * reed * reedEarth;
@@ -471,7 +475,7 @@ export function generateTile(
 					bed = Math.max(bed, dune * duneBed);
 				}
 			}
-			if (riverSquared) {
+			if (meadowWeight > 0 && riverDistance < floodReach) {
 				// Thistlewake's flood meadows (sub-biome.ts): the meadow layer in full along the river on low ground.
 				const flood = floodWeight(meadowWeight, riverDistance, crestHere);
 				if (flood > 0) {
@@ -479,7 +483,7 @@ export function generateTile(
 					bed *= 1 - flood;
 				}
 			}
-			if (meadowWeight > 0) {
+			if (meadowWeight > 0 && crestHere > birchRise) {
 				// Thistlewake's birch copses (sub-biome.ts): a little leaf-litter earth under the patches.
 				const birch = birchWeight(meadowWeight, seed, x, y, crestHere);
 				if (birch > 0) worn += (1 - worn) * birch * birchEarth;

@@ -20,9 +20,11 @@ const tile = (tx: number, ty: number) => {
 
 // The fixed tile is generated here, once, outside the timed tests: its first build warms the seed's caches (the
 // island, the chains, the waterways) and took 2.0 s of a CI runner inside the first test (M-2174). Its north
-// neighbour too: with the swell of M-2200 it took 2.05 s of a runner inside its test.
+// neighbour too: with the swell of M-2200 it took 2.05 s of a runner inside its test, and its east neighbour
+// with the ground of the sub-biomes (M-2286: 2.2 s).
 tile(8, 0);
 tile(8, 1);
+tile(9, 0);
 
 test("the Checksum layer shows the pinned checksums of the fixed tile", () => {
 	const fixed = tile(8, 0);
