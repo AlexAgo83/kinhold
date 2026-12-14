@@ -27,7 +27,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Saltmeadow: salt flats, glare and mirages
 - Relief: white expanses with almost no relief, crusts and pools.
-- Vegetation: red glasswort, grey tufts at the edges. The glasswort (a red tuft and a grey-green one, its tips turning red) is Kinhold's own, built in Blender by `tools/animation/flora_species.py` from jointed succulent stem cards, and grows only in Saltmeadow, in clumps.
+- Vegetation: red glasswort, grey tufts at the edges. The glasswort (a red tuft and a grey-green one, its tips turning red) is Kinhold's own, built in Blender by `tools/animation/flora_species.py` from jointed succulent stem cards, and grows only in Saltmeadow, in clumps. Its sea lavender (a rosette with lilac sprays, and a dried variant, `tools/animation/flora_biomes.py`) grows with it, and its reeds line the rivers in the reed marsh (docs/design/sub-biomes.md).
 - Weather: glare, mirages; Sighs visible from very far.
 - Wildlife: sparse, insects, waders near the pools.
 - In play: salt and trade, a Close in sight, nowhere to hide.
@@ -35,7 +35,7 @@ Approved by the operator on 2026-12-02. Each biome has its geography, vegetation
 
 ### Lanternfell: cool highlands, a town of lanterns
 - Relief: plateaus and ridges, cold lakes, a terraced town.
-- Vegetation: pines, heather, lichen on rock. The pines are Kinhold's own (three variants built in Blender by `tools/animation/flora_species.py`) and grow only in Lanternfell; heather and lichen are not modelled yet.
+- Vegetation: pines, heather, lichen on rock. The pines are Kinhold's own (three variants built in Blender by `tools/animation/flora_species.py`) and grow only in Lanternfell; heather and lichen are not modelled yet. A second plant, the juniper (a low dark conifer shrub, two variants, `tools/animation/flora_biomes.py`), grows there too, below the pines.
 - Weather: fog, drizzle, first snows.
 - Wildlife: wolves, deer, raptors.
 - In play: timber, shelter, spill trade; long nights.

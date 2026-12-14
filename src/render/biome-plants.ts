@@ -114,6 +114,24 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		sink: 0.1,
 		where: (x: number, z: number) => clumps(x, z, 50, 76 + n, 0.2),
 	})),
+	// A second plant for each main biome: Lanternfell's junipers, Saltmeadow's sea lavender, the Ochre Steps' yucca
+	// and Thistlewake's gorse, each as far as the dressing of generated ground plants its kind.
+	...(
+		[
+			["juniper_01", 0.01, 0.9, 1.3, 26, 78],
+			["juniper_02", 0.006, 0.9, 1.3, 30, 79],
+			["statice_01", 0.02, 0.8, 1.2, 14, 80],
+			["statice_02", 0.012, 0.8, 1.2, 14, 81],
+			["yucca_01", 0.006, 0.85, 1.25, 30, 82],
+			["gorse_01", 0.01, 0.85, 1.25, 20, 83],
+		] as const
+	).map(([id, density, low, high, size, seed]) => ({
+		id,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 80,
+		where: (x: number, z: number) => clumps(x, z, size, seed, 0.35),
+	})),
 	{
 		id: "acacia_01",
 		tree: true,

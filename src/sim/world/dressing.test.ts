@@ -25,14 +25,14 @@ test("a biome's own species is absent from other biomes and grows deep in its ow
 			if (kind === "willow" || kind === "thistle") {
 				expect(at).toBeGreaterThan(0.9);
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
-			} else if (kind === "birch") {
+			} else if (kind === "birch" || kind === "gorse") {
 				// The birch copses are patches: none at some points, never over the peak.
 				expect(at).toBeLessThanOrEqual(dressing.peak[kind]);
 			} else expect(at).toBeLessThan(0.05);
 		}
 	// Far in Saltmeadow only its own glasswort grows.
 	for (const kind of speciesKinds)
-		if (kind !== "glasswort" && kind !== "reed")
+		if (kind !== "glasswort" && kind !== "reed" && kind !== "statice")
 			expect(dressing.at(...planned(15200, -4200))[kind]).toBeLessThan(0.05);
 	// Deep in Lanternfell the pines grow at least as thickly as the shared trees.
 	const lantern = dressing.at(...planned(-6000, 14000));

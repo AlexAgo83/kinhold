@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flora_parts import Builder, Canvas, hex_rgb, material, reset, shade  # noqa: E402
 from flora_thistlewake import species as thistlewake_species  # noqa: E402
 from flora_wetland import species as wetland_species  # noqa: E402
+from flora_biomes import species as biome_species  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 out_dir = os.path.abspath(argv[0] if argv else "flora-out")
@@ -283,6 +284,7 @@ species = {
     "glasswort": [lambda: glasswort(0), lambda: glasswort(1)],
     **thistlewake_species,
     **wetland_species,
+    **biome_species,
 }
 
 
