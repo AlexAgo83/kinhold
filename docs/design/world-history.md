@@ -146,6 +146,23 @@ Built in M-2312. Code: `src/sim/history/people.ts` (records and lives), `src/app
 - Births and ageing exist in the history only, as decided.
 - Two defects of the first capture were fixed: the chart bars were drawn across the wrong span and the extinction text repeated the word year.
 
+## Slice 3: camps
+
+Built in M-2313. Code: `src/sim/history/camp.ts` (the region and its camps), `src/sim/history/people.ts` (extended: camps share one field state, people can arrive and leave), `src/app/world-history-camps.ts` (the Studio map).
+
+- **Rules, one season a step.** A region of 41 by 41 cells (about 5 km) near the centre of the map starts with up to six founding bands of six, each on the best free site with a river within about three cells and enough game and berries, four cells apart at least. Every standing camp lives its season as in slice 2, all camps drawing on the same fields, so neighbours crowd one another. Now and then a band of three to five arrives and settles a free site (4 percent a season). A camp of twenty or more splits: a third of its adults, with a third of its store, found a new camp three to ten cells away, which keeps a tie to the old one. A camp with nobody left is a ruin, with the steps it was founded and ended, its peak and the cause of the last death. Tiers are names only: under 10 people a camp, to 24 a hamlet, more a village.
+- **Studio.** The History layer gains a Camps map of the region: the river, the game capacity, a disc a camp (sized by its people, coloured by tier), a dotted line for each tie, a cross for each ruin, all at the slider's year. The region is lived in slices of 100 steps while the page paints, and the panel says how far it has computed.
+- **Measured** (`CHECK` lines of `camp.scenario.test.ts` and a 1000 year run in Node, seed 11): after 150 years three seeds hold 9 to 11 camps and 79 to 96 people, with 9 splits and 22 ruins in all, at 223 microseconds per region-step. Over 1000 years the camps number 6 at year 0, 9 at year 100, 10 at year 300, 10 at year 600 with 334 people, and up to 149 people in one village at year 1000; 30 camps were founded, 20 of them ruins. On the Studio seed (1) the end is 11 camps, 203 people and 33 ruins. **The 1000 year run of this one small region takes 3.8 seconds in Node**, already above the 3 second target for the whole map. The cost comes from the person records, which are never recycled (the dead stay in the arrays up to the capacity of 2048 per camp) and are all walked every step. Slice 4 must compact them, let a calm camp skip steps, and move the run to a worker.
+
+![Camps at year 100](world-history/history-camps-100-light.png)
+![Camps at year 1000](world-history/history-camps-1000-light.png)
+
+**Not done in this slice**
+- One region only, not the whole map; no trade, no trades by role, no buildings.
+- A split is a third of the adults; the old and the young never leave; newcomers arrive at random.
+- A ruin keeps the cause of its last death, not the story of its fall (famine, a raid, a faction).
+- A person who moves camp becomes a new record in the new camp (the old one closes with the cause "left"), so a biography does not follow them yet.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
