@@ -69,6 +69,10 @@ export const iconLooks: Readonly<Record<string, string>> = {
 	satchel: "pack",
 	frameRucksack: "pack",
 	sandals: "boots",
+	mailHauberk: "gambeson",
+	paddedTrousers: "braies",
+	mailChausses: "braies",
+	heavyBoots: "boots",
 };
 const lookOf = (kind: string) => iconLooks[kind] ?? kind;
 
