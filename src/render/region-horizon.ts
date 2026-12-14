@@ -4,6 +4,11 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { CoarseField } from "../sim/world/coarse-field";
 import { buildFordGround } from "./ford-ground";
+import {
+	type CoveredTile,
+	coveredCells,
+	visibleIndices,
+} from "./horizon-cover";
 import { clamp, type Region, sampleSurface } from "./region-terrain";
 
 /** Metres the underlay sinks under the detail square, so the detail ground always covers it. */
@@ -71,7 +76,22 @@ export async function buildRegionHorizon(
 	});
 	mesh.isPickable = false;
 	mesh.freezeWorldMatrix();
-	return { mesh, height, edgeHeight };
+	// The cells a ready detailed tile already draws are left out (horizon-cover.ts): nothing is drawn twice.
+	const full = Uint32Array.from(mesh.getIndices() ?? []);
+	const grid = { minX: planMinX, minZ: planMinY, step, segments };
+	let shown = "";
+	return {
+		mesh,
+		height,
+		edgeHeight,
+		/** Hides the horizon cells under these ready tiles; again with the tiles that are ready now. */
+		cover(tiles: readonly CoveredTile[]) {
+			const key = tiles.map((tile) => `${tile.minX},${tile.minZ}`).join(";");
+			if (key === shown) return;
+			shown = key;
+			mesh.updateIndices(visibleIndices(full, coveredCells(grid, tiles)));
+		},
+	};
 }
 
 /**
