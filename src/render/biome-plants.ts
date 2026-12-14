@@ -130,7 +130,7 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		density,
 		scale: [low, high] as [number, number],
 		reach: 80,
-		where: (x: number, z: number) => clumps(x, z, size, seed, 0.35),
+		where: (x: number, z: number) => clumps(x, z, size, seed, 0.15),
 	})),
 	{
 		id: "acacia_01",
