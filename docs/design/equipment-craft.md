@@ -328,3 +328,50 @@ Ratios are what a helmet model must match; the game head is taller than a real o
 
 What this changes in the models: the iron skullcap is a hemisphere (no point, no heavy ribs), the Viking-type helm is a rounded
 cap with a 6 cm brow band, only the Norman type is a cone, the coif follows the arming cap's close fit.
+
+## Armour kit: state and open work (2026-12-14)
+
+What is on `main`: helmets and coif, the gambeson and mail layers on the torso, the padded trousers, mail chausses and heavy
+boots on the legs, the Studio labels for them, boots sheets and welded seams on the leg layers. In review at the time of
+writing: sleeve tubes and welded seams on the torso layers, and four game items (`mailHauberk`, `paddedTrousers`,
+`mailChausses`, `heavyBoots`) wired to the new garments.
+
+### Open defects (measured, not eyeballed, unless said)
+
+- Skin through the mail torso. CHECK lines `skin the plain tunic covers but <layer> leaves bare` count skin vertices where a ray
+  from the vertex, outward from its bone axis, hits the plain tunic but misses the layer. Mail, man, rest: 13 of 485 vertices
+  (front of the shoulder, upper arm); woman 29 of 1198; stab pose man 31, woman 155. The target is zero in every pose, with the
+  man's mail sheet read afterwards. Not met.
+- Shoulder tubes (bones `clavicle`) made pixelated lumps, so `TUBE_BONES` holds only `upperarm` and `forearm`.
+- Mail trousers: ragged fringe at the waist where tunic patches show, crumpled hem in the walk pose. Heavy boots: angular shards at
+  the back of the heel. Relaxing the boundary edges (8 passes) did not change the sheets, so the cause is the shape of the original
+  meshes, not their edges: fix the source garment's waist band and heel, not the layer.
+- The woman's mail tunic sheet was rendered but not read.
+- Item icons of the four items are look-alikes (`lookAlike` in `src/sim/item-looks.ts`, copied in `src/ui/item-icons.ts`).
+  Proper icons: add `mailHauberk: garment-tunic-mail`, `paddedTrousers: garment-trousers-padded`,
+  `mailChausses: garment-trousers-mail`, `heavyBoots: garment-boots-heavy` to `ITEMS` in `tools/animation/render_item_icons.py`,
+  render on the build host, copy the webp files into `assets/ui/items/`, point `src/ui/item-icons.ts` at them, and update
+  `THIRD_PARTY.md`.
+- Protection values (hauberk 8, 7, 4; padded trousers 2; chausses 5; heavy boots 5) and weights are estimates to balance. The
+  `gambeson` item keeps showing the plain tunic on purpose: starting characters wear it as their tunic.
+
+### How to run and check
+
+Run `KH_CHECKS_ONLY=1 tools/build-figures.sh` first (about 35 seconds, prints the CHECK lines), then
+`tools/build-figures.sh --sheet` (10 to 12 minutes; it refuses to run without a passing checks-only receipt on the same tree).
+Sheets land in `.jarvis-artifacts/figure-sheets/`: top row the original piece, bottom row the layer, at rest, walking and
+crouching, from the front, the side and the back. Read each sheet yourself before showing it, and never call one conforming
+without its CHECK numbers.
+
+Measures that mislead: counts of vertices "behind the surface" and "skin outside the layer" by nearest vertex (the generated
+garments are inconsistently wound), and distance to the nearest vertex. Use the paired gap (vertex i of the layer against
+vertex i of the piece under it) and ray casting instead.
+
+### Pitfalls that cost hours
+
+- The cloak and the sheaths must not see the armour layers: keep them out of `pieces` and `covered_body` (`LAYER_NAMES`,
+  `LEG_NAMES`), or the build fails with "the cloak cannot clear the gait".
+- A garment name with a variant after a dash (`garment-tunic-mail`) becomes its own Studio slot choice and needs a catalog key
+  `garment_<name>` in both languages, or the Models page throws on `formatMessage`.
+- CI gates a figure change meets: a file over 500 lines needs a reason in `docs/file-length-exceptions.md`; `docs/map.md` is
+  generated (`node tools/generate-map.mjs`); Biome formats JSON and TypeScript with tabs.
