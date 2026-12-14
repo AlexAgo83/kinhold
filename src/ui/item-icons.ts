@@ -6,6 +6,19 @@ const icons: Readonly<Record<string, string>> = {
 		.href,
 	braies: new URL("../../assets/ui/items/braies.webp", import.meta.url).href,
 	boots: new URL("../../assets/ui/items/boots.webp", import.meta.url).href,
+	// Rendered from the figure's armour pieces by tools/animation/render_item_icons.py.
+	mailHauberk: new URL("../../assets/ui/items/mail-hauberk.webp", import.meta.url)
+		.href,
+	paddedTrousers: new URL(
+		"../../assets/ui/items/padded-trousers.webp",
+		import.meta.url,
+	).href,
+	mailChausses: new URL(
+		"../../assets/ui/items/mail-chausses.webp",
+		import.meta.url,
+	).href,
+	heavyBoots: new URL("../../assets/ui/items/heavy-boots.webp", import.meta.url)
+		.href,
 	shirt: new URL("../../assets/ui/items/shirt.webp", import.meta.url).href,
 	cloak: new URL("../../assets/ui/items/cloak.webp", import.meta.url).href,
 	hood: new URL("../../assets/ui/items/hood.webp", import.meta.url).href,
@@ -69,10 +82,6 @@ export const iconLooks: Readonly<Record<string, string>> = {
 	satchel: "pack",
 	frameRucksack: "pack",
 	sandals: "boots",
-	mailHauberk: "gambeson",
-	paddedTrousers: "braies",
-	mailChausses: "braies",
-	heavyBoots: "boots",
 };
 const lookOf = (kind: string) => iconLooks[kind] ?? kind;
 

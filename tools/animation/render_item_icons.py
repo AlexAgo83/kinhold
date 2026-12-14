@@ -21,6 +21,8 @@ ITEMS = {"gambeson": "garment-tunic", "braies": "garment-trousers", "boots": "ga
          "shirt": "garment-shirt", "cloak": "garment-cloak", "hood": "garment-hood", "gloves": "garment-gloves",
          "sword": "item-sword", "knife": "item-knife", "helmet": "garment-helmet", "pack": "item-pack",
          "rations": "item-rations", "bandages": "item-bandages",
+         "mail-hauberk": "garment-tunic-mail", "padded-trousers": "garment-trousers-padded",
+         "mail-chausses": "garment-trousers-mail", "heavy-boots": "garment-boots-heavy",
          "ropeBelt": "garment-belt-rope", "leatherBelt": "garment-belt-leather", "pouchBelt": "garment-belt-pouch"}
 # How each carried item turns about its upright axis to face the camera: blades show their flat, the
 # pack its flap.
