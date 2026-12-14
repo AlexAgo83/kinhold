@@ -186,6 +186,16 @@ with a chape; the balance point near the guard.
 Mistakes to avoid: a blade as wide as a hand, a guard longer than the width of the hand, a pommel as big as a fist, a flat
 slab with no fuller.
 
+Built (2026-12-14): `blade_mesh` in `tools/animation/figure_item_models.py` now draws a leaf blade (it narrows gently, then
+quickly to the point, and thins toward it) with a fuller as a dark band down both faces, a straight guard of 11 cm (a hand is
+about 10), a 9 cm grip and a wheel pommel (a disc whose faces look along the blade's thickness). Sizes in `item_specs.json`:
+blade 62 cm, guard 11, grip 9, sheath 66 (it was 52, 15, 10, 55). The game keeps a blade to grip ratio of about 7 to 1, not the
+8 to 1 of the sheet: 8 to 1 with a 9 cm grip is a 72 cm blade, which the hip carry cannot take. The fuller is painted, not cut:
+it is a thin dark box a little proud of the steel. The sheath keeps its iron throat and chape. Measured with
+`tools/check-items.sh --report`: before the change the sword at the left hip sank 113 mm into the man and the one at the right
+hip 114 mm; now the left one is clear (1.7 mm) and the right one sinks 73 mm (woman 115 mm); the right hilt floats 69 mm
+(man). Those hip anomalies were there before (the right hip is the one the armour layers cover) and are not fixed here.
+
 ## Body armour: gambeson and mail (items `tunic`, `shirt` are the cloth under it)
 
 Real sizes
