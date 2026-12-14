@@ -228,7 +228,7 @@ export function floodWeight(
 
 /** Tidal creeks: thin lines where a slow noise crosses its middle, on flats within `creekReach` metres of height over the sea level. */
 const creekCell = 70;
-const creekWidth = 0.035;
+const creekWidth = 0.07;
 const creekReach = 6;
 const creekLayer = 953;
 
