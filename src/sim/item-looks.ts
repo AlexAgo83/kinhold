@@ -13,6 +13,10 @@ export const lookAlike: Readonly<Record<string, string>> = {
 	satchel: "pack",
 	frameRucksack: "pack",
 	sandals: "boots",
+	mailHauberk: "gambeson",
+	paddedTrousers: "braies",
+	mailChausses: "braies",
+	heavyBoots: "boots",
 };
 
 /** The kind whose model and picture a kind uses: itself, or the one it derives from. */
