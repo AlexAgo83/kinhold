@@ -1,5 +1,5 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
-import { gorgeShare } from "./coarse-field";
+import { coarseHeightAt, gorgeShare } from "./coarse-field";
 import { followBiome } from "./follow-biome";
 import { fractalNoise } from "./noise";
 import {
@@ -89,6 +89,24 @@ const slotTo = 0.93;
 const slotDepth = 128;
 const floorSink = 10;
 
+/** The coarse slope (rise over run) from which the steps fade, and the one at which they are gone. */
+const steepFrom = 0.35;
+const steepTo = 0.7;
+/** Half the span the coarse slope is read over, in metres: under the 32 m lattice cell, so a wall is not averaged away. */
+const slopeReach = 12;
+
+/** How much the steps give way to the steep coarse ground at a point, from 0 to 1. */
+function steepShare(seed: number, x: number, y: number): number {
+	const dx =
+		coarseHeightAt(seed, x + slopeReach, y) -
+		coarseHeightAt(seed, x - slopeReach, y);
+	const dy =
+		coarseHeightAt(seed, x, y + slopeReach) -
+		coarseHeightAt(seed, x, y - slopeReach);
+	const slope = Math.sqrt(dx * dx + dy * dy) / (2 * slopeReach);
+	return smoothstep(steepFrom, steepTo, slope);
+}
+
 export const ochreSteps: BiomeProfile = {
 	id: "ochre-steps",
 
@@ -116,9 +134,12 @@ export const ochreSteps: BiomeProfile = {
 	},
 
 	// The share of the river's gorge floor at the lattice points (coarse-field.ts): the steps and the
-	// slots give way on it, so the river keeps the bed the coarse field cut for it (M-2001).
+	// slots give way on it, so the river keeps the bed the coarse field cut for it (M-2001). They give way on
+	// steep coarse ground too (M-2249): there a 26 m step rises over a few metres, narrower than the ground mesh,
+	// and the stacked risers came out as a zigzag of teeth down the gorge's walls.
 	relief(seed, x, y) {
-		return gorgeShare(seed, x, y);
+		const gorge = gorgeShare(seed, x, y);
+		return gorge >= 1 ? 1 : Math.max(gorge, steepShare(seed, x, y));
 	},
 
 	offset(seed, x, y, base, mask, gorge = 0) {
