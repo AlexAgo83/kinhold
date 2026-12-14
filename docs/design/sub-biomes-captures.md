@@ -35,3 +35,9 @@ Seed 7, the densities and heights of the new plants (reeds, birches, juniper, se
 - **Juniper** (`03`) and **yucca** (`05`): not seen. The densities were raised four times (juniper 0.01 and 0.006 to 0.04 and 0.025, yucca 0.006 to 0.02) and the patches widened (cut 0.35 to 0.15) and the frames did not change by a pixel, so the cause is not the density. The juniper frame is also blocked by a large pine. Not found: the registries (manifest, kinds, species table, planting table) list both, so a loading or weight path still has to be traced.
 
 Not done: seed 7, a second look at the gorse's colour, a frame of the juniper off the pine, tracing why the juniper and the yucca do not draw.
+
+### Juniper, yucca and gorse found (M-2289)
+
+The planting was never the problem: the dressing gives non-zero weights over every chunk around the juniper, yucca and gorse capture points (juniper 1.28 to 1.55, yucca 0.80 to 1.16 of a peak of 1.17), and all three models are registered, shipped and loaded. They were drawn, but as near-black shapes: dark needle colours, strokes only 2 to 6 px wide on 256 px cards, and the 0.42 alpha cut-out of the loader drops thin strokes at a distance. Fix: thicker strokes, lighter colours (`flora_biomes.py`), alpha cut-out 0.3 for biome species (`ford-flora.ts`). After it the juniper stands out as dark green shrubs, the gorse as a green shrub with its flowers, and the yucca frame gains green, leafier shrubs. The juniper frame moved off the pines (the search skips points where the pine weight is above 0.8) and now lands on a snowy Lanternfell slope, where the shrubs read well against the snow.
+
+Still to do: a yucca frame where the spiky rosette and the flower stalk are clearly in view (the frame shows broad bushes, so it has to be confirmed in a close-up), seed 7.
