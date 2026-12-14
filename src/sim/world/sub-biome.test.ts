@@ -5,6 +5,8 @@ import {
 	badlandsWeight,
 	bogShare,
 	bogWeight,
+	duneShare,
+	duneWeight,
 	mesaShare,
 	mesaWeight,
 	pineDensityUnder,
@@ -94,4 +96,14 @@ test("mesa tops are flat, high ground inside the Ochre Steps", () => {
 	expect(mesaShare(0.3, 3)).toBe(0);
 	expect(mesaShare(0, -3)).toBe(0);
 	expect(mesaWeight(0, 0, 3)).toBe(0);
+});
+
+test("dunes lie on low land near the sea and are a weight inside Saltmeadow", () => {
+	let best = 0;
+	for (let i = 0; i < 200; i++)
+		best = Math.max(best, duneShare(7, i * 11, i * 5, 5));
+	expect(best).toBeGreaterThan(0.5);
+	expect(duneShare(7, 100, 100, 0)).toBe(0);
+	expect(duneShare(7, 100, 100, 40)).toBe(0);
+	expect(duneWeight(0, 7, 100, 100, 5)).toBe(0);
 });
