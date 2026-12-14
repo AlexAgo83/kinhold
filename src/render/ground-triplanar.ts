@@ -14,6 +14,9 @@ import { courseThickness } from "./rock-strata";
 
 /** The up component of the normal above which the ground is read from above only (about 23 degrees). */
 const flatFacing = 0.92;
+/** The blend map's pebble weight over which a steep face is scree, not a cliff: it keeps its pebbles (M-2290). */
+const screeFrom = 0.85;
+const screeTo = 0.98;
 /** The up component of the normal under which a face takes its blend from the height alone (about 53 degrees). */
 const cliffFacing = 0.6;
 
@@ -47,11 +50,12 @@ export function triplanarSource(
 	// The blend map is read from above as well, at a few metres a texel: on a face a hundred metres tall each
 	// of its texels runs far down the slope. Steep faces take their blend from the height instead, as courses
 	// of earth and stone (rock-strata.ts), sharp at any height of the face.
+	// Scree (a pebble weight near its full, M-2290) keeps its stone: the courses turned it to the dark earth photograph.
 	const strata = `#ifdef NORMAL
 float levelGround=smoothstep(${float(cliffFacing)},${float(flatFacing)},abs(normalize(vNormalW)).y);
 if(levelGround<1.){float lift=vPositionW.y+0.55*sin(vPositionW.x*0.011+vPositionW.z*0.007);
 float course=0.5+0.5*(0.7*sin(lift*${float(round((2 * Math.PI) / courseThickness))})+0.3*sin(lift*${float(round((2 * Math.PI) / 0.9))}));
-baseColor.rgb=mix(vec3(0.,1.,0.35+0.65*course),baseColor.rgb,levelGround);}
+baseColor.rgb=mix(mix(vec3(0.,1.,0.35+0.65*course),vec3(0.,0.04,1.),smoothstep(${float(screeFrom)},${float(screeTo)},baseColor.b)),baseColor.rgb,levelGround);}
 #endif
 `;
 	const reads = perMetre
