@@ -73,7 +73,7 @@ export function peoplePanel(translator: Translator) {
 			entry.kind === "role"
 				? ` ${msg(`historyRole_${roleNames[entry.detail]}` as Message)}`
 				: entry.kind === "died"
-					? ` (${msg(`historyCause_${["alive", "age", "hunger", "fight"][entry.detail]}` as Message)})`
+					? ` (${msg(`historyCause_${["alive", "age", "hunger", "fight", "left"][entry.detail]}` as Message)})`
 					: entry.kind === "child"
 						? ` ${entry.detail + 1}`
 						: "";

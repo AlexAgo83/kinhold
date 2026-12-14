@@ -1,0 +1,49 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { waterways } from "../world/polylines";
+import { type ResourceFields, resourceFields } from "../world/resource-fields";
+import { campsAt, createRegion, runRegion, tierOf } from "./camp";
+
+const area = { column: 60, row: 108, size: 41 };
+let fields: ResourceFields;
+beforeAll(() => {
+	waterways(11);
+	fields = resourceFields(11, area);
+});
+
+describe("camps of a region", () => {
+	it("names what stands by its size", () => {
+		expect(tierOf(4)).toBe("camp");
+		expect(tierOf(12)).toBe("hamlet");
+		expect(tierOf(40)).toBe("village");
+	});
+
+	it("founds its first camps on sites with water and food, apart from one another", () => {
+		const region = createRegion(11, fields, area, 10);
+		expect(region.camps.length).toBeGreaterThan(2);
+		for (const camp of region.camps) {
+			expect(fields.capacity.water[camp.cell] as number).toBeGreaterThanOrEqual(
+				1200,
+			);
+			expect(camp.people.living).toBe(6);
+			expect(camp.parent).toBe(-1);
+		}
+		const [a, b] = region.camps;
+		const dx = Math.abs(((a?.cell ?? 0) % 256) - ((b?.cell ?? 0) % 256));
+		const dy = Math.abs(
+			Math.floor((a?.cell ?? 0) / 256) - Math.floor((b?.cell ?? 0) / 256),
+		);
+		expect(Math.max(dx, dy)).toBeGreaterThanOrEqual(4);
+	});
+
+	it("is deterministic and keeps its series", () => {
+		const a = runRegion(11, fields, area, 8);
+		const b = runRegion(11, fields, area, 8);
+		expect(Array.from(b.populationSeries)).toEqual(
+			Array.from(a.populationSeries),
+		);
+		expect(a.campSeries[0]).toBe(
+			a.camps.filter((c) => c.foundedStep === 0).length,
+		);
+		expect(campsAt(a, 0).length).toBe(a.campSeries[0]);
+	});
+});

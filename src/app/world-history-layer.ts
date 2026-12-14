@@ -20,6 +20,7 @@ import type { PlainMessage, Translator } from "../ui/catalogs/format-message";
 import { element } from "../ui/dom";
 import { settingButton } from "../ui/settings-stepper";
 import { studioSegments } from "../ui/studio-controls";
+import { campsPanel } from "./world-history-camps";
 import { peoplePanel } from "./world-history-people";
 import { toPixels, type View } from "./world-map";
 
@@ -74,6 +75,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 
 	const reading = element("p", "kf-world__note");
 	const people = peoplePanel(translator);
+	const camps = campsPanel(translator, redraw);
 	const slider = element("input");
 	slider.type = "range";
 	slider.min = "0";
@@ -158,6 +160,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 		huntToggle,
 		element("p", "kf-world__note", msg("historyHint")),
 		reading,
+		camps.root,
 		people.root,
 	);
 	root.hidden = true;
@@ -293,6 +296,7 @@ export function historyLayer(translator: Translator, redraw: () => void) {
 			ensureFields();
 			replay();
 			showReading();
+			camps.update(seed, targetStep());
 			people.update(seed, targetStep());
 			yearOutput.textContent = `${msg("historyYear")} ${number.format(Math.floor(year))} · ${msg(`historySeason_${seasonOf(targetStep())}` as Message)}`;
 			const picture = image();
