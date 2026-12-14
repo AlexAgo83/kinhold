@@ -260,7 +260,7 @@ function plantPoint(seed: number, kind: SpeciesKind): Point {
 				continue;
 			const here = dressing.at(x, y);
 			// A frame with a pine at the camera's feet hides the plant: keep to open ground.
-			if (here.pine > 0.8) continue;
+			if (kind === "juniper" && here.pine > 0.8) continue;
 			const score = here[kind] / dressing.peak[kind];
 			if (score > best.score) best = { x, y, score };
 		}
