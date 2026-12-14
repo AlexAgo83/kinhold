@@ -196,6 +196,52 @@ it is a thin dark box a little proud of the steel. The sheath keeps its iron thr
 hip 114 mm; now the left one is clear (1.7 mm) and the right one sinks 73 mm (woman 115 mm); the right hilt floats 69 mm
 (man). Those hip anomalies were there before (the right hip is the one the armour layers cover) and are not fixed here.
 
+## Leather belt (items `leatherBelt`, `pouchBelt`; mesh `garment-belt-leather`, `garment-belt-pouch`)
+
+Real sizes (the evidence is thin: most numbers come from reproduction makers, not excavation reports)
+- Width: Viking Age belts 12 to 40 mm by one maker's claim (no site named); the Frøyland fragment (Norway) is 21 mm wide,
+  folded; Birka replicas 20 mm; a Hedeby replica 30 mm; medieval reproductions 15 to 20 mm. Thickness of the leather: 2.5 to
+  3.2 mm in the replicas; the Frøyland author guesses 1 mm or less for the original, an estimate. Sources:
+  https://sagy.vikingove.cz/en/the-belt-from-froyland-norway/, https://grimfrost.com/products/viking-belt-birka-bj-949-chestnut,
+  https://www.peraperis.com/en/belts/Medieval-belt-15b.html, https://wiki.vikingsonline.org.uk/Mens_belts.
+- Buckle: a medieval riveted buckle of the Fitzwilliam Museum is 17 mm wide, 40 mm high and 4 mm deep; a plate from Hen Domen
+  46.7 by 23.9 mm and 7.2 mm thick. Frames are D-shaped, oval or rectangular (a Leeds thesis on late medieval belt fittings
+  classifies them). Sources: https://data.fitzmuseum.cam.ac.uk/id/object/162552?format=txt,
+  https://etheses.whiterose.ac.uk/6390/1/CasselsAK%20volume%201.pdf.
+
+Game size: 30 mm wide (the upper middle of the range, readable from the camera), 3 mm thick; a frame buckle 34 mm across; a
+10 cm tail ending in a 12 mm metal tip; a keeper 12 mm wide.
+
+Traits: a plain strap, a frame buckle with a tongue, a tail that lies along the belt, a keeper (loop) that holds the tail, a
+metal tip on the tail; a pouch hangs by two loops from the belt on the right.
+
+Silhouette: a flat band at the waist line, the buckle a small bright rectangle at the front.
+
+Mistakes to avoid: a belt as wide as a hand, a buckle as one solid block, a tail that sticks out, a thick tube instead of a strap.
+
+Built (2026-12-14): `belt` in `tools/animation/figure_item_models.py` now makes the band 30 mm wide and 3 mm thick (it was 40
+and 4), a frame buckle of four bars with a tongue, a 10 cm tail in three short pieces that each lie on the waist's curve (one
+straight box stood off the ring and showed as steps at the hips), a metal tip and a keeper. The rope belt and the pouch are
+unchanged. Seen on the six-angle sheets (read by eye, no measure): a strap with the buckle at the front. The ring is still a
+24-sided polygon, so the band is faceted in close views.
+
+## Leather gloves (item `gloves`; mesh `garment-gloves`)
+
+Real sizes (written, not yet built: the gloves are still a 1 mm shell of the hands)
+- Adult male hand: about 19 to 20 cm from the wrist crease to the tip of the middle finger, about 85 to 95 mm across the knuckles; the wrist circumference and breadth tables are in the Army anthropometric report (Greiner 1992), which this pass did not
+  open: https://apps.dtic.mil/sti/tr/pdf/ADA244533.pdf. The small table that was read (five men) gives hand length 188 to 199 mm,
+  breadth 84 to 93 mm, circumference 205 to 215 mm: illustrative only.
+- Medieval gloves rarely survive; a 15th century workman's mitten (Museum of London) shows stitching on the thumb and repairs on
+  the palm. Steel gauntlets of the period were worn over a leather glove sewn to their lining. Sources:
+  https://medievallondon.ace.fordham.edu/collections/show/156, https://www.metmuseum.org/art/collection/search/23263.
+
+Game size (to build): leather 1.5 to 2 mm thick, a cuff 6 to 8 cm long that flares a little over the wrist, the fingers and the
+thumb as separate tubes, a seam along the back of the hand.
+
+Traits: a close fit on the fingers, a looser cuff, a visible seam on the thumb and the back, no shine.
+
+Mistakes to avoid: a glove that is a painted hand (no thickness, no cuff), a cuff as wide as the forearm, fingers fused together.
+
 ## Body armour: gambeson and mail (items `tunic`, `shirt` are the cloth under it)
 
 Real sizes

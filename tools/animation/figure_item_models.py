@@ -9,8 +9,8 @@ import os
 
 import bmesh
 import bpy
-from math import radians
-from mathutils import Matrix, Vector
+from math import atan, radians
+from mathutils import Euler, Matrix, Vector
 
 
 COLOURS = {
@@ -63,8 +63,9 @@ class Mesh:
         for face in {f for v in verts for f in v.link_faces}:
             face.material_index = index
 
-    def box(self, colour, size, centre=(0, 0, 0)):
-        made = bmesh.ops.create_cube(self.bm, size=1, matrix=Matrix.LocRotScale(Vector(centre), None, Vector(size)))
+    def box(self, colour, size, centre=(0, 0, 0), turn=0.0):
+        """A box; `turn` is its angle about the vertical axis, in radians."""
+        made = bmesh.ops.create_cube(self.bm, size=1, matrix=Matrix.LocRotScale(Vector(centre), Euler((0, 0, turn)), Vector(size)))
         self._paint(made["verts"], colour)
 
     def tube(self, colour, r1, r2, depth, centre=(0, 0, 0), segments=8, turn=None, caps=True):
@@ -207,20 +208,34 @@ def belt(kind, rx, ry):
     are the half widths of the clothes it goes over. A rope with a knot and two hanging ends, a leather
     belt with an iron buckle, or the same with a leather pouch at the right hip."""
     m = Mesh()
-    height = 0.018 if kind == "rope" else 0.04
+    height = 0.018 if kind == "rope" else 0.03
     band = m.tube("twine" if kind == "rope" else "leather", rx, rx, height, segments=24,
                   turn=Matrix.Diagonal((1, ry / rx, 1, 1)), caps=False)
     faces = {f for v in band for f in v.link_faces}
     bmesh.ops.recalc_face_normals(m.bm, faces=list(faces))
-    bmesh.ops.solidify(m.bm, geom=[*band, *{e for v in band for e in v.link_edges}, *faces], thickness=0.004)
+    bmesh.ops.solidify(m.bm, geom=[*band, *{e for v in band for e in v.link_edges}, *faces], thickness=0.003)
     front = -ry - 0.006
     if kind == "rope":
         m.tube("twine", 0.013, 0.013, 0.034, (0.03, front, 0), segments=6)
         m.tube("twine", 0.006, 0.006, 0.13, (0.026, front - 0.004, -0.08), segments=5)
         m.tube("twine", 0.006, 0.006, 0.1, (0.04, front - 0.004, -0.065), segments=5)
     else:
-        m.box("iron", (0.05, 0.01, 0.034), (0, front, 0))
-        m.box("leather", (0.1, 0.008, 0.026), (0.07, front + 0.001, 0))
+        # A frame buckle (four bars and a tongue across it), a strap tail ending in a metal tip, and a keeper holding the tail
+        # (docs/design/equipment-craft.md, "Leather belt").
+        for x in (-0.017, 0.017):
+            m.box("iron", (0.005, 0.006, 0.034), (x, front, 0))
+        for z in (-0.0145, 0.0145):
+            m.box("iron", (0.034, 0.006, 0.005), (0, front, z))
+        m.box("iron", (0.004, 0.005, 0.028), (0.002, front - 0.002, 0))
+        def along(colour, x, length, thick, tall):
+            """A box lying on the belt's curve at `x` (across), turned to the tangent, so it never stands off the band."""
+            root = max(1e-3, (1 - (x / rx) ** 2) ** 0.5)
+            m.box(colour, (length, thick, tall), (x, -ry * root - 0.006 + 0.001, 0), turn=atan(ry * x / (rx * rx * root)))
+
+        for x in (0.05, 0.083, 0.116):
+            along("leather", x, 0.036, 0.006, 0.022)
+        along("iron", 0.145, 0.014, 0.007, 0.022)
+        along("leather", 0.034, 0.012, 0.011, 0.034)
     if kind == "pouch":
         m.box("leather", (0.055, 0.1, 0.11), (-rx - 0.03, 0, -0.075))
         m.box("leather", (0.06, 0.104, 0.034), (-rx - 0.03, 0, -0.03))
