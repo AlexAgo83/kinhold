@@ -236,7 +236,10 @@ function plantPoint(seed: number, kind: SpeciesKind): Point {
 			const at = probe(seed, x, y, weights);
 			if (at.height < seaLevel + 6 || at.slope > 0.15 || dressing.blocked(x, y))
 				continue;
-			const score = dressing.at(x, y)[kind] / dressing.peak[kind];
+			const here = dressing.at(x, y);
+			// A frame with a pine at the camera's feet hides the plant: keep to open ground.
+			if (here.pine > 0.8) continue;
+			const score = here[kind] / dressing.peak[kind];
 			if (score > best.score) best = { x, y, score };
 		}
 	return best;

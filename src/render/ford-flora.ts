@@ -107,7 +107,11 @@ export async function loadParts(scene: Scene, id: string, flatLight = false) {
 			material.transparencyMode === Material.MATERIAL_ALPHATEST
 		) {
 			material.transparencyMode = Material.MATERIAL_ALPHATEST;
-			(material as Material & { alphaCutOff?: number }).alphaCutOff = 0.42;
+			(material as Material & { alphaCutOff?: number }).alphaCutOff = isSpecies(
+				plantKind(id),
+			)
+				? 0.3
+				: 0.42;
 			material.backFaceCulling = false;
 			// Leaves and blades are seen from both sides: light the back face too, or it renders black.
 			(material as Material & { twoSidedLighting?: boolean }).twoSidedLighting =
