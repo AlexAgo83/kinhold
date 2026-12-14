@@ -13,7 +13,7 @@ import {
 
 const area = { column: 60, row: 108, size: 41 };
 let fields: ResourceFields;
-const PINNED = 1612246537;
+const PINNED = -1626528755;
 beforeAll(() => {
 	waterways(11);
 	fields = resourceFields(11, area);
@@ -68,6 +68,12 @@ describe("camps of a region", () => {
 		const summary = summarise(plain);
 		expect(regionChecksum(summary)).toBe(regionChecksum(plain));
 		expect(campsAt(summary, 80).length).toBe(campsAt(plain, 80).length);
+		// The sizes drawn are the people living: the series of camps founded along the way line up with the region.
+		const drawn = campsAt(plain, plain.step).reduce(
+			(sum, camp) => sum + camp.size,
+			0,
+		);
+		expect(drawn).toBe(plain.populationSeries[plain.step]);
 		expect(ruinsOf(summary).length).toBe(ruinsOf(plain).length);
 		expect(regionChecksum(plain)).toBe(PINNED);
 	});

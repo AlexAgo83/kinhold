@@ -176,6 +176,8 @@ function found(
 	cell: number,
 	founders: number,
 	parent: number,
+	/** The step it first counts at: the end of the step being lived, so the next one it takes its first season. */
+	at = region.step + 1,
 ): Camp {
 	const people = createCamp(
 		region.seed,
@@ -185,7 +187,7 @@ function found(
 		founders,
 		{
 			fieldState: region.fieldState,
-			startStep: region.step,
+			startStep: at,
 			rngSeed: region.seed + region.camps.length * 7919 + region.step,
 			capacity: regionCapacity,
 		},
@@ -193,7 +195,7 @@ function found(
 	const camp: Camp = {
 		people,
 		cell,
-		foundedStep: region.step,
+		foundedStep: at,
 		endStep: -1,
 		parent,
 		endCause: 0,
@@ -259,7 +261,7 @@ export function createRegion(
 	for (let i = 0; i < (options.first ?? 6); i++) {
 		const cell = findSite(region);
 		if (cell < 0) break;
-		found(region, cell, 6, -1);
+		found(region, cell, 6, -1, 0);
 	}
 	tally(region);
 	return region;
