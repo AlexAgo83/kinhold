@@ -24,26 +24,21 @@ export const roleNames = [
 	"keeper",
 	"elder",
 ] as const;
-export type Role = (typeof roleNames)[number];
-export const causes = ["alive", "age", "hunger", "fight"] as const;
-export type Cause = (typeof causes)[number];
-export const skillNames = [
-	"hunting",
-	"gathering",
-	"crafting",
-	"fighting",
-] as const;
+type Role = (typeof roleNames)[number];
+const causes = ["alive", "age", "hunger", "fight"] as const;
+type Cause = (typeof causes)[number];
+const skillNames = ["hunting", "gathering", "crafting", "fighting"] as const;
 const skillCount = skillNames.length;
 
 /** The most people one camp's history holds, born or founding; later births are dropped. */
-export const peopleCapacity = 2048;
+const peopleCapacity = 2048;
 const eventCapacity = 16384;
 const adultAge = 14;
 const elderAge = 60;
 /** Food a person eats in a season, in field units; a child eats half. */
 const ration = 24;
 
-export type EventKind = "born" | "role" | "child" | "died";
+type EventKind = "born" | "role" | "child" | "died";
 const eventKinds: readonly EventKind[] = ["born", "role", "child", "died"];
 
 export type CampHistory = {
@@ -106,7 +101,7 @@ function addPerson(h: CampHistory, birthStep: number, mother: number) {
 }
 
 /** A camp of founders at a cell, ready to step. Founders are adults of 18 to 32. */
-export function createCamp(
+function createCamp(
 	seed: number,
 	fields: ResourceFields,
 	cell: number,
@@ -183,7 +178,7 @@ function die(h: CampHistory, person: number, cause: Cause) {
 }
 
 /** One season of the camp: work and eat, then births, deaths and role changes. */
-export function stepCamp(h: CampHistory) {
+function stepCamp(h: CampHistory) {
 	if (h.extinctStep >= 0) {
 		h.step++;
 		h.series[Math.min(h.series.length - 1, h.step)] = 0;
