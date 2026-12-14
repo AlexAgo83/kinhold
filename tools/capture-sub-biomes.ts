@@ -246,6 +246,10 @@ const plants: readonly [string, SpeciesKind, string][] = [
 	["heather", "heather", "thistlewake"],
 	["poppy", "poppy", "thistlewake"],
 	["cornflower", "cornflower", "thistlewake"],
+	["log", "log", "lanternfell"],
+	["stump", "stump", "lanternfell"],
+	["stones", "stones", "ochre-steps"],
+	["mushroom", "mushroom", "lanternfell"],
 ];
 
 function plantPoint(seed: number, kind: SpeciesKind): Point {
