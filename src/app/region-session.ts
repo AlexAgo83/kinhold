@@ -996,11 +996,32 @@ export async function startRegionSession(
 	else record("arrived", view.player());
 	for (const { card } of company) card.refreshPortrait();
 	let companyLost = false;
+	// Browser tests only: once the history has run, put the lead beside its nearest settlement and say where things stand.
+	let historyVisited = false;
+	function historyProbe() {
+		if (!window.kinfallTestClock?.atHistory) return;
+		const here = view?.placements()[leader]?.position;
+		const near = here && worldHistory.nearestTo(here);
+		canvas.dataset.historyFrames = String(
+			Number(canvas.dataset.historyFrames ?? 0) + 1,
+		);
+		if (!view || !here || !near) return;
+		if (!historyVisited) {
+			historyVisited = true;
+			view.placeAt(near.at, [leader]);
+		}
+		canvas.dataset.historyProbe = JSON.stringify({
+			settlement: near,
+			player: here,
+			materialised: worldHistory.materialised().length,
+		});
+	}
 	function step(delta: number) {
 		camp.frame();
 		exploring.frame();
 		residents.step();
 		worldHistory.step();
+		historyProbe();
 		loot.step(gameHours());
 		trade.frame();
 		pack.step(delta);

@@ -16,6 +16,8 @@ interface Window {
 		worldSeed?: number;
 		/** Turns where a new game arrives (`chooseArrival`), so a capture can show two arrivals. */
 		arrivalSeed?: number;
+		/** Once the history has run, the lead steps to the settlement nearest to where the game began: the history playthrough. */
+		atHistory?: boolean;
 		/** A new game starts at the region's start by the river, as before arrivals were chosen: the map tests. */
 		atStart?: boolean;
 		/** A new game starts on dry ground 40 m west of the deep water of the start river: the swim test. */

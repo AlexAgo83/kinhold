@@ -262,6 +262,16 @@ The Studio frame (seed 1, 60 camps, 1298 people, 265 ruins) shows camps and ruin
 
 ![Camps at year 1000 with the flatter site score](world-history/history-water-1000-light.png)
 
+## Slice 6 wiring: playthrough
+
+Built in M-2323, part 3 of 3. The `history-live` capture scenario (`tools/region-capture.browser.spec.ts`, run with `tools/capture.sh <branch> history-live <dir>` on the GPU worker) starts a new game on the pinned world seed 11 with no scripted raiders, waits for the history worker to hand over its settlements, and sets the lead down on the settlement nearest to where the game began (`view.placeAt`, a test hook behind `kinfallTestClock.atHistory`). The page publishes `data-history-probe` (the settlement, the lead's position, how many groups materialised) and `data-history-frames`; the scenario fails unless at least one group materialised.
+
+**Measured** (Chromium on the worker's RTX A2000, seed 11): the history handed over and the nearest settlement, camp 270 at plan point (4672, 960), was reached; the lead stood 0 m from it, so the scene accepted the plan's coordinates unchanged and was not held back by the extent of the detailed tiles at that point; one settlement group materialised within about 27 frames of the test clock. The frame (`world-history/history-live-settlement-light.png`) shows the settlement's camp drawn there: a fire, sleeping mats, a resident standing, with the grass and trees of the generated Broad around it.
+
+![The lead beside a settlement of the history](world-history/history-live-settlement-light.png)
+
+**What this proves.** The scene's coordinates are the plan's (`pointOf` of a grid cell is where the scene puts the settlement), and the whole chain runs in a real build: worker, hand-over, materialisation next to the player, drawing. It does not prove: that all five people of the settlement are visible (the frame shows one standing; the others may rest at the fire out of the view); a walk across the island with mouse and keys (the lead is set down by the test hook, not walked there, because the detailed ground covers only part of the plan and a walk of several kilometres is not a cheap test); and that the other settlements lie within the ground the tiles cover (the settlements far from the baked region may be out of reach for the lead; only this one was checked). The scenario is a capture, not part of the unit tests, so CI does not run it.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
