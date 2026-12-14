@@ -50,6 +50,10 @@ export async function historyStudioShots(
 		);
 		for (const year of [0, 100, 300, 1000]) {
 			await at(year, "Été");
+			// The panel sits low in the controls: bring its map and legend into the frame.
+			await page
+				.locator(".kf-world__camps")
+				.evaluate((panel) => panel.scrollIntoView({ block: "end" }));
 			await shot(`history-camps-${year}`);
 		}
 		return;
