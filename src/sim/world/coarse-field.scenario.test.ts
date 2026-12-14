@@ -21,8 +21,9 @@ test("the coarse field gives the same bytes for the same seed and others for ano
 // Re-pinned by M-2150: the island shore lowers the ground to the sea floor beyond the coast.
 // Re-pinned by M-2188: the rivers meander and the roads sway, which moves their carving.
 // Re-pinned by M-2191: the Great river is routed across the start square, so its course north of it moves.
-const PINNED_HEIGHTS = 673203984;
-const PINNED_WEIGHTS = 4094735629;
+// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+const PINNED_HEIGHTS = 3627231030;
+const PINNED_WEIGHTS = 2136102670;
 
 test("the coarse field is pinned: any change of the algorithm changes these checksums", () => {
 	const field = generateCoarseField(7, 32);
@@ -34,7 +35,8 @@ test("the coarse field is pinned: any change of the algorithm changes these chec
 test("the 128 m field the distant mesh draws stays under the floor of the Ochre gorge", () => {
 	// The gorge is narrower than a 128 m cell: read at its corners and blended, the field must not stand
 	// above the 32 m ground along the river, or the distant mesh covers the gorge (M-2001).
-	const seed = 7;
+	// Seed 12 lays the Ochre Steps on the Great river's southern course, as the fixed plan did (M-2245).
+	const seed = 12;
 	const field = generateCoarseField(seed, 4);
 	const decode = (value: number) =>
 		field.range.min + value * ((field.range.max - field.range.min) / 65535);
@@ -70,4 +72,32 @@ test("the field of the distant horizon (one sample every 256 m, the code path re
 		`CHECK horizon field seed 11 built in ${(performance.now() - start).toFixed(0)} ms`,
 	);
 	expect(field.heights.length).toBeGreaterThan(0);
+});
+
+test("through the Ochre Steps the river runs in a gorge whose bed falls downstream", () => {
+	// A scenario test since M-2245: routing seed 12's rivers costs more than a unit test allows. Seed 12 lays the Ochre Steps on the Great river's southern course, as the fixed plan did (M-2245).
+	const seed = 12;
+	const segments = waterways(seed).rivers.segments;
+	let previous = Number.POSITIVE_INFINITY;
+	let count = 0;
+	for (let k = 0; k < segments.length / 4; k++) {
+		const x = segments[k * 4] as number;
+		const y = segments[k * 4 + 1] as number;
+		if (y > -7000 || y < -15000) continue;
+		const height = coarseHeightAt(seed, x, y);
+		// The bed starts at 78 m at y -5000 and falls 3 m a kilometre; the valley sinks it 6 m more.
+		expect(height).toBeLessThanOrEqual(78 - 0.003 * (-5000 - y) + 1e-9);
+		// Downstream is south: the river never climbs more than the detail noise of a step allows.
+		if (y < previous) count++;
+		previous = y;
+	}
+	expect(count).toBeGreaterThan(10);
+	// The walls: 300 m beside the river the mesas stand well above the bed.
+	let k = 0;
+	while ((segments[k * 4 + 1] as number) > -10000) k++;
+	const x = segments[k * 4] as number;
+	const y = segments[k * 4 + 1] as number;
+	expect(coarseHeightAt(seed, x + 300, y)).toBeGreaterThan(
+		coarseHeightAt(seed, x, y) + 20,
+	);
 });

@@ -1,12 +1,16 @@
 import { expect, test } from "vitest";
 import { createBiomeLook } from "./biome-look";
+import { followBiome } from "./follow-biome";
+
+/** A point of the fixed plan, where seed 7's biome layout puts it (M-2245). */
+const planned = (x: number, y: number) => followBiome(7, x, y);
 
 const looks = createBiomeLook(7);
 
 test("deep in a biome its own look applies", () => {
 	// Well inside Lanternfell and Ochre Steps, the same points as the dressing's tests.
-	const lantern = looks.at(-6000, 14000);
-	const ochre = looks.at(-6000, -12000);
+	const lantern = looks.at(...planned(-6000, 14000));
+	const ochre = looks.at(...planned(-6000, -12000));
 	expect(lantern.share).toBe(1);
 	expect(lantern.ground[2]).toBeGreaterThan(lantern.ground[0]);
 	expect(lantern.fog.mul).toBeGreaterThan(2.5);
@@ -56,7 +60,9 @@ test("the look moves a little at a time across the apron and across a biome bord
 });
 
 test("the look is the same for the same seed and fast enough to read every frame", () => {
-	expect(createBiomeLook(7).at(5800, 3000)).toEqual(looks.at(5800, 3000));
+	expect(createBiomeLook(7).at(5800, 3000)).toEqual(
+		looks.at(...planned(5800, 3000)),
+	);
 	const start = performance.now();
 	for (let i = 0; i < 200; i++) looks.at(-9000 + i * 97, 12000 - i * 53);
 	// The camera reads the look at most once a frame: one read takes a small fraction of a millisecond (about

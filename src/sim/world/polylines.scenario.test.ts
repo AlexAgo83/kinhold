@@ -129,4 +129,5 @@ test("a pinned tile on the river keeps its checksums on every engine", () => {
 
 // Re-pinned by M-2188: the river meanders through the tile.
 // Re-pinned by M-2191: the Great river is routed into the start square, which moves it here.
-const PINNED_RIVER = { heights: 121079673, pixels: 1224933287 };
+// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+const PINNED_RIVER = { heights: 3243421744, pixels: 448772326 };

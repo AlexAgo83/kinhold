@@ -1,15 +1,29 @@
 import { expect, test } from "vitest";
 import { coldLake } from "./biome-lantern";
 import { checksum } from "./checksum";
+import { followBiome } from "./follow-biome";
+import { coldLakeOf, placesOf } from "./seed-places";
 import { generateTile } from "./tile-field";
 
 const SPACING = 16;
 const GRID = 65;
 
-/** Tiles of the Lanternfell plan: the lake basin, the town terraces, a ridge tile in the north west. */
-const lake: [number, number] = [2, 13];
-const town: [number, number] = [3, 12];
-const highland: [number, number] = [4, 8];
+/** The 1 km tile holding a point. */
+const tileOf = ([x, y]: readonly [number, number]): [number, number] => [
+	Math.floor(x / 1024),
+	Math.floor(y / 1024),
+];
+
+/**
+ * Tiles of Lanternfell for seed 7: the lake basin, the town terraces and a ridge tile, the plan's tiles 2, 13, 3, 12
+ * and 4, 8 where the seed's layout puts them (M-2245).
+ */
+const lantern = placesOf(7).find((place) => place.id === "lanternfell");
+const [lakeX, lakeY] = coldLakeOf(7);
+// The plan's lake (2048, 13825) lies on the west edge of its tile 2, 13: the tile is framed the same way.
+const lake = tileOf([lakeX + 512, lakeY]);
+const town = tileOf(lantern ? [lantern.x, lantern.y] : [3062, 12288]);
+const highland = tileOf(followBiome(7, 4 * 1024 + 512, 8 * 1024 + 512));
 
 const cache = new Map<string, ReturnType<typeof generateTile>>();
 function tile(tx: number, ty: number, seed = 7) {
@@ -54,9 +68,10 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 	expect(sums).toEqual([
 		// M-2150 moved the highland tile inland (4,8): its old place (-7,12) lies in the sea of the island.
 		// The lake tile changed with the flat bed of the cold lake (M-2000).
-		{ heights: 334753164, pixels: 1759774668 },
-		{ heights: 1257127314, pixels: 98569829 },
-		{ heights: 2052190249, pixels: 642530850 },
+		// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+		{ heights: 2610887241, pixels: 21261323 },
+		{ heights: 3323178599, pixels: 1164341223 },
+		{ heights: 325347581, pixels: 1098381855 },
 	]);
 });
 

@@ -1,6 +1,7 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { biomeWeightsAt, coarseHeightAt } from "./coarse-field";
 import { fractalNoise } from "./noise";
+import { coldLakeOf, placesOf } from "./seed-places";
 import { biomeIds } from "./world-plan";
 
 /**
@@ -14,11 +15,12 @@ import { biomeIds } from "./world-plan";
  * with the seed by up to about 300 m, within the kilometre the plan allows.
  */
 
-/** The cold lake and the town of broad-plan.md and the plan's places. */
-const lakeX = 2048;
-const lakeY = 13825;
-const townX = 3062;
-const townY = 12288;
+/** The cold lake and the town of broad-plan.md, where the seed's biome layout puts them (seed-places.ts). */
+const town = (seed: number) =>
+	placesOf(seed).find((place) => place.id === "lanternfell") ?? {
+		x: 3062,
+		y: 12288,
+	};
 
 /** Hash layers of this profile (the coarse field uses 1 to 4, the tile detail 5, Ochre 6 to 9). */
 const layerShift = 10;
@@ -68,6 +70,7 @@ export const lanternfell: BiomeProfile = {
 	},
 
 	offset(seed, x, y, base, mask) {
+		const [lakeX, lakeY] = coldLakeOf(seed);
 		const lakeDx = x - (lakeX + anchorShift * shift(seed, 0));
 		const lakeDy = y - (lakeY + anchorShift * shift(seed, 1));
 		const hollow =
@@ -77,6 +80,7 @@ export const lanternfell: BiomeProfile = {
 				rimRadius * rimRadius,
 				lakeDx * lakeDx + lakeDy * lakeDy,
 			);
+		const { x: townX, y: townY } = town(seed);
 		const townDx = x - (townX + anchorShift * shift(seed, 2));
 		const townDy = y - (townY + anchorShift * shift(seed, 3));
 		const tame =
@@ -116,6 +120,26 @@ export const lanternfell: BiomeProfile = {
 		}
 		// The basin pulls the ground onto one flat bed, so the lake it holds has an even depth.
 		if (hollow > 0) offset += hollow * (coldLake(seed).bed - base);
+		// A moraine: where a seed lays the lake on a slope (M-2245), the ground on the downhill side falls under the
+		// level just past the shore, where the water is not drawn. It is raised there to `moraineRise` over the
+		// level, and the lift fades out over `moraineFade` metres.
+		const reachSquared = lakeDx * lakeDx + lakeDy * lakeDy;
+		const lake = coldLake(seed);
+		const inner = lake.radius - moraineIn;
+		const outer = lake.radius + moraineHold + moraineFade;
+		if (reachSquared > inner * inner && reachSquared < outer * outer) {
+			const short = lake.level + moraineRise - (base + offset);
+			if (short > 0)
+				offset +=
+					short *
+					smoothstep(inner * inner, lake.radius * lake.radius, reachSquared) *
+					(1 -
+						smoothstep(
+							(lake.radius + moraineHold) * (lake.radius + moraineHold),
+							outer * outer,
+							reachSquared,
+						));
+		}
 		if (tame > 0) {
 			const steps = base / treadHeight;
 			const tread = Math.floor(steps);
@@ -131,6 +155,15 @@ export const lanternfell: BiomeProfile = {
 		return offset;
 	},
 };
+
+/**
+ * The moraine round the cold lake: it rises over `moraineIn` metres inside the shore, holds `moraineRise` metres
+ * over the level out to `moraineHold` past the shore, and fades over `moraineFade` metres.
+ */
+const moraineIn = 60;
+const moraineRise = 1.5;
+const moraineHold = 220;
+const moraineFade = 300;
 
 /** Where the cold lake's shore may reach, as a share of the basin hollow, and its margin below the lowest shore. */
 const shoreHollow = 0.45;
@@ -166,6 +199,7 @@ const ring = [
 export function coldLake(seed: number): ColdLake {
 	const known = lakes.get(seed);
 	if (known) return known;
+	const [lakeX, lakeY] = coldLakeOf(seed);
 	const x = lakeX + anchorShift * shift(seed, 0);
 	const y = lakeY + anchorShift * shift(seed, 1);
 	const lantern = biomeIds.indexOf("lanternfell");

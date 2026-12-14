@@ -4,7 +4,8 @@ import { seaLevel } from "./island";
 import { valueNoise } from "./noise";
 import { lattice, routeRiver } from "./river-route";
 import { cutAtCoast } from "./road-coast";
-import { type Point, places, planMaxX, planMinX, planMinY } from "./world-plan";
+import { coldLakeOf, placesOf } from "./seed-places";
+import { type Point, planMaxX, planMinX, planMinY } from "./world-plan";
 
 /**
  * The waterways and roads of the procedural Broad: the Great river, its tributary, the Long Road,
@@ -108,6 +109,48 @@ const roadLines: readonly Line[] = [
 	],
 ];
 
+/** Where the plan puts a place a road leads to: the north track ends at the lantern town, the south one at the hideout. */
+const lanternTown: Point = [3062, 12288];
+const hideout: Point = [-1034, -11274];
+const saltPost: Point = [14336, -2575];
+
+/**
+ * The roads of one seed (M-2245): the plan's roads, the places on them moved with their biome (seed-places.ts). The
+ * Long Road and the Wanderhills trail cross the island and keep their course; the north and south tracks run from the
+ * ford to the place each leads to, by way of a point halfway; the Long Road's salt post is reached by a spur from the
+ * Long Road's nearest control point when it has moved. For the plan's own layout every place is where the plan has it
+ * and the roads are the plan's.
+ */
+function roadLinesOf(seed: number): readonly Line[] {
+	const at = (id: string, fallback: Point): Point => {
+		const place = placesOf(seed).find((p) => p.id === id);
+		return place ? [place.x, place.y] : fallback;
+	};
+	const ford: Point = [1030, 1030];
+	const track = (plan: Line, to: Point): Line => {
+		const end = plan.at(-1) as Point;
+		if (end[0] === to[0] && end[1] === to[1]) return plan;
+		return [ford, [(ford[0] + to[0]) / 2, (ford[1] + to[1]) / 2], to];
+	};
+	const [longRoad, north, south, trail] = roadLines as [Line, Line, Line, Line];
+	const post = at("salt-post", saltPost);
+	const lines: Line[] = [
+		longRoad,
+		track(north, at("lanternfell", lanternTown)),
+		track(south, at("prisers-hideout", hideout)),
+		trail,
+	];
+	if (post[0] !== saltPost[0] || post[1] !== saltPost[1]) {
+		const gap = ([x, y]: Point) =>
+			(x - post[0]) * (x - post[0]) + (y - post[1]) * (y - post[1]);
+		let nearest = longRoad[0] as Point;
+		for (const point of longRoad)
+			if (gap(point) < gap(nearest)) nearest = point;
+		lines.push([nearest, post]);
+	}
+	return lines;
+}
+
 /** How far the noise may move a control point, in metres. */
 const shiftReach = 1000;
 /** How far the inner points of a segment may wander sideways, per kind, in metres. */
@@ -185,7 +228,7 @@ export function waterways(seed: number): Waterways {
 		),
 		roads: buildIndex(
 			seed,
-			roadLines,
+			roadLinesOf(seed),
 			riverLines.length,
 			wanderRoad,
 			roadReach,
@@ -194,7 +237,7 @@ export function waterways(seed: number): Waterways {
 		),
 		wideRoads: buildIndex(
 			seed,
-			roadLines,
+			roadLinesOf(seed),
 			riverLines.length,
 			wanderRoad,
 			roadGradeReach,
@@ -472,15 +515,17 @@ function nearest(index: Index, x: number, y: number): number {
  * the river keeps the plan's course within this many metres of it: routing it elsewhere could cut a shore.
  */
 const lakeKeep = 2200;
-function nearLake([x, y]: Point): boolean {
+function nearLake(seed: number, [x, y]: Point): boolean {
+	const [lakeX, lakeY] = coldLakeOf(seed);
 	return (
-		(x - 2048) * (x - 2048) + (y - 13825) * (y - 13825) < lakeKeep * lakeKeep
+		(x - lakeX) * (x - lakeX) + (y - lakeY) * (y - lakeY) < lakeKeep * lakeKeep
 	);
 }
 
 /** How strongly a river meanders by the cold lake: not at all within `lakeKeep`, fully 1 km further out. */
-function lakeFade(x: number, y: number): number {
-	const distance = (x - 2048) * (x - 2048) + (y - 13825) * (y - 13825);
+function lakeFade(seed: number, x: number, y: number): number {
+	const [lakeX, lakeY] = coldLakeOf(seed);
+	const distance = (x - lakeX) * (x - lakeX) + (y - lakeY) * (y - lakeY);
 	return smoothstep(
 		lakeKeep * lakeKeep,
 		(lakeKeep + 1000) * (lakeKeep + 1000),
@@ -548,7 +593,8 @@ function buildIndex(
 				const ford = startFord(seed);
 				return [ford.x, ford.y];
 			}
-			const anchored = road && places.some((p) => p.x === x && p.y === y);
+			const anchored =
+				road && placesOf(seed).some((p) => p.x === x && p.y === y);
 			const strength = anchored ? 0 : shiftReach * 2;
 			const joinKey = joinKeys.get(line);
 			const key =
@@ -579,7 +625,7 @@ function buildIndex(
 			((routed || road) && relief
 				? bent.flatMap((point, at): Point[] => {
 						const next = bent[at + 1];
-						return next && !nearLake(point) && !nearLake(next)
+						return next && !nearLake(seed, point) && !nearLake(seed, next)
 							? [point, ...routeRiver(point, next, ground, road)]
 							: [point];
 					})
@@ -695,7 +741,7 @@ function sway(
 							riverBendCap,
 						)) *
 					(0.4 + 0.6 * smoothstep(0, riverGrowth, s)) *
-					lakeFade(x, y);
+					lakeFade(seed, x, y);
 			if (run > 0) {
 				x += (offset * ends * ty) / run;
 				y -= (offset * ends * tx) / run;

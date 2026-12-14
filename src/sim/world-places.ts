@@ -28,14 +28,18 @@ export function createPlaceStates(): PlaceStates {
 	return states;
 }
 
-/** Marks the places within reach of a member as visited, and returns the ones that were not visited before. */
+/**
+ * Marks the places within reach of a member as visited, and returns the ones that were not visited before. `at` is
+ * where the places lie: the seed's (seed-places.ts), the plan's by default.
+ */
 export function visitPlaces(
 	states: PlaceStates,
 	x: number,
 	y: number,
+	at: readonly Place[] = places,
 ): Place[] {
 	const reached: Place[] = [];
-	for (const place of places) {
+	for (const place of at) {
 		if (states.get(place.id) === "visited") continue;
 		const dx = place.x - x;
 		const dy = place.y - y;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
+import { followBiome } from "../sim/world/follow-biome";
 import { waterways } from "../sim/world/polylines";
 import { biomeIds, planMinX, planMinY } from "../sim/world/world-plan";
 import { createExplored, markExplored } from "../sim/world-explored";
@@ -77,12 +78,21 @@ describe("the terrain of the world map", () => {
 	});
 
 	it("paints each biome in its own hue", () => {
-		// The points are Thistlewake, Lanternfell and Ochre Steps ground of seed 11 (the last one inland of the coast shelf) in the seeded layout, on land.
+		// The points are Thistlewake, Lanternfell and Ochre Steps ground of seed 11, on land: the last two are plan
+		// points where the seed's own layout of the biomes puts them (M-2245).
 		const [red = 0, green = 0] = pixelAt(terrain, side, 3000, -2200);
 		expect(green).toBeGreaterThan(red);
-		const [coldRed = 0, , coldBlue = 0] = pixelAt(terrain, side, 7400, 7700);
+		const [coldRed = 0, , coldBlue = 0] = pixelAt(
+			terrain,
+			side,
+			...followBiome(11, -3000, 13000),
+		);
 		expect(coldBlue).toBeGreaterThan(coldRed - 10);
-		const [ochreRed = 0, , ochreBlue = 0] = pixelAt(terrain, side, 2500, -9600);
+		const [ochreRed = 0, , ochreBlue = 0] = pixelAt(
+			terrain,
+			side,
+			...followBiome(11, 6000, -11000),
+		);
 		expect(ochreRed).toBeGreaterThan(ochreBlue + 40);
 	});
 

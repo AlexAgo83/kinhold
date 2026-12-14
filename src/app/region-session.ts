@@ -15,6 +15,7 @@ import { campSizeOf } from "../sim/resident-camp";
 import { swims } from "../sim/swim";
 import { raining } from "../sim/weather";
 import { generateCoarseField } from "../sim/world/coarse-field";
+import { placesOf } from "../sim/world/seed-places";
 import {
 	createTranslator,
 	type Translator,
@@ -658,6 +659,7 @@ export async function startRegionSession(
 				.filter((_, index) => !company[index]?.orders.down)
 				.map(({ position }) => position),
 		journal,
+		places: placesOf(worldSeed),
 	});
 	// The map of the Broad: the picture of what the company has walked, with the company and its fire on it.
 	const mapWhere: MapWhere = { heading: 0 };

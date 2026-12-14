@@ -1,8 +1,8 @@
 import { smoothstep } from "./biome-profile";
 import { hash32, hashUnit } from "./hash";
-import { islandLand } from "./island";
+import { bareLand } from "./island";
 import { simplexNoise } from "./simplex";
-import { planMinX, planMinY } from "./world-plan";
+import { biomeIds, type Point, planMinX, planMinY } from "./world-plan";
 
 /**
  * The biome layout of the island (docs/design/world-map): Thistlewake is a core round the start square,
@@ -11,11 +11,11 @@ import { planMinX, planMinY } from "./world-plan";
  * any seed (coarse-field.test.ts). Only the exact operations of the determinism kit are used: the sectors
  * are cut by a pseudo-angle (a ratio, not atan2), so every engine agrees.
  */
-const coreX = 1024;
-const coreY = 1024;
+export const coreX = 1024;
+export const coreY = 1024;
 /** The mean radius of the core, in metres, and how far noise bends it as a share of that. */
-const coreRadius = 8300;
-const coreBend = 0.2;
+export const coreRadius = 8300;
+export const coreBend = 0.2;
 /** The width over which one biome fades into the next, in metres. */
 const fade = 900;
 /** The width of the foothills, over which the heights of two biomes blend (coarse-field.ts): a mountain edge is a slope, not a wall. */
@@ -30,7 +30,7 @@ const layerBorder = 86;
 const layerWobble = 87;
 
 /** A monotonic stand-in for the angle: 0 east, 1 north, 2 west, 3 south, 4 east again. */
-function pseudoAngle(dx: number, dy: number): number {
+export function pseudoAngle(dx: number, dy: number): number {
 	const ratio = dx / (Math.abs(dx) + Math.abs(dy) || 1);
 	return dy >= 0 ? 1 - ratio : 3 + ratio;
 }
@@ -129,7 +129,7 @@ function landOf(seed: number): Land {
 			const dx = planMinX + (column + 0.5) * landStep - coreX;
 			const dy = planMinY + (row + 0.5) * landStep - coreY;
 			if (dx * dx + dy * dy <= coreRadius * coreRadius) continue;
-			if (islandLand(seed, dx + coreX, dy + coreY) <= 0.5) continue;
+			if (bareLand(seed, dx + coreX, dy + coreY) <= 0.5) continue;
 			const angle = pseudoAngle(dx, dy);
 			cells[row * landSide + column] = angle;
 			angles.push(angle);
@@ -216,7 +216,7 @@ function landWithin(angles: Float64Array, from: number, span: number): number {
 }
 
 /** The span of a sector, counter-clockwise from its border to the next one. */
-function sectorSpan(ring: Ring, index: number): number {
+export function sectorSpan(ring: Ring, index: number): number {
 	const from = ring.borders[index] as number;
 	const next = ring.borders[(index + 1) % 3] as number;
 	return (((next - from) % 4) + 4) % 4 || 4;

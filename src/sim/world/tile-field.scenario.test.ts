@@ -1,6 +1,20 @@
 import { expect, test } from "vitest";
+import { ravineFieldsOf } from "./biome-ochre";
 import { checksum } from "./checksum";
+import { followBiome } from "./follow-biome";
 import { generateTile, startWaterAt, tileGrid } from "./tile-field";
+
+/** The middle of each ravine field of a seed, where its biome layout puts the Ochre Steps (M-2245). */
+const ravineMiddles = (seed: number): [number, number][] =>
+	ravineFieldsOf(seed).map((field) => [
+		field.reduce((sum, [x]) => sum + x, 0) / field.length,
+		field.reduce((sum, [, y]) => sum + y, 0) / field.length,
+	]);
+/** The 1 km tile holding a point. */
+const tileOf = (x: number, y: number): [number, number] => [
+	Math.floor(x / 1024),
+	Math.floor(y / 1024),
+];
 
 /** Coarse copies (8 m spacing, 129 x 129) keep the seam checks well inside the scenario budget. */
 const SPACING = 8;
@@ -24,8 +38,9 @@ function fixedFullTile(): Tile {
 /** Golden checksums (FNV-1a) of a fixed 65 x 65 tile: any change of the generator changes them, on any engine. */
 const GOLDEN = {
 	// Re-pinned by M-2150: this tile reaches the island shore (about a tenth of its samples).
-	heights: 1933017701,
-	pixels: 620306499,
+	// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+	heights: 1506828493,
+	pixels: 889141657,
 };
 
 type Tile = ReturnType<typeof generateTile>;
@@ -181,8 +196,9 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 	// where its biome has no weight, so Thistlewake keeps its look byte for byte.
 	const before: [number, number, number, number][] = [
 		// Re-pinned by M-2188: a road crossing the tile now sways.
-		[0, 0, 1818338256, 2779674439],
-		[-1, 0, 3280371366, 3474363997],
+		// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
+		[0, 0, 3901311814, 462877281],
+		[-1, 0, 4157328200, 3278995011],
 	];
 	for (const [tx, ty, heights, pixels] of before) {
 		// As they were before the generated start area (M-2005), which reshapes these two Thistlewake tiles.
@@ -197,25 +213,35 @@ test("tiles away from the Ochre Steps are exactly what they were before the biom
 });
 
 test("an Ochre Steps ravine tile keeps its golden checksums", () => {
-	const tile = generateTile(7, 8, -10, SMALL_SPACING);
+	const [tx, ty] = tileOf(...(ravineMiddles(7)[0] as [number, number]));
+	const tile = generateTile(7, tx, ty, SMALL_SPACING);
 	expect({
 		heights: checksum(tile.heights),
 		pixels: checksum(tile.pixels),
-	}).toEqual({ heights: 958791504, pixels: 3037170607 });
+	}).toEqual({
+		// The middle of seed 7's first ravine field, where the seed's own layout of the biomes puts it (M-2245).
+		heights: 972769535,
+		pixels: 1077220704,
+	});
 });
 
 test("ravines cut deep canyons in a ravine field and leave the plateau outside it", () => {
 	const spread = (tx: number, ty: number) => {
-		const { heights } = coarseTile(tx, ty);
+		const { heights } = generateTile(12, tx, ty, SPACING, {
+			thistleProfile: false,
+		});
 		const sorted = Array.from(heights).sort((a, b) => a - b);
 		const lowest = sorted[0] as number;
 		const median = sorted[Math.floor(sorted.length / 2)] as number;
 		// A stored height covers 1560 m over 65535 steps.
 		return ((median - lowest) * 1560) / 65535;
 	};
-	expect(spread(8, -10)).toBeGreaterThan(40);
-	expect(spread(-4, -11)).toBeGreaterThan(40);
-	expect(spread(4, -9)).toBeLessThan(15);
+	// Seed 12 lays the Ochre Steps south of the core as the plan did, where the island is wide enough for its mesas
+	// (M-2245); a seed that lays them on a narrow coast keeps its ravines but on lower ground.
+	for (const [x, y] of ravineMiddles(12))
+		expect(spread(...tileOf(x, y))).toBeGreaterThan(40);
+	// A mesa plateau of the Ochre Steps between the two fields (the plan's tile 4, -9), where seed 12 puts it.
+	expect(spread(...tileOf(...followBiome(12, 4600, -8700)))).toBeLessThan(15);
 });
 
 test("the swim surface is the drawn river's level, not the coarse ground's (M-2242)", () => {
@@ -223,7 +249,8 @@ test("the swim surface is the drawn river's level, not the coarse ground's (M-22
 	for (const [seed, tx, ty] of [
 		[1019014744, 5, 3],
 		[11, 4, 1],
-		[7, 4, 1],
+		// The seed's own biome layout (M-2245) moved seed 7's start river off tile 4, 1.
+		[7, 5, 2],
 	] as const) {
 		const water = generateTile(seed, tx, ty, SPACING).water;
 		const side = 1024 / 8 + 1;

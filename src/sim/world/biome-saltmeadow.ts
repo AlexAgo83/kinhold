@@ -1,5 +1,6 @@
 import { type BiomeProfile, smoothstep } from "./biome-profile";
 import { fractalNoise } from "./noise";
+import { placesOf } from "./seed-places";
 
 /**
  * Saltmeadow: white salt flats, glare and shallow brackish pools (docs/design/biomes.md).
@@ -13,9 +14,12 @@ import { fractalNoise } from "./noise";
  * within the kilometre the plan allows.
  */
 
-/** The salt post of the plan's places and its lagoon. */
-const lagoonX = 14336;
-const lagoonY = -2575;
+/** The salt post and its lagoon, where the seed's biome layout puts the post (seed-places.ts, M-2245). */
+const saltPost = (seed: number) =>
+	placesOf(seed).find((place) => place.id === "salt-post") ?? {
+		x: 14336,
+		y: -2575,
+	};
 
 /** Hash layers of this profile (the coarse field uses 1 to 4, the tile detail 5, Ochre 6 to 9, Lanternfell 10 to 13). */
 const layerShift = 14;
@@ -99,6 +103,7 @@ export const saltmeadow: BiomeProfile = {
 		// The anchor moves by at most anchorShift: far from the lagoon the seed shift is not needed.
 		const reach = rimRadius + anchorShift;
 		let hollow = 0;
+		const { x: lagoonX, y: lagoonY } = saltPost(seed);
 		if (Math.abs(x - lagoonX) < reach && Math.abs(y - lagoonY) < reach) {
 			const lagoonDx = x - (lagoonX + anchorShift * shift(seed, 0));
 			const lagoonDy = y - (lagoonY + anchorShift * shift(seed, 1));

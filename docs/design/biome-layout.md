@@ -28,8 +28,24 @@ Panels: north is up and east is right; dark green Lanternfell, pale Saltmeadow, 
 
 `src/sim/world/biome-layout.scenario.test.ts` checks the rules over 24 seeds and the reported ones: the first border on the west pinch, all six orders come out, each biome's land within 2 percent of today's for the fitted sectors and within 15 percent once drawn (the core's bent edge, which a moved sector meets elsewhere, moves it by up to 12 percent), one piece of land per biome, the start square in Thistlewake, Saltmeadow on the coast. The suite is a scenario test: fitting a ring samples the island, about 3 ms a seed.
 
+## Slice 2 (M-2245): the game reads the ring
+
+`coarse-field.ts` reads `ringWeights(ringOf(seed))`, so the heights, the tiles, the dressing and the looks follow the seed's layout. What the plan pinned to a biome moves with it, through `followBiome(seed, x, y, clearance?, keepFrom?)` in `biome-layout.ts` and the caches of `seed-places.ts`:
+
+- **Places.** Each plan place keeps its distance from the core's middle and its share across its biome's sector, carried to the sector the ring gives that biome. It then moves along its ray to the nearest point on bare land (without the land kept round the places) well inside its biome. Where the ray finds none, the share turns a twentieth at a time across the sector. Over 300 seeds every place lands in its biome and on land. Places in the core (the market, the ford) stay.
+- **Features.** The cold lake, the salt pan and the two ravine fields move the same way, with 1.8 km of their biome's land round them, and the lake 1.8 km from the lantern town so its rim stays clear of the terraces. The lagoon follows the salt post. Over 149 seeds three lakes still have part of their rim outside Lanternfell.
+- **The lake on a slope.** A seed may lay the lake on Lanternfell's flanks. A moraine raises the ground on the low side to 1.5 m over the level for 220 m past the shore, so the water is held.
+- **Sea level.** Moved, the low Saltmeadow can lie over a hollow of the macro relief. Inland ground is now held smoothly at 4 m over the sea level, so no hollow floods.
+- **Roads and rivers.** The Long Road, the Wanderhills trail and the Great river keep their course. The north and south tracks from the ford run to their place through a midpoint when the place moved, and a spur joins the salt post to the nearest Long Road point. The river code and the springs keep clear of the lake where the seed puts it.
+- **Visits.** The region session gives `placesOf(worldSeed)` to the exploring code, so a visit counts where the place is.
+
+### Tests
+
+Tests that read a plan coordinate now read where the seed puts it: places, the town, the lake, the lagoon, the ravine fields and the tiles round them. The gorge tests use seed 12, which lays the Ochre Steps on the river's southern course as the plan did. Seed 7 lays Saltmeadow on rolling ground, so its pan tile is held under 6 m of range, not 3. The coarse, river, tile, Lanternfell and Saltmeadow checksums are recorded again.
+
+Some seeds lay the Ochre Steps on the narrow north coast, where the ravines cut lower ground: slice 4 checks it in captures.
+
 ## Slices to come
 
-2. **The game reads the ring.** `coarse-field.ts`, and through it the heights, the tiles, the dressing and the map, read `ringWeights(ringOf(seed))` instead of today's sectors. The plan's places keep their biome today (`biome-layout.test.ts`); once the biomes move, either the places move with their biome or they are placed per seed, and the roads with them. The determinism checksums change and are recorded again.
-3. **The rest of the plan follows.** The fixed polygons of `world-plan.ts` (`biomePolygons`, `biomeAt`) and their readers (`biome-lantern.ts`, `road-grade.ts`, `dressing.ts`) and the map's label anchors (`world-map-image-labels.ts`) read the seed's layout.
+3. **The rest of the plan follows.** The fixed polygons of `world-plan.ts` (`biomePolygons`, `biomeAt`) and their readers (`road-grade.ts`, `dressing.ts`), the legend, and the map's label anchors (`world-map-image-labels.ts`) read the seed's layout. The woods and other plan features not moved in slice 2 follow their biome.
 4. **Checks in the game.** Captures of several seeds from the GPU capture host: the Broad map and a view of each biome, the frame time on the Mac bench, and a save made before the change loaded after it.
