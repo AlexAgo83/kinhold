@@ -14,14 +14,20 @@ The code lives in `src/sim/world/sub-biome.ts`. Each sub-biome there gives:
 - **The pines.** The dressing reads the snow at a chunk's middle from the coarse height: under full snow pines grow at 35 percent of their density and at 60 percent of their size (`createDressing`, `Dressing.size`, ford-flora.ts).
 - **Not covered.** The horizon mesh and the baked start square carry no snow (alpha 255): the start square is Thistlewake, and the far ring shows the coarse colours. The world map does not draw snow yet.
 
-## Eleven more to come
+## Scree slopes (M-2271)
+
+- **Where.** Lanternfell's steep faces: the share is a smooth step of the slope from 0.45 to 0.70 (rise over run), times a fade to zero on a crest standing 6 m over its surroundings, times Lanternfell's weight; snow lies over it (`screeWeight`).
+- **The ground.** The generator raises the pebble layer of the ground blend to the scree share (up to 0.95), so loose grey stone shows through the meadow on the slopes. No new data goes to the renderer: the blend already carries it.
+- **Not covered.** The plants are not thinned yet (the dressing reads a chunk's middle, where no slope is known), no lichen, the path costs no more to walk, no captures yet.
+
+## Ten more to come
 
 Each is one weight inside its biome, made the same way. Ordered by biome, not by priority.
 
 ### Lanternfell
 
 1. **Tarns and peat bog.** In hollows of the high ground (height under the mean of its ring of coarse samples), wet dark earth, standing pools and cotton grass; no pines. Reads the coarse relief like the basin lakes.
-2. **Scree slopes.** On steep faces under the crests, loose grey stone over the rock layer, no plants but lichen; the path costs more to walk. Reads the slope the rock share already uses.
+2. **Scree slopes (built, see above).** On steep faces under the crests, loose grey stone over the rock layer, no plants but lichen; the path costs more to walk. Reads the slope the rock share already uses.
 3. **Dark pine hollows.** In the valleys below the snow line, pines at twice the density and taller, a darker ground under them; the forest of broad-plan.md made into a weight instead of the whole biome.
 
 ### Saltmeadow

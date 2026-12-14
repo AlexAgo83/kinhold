@@ -62,6 +62,33 @@ export function snowWeight(
 	return lantern * snowShare(seed, x, y, height, crest);
 }
 
+/** The slope (rise over run) where scree starts, and the width of the band over which it comes to full, on faces under the crests. */
+const screeFrom = 0.45;
+const screeBand = 0.25;
+/** A crest standing this far over its surroundings holds no scree: it is bare rock or snow, and the stone slides off its flanks. */
+const screeCrest = 6;
+
+/**
+ * The share of Lanternfell's scree slopes at a point, from 0 to 1, before the biome weight: loose stone on steep
+ * faces (`slope` is the ground's rise over run), not on the crest itself (`crest`, as for the snow).
+ */
+export function screeShare(slope: number, crest = 0): number {
+	return (
+		smooth((slope - screeFrom) / screeBand) * (1 - smooth(crest / screeCrest))
+	);
+}
+
+/** The scree weight of a point: Lanternfell's weight there times the scree's share, and snow lies over scree (`snow`, 0 to 1). */
+export function screeWeight(
+	lantern: number,
+	slope: number,
+	crest = 0,
+	snow = 0,
+): number {
+	if (lantern <= 0) return 0;
+	return lantern * screeShare(slope, crest) * (1 - clamp01(snow));
+}
+
 /** How the snow thins the pines and shrinks them: on full snow a pine grows this share as thickly, and this much smaller. */
 const snowPineDensity = 0.35;
 const snowPineSize = 0.6;
