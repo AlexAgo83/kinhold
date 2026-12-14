@@ -72,7 +72,7 @@ test("the Lanternfell tiles keep their golden checksums", () => {
 		// Re-pinned by M-2245: the biomes, their places, lake, pan and ravines move with the seed, and the roads and rivers with them.
 		{ heights: 2610887241, pixels: 2894197369 },
 		{ heights: 3323178599, pixels: 1164341223 },
-		{ heights: 325347581, pixels: 243180295 },
+		{ heights: 325347581, pixels: 3732104843 },
 	]);
 });
 

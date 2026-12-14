@@ -40,6 +40,7 @@ import { nearestRiverPoint } from "./start-river";
 import {
 	badlandsBand,
 	badlandsWeight,
+	birchWeight,
 	bogWeight,
 	creekWeight,
 	duneWeight,
@@ -67,6 +68,8 @@ const reedEarth = 0.8;
 const floodMeadow = 0.9;
 /** How far a full tidal creek wears the ground to wet mud (the earth layer). */
 const creekMud = 0.95;
+/** How far full birch copse wears the meadow toward leaf-litter earth. */
+const birchEarth = 0.35;
 /**
  * L2 of the procedural Broad: the detail of one 1,024 m tile, a pure function of (seed, tx, ty).
  * Every sample is computed from world coordinates only (the coarse lattice sampled bilinearly plus a
@@ -485,6 +488,17 @@ export function generateTile(
 					worn *= 1 - flood * floodMeadow;
 					bed *= 1 - flood;
 				}
+			}
+			if (meadowWeight > 0) {
+				// Thistlewake's birch copses (sub-biome.ts): a little leaf-litter earth under the patches.
+				const birch = birchWeight(
+					meadowWeight,
+					seed,
+					x,
+					y,
+					height - bilinear(lattice.height),
+				);
+				if (birch > 0) worn += (1 - worn) * birch * birchEarth;
 			}
 			const blue = Math.floor(bed * 255 + 0.5);
 			const red = Math.floor((1 - worn) * (1 - bed) * 255 + 0.5);

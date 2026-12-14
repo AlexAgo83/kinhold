@@ -3,6 +3,8 @@ import {
 	badlandsBand,
 	badlandsShare,
 	badlandsWeight,
+	birchShare,
+	birchWeight,
 	bogShare,
 	bogWeight,
 	creekShare,
@@ -140,4 +142,14 @@ test("tidal creeks are thin lines on low flats inside Saltmeadow", () => {
 	expect(lines).toBeLessThan(cells / 3);
 	expect(creekShare(7, 100, 100, 30)).toBe(0);
 	expect(creekWeight(0, 7, 100, 100, 2)).toBe(0);
+});
+
+test("birch copses are noise patches on higher ground inside Thistlewake", () => {
+	let patches = 0;
+	for (let i = 0; i < 400; i++)
+		if (birchShare(7, i * 23, i * 31, 3) > 0.5) patches++;
+	expect(patches).toBeGreaterThan(0);
+	expect(patches).toBeLessThan(200);
+	expect(birchShare(7, 100, 100, -5)).toBe(0);
+	expect(birchWeight(0, 7, 100, 100, 3)).toBe(0);
 });
