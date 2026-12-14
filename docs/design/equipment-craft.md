@@ -227,7 +227,7 @@ unchanged. Seen on the six-angle sheets (read by eye, no measure): a strap with 
 
 ## Leather gloves (item `gloves`; mesh `garment-gloves`)
 
-Real sizes (written, not yet built: the gloves are still a 1 mm shell of the hands)
+Real sizes
 - Adult male hand: about 19 to 20 cm from the wrist crease to the tip of the middle finger, about 85 to 95 mm across the knuckles; the wrist circumference and breadth tables are in the Army anthropometric report (Greiner 1992), which this pass did not
   open: https://apps.dtic.mil/sti/tr/pdf/ADA244533.pdf. The small table that was read (five men) gives hand length 188 to 199 mm,
   breadth 84 to 93 mm, circumference 205 to 215 mm: illustrative only.
@@ -241,6 +241,14 @@ thumb as separate tubes, a seam along the back of the hand.
 Traits: a close fit on the fingers, a looser cuff, a visible seam on the thumb and the back, no shine.
 
 Mistakes to avoid: a glove that is a painted hand (no thickness, no cuff), a cuff as wide as the forearm, fingers fused together.
+
+Built (2026-12-14), partly: in `tools/animation/build_quaternius.py` the glove shell now stands 1.8 mm off the skin (it was 1 mm)
+and carries a cuff: the forearm faces within 7 cm of the hand (`GLOVE_CUFF`), flaring by up to 4 mm toward their edge
+(`GLOVE_FLARE`), measured from the hand faces with a KD tree. The old gloves ended at the wrist in a torn edge; the icon
+rendered from the rebuilt figure shows a clean cuff. Not done: the seam along the back of the hand and the thumb, and the
+fingers as separate tubes (they are still the body's own fingers); the flare is discreet. There is no six-angle sheet for the
+gloves (`--preview` only handles `garment-<kind>-<variant>` pieces): judged on the icon, by eye. The woman's sleeves end in
+fingerless gloves that the game hides under worn gloves (`garment-tunic@gloves`); her bracers were not checked against the cuff.
 
 ## Body armour: gambeson and mail (items `tunic`, `shirt` are the cloth under it)
 
