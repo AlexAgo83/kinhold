@@ -264,6 +264,7 @@ export function worldMapSession(deps: {
 			const key = drawnTiles * 100000 + placesKey();
 			if (key !== labelsKey) {
 				labels = mapLabels({
+					seed: deps.seed,
 					explored: deps.knowledge.explored,
 					places: deps.knowledge.places,
 					msg,

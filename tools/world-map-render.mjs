@@ -123,6 +123,7 @@ for (const seed of seeds) {
 		`seed ${seed} compose with nothing new ${ms(performance.now() - started)} ms`,
 	);
 	const labels = mapLabels({
+		seed,
 		explored: knowledge(maskName).explored,
 		places,
 		msg,

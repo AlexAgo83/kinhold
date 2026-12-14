@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { biomeOf } from "../sim/world/biome-layout";
 import { biomeWeightsAt, coarseHeightAt } from "../sim/world/coarse-field";
 import { followBiome } from "../sim/world/follow-biome";
 import { waterways } from "../sim/world/polylines";
+import { placesOf } from "../sim/world/seed-places";
 import { biomeIds, planMinX, planMinY } from "../sim/world/world-plan";
 import { createExplored, markExplored } from "../sim/world-explored";
 import { createPlaceStates, visitPlaces } from "../sim/world-places";
 import type { Field } from "./world-field";
+import { biomeLabels } from "./world-legend";
 import {
 	composeFog,
 	mapSide,
@@ -159,12 +162,17 @@ describe("the fog of exploration", () => {
 });
 
 describe("the labels of the map", () => {
+	// Each seed's ring and places are built once, outside the timed tests (M-2246).
+	beforeAll(() => {
+		for (const seed of [1, 7, 11, 12]) placesOf(seed);
+	});
+
 	const msg = (key: string) => key;
 
 	it("names the biomes always and the places by what is known of them", () => {
 		const places = createPlaceStates();
 		const explored = createExplored();
-		const labels = mapLabels({ explored, places, msg });
+		const labels = mapLabels({ seed: 7, explored, places, msg });
 		expect(labels.filter((label) => label.kind === "biome")).toHaveLength(4);
 		expect(
 			labels
@@ -176,13 +184,36 @@ describe("the labels of the map", () => {
 		).toBe("far");
 		markExplored(explored, 3000, -2200);
 		visitPlaces(places, 1030, 1030);
-		const later = mapLabels({ explored, places, msg });
+		const later = mapLabels({ seed: 7, explored, places, msg });
 		expect(
 			later.find((label) => label.text === "WORLDBIOMETHISTLEWAKE")?.state,
 		).toBe("walked");
 		expect(
 			later.find((label) => label.text === "worldPlaceThistlewakeFord")?.state,
 		).toBe("visited");
+	});
+
+	it("writes each biome's name inside that biome, wherever the seed lays it (M-2246)", () => {
+		for (const seed of [1, 7, 11, 12]) {
+			const labels = mapLabels({
+				seed,
+				explored: createExplored(),
+				places: createPlaceStates(),
+				msg,
+			});
+			for (const id of biomeIds) {
+				const label = labels.find(
+					(each) =>
+						each.kind === "biome" &&
+						each.text === biomeLabels[id].toLocaleUpperCase(),
+				);
+				if (!label) throw new Error(`No label for ${id}`);
+				// Back from the picture to the plan: north up, the Broad's square spread over mapSide pixels.
+				const x = planMinX + (label.px / mapSide) * (22528 - planMinX);
+				const y = 16384 - (label.py / mapSide) * (16384 - planMinY);
+				expect(biomeOf(seed, x, y), `${id} seed ${seed}`).toBe(id);
+			}
+		}
 	});
 
 	it("places a point in the source raster, north up", () => {
@@ -192,6 +223,7 @@ describe("the labels of the map", () => {
 
 	it("puts place anchors on the picture, east to the right (M-2231)", () => {
 		const labels = mapLabels({
+			seed: 7,
 			explored: createExplored(),
 			places: createPlaceStates(),
 			msg,

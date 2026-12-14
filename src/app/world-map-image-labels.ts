@@ -1,9 +1,10 @@
 // The words and marks of the world map: biome names in spaced capitals, places by what the company knows of them.
 
+import { followBiome } from "../sim/world/follow-biome";
+import { placesOf } from "../sim/world/seed-places";
 import {
 	type BiomeId,
 	biomeIds,
-	places,
 	planMinX,
 	planMinY,
 } from "../sim/world/world-plan";
@@ -22,7 +23,10 @@ import {
 /** The side of one tile of the exploration mask. */
 const tileSize = 1024;
 
-/** Where each biome writes its name: a point well inside it, in the plan frame (Thistlewake is the ground between). */
+/**
+ * Where each biome writes its name in the fixed plan: a point well inside it (Thistlewake is the ground between). The
+ * map writes it where the seed's layout puts that point (M-2246).
+ */
 const biomeAnchors: Record<BiomeId, readonly [number, number]> = {
 	lanternfell: [9000, 13200],
 	saltmeadow: [18200, -2200],
@@ -41,6 +45,8 @@ export type MapLabel = {
 };
 
 type Layout = {
+	/** The world's seed: the biome names and the places stand where its layout puts them. */
+	seed: number;
 	explored: Explored;
 	places: PlaceStates;
 	msg: (key: PlainMessage) => string;
@@ -53,6 +59,7 @@ type Layout = {
  * the ground has been walked, and the places it has heard of or visited. A place it knows nothing of gets none.
  */
 export function mapLabels({
+	seed,
 	explored,
 	places: states,
 	msg,
@@ -65,7 +72,7 @@ export function mapLabels({
 	};
 	const labels: MapLabel[] = [];
 	for (const id of biomeIds) {
-		const [x, y] = biomeAnchors[id];
+		const [x, y] = followBiome(seed, ...biomeAnchors[id]);
 		const column = Math.floor((x - planMinX) / tileSize);
 		const row = Math.floor((y - planMinY) / tileSize);
 		labels.push({
@@ -75,7 +82,7 @@ export function mapLabels({
 			state: isExplored(explored, column, row) ? "walked" : "far",
 		});
 	}
-	for (const place of places) {
+	for (const place of placesOf(seed)) {
 		const state = states.get(place.id);
 		if (state !== "heard" && state !== "visited") continue;
 		labels.push({

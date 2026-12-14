@@ -122,7 +122,10 @@ export function polygonEdgeDistanceSquared(
 	return best;
 }
 
-/** The biome of a point, by the plan alone (no noise). */
+/**
+ * The biome of a point in the fixed plan (no noise): where the plan drew it, which `followBiome` carries from. The game
+ * draws each seed's own layout, read with `biomeOf` (biome-layout.ts, M-2246).
+ */
 export function biomeAt(x: number, y: number): BiomeId {
 	for (const id of biomeIds) {
 		if (id === "thistlewake") continue;

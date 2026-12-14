@@ -2,7 +2,13 @@ import { smoothstep } from "./biome-profile";
 import { hash32, hashUnit } from "./hash";
 import { bareLand } from "./island";
 import { simplexNoise } from "./simplex";
-import { biomeIds, type Point, planMinX, planMinY } from "./world-plan";
+import {
+	type BiomeId,
+	biomeIds,
+	type Point,
+	planMinX,
+	planMinY,
+} from "./world-plan";
 
 /**
  * The biome layout of the island (docs/design/world-map): Thistlewake is a core round the start square,
@@ -383,4 +389,13 @@ export function ringWeights(
 	weights[slot[ring.order[1]]] = second * outside;
 	weights[slot[ring.order[2]]] = third * outside;
 	return weights;
+}
+
+/** The biome that weighs most at a point of the seed's ring: where the game draws it (M-2246). */
+export function biomeOf(seed: number, x: number, y: number): BiomeId {
+	const weights = ringWeights(ringOf(seed), x, y);
+	let top = 0;
+	for (let at = 1; at < weights.length; at++)
+		if ((weights[at] as number) > (weights[top] as number)) top = at;
+	return biomeIds[top] as BiomeId;
 }
