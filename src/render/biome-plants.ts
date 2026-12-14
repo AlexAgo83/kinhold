@@ -131,10 +131,6 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 			["heather_01", 0.1, 0.85, 1.25, 22, 88],
 			["poppy_01", 0.12, 0.85, 1.2, 14, 89],
 			["cornflower_01", 0.1, 0.85, 1.2, 14, 90],
-			["log_01", 0.03, 0.8, 1.3, 1, 91],
-			["stump_01", 0.03, 0.8, 1.3, 1, 92],
-			["stones_01", 0.06, 0.7, 1.5, 3, 93],
-			["mushroom_01", 0.06, 0.85, 1.2, 5, 94],
 		] as const
 	).map(([id, density, low, high, size, seed]) => ({
 		id,
@@ -142,6 +138,22 @@ export const biomePlants = (clumps: Clumps): Plant[] => [
 		scale: [low, high] as [number, number],
 		reach: 80,
 		where: (x: number, z: number) => clumps(x, z, size, seed, 0.15),
+	})),
+	// Ground details: ten times thinner than the plants and gathered in a few patches (a log, a stump or a
+	// stone scatter here and there, mushrooms in small groups), so the ground reads as lived in, not strewn.
+	...(
+		[
+			["log_01", 0.0025, 0.8, 1.3, 48, 91, 0.7],
+			["stump_01", 0.0025, 0.8, 1.3, 40, 92, 0.7],
+			["stones_01", 0.005, 0.7, 1.5, 36, 93, 0.6],
+			["mushroom_01", 0.008, 0.85, 1.2, 22, 94, 0.7],
+		] as const
+	).map(([id, density, low, high, size, seed, cut]) => ({
+		id,
+		density,
+		scale: [low, high] as [number, number],
+		reach: 80,
+		where: (x: number, z: number) => clumps(x, z, size, seed, cut),
 	})),
 	{
 		id: "acacia_01",
