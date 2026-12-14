@@ -1,7 +1,13 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
+import { waterways } from "../sim/world/polylines";
 import { subBiomeIds } from "../ui/sub-biome-legend";
 import type { Field } from "./world-field";
 import { subBiomeGrid } from "./world-map-subbiomes";
+
+// The rivers of seed 11 are built once, here, not inside the first timed test.
+beforeAll(() => {
+	waterways(11);
+});
 
 /** A flat field of `metres` high ground, wholly one biome. */
 function flat(metres: number, biome: number): Field {
