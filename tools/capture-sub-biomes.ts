@@ -30,6 +30,7 @@ import {
 	type Player,
 	read,
 	reloadAt,
+	saveFromMenu,
 	waitFloraBuilt,
 } from "./capture-generated-tile";
 
@@ -54,7 +55,10 @@ function search(
 	for (let x = -reach; x <= reach; x += step)
 		for (let y = -reach; y <= reach; y += step) {
 			const weights = biomeWeightsAt(seed, x, y);
-			const value = score(x, y, probe(seed, x, y, weights));
+			const at = probe(seed, x, y, weights);
+			// On land only: the grid reaches beyond the island.
+			if (at.height < seaLevel + 4) continue;
+			const value = score(x, y, at);
 			if (value > best.score) best = { x, y, score: value };
 		}
 	return best;
@@ -226,6 +230,7 @@ export async function subBiomeShots(
 		console.log(
 			`CHECK sub-biomes ${seed} ${name} at ${at.x} ${at.y} score ${at.score.toFixed(2)}`,
 		);
+	await saveFromMenu(page);
 	let index = 0;
 	for (const { name, at } of points) {
 		index++;
