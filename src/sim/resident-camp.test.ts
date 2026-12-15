@@ -255,7 +255,8 @@ describe("a camp's duties by trade", () => {
 
 	it("falls back to the camp's rules when the person with a trade is not fit", () => {
 		const camp = campOfFour([undefined, "fireKeeper", undefined, undefined]);
-		(camp.residents[1] as { dead: boolean }).dead = true;
+		const fallen = camp.residents[1];
+		if (fallen) fallen.dead = { at: 12, cause: "hunger", laid: true };
 		const roles = rolesAfter(camp);
 		expect(roles[1]).toBeUndefined();
 		expect(roles).toContain("fireKeeper");
