@@ -330,6 +330,16 @@ Holding the right button on a materialised person while the lead stands within 1
 
 Proof boundary: unit tests cover the delta (once, gone, older save readable), the recruit (profile and gear returned, the camp loses the person, the save keeps it, no return after a reload). A sixth person of a record may step in for the one who left, since a camp shows up to five. Not done: no price, no refusal (every ask is accepted), no check that the person wants to come, and the right-click menu and the new member were not driven with real input in a browser.
 
+## The hut as a Blender model
+
+`tools/animation/places_kit.py` builds one hut in Blender (`KINFALL_BUILD_HOST=user@host tools/build-places.sh` runs it on a build host and installs `assets/places/hut.glb`): a 4.0 by 3.4 m floor, walls 2.2 m, a gable roof of five thatch courses a side, a door gap on the +Y side, origin on the floor. Measured in the build (CHECK lines): 204 triangles, 4.70 by 4.23 by 3.53 m with the roof overhang, floor at z 0, two materials (daub and thatch; the brief said one, two keeps the colours without vertex colours). `src/render/region-places.ts` loads it once, merges it into one mesh and draws each hut of a living place (`Place.huts`, from the layout) as an instance, scaled by the hut's size in width and depth and turned like its boxes; until the model arrives, and in ruins, the boxes stay.
+
+![A village hut](world-history/history-hut-light.png)
+
+![A village with its huts](world-history/history-hut-wide-light.png)
+
+Proof boundary: GPU capture on the worker (RTX A2000), a village at seed 11, 119 pieces standing. The huts stand on the ground with a gable roof and thatch courses, and their number and places match the layout. Not good yet: the daub walls come out grey under the scene light where the boxes were tan; the weathering tint (moss) does not apply to the model; the door side was not looked at, so the turn of the doors is unchecked; a hamlet was not captured; stele, post and hearth are still boxes.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

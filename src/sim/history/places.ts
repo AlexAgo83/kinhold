@@ -27,10 +27,15 @@ type Piece = {
 	age: number;
 };
 
+/** A whole hut of a living place, for the renderer that has a model of it: where it stands, which way, how wide. */
+type Hut = { x: number; y: number; turn: number; size: number };
+
 export type Place = {
 	id: string;
 	at: MapPoint;
 	pieces: Piece[];
+	/** The huts of a living place; their walls and roofs are also among the pieces, as boxes. */
+	huts: Hut[];
 };
 
 /** A place the player may meet: a living settlement of a tier, or a ruin that fell some years ago. */
@@ -57,6 +62,7 @@ const around = (rng: () => number, radius: number, spread: number) => {
 /** A hut: four walls round a floor, a gable roof of two slopes, a door gap on one side. */
 function hut(
 	pieces: Piece[],
+	huts: Hut[],
 	rng: () => number,
 	x: number,
 	y: number,
@@ -66,6 +72,7 @@ function hut(
 ) {
 	const w = 4 * size;
 	const d = 3.4 * size;
+	huts.push({ x, y, turn, size });
 	const rot = (px: number, py: number) => ({
 		x: x + px * Math.cos(turn) - py * Math.sin(turn),
 		y: y + px * Math.sin(turn) + py * Math.cos(turn),
@@ -144,7 +151,8 @@ function livingPlace(
 	rng: () => number,
 ) {
 	const pieces: Piece[] = [];
-	if (record.tier === "camp") return pieces;
+	const huts: Hut[] = [];
+	if (record.tier === "camp") return { pieces, huts };
 	const houses =
 		record.tier === "hamlet" ? 4 + ((rng() * 4) | 0) : 10 + ((rng() * 6) | 0);
 	const inner = record.tier === "hamlet" ? 9 : 14;
@@ -155,6 +163,7 @@ function livingPlace(
 		const place = around(rng, ring, record.tier === "hamlet" ? 8 : 4);
 		hut(
 			pieces,
+			huts,
 			rng,
 			place.x,
 			place.y,
@@ -164,7 +173,7 @@ function livingPlace(
 		);
 	}
 	if (record.tier === "village") palisade(pieces, rng, 38);
-	return pieces;
+	return { pieces, huts };
 }
 
 /**
@@ -253,10 +262,9 @@ export function placeOf(record: PlaceRecord): Place {
 	return {
 		id: placeId(record),
 		at: pointOf(record.cell),
-		pieces:
-			record.kind === "ruin"
-				? ruinPlace(record, rng)
-				: livingPlace(record, rng),
+		...(record.kind === "ruin"
+			? { pieces: ruinPlace(record, rng), huts: [] }
+			: livingPlace(record, rng)),
 	};
 }
 
