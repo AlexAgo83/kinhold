@@ -8,9 +8,12 @@ import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
 
 /**
  * The Blender models of the places (tools/animation/places_kit.py): the hut, a palisade post and a hearth. Each file is
- * merged into one hidden mesh to instance. The file's PBR materials come out dark on the shaded side, so every slot
- * becomes a matte standard material of the colour its box had, in the order the script lists them.
+ * merged into one hidden mesh to instance. The file's PBR materials come out grey, so every slot becomes a matte
+ * standard material of the colour its box had, in the order the script lists them, with a fill so shade is not black.
  */
+/** The share of its colour a face shows with no light on it. */
+const fill = 0.35;
+
 export type PlaceModel = "hut" | "post" | "hearth";
 
 const slots: Record<PlaceModel, [number, number, number][]> = {
@@ -53,6 +56,8 @@ export function loadPlaceModels(scene: Scene, ready: () => void) {
 					const base = slots[name][at] ?? slots[name][0] ?? [0.6, 0.55, 0.45];
 					const standard = new StandardMaterial(`place ${name} ${at}`, scene);
 					standard.diffuseColor = new Color3(base[0], base[1], base[2]);
+					// The scene has no fill light: a face turned from the sun would be black, so a share of the colour shows anyway.
+					standard.emissiveColor = standard.diffuseColor.scale(fill);
 					standard.specularColor = Color3.Black();
 					standard.freeze();
 					return standard;
