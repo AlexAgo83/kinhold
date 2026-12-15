@@ -5,12 +5,18 @@ import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
 import { addGeneratedHelmets } from "./figure-helmets";
 import { type ModelId, studioModels } from "./model-manifest";
 import { isObjectModel, loadObject, objectSummary } from "./model-objects";
+import { placeMaterial } from "./place-models";
 
 registerBuiltInLoaders();
 
 function modelUrl(id: ModelId) {
 	const entry = studioModels.find((model) => model.id === id);
 	if (!entry) throw new Error(`Missing model asset: ${id}`);
+	if (entry.output.startsWith("assets/places/"))
+		return new URL(
+			`../../assets/places/${id.replace("place-", "")}.glb?no-inline`,
+			import.meta.url,
+		).href;
 	return entry.output.startsWith("assets/ford/flora/")
 		? new URL(`../../assets/ford/flora/${id}.glb?no-inline`, import.meta.url)
 				.href
@@ -56,6 +62,11 @@ async function loadFile(scene: Scene, id: ModelId) {
 	});
 	if (id.endsWith("-average-outfit"))
 		await addGeneratedHelmets(scene, container);
+	// The place models are drawn as the game draws them: matte, with the fill, in the boxes' colours.
+	if (id.startsWith("place-"))
+		for (const mesh of container.meshes)
+			if (mesh.material)
+				mesh.material = placeMaterial(scene, mesh.material.name);
 	return container;
 }
 

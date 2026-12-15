@@ -16,14 +16,31 @@ const fill = 0.35;
 
 export type PlaceModel = "hut" | "post" | "hearth";
 
-const slots: Record<PlaceModel, [number, number, number][]> = {
-	hut: [
-		[0.62, 0.55, 0.45],
-		[0.72, 0.62, 0.34],
-	],
-	post: [[0.45, 0.34, 0.22]],
-	hearth: [[0.3, 0.28, 0.27]],
+/** The colour of each material of the models, by the name the script gives it (the boxes' colours). */
+const colours: Record<string, [number, number, number]> = {
+	daub: [0.62, 0.55, 0.45],
+	thatch: [0.72, 0.62, 0.34],
+	timber: [0.45, 0.34, 0.22],
+	hearth: [0.3, 0.28, 0.27],
 };
+/** The materials of each model in the order of its slots. */
+const slots: Record<PlaceModel, string[]> = {
+	hut: ["daub", "thatch"],
+	post: ["timber"],
+	hearth: ["hearth"],
+};
+
+/** A matte standard material of a model material's colour, with the fill: how the game and the studio draw it. */
+export function placeMaterial(scene: Scene, material: string) {
+	const base = colours[material] ?? colours.daub ?? [0.6, 0.55, 0.45];
+	const standard = new StandardMaterial(`place ${material}`, scene);
+	standard.diffuseColor = new Color3(base[0], base[1], base[2]);
+	// The scene has no fill light: a face turned from the sun would be black, so a share of the colour shows anyway.
+	standard.emissiveColor = standard.diffuseColor.scale(fill);
+	standard.specularColor = Color3.Black();
+	standard.freeze();
+	return standard;
+}
 
 /** Starts loading the models; `ready` is told each time one arrives, and `models` holds those that have. */
 export function loadPlaceModels(scene: Scene, ready: () => void) {
@@ -52,16 +69,8 @@ export function loadPlaceModels(scene: Scene, ready: () => void) {
 				);
 				if (!merged) return;
 				merged.name = `place ${name}`;
-				const plain = (at: number) => {
-					const base = slots[name][at] ?? slots[name][0] ?? [0.6, 0.55, 0.45];
-					const standard = new StandardMaterial(`place ${name} ${at}`, scene);
-					standard.diffuseColor = new Color3(base[0], base[1], base[2]);
-					// The scene has no fill light: a face turned from the sun would be black, so a share of the colour shows anyway.
-					standard.emissiveColor = standard.diffuseColor.scale(fill);
-					standard.specularColor = Color3.Black();
-					standard.freeze();
-					return standard;
-				};
+				const plain = (at: number) =>
+					placeMaterial(scene, slots[name][at] ?? "daub");
 				if (merged.material instanceof MultiMaterial) {
 					const multi = new MultiMaterial(`place ${name}`, scene);
 					for (let at = 0; at < merged.material.subMaterials.length; at++)

@@ -164,6 +164,19 @@ const builtObject = (
 		...(fallback && { fallback }),
 	}) as const;
 
+/** The parts of the places of the history, built by tools/animation/places_kit.py and drawn by src/render/place-models.ts. */
+const placeModels = (["hut", "post", "hearth"] as const).map(
+	(part) =>
+		({
+			id: `place-${part}`,
+			category: "buildings",
+			output: `assets/places/${part}.glb`,
+			source: `${repository}/tools/animation/places_kit.py`,
+			author: "Kinfall contributors",
+			license: `${repository}/LICENSE`,
+		}) satisfies StudioModel,
+);
+
 /** Everything the game lays on the ground or carries, drawn by the region's own code. */
 export const objectModels = [
 	figureItem("object-sword", "sword"),
@@ -190,5 +203,6 @@ export const studioModels = [
 	...generatedModels,
 	...floraModels,
 	...speciesModels,
+	...placeModels,
 	...objectModels,
 ] satisfies readonly StudioModel[];
