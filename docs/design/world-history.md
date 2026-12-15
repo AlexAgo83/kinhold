@@ -340,6 +340,14 @@ Proof boundary: unit tests cover the delta (once, gone, older save readable), th
 
 Proof boundary: GPU capture on the worker (RTX A2000), a village at seed 11, 119 pieces standing. The huts stand on the ground with a gable roof and thatch courses, and their number and places match the layout. Not good yet: the daub walls come out grey under the scene light where the boxes were tan; the weathering tint (moss) does not apply to the model; the door side was not looked at, so the turn of the doors is unchecked; a hamlet was not captured; stele, post and hearth are still boxes.
 
+## Reaching the far camps
+
+Measured over seeds 11 to 15 with the whole history (60 standing camps each, 300 in all): every camp stands on dry land (`islandLand` over 0.5 at its cell) and on the land mass of the start; none is in the sea and none is cut off by it. The land is one piece: 99.8 percent or more of the dry cells are reached from the start by a four-neighbour walk over cell centres (35386 of 35393 on seed 11). `src/sim/history/reach.scenario.test.ts` keeps that for seeds 11 and 12 (island of one piece, start on it). No change to the siting was needed.
+
+Capture `history-far` (seed 11, GPU worker) puts the lead beside the settlement farthest from the arrival: 15243 m away, a village in the dry east. The ground there is generated and dry (heights above the sea, depth 0), 241 pieces stand, and five people materialise within 30 m ([history-far-light.png](world-history/history-far-light.png)). The huts stand on the ground with their door gaps open.
+
+Proof boundary: land connectivity is over cell centres, not over every metre; rivers and lakes are swum by the game and count as passable, and slopes were not tested. The far capture teleports the lead (the developer's way), it does not walk 15 km, so the walk itself, and the time the tiles take to stream in along the way, were not measured. One far village of one seed was looked at.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

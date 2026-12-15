@@ -109,6 +109,7 @@ const moving = [
 	"history-live",
 	"history-places",
 	"history-people",
+	"history-far",
 	"road-bed",
 	"biome-walk",
 	"biome-look",
@@ -143,7 +144,8 @@ async function startGame(page: Page) {
 		calm:
 			scenario === "history-live" ||
 			scenario === "history-places" ||
-			scenario === "history-people",
+			scenario === "history-people" ||
+			scenario === "history-far",
 		companions: [
 			"pack",
 			"inspect",
@@ -177,15 +179,18 @@ async function startGame(page: Page) {
 		atHistory:
 			scenario === "history-live"
 				? true
-				: scenario === "history-people"
-					? "camp"
-					: scenario === "history-places"
-						? ((scenarioArg ?? "village") as "hamlet" | "village" | "ruin")
-						: undefined,
+				: scenario === "history-far"
+					? "far"
+					: scenario === "history-people"
+						? "camp"
+						: scenario === "history-places"
+							? ((scenarioArg ?? "village") as "hamlet" | "village" | "ruin")
+							: undefined,
 		worldSeed:
 			scenario === "history-live" ||
 			scenario === "history-places" ||
-			scenario === "history-people"
+			scenario === "history-people" ||
+			scenario === "history-far"
 				? 11
 				: undefined,
 		hour:
@@ -241,6 +246,7 @@ async function startGame(page: Page) {
 			"history-live",
 			"history-places",
 			"history-people",
+			"history-far",
 			"road-bed",
 			"biome-walk",
 			"biome-look",
@@ -977,6 +983,8 @@ const scenarios: Record<
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"history-live": (page, canvas, shot) => historyLiveShots(page, canvas, shot),
+	"history-far": (page, canvas, shot) =>
+		historyLiveShots(page, canvas, shot, "far", true),
 	"history-people": (page, canvas, shot) =>
 		historyLiveShots(page, canvas, shot, "camp", true),
 	"history-places": (page, canvas, shot) =>
@@ -1014,6 +1022,7 @@ async function historyLiveShots(
 				materialised: number;
 				pieces: number;
 				folk: number;
+				fromArrival?: number;
 				onScreen: { index: number; x: number; y: number }[];
 		  }
 		| undefined;
@@ -1060,6 +1069,7 @@ async function historyLiveShots(
 	await shot("settlement");
 	if (people) {
 		console.log(`CHECK history folk within 30 m ${probe?.folk}`);
+		console.log(`CHECK settlement ${probe?.fromArrival} m from the arrival`);
 		console.log(
 			"CHECK history folk on screen",
 			JSON.stringify(probe?.onScreen),
