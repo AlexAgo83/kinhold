@@ -127,4 +127,26 @@ describe("the delta the scene keeps", () => {
 		expect(known?.name).toMatch(/^[A-Z][a-z]+$/);
 		expect(history.snapshot()?.seen).toEqual([4]);
 	});
+
+	it("lays the body and gear of a history resident that dies, and kills its record", () => {
+		let hours = 8;
+		const fell: { index: number; items: number }[] = [];
+		const history = regionHistory({
+			worldSeed: 11,
+			hours: () => hours,
+			player: () => pointOf(cell),
+			fell: (index, _at, items) => fell.push({ index, items: items.length }),
+			run: false,
+		});
+		history.settle([settlement]);
+		history.step();
+		// Nothing to eat in an empty world: given days, the camp starves.
+		for (let day = 0; day < 40 && fell.length === 0; day++) {
+			hours += 24;
+			history.step();
+		}
+		expect(fell.length).toBeGreaterThan(0);
+		expect(fell[0]?.index).toBeGreaterThanOrEqual(1000);
+		expect(history.snapshot()?.killed.length).toBe(fell.length);
+	});
 });

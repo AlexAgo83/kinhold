@@ -1,3 +1,4 @@
+import type { LootPiece } from "../../content/region-loot";
 import type { Ruin } from "../sim/history/camp";
 import {
 	emptyDelta,
@@ -52,6 +53,8 @@ export function regionHistory(deps: {
 	saved?: unknown;
 	/** Starts the history; a test passes the settlements straight in with `settle`. */
 	run?: boolean;
+	/** A history resident died: its body index, where it fell and what it leaves, for the region loot to lay. */
+	fell?: (index: number, at: MapPoint, items: LootPiece[]) => void;
 }) {
 	let settlements: Settlement[] = [];
 	let ruins: Ruin[] = [];
@@ -110,7 +113,8 @@ export function regionHistory(deps: {
 				world: deps.world,
 				company: deps.player,
 				// A history resident that dies is killed for good: its record is marked in the delta, whichever settlement it was.
-				died: (_at, _items, index) => {
+				died: (at, items, index) => {
+					deps.fell?.(index, at, items);
 					const person = people[(index - firstIndex) % slots];
 					if (person) delta = kill(delta, camp, person.id);
 				},

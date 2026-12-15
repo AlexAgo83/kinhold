@@ -656,6 +656,8 @@ export async function startRegionSession(
 	const worldHistory = regionHistory({
 		worldSeed,
 		saved: loaded?.history,
+		// Dead, a history resident lies as the camp's own would: searched, its things taken, kept with the loot.
+		fell: (index, at, items) => loot.leave(residentBody + index, at, items),
 		hours: () => gameHours(clock.elapsed()),
 		player: () => view?.placements()[leader]?.position,
 	});
