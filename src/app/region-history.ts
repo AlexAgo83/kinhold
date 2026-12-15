@@ -12,7 +12,8 @@ import {
 	pointOf,
 	type Settlement,
 } from "../sim/history/live";
-import { materialise } from "../sim/history/materialise";
+import { dutyOf, materialise } from "../sim/history/materialise";
+import { roleNames } from "../sim/history/people";
 import {
 	type Place,
 	type PlaceRecord,
@@ -95,6 +96,9 @@ export function regionHistory(deps: {
 			body.profile = profile;
 			body.index = firstIndex + camp * slots + i;
 		});
+		made.duties = people.map((person) =>
+			dutyOf(roleNames[person.role] as string),
+		);
 		return {
 			residents: regionResidents({
 				hours: deps.hours,

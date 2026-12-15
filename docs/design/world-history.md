@@ -300,6 +300,12 @@ Capture scenario `history-people` (seed 11, GPU capture) stands the lead 14 m fr
 
 Proof boundary: one camp, one seed, one hour of day. Their poses and animation in motion were not checked, and three pale quads near the fire in the frame were not identified.
 
+## Roles in play
+
+A materialised history person carries a preferred duty from its record (`dutyOf`, `src/sim/history/materialise.ts`): the hunter hunts, the keeper tends the fire, everyone else (gatherers, children, elders) forages. The camp keeps the list in `Camp.duties`, and `assignRoles` (`src/sim/resident-camp.ts`) honours it when the person is fit: a keeper by trade tends the fire even when not first, hunters by trade are picked first for a hunt, and people with another duty never go out hunting. Unfit or dead people fall back to the camp's own rules, and a camp without duties assigns exactly as before.
+
+Proof boundary: unit tests cover the keeper preference, the fall-back for a dead keeper and the unchanged behaviour with no duties. The "no hunting for foragers" and "hunters first" rules are not exercised with live quarry in a test, and nothing was watched in a browser. Roles can still change while the camp plays (hunger, rank), so the duty is a preference, not a job for life.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

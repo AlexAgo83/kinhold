@@ -214,3 +214,51 @@ describe("a camp", () => {
 		expect(back?.residents[0]?.dead).toBeUndefined();
 	});
 });
+
+describe("a camp's duties by trade", () => {
+	const campOfFour = (duties: Parameters<typeof dutyCamp>[0]) =>
+		dutyCamp(duties);
+	function dutyCamp(
+		duties: (import("./resident-model").ResidentRole | undefined)[],
+	) {
+		const camp = createCamp(4101, fire, 12, 4);
+		camp.duties = duties;
+		for (const r of camp.residents) r.profile.needs.hunger = 90;
+		return camp;
+	}
+	const rolesAfter = (camp: ReturnType<typeof createCamp>) => {
+		stepCamp(camp, 12 + chunk);
+		return camp.roles;
+	};
+
+	it("lets the keeper by trade tend the fire even when it is not the first", () => {
+		const roles = rolesAfter(
+			campOfFour([undefined, undefined, "fireKeeper", undefined]),
+		);
+		expect(roles[2]).toBe("fireKeeper");
+		expect(roles.filter((r) => r === "fireKeeper")).toHaveLength(1);
+	});
+
+	it("keeps people with a forager trade away from hunting", () => {
+		const roles = rolesAfter(
+			campOfFour([undefined, "forager", "forager", "forager"]),
+		);
+		expect(roles.slice(1)).not.toContain("hunter");
+	});
+
+	it("keeps the camp's own rules when nobody has a trade", () => {
+		const plain = createCamp(4101, fire, 12, 4);
+		for (const r of plain.residents) r.profile.needs.hunger = 90;
+		const same = campOfFour([undefined, undefined, undefined, undefined]);
+		expect(rolesAfter(same)).toEqual(rolesAfter(plain));
+	});
+
+	it("falls back to the camp's rules when the person with a trade is not fit", () => {
+		const camp = campOfFour([undefined, "fireKeeper", undefined, undefined]);
+		const fallen = camp.residents[1];
+		if (fallen) fallen.dead = { at: 12, cause: "hunger", laid: true };
+		const roles = rolesAfter(camp);
+		expect(roles[1]).toBeUndefined();
+		expect(roles).toContain("fireKeeper");
+	});
+});
