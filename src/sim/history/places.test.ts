@@ -104,4 +104,14 @@ describe("the places of the history", () => {
 		expect(bedsOf(placeOf(ruin(100)), 4)).toEqual([]);
 		expect(bedsOf(place, 6)).toEqual(beds);
 	});
+
+	it("lists the huts of a living place with the walls and roofs they stand for", () => {
+		const place = placeOf(village);
+		expect(place.huts.length).toBeGreaterThanOrEqual(10);
+		const roofs = place.pieces.filter((piece) => piece.kind === "roof");
+		expect(roofs).toHaveLength(place.huts.length * 2);
+		expect(placeOf(ruin(100)).huts).toEqual([]);
+		expect(placeOf({ ...hamlet, tier: "camp" }).huts).toEqual([]);
+		for (const hut of place.huts) expect(hut.size).toBeGreaterThan(0.8);
+	});
 });
