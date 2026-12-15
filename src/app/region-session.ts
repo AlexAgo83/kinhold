@@ -1040,23 +1040,30 @@ export async function startRegionSession(
 	let companyLost = false;
 	// Browser tests only: once the history has run, put the lead beside its nearest settlement and say where things stand.
 	let historyVisited = false;
+	// The settlement the lead was put beside, and how far it was from the arrival: fixed once chosen.
+	let historyTarget: { camp: number; at: MapPoint; from: number } | undefined;
 	function historyProbe() {
 		if (!window.kinfallTestClock?.atHistory) return;
 		const here = view?.placements()[leader]?.position;
 		const wanted = window.kinfallTestClock?.atHistory;
-		const near =
+		const chosen =
 			here &&
 			(wanted === "far"
 				? worldHistory.farthest(here)
 				: typeof wanted === "string"
 					? worldHistory.nearestKind(wanted, here)
 					: worldHistory.nearestTo(here));
+		const near = historyTarget ?? chosen;
 		canvas.dataset.historyFrames = String(
 			Number(canvas.dataset.historyFrames ?? 0) + 1,
 		);
 		if (!view || !here || !near) return;
 		if (!historyVisited) {
 			historyVisited = true;
+			historyTarget = {
+				...near,
+				from: Math.round(Math.hypot(near.at.x - here.x, near.at.y - here.y)),
+			};
 			// Beside the place, not on its fire, so the buildings are in view.
 			const there = view.placeAt({ x: near.at.x + 12, y: near.at.y + 8 }, [
 				leader,
@@ -1071,6 +1078,8 @@ export async function startRegionSession(
 		}
 		canvas.dataset.historyProbe = JSON.stringify({
 			settlement: near,
+			// Metres from the arrival to the settlement, as it was when the lead was put there.
+			fromArrival: historyTarget?.from,
 			player: here,
 			materialised: worldHistory.materialised().length,
 			// History people drawn within 30 m of the lead: what the capture must show.

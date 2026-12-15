@@ -1022,6 +1022,7 @@ async function historyLiveShots(
 				materialised: number;
 				pieces: number;
 				folk: number;
+				fromArrival?: number;
 				onScreen: { index: number; x: number; y: number }[];
 		  }
 		| undefined;
@@ -1068,6 +1069,7 @@ async function historyLiveShots(
 	await shot("settlement");
 	if (people) {
 		console.log(`CHECK history folk within 30 m ${probe?.folk}`);
+		console.log(`CHECK settlement ${probe?.fromArrival} m from the arrival`);
 		console.log(
 			"CHECK history folk on screen",
 			JSON.stringify(probe?.onScreen),
