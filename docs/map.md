@@ -422,6 +422,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [tools/build-figures.sh](../tools/build-figures.sh)
 - [tools/build-helmets.sh](../tools/build-helmets.sh)
 - [tools/build-output.test.ts](../tools/build-output.test.ts)
+- [tools/build-places.sh](../tools/build-places.sh)
 - [tools/capture-belts.ts](../tools/capture-belts.ts)
 - [tools/capture-biome-layout.ts](../tools/capture-biome-layout.ts)
 - [tools/capture-biome-walk.ts](../tools/capture-biome-walk.ts)
