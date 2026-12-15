@@ -292,6 +292,30 @@ test("lists the game's objects and shows each with the region's own model", asyn
 	}
 });
 
+test("lists the huts, posts and hearths of the places in Buildings", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto("/?viewer=1&lang=fr&theme=parchment");
+	const canvas = page.getByLabel("Aperçu orbital du modèle");
+	await expect(canvas).toHaveAttribute("data-model", "woman-average-outfit");
+	await mouseClick(page, page.getByRole("button", { name: "Bâtiments" }));
+	const rows = page.locator(".kf-models__row");
+	await expect(rows).toHaveCount(3);
+	for (const [name, id] of [
+		["Hutte", "place-hut"],
+		["Poteau de palissade", "place-post"],
+		["Cercle de foyer", "place-hearth"],
+	]) {
+		await mouseClick(page, rows.filter({ hasText: name }));
+		await expect(canvas).toHaveAttribute("data-model", id as string);
+		await expect(rows.filter({ hasText: name })).toContainText(/\d+ triangles/);
+	}
+	await captureTheme(page, "parchment", {
+		path: ".jarvis-artifacts/studio-places-1366x768-parchment.png",
+	});
+});
+
 test("keeps the model viewer out of the production build", async ({ page }) => {
 	await page.goto("/model-viewer");
 	await expect(

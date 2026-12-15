@@ -368,6 +368,10 @@ The grey or black walls of slice 1 were not the model's fault: the old boxes' sh
 
 Proof boundary: GPU captures of a village (119 pieces) and a hamlet (23) at seed 11. The posts, the huts and their shaded walls were looked at; the hearth ring is faint at that distance and was not seen close; moss weathering does not apply to the models (ruins keep it as boxes); the fill is a constant picked by eye, not measured against the scene's lights; ruins, camps and the stele are unchanged.
 
+## The place models in the Studio
+
+The hut, the palisade post and the hearth ring are listed in the Studio under Buildings (`place-hut`, `place-post`, `place-hearth`, from `tools/animation/places_kit.py`), with their measured triangles. The Studio draws them with `placeMaterial` from `src/render/place-models.ts`, the same function the game uses: matte, the boxes' colours and the fill, so what the Studio shows is what the game shows. Proof boundary: the manifest, labels in both languages and third-party tests pass; a Studio capture of the three models is in the browser spec (`lists the huts, posts and hearths of the places in Buildings`) and is run by CI.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
