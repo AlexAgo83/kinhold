@@ -1,14 +1,12 @@
-import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { Mesh as MeshClass } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
 import type { PieceKind, Place } from "../sim/history/places";
+import { loadPlaceModels } from "./place-models";
 
 /** Colours of what places are made of: wattle and daub, thatch, timber, stone, a hearth's blackened ring. */
 const colours: Record<PieceKind, [number, number, number]> = {
@@ -43,40 +41,13 @@ export function regionPlaces(
 	};
 	const standing = new Map<string, Standing>();
 	let frames = 0;
-	// The hut model (tools/animation/places_kit.py), loaded once; the huts are boxes until it is there.
-	let hutModel: Mesh | undefined;
-	registerBuiltInLoaders();
-	loadAssetContainerAsync(
-		new URL("../../assets/places/hut.glb?no-inline", import.meta.url).href,
-		scene,
-		{ pluginExtension: ".glb" },
-	)
-		.then((container) => {
-			container.addAllToScene();
-			const parts = container.meshes.filter(
-				(mesh): mesh is Mesh =>
-					mesh instanceof MeshClass && mesh.getTotalVertices() > 0,
-			);
-			const merged = MeshClass.MergeMeshes(
-				parts,
-				true,
-				true,
-				undefined,
-				false,
-				true,
-			);
-			if (!merged) return;
-			merged.name = "place hut";
-			merged.parent = null;
-			merged.isVisible = false;
-			merged.isPickable = false;
-			hutModel = merged;
-			// The places already standing are raised again with the model.
-			for (const place of standing.values())
-				for (const { instance } of place.boxes) instance.dispose();
-			standing.clear();
-		})
-		.catch(() => {});
+	// The Blender models (tools/animation/places_kit.py), loaded once; the boxes stand until a model is there.
+	const models = loadPlaceModels(scene, () => {
+		// The places already standing are raised again with the models.
+		for (const place of standing.values())
+			for (const { instance } of place.boxes) instance.dispose();
+		standing.clear();
+	});
 
 	/** One unit box standing on its base, for a kind at one of three weathering steps. */
 	function source(kind: PieceKind, step: number) {
@@ -105,11 +76,14 @@ export function regionPlaces(
 
 	function raise(place: Place) {
 		const made: Standing["boxes"] = [];
-		const modelled = hutModel !== undefined && place.huts.length > 0;
-		for (const hut of modelled ? place.huts : []) {
+		// A living place (it has huts) is built from the models that have arrived; a ruin stays boxes.
+		const living = place.huts.length > 0;
+		const hutModel = living ? models.get("hut") : undefined;
+		for (const hut of place.huts) {
+			if (!hutModel) break;
 			const x = place.at.x + hut.x;
 			const z = place.at.y + hut.y;
-			const instance = (hutModel as Mesh).createInstance(
+			const instance = hutModel.createInstance(
 				`${place.id} hut ${made.length}`,
 			);
 			instance.position.set(x, height(x, z), z);
@@ -121,18 +95,22 @@ export function regionPlaces(
 		}
 		for (const piece of place.pieces) {
 			// A modelled hut stands in place of the boxes of its walls and roof.
-			if (modelled && (piece.kind === "wall" || piece.kind === "roof"))
+			if (hutModel && (piece.kind === "wall" || piece.kind === "roof"))
 				continue;
+			const model =
+				living && (piece.kind === "post" || piece.kind === "hearth")
+					? models.get(piece.kind)
+					: undefined;
 			const x = place.at.x + piece.x;
 			const z = place.at.y + piece.y;
 			const step = piece.age < 0.34 ? 0 : piece.age < 0.67 ? 1 : 2;
-			const instance = source(piece.kind, step).createInstance(
+			const instance = (model ?? source(piece.kind, step)).createInstance(
 				`${place.id} ${made.length}`,
 			);
 			const lift = piece.kind === "roof" ? wallTop + 0.2 : 0;
 			instance.position.set(x, height(x, z) + lift, z);
 			instance.scaling.set(piece.w, piece.h, piece.d);
-			instance.rotation.set(piece.lean, -piece.turn, 0);
+			instance.rotation.set(model ? 0 : piece.lean, -piece.turn, 0);
 			instance.isPickable = false;
 			instance.setEnabled(depth(x, z) <= shallow);
 			made.push({ instance, x, z, lift });
