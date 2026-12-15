@@ -354,6 +354,20 @@ A person whose bed is a hut floor (`Resident.roofed`, set by `regionHistory` wit
 
 Proof boundary: three unit tests (rain by day goes under the roof, a dry day and a resident with no roof stay by the fire, cold with no wood goes under the roof and comes out warm) and the unchanged resident tests. Not done: sheltering when a hostile is near comes before it (danger keeps priority); no collision, no door path, no interior; the cold rule only applies when no fire can be lit, so a person with wood still goes to light one; nothing was watched in a browser.
 
+## The kit, slice 2: post, hearth and the light
+
+`tools/animation/places_kit.py` now builds three parts in one Blender run (`tools/build-places.sh`): the hut, a palisade post (unit box with a pointed top, 20 triangles) and a hearth ring (ten stones, 120 triangles), each standing on its floor (CHECK lines: size, floor z 0, materials). `src/render/place-models.ts` loads them and `region-places.ts` draws them in living places in place of the boxes (posts scaled by the piece's width, height and depth, the hearth likewise); ruins stay boxes. The stele is not modelled: only ruins have one, and ruins stay boxes in this slice.
+
+The grey or black walls of slice 1 were not the model's fault: the old boxes' shaded faces were black too (the scene has no fill light, see the first places capture). The file's PBR materials gave grey, the standard materials black. Every slot is now a standard material of the boxes' colour with a 35 percent fill (`fill` in `place-models.ts`), so a face turned from the sun shows brown and not black.
+
+![A village with models](world-history/history-kit-village-light.png)
+
+![The whole village](world-history/history-kit-village-wide-light.png)
+
+![A hamlet](world-history/history-kit-hamlet-wide-light.png)
+
+Proof boundary: GPU captures of a village (119 pieces) and a hamlet (23) at seed 11. The posts, the huts and their shaded walls were looked at; the hearth ring is faint at that distance and was not seen close; moss weathering does not apply to the models (ruins keep it as boxes); the fill is a constant picked by eye, not measured against the scene's lights; ruins, camps and the stele are unchanged.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
