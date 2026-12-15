@@ -1018,12 +1018,38 @@ export async function startRegionSession(
 				leader,
 			]);
 			// The free camera stays where it was: bring it to the lead, as the developer teleport does.
-			view.rig.centre(there, false, true);
+			// A camp's people stand round its fire: look at the fire, not at the lead.
+			view.rig.centre(
+				wanted === "camp" ? view.placeAt(near.at, []) : there,
+				false,
+				true,
+			);
 		}
 		canvas.dataset.historyProbe = JSON.stringify({
 			settlement: near,
 			player: here,
 			materialised: worldHistory.materialised().length,
+			// History people drawn within 30 m of the lead: what the capture must show.
+			folk: worldHistory
+				.views()
+				.filter((one) => Math.hypot(one.x - here.x, one.y - here.y) < 30)
+				.length,
+			// Where the drawn history people are on screen (pixels), from the same markers a click uses.
+			onScreen: view.resident
+				.markers()
+				.filter(({ index }) => index >= 1000)
+				.flatMap(({ index, body }) => {
+					const part = body.parts[0];
+					return part
+						? [
+								{
+									index,
+									x: Math.round((part.a.x + part.b.x) / 2),
+									y: Math.round((part.a.y + part.b.y) / 2),
+								},
+							]
+						: [];
+				}),
 			pieces: view.places.count(),
 			look: view.places.look(),
 		});
