@@ -33,7 +33,13 @@ export function regionPlaces(
 	depth: (x: number, z: number) => number,
 ) {
 	const sources = new Map<string, Mesh>();
-	const standing = new Map<string, InstancedMesh[]>();
+	/** A standing place: its boxes with where each stands, and how many checks in a row found the ground unchanged. */
+	type Standing = {
+		boxes: { instance: InstancedMesh; x: number; z: number; lift: number }[];
+		steady: number;
+	};
+	const standing = new Map<string, Standing>();
+	let frames = 0;
 
 	/** One unit box standing on its base, for a kind at one of three weathering steps. */
 	function source(kind: PieceKind, step: number) {
@@ -61,39 +67,61 @@ export function regionPlaces(
 	}
 
 	function raise(place: Place) {
-		const made: InstancedMesh[] = [];
+		const made: Standing["boxes"] = [];
 		for (const piece of place.pieces) {
 			const x = place.at.x + piece.x;
 			const z = place.at.y + piece.y;
-			if (depth(x, z) > shallow) continue;
 			const step = piece.age < 0.34 ? 0 : piece.age < 0.67 ? 1 : 2;
 			const instance = source(piece.kind, step).createInstance(
 				`${place.id} ${made.length}`,
 			);
-			instance.position.set(
-				x,
-				height(x, z) + (piece.kind === "roof" ? wallTop + 0.2 : 0),
-				z,
-			);
+			const lift = piece.kind === "roof" ? wallTop + 0.2 : 0;
+			instance.position.set(x, height(x, z) + lift, z);
 			instance.scaling.set(piece.w, piece.h, piece.d);
 			instance.rotation.set(piece.lean, -piece.turn, 0);
 			instance.isPickable = false;
-			made.push(instance);
+			instance.setEnabled(depth(x, z) <= shallow);
+			made.push({ instance, x, z, lift });
 		}
-		standing.set(place.id, made);
+		standing.set(place.id, { boxes: made, steady: 0 });
 	}
 
 	return {
 		show(places: readonly Place[]) {
 			const wanted = new Set(places.map(({ id }) => id));
-			for (const [id, instances] of standing)
+			for (const [id, place] of standing)
 				if (!wanted.has(id)) {
-					for (const instance of instances) instance.dispose();
+					for (const { instance } of place.boxes) instance.dispose();
 					standing.delete(id);
 				}
 			for (const place of places) if (!standing.has(place.id)) raise(place);
+			// The ground streams in after a place is raised: seat every box on it again until the heights stop moving.
+			if (++frames % 15 === 0)
+				for (const place of standing.values()) {
+					if (place.steady >= 3) continue;
+					let moved = false;
+					for (const box of place.boxes) {
+						const y = height(box.x, box.z) + box.lift;
+						if (Math.abs(y - box.instance.position.y) > 0.02) {
+							box.instance.position.y = y;
+							moved = true;
+						}
+						// Never on water: a box that stands in it is put away, one the ground uncovers comes back.
+						const dry = depth(box.x, box.z) <= shallow;
+						if (dry !== box.instance.isEnabled()) {
+							box.instance.setEnabled(dry);
+							moved = true;
+						}
+					}
+					place.steady = moved ? 0 : place.steady + 1;
+				}
 		},
 		/** How many pieces are standing now, for the captures and tests. */
-		count: () => [...standing.values()].reduce((n, list) => n + list.length, 0),
+		count: () =>
+			[...standing.values()].reduce(
+				(n, place) =>
+					n + place.boxes.filter((b) => b.instance.isEnabled()).length,
+				0,
+			),
 	};
 }
