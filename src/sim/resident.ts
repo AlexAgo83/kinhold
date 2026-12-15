@@ -44,6 +44,7 @@ import {
 	workUntil,
 } from "./resident-model";
 import { holdToSwim, swimSpeed, swims } from "./swim";
+import { raining } from "./weather";
 
 export type {
 	Plant,
@@ -226,6 +227,20 @@ function act(
 	}
 	if (camp?.hunt?.active && camp.hunt.step()) return;
 	if (camp) shareSupplies(r, camp);
+	// Under a roof, a hut's person leaves the rain, or the cold when no fire can be lit, and comes out when it clears.
+	const hearth = lights && canLight(r.pack.wood);
+	if (
+		r.roofed &&
+		!isBedtime(hour) &&
+		(raining(at) || (r.warmth < chilly && !burns && !hearth))
+	) {
+		r.doing = walk(r, r.bedAt, pace * dt) ? "idle" : "toBed";
+		r.reason = raining(at)
+			? "rain, going under its roof"
+			: "cold, under its roof";
+		if (r.doing === "idle") r.heading = Math.PI / 2;
+		return;
+	}
 	// The most urgent lack wins: cold first, then an empty stomach, then sleep, then the day's work.
 	const wants =
 		!burns &&

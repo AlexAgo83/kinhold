@@ -348,6 +348,12 @@ Capture `history-far` (seed 11, GPU worker) puts the lead beside the settlement 
 
 Proof boundary: land connectivity is over cell centres, not over every metre; rivers and lakes are swum by the game and count as passable, and slopes were not tested. The far capture teleports the lead (the developer's way), it does not walk 15 km, so the walk itself, and the time the tiles take to stream in along the way, were not measured. One far village of one seed was looked at.
 
+## Under a roof in rain and cold
+
+A person whose bed is a hut floor (`Resident.roofed`, set by `regionHistory` with `bedsOf`) also goes there by day, not only at night: in rain (`raining` from `src/sim/weather.ts`, the same rain that cools every resident), or when it is cold (warmth under `chilly`) with no fire burning and none to be lit (no wood). It walks to its bed, stands there (`idle`, reason "rain, going under its roof" or "cold, under its roof") and, once the rain has stopped or it is warm, falls back into the usual day, which walks it out again. A camp without huts and any resident not marked `roofed` behave exactly as before; the night rule is untouched.
+
+Proof boundary: three unit tests (rain by day goes under the roof, a dry day and a resident with no roof stay by the fire, cold with no wood goes under the roof and comes out warm) and the unchanged resident tests. Not done: sheltering when a hostile is near comes before it (danger keeps priority); no collision, no door path, no interior; the cold rule only applies when no fire can be lit, so a person with wood still goes to light one; nothing was watched in a browser.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

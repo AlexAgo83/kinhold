@@ -112,7 +112,10 @@ export function regionHistory(deps: {
 			: [];
 		made.residents.forEach((body, i) => {
 			const bed = beds[i];
-			if (bed) body.bedAt = bed;
+			if (bed) {
+				body.bedAt = bed;
+				body.roofed = true;
+			}
 			const person = people[i] as PersonRecord;
 			const { profile } = materialise(person, deps.worldSeed);
 			profile.needs = body.profile.needs;
