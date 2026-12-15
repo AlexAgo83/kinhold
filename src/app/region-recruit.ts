@@ -9,7 +9,10 @@ const plain = { build: 0, height: 1, legs: 1, arms: 1, shoulders: 1, head: 1 };
  * A spared raider as a member of the company: its figure (drawn from its seed), characteristics and morale, its gear
  * in its slots, and a low loyalty.
  */
-export function recruitMember(dog: Dog, hour: number): CompanySave | undefined {
+export function recruitMember(
+	dog: Pick<Dog, "x" | "y" | "heading" | "profile" | "gear" | "seed">,
+	hour: number,
+): CompanySave | undefined {
 	if (!dog.profile || dog.seed === undefined) return undefined;
 	return {
 		character: {

@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
 	emptyDelta,
 	historyVersion,
+	isGone,
 	isKilled,
 	join,
 	kill,
 	readDelta,
+	recruit,
 	see,
 } from "./delta";
 
@@ -42,6 +44,7 @@ describe("the delta a save keeps over the history", () => {
 			killed: [[1, 2]],
 			joined: -1,
 			seen: [],
+			recruited: [],
 		});
 	});
 
@@ -58,5 +61,20 @@ describe("the delta a save keeps over the history", () => {
 		expect(readDelta({ ...delta, seen: [5, "x", 2.5] }).delta.seen).toEqual([
 			5,
 		]);
+	});
+
+	it("records a recruit once, counts it as gone, and reads an older save without any", () => {
+		const delta = recruit(recruit(emptyDelta(), 3, 7), 3, 7);
+		expect(delta.recruited).toEqual([[3, 7]]);
+		expect(isGone(delta, 3, 7)).toBe(true);
+		expect(isKilled(delta, 3, 7)).toBe(false);
+		expect(isGone(delta, 3, 8)).toBe(false);
+		expect(
+			readDelta({ version: historyVersion, killed: [], joined: -1 }).delta
+				.recruited,
+		).toEqual([]);
+		expect(
+			readDelta({ ...delta, recruited: [[3, 7], "x"] }).delta.recruited,
+		).toEqual([[3, 7]]);
 	});
 });

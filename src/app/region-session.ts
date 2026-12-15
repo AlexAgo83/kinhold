@@ -197,6 +197,36 @@ export async function startRegionSession(
 	let cameraKeysHeld = false;
 	let cameraPointer: number | undefined;
 	const releaseAttackCentre = () => view?.rig.releaseCentre();
+	// A recruit joins the running company where it stands, last in the roster, with no reload.
+	const recruitDog = (dog: Parameters<typeof recruitMember>[0]) => {
+		const member = recruitMember(dog, gameHours(clock.elapsed()));
+		const [joined] = member
+			? regionCompany(
+					[member],
+					startingHour,
+					gameHours,
+					companyHooks,
+					company.length,
+				)
+			: [];
+		if (!joined) return false;
+		company.push(joined);
+		view.join({
+			look: undefined,
+			seed: joined.character?.seed,
+			spawn: joined.spawn,
+			orders: joined.orders,
+		});
+		view.dress(
+			company.map(({ fieldCharacter }) => new Set(fieldCharacter.worn())),
+		);
+		journal((msg) => msg("hudEventRecruitJoined", { name: joined.name(msg) }), {
+			x: dog.x,
+			y: dog.y,
+		});
+		update();
+		return true;
+	};
 	const pack = regionPackSession(company, {
 		view: () => view,
 		clock,
@@ -223,36 +253,7 @@ export async function startRegionSession(
 		chosen: () => chosen(),
 		menu: (title, entries, point) => hud.loot.showMenu(title, entries, point),
 		translator: () => translator,
-		// A recruit joins the running company where it stands, last in the roster, with no reload.
-		recruit: (dog) => {
-			const member = recruitMember(dog, gameHours(clock.elapsed()));
-			const [joined] = member
-				? regionCompany(
-						[member],
-						startingHour,
-						gameHours,
-						companyHooks,
-						company.length,
-					)
-				: [];
-			if (!joined) return false;
-			company.push(joined);
-			view.join({
-				look: undefined,
-				seed: joined.character?.seed,
-				spawn: joined.spawn,
-				orders: joined.orders,
-			});
-			view.dress(
-				company.map(({ fieldCharacter }) => new Set(fieldCharacter.worn())),
-			);
-			journal(
-				(msg) => msg("hudEventRecruitJoined", { name: joined.name(msg) }),
-				{ x: dog.x, y: dog.y },
-			);
-			update();
-			return true;
-		},
+		recruit: recruitDog,
 		disarmed: (index, point) => {
 			const member = company[index];
 			const pack = member?.fieldCharacter.pack;
@@ -888,6 +889,44 @@ export async function startRegionSession(
 				return;
 			}
 			case "command": {
+				// Held on a person of a settlement: ask them to join the company when the lead stands near.
+				if (action.hold) {
+					const folk = view.resident
+						.markers()
+						.filter(({ index }) => index >= 1000);
+					const near = bodyAt(
+						action.point,
+						folk.map(({ body }) => body),
+						pawnPickRadius,
+					);
+					const asked = near >= 0 ? folk[near]?.index : undefined;
+					const lead = view.placements()[leader]?.position;
+					const there = worldHistory
+						.views()
+						.find(({ index }) => index === asked);
+					if (
+						asked !== undefined &&
+						lead &&
+						there &&
+						Math.hypot(there.x - lead.x, there.y - lead.y) < 12
+					) {
+						const { formatMessage: msg } = translator;
+						hud.loot.showMenu(
+							msg("combatRecruit"),
+							[
+								[
+									msg("combatRecruit"),
+									() => {
+										const person = worldHistory.recruit(asked);
+										if (person) recruitDog(person);
+									},
+								],
+							],
+							action.point,
+						);
+						break;
+					}
+				}
 				// The thing under the pointer, as its hover cursor shows it; the nearer of two overlapping bodies.
 				const choice = rightClick(
 					view.target(action.point)?.key ?? lyingAt(action.point),

@@ -83,7 +83,7 @@ describe("the delta the scene keeps", () => {
 		history.settle([settlement]);
 		history.step();
 		expect(history.views().length).toBe(5);
-		expect(history.snapshot()).toEqual({ ...old, seen: [] });
+		expect(history.snapshot()).toEqual({ ...old, seen: [], recruited: [] });
 	});
 
 	it("reads a delta from a save through JSON and applies it", () => {
@@ -164,5 +164,40 @@ describe("the delta the scene keeps", () => {
 		expect(beds.length).toBeGreaterThan(0);
 		for (const bed of beds)
 			expect(Math.hypot(bed.x - fire.x, bed.y - fire.y)).toBeGreaterThan(5);
+	});
+
+	it("lets a person of a settlement join the company, who then never comes back as a resident", () => {
+		// Five people, all of whom materialise: with a sixth in the record it would step in for the one who left.
+		const few = { ...settlement, people: settlement.people.slice(0, 5) };
+		const history = regionHistory({
+			worldSeed: 11,
+			hours: () => 8,
+			player: () => pointOf(cell),
+			run: false,
+		});
+		history.settle([few]);
+		history.step();
+		const before = history.views();
+		const first = before[0];
+		expect(first).toBeDefined();
+		const person = history.recruit(first?.index ?? 0);
+		expect(person?.profile.age).toBeGreaterThan(0);
+		expect(person?.gear.length).toBeGreaterThan(0);
+		history.step();
+		expect(history.views().length).toBe(before.length - 1);
+		expect(history.snapshot()?.recruited).toHaveLength(1);
+		// An index that no resident holds recruits nobody.
+		expect(history.recruit(5000)).toBeUndefined();
+		// A save carries it: a new session from the delta does not bring the person back.
+		const again = regionHistory({
+			worldSeed: 11,
+			hours: () => 8,
+			player: () => pointOf(cell),
+			saved: JSON.parse(JSON.stringify(history.snapshot())),
+			run: false,
+		});
+		again.settle([few]);
+		again.step();
+		expect(again.views().length).toBe(before.length - 1);
 	});
 });

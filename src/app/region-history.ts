@@ -3,9 +3,10 @@ import type { Ruin } from "../sim/history/camp";
 import {
 	emptyDelta,
 	type HistoryDelta,
-	isKilled,
+	isGone,
 	kill,
 	readDelta,
+	recruit,
 	see,
 } from "../sim/history/delta";
 import {
@@ -149,7 +150,7 @@ export function regionHistory(deps: {
 				delta = see(delta, camp);
 		}
 		const chosen = materialising(settlements, at, (camp, id) =>
-			isKilled(delta, camp, id),
+			isGone(delta, camp, id),
 		);
 		const byCamp = new Map<number, PersonRecord[]>();
 		for (const person of chosen)
@@ -256,12 +257,38 @@ export function regionHistory(deps: {
 					};
 				});
 		},
+		/**
+		 * A person of a settlement joins the company: it leaves its camp for good (the delta keeps it) and comes back as
+		 * the character the record made, standing where it stood. Undefined when no such person stands here.
+		 */
+		recruit(index: number) {
+			const camp = Math.floor((index - firstIndex) / slots);
+			const group = groups.get(camp);
+			const person = group?.people[(index - firstIndex) % slots];
+			const view = group?.residents.views().find((one) => one.index === index);
+			if (!group || !person || !view) return undefined;
+			const { profile, gear } = materialise(person, deps.worldSeed);
+			delta = recruit(delta, camp, person.id);
+			groups.delete(camp);
+			update();
+			return {
+				x: view.x,
+				y: view.y,
+				heading: view.heading,
+				seed: (person.id + 1) * 7919 + camp,
+				profile,
+				gear,
+			};
+		},
 		/** The camps whose people are characters now, for what draws their places. */
 		materialised: () => [...groups.keys()],
 		/** What the save keeps: a delta from another history version as it was, else the kills of this play, or nothing. */
 		snapshot: (): HistoryDelta | undefined =>
 			foreign ??
-			(delta.killed.length > 0 || delta.joined >= 0 || delta.seen.length > 0
+			(delta.killed.length > 0 ||
+			delta.recruited.length > 0 ||
+			delta.joined >= 0 ||
+			delta.seen.length > 0
 				? delta
 				: undefined),
 		stop: () => stop?.(),
