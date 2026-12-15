@@ -1,0 +1,74 @@
+import { loadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import { MultiMaterial } from "@babylonjs/core/Materials/multiMaterial.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic.js";
+
+/**
+ * The Blender models of the places (tools/animation/places_kit.py): the hut, a palisade post and a hearth. Each file is
+ * merged into one hidden mesh to instance. The file's PBR materials come out dark on the shaded side, so every slot
+ * becomes a matte standard material of the colour its box had, in the order the script lists them.
+ */
+export type PlaceModel = "hut" | "post" | "hearth";
+
+const slots: Record<PlaceModel, [number, number, number][]> = {
+	hut: [
+		[0.62, 0.55, 0.45],
+		[0.72, 0.62, 0.34],
+	],
+	post: [[0.45, 0.34, 0.22]],
+	hearth: [[0.3, 0.28, 0.27]],
+};
+
+/** Starts loading the models; `ready` is told each time one arrives, and `models` holds those that have. */
+export function loadPlaceModels(scene: Scene, ready: () => void) {
+	const models = new Map<PlaceModel, Mesh>();
+	registerBuiltInLoaders();
+	for (const name of Object.keys(slots) as PlaceModel[])
+		loadAssetContainerAsync(
+			new URL(`../../assets/places/${name}.glb?no-inline`, import.meta.url)
+				.href,
+			scene,
+			{ pluginExtension: ".glb" },
+		)
+			.then((container) => {
+				container.addAllToScene();
+				const parts = container.meshes.filter(
+					(mesh): mesh is Mesh =>
+						mesh instanceof Mesh && mesh.getTotalVertices() > 0,
+				);
+				const merged = Mesh.MergeMeshes(
+					parts,
+					true,
+					true,
+					undefined,
+					false,
+					true,
+				);
+				if (!merged) return;
+				merged.name = `place ${name}`;
+				const plain = (at: number) => {
+					const base = slots[name][at] ?? slots[name][0] ?? [0.6, 0.55, 0.45];
+					const standard = new StandardMaterial(`place ${name} ${at}`, scene);
+					standard.diffuseColor = new Color3(base[0], base[1], base[2]);
+					standard.specularColor = Color3.Black();
+					standard.freeze();
+					return standard;
+				};
+				if (merged.material instanceof MultiMaterial) {
+					const multi = new MultiMaterial(`place ${name}`, scene);
+					for (let at = 0; at < merged.material.subMaterials.length; at++)
+						multi.subMaterials.push(plain(at));
+					merged.material = multi;
+				} else merged.material = plain(0);
+				merged.parent = null;
+				merged.isVisible = false;
+				merged.isPickable = false;
+				models.set(name, merged);
+				ready();
+			})
+			.catch(() => {});
+	return models;
+}
