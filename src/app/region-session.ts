@@ -1021,6 +1021,7 @@ export async function startRegionSession(
 			player: here,
 			materialised: worldHistory.materialised().length,
 			pieces: view.places.count(),
+			look: view.places.look(),
 		});
 	}
 	function step(delta: number) {

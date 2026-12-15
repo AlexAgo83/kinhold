@@ -116,6 +116,24 @@ export function regionPlaces(
 					place.steady = moved ? 0 : place.steady + 1;
 				}
 		},
+		/** A look at the boxes for a capture to log: how many, how many dry, and a few with the ground under them. */
+		look: () => {
+			const all = [...standing.values()].flatMap((place) => place.boxes);
+			return {
+				total: all.length,
+				dry: all.filter((b) => b.instance.isEnabled()).length,
+				sample: all
+					.filter((_, i) => i % Math.max(1, Math.floor(all.length / 6)) === 0)
+					.map((b) => ({
+						x: Math.round(b.x),
+						z: Math.round(b.z),
+						y: Math.round(b.instance.position.y * 10) / 10,
+						ground: Math.round(height(b.x, b.z) * 10) / 10,
+						depth: Math.round(depth(b.x, b.z) * 100) / 100,
+						on: b.instance.isEnabled(),
+					})),
+			};
+		},
 		/** How many pieces are standing now, for the captures and tests. */
 		count: () =>
 			[...standing.values()].reduce(
