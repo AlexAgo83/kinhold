@@ -1029,6 +1029,22 @@ export async function startRegionSession(
 				.views()
 				.filter((one) => Math.hypot(one.x - here.x, one.y - here.y) < 30)
 				.length,
+			// Where the drawn history people are on screen (pixels), from the same markers a click uses.
+			onScreen: view.resident
+				.markers()
+				.filter(({ index }) => index >= 1000)
+				.flatMap(({ index, body }) => {
+					const part = body.parts[0];
+					return part
+						? [
+								{
+									index,
+									x: Math.round((part.a.x + part.b.x) / 2),
+									y: Math.round((part.a.y + part.b.y) / 2),
+								},
+							]
+						: [];
+				}),
 			pieces: view.places.count(),
 			look: view.places.look(),
 		});

@@ -1014,6 +1014,7 @@ async function historyLiveShots(
 				materialised: number;
 				pieces: number;
 				folk: number;
+				onScreen: { index: number; x: number; y: number }[];
 		  }
 		| undefined;
 	for (let i = 0; i < 40; i++) {
@@ -1058,7 +1059,11 @@ async function historyLiveShots(
 	}
 	await shot("settlement");
 	if (people) {
-		console.log(`CHECK history folk drawn within 30 m ${probe?.folk}`);
+		console.log(`CHECK history folk within 30 m ${probe?.folk}`);
+		console.log(
+			"CHECK history folk on screen",
+			JSON.stringify(probe?.onScreen),
+		);
 		await page.mouse.move(683, 384);
 		await page.mouse.wheel(0, -1500);
 		await settleFrames(page, 1500);
