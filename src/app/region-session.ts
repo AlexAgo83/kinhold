@@ -1082,6 +1082,8 @@ export async function startRegionSession(
 			fromArrival: historyTarget?.from,
 			player: here,
 			materialised: worldHistory.materialised().length,
+			// The settlements named on the map so far (those the lead came near), for the map capture.
+			named: worldHistory.named(false).map(({ name }) => name),
 			// History people drawn within 30 m of the lead: what the capture must show.
 			folk: worldHistory
 				.views()

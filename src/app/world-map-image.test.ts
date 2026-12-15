@@ -194,6 +194,17 @@ describe("the labels of the map", () => {
 		).toBe("visited");
 	});
 
+	it("marks the camps the history named, as visited places, only when given", () => {
+		const places = createPlaceStates();
+		const explored = createExplored();
+		const camps = [{ name: "Ashwick", x: 2000, y: 3000 }];
+		const without = mapLabels({ seed: 7, explored, places, msg });
+		expect(without.some((label) => label.text === "Ashwick")).toBe(false);
+		const withCamps = mapLabels({ seed: 7, explored, places, camps, msg });
+		const named = withCamps.find((label) => label.text === "Ashwick");
+		expect(named).toMatchObject({ kind: "place", state: "visited" });
+	});
+
 	it("writes each biome's name inside that biome, wherever the seed lays it (M-2246)", () => {
 		for (const seed of [1, 7, 11, 12]) {
 			const labels = mapLabels({
