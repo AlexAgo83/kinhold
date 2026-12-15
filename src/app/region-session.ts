@@ -1014,7 +1014,11 @@ export async function startRegionSession(
 		if (!historyVisited) {
 			historyVisited = true;
 			// Beside the place, not on its fire, so the buildings are in view.
-			view.placeAt({ x: near.at.x + 12, y: near.at.y + 8 }, [leader]);
+			const there = view.placeAt({ x: near.at.x + 12, y: near.at.y + 8 }, [
+				leader,
+			]);
+			// The free camera stays where it was: bring it to the lead, as the developer teleport does.
+			view.rig.centre(there, false, true);
 		}
 		canvas.dataset.historyProbe = JSON.stringify({
 			settlement: near,
