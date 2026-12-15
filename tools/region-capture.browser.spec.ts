@@ -1065,7 +1065,7 @@ async function historyLiveShots(
 			JSON.stringify(probe?.onScreen),
 		);
 		await page.mouse.move(683, 384);
-		await page.mouse.wheel(0, -1500);
+		await page.mouse.wheel(0, -500);
 		await settleFrames(page, 1500);
 		await shot("close");
 		expect(probe?.folk ?? 0).toBeGreaterThan(0);

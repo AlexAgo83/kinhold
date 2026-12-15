@@ -1018,7 +1018,12 @@ export async function startRegionSession(
 				leader,
 			]);
 			// The free camera stays where it was: bring it to the lead, as the developer teleport does.
-			view.rig.centre(there, false, true);
+			// A camp's people stand round its fire: look at the fire, not at the lead.
+			view.rig.centre(
+				wanted === "camp" ? view.placeAt(near.at, []) : there,
+				false,
+				true,
+			);
 		}
 		canvas.dataset.historyProbe = JSON.stringify({
 			settlement: near,
