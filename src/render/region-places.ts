@@ -57,6 +57,7 @@ export function regionPlaces(
 				base[2] * (1 - mix) + moss[2] * mix,
 			);
 			material.specularColor = Color3.Black();
+			material.emissiveColor = material.diffuseColor.scale(0.6);
 			material.freeze();
 			mesh.material = material;
 			mesh.isPickable = false;
@@ -83,6 +84,13 @@ export function regionPlaces(
 			instance.setEnabled(depth(x, z) <= shallow);
 			made.push({ instance, x, z, lift });
 		}
+		// DEBUG: one big red marker over the centre.
+		const marker = CreateBox(`marker ${place.id}`, { size: 6 }, scene);
+		const red = new StandardMaterial(`marker ${place.id}`, scene);
+		red.emissiveColor = new Color3(1, 0, 0);
+		marker.material = red;
+		marker.position.set(place.at.x, height(place.at.x, place.at.y) + 8, place.at.y);
+		marker.isPickable = false;
 		standing.set(place.id, { boxes: made, steady: 0 });
 	}
 
