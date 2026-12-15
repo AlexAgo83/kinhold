@@ -324,6 +324,12 @@ Proof boundary: a unit test starves a materialised camp in an empty world and ch
 
 Proof boundary: unit tests check that the beds lie inside a hut, are deterministic, are empty without huts, and that a materialised person's bed is well away from the fire. Not done: sheltering in rain or cold (the camp only has a night rule), collision with walls, interiors, a door path; a hut on a slope or near water may put the bed on a spot the walk cannot reach, which was not checked. Nothing was seen in a browser.
 
+## Recruiting a person of a settlement
+
+Holding the right button on a materialised person while the lead stands within 12 m opens a menu with the existing "ask to join" entry. `regionHistory.recruit` takes the person out of the camp for good (`HistoryDelta.recruited`, camp index and person id, read as gone by `isGone` next to the killed), and returns the character the record made (profile and gear from `materialise`, a seed drawn from the person's id). The session joins it to the company through the same path as a spared raider (`recruitDog`, `recruitMember`: figure from the seed, gear in its slots, a low loyalty). The player's own camp is not touched and the player does not join a camp.
+
+Proof boundary: unit tests cover the delta (once, gone, older save readable), the recruit (profile and gear returned, the camp loses the person, the save keeps it, no return after a reload). A sixth person of a record may step in for the one who left, since a camp shows up to five. Not done: no price, no refusal (every ask is accepted), no check that the person wants to come, and the right-click menu and the new member were not driven with real input in a browser.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
