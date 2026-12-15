@@ -28,7 +28,7 @@ type Piece = {
 };
 
 /** A whole hut of a living place, for the renderer that has a model of it: where it stands, which way, how wide. */
-export type Hut = { x: number; y: number; turn: number; size: number };
+type Hut = { x: number; y: number; turn: number; size: number };
 
 export type Place = {
 	id: string;
