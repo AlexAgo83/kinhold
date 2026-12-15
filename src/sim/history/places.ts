@@ -260,6 +260,30 @@ export function placeOf(record: PlaceRecord): Place {
 	};
 }
 
+/**
+ * Where a person sleeps in a place: the floor of a hut, the middle of the two slopes of its roof, and a little to one
+ * side for each person past the first in the same hut. Empty for a place with no huts (a camp, a ruin), where people
+ * keep their open-air beds.
+ */
+export function bedsOf(place: Place, people: number): MapPoint[] {
+	const slopes = place.pieces.filter((piece) => piece.kind === "roof");
+	const huts: MapPoint[] = [];
+	for (let i = 0; i + 1 < slopes.length; i += 2) {
+		const a = slopes[i] as Piece;
+		const b = slopes[i + 1] as Piece;
+		huts.push({
+			x: place.at.x + (a.x + b.x) / 2,
+			y: place.at.y + (a.y + b.y) / 2,
+		});
+	}
+	if (huts.length === 0) return [];
+	return Array.from({ length: people }, (_, i) => {
+		const hut = huts[i % huts.length] as MapPoint;
+		const second = Math.floor(i / huts.length);
+		return { x: hut.x + second * 0.7, y: hut.y };
+	});
+}
+
 /** The records within `placeRadius` of a point, nearest first. */
 export function placesNear(records: readonly PlaceRecord[], at: MapPoint) {
 	return records

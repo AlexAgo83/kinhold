@@ -18,6 +18,7 @@ import { dutyOf, materialise } from "../sim/history/materialise";
 import { roleNames } from "../sim/history/people";
 import { campName } from "../sim/history/place-names";
 import {
+	bedsOf,
 	type Place,
 	type PlaceRecord,
 	placeId,
@@ -95,7 +96,22 @@ export function regionHistory(deps: {
 			deps.hours(),
 			people.length,
 		);
+		// A settlement with huts: each person sleeps on the floor of one, not in the open by the fire.
+		const settlement = settlements.find((one) => one.camp === camp);
+		const beds = settlement
+			? bedsOf(
+					placeOf({
+						kind: "settlement",
+						camp,
+						cell: settlement.cell,
+						tier: settlement.tier,
+					}),
+					people.length,
+				)
+			: [];
 		made.residents.forEach((body, i) => {
+			const bed = beds[i];
+			if (bed) body.bedAt = bed;
 			const person = people[i] as PersonRecord;
 			const { profile } = materialise(person, deps.worldSeed);
 			profile.needs = body.profile.needs;
