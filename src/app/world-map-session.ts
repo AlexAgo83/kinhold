@@ -76,7 +76,6 @@ export function worldMapSession(deps: {
 	/** The field of the seed, if the session already has it; computed in slices on the first opening otherwise. */
 	field?: Field;
 	revealMap?: () => boolean;
-	/** The named settlements to mark, given whether the whole map is revealed (no fog of war). */
 	settlements?: (all: boolean) => { name: string; x: number; y: number }[];
 }) {
 	let translator = deps.translator;
@@ -113,7 +112,6 @@ export function worldMapSession(deps: {
 	let loading = false;
 	let drawnTiles = -1;
 	let labelsKey = -1;
-	let campsDrawn = 0;
 	let labels: MapLabel[] = [];
 	let screenLabels: MapLabel[] = [];
 	let infoKey = "";
@@ -265,11 +263,7 @@ export function worldMapSession(deps: {
 			context.imageSmoothingQuality = "high";
 			drawMapPicture(context, picture, corner.x, corner.y, side);
 			const camps = deps.settlements?.(reveal) ?? [];
-			if (camps.length !== campsDrawn) {
-				campsDrawn = camps.length;
-				labelsKey = -1;
-			}
-			const key = drawnTiles * 100000 + placesKey();
+			const key = drawnTiles * 100000 + placesKey() + camps.length * 7919;
 			if (key !== labelsKey) {
 				const { explored, places } = deps.knowledge;
 				labels = mapLabels({ seed: deps.seed, explored, places, camps, msg });
