@@ -294,6 +294,12 @@ Built in M-2326. The history now has a face in play. The hand-over carries each 
 
 **Not proven.** No frame time was measured in the browser, only the count of sources and boxes; there are no collisions (the lead walks through walls); there are no interiors and the people do not shelter in the huts; the scale at the feet camera was looked at, not measured; the captured ruin is a young one beside the arrival and reads weakly (low blocks and wall stubs), and the older stages (collapsed heaps, stele) are covered by the layout test only; the roofs sit a little off their walls.
 
+### History people on screen
+
+Capture scenario `history-people` (seed 11, GPU capture) stands the lead 14 m from a materialised camp and points the camera at its fire, not at the lead. The probe `data-history-probe` now lists the screen position of every drawn history resident (the markers a click uses). Measured: 3 history residents within 30 m of the lead, all three inside the 1366 x 768 frame at pixels near (990, 160); the capture shows them as characters on the grass ([history-people-light.png](world-history/history-people-light.png)). Two earlier runs showed the probe counting people while the frame held none: the camera stayed on the lead and the people were about 1900 px to the right, so a count alone is not proof of a visible person.
+
+Proof boundary: one camp, one seed, one hour of day. Their poses and animation in motion were not checked, and three pale quads near the fire in the frame were not identified.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
