@@ -380,6 +380,12 @@ The `history-map` capture (seed 11, lead set down beside a village, then the map
 
 Proof boundary: one village at one zoom. The name sits against the company arrow when the lead stands on the place, which is readable but tight. Not yet checked: the "all names with fog of war off" path in a browser (unit-tested only), the real-input recruit playthrough, and the three pale quads near the fire in the people capture, still unidentified.
 
+## Food for Ochre Steps
+
+Asked after the east looked empty. Measured first (seeds 11 and 12, whole map, 1000 years): the east of the start was not empty (26 camps against 34 in the west on seed 11, 34 against 26 on seed 12); the thin biome was Ochre Steps, with 3 and 7 camps standing and 35 and 41 people, its land carrying 868 of game and berries against 3251 in Thistlewake, and its camps lasting 84 and 75 years. Bands arrived there (30 and 40 founded) and starved.
+
+The biome base of Ochre Steps in `resource-fields.ts` went from 5 to 11 sixteenths for game and from 2 to 7 for berries (Thistlewake keeps 14 and 12). Measured after, standing camps and people at year 1000: Ochre Steps 9 and 121 on seed 11, 16 and 255 on seed 12. Thistlewake gave up some (seed 11: 30 camps and 826 people before, 28 and 407 after) because the whole map still holds 60 camps at most; the other biomes moved with the luck of the run. A middle value (9 and 5) gave 5 camps and 79 people, 14 and 173. The live game reads the same fields: game and berries in Ochre Steps are now richer for the player too, and the pinned region checksum moved with the rules. Proof boundary: two seeds, one run each; the history cost was 2.6 to 3.2 s in a loaded run, over the 2.7 s budget on the quiet machine only if the load is not the cause, and was not re-timed alone.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

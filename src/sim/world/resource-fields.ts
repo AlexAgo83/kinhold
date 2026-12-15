@@ -60,8 +60,8 @@ const regrowth: Record<FieldKind, number> = {
 /** Capacity of each field in the order of the biomes (Lanternfell, Saltmeadow, Ochre Steps, Thistlewake), in sixteenths. */
 const biomeBase: Record<FieldKind, readonly [number, number, number, number]> =
 	{
-		game: [7, 11, 5, 14],
-		berries: [5, 4, 2, 12],
+		game: [7, 11, 11, 14],
+		berries: [5, 4, 7, 12],
 		herbs: [7, 9, 3, 12],
 		water: [0, 0, 0, 0],
 		wood: [14, 3, 2, 9],
