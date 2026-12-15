@@ -1,7 +1,7 @@
 import type { MapPoint } from "../point";
 import { fieldCell, fieldSide } from "../world/resource-fields";
 import { planMinX, planMinY } from "../world/world-plan";
-import type { Region } from "./camp";
+import { type Region, type Tier, tierOf } from "./camp";
 import type { Politics } from "./faction";
 import { ageOf, alive } from "./people";
 
@@ -29,6 +29,8 @@ export type Settlement = {
 	camp: number;
 	cell: number;
 	faction: number;
+	/** What it is at the end: a camp, a hamlet or a village, by how many live there. */
+	tier: Tier;
 	people: PersonRecord[];
 };
 
@@ -74,6 +76,7 @@ export function handOver(region: Region, politics: Politics): Settlement[] {
 			camp: index,
 			cell: camp.cell,
 			faction,
+			tier: tierOf(records.length),
 			people: records,
 		});
 	});

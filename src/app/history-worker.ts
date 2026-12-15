@@ -1,4 +1,10 @@
-import { type Region, regionChecksum, summarise } from "../sim/history/camp";
+import {
+	type Region,
+	type Ruin,
+	regionChecksum,
+	ruinsOf,
+	summarise,
+} from "../sim/history/camp";
 import { type Politics, politicsOf } from "../sim/history/faction";
 import { handOver, type Settlement } from "../sim/history/live";
 import { runWorld } from "../sim/history/world";
@@ -29,6 +35,9 @@ export type HistoryDone = {
 	politicsMs: number;
 	/** Who lives in each standing camp at the end, for the live game. */
 	handover: Settlement[];
+	/** The camps that fell, for the places the game draws, and the last step they are aged from. */
+	ruins: Ruin[];
+	finalStep: number;
 };
 
 function snapshot(region: Region) {
@@ -67,6 +76,8 @@ self.onmessage = ({ data }: MessageEvent<HistoryRequest>) => {
 		politics,
 		politicsMs: performance.now() - politicsStart,
 		handover: handOver(region, politics),
+		ruins: ruinsOf(region),
+		finalStep: region.step,
 	};
 	self.postMessage(done);
 };

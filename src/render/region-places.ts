@@ -1,0 +1,99 @@
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix } from "@babylonjs/core/Maths/math.vector.js";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { PieceKind, Place } from "../sim/history/places";
+
+/** Colours of what places are made of: wattle and daub, thatch, timber, stone, a hearth's blackened ring. */
+const colours: Record<PieceKind, [number, number, number]> = {
+	wall: [0.62, 0.55, 0.45],
+	roof: [0.72, 0.62, 0.34],
+	post: [0.45, 0.34, 0.22],
+	stone: [0.56, 0.56, 0.52],
+	hearth: [0.3, 0.28, 0.27],
+	stele: [0.62, 0.62, 0.58],
+};
+const moss: [number, number, number] = [0.3, 0.42, 0.2];
+/** How high a hut's walls stand, where its roof sits. */
+const wallTop = 2.2;
+/** Water deeper than this (metres) takes no building. */
+const shallow = 0.3;
+
+/**
+ * The places of the history on the field (docs/design/world-history-places.md): every piece is an instance of one unit
+ * box per kind and weathering step, so the whole lot costs a handful of draw calls. `show` takes the places near the
+ * player; places that are no longer in the list are taken down, new ones put up.
+ */
+export function regionPlaces(
+	scene: Scene,
+	height: (x: number, z: number) => number,
+	depth: (x: number, z: number) => number,
+) {
+	const sources = new Map<string, Mesh>();
+	const standing = new Map<string, InstancedMesh[]>();
+
+	/** One unit box standing on its base, for a kind at one of three weathering steps. */
+	function source(kind: PieceKind, step: number) {
+		const key = `${kind}:${step}`;
+		let mesh = sources.get(key);
+		if (!mesh) {
+			mesh = CreateBox(`place ${key}`, { size: 1 }, scene);
+			mesh.bakeTransformIntoVertices(Matrix.Translation(0, 0.5, 0));
+			const material = new StandardMaterial(`place ${key}`, scene);
+			const base = colours[kind];
+			const mix = step * 0.3;
+			material.diffuseColor = new Color3(
+				base[0] * (1 - mix) + moss[0] * mix,
+				base[1] * (1 - mix) + moss[1] * mix,
+				base[2] * (1 - mix) + moss[2] * mix,
+			);
+			material.specularColor = Color3.Black();
+			material.freeze();
+			mesh.material = material;
+			mesh.isPickable = false;
+			mesh.isVisible = false;
+			sources.set(key, mesh);
+		}
+		return mesh;
+	}
+
+	function raise(place: Place) {
+		const made: InstancedMesh[] = [];
+		for (const piece of place.pieces) {
+			const x = place.at.x + piece.x;
+			const z = place.at.y + piece.y;
+			if (depth(x, z) > shallow) continue;
+			const step = piece.age < 0.34 ? 0 : piece.age < 0.67 ? 1 : 2;
+			const instance = source(piece.kind, step).createInstance(
+				`${place.id} ${made.length}`,
+			);
+			instance.position.set(
+				x,
+				height(x, z) + (piece.kind === "roof" ? wallTop + 0.2 : 0),
+				z,
+			);
+			instance.scaling.set(piece.w, piece.h, piece.d);
+			instance.rotation.set(piece.lean, -piece.turn, 0);
+			instance.isPickable = false;
+			made.push(instance);
+		}
+		standing.set(place.id, made);
+	}
+
+	return {
+		show(places: readonly Place[]) {
+			const wanted = new Set(places.map(({ id }) => id));
+			for (const [id, instances] of standing)
+				if (!wanted.has(id)) {
+					for (const instance of instances) instance.dispose();
+					standing.delete(id);
+				}
+			for (const place of places) if (!standing.has(place.id)) raise(place);
+		},
+		/** How many pieces are standing now, for the captures and tests. */
+		count: () => [...standing.values()].reduce((n, list) => n + list.length, 0),
+	};
+}

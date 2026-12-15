@@ -8,6 +8,7 @@ const settlement: Settlement = {
 	camp: 4,
 	cell,
 	faction: 3,
+	tier: "hamlet",
 	people: Array.from({ length: 6 }, (_, id) => ({
 		camp: 4,
 		cell,

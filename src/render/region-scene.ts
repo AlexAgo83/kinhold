@@ -26,6 +26,7 @@ import { hoverTarget, regionHover } from "./region-hover";
 import { type LootKind, regionLootModels } from "./region-loot";
 import { regionMember } from "./region-member";
 import { regionPack } from "./region-pack";
+import { regionPlaces } from "./region-places";
 import { profileRegion } from "./region-profile";
 import { regionResident } from "./region-resident";
 import { riverFlow, startGround } from "./region-river";
@@ -237,6 +238,7 @@ export async function startRegionScene(
 	const pack = regionPack(canvas, scene, makePawn, height, water);
 	const fire = campfire(scene, height);
 	const resident = regionResident(canvas, scene, makePawn, height, water);
+	const places = regionPlaces(scene, height, depth);
 	const ground = { height, surface, depth, walkable: tiles.walkable };
 	const member = (
 		{ look, seed, spawn, orders }: CompanyFigure,
@@ -572,6 +574,8 @@ export async function startRegionScene(
 			/** Screen bodies of every resident, to pick one with a click. */
 			markers: () => resident.markers(project),
 		},
+		/** The places of the history near the player: buildings and ruins, as instances of a few boxes. */
+		places,
 		blood: pack.blood,
 		dogMarkers: () => pack.markers(project),
 		cue: (
