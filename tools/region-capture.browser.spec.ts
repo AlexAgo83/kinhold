@@ -1025,6 +1025,16 @@ async function historyLiveShots(
 		);
 	}
 	await settleFrames(page, 1500);
+	if (kind) {
+		// The places follow the lead a frame or two behind: read the probe again once the ground has streamed in.
+		for (let i = 0; i < 6; i++) {
+			await stepRegionClock(page, 1000);
+			await page.waitForTimeout(1000);
+		}
+		const raw = await canvas.getAttribute("data-history-probe");
+		if (raw) probe = JSON.parse(raw);
+		console.log("CHECK history probe final", JSON.stringify(probe));
+	}
 	await shot("settlement");
 	if (kind) {
 		console.log(`CHECK ${kind} pieces standing ${probe?.pieces}`);
