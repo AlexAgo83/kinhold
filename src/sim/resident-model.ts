@@ -162,6 +162,8 @@ export type Resident = {
 	fireAt: MapPoint;
 	standAt: MapPoint;
 	bedAt: MapPoint;
+	/** The bed is under a roof (a hut): in rain, or cold with no fire to be had, it goes there by day too. */
+	roofed?: boolean;
 	woodAt: MapPoint;
 	/** Its body and its needs are a member's (`FieldProfile`); only warmth is its own. */
 	profile: FieldProfile;

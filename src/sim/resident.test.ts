@@ -6,6 +6,7 @@ import {
 	residentSite,
 	stepResident,
 } from "./resident";
+import { raining } from "./weather";
 
 const spot = { x: 50, y: 50 };
 
@@ -93,5 +94,52 @@ describe("resident", () => {
 		expect(residentSite({ x: 0, y: 0 }, () => false)).toBeUndefined();
 		const first = residentSite({ x: 0, y: 0 }, () => true);
 		expect(residentSite({ x: 0, y: 0 }, () => true)).toEqual(first);
+	});
+});
+
+describe("a resident with a roof", () => {
+	const noon = (wet: boolean) => {
+		for (let day = 1; day < 60; day++)
+			if (raining(day * 24 + 12) === wet && raining(day * 24 + 13) === wet)
+				return day * 24 + 12;
+		throw new Error("no such day");
+	};
+	const hut = { x: spot.x + 18, y: spot.y };
+	const away = (r: { x: number; y: number }) =>
+		Math.hypot(r.x - hut.x, r.y - hut.y);
+	const make = (at: number, roofed: boolean) => {
+		const r = createResident(1, spot, at);
+		r.bedAt = hut;
+		r.roofed = roofed;
+		return r;
+	};
+
+	it("goes under its roof in the rain, by day", () => {
+		const r = make(noon(true), true);
+		stepResident(r, noon(true) + 1);
+		expect(away(r)).toBeLessThan(1);
+		expect(r.doing).toBe("idle");
+		expect(r.reason).toContain("rain");
+	});
+
+	it("stays by its fire on a dry day, and without a roof in the rain", () => {
+		const dry = make(noon(false), true);
+		stepResident(dry, noon(false) + 1);
+		expect(away(dry)).toBeGreaterThan(5);
+		const open = make(noon(true), false);
+		stepResident(open, noon(true) + 1);
+		expect(away(open)).toBeGreaterThan(5);
+	});
+
+	it("goes under its roof when it is cold and no fire can be lit, and comes out when warm", () => {
+		const r = make(noon(false), true);
+		r.warmth = 30;
+		r.pack.wood = 0;
+		stepResident(r, noon(false) + 1);
+		expect(away(r)).toBeLessThan(1);
+		expect(r.reason).toContain("cold");
+		r.warmth = 90;
+		stepResident(r, noon(false) + 1.5);
+		expect(r.reason).not.toContain("roof");
 	});
 });
