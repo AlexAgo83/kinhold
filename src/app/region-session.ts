@@ -1046,9 +1046,11 @@ export async function startRegionSession(
 		const wanted = window.kinfallTestClock?.atHistory;
 		const near =
 			here &&
-			(typeof wanted === "string"
-				? worldHistory.nearestKind(wanted, here)
-				: worldHistory.nearestTo(here));
+			(wanted === "far"
+				? worldHistory.farthest(here)
+				: typeof wanted === "string"
+					? worldHistory.nearestKind(wanted, here)
+					: worldHistory.nearestTo(here));
 		canvas.dataset.historyFrames = String(
 			Number(canvas.dataset.historyFrames ?? 0) + 1,
 		);

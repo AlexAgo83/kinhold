@@ -223,6 +223,20 @@ export function regionHistory(deps: {
 			}
 			return best;
 		},
+		/** The settlement farthest from a point, for a test that must stand where the player seldom goes. */
+		farthest(from: MapPoint): { camp: number; at: MapPoint } | undefined {
+			let best: { camp: number; at: MapPoint } | undefined;
+			let away = -1;
+			for (const { camp, cell } of settlements) {
+				const at = pointOf(cell);
+				const d = Math.hypot(at.x - from.x, at.y - from.y);
+				if (d > away) {
+					away = d;
+					best = { camp, at };
+				}
+			}
+			return best;
+		},
 		/** The nearest place of a kind (a tier of settlement, or a ruin) to a point, for a test that must stand beside one. */
 		nearestKind(
 			kind: "camp" | "hamlet" | "village" | "ruin",
