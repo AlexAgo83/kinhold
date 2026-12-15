@@ -1,7 +1,7 @@
 ## run_001_working_on_kinhold_circuit_checks_captures_and_standing_rules - Working on Kinhold: circuit, checks, captures and standing rules
 > Status: Active
 > Category: other
-> Verified: (not yet verified)
+> Verified: 2026-12-15, applied across missions M-2321 to M-2341 (merged PRs 556 to 587)
 > Related request: (none yet)
 > Related backlog: (none yet)
 > Related task: (none yet)
