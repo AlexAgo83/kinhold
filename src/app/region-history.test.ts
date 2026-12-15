@@ -149,4 +149,20 @@ describe("the delta the scene keeps", () => {
 		expect(fell[0]?.index).toBeGreaterThanOrEqual(1000);
 		expect(history.snapshot()?.killed.length).toBe(fell.length);
 	});
+
+	it("sleeps the people of a settlement with huts on a hut floor, away from the fire", () => {
+		const history = regionHistory({
+			worldSeed: 11,
+			hours: () => 8,
+			player: () => pointOf(cell),
+			run: false,
+		});
+		history.settle([settlement]);
+		history.step();
+		const fire = pointOf(cell);
+		const beds = history.views().map(({ bed }) => bed);
+		expect(beds.length).toBeGreaterThan(0);
+		for (const bed of beds)
+			expect(Math.hypot(bed.x - fire.x, bed.y - fire.y)).toBeGreaterThan(5);
+	});
 });

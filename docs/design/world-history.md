@@ -318,6 +318,12 @@ When a history resident dies in play, `regionHistory` tells the session (`fell`)
 
 Proof boundary: a unit test starves a materialised camp in an empty world and checks the callback and the delta; the loot call itself is the existing one and was not run against a history body in a browser. A body id is `residentBody + index` with index from 1000, and no clash with the company camp's ids (0 to 7) is checked beyond that range.
 
+## Sleeping in the huts
+
+`bedsOf` (`src/sim/history/places.ts`) gives the sleeping spots of a place: the floor of each hut (the middle of its two roof slopes), with people past the first of a hut a little to one side. `regionHistory` sets each materialised person's `bedAt` to one of them, so the camp's existing night rule (`isBedtime`, walk to the bed, sleep) takes them into their hut at night and out again at day. A camp tier and a ruin have no huts and keep the open-air beds by the fire, so nothing changes there.
+
+Proof boundary: unit tests check that the beds lie inside a hut, are deterministic, are empty without huts, and that a materialised person's bed is well away from the fire. Not done: sheltering in rain or cold (the camp only has a night rule), collision with walls, interiors, a door path; a hut on a slope or near water may put the bed on a spot the walk cannot reach, which was not checked. Nothing was seen in a browser.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

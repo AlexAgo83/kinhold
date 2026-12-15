@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	bedsOf,
 	type PlaceRecord,
 	placeId,
 	placeOf,
@@ -81,5 +82,26 @@ describe("the places of the history", () => {
 		const here = placeOf(village).at;
 		expect(placesNear([far, village], here).map((r) => r.camp)).toEqual([3]);
 		expect(placeRadius).toBe(700);
+	});
+
+	it("puts beds on hut floors for a living place, and nowhere for a camp or a ruin", () => {
+		const place = placeOf(hamlet);
+		const beds = bedsOf(place, 6);
+		expect(beds).toHaveLength(6);
+		const walls = place.pieces.filter((piece) => piece.kind === "wall");
+		// Each bed lies inside the ring of walls of some hut: a wall of its own hut stands within 3 m.
+		for (const bed of beds)
+			expect(
+				walls.some(
+					(wall) =>
+						Math.hypot(
+							place.at.x + wall.x - bed.x,
+							place.at.y + wall.y - bed.y,
+						) < 3,
+				),
+			).toBe(true);
+		expect(bedsOf(placeOf({ ...hamlet, tier: "camp" }), 4)).toEqual([]);
+		expect(bedsOf(placeOf(ruin(100)), 4)).toEqual([]);
+		expect(bedsOf(place, 6)).toEqual(beds);
 	});
 });
