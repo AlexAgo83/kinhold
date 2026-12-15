@@ -372,6 +372,14 @@ Proof boundary: GPU captures of a village (119 pieces) and a hamlet (23) at seed
 
 The hut, the palisade post and the hearth ring are listed in the Studio under Buildings (`place-hut`, `place-post`, `place-hearth`, from `tools/animation/places_kit.py`), with their measured triangles. The Studio draws them with `placeMaterial` from `src/render/place-models.ts`, the same function the game uses: matte, the boxes' colours and the fill, so what the Studio shows is what the game shows. Proof boundary: the manifest, labels in both languages and third-party tests pass; a Studio capture of the three models is in the browser spec (`lists the huts, posts and hearths of the places in Buildings`) and is run by CI.
 
+## Camp names on the map, seen
+
+The `history-map` capture (seed 11, lead set down beside a village, then the map opened and zoomed out) shows the settlement the lead came near, Ironcombe, written on the world map beside the three places of the plan; the probe listed one known name before the map opened, and the label boxes (estimated from the text length) have no overlapping pair among the four place labels.
+
+![The world map with a camp name](world-history/history-map-light.png)
+
+Proof boundary: one village at one zoom. The name sits against the company arrow when the lead stands on the place, which is readable but tight. Not yet checked: the "all names with fog of war off" path in a browser (unit-tested only), the real-input recruit playthrough, and the three pale quads near the fire in the people capture, still unidentified.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.

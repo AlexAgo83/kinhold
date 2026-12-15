@@ -110,6 +110,7 @@ const moving = [
 	"history-places",
 	"history-people",
 	"history-far",
+	"history-map",
 	"road-bed",
 	"biome-walk",
 	"biome-look",
@@ -145,7 +146,8 @@ async function startGame(page: Page) {
 			scenario === "history-live" ||
 			scenario === "history-places" ||
 			scenario === "history-people" ||
-			scenario === "history-far",
+			scenario === "history-far" ||
+			scenario === "history-map",
 		companions: [
 			"pack",
 			"inspect",
@@ -181,16 +183,19 @@ async function startGame(page: Page) {
 				? true
 				: scenario === "history-far"
 					? "far"
-					: scenario === "history-people"
-						? "camp"
-						: scenario === "history-places"
-							? ((scenarioArg ?? "village") as "hamlet" | "village" | "ruin")
-							: undefined,
+					: scenario === "history-map"
+						? "village"
+						: scenario === "history-people"
+							? "camp"
+							: scenario === "history-places"
+								? ((scenarioArg ?? "village") as "hamlet" | "village" | "ruin")
+								: undefined,
 		worldSeed:
 			scenario === "history-live" ||
 			scenario === "history-places" ||
 			scenario === "history-people" ||
-			scenario === "history-far"
+			scenario === "history-far" ||
+			scenario === "history-map"
 				? 11
 				: undefined,
 		hour:
@@ -247,6 +252,7 @@ async function startGame(page: Page) {
 			"history-places",
 			"history-people",
 			"history-far",
+			"history-map",
 			"road-bed",
 			"biome-walk",
 			"biome-look",
@@ -985,6 +991,8 @@ const scenarios: Record<
 	"history-live": (page, canvas, shot) => historyLiveShots(page, canvas, shot),
 	"history-far": (page, canvas, shot) =>
 		historyLiveShots(page, canvas, shot, "far", true),
+	"history-map": (page, canvas, shot) =>
+		historyLiveShots(page, canvas, shot, "village", false, true),
 	"history-people": (page, canvas, shot) =>
 		historyLiveShots(page, canvas, shot, "camp", true),
 	"history-places": (page, canvas, shot) =>
@@ -1013,6 +1021,7 @@ async function historyLiveShots(
 	shot: (name: string) => Promise<void>,
 	kind?: string,
 	people = false,
+	map = false,
 ) {
 	await shot("before");
 	let probe:
@@ -1067,7 +1076,45 @@ async function historyLiveShots(
 		console.log("CHECK history probe final", JSON.stringify(probe));
 	}
 	await shot("settlement");
-	if (people) {
+	if (map) {
+		// The world map, opened beside the settlement: its camp names, and whether any two labels overlap.
+		expect(await canvas.getAttribute("data-history-probe")).toBeTruthy();
+		console.log(
+			"CHECK camp names known before the map",
+			((await canvas.getAttribute("data-history-probe")) ?? "none").slice(
+				0,
+				330,
+			),
+		);
+		await page.keyboard.press("KeyM");
+		await page.waitForTimeout(4000);
+		// The map has its own canvas, which carries the markers.
+		const picture = page.locator("canvas[data-place-markers]");
+		const zoomOut = page.getByRole("button", { name: "Dézoomer", exact: true });
+		await zoomOut.click();
+		await page.waitForTimeout(1500);
+		const raw = (await picture.getAttribute("data-place-markers")) ?? "[]";
+		const marks = JSON.parse(raw) as { text: string; px: number; py: number }[];
+		const box = (m: { text: string; px: number; py: number }) => ({
+			x0: m.px - m.text.length * 3.5,
+			x1: m.px + m.text.length * 3.5,
+			y0: m.py - 7,
+			y1: m.py + 7,
+		});
+		let overlaps = 0;
+		for (let i = 0; i < marks.length; i++)
+			for (let j = i + 1; j < marks.length; j++) {
+				const a = box(marks[i] as (typeof marks)[0]);
+				const b = box(marks[j] as (typeof marks)[0]);
+				if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1)
+					overlaps++;
+			}
+		console.log(
+			`CHECK map place labels ${marks.length}, overlapping pairs ${overlaps}: ${marks.map((m) => m.text).join(", ")}`,
+		);
+		await shot("map");
+		expect(marks.length).toBeGreaterThan(0);
+	} else if (people) {
 		console.log(`CHECK history folk within 30 m ${probe?.folk}`);
 		console.log(`CHECK settlement ${probe?.fromArrival} m from the arrival`);
 		console.log(
