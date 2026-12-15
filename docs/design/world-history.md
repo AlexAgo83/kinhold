@@ -312,6 +312,12 @@ Settlements are named by `campName` (`src/sim/history/place-names.ts`): a stem a
 
 Proof boundary: unit tests cover the names (determinism, uniqueness over 300 camps for four seeds, plain words), the delta (seen once, older save readable) and the scene history (named only once near, kept after leaving, all with no fog). The drawing on the map goes through the existing label code but was not captured in a browser, so label overlap with biome names and place markers is not checked.
 
+## Bodies of the fallen
+
+When a history resident dies in play, `regionHistory` tells the session (`fell`) and the session lays its body and what it carried in the region loot, the same call the company's camp residents use (`loot.leave(residentBody + index, ...)`). The record is also marked killed in the delta, as before, so the person never materialises again while the body stays in the loot and is kept by the save with it.
+
+Proof boundary: a unit test starves a materialised camp in an empty world and checks the callback and the delta; the loot call itself is the existing one and was not run against a history body in a browser. A body id is `residentBody + index` with index from 1000, and no clash with the company camp's ids (0 to 7) is checked beyond that range.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
