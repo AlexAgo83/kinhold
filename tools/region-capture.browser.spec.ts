@@ -107,6 +107,7 @@ const moving = [
 	"walk-east",
 	"walk-broad",
 	"history-live",
+	"history-places",
 	"road-bed",
 	"biome-walk",
 	"biome-look",
@@ -138,7 +139,7 @@ async function startGame(page: Page) {
 	});
 	page.on("pageerror", (error) => console.log("pageerror", error.message));
 	await installRegionClock(page, {
-		calm: scenario === "history-live",
+		calm: scenario === "history-live" || scenario === "history-places",
 		companions: [
 			"pack",
 			"inspect",
@@ -169,8 +170,16 @@ async function startGame(page: Page) {
 		// The second arrival capture turns the arrival with another seed than the region's own.
 		arrivalSeed: scenario === "arrival-2" ? 2 : undefined,
 		// The history playthrough: a pinned world, and the lead set down beside the nearest settlement once the history ran.
-		atHistory: scenario === "history-live" ? true : undefined,
-		worldSeed: scenario === "history-live" ? 11 : undefined,
+		atHistory:
+			scenario === "history-live"
+				? true
+				: scenario === "history-places"
+					? ((scenarioArg ?? "village") as "hamlet" | "village" | "ruin")
+					: undefined,
+		worldSeed:
+			scenario === "history-live" || scenario === "history-places"
+				? 11
+				: undefined,
 		hour:
 			scenario?.endsWith("dusk") ||
 			scenario === "moon-rise" ||
@@ -222,6 +231,7 @@ async function startGame(page: Page) {
 			"resident-keeping",
 			"walk-broad",
 			"history-live",
+			"history-places",
 			"road-bed",
 			"biome-walk",
 			"biome-look",
@@ -958,6 +968,8 @@ const scenarios: Record<
 	// Where a new game's company arrives: the view as it loads, then drawn back to show the ground round it.
 	arrival: (page, canvas, shot) => arrivalShots(page, canvas, shot, "arrival"),
 	"history-live": (page, canvas, shot) => historyLiveShots(page, canvas, shot),
+	"history-places": (page, canvas, shot) =>
+		historyLiveShots(page, canvas, shot, scenarioArg ?? "village"),
 	"arrival-2": (page, canvas, shot) =>
 		arrivalShots(page, canvas, shot, "arrival-2"),
 	hover: async (page, canvas, shot) => {
@@ -980,6 +992,7 @@ async function historyLiveShots(
 	page: Page,
 	canvas: Locator,
 	shot: (name: string) => Promise<void>,
+	kind?: string,
 ) {
 	await shot("before");
 	let probe:
@@ -987,6 +1000,7 @@ async function historyLiveShots(
 				settlement: { camp: number; at: Point };
 				player: Point;
 				materialised: number;
+				pieces: number;
 		  }
 		| undefined;
 	for (let i = 0; i < 40; i++) {
@@ -994,7 +1008,7 @@ async function historyLiveShots(
 		await stepRegionClock(page, 1000);
 		const raw = await canvas.getAttribute("data-history-probe");
 		if (raw) probe = JSON.parse(raw);
-		if (probe && probe.materialised > 0) break;
+		if (probe && (kind ? probe.pieces > 0 : probe.materialised > 0)) break;
 	}
 	console.log("CHECK history probe", JSON.stringify(probe));
 	console.log(
@@ -1011,8 +1025,25 @@ async function historyLiveShots(
 		);
 	}
 	await settleFrames(page, 1500);
+	if (kind) {
+		// The places follow the lead a frame or two behind: read the probe again once the ground has streamed in.
+		for (let i = 0; i < 6; i++) {
+			await stepRegionClock(page, 1000);
+			await page.waitForTimeout(1000);
+		}
+		const raw = await canvas.getAttribute("data-history-probe");
+		if (raw) probe = JSON.parse(raw);
+		console.log("CHECK history probe final", JSON.stringify(probe));
+	}
 	await shot("settlement");
-	expect(probe?.materialised ?? 0).toBeGreaterThan(0);
+	if (kind) {
+		console.log(`CHECK ${kind} pieces standing ${probe?.pieces}`);
+		await page.mouse.move(683, 384);
+		await page.mouse.wheel(0, 2400);
+		await settleFrames(page, 1500);
+		await shot("wide");
+		expect(probe?.pieces ?? 0).toBeGreaterThan(0);
+	} else expect(probe?.materialised ?? 0).toBeGreaterThan(0);
 }
 
 async function arrivalShots(

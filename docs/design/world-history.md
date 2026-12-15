@@ -264,13 +264,35 @@ The Studio frame (seed 1, 60 camps, 1298 people, 265 ruins) shows camps and ruin
 
 ## Slice 6 wiring: playthrough
 
-Built in M-2323, part 3 of 3. The `history-live` capture scenario (`tools/region-capture.browser.spec.ts`, run with `tools/capture.sh <branch> history-live <dir>` on the GPU worker) starts a new game on the pinned world seed 11 with no scripted raiders, waits for the history worker to hand over its settlements, and sets the lead down on the settlement nearest to where the game began (`view.placeAt`, a test hook behind `kinfallTestClock.atHistory`). The page publishes `data-history-probe` (the settlement, the lead's position, how many groups materialised) and `data-history-frames`; the scenario fails unless at least one group materialised.
+Built in M-2323, part 3 of 3, and corrected in M-2326. The `history-live` capture scenario (`tools/region-capture.browser.spec.ts`, run with `tools/capture.sh <branch> history-live <dir>` on the GPU worker) starts a new game on the pinned world seed 11 with no scripted raiders, waits for the history worker to hand over its settlements, and sets the lead down beside the settlement nearest to where the game began (`view.placeAt`, a test hook behind `kinfallTestClock.atHistory`), then brings the free camera to the lead. The page publishes `data-history-probe` (the settlement, the lead's position, how many groups materialised, how many boxes of places stand) and `data-history-frames`; the scenario fails unless at least one group materialised.
 
-**Measured** (Chromium on the worker's RTX A2000, seed 11): the history handed over and the nearest settlement, camp 270 at plan point (4672, 960), was reached; the lead stood 0 m from it, so the scene accepted the plan's coordinates unchanged and was not held back by the extent of the detailed tiles at that point; one settlement group materialised within about 27 frames of the test clock. The frame (`world-history/history-live-settlement-light.png`) shows the settlement's camp drawn there: a fire, sleeping mats, a resident standing, with the grass and trees of the generated Broad around it.
+**Correction.** The first version of this section claimed that its capture showed the settlement's camp drawn where the history put it. It did not: the free camera had not followed the lead, who had been set down more than three kilometres away, so the frame showed the company's own camp at the arrival point. The CHECK line "lead 0 m from settlement" proved the placement only, not the drawing. The hook now centres the camera on the lead, and the capture below was taken again after that fix.
+
+**Measured** (Chromium on the worker's RTX A2000, seed 11): the history handed over its settlements; the lead was set down 14 m from the nearest one (camp 199) and one settlement group materialised; the scene took the plan's coordinates unchanged (the village, hamlet and ruin captures of the next section stand at the plan points the history gave them, with the camera on the lead). `world-history/history-live-settlement-light.png` shows the lead beside a hut of that settlement. It does not show the settlement's materialised people: they stand round the fire, out of this frame, so no history character has been seen on screen yet.
 
 ![The lead beside a settlement of the history](world-history/history-live-settlement-light.png)
 
-**What this proves.** The scene's coordinates are the plan's (`pointOf` of a grid cell is where the scene puts the settlement), and the whole chain runs in a real build: worker, hand-over, materialisation next to the player, drawing. It does not prove: that all five people of the settlement are visible (the frame shows one standing; the others may rest at the fire out of the view); a walk across the island with mouse and keys (the lead is set down by the test hook, not walked there, because the detailed ground covers only part of the plan and a walk of several kilometres is not a cheap test); and that the other settlements lie within the ground the tiles cover (the settlements far from the baked region may be out of reach for the lead; only this one was checked). The scenario is a capture, not part of the unit tests, so CI does not run it.
+**What this proves.** The coordinates agree and the chain runs in a real build: worker, hand-over, materialisation next to the player, drawing of the places. It does not prove: that the materialised people are visible (not seen in a frame yet), a walk across the island with mouse and keys (the lead is set down by the test hook; a walk of kilometres is not a cheap test), or the other settlements beyond the three captured. The scenario is a capture, not a unit test, so CI does not run it.
+
+## Places in play
+
+Built in M-2326. The history now has a face in play. The hand-over carries each settlement's tier (camp, hamlet or village by its living people) and the ruins of the camps that fell (cell, founding and end step, cause, peak). `src/sim/history/places.ts` turns a record into a layout of boxes, deterministic from the record (`placeOf`), and `src/render/region-places.ts` draws the layouts within 700 m of the player: `regionHistory.places()` selects them and `view.places.show` raises and takes them down.
+
+- **A hamlet** (10 to 24 people): four to seven huts loosely round a hearth, each four walls with a door gap and a gable of two thatch slopes.
+- **A village** (25 and more): ten to fifteen huts in two rings round a hearth, and a palisade of posts about 38 m out with a gate gap on the south side.
+- **A camp** (under 10): no buildings of its own; its people keep their fire and beds from the resident machinery.
+- **A ruin** by years since it fell, `decay = min(1, years / 300)`: huts that fell lose roofs always; each wall may be a fallen heap of blocks with a chance of `0.7 * decay`, those that stand are lower and lean more, and their stone and moss deepen; scattered blocks and a hearth stone; a stele past 300 years. The number of huts follows the camp's peak population.
+
+**Why boxes.** The draw is one unit box per kind (wall, roof, post, stone, hearth, stele) and weathering step, instanced, so a place costs at most 18 sources and the draw calls stay at that number however many places stand. There is no new asset, so nothing to add to `THIRD_PARTY.md`, and the result is exact and replayable. It is a plain look, not the validated mockups: a pass in Blender from the modular kit (walls, shelters, stalls) and the flora patches is the next step.
+
+**Measured** (seed 11, Chromium on the GPU worker): a village of 197 boxes, a hamlet of 47, two ruins of 40 together (17 and 23). A box is raised on the ground at the moment the place enters the radius; the tiles of ground stream in after that, so each box is seated again every 15 frames until the heights stop moving, and a box standing in more than 0.3 m of water is put away.
+
+![A village of the history, from the lead](world-history/history-places-village-light.png)
+![The same village from higher up](world-history/history-places-village-wide-light.png)
+![A hamlet](world-history/history-places-hamlet-wide-light.png)
+![A ruin](world-history/history-places-ruin-wide-light.png)
+
+**Not proven.** No frame time was measured in the browser, only the count of sources and boxes; there are no collisions (the lead walks through walls); there are no interiors and the people do not shelter in the huts; the scale at the feet camera was looked at, not measured; the captured ruin is a young one beside the arrival and reads weakly (low blocks and wall stubs), and the older stages (collapsed heaps, stele) are covered by the layout test only; the roofs sit a little off their walls.
 
 ## Open questions
 

@@ -182,6 +182,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/region-loot.ts](../src/render/region-loot.ts) +test
 - [src/render/region-member.ts](../src/render/region-member.ts) +test
 - [src/render/region-pack.ts](../src/render/region-pack.ts) +test
+- [src/render/region-places.ts](../src/render/region-places.ts)
 - [src/render/region-profile.ts](../src/render/region-profile.ts)
 - [src/render/region-rain.ts](../src/render/region-rain.ts) +test
 - [src/render/region-resident.ts](../src/render/region-resident.ts)
@@ -227,6 +228,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/sim/history/live.ts](../src/sim/history/live.ts) +test
 - [src/sim/history/materialise.ts](../src/sim/history/materialise.ts) +test
 - [src/sim/history/people.ts](../src/sim/history/people.ts) +test +scenario
+- [src/sim/history/places.ts](../src/sim/history/places.ts) +test
 - [src/sim/history/world.ts](../src/sim/history/world.ts)
 - [src/sim/inventory.ts](../src/sim/inventory.ts) +test
 - [src/sim/item-looks.ts](../src/sim/item-looks.ts)

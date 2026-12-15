@@ -16,6 +16,7 @@ import {
 const settlement = (camp: number, cell: number, people = 8): Settlement => ({
 	camp,
 	cell,
+	tier: "hamlet",
 	faction: 0,
 	people: Array.from({ length: people }, (_, id) => ({
 		camp,

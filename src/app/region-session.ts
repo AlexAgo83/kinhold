@@ -1001,19 +1001,31 @@ export async function startRegionSession(
 	function historyProbe() {
 		if (!window.kinfallTestClock?.atHistory) return;
 		const here = view?.placements()[leader]?.position;
-		const near = here && worldHistory.nearestTo(here);
+		const wanted = window.kinfallTestClock?.atHistory;
+		const near =
+			here &&
+			(typeof wanted === "string"
+				? worldHistory.nearestKind(wanted, here)
+				: worldHistory.nearestTo(here));
 		canvas.dataset.historyFrames = String(
 			Number(canvas.dataset.historyFrames ?? 0) + 1,
 		);
 		if (!view || !here || !near) return;
 		if (!historyVisited) {
 			historyVisited = true;
-			view.placeAt(near.at, [leader]);
+			// Beside the place, not on its fire, so the buildings are in view.
+			const there = view.placeAt({ x: near.at.x + 12, y: near.at.y + 8 }, [
+				leader,
+			]);
+			// The free camera stays where it was: bring it to the lead, as the developer teleport does.
+			view.rig.centre(there, false, true);
 		}
 		canvas.dataset.historyProbe = JSON.stringify({
 			settlement: near,
 			player: here,
 			materialised: worldHistory.materialised().length,
+			pieces: view.places.count(),
+			look: view.places.look(),
 		});
 	}
 	function step(delta: number) {
@@ -1060,6 +1072,7 @@ export async function startRegionSession(
 		);
 		const fire = camp.shown();
 		view.campfire(fire.at, fire.lit, gameHours(elapsed) % HOURS_PER_DAY);
+		view.places.show(worldHistory.places());
 		const folk = [...residents.views(), ...worldHistory.views()];
 		view.resident.show(
 			folk,

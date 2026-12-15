@@ -1,3 +1,4 @@
+import type { Ruin } from "../sim/history/camp";
 import {
 	emptyDelta,
 	type HistoryDelta,
@@ -12,6 +13,14 @@ import {
 	type Settlement,
 } from "../sim/history/live";
 import { materialise } from "../sim/history/materialise";
+import {
+	type Place,
+	type PlaceRecord,
+	placeId,
+	placeOf,
+	placesNear,
+	ruinYears,
+} from "../sim/history/places";
 import { worldYears } from "../sim/history/world";
 import type { MapPoint } from "../sim/point";
 import type { ResidentView, ResidentWorld } from "../sim/resident";
@@ -41,6 +50,11 @@ export function regionHistory(deps: {
 	run?: boolean;
 }) {
 	let settlements: Settlement[] = [];
+	let ruins: Ruin[] = [];
+	let finalStep = 0;
+	const layouts = new Map<string, Place>();
+	// Every place the history knows, built once when the history arrives.
+	let records: PlaceRecord[] | undefined;
 	// The delta of this world: what the player changed. One saved under another history version is kept as it was and not applied.
 	const stored = readDelta(deps.saved);
 	let delta: HistoryDelta = stored.applies ? stored.delta : emptyDelta();
@@ -58,6 +72,9 @@ export function regionHistory(deps: {
 					() => {},
 					(done) => {
 						settlements = done.handover;
+						ruins = done.ruins;
+						finalStep = done.finalStep;
+						records = undefined;
 					},
 				);
 
@@ -113,8 +130,44 @@ export function regionHistory(deps: {
 
 	return {
 		/** Gives the settlements without running the history (tests, and a load that has them already). */
-		settle(next: Settlement[]) {
+		settle(next: Settlement[], fallen: Ruin[] = [], last = 0) {
 			settlements = next;
+			ruins = fallen;
+			finalStep = last;
+			records = undefined;
+		},
+		/** The places within sight of the player: the buildings of settlements and the ruins of fallen camps. */
+		places(): Place[] {
+			const at = deps.player();
+			if (!at) return [];
+			records ??= [
+				...settlements.map(
+					({ camp, cell, tier }): PlaceRecord => ({
+						kind: "settlement",
+						camp,
+						cell,
+						tier,
+					}),
+				),
+				...ruins.map(
+					(ruin): PlaceRecord => ({
+						kind: "ruin",
+						camp: ruin.camp,
+						cell: ruin.cell,
+						years: ruinYears(ruin, finalStep),
+						peak: ruin.peak,
+					}),
+				),
+			];
+			return placesNear(records, at).map((record) => {
+				const id = placeId(record);
+				let place = layouts.get(id);
+				if (!place) {
+					place = placeOf(record);
+					layouts.set(id, place);
+				}
+				return place;
+			});
 		},
 		step() {
 			update();
@@ -135,6 +188,27 @@ export function regionHistory(deps: {
 					best = { camp, at: place };
 				}
 			}
+			return best;
+		},
+		/** The nearest place of a kind (a tier of settlement, or a ruin) to a point, for a test that must stand beside one. */
+		nearestKind(
+			kind: "camp" | "hamlet" | "village" | "ruin",
+			from: MapPoint,
+		): { camp: number; at: MapPoint } | undefined {
+			let best: { camp: number; at: MapPoint } | undefined;
+			let away = Number.POSITIVE_INFINITY;
+			const consider = (camp: number, cell: number) => {
+				const at = pointOf(cell);
+				const d = Math.hypot(at.x - from.x, at.y - from.y);
+				if (d < away) {
+					away = d;
+					best = { camp, at };
+				}
+			};
+			if (kind === "ruin") for (const r of ruins) consider(r.camp, r.cell);
+			else
+				for (const s of settlements)
+					if (s.tier === kind) consider(s.camp, s.cell);
 			return best;
 		},
 		/** The camps whose people are characters now, for what draws their places. */
