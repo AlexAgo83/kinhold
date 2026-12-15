@@ -1024,6 +1024,11 @@ export async function startRegionSession(
 			settlement: near,
 			player: here,
 			materialised: worldHistory.materialised().length,
+			// History people drawn within 30 m of the lead: what the capture must show.
+			folk: worldHistory
+				.views()
+				.filter((one) => Math.hypot(one.x - here.x, one.y - here.y) < 30)
+				.length,
 			pieces: view.places.count(),
 			look: view.places.look(),
 		});
