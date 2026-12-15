@@ -76,6 +76,7 @@ export function worldMapSession(deps: {
 	/** The field of the seed, if the session already has it; computed in slices on the first opening otherwise. */
 	field?: Field;
 	revealMap?: () => boolean;
+	settlements?: (all: boolean) => { name: string; x: number; y: number }[];
 }) {
 	let translator = deps.translator;
 	const panel = worldMapPanel({
@@ -261,10 +262,11 @@ export function worldMapSession(deps: {
 			context.imageSmoothingEnabled = true;
 			context.imageSmoothingQuality = "high";
 			drawMapPicture(context, picture, corner.x, corner.y, side);
-			const key = drawnTiles * 100000 + placesKey();
+			const camps = deps.settlements?.(reveal) ?? [];
+			const key = drawnTiles * 100000 + placesKey() + camps.length * 7919;
 			if (key !== labelsKey) {
 				const { explored, places } = deps.knowledge;
-				labels = mapLabels({ seed: deps.seed, explored, places, msg });
+				labels = mapLabels({ seed: deps.seed, explored, places, camps, msg });
 				screenLabels = labels.map((each) => ({ ...each }));
 				labelsKey = key;
 			}

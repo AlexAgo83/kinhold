@@ -14,12 +14,15 @@ export type HistoryDelta = {
 	killed: [number, number][];
 	/** The camp the player joined, or -1. */
 	joined: number;
+	/** The settlements the player has been near, by camp index: their names show on the map. Absent in an older save. */
+	seen: number[];
 };
 
 export const emptyDelta = (): HistoryDelta => ({
 	version: historyVersion,
 	killed: [],
 	joined: -1,
+	seen: [],
 });
 
 /** A person killed in play; the same person twice is kept once. */
@@ -36,6 +39,10 @@ export const join = (delta: HistoryDelta, camp: number): HistoryDelta => ({
 	...delta,
 	joined: camp,
 });
+
+/** A settlement the player came near; the same one twice is kept once. */
+export const see = (delta: HistoryDelta, camp: number): HistoryDelta =>
+	delta.seen.includes(camp) ? delta : { ...delta, seen: [...delta.seen, camp] };
 
 export const isKilled = (delta: HistoryDelta, camp: number, person: number) =>
 	delta.killed.some(([c, p]) => c === camp && p === person);
@@ -63,6 +70,9 @@ export function readDelta(stored: unknown): StoredDelta {
 		version: Number.isInteger(raw.version) ? (raw.version as number) : 0,
 		killed,
 		joined: Number.isInteger(raw.joined) ? (raw.joined as number) : -1,
+		seen: Array.isArray(raw.seen)
+			? raw.seen.filter((camp): camp is number => Number.isInteger(camp))
+			: [],
 	};
 	return { delta, applies: delta.version === historyVersion };
 }

@@ -6,6 +6,7 @@ import {
 	join,
 	kill,
 	readDelta,
+	see,
 } from "./delta";
 
 describe("the delta a save keeps over the history", () => {
@@ -40,6 +41,22 @@ describe("the delta a save keeps over the history", () => {
 			version: historyVersion,
 			killed: [[1, 2]],
 			joined: -1,
+			seen: [],
 		});
+	});
+
+	it("records a seen settlement once and reads a delta saved before it existed", () => {
+		const delta = see(see(emptyDelta(), 5), 5);
+		expect(delta.seen).toEqual([5]);
+		const older = readDelta({
+			version: historyVersion,
+			killed: [],
+			joined: -1,
+		});
+		expect(older.applies).toBe(true);
+		expect(older.delta.seen).toEqual([]);
+		expect(readDelta({ ...delta, seen: [5, "x", 2.5] }).delta.seen).toEqual([
+			5,
+		]);
 	});
 });

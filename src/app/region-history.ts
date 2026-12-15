@@ -5,6 +5,7 @@ import {
 	isKilled,
 	kill,
 	readDelta,
+	see,
 } from "../sim/history/delta";
 import {
 	materialising,
@@ -14,11 +15,13 @@ import {
 } from "../sim/history/live";
 import { dutyOf, materialise } from "../sim/history/materialise";
 import { roleNames } from "../sim/history/people";
+import { campName } from "../sim/history/place-names";
 import {
 	type Place,
 	type PlaceRecord,
 	placeId,
 	placeOf,
+	placeRadius,
 	placesNear,
 	ruinYears,
 } from "../sim/history/places";
@@ -120,6 +123,11 @@ export function regionHistory(deps: {
 	function update() {
 		const at = deps.player();
 		if (!at || settlements.length === 0) return;
+		for (const { camp, cell } of settlements) {
+			const place = pointOf(cell);
+			if (Math.hypot(place.x - at.x, place.y - at.y) <= placeRadius)
+				delta = see(delta, camp);
+		}
 		const chosen = materialising(settlements, at, (camp, id) =>
 			isKilled(delta, camp, id),
 		);
@@ -215,12 +223,27 @@ export function regionHistory(deps: {
 					if (s.tier === kind) consider(s.camp, s.cell);
 			return best;
 		},
+		/** The named settlements the map shows: the ones the player has been near, or all of them when asked. */
+		named(all: boolean): { name: string; x: number; y: number }[] {
+			return settlements
+				.filter(({ camp }) => all || delta.seen.includes(camp))
+				.map(({ camp, cell }) => {
+					const at = pointOf(cell);
+					return {
+						name: campName(deps.worldSeed, camp),
+						x: at.x,
+						y: at.y,
+					};
+				});
+		},
 		/** The camps whose people are characters now, for what draws their places. */
 		materialised: () => [...groups.keys()],
 		/** What the save keeps: a delta from another history version as it was, else the kills of this play, or nothing. */
 		snapshot: (): HistoryDelta | undefined =>
 			foreign ??
-			(delta.killed.length > 0 || delta.joined >= 0 ? delta : undefined),
+			(delta.killed.length > 0 || delta.joined >= 0 || delta.seen.length > 0
+				? delta
+				: undefined),
 		stop: () => stop?.(),
 	};
 }

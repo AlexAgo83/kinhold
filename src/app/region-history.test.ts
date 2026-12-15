@@ -83,7 +83,7 @@ describe("the delta the scene keeps", () => {
 		history.settle([settlement]);
 		history.step();
 		expect(history.views().length).toBe(5);
-		expect(history.snapshot()).toEqual(old);
+		expect(history.snapshot()).toEqual({ ...old, seen: [] });
 	});
 
 	it("reads a delta from a save through JSON and applies it", () => {
@@ -104,5 +104,27 @@ describe("the delta the scene keeps", () => {
 		history.step();
 		expect(history.views().length).toBe(2);
 		expect(history.snapshot()?.killed.length).toBe(4);
+	});
+
+	it("names a settlement on the map only once the player came near it, or all of them with no fog", () => {
+		let player = pointOf(cell + 2000);
+		const history = regionHistory({
+			worldSeed: 11,
+			hours: () => 8,
+			player: () => player,
+			run: false,
+		});
+		history.settle([settlement]);
+		history.step();
+		expect(history.named(false)).toEqual([]);
+		expect(history.named(true)).toHaveLength(1);
+		player = pointOf(cell);
+		history.step();
+		// Leaving again keeps it known, and the save keeps it.
+		player = pointOf(cell + 2000);
+		history.step();
+		const [known] = history.named(false);
+		expect(known?.name).toMatch(/^[A-Z][a-z]+$/);
+		expect(history.snapshot()?.seen).toEqual([4]);
 	});
 });
