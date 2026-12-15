@@ -3,6 +3,7 @@ import type { FieldProfile } from "../field-character";
 import { maximumCondition } from "../field-character";
 import type { NpcGear } from "../npc";
 import { seededRandom } from "../random";
+import type { ResidentRole } from "../resident-model";
 import type { PersonRecord } from "./live";
 import { roleNames } from "./people";
 
@@ -48,6 +49,13 @@ const gearOf = (role: string): NpcGear[] => {
 
 const clamp = (value: number, low: number, high: number) =>
 	Math.max(low, Math.min(high, value));
+
+/**
+ * The duty a person would rather have in a camp: the hunter hunts, the gatherer forages, the keeper tends the fire.
+ * Children and elders do light work (forage), so they never go out hunting.
+ */
+export const dutyOf = (role: string): ResidentRole =>
+	role === "hunter" ? "hunter" : role === "keeper" ? "fireKeeper" : "forager";
 
 /** The character of a person handed over by the history, at the age the record had. */
 export function materialise(person: PersonRecord, seed: number) {

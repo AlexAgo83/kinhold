@@ -42,6 +42,8 @@ export type Camp = {
 	stock: CampStock;
 	/** Assignments in resident order, including a fallback keeper when nobody is fit. */
 	roles: (ResidentRole | undefined)[];
+	/** The duty each resident would rather have, from who they were (a history record): honoured when fit, else the camp's own rules. */
+	duties?: (ResidentRole | undefined)[];
 	hunts: (HuntTrip | undefined)[];
 	huntAfter: number;
 	/** The world of the current step, which each resident's own view of it reads through. */
@@ -140,18 +142,25 @@ function assignRoles(
 	const gatherers: number[] = [];
 	let keeper: number | undefined;
 	let fallback: number | undefined;
+	const wish = camp.duties ?? [];
+	const fit: number[] = [];
 	for (let index = 0; index < residents.length; index++) {
 		const r = residents[index] as Resident;
 		if (!r.dead) fallback ??= index;
-		if (!fitForDuty(r, previous, index)) continue;
-		if (keeper === undefined) keeper = index;
-		else gatherers.push(index);
+		if (fitForDuty(r, previous, index)) fit.push(index);
 	}
+	// The first fit resident keeps the fire, unless a fit keeper by trade is there.
+	keeper = fit.find((index) => wish[index] === "fireKeeper") ?? fit[0];
+	for (const index of fit) if (index !== keeper) gatherers.push(index);
 	keeper ??= fallback;
 	if (keeper !== undefined) roles[keeper] = "fireKeeper";
 	gatherers.sort(
 		(a, b) => (residents[a] as Resident).seed - (residents[b] as Resident).seed,
 	);
+	// Hunters are taken from the end: hunters by trade go last, so first; those with another trade never hunt unless already out.
+	const lean = (index: number) =>
+		wish[index] === "hunter" ? 2 : wish[index] === undefined ? 1 : 0;
+	gatherers.sort((a, b) => lean(a) - lean(b));
 	let active = 0;
 	let second = false;
 	for (const hunt of hunts) {
@@ -171,7 +180,7 @@ function assignRoles(
 			rank--
 		) {
 			const index = gatherers[rank] as number;
-			if (hunts[index]) continue;
+			if (hunts[index] || lean(index) === 0) continue;
 			roles[index] = "hunter";
 			active++;
 		}
@@ -179,6 +188,12 @@ function assignRoles(
 	let rank = 0;
 	for (const index of gatherers) {
 		if (hunts[index] || roles[index] === "hunter") roles[index] = "hunter";
+		else if (
+			wish[index] &&
+			wish[index] !== "hunter" &&
+			wish[index] !== "fireKeeper"
+		)
+			roles[index] = wish[index];
 		else {
 			const { seed } = residents[index] as Resident;
 			roles[index] =
