@@ -50,6 +50,8 @@ type Layout = {
 	seed: number;
 	explored: Explored;
 	places: PlaceStates;
+	/** The settlements the history named that the map shows: visited places, by a name of their own. */
+	camps?: readonly { name: string; x: number; y: number }[];
 	msg: (key: PlainMessage) => string;
 	side?: number;
 	window?: MapWindow;
@@ -63,6 +65,7 @@ export function mapLabels({
 	seed,
 	explored,
 	places: states,
+	camps = [],
 	msg,
 	side = mapSide,
 	window = wholeBroad,
@@ -94,6 +97,13 @@ export function mapLabels({
 			state,
 		});
 	}
+	for (const camp of camps)
+		marks.push({
+			kind: "place",
+			text: camp.name,
+			...anchor(camp.x, camp.y),
+			state: "visited",
+		});
 	if (window === wholeBroad) {
 		// Thistlewake is the ground between, so it gives way to the others.
 		const biomes = labels.filter((label) => label.kind === "biome");

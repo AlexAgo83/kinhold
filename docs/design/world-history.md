@@ -306,6 +306,12 @@ A materialised history person carries a preferred duty from its record (`dutyOf`
 
 Proof boundary: unit tests cover the keeper preference, the fall-back for a dead keeper and the unchanged behaviour with no duties. The "no hunting for foragers" and "hunters first" rules are not exercised with live quarry in a test, and nothing was watched in a browser. Roles can still change while the camp plays (hunger, rank), so the duty is a preference, not a job for life.
 
+## Camp names on the map
+
+Settlements are named by `campName` (`src/sim/history/place-names.ts`): a stem and an ending drawn from the world seed and the camp index, with a step coprime to the table size (384) so no two camps of a world share a name. The map shows the name of a settlement the player has come within the place radius (700 m) of; `HistoryDelta.seen` remembers it and the save keeps it. With fog of war off (the reveal-map setting) every settlement is named at once. The field is optional on read, so an older delta still applies and simply has none seen: `historyVersion` is not bumped.
+
+Proof boundary: unit tests cover the names (determinism, uniqueness over 300 camps for four seeds, plain words), the delta (seen once, older save readable) and the scene history (named only once near, kept after leaving, all with no fog). The drawing on the map goes through the existing label code but was not captured in a browser, so label overlap with biome names and place markers is not checked.
+
 ## Open questions
 
 1. **The currency** (npc-life.md): where the single currency comes from (ruin coins, a faction's mint, another source), since the history decides who holds it.
