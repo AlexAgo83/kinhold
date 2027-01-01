@@ -98,11 +98,12 @@ test("the ground is colder: more bare earth than meadow on the highlands", () =>
 });
 
 // Built once per seed outside the timed tests: the seed's layout of the biomes, where it puts the places and the
-// lake, and the rivers routed round them (M-2245).
+// lake, the rivers routed round them (M-2245), and what the seed's first tile prepares.
 beforeAll(() => {
 	for (const seed of [1, 7, 11]) {
-		coldLake(seed);
+		const { x, y } = coldLake(seed);
 		waterways(seed);
+		tile(...tileOf([x, y]), seed);
 	}
 });
 

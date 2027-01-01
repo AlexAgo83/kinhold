@@ -41,6 +41,21 @@ describe("a camp over days", () => {
 		expect(camp.residents.every((r) => r.warmth > 40)).toBe(true);
 	});
 
+	it("keeps a dead resident dead, where it fell", () => {
+		const camp = createCamp(4101, fire, 12, 3);
+		const second = camp.residents[1];
+		if (!second) throw new Error("no second resident");
+		second.profile.health.torso = 0;
+		stepCamp(camp, 13);
+		expect(second.dead).toBeDefined();
+		const at = { x: second.x, y: second.y };
+		const back = restoreCamp(JSON.parse(JSON.stringify(snapshotCamp(camp))));
+		stepCamp(back ?? camp, 40);
+		expect(back?.residents[1]?.dead).toBeDefined();
+		expect({ x: back?.residents[1]?.x, y: back?.residents[1]?.y }).toEqual(at);
+		expect(back?.residents[0]?.dead).toBeUndefined();
+	});
+
 	it("never sends two residents to the same bush at once", () => {
 		const camp = createCamp(4101, fire, 6.6, 3);
 		for (const r of camp.residents) {
