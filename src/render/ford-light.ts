@@ -2,6 +2,7 @@ import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import { DepthOfFieldEffectBlurLevel } from "@babylonjs/core/PostProcesses/depthOfFieldEffect.js";
 import { benchOff, finishScale, watchFinishes } from "./bench-off";
 import { createOcclusion } from "./ford-occlusion";
+import "./shadow-shader";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
