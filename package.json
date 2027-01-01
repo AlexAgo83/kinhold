@@ -22,19 +22,19 @@
 		"check:dependencies": "knip"
 	},
 	"dependencies": {
-		"@babylonjs/core": "^9.38.1",
-		"@babylonjs/loaders": "^9.38.1",
-		"@babylonjs/materials": "^9.38.1"
+		"@babylonjs/core": "^9.40.0",
+		"@babylonjs/loaders": "^9.40.0",
+		"@babylonjs/materials": "^9.40.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.10",
-		"@playwright/test": "^1.65.2",
-		"@types/node": "^26.6.11",
+		"@biomejs/biome": "^2.6.11",
+		"@playwright/test": "^1.66.1",
+		"@types/node": "^26.6.12",
 		"@vitest/coverage-v8": "^5.1.2",
-		"knip": "^6.51.1",
-		"oxc-parser": "^0.161.0",
-		"typescript": "7.0.2",
-		"vite": "^8.4.1",
+		"knip": "^6.56.2",
+		"oxc-parser": "^0.163.0",
+		"typescript": "7.1.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

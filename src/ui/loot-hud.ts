@@ -9,12 +9,7 @@ import { objectCard } from "./object-card";
 import { hudPanel } from "./region-hud-panels";
 
 export type LootAction =
-	| "open"
-	| "search"
-	| "carry"
-	| "examine"
-	| "take"
-	| "skin";
+	"open" | "search" | "carry" | "examine" | "take" | "skin";
 export type LootKind = "chest" | "bag" | "item" | "bush" | "herbs" | "carcass";
 export type LootMarker = {
 	id: string;

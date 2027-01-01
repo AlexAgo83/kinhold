@@ -5,10 +5,7 @@
  */
 
 export type BiomeId =
-	| "lanternfell"
-	| "saltmeadow"
-	| "ochre-steps"
-	| "thistlewake";
+	"lanternfell" | "saltmeadow" | "ochre-steps" | "thistlewake";
 
 /** Weight order everywhere a biome vector is stored. */
 export const biomeIds: readonly BiomeId[] = [

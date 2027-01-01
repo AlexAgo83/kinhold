@@ -7,12 +7,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { Wind } from "./world-wind";
 
 export type ParticleKind =
-	| "leaves"
-	| "dust"
-	| "pollen"
-	| "fireflies"
-	| "birds"
-	| "butterflies";
+	"leaves" | "dust" | "pollen" | "fireflies" | "birds" | "butterflies";
 
 /** The most particles of each kind alive at once: the pools are made at this size and never grow. */
 const full: Record<ParticleKind, number> = {

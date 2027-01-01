@@ -26,11 +26,7 @@ export const swimPace = 0.8;
 export type ChestAction = "open" | "search" | "carry" | "examine";
 type FieldTask = FieldOrder | "idle" | "gathering" | "working" | "down";
 export type FieldEvent =
-	| "arrived"
-	| "ordered"
-	| "reached"
-	| "wood"
-	| ChestAction;
+	"arrived" | "ordered" | "reached" | "wood" | ChestAction;
 type Waypoint = { point: MapPoint; order: TravelOrder };
 /** What a save keeps of a member's orders. */
 export type OrdersSave = {
