@@ -199,6 +199,7 @@ A `+test`, `+scenario`, `+browser` or `+spec` after a module means the files `<m
 - [src/render/salt-light.ts](../src/render/salt-light.ts) +test
 - [src/render/salt-tint.ts](../src/render/salt-tint.ts) +test
 - [src/render/sea-depth.ts](../src/render/sea-depth.ts) +test
+- [src/render/shadow-shader.ts](../src/render/shadow-shader.ts) +test
 - [src/render/skin-layers.ts](../src/render/skin-layers.ts) +test
 - [src/render/skin-paint-fixture.ts](../src/render/skin-paint-fixture.ts)
 - [src/render/skin-paint.ts](../src/render/skin-paint.ts) +test +scenario
