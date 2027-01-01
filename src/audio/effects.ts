@@ -27,14 +27,7 @@ const files = {
 };
 export type Effect = keyof typeof files;
 export type FightSound =
-	| "bite"
-	| "blow"
-	| "cut"
-	| "clang"
-	| "cry"
-	| "yelp"
-	| "fall"
-	| "whoosh";
+	"bite" | "blow" | "cut" | "clang" | "cry" | "yelp" | "fall" | "whoosh";
 
 /**
  * Short sounds on the effects bus. A sound given a world point plays from there through an HRTF panner,

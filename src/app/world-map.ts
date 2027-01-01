@@ -15,12 +15,7 @@ export const startTiles = { min: -2, max: 3 } as const;
 export const canvasSize = 1024;
 
 export type Layer =
-	| "height"
-	| "biomes"
-	| "checksum"
-	| "seams"
-	| "relief"
-	| "history";
+	"height" | "biomes" | "checksum" | "seams" | "relief" | "history";
 /** The layers that read generated tiles of a bounded window, not the coarse field. */
 export const isTileLayer = (layer: Layer) =>
 	layer === "checksum" || layer === "seams" || layer === "relief";

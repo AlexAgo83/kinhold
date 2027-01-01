@@ -27,8 +27,7 @@ export const dogMeat = ["meat", "meat"] as const;
 
 /** One thing a body holds: worn in an equipment slot, or loose in its pack. */
 export type LootPiece =
-	| string
-	| { kind: string; slot?: Extract<ItemLocation, string> };
+	string | { kind: string; slot?: Extract<ItemLocation, string> };
 
 /**
  * The body of a slain ditchdog or raider, with what it carries laid out in a row and what it wears in its slots. A
