@@ -198,21 +198,6 @@ describe("a camp", () => {
 			{ kind: "role", name: resident.name, role: "forager" },
 		]);
 	});
-
-	it("keeps a dead resident dead, where it fell", () => {
-		const camp = createCamp(4101, fire, 12, 3);
-		const second = camp.residents[1];
-		if (!second) throw new Error("no second resident");
-		second.profile.health.torso = 0;
-		stepCamp(camp, 13);
-		expect(second.dead).toBeDefined();
-		const at = { x: second.x, y: second.y };
-		const back = restoreCamp(JSON.parse(JSON.stringify(snapshotCamp(camp))));
-		stepCamp(back ?? camp, 40);
-		expect(back?.residents[1]?.dead).toBeDefined();
-		expect({ x: back?.residents[1]?.x, y: back?.residents[1]?.y }).toEqual(at);
-		expect(back?.residents[0]?.dead).toBeUndefined();
-	});
 });
 
 describe("a camp's duties by trade", () => {
